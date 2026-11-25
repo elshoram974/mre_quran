@@ -15,14 +15,6 @@ void main() {
     test('keeps fractions outside the track at its ends', () {
       expect(scale.pageAt(-2), 1);
       expect(scale.pageAt(3), 604);
-      expect(scale.fractionOf(0), 0);
-      expect(scale.fractionOf(900), 1);
-    });
-
-    test('a page maps back to itself', () {
-      for (final page in [1, 2, 213, 603, 604]) {
-        expect(scale.pageAt(scale.fractionOf(page)), page);
-      }
     });
   });
 

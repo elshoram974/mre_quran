@@ -67,11 +67,6 @@ class PageScrubScale {
   int pageAt(double fraction) =>
       first + (fraction.clamp(0.0, 1.0) * (last - first)).round();
 
-  /// Where [page] lies on the track, 0–1. A page outside the scale lies at
-  /// its nearer end.
-  double fractionOf(int page) =>
-      last == first ? 0 : ((page - first) / (last - first)).clamp(0.0, 1.0);
-
   @override
   bool operator ==(Object other) =>
       other is PageScrubScale &&
