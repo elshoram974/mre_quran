@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/core/time/ticking_clock.dart';
 import 'package:mre_quran/features/prayer/application/compass_provider.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
+import 'package:mre_quran/features/prayer/data/compass_platform.dart';
 import 'package:mre_quran/features/prayer/domain/magnetic_field.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
 import 'package:mre_quran/features/prayer/domain/qibla.dart';
@@ -165,6 +168,73 @@ void main() {
 
     test('there is no field while there is no place', () async {
       expect(await fieldAt(null), isNull);
+    });
+  });
+  group('the sensors', () {
+    late StreamController<DeviceAxes> gravity;
+    late StreamController<DeviceAxes> field;
+    late SensorsCompassSource source;
+
+    setUp(() {
+      gravity = StreamController<DeviceAxes>();
+      field = StreamController<DeviceAxes>();
+      source = SensorsCompassSource(
+        gravity: () => gravity.stream,
+        field: () => field.stream,
+      );
+    });
+
+    /// The field a device reads with its top edge pointing [degrees] from
+    /// magnetic north: north and down, turned into the device's axes.
+    DeviceAxes pointing(double degrees) {
+      final radians = degrees * math.pi / 180;
+      return (x: -25 * math.sin(radians), y: 25 * math.cos(radians), z: -40);
+    }
+
+    test('the heading stays from magnetic north: true north is added once, '
+        'by the provider', () async {
+      final readings = <CompassReading>[];
+      final subscription = source.readings().listen(readings.add);
+      gravity.add((x: 0, y: 0, z: 9.81));
+      field.add(pointing(90));
+      await pumpEventQueue();
+      expect(readings.single.heading, closeTo(90, 0.5));
+      await subscription.cancel();
+    });
+
+    test('a device with no calibrated magnetometer is a device with no '
+        'compass', () async {
+      final container = ProviderContainer(
+        overrides: [
+          compassSourceProvider.overrideWithValue(source),
+          magneticFieldProvider.overrideWithValue(null),
+        ],
+      );
+      addTearDown(container.dispose);
+      container
+        ..listen(compassHeadingProvider, (_, _) {})
+        ..listen(compassMissingProvider, (_, _) {})
+        ..listen(phoneTiltProvider, (_, _) {});
+      await pumpEventQueue();
+      gravity.add((x: 0, y: 0, z: 9.81));
+      field.addError(
+        PlatformException(
+          code: 'UNAVAILABLE',
+          message: 'No calibrated magnetometer',
+        ),
+      );
+      await pumpEventQueue();
+      expect(container.read(compassMissingProvider), isTrue);
+      expect(container.read(compassHeadingProvider), isNull);
+      expect(container.read(phoneTiltProvider), isNull);
+    });
+
+    test('stops both when the page stops listening', () async {
+      final subscription = source.readings().listen((_) {});
+      await pumpEventQueue();
+      expect([gravity.hasListener, field.hasListener], [true, true]);
+      await subscription.cancel();
+      expect([gravity.hasListener, field.hasListener], [false, false]);
     });
   });
 }

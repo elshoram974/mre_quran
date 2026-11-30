@@ -1,3 +1,4 @@
+import CoreMotion
 import Flutter
 import GoogleMaps
 import UIKit
@@ -135,6 +136,53 @@ import os
       }
       callback(nil)
     }
+    // The Qibla compass (lib/features/prayer/data/compass_platform.dart).
+    FlutterEventChannel(
+      name: "net.mrecode.mre_quran/compass_field",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    ).setStreamHandler(CompassFieldStream())
+  }
+}
+
+/// The Earth's magnetic field for the Qibla compass, in µT on the device's
+/// axes (x to its right edge, y to its top edge, z out of the screen), as
+/// `[x, y, z]`.
+///
+/// `sensors_plus` reads the raw magnetometer (`CMMagnetometerData`), which
+/// still holds the device's own magnetism: tens of degrees on the heading.
+/// Core Motion's device motion takes that out (`CMCalibratedMagneticField`).
+/// The frame counts from magnetic north on purpose: Dart adds the declination
+/// at the saved place, and a true-north frame would add it twice. Nothing is
+/// sent until the field is calibrated; meanwhile iOS shows its own prompt to
+/// move the device. Reading it asks for no permission.
+final class CompassFieldStream: NSObject, FlutterStreamHandler {
+  private let motion = CMMotionManager()
+
+  func onListen(
+    withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink
+  ) -> FlutterError? {
+    let frame = CMAttitudeReferenceFrame.xMagneticNorthZVertical
+    guard motion.isDeviceMotionAvailable,
+      CMMotionManager.availableAttitudeReferenceFrames().contains(frame)
+    else {
+      // Sent down the stream, where the compass shows its "no compass" state:
+      // an error returned from here would only reach Flutter's error log.
+      events(FlutterError(code: "UNAVAILABLE", message: "No calibrated magnetometer", details: nil))
+      return nil
+    }
+    // As often as sensors_plus's accelerometer, which gives the gravity.
+    motion.deviceMotionUpdateInterval = 1.0 / 15.0
+    motion.showsDeviceMovementDisplay = true
+    motion.startDeviceMotionUpdates(using: frame, to: .main) { data, _ in
+      guard let field = data?.magneticField, field.accuracy != .uncalibrated else { return }
+      events([field.field.x, field.field.y, field.field.z])
+    }
+    return nil
+  }
+
+  func onCancel(withArguments arguments: Any?) -> FlutterError? {
+    motion.stopDeviceMotionUpdates()
+    return nil
   }
 }
 

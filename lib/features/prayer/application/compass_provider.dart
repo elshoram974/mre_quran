@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:meta/meta.dart';
-import 'package:sensors_plus/sensors_plus.dart';
 
 import '../../../core/time/ticking_clock.dart';
+import '../data/compass_platform.dart';
 import '../domain/magnetic_field.dart';
 import '../domain/qibla.dart';
 import 'prayer_provider.dart';
@@ -30,49 +30,59 @@ abstract interface class CompassSource {
   Stream<CompassReading> readings();
 }
 
-/// Reads the accelerometer and magnetometer. Both stay on the device and need
-/// no permission.
+/// Reads the accelerometer and the magnetic field. Both stay on the device
+/// and need no permission.
 class SensorsCompassSource implements CompassSource {
-  /// Creates the source.
-  const SensorsCompassSource();
+  /// Creates the source. Tests give it their own streams.
+  const SensorsCompassSource({
+    this.gravity = gravityReadings,
+    this.field = magneticFieldReadings,
+  });
+
+  /// Opens the accelerometer ([gravityReadings]).
+  final Stream<DeviceAxes> Function() gravity;
+
+  /// Opens the magnetic field ([magneticFieldReadings]).
+  final Stream<DeviceAxes> Function() field;
 
   @override
   Stream<CompassReading> readings() {
     late final StreamController<CompassReading> controller;
-    StreamSubscription<AccelerometerEvent>? gravity;
-    StreamSubscription<MagnetometerEvent>? field;
+    final subscriptions = <StreamSubscription<Object?>>[];
     controller = StreamController<CompassReading>(
       onListen: () {
         final headings = HeadingFilter();
         final tilts = TiltFilter();
-        // One accelerometer subscription serves both: the tilt is gravity
-        // itself, and the heading needs gravity to know which way is down.
-        // It takes the gravity the tilt has steadied, not the raw reading.
-        gravity =
-            accelerometerEventStream(samplingPeriod: SensorInterval.uiInterval)
-                .listen(
-                  (event) => tilts.add(event.x, event.y, event.z),
-                  onError: controller.addError,
+        subscriptions
+          // One accelerometer subscription serves both: the tilt is gravity
+          // itself, and the heading needs gravity to know which way is down.
+          // It takes the gravity the tilt has steadied, not the raw reading.
+          ..add(
+            gravity().listen(
+              (reading) => tilts.add(reading.x, reading.y, reading.z),
+              onError: controller.addError,
+            ),
+          )
+          ..add(
+            field().listen((reading) {
+              final heading = headings.addWith(
+                tilts,
+                reading.x,
+                reading.y,
+                reading.z,
+              );
+              if (heading != null) {
+                controller.add(
+                  CompassReading(heading: heading, tilt: tilts.tilt),
                 );
-        field =
-            magnetometerEventStream(samplingPeriod: SensorInterval.uiInterval)
-                .listen((event) {
-                  final heading = headings.addWith(
-                    tilts,
-                    event.x,
-                    event.y,
-                    event.z,
-                  );
-                  if (heading != null) {
-                    controller.add(
-                      CompassReading(heading: heading, tilt: tilts.tilt),
-                    );
-                  }
-                }, onError: controller.addError);
+              }
+            }, onError: controller.addError),
+          );
       },
       onCancel: () async {
-        await gravity?.cancel();
-        await field?.cancel();
+        await Future.wait([
+          for (final subscription in subscriptions) subscription.cancel(),
+        ]);
       },
     );
     return controller.stream;
