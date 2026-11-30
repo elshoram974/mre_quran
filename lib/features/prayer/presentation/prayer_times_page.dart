@@ -30,6 +30,7 @@ import '../domain/prayer_times.dart';
 import 'location_problem_notice.dart';
 import 'prayer_labels.dart';
 import 'prayer_no_place.dart';
+import 'second_clock.dart';
 import '../../adhan/presentation/adhan_battery_notice.dart';
 import '../../home_widgets/presentation/widget_hint.dart';
 
@@ -217,278 +218,287 @@ class _Content extends ConsumerWidget {
     // back, and the notice popped in under the finger.
     ref.listen(adhanBatteryUnrestrictedProvider, (_, _) {});
     final allAlerts = settings.alerts.length == DailyPrayer.values.length;
-    return ListView(
-      padding: pagePadding(context),
-      children: [
-        // After the adhan, until the iqama: how long is left to it.
-        if (iqama != null) ...[
-          _IqamaCard(wait: iqama),
+    // One clock for the countdowns, stopped while the tab is out of sight.
+    return SecondClock(
+      child: ListView(
+        padding: pagePadding(context),
+        children: [
+          // After the adhan, until the iqama: how long is left to it.
+          if (iqama != null) ...[
+            _IqamaCard(wait: iqama),
+            const SizedBox(height: 12),
+          ],
+          if (next != null) _NextCard(next: next),
           const SizedBox(height: 12),
-        ],
-        if (next != null) _NextCard(next: next),
-        const SizedBox(height: 12),
-        if (day != null)
-          AppCard(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Column(
-              children: [
-                _TimeRow(
-                  icon: prayerIcon(DailyPrayer.fajr),
-                  name: l10n.prayerFajr,
-                  time: formatPrayerTime(
-                    context,
-                    day.fajr,
-                    formatDisplayDigits,
-                  ),
-                  alert: settings.alerts.contains(DailyPrayer.fajr),
-                  highlighted: next?.prayer == DailyPrayer.fajr,
-                  onAlert: (on) => onRun(
-                    () => notifier.setAlert(DailyPrayer.fajr, on),
-                    enabling: on,
-                  ),
-                ),
-                _TimeRow(
-                  icon: sunriseIcon,
-                  name: l10n.prayerSunrise,
-                  time: formatPrayerTime(
-                    context,
-                    day.sunrise,
-                    formatDisplayDigits,
-                  ),
-                  muted: true,
-                ),
-                for (final prayer in DailyPrayer.values.skip(1))
+          if (day != null)
+            AppCard(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Column(
+                children: [
                   _TimeRow(
-                    icon: prayerIcon(prayer),
-                    name: prayerName(l10n, prayer),
+                    icon: prayerIcon(DailyPrayer.fajr),
+                    name: l10n.prayerFajr,
                     time: formatPrayerTime(
                       context,
-                      day.of(prayer),
+                      day.fajr,
                       formatDisplayDigits,
                     ),
-                    alert: settings.alerts.contains(prayer),
-                    highlighted: next?.prayer == prayer,
+                    alert: settings.alerts.contains(DailyPrayer.fajr),
+                    highlighted: next?.prayer == DailyPrayer.fajr,
                     onAlert: (on) => onRun(
-                      () => notifier.setAlert(prayer, on),
+                      () => notifier.setAlert(DailyPrayer.fajr, on),
                       enabling: on,
                     ),
                   ),
-              ],
-            ),
-          ),
-        // Where the sun neither rises nor sets the times are those of another
-        // latitude: said, so nobody takes them for the place's own.
-        if (day != null && day.estimated) ...[
-          const SizedBox(height: 12),
-          AppNotice(
-            l10n.prayerEstimatedNotice(
-              formatPrayerDegrees(
-                PrayerDay.polarFallbackLatitude,
-                formatDisplayDigits,
-              ),
-            ),
-            icon: Icons.info_outline,
-          ),
-        ],
-        const SizedBox(height: 12),
-        AppTileCard(
-          icon: Icons.tune,
-          title: l10n.prayerTuningTitle,
-          subtitle: l10n.prayerTuningTileSubtitle,
-          onTap: () => context.push(AppRoute.prayerTuning.path),
-        ),
-        const SizedBox(height: 12),
-        AppTileCard(
-          icon: Icons.explore_outlined,
-          title: l10n.qiblaTitle,
-          subtitle: l10n.qiblaTileSubtitle,
-          onTap: () => context.push(AppRoute.qibla.path),
-        ),
-        const SizedBox(height: 12),
-        AppTileCard(
-          icon: Icons.volume_up_outlined,
-          title: l10n.adhanTitle,
-          subtitle: l10n.adhanTileSubtitle,
-          onTap: () => context.push(AppRoute.adhan.path),
-        ),
-        const SizedBox(height: 12),
-        AppTileCard(
-          icon: Icons.record_voice_over_outlined,
-          title: l10n.iqamaPageTitle,
-          subtitle: l10n.iqamaTileSubtitle,
-          onTap: () => context.push(AppRoute.iqama.path),
-        ),
-        const SizedBox(height: 12),
-        AppCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AppSwitchTile(
-                value: allAlerts,
-                onChanged: (on) =>
-                    onRun(() => notifier.setAllAlerts(on), enabling: on),
-                title: l10n.prayerAlertsAll,
-                subtitle: l10n.prayerAlertsHint,
-                icon: Icons.notifications_active_outlined,
-              ),
-              if (settings.alerts.isNotEmpty && !exact)
-                Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 8),
-                  // Red and boxed: without it the alerts can come late.
-                  child: AppNotice(
-                    l10n.prayerExactNote,
-                    important: true,
-                    action: FilledButton(
-                      onPressed: () async {
-                        await notifier.allowExactAlarms();
-                        ref.invalidate(exactAlarmsAllowedProvider);
-                      },
-                      child: Text(l10n.prayerExactAllow),
+                  _TimeRow(
+                    icon: sunriseIcon,
+                    name: l10n.prayerSunrise,
+                    time: formatPrayerTime(
+                      context,
+                      day.sunrise,
+                      formatDisplayDigits,
                     ),
+                    muted: true,
                   ),
+                  for (final prayer in DailyPrayer.values.skip(1))
+                    _TimeRow(
+                      icon: prayerIcon(prayer),
+                      name: prayerName(l10n, prayer),
+                      time: formatPrayerTime(
+                        context,
+                        day.of(prayer),
+                        formatDisplayDigits,
+                      ),
+                      alert: settings.alerts.contains(prayer),
+                      highlighted: next?.prayer == prayer,
+                      onAlert: (on) => onRun(
+                        () => notifier.setAlert(prayer, on),
+                        enabling: on,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          // Where the sun neither rises nor sets the times are those of another
+          // latitude: said, so nobody takes them for the place's own.
+          if (day != null && day.estimated) ...[
+            const SizedBox(height: 12),
+            AppNotice(
+              l10n.prayerEstimatedNotice(
+                formatPrayerDegrees(
+                  PrayerDay.polarFallbackLatitude,
+                  formatDisplayDigits,
                 ),
-              // The adhan plays at the prayers that alert: battery saving
-              // must not hold it back.
-              if (settings.alerts.isNotEmpty)
-                const Padding(
-                  padding: EdgeInsetsDirectional.fromSTEB(16, 0, 16, 8),
-                  child: AdhanBatteryNotice(),
-                ),
-              // The reminder before a prayer comes with its alert.
-              if (settings.alerts.isNotEmpty) ...[
+              ),
+              icon: Icons.info_outline,
+            ),
+          ],
+          const SizedBox(height: 12),
+          AppTileCard(
+            icon: Icons.tune,
+            title: l10n.prayerTuningTitle,
+            subtitle: l10n.prayerTuningTileSubtitle,
+            onTap: () => context.push(AppRoute.prayerTuning.path),
+          ),
+          const SizedBox(height: 12),
+          AppTileCard(
+            icon: Icons.explore_outlined,
+            title: l10n.qiblaTitle,
+            subtitle: l10n.qiblaTileSubtitle,
+            onTap: () => context.push(AppRoute.qibla.path),
+          ),
+          const SizedBox(height: 12),
+          AppTileCard(
+            icon: Icons.volume_up_outlined,
+            title: l10n.adhanTitle,
+            subtitle: l10n.adhanTileSubtitle,
+            onTap: () => context.push(AppRoute.adhan.path),
+          ),
+          const SizedBox(height: 12),
+          AppTileCard(
+            icon: Icons.record_voice_over_outlined,
+            title: l10n.iqamaPageTitle,
+            subtitle: l10n.iqamaTileSubtitle,
+            onTap: () => context.push(AppRoute.iqama.path),
+          ),
+          const SizedBox(height: 12),
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 AppSwitchTile(
-                  value: settings.beforeReminder,
-                  onChanged: notifier.setBeforeReminder,
-                  title: l10n.prayerSoonSwitch,
-                  subtitle: l10n.prayerSoonHint,
-                  icon: Icons.alarm_outlined,
+                  value: allAlerts,
+                  onChanged: (on) =>
+                      onRun(() => notifier.setAllAlerts(on), enabling: on),
+                  title: l10n.prayerAlertsAll,
+                  subtitle: l10n.prayerAlertsHint,
+                  icon: Icons.notifications_active_outlined,
                 ),
-                if (settings.beforeReminder)
+                if (settings.alerts.isNotEmpty && !exact)
                   Padding(
                     padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 8),
-                    child: AppSelectField<int>(
-                      label: l10n.prayerSoonMinutes,
-                      value: settings.beforeMinutes,
-                      options: [
-                        for (final minutes in PrayerSettings.beforeChoices)
-                          AppSelectOption(
-                            value: minutes,
-                            label: l10n.minutesCount(
-                              minutes,
-                              ref.watch(digitsFormatterProvider)(minutes),
-                            ),
-                          ),
-                      ],
-                      onChanged: notifier.setBeforeMinutes,
+                    // Red and boxed: without it the alerts can come late.
+                    child: AppNotice(
+                      l10n.prayerExactNote,
+                      important: true,
+                      action: FilledButton(
+                        onPressed: () async {
+                          await notifier.allowExactAlarms();
+                          ref.invalidate(exactAlarmsAllowedProvider);
+                        },
+                        child: Text(l10n.prayerExactAllow),
+                      ),
                     ),
                   ),
-                if (settings.beforeReminder)
-                  AppSwitchTile(
-                    value: settings.beforeSound,
-                    onChanged: notifier.setBeforeSound,
-                    title: l10n.prayerSoonSoundSwitch,
-                    subtitle: l10n.prayerSoonSoundHint,
-                    icon: Icons.volume_up_outlined,
+                // The adhan plays at the prayers that alert: battery saving
+                // must not hold it back.
+                if (settings.alerts.isNotEmpty)
+                  const Padding(
+                    padding: EdgeInsetsDirectional.fromSTEB(16, 0, 16, 8),
+                    child: AdhanBatteryNotice(),
                   ),
-                // Android counts down in the notification itself.
-                if (settings.beforeReminder &&
-                    defaultTargetPlatform == TargetPlatform.android)
+                // The reminder before a prayer comes with its alert.
+                if (settings.alerts.isNotEmpty) ...[
                   AppSwitchTile(
-                    value: settings.beforeCountdown,
-                    onChanged: notifier.setBeforeCountdown,
-                    title: l10n.prayerSoonCountdownSwitch,
-                    subtitle: l10n.prayerSoonCountdownHint,
-                    icon: Icons.timer_outlined,
+                    value: settings.beforeReminder,
+                    onChanged: notifier.setBeforeReminder,
+                    title: l10n.prayerSoonSwitch,
+                    subtitle: l10n.prayerSoonHint,
+                    icon: Icons.alarm_outlined,
                   ),
+                  if (settings.beforeReminder)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        16,
+                        0,
+                        16,
+                        8,
+                      ),
+                      child: AppSelectField<int>(
+                        label: l10n.prayerSoonMinutes,
+                        value: settings.beforeMinutes,
+                        options: [
+                          for (final minutes in PrayerSettings.beforeChoices)
+                            AppSelectOption(
+                              value: minutes,
+                              label: l10n.minutesCount(
+                                minutes,
+                                ref.watch(digitsFormatterProvider)(minutes),
+                              ),
+                            ),
+                        ],
+                        onChanged: notifier.setBeforeMinutes,
+                      ),
+                    ),
+                  if (settings.beforeReminder)
+                    AppSwitchTile(
+                      value: settings.beforeSound,
+                      onChanged: notifier.setBeforeSound,
+                      title: l10n.prayerSoonSoundSwitch,
+                      subtitle: l10n.prayerSoonSoundHint,
+                      icon: Icons.volume_up_outlined,
+                    ),
+                  // Android counts down in the notification itself.
+                  if (settings.beforeReminder &&
+                      defaultTargetPlatform == TargetPlatform.android)
+                    AppSwitchTile(
+                      value: settings.beforeCountdown,
+                      onChanged: notifier.setBeforeCountdown,
+                      title: l10n.prayerSoonCountdownSwitch,
+                      subtitle: l10n.prayerSoonCountdownHint,
+                      icon: Icons.timer_outlined,
+                    ),
+                ],
+                AppSwitchTile(
+                  value: settings.adhkarReminder,
+                  onChanged: (on) =>
+                      onRun(() => notifier.setAdhkarReminder(on)),
+                  title: l10n.adhkarPrayerSwitch,
+                  icon: Icons.mosque_outlined,
+                ),
               ],
-              AppSwitchTile(
-                value: settings.adhkarReminder,
-                onChanged: (on) => onRun(() => notifier.setAdhkarReminder(on)),
-                title: l10n.adhkarPrayerSwitch,
-                icon: Icons.mosque_outlined,
+            ),
+          ),
+          const SizedBox(height: 12),
+          AppSelectField<String>(
+            label: l10n.adhkarPrayerMethod,
+            value: settings.method?.name ?? _auto,
+            options: [
+              AppSelectOption(
+                value: _auto,
+                label: l10n.prayerMethodAuto,
+                subtitle: l10n.prayerMethodAutoWith(
+                  prayerMethodLabel(l10n, PrayerMethod.forPlace(place)),
+                ),
+              ),
+              for (final item in PrayerMethod.values)
+                AppSelectOption(
+                  value: item.name,
+                  label: prayerMethodLabel(l10n, item),
+                ),
+            ],
+            onChanged: (value) =>
+                notifier.setMethod(PrayerMethod.tryParse(value)),
+          ),
+          const SizedBox(height: 4),
+          Padding(
+            padding: const EdgeInsetsDirectional.symmetric(horizontal: 4),
+            child: Text(
+              settings.method == null
+                  ? l10n.prayerMethodAutoWith(prayerMethodLabel(l10n, method))
+                  : prayerMethodLabel(l10n, method),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  // What the place is called, once it is known; the numbers
+                  // only until then.
+                  place.name != null
+                      ? l10n.prayerPlaceNamed(place.name!)
+                      : l10n.prayerPlaceLine(
+                          formatPrayerCoordinate(
+                            place.latitude,
+                            formatDisplayDigits,
+                          ),
+                          formatPrayerCoordinate(
+                            place.longitude,
+                            formatDisplayDigits,
+                          ),
+                        ),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: () => onRun(notifier.locate),
+                icon: const Icon(Icons.my_location_outlined, size: 20),
+                label: Text(l10n.prayerUpdateLocation),
               ),
             ],
           ),
-        ),
-        const SizedBox(height: 12),
-        AppSelectField<String>(
-          label: l10n.adhkarPrayerMethod,
-          value: settings.method?.name ?? _auto,
-          options: [
-            AppSelectOption(
-              value: _auto,
-              label: l10n.prayerMethodAuto,
-              subtitle: l10n.prayerMethodAutoWith(
-                prayerMethodLabel(l10n, PrayerMethod.forPlace(place)),
-              ),
-            ),
-            for (final item in PrayerMethod.values)
-              AppSelectOption(
-                value: item.name,
-                label: prayerMethodLabel(l10n, item),
-              ),
-          ],
-          onChanged: (value) =>
-              notifier.setMethod(PrayerMethod.tryParse(value)),
-        ),
-        const SizedBox(height: 4),
-        Padding(
-          padding: const EdgeInsetsDirectional.symmetric(horizontal: 4),
-          child: Text(
-            settings.method == null
-                ? l10n.prayerMethodAutoWith(prayerMethodLabel(l10n, method))
-                : prayerMethodLabel(l10n, method),
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
+          const SizedBox(height: 8),
+          AppTileCard(
+            icon: Icons.map_outlined,
+            title: l10n.prayerChooseMap,
+            subtitle: l10n.prayerChooseMapHint,
+            onTap: () => context.push(AppRoute.prayerLocationPicker.path),
           ),
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                // What the place is called, once it is known; the numbers
-                // only until then.
-                place.name != null
-                    ? l10n.prayerPlaceNamed(place.name!)
-                    : l10n.prayerPlaceLine(
-                        formatPrayerCoordinate(
-                          place.latitude,
-                          formatDisplayDigits,
-                        ),
-                        formatPrayerCoordinate(
-                          place.longitude,
-                          formatDisplayDigits,
-                        ),
-                      ),
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
+          if (result != PrayerResult.ok)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: result == PrayerResult.locationDenied
+                  ? LocationProblemNotice(fallback: l10n.adhkarLocationDenied)
+                  : AppNotice(l10n.adhkarPermissionDenied, error: true),
             ),
-            TextButton.icon(
-              onPressed: () => onRun(notifier.locate),
-              icon: const Icon(Icons.my_location_outlined, size: 20),
-              label: Text(l10n.prayerUpdateLocation),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        AppTileCard(
-          icon: Icons.map_outlined,
-          title: l10n.prayerChooseMap,
-          subtitle: l10n.prayerChooseMapHint,
-          onTap: () => context.push(AppRoute.prayerLocationPicker.path),
-        ),
-        if (result != PrayerResult.ok)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: result == PrayerResult.locationDenied
-                ? LocationProblemNotice(fallback: l10n.adhkarLocationDenied)
-                : AppNotice(l10n.adhkarPermissionDenied, error: true),
-          ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -692,8 +702,9 @@ class _IqamaCard extends ConsumerWidget {
 }
 
 /// The time left until [to], to the second: `بعد ٢:٠٥:٠٩`, worded by
-/// [format]. It ticks only while it is on screen.
-class _Countdown extends ConsumerStatefulWidget {
+/// [format]. It follows the page's [SecondClock], so it ticks only while it
+/// can be seen.
+class _Countdown extends ConsumerWidget {
   const _Countdown({
     required this.to,
     required this.digits,
@@ -712,41 +723,22 @@ class _Countdown extends ConsumerStatefulWidget {
   final bool hideWhenPast;
 
   @override
-  ConsumerState<_Countdown> createState() => _CountdownState();
-}
-
-class _CountdownState extends ConsumerState<_Countdown> {
-  late final Timer _tick;
-
-  @override
-  void initState() {
-    super.initState();
-    _tick = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
-  }
-
-  @override
-  void dispose() {
-    _tick.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final left = widget.to.difference(ref.read(clockProvider)());
-    if (left.isNegative && widget.hideWhenPast) return const SizedBox.shrink();
+  Widget build(BuildContext context, WidgetRef ref) {
+    SecondClock.watch(context);
+    final left = to.difference(ref.read(clockProvider)());
+    if (left.isNegative && hideWhenPast) return const SizedBox.shrink();
     final seconds = left.isNegative ? 0 : left.inSeconds;
-    String two(int value) =>
-        '${widget.digits(value ~/ 10)}${widget.digits(value % 10)}';
+    String two(int value) => '${digits(value ~/ 10)}${digits(value % 10)}';
     final hours = seconds ~/ 3600;
     final clock = [
-      if (hours > 0) widget.digits(hours),
+      if (hours > 0) digits(hours),
       two(seconds % 3600 ~/ 60),
       two(seconds % 60),
     ].join(':');
     return Text(
-      widget.format(clock),
+      format(clock),
       // Digits keep their width, so the line does not shake each second.
-      style: widget.style?.copyWith(
+      style: style?.copyWith(
         fontFeatures: const [FontFeature.tabularFigures()],
       ),
     );
