@@ -105,7 +105,7 @@ class SettingsPage extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.symmetric(vertical: AppTokens.spaceSmall),
           child: Text(
-            '${l10n.appTitle} · ${l10n.appVersion(AppConfig.version)}',
+            l10n.appVersion(l10n.appTitle, AppConfig.version),
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,

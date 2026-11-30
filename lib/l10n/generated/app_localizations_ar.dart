@@ -150,8 +150,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get contactFailed => 'لا يوجد على جهازك ما يفتح هذا.';
 
   @override
-  String appVersion(String version) {
-    return 'الإصدار $version';
+  String appVersion(String app, String version) {
+    return '$app · الإصدار $version';
   }
 
   @override
@@ -203,16 +203,16 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get widgetsPreviewHint =>
-      'المعاينات تعرض التصميم الافتراضي. اختياراتك تُطبّق على الويدجت في الشاشة الرئيسية.';
+      'المعاينات تعرض التصميم الافتراضي. اختياراتك تُطبّق على الأدوات في الشاشة الرئيسية.';
 
   @override
-  String get widgetAppearance => 'ألوان الويدجت';
+  String get widgetAppearance => 'ألوان الأدوات';
 
   @override
-  String get widgetDefaultStyle => 'ألوان كل ويدجت الأصلية';
+  String get widgetDefaultStyle => 'ألوان كل أداة الأصلية';
 
   @override
-  String get widgetStyleSaveFailed => 'تعذّر حفظ لون الويدجت. حاول مرة أخرى.';
+  String get widgetStyleSaveFailed => 'تعذّر حفظ لون الأداة. حاول مرة أخرى.';
 
   @override
   String get widgetSizeSmall => 'أصغر مقاس على أندرويد: خليتان عرضًا وصف واحد.';
@@ -225,7 +225,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get widgetSizeWide => 'أصغر مقاس على أندرويد: ثلاث خلايا عرضًا وصفان.';
 
   @override
-  String get widgetIosTasbihHint => 'العد من الويدجت يتطلب iOS 17 أو أحدث.';
+  String get widgetIosTasbihHint => 'العد من الأداة يتطلب iOS 17 أو أحدث.';
 
   @override
   String get widgetsAdd => 'إضافة';
@@ -257,14 +257,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get widgetPrayerScheduleDescription =>
-      'صلوات اليوم والشروق والوقت المتبقي للصلاة القادمة. عند تصغير الويدجت تظهر الصلوات القادمة. لو احتاج الوقت تحديثًا، اضغط للتحديث ثم اضغط لفتح المواقيت.';
+      'صلوات اليوم والشروق والوقت المتبقي للصلاة القادمة. عند تصغير الأداة تظهر الصلوات القادمة. لو احتاج الوقت تحديثًا، اضغط للتحديث ثم اضغط لفتح المواقيت.';
 
   @override
-  String get widgetScheduleSettings => 'إعدادات ويدجت المواقيت';
+  String get widgetScheduleSettings => 'إعدادات أداة المواقيت';
 
   @override
   String get widgetScheduleSettingsHint =>
-      'تُطبّق على كل نسخ ويدجت مواقيت اليوم. يتكيّف المحتوى مع المساحة.';
+      'تُطبّق على كل نسخ أداة مواقيت اليوم. يتكيّف المحتوى مع المساحة.';
 
   @override
   String get widgetScheduleLayout => 'المواقيت المعروضة';
@@ -297,26 +297,26 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get widgetScheduleSaveFailed =>
-      'تعذر حفظ إعدادات الويدجت. حاول مرة أخرى.';
+      'تعذر حفظ إعدادات الأداة. حاول مرة أخرى.';
 
   @override
   String get widgetPreviewAdhkarTitle => 'أذكار الصباح';
 
   @override
-  String get widgetsGeneral => 'إعدادات عامة لكل الويدجتس';
+  String get widgetsGeneral => 'إعدادات عامة لكل الأدوات';
 
   @override
-  String get widgetsEach => 'كل ويدجت وإعداداته';
+  String get widgetsEach => 'كل أداة وإعداداتها';
 
   @override
-  String get widgetLanguage => 'لغة الويدجتس';
+  String get widgetLanguage => 'لغة الأدوات';
 
   @override
   String get widgetLanguageSameAsApp => 'مثل لغة التطبيق';
 
   @override
   String get widgetLanguageHint =>
-      'تؤثر على كلام الويدجتس وتواريخها وساعتها، وتُحدَّث على الشاشة الرئيسية فورًا.';
+      'تؤثر على كلام الأدوات وتواريخها وساعتها، وتُحدَّث على الشاشة الرئيسية فورًا.';
 
   @override
   String get widgetTasbih => 'المسبحة';
@@ -509,9 +509,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adhkarSections => 'الأقسام';
 
   @override
-  String get adhkarQuickAccess => 'وصول سريع';
-
-  @override
   String get adhkarFavoriteAdd => 'أضِف إلى المفضلة';
 
   @override
@@ -701,9 +698,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get prayerMapSave => 'استخدم هذا الموقع';
 
   @override
-  String get prayerMapSelect => 'اضغط على الخريطة لتحديد موقع';
-
-  @override
   String prayerPlaceNamed(String name) {
     return 'الموقع: $name';
   }
@@ -740,9 +734,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String prayerMethodAutoWith(String method) {
     return 'تلقائي: $method';
   }
-
-  @override
-  String get prayerAlertsTitle => 'تنبيه عند دخول الوقت';
 
   @override
   String get prayerAlertsAll => 'تنبيه للصلوات الخمس';
@@ -1559,10 +1550,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get readerLoadError => 'تعذّر تحميل المصحف.';
 
   @override
-  String get readerProvisional =>
-      'تخطيط مؤقت: الآيات موزعة على صفحات مصحف المدينة، وتقسيم الأسطر ليس مطابقًا بعد.';
-
-  @override
   String get creditsQuranFont =>
       'خط القرآن: أميري قرآن، تصميم خالد حسني وسباستيان كوش، رخصة SIL المفتوحة للخطوط 1.1، https://github.com/aliftype/amiri.';
 
@@ -1697,7 +1684,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get widgetPreviewIosHint =>
-      'تعرض الصور تصميم أندرويد الافتراضي. على iPhone يتبع الويدجت إعداداتك ومظهر الشاشة الرئيسية.';
+      'تعرض الصور تصميم أندرويد الافتراضي. على iPhone تتبع الأداة إعداداتك ومظهر الشاشة الرئيسية.';
 
   @override
   String get copyText => 'نسخ';
@@ -1994,14 +1981,6 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String packDeleteTitle(String name) {
-    return 'حذف $name؟';
-  }
-
-  @override
-  String get packDeleteBody => 'ستحتاج إلى اتصال بالإنترنت لقراءته مرة أخرى.';
-
-  @override
   String get packStartError =>
       'تعذّر بدء التحميل. تحقق من الاتصال وحاول مرة أخرى.';
 
@@ -2078,9 +2057,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get removePageBookmark => 'إزالة علامة الصفحة';
-
-  @override
-  String get surahOrderCaption => 'الترتيب';
 
   @override
   String get packStorageInfo =>

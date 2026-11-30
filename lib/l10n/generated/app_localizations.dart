@@ -377,8 +377,8 @@ abstract class AppLocalizations {
   /// No description provided for @appVersion.
   ///
   /// In en, this message translates to:
-  /// **'Version {version}'**
-  String appVersion(String version);
+  /// **'{app} · Version {version}'**
+  String appVersion(String app, String version);
 
   /// No description provided for @hintNever.
   ///
@@ -1009,12 +1009,6 @@ abstract class AppLocalizations {
   /// **'Sections'**
   String get adhkarSections;
 
-  /// No description provided for @adhkarQuickAccess.
-  ///
-  /// In en, this message translates to:
-  /// **'Quick access'**
-  String get adhkarQuickAccess;
-
   /// No description provided for @adhkarFavoriteAdd.
   ///
   /// In en, this message translates to:
@@ -1345,12 +1339,6 @@ abstract class AppLocalizations {
   /// **'Use this place'**
   String get prayerMapSave;
 
-  /// No description provided for @prayerMapSelect.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap the map to choose a place'**
-  String get prayerMapSelect;
-
   /// No description provided for @prayerPlaceNamed.
   ///
   /// In en, this message translates to:
@@ -1410,12 +1398,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Automatic: {method}'**
   String prayerMethodAutoWith(String method);
-
-  /// No description provided for @prayerAlertsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Alert at prayer time'**
-  String get prayerAlertsTitle;
 
   /// No description provided for @prayerAlertsAll.
   ///
@@ -2755,12 +2737,6 @@ abstract class AppLocalizations {
   /// **'The Mushaf could not be loaded.'**
   String get readerLoadError;
 
-  /// No description provided for @readerProvisional.
-  ///
-  /// In en, this message translates to:
-  /// **'Provisional layout: ayahs follow the Madinah pages, line breaks are not yet exact.'**
-  String get readerProvisional;
-
   /// No description provided for @creditsQuranFont.
   ///
   /// In en, this message translates to:
@@ -3457,18 +3433,6 @@ abstract class AppLocalizations {
   /// **'It takes about {size} MB of data and storage. The download continues in the background, even after you close the app.'**
   String packDownloadBody(String size);
 
-  /// No description provided for @packDeleteTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete {name}?'**
-  String packDeleteTitle(String name);
-
-  /// No description provided for @packDeleteBody.
-  ///
-  /// In en, this message translates to:
-  /// **'You will need an internet connection to read it again.'**
-  String get packDeleteBody;
-
   /// No description provided for @packStartError.
   ///
   /// In en, this message translates to:
@@ -3594,12 +3558,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove this page\'s bookmark'**
   String get removePageBookmark;
-
-  /// No description provided for @surahOrderCaption.
-  ///
-  /// In en, this message translates to:
-  /// **'Order'**
-  String get surahOrderCaption;
 
   /// No description provided for @packStorageInfo.
   ///

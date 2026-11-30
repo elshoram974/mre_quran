@@ -108,7 +108,7 @@ void main() {
 
   for (final (locale, field, colour) in [
     ('en', 'Widget colours', 'Navy'),
-    ('ar', 'ألوان الويدجت', 'كحلي'),
+    ('ar', 'ألوان الأدوات', 'كحلي'),
   ]) {
     testWidgets('changes the launcher widget colour in $locale', (
       tester,
@@ -160,11 +160,11 @@ void main() {
     expect(find.text('Next prayer'), findsWidgets);
     // The page stays Arabic: back at the general settings, the label is Arabic.
     await tester.scrollUntilVisible(
-      find.text('لغة الويدجتس'),
+      find.text('لغة الأدوات'),
       -300,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('لغة الويدجتس'), findsOneWidget);
+    expect(find.text('لغة الأدوات'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

@@ -152,8 +152,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contactFailed => 'Nothing on this device can open that.';
 
   @override
-  String appVersion(String version) {
-    return 'Version $version';
+  String appVersion(String app, String version) {
+    return '$app · Version $version';
   }
 
   @override
@@ -518,9 +518,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adhkarSections => 'Sections';
 
   @override
-  String get adhkarQuickAccess => 'Quick access';
-
-  @override
   String get adhkarFavoriteAdd => 'Add to favourites';
 
   @override
@@ -711,9 +708,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get prayerMapSave => 'Use this place';
 
   @override
-  String get prayerMapSelect => 'Tap the map to choose a place';
-
-  @override
   String prayerPlaceNamed(String name) {
     return 'Location: $name';
   }
@@ -751,9 +745,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String prayerMethodAutoWith(String method) {
     return 'Automatic: $method';
   }
-
-  @override
-  String get prayerAlertsTitle => 'Alert at prayer time';
 
   @override
   String get prayerAlertsAll => 'Alert for all five';
@@ -1571,10 +1562,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerLoadError => 'The Mushaf could not be loaded.';
 
   @override
-  String get readerProvisional =>
-      'Provisional layout: ayahs follow the Madinah pages, line breaks are not yet exact.';
-
-  @override
   String get creditsQuranFont =>
       'Quran font: Amiri Quran by Khaled Hosny and Sebastian Kosch, SIL Open Font License 1.1, https://github.com/aliftype/amiri.';
 
@@ -2004,15 +1991,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String packDeleteTitle(String name) {
-    return 'Delete $name?';
-  }
-
-  @override
-  String get packDeleteBody =>
-      'You will need an internet connection to read it again.';
-
-  @override
   String get packStartError =>
       'Couldn\'t start the download. Check your internet connection and try again.';
 
@@ -2089,9 +2067,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get removePageBookmark => 'Remove this page\'s bookmark';
-
-  @override
-  String get surahOrderCaption => 'Order';
 
   @override
   String get packStorageInfo =>

@@ -62,7 +62,7 @@ class LicencesPage extends ConsumerWidget {
             padding: pagePadding(context),
             children: [
               Text(
-                '${l10n.appTitle} · ${l10n.appVersion(AppConfig.version)}',
+                l10n.appVersion(l10n.appTitle, AppConfig.version),
                 style: theme.textTheme.titleMedium,
               ),
               const SizedBox(height: AppTokens.spaceSmall),
