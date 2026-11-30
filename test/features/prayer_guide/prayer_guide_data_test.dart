@@ -18,7 +18,9 @@ String _edited(void Function(Map<String, dynamic> root) edit) {
 }
 
 Map<String, dynamic> _firstTopic(Map<String, dynamic> root) =>
-    ((root['sections'] as List).first as Map<String, dynamic>)['topics'].first
+    (((root['sections'] as List).first as Map<String, dynamic>)['topics']
+                as List)
+            .first
         as Map<String, dynamic>;
 
 void main() {
@@ -163,7 +165,9 @@ void main() {
 
   group('the parser refuses', () {
     test('a topic without evidence', () {
-      final json = _edited((root) => _firstTopic(root)['evidence'] = []);
+      final json = _edited(
+        (root) => _firstTopic(root)['evidence'] = <Object?>[],
+      );
       expect(
         () => PrayerGuideParser.parse(json),
         throwsA(isA<PrayerGuideDataException>()),
@@ -201,7 +205,7 @@ void main() {
         final hadith = evidence.firstWhere(
           (item) => (item as Map<String, dynamic>)['type'] == 'hadith',
         );
-        (hadith as Map<String, dynamic>)['refs'] = [];
+        (hadith as Map<String, dynamic>)['refs'] = <Object?>[];
       });
       expect(
         () => PrayerGuideParser.parse(json),

@@ -158,6 +158,15 @@ abstract final class AppTokens {
   static const double evidenceFontSize = 19;
   static const double evidenceLineHeight = 1.9;
 
+  /// Line height of explanatory Arabic prose (the prayer guide), so the marks
+  /// above and below the letters do not touch the next line.
+  static const double proseLineHeight = 1.7;
+
+  /// Narrowest width, in logical pixels at the person's text size (the width
+  /// divided by the text scale), at which the prayer guide's comparison is a
+  /// table; narrower, each prayer gets a card of its own.
+  static const double comparisonTableMinWidth = 340;
+
   /// Height of the floating glass app bar, excluding the status bar.
   static const double appBarHeight = 44;
 

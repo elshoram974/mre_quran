@@ -827,6 +827,83 @@ class AppLocalizationsEn extends AppLocalizations {
   String get prayerJumuah => 'Jumu\'ah';
 
   @override
+  String get prayerGuideTitle => 'Prayer guide';
+
+  @override
+  String get prayerGuideSearchHint => 'Search the prayer guide';
+
+  @override
+  String get prayerGuideResults => 'Topics';
+
+  @override
+  String get prayerGuideCompare => 'The five prayers at a glance';
+
+  @override
+  String get prayerGuideCompareHint =>
+      'Rak\'at, aloud or silent, and the Sunnahs before and after';
+
+  @override
+  String get prayerGuideColumnPrayer => 'Prayer';
+
+  @override
+  String get prayerGuideColumnRakat => 'Rak\'at';
+
+  @override
+  String get prayerGuideColumnRecitation => 'Recitation';
+
+  @override
+  String get prayerGuideColumnBefore => 'Sunnah before';
+
+  @override
+  String get prayerGuideColumnAfter => 'Sunnah after';
+
+  @override
+  String get prayerGuideAloud => 'Aloud';
+
+  @override
+  String get prayerGuideSilent => 'Silent';
+
+  @override
+  String get prayerGuideAloudFirstTwo => 'Aloud in the first two';
+
+  @override
+  String get prayerGuideConfirmed => 'confirmed';
+
+  @override
+  String get prayerGuideOptional => 'not confirmed';
+
+  @override
+  String get prayerGuideNone => 'None';
+
+  @override
+  String prayerGuideCountOr(String first, String second) {
+    return '$first or $second';
+  }
+
+  @override
+  String get prayerGuideRowHint => 'Tap a prayer to read about it.';
+
+  @override
+  String get prayerGuideNotes => 'Notes';
+
+  @override
+  String get prayerGuideEvidence => 'Evidence';
+
+  @override
+  String get prayerGuideEvidenceAbout => 'What it shows';
+
+  @override
+  String get prayerGuideRelated => 'Related adhkar and duas';
+
+  @override
+  String get prayerGuideLoadError =>
+      'Could not load the prayer guide. Try again.';
+
+  @override
+  String get prayerGuideAbout =>
+      'Written for the app from the Quran and authentic hadith. Every topic lists its evidence and says where the schools of law differ. The explanations are in Arabic.';
+
+  @override
   String prayerSoonTitle(String prayer) {
     return '$prayer is near';
   }

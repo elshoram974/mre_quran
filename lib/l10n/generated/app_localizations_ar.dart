@@ -814,6 +814,82 @@ class AppLocalizationsAr extends AppLocalizations {
   String get prayerJumuah => 'الجمعة';
 
   @override
+  String get prayerGuideTitle => 'دليل الصلاة';
+
+  @override
+  String get prayerGuideSearchHint => 'ابحث في دليل الصلاة';
+
+  @override
+  String get prayerGuideResults => 'الموضوعات';
+
+  @override
+  String get prayerGuideCompare => 'الصلوات الخمس في جدول';
+
+  @override
+  String get prayerGuideCompareHint =>
+      'عدد الركعات، والجهر والإسرار، والسنن قبلها وبعدها';
+
+  @override
+  String get prayerGuideColumnPrayer => 'الصلاة';
+
+  @override
+  String get prayerGuideColumnRakat => 'الركعات';
+
+  @override
+  String get prayerGuideColumnRecitation => 'القراءة';
+
+  @override
+  String get prayerGuideColumnBefore => 'السنة قبلها';
+
+  @override
+  String get prayerGuideColumnAfter => 'السنة بعدها';
+
+  @override
+  String get prayerGuideAloud => 'جهرية';
+
+  @override
+  String get prayerGuideSilent => 'سرية';
+
+  @override
+  String get prayerGuideAloudFirstTwo => 'جهرية في الأوليين';
+
+  @override
+  String get prayerGuideConfirmed => 'مؤكدة';
+
+  @override
+  String get prayerGuideOptional => 'غير مؤكدة';
+
+  @override
+  String get prayerGuideNone => 'لا شيء';
+
+  @override
+  String prayerGuideCountOr(String first, String second) {
+    return '$first أو $second';
+  }
+
+  @override
+  String get prayerGuideRowHint => 'اضغط على صلاة لقراءة تفاصيلها.';
+
+  @override
+  String get prayerGuideNotes => 'ملاحظات';
+
+  @override
+  String get prayerGuideEvidence => 'الأدلة';
+
+  @override
+  String get prayerGuideEvidenceAbout => 'وجه الدلالة';
+
+  @override
+  String get prayerGuideRelated => 'أذكار وأدعية متصلة';
+
+  @override
+  String get prayerGuideLoadError => 'تعذّر تحميل دليل الصلاة. حاول مرة أخرى.';
+
+  @override
+  String get prayerGuideAbout =>
+      'كُتب هذا الدليل للتطبيق من القرآن الكريم والأحاديث الصحيحة، ومع كل موضوع أدلته، وبيان ما اختلفت فيه المذاهب.';
+
+  @override
   String prayerSoonTitle(String prayer) {
     return 'اقتربت صلاة $prayer';
   }

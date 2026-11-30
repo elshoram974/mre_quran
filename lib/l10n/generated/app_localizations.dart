@@ -1531,6 +1531,150 @@ abstract class AppLocalizations {
   /// **'Jumu\'ah'**
   String get prayerJumuah;
 
+  /// No description provided for @prayerGuideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer guide'**
+  String get prayerGuideTitle;
+
+  /// No description provided for @prayerGuideSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search the prayer guide'**
+  String get prayerGuideSearchHint;
+
+  /// No description provided for @prayerGuideResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Topics'**
+  String get prayerGuideResults;
+
+  /// No description provided for @prayerGuideCompare.
+  ///
+  /// In en, this message translates to:
+  /// **'The five prayers at a glance'**
+  String get prayerGuideCompare;
+
+  /// No description provided for @prayerGuideCompareHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Rak\'at, aloud or silent, and the Sunnahs before and after'**
+  String get prayerGuideCompareHint;
+
+  /// No description provided for @prayerGuideColumnPrayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer'**
+  String get prayerGuideColumnPrayer;
+
+  /// No description provided for @prayerGuideColumnRakat.
+  ///
+  /// In en, this message translates to:
+  /// **'Rak\'at'**
+  String get prayerGuideColumnRakat;
+
+  /// No description provided for @prayerGuideColumnRecitation.
+  ///
+  /// In en, this message translates to:
+  /// **'Recitation'**
+  String get prayerGuideColumnRecitation;
+
+  /// No description provided for @prayerGuideColumnBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunnah before'**
+  String get prayerGuideColumnBefore;
+
+  /// No description provided for @prayerGuideColumnAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunnah after'**
+  String get prayerGuideColumnAfter;
+
+  /// No description provided for @prayerGuideAloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Aloud'**
+  String get prayerGuideAloud;
+
+  /// No description provided for @prayerGuideSilent.
+  ///
+  /// In en, this message translates to:
+  /// **'Silent'**
+  String get prayerGuideSilent;
+
+  /// No description provided for @prayerGuideAloudFirstTwo.
+  ///
+  /// In en, this message translates to:
+  /// **'Aloud in the first two'**
+  String get prayerGuideAloudFirstTwo;
+
+  /// No description provided for @prayerGuideConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'confirmed'**
+  String get prayerGuideConfirmed;
+
+  /// No description provided for @prayerGuideOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'not confirmed'**
+  String get prayerGuideOptional;
+
+  /// No description provided for @prayerGuideNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get prayerGuideNone;
+
+  /// No description provided for @prayerGuideCountOr.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} or {second}'**
+  String prayerGuideCountOr(String first, String second);
+
+  /// No description provided for @prayerGuideRowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a prayer to read about it.'**
+  String get prayerGuideRowHint;
+
+  /// No description provided for @prayerGuideNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get prayerGuideNotes;
+
+  /// No description provided for @prayerGuideEvidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Evidence'**
+  String get prayerGuideEvidence;
+
+  /// No description provided for @prayerGuideEvidenceAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'What it shows'**
+  String get prayerGuideEvidenceAbout;
+
+  /// No description provided for @prayerGuideRelated.
+  ///
+  /// In en, this message translates to:
+  /// **'Related adhkar and duas'**
+  String get prayerGuideRelated;
+
+  /// No description provided for @prayerGuideLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the prayer guide. Try again.'**
+  String get prayerGuideLoadError;
+
+  /// No description provided for @prayerGuideAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Written for the app from the Quran and authentic hadith. Every topic lists its evidence and says where the schools of law differ. The explanations are in Arabic.'**
+  String get prayerGuideAbout;
+
   /// No description provided for @prayerSoonTitle.
   ///
   /// In en, this message translates to:
