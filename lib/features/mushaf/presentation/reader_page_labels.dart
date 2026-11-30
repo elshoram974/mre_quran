@@ -6,7 +6,6 @@ import '../../../core/l10n/l10n.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/reader_immersive_provider.dart';
-import 'go_to_page_sheet.dart';
 import 'hizb_label.dart';
 import 'reader_bar.dart';
 import 'reader_navigation.dart';
@@ -46,15 +45,15 @@ class ReaderPageLabels extends ConsumerWidget {
     final juz = metadata.juzOfPage(page);
     final quarter = metadata.quarterOfPage(page);
 
-    Future<void> goToPage() async {
-      final chosen = await showGoToPage(
-        context,
-        page: page,
-        pageCount: metadata.pageCount,
-        digits: digits,
-      );
-      if (chosen != null) goToReaderPage(ref, chosen);
-    }
+    // These labels go with their page: turned, or given way to the printed
+    // artwork, while the sheet is open, they are gone when the person
+    // chooses. The choice is still followed.
+    Future<void> goToPage() => askReaderPage(
+      context,
+      page: page,
+      pageCount: metadata.pageCount,
+      digits: digits,
+    );
 
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
