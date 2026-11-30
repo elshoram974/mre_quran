@@ -76,7 +76,11 @@ class ReaderChip extends StatelessWidget {
                         // so its arrows are never mirrored.
                         ? Directionality(
                             textDirection: TextDirection.ltr,
-                            child: Icon(icon, size: 22, color: scheme.primary),
+                            child: Icon(
+                              icon,
+                              size: AppTokens.readerChipIcon,
+                              color: scheme.primary,
+                            ),
                           )
                         : Text(
                             label!,
@@ -173,7 +177,9 @@ class ReaderFooter extends StatelessWidget {
     child: SizedBox(
       height: AppTokens.readerFooterExtent,
       child: Padding(
-        padding: const EdgeInsetsDirectional.symmetric(horizontal: 8),
+        padding: const EdgeInsetsDirectional.symmetric(
+          horizontal: AppTokens.spaceSmall,
+        ),
         child: Directionality(
           textDirection: TextDirection.rtl,
           child: Row(
@@ -194,7 +200,9 @@ class ReaderFloatingSurface extends StatelessWidget {
   const ReaderFloatingSurface({
     super.key,
     required this.child,
-    this.padding = const EdgeInsetsDirectional.symmetric(horizontal: 4),
+    this.padding = const EdgeInsetsDirectional.symmetric(
+      horizontal: AppTokens.spaceTiny,
+    ),
   });
 
   /// Content.
@@ -364,7 +372,7 @@ class ReaderPlacePill extends StatelessWidget {
                 children: [
                   Padding(
                     padding: const EdgeInsetsDirectional.symmetric(
-                      horizontal: AppTokens.spaceMedium + 8,
+                      horizontal: AppTokens.spaceMedium + AppTokens.spaceSmall,
                     ),
                     child: Row(
                       children: [

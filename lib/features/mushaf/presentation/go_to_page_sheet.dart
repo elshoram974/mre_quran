@@ -54,9 +54,9 @@ class _GoToPageState extends State<_GoToPage> {
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(
         AppTokens.gutterCompact,
-        4,
+        AppTokens.spaceTiny,
         AppTokens.gutterCompact,
-        20,
+        AppTokens.sheetEndPadding,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

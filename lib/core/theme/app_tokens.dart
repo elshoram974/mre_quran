@@ -46,6 +46,13 @@ abstract final class AppTokens {
   /// How quickly a pressed card gives under the finger, and returns.
   static const Duration motionPress = Duration(milliseconds: 120);
 
+  /// How quickly the reader's floating bars, and the page labels that step
+  /// aside for them, come and go.
+  static const Duration motionReaderBars = Duration(milliseconds: 220);
+
+  /// How long the ayah a tap touched on a printed page flashes.
+  static const Duration motionTouchFlash = Duration(milliseconds: 520);
+
   /// The size a pressed card gives to, as a share of its own.
   static const double pressScale = 0.97;
 
@@ -75,6 +82,9 @@ abstract final class AppTokens {
 
   /// Gap between a floating iOS sheet and the screen edges.
   static const double sheetInset = 8;
+
+  /// Room under the last control of a short sheet.
+  static const double sheetEndPadding = 20;
 
   /// Minimum touch target height.
   static const double minTarget = 48;
@@ -122,6 +132,12 @@ abstract final class AppTokens {
   /// Padding at each side of a reader chip's text. In a row too short for
   /// its chips it closes up to [spaceSmall] before any text is cut.
   static const double readerChipPadding = 14;
+
+  /// Size of the arrow in a reader chip.
+  static const double readerChipIcon = 22;
+
+  /// Widest the reader's place pill (the surah, under the page) grows.
+  static const double readerPlacePillMaxWidth = 132;
 
   /// Side margin of the Mushaf text.
   static const double readerGutter = 12;

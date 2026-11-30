@@ -378,6 +378,12 @@ void main() {
       find.text('تعذّر تحميل الصفحة المطبوعة، فيُعرض نصها.'),
       findsOneWidget,
     );
+    // The notice line is thin; its Retry is a full-size target.
+    final retry = tester.getSize(
+      find.widgetWithText(TextButton, 'إعادة المحاولة'),
+    );
+    expect(retry.height, greaterThanOrEqualTo(48));
+    expect(retry.width, greaterThanOrEqualTo(48));
     offline = false;
     await tester.tap(find.text('إعادة المحاولة'));
     await tester.pump();

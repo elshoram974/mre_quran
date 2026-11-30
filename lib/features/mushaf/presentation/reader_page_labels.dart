@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/reader_immersive_provider.dart';
@@ -57,7 +58,7 @@ class ReaderPageLabels extends ConsumerWidget {
 
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
-        : const Duration(milliseconds: 220);
+        : AppTokens.motionReaderBars;
     Widget aside(Widget child) => IgnorePointer(
       ignoring: barsShown,
       child: AnimatedOpacity(
@@ -140,7 +141,7 @@ class ReaderPageLabels extends ConsumerWidget {
                     onPressed: () => goToReaderPage(ref, page - 1),
                   )
                 else
-                  const SizedBox(width: 48),
+                  const SizedBox(width: AppTokens.minTarget),
                 ReaderChip(
                   label: digits(page),
                   tooltip: l10n.goToPage,
@@ -153,7 +154,7 @@ class ReaderPageLabels extends ConsumerWidget {
                     onPressed: () => goToReaderPage(ref, page + 1),
                   )
                 else
-                  const SizedBox(width: 48),
+                  const SizedBox(width: AppTokens.minTarget),
               ],
             ),
           ),

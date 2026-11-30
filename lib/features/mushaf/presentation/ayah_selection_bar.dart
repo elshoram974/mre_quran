@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../quran_text/domain/ayah_range.dart';
 import '../../settings/application/digits_provider.dart';
@@ -118,7 +119,9 @@ class AyahSelectionBar extends ConsumerWidget {
       color: theme.colorScheme.onSurfaceVariant,
     );
     return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 560),
+      constraints: const BoxConstraints(
+        maxWidth: ShellNavigation.bottomBarMaxWidth,
+      ),
       child: Semantics(
         container: true,
         liveRegion: true,
@@ -132,7 +135,12 @@ class AyahSelectionBar extends ConsumerWidget {
           ),
           clipBehavior: Clip.antiAlias,
           child: Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 4, 8),
+            padding: const EdgeInsetsDirectional.fromSTEB(
+              AppTokens.cardPadding,
+              AppTokens.spaceSmall,
+              AppTokens.spaceTiny,
+              AppTokens.spaceSmall,
+            ),
             child: Row(
               children: [
                 Expanded(

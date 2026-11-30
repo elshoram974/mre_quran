@@ -144,7 +144,9 @@ class _ReaderControlsState extends ConsumerState<ReaderControls>
         children: [
           Flexible(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 132),
+              constraints: const BoxConstraints(
+                maxWidth: AppTokens.readerPlacePillMaxWidth,
+              ),
               child: ReaderFloatingSurface(
                 padding: EdgeInsets.zero,
                 child: SizedBox(

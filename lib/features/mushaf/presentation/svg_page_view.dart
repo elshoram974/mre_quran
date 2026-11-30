@@ -899,7 +899,7 @@ class _TouchFlashState extends ConsumerState<_TouchFlash>
     with SingleTickerProviderStateMixin {
   late final AnimationController _flash = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 520),
+    duration: AppTokens.motionTouchFlash,
   );
   List<AyahRegion> _regions = const [];
 
@@ -1032,7 +1032,11 @@ class _TextStandIn extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(Icons.cloud_off_outlined, size: 16, color: muted),
+            Icon(
+              Icons.cloud_off_outlined,
+              size: AppTokens.iconSmall,
+              color: muted,
+            ),
             const SizedBox(width: 6),
             Expanded(
               child: Text(
@@ -1044,12 +1048,16 @@ class _TextStandIn extends StatelessWidget {
             ),
             TextButton(
               onPressed: onRetry,
+              // A full-size target: the line is thin, the button is not.
               style: TextButton.styleFrom(
-                minimumSize: const Size(0, 32),
+                minimumSize: const Size(
+                  AppTokens.minTarget,
+                  AppTokens.minTarget,
+                ),
                 padding: const EdgeInsetsDirectional.symmetric(
                   horizontal: AppTokens.spaceSmall,
                 ),
-                visualDensity: VisualDensity.compact,
+                tapTargetSize: MaterialTapTargetSize.padded,
               ),
               child: Text(retryLabel),
             ),
