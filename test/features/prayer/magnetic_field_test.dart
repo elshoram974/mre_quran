@@ -15,8 +15,9 @@ const String _coefficientFileSha =
 /// The numbers on each line of an official test-value file in
 /// `test/fixtures/wmm`, after checking the file is the one published.
 ///
-/// The published files end their lines with a line feed; Git may add carriage
-/// returns on Windows, so those are dropped before the check.
+/// The published files end their lines with a line feed. `.gitattributes`
+/// keeps git from adding carriage returns, and any a copy gained elsewhere are
+/// dropped before the check.
 List<List<double>> _officialValues(String name, String sha) {
   final bytes = File('test/fixtures/wmm/$name')
       .readAsBytesSync()

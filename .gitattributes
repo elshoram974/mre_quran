@@ -1,0 +1,10 @@
+# Bundled files are checked against their SHA-256: git must not touch them.
+assets/** -text
+
+# Bundled Android sounds and the launch-screen fonts: their SHA-256 is recorded
+# in docs/AUDIO_SOURCES.md and app_assets/README.md.
+android/app/src/main/res/raw/*.m4a -text
+app_assets/brand/fonts/*.ttf -text
+
+# Unmodified upstream test values: the test checks their published SHA-256.
+test/fixtures/wmm/** -text

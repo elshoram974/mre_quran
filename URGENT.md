@@ -10,21 +10,18 @@
 `QuranTextIntegrityException` والنص مش هيتحمّل. المشكلة قديمة ومش من التعديلات الأخيرة. البناء من الماك
 سليم لأن الملفات هناك بتنزل LF.
 
-الإصلاح: ملف `.gitattributes` في جذر المشروع فيه السطر ده، ويتعمله كوميت:
+- [x] ملف `.gitattributes` في جذر المشروع اتعمله كوميت: `assets/**` وأصوات `res/raw` وخطوط `app_assets/brand/fonts`
+      وملفات `test/fixtures/wmm` (كلها ليها SHA-256 مسجّل) متعلّمة `-text`، فـ git مش هيغيّر فيها حاجة. اتأكدنا على
+      الماك إن المحتوى ما اتغيّرش (`git add --renormalize .` ما غيّرش ولا ملف).
 
-```gitattributes
-# Bundled files are checked against their SHA-256: git must not touch them.
-assets/** -text
-```
-
-وبعده على ويندوز (والشغل في `assets` متعمله كوميت) يتعاد تنزيل الملفات من Git Bash:
+الباقي على ويندوز: بعد ما تسحب الكوميت (والشغل في `assets` متعمله كوميت) يتعاد تنزيل الملفات من Git Bash:
 
 ```sh
 rm -r assets && git checkout -- assets
 git ls-files --eol assets | grep "i/lf.*w/crlf"   # لازم ما يطبعش حاجة
 ```
 
-- [ ] اتعمل، أو الإصدار كله بيتبني من الماك.
+- [ ] اتعاد التنزيل على ويندوز، أو الإصدار كله بيتبني من الماك.
 
 # الآيفون (يتعمل على الماك)
 

@@ -12,8 +12,9 @@ from true north too. Nothing is downloaded and nothing leaves the phone.
 | `test/fixtures/wmm/WMM2025_TestValues.txt` | The 100 test values that ship in the same archive, **unmodified** | `e6975b093dddeb6153e0b23cc418425c438167e7c5b1dd795da379cb654f5819` |
 | `test/fixtures/wmm/WMM2025_TEST_VALUES.txt` | The 12 test values [linked from the model's page](https://www.ncei.noaa.gov/sites/default/files/2025-02/WMM2025_TEST_VALUES.txt) (six on the ground, six at 100 km), **unmodified** | `ae289c94e2200e4deeae2dfdedf543a8a0e93096512b30d6a754199731f570d0` |
 
-The checksums are those of the published files, whose lines end with a line feed. Git may check the fixtures out
-with carriage returns on Windows; the test drops them before it checks.
+The checksums are those of the published files, whose lines end with a line feed. `.gitattributes` marks the
+fixtures `-text`, so git checks them out byte for byte on every platform; the test still drops carriage returns
+before it checks, in case a copy gained them elsewhere.
 
 ## Where it comes from
 
