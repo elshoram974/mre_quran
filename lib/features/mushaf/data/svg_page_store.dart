@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:archive/archive_io.dart';
 import 'package:crypto/crypto.dart';
+import 'package:meta/meta.dart';
 
 import '../domain/svg_manifest.dart';
 import '../domain/svg_page.dart';
@@ -74,12 +75,18 @@ class SvgPageStore {
     required this._manifest,
     Fetch? fetch,
     this._ordered = true,
-  }) : _fetch = fetch ?? _httpFetch;
+    this._downloadLimit = const Duration(minutes: 2),
+  }) : _fetch = fetch ?? download;
 
   final Future<Directory> Function() _root;
   final bool _ordered;
   final Future<SvgManifest> Function() _manifest;
   final Fetch _fetch;
+
+  /// The longest a page's files may take to come down. A download that has
+  /// not finished by then fails as unreachable, so it never holds the page
+  /// (see [fetch]) for good.
+  final Duration _downloadLimit;
   final Map<int, Future<void>> _inFlight = {};
 
   /// Pages being prepared, and those waiting for a place.
@@ -137,7 +144,8 @@ class SvgPageStore {
   }
 
   /// Makes sure the two files of [page] are on the device, without decoding
-  /// them. Concurrent calls for one page share one download.
+  /// them. Concurrent calls for one page share one download; once it ends,
+  /// in success or failure, the next call starts afresh.
   Future<void> fetch(int page) =>
       _inFlight[page] ??= _ensure(page).whenComplete(() {
         _inFlight.remove(page);
@@ -173,7 +181,17 @@ class SvgPageStore {
       for (final extension in needed)
         extension == 'svg' ? entry.svgSha256 : entry.jsonSha256,
     ];
-    final fetched = await Future.wait(uris.map(_fetch));
+    // A local, so the closure below (sent to an isolate) never holds the
+    // store.
+    final limit = _downloadLimit;
+    final fetched = await Future.wait(uris.map(_fetch)).timeout(
+      limit,
+      onTimeout: () => throw PageDownloadException(
+        uris.first,
+        'took longer than $limit',
+        unreachable: true,
+      ),
+    );
     List<List<int>?> pack() => [
       for (var i = 0; i < fetched.length; i++)
         _checkAndPack(fetched[i], expected[i]),
@@ -460,24 +478,48 @@ class SvgPageStore {
     ..connectionTimeout = const Duration(seconds: 8)
     ..idleTimeout = const Duration(seconds: 20);
 
-  static Future<Uint8List> _httpFetch(Uri uri) async {
-    final client = _client;
+  /// Downloads [uri] with the shared client (or [client]).
+  ///
+  /// Every wait has an end: for the answer to begin ([answer]), between two
+  /// parts of the body ([idle]), and for the whole file ([whole]). A
+  /// download that stalls is cut off and fails as unreachable, so a page
+  /// never waits on it for ever. An answer that is not the file is read off
+  /// (or cut off when it stalls too) before it is reported.
+  @visibleForTesting
+  static Future<Uint8List> download(
+    Uri uri, {
+    HttpClient? client,
+    Duration answer = const Duration(seconds: 30),
+    Duration idle = const Duration(seconds: 20),
+    Duration whole = const Duration(minutes: 2),
+  }) async {
+    HttpClientRequest? request;
+    final clock = Stopwatch()..start();
     try {
-      final request = await client.getUrl(uri);
-      final response = await request.close().timeout(
-        const Duration(seconds: 30),
-      );
+      request = await (client ?? _client).getUrl(uri).timeout(answer);
+      final response = await request.close().timeout(answer);
       if (response.statusCode != HttpStatus.ok) {
+        // Read off, so the connection can be used again.
+        try {
+          await response.drain<void>().timeout(idle);
+        } on Object {
+          request.abort();
+        }
         throw PageDownloadException(uri, 'HTTP ${response.statusCode}');
       }
       final builder = BytesBuilder(copy: false);
-      await for (final chunk in response) {
+      await for (final chunk in response.timeout(idle)) {
         builder.add(chunk);
+        if (clock.elapsed > whole) {
+          throw TimeoutException('Download took longer than $whole', whole);
+        }
       }
       return builder.takeBytes();
     } on PageDownloadException {
       rethrow;
     } on Exception catch (error) {
+      // Nothing more is waited for: the connection is let go.
+      request?.abort(error);
       if (!isUnreachable(error)) rethrow;
       throw PageDownloadException(
         uri,

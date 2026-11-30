@@ -2231,6 +2231,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'The printed page is slow to come, so its text is shown until it does.';
 
   @override
+  String get printedPageSlowTitle => 'The page is slow to come';
+
+  @override
+  String get printedPageSlow =>
+      'It is still on its way. Wait a moment, or try again.';
+
+  @override
   String printedSavedIn(String reading) {
     return 'This page is saved in $reading: show it';
   }

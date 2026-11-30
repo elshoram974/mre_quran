@@ -412,41 +412,47 @@ class _SvgBody extends ConsumerWidget {
         ),
       // No text can stand in (another reading): say why, and how to read
       // it without a connection next time.
-      _ when failure != null => LayoutBuilder(
+      _ when failure != null => _PageNotice(
         key: const ValueKey('error'),
-        // Scrolls rather than overflows on a short page or with large text.
-        builder: (context, constraints) => SingleChildScrollView(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                EmptyState(
-                  icon: Icons.cloud_off_outlined,
-                  title: l10n.readerLoadError,
-                  message: isUnreachable(failure)
-                      ? l10n.printedPageOffline
-                      : l10n.printedPageError,
-                  actionLabel: l10n.retry,
-                  onAction: retry,
-                ),
-                if (onReadText case final read?)
-                  TextButton.icon(
-                    onPressed: () => read(isUnreachable(failure)),
-                    icon: const Icon(Icons.text_fields),
-                    label: Text(l10n.printedReadText),
-                  ),
-                if (isUnreachable(failure))
-                  if (offlineExtras case final extras?) extras(context),
-                TextButton.icon(
-                  onPressed: () => context.push(AppRoute.settingsOffline.path),
-                  icon: const Icon(Icons.download_for_offline_outlined),
-                  label: Text(l10n.printedPageDownload),
-                ),
-              ],
+        icon: Icons.cloud_off_outlined,
+        title: l10n.readerLoadError,
+        message: isUnreachable(failure)
+            ? l10n.printedPageOffline
+            : l10n.printedPageError,
+        onRetry: retry,
+        children: [
+          if (onReadText case final read?)
+            TextButton.icon(
+              onPressed: () => read(isUnreachable(failure)),
+              icon: const Icon(Icons.text_fields),
+              label: Text(l10n.printedReadText),
             ),
+          if (isUnreachable(failure))
+            if (offlineExtras case final extras?) extras(context),
+          TextButton.icon(
+            onPressed: () => context.push(AppRoute.settingsOffline.path),
+            icon: const Icon(Icons.download_for_offline_outlined),
+            label: Text(l10n.printedPageDownload),
           ),
-        ),
+        ],
+      ),
+      // Still on its way after a long wait, and no text can stand in: say
+      // so, with a way to try again or to read on as text, rather than a
+      // placeholder that may never end.
+      _ when slow => _PageNotice(
+        key: const ValueKey('slow'),
+        icon: Icons.hourglass_empty_rounded,
+        title: l10n.printedPageSlowTitle,
+        message: l10n.printedPageSlow,
+        onRetry: retry,
+        children: [
+          if (onReadText case final read?)
+            TextButton.icon(
+              onPressed: () => read(false),
+              icon: const Icon(Icons.text_fields),
+              label: Text(l10n.printedReadText),
+            ),
+        ],
       ),
       // A page on the device is ready in a moment; the placeholder only
       // comes if it is not, so a quick turn never flashes one.
@@ -470,6 +476,48 @@ class _SvgBody extends ConsumerWidget {
           : ReaderPaintedMark(key: child.key, child: child),
     );
   }
+}
+
+/// A page that cannot be shown yet: what happened, a button to try again,
+/// and [children], other ways to read on. Scrolls rather than overflows on a
+/// short page or with large text.
+class _PageNotice extends StatelessWidget {
+  const _PageNotice({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.message,
+    required this.onRetry,
+    this.children = const [],
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
+  final VoidCallback onRetry;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => SingleChildScrollView(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: constraints.maxHeight),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            EmptyState(
+              icon: icon,
+              title: title,
+              message: message,
+              actionLabel: context.l10n.retry,
+              onAction: onRetry,
+            ),
+            ...children,
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 /// How long a page may take before its placeholder shows.

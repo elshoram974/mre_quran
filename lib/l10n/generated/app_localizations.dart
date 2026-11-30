@@ -3817,6 +3817,18 @@ abstract class AppLocalizations {
   /// **'The printed page is slow to come, so its text is shown until it does.'**
   String get printedSlowNotice;
 
+  /// No description provided for @printedPageSlowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The page is slow to come'**
+  String get printedPageSlowTitle;
+
+  /// No description provided for @printedPageSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'It is still on its way. Wait a moment, or try again.'**
+  String get printedPageSlow;
+
   /// No description provided for @printedSavedIn.
   ///
   /// In en, this message translates to:

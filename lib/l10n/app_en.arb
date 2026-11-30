@@ -811,6 +811,8 @@
   "printedBackSaved": "Every page of the printed Mushaf is on your phone now, so it is back, internet or not.",
   "printedReadText": "Read the typeset text (Hafs)",
   "printedSlowNotice": "The printed page is slow to come, so its text is shown until it does.",
+  "printedPageSlowTitle": "The page is slow to come",
+  "printedPageSlow": "It is still on its way. Wait a moment, or try again.",
   "printedSavedIn": "This page is saved in {reading}: show it",
   "@printedSavedIn": {"placeholders": {"reading": {"type": "String"}}},
   "printedNearestSaved": "Go to the nearest saved page ({page})",

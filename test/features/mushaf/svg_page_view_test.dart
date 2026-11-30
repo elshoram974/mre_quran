@@ -409,6 +409,43 @@ void main() {
     await tester.pump(const Duration(minutes: 5));
   });
 
+  testWidgets('without a stand-in, a page that never comes says it is slow '
+      'and offers a retry and the text, never an endless placeholder', (
+    tester,
+  ) async {
+    var calls = 0;
+    final asked = <bool>[];
+    final second = Completer<SvgPagePicture>();
+    await pump(
+      tester,
+      load: (request) {
+        calls++;
+        // The first download stalls for good.
+        return calls == 1 ? Completer<SvgPagePicture>().future : second.future;
+      },
+      fallbackAfter: const Duration(seconds: 3),
+      onReadText: asked.add,
+    );
+    expect(find.text('الصفحة تتأخر'), findsNothing);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('الصفحة تتأخر'), findsOneWidget);
+    await tester.tap(find.text('اقرأ النص المكتوب (رواية حفص)'));
+    await tester.pump();
+    // Only slow: reading the text is the person's own choice, not offline.
+    expect(asked, [false]);
+
+    await tester.tap(find.text('إعادة المحاولة'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(calls, 2);
+    expect(find.text('الصفحة تتأخر'), findsNothing);
+    second.complete(fixturePicture((page: 3, stretch: 1000)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(SvgPicture), findsNWidgets(2));
+  });
+
   testWidgets('without a stand-in, a failed page offers a retry', (
     tester,
   ) async {

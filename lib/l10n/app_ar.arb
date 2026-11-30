@@ -685,6 +685,8 @@
   "printedBackSaved": "صفحات المصحف المطبوع كلها على هاتفك الآن، فعاد العرض إليه، بإنترنت أو بدونه.",
   "printedReadText": "اقرأ النص المكتوب (رواية حفص)",
   "printedSlowNotice": "الصفحة المطبوعة تتأخر، فيُعرض نصها حتى تصل.",
+  "printedPageSlowTitle": "الصفحة تتأخر",
+  "printedPageSlow": "ما زالت في الطريق. انتظر قليلًا، أو حاول مرة أخرى.",
   "printedSavedIn": "هذه الصفحة محفوظة برواية {reading}، اعرضها",
   "@printedSavedIn": {"placeholders": {"reading": {"type": "String"}}},
   "printedNearestSaved": "اذهب إلى أقرب صفحة محفوظة (صفحة {page})",

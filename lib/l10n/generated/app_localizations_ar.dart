@@ -2215,6 +2215,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get printedSlowNotice => 'الصفحة المطبوعة تتأخر، فيُعرض نصها حتى تصل.';
 
   @override
+  String get printedPageSlowTitle => 'الصفحة تتأخر';
+
+  @override
+  String get printedPageSlow =>
+      'ما زالت في الطريق. انتظر قليلًا، أو حاول مرة أخرى.';
+
+  @override
   String printedSavedIn(String reading) {
     return 'هذه الصفحة محفوظة برواية $reading، اعرضها';
   }

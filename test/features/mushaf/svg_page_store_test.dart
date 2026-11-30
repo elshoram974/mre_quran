@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -238,6 +239,139 @@ void main() {
       await expectLater(store.page(1), throwsA(isA<SocketException>()));
       server.offline = false;
       expect((await store.page(1)).page, 1);
+    },
+  );
+
+  group('a download that stalls', () {
+    late HttpServer http;
+    late HttpClient client;
+    final held = <Socket>[];
+    late Uri uri;
+
+    setUp(() async {
+      http = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      client = HttpClient();
+      uri = Uri.parse('http://127.0.0.1:${http.port}/001.svg');
+    });
+    tearDown(() async {
+      client.close(force: true);
+      await http.close(force: true);
+      for (final socket in held) {
+        socket.destroy();
+      }
+    });
+
+    /// Answers with [status] and the first part of a body, then goes quiet.
+    void stallAfterHeaders(int status) {
+      http.listen((request) {
+        request.response
+          ..statusCode = status
+          ..contentLength = 1000
+          ..add(List.filled(10, 1));
+        // Flushed, then left open for ever.
+        unawaited(request.response.flush());
+      });
+    }
+
+    test('in the middle of the body fails as unreachable', () async {
+      stallAfterHeaders(HttpStatus.ok);
+      await expectLater(
+        SvgPageStore.download(
+          uri,
+          client: client,
+          idle: const Duration(milliseconds: 200),
+        ),
+        throwsA(
+          isA<PageDownloadException>().having(
+            (error) => error.unreachable,
+            'unreachable',
+            isTrue,
+          ),
+        ),
+      );
+    });
+
+    test('with an error status is cut off and reported as an answer', () async {
+      stallAfterHeaders(HttpStatus.notFound);
+      await expectLater(
+        SvgPageStore.download(
+          uri,
+          client: client,
+          idle: const Duration(milliseconds: 200),
+        ),
+        throwsA(
+          isA<PageDownloadException>()
+              .having((error) => error.unreachable, 'unreachable', isFalse)
+              .having((error) => error.reason, 'reason', 'HTTP 404'),
+        ),
+      );
+    });
+
+    test('that trickles for longer than the whole is cut off', () async {
+      http.listen((request) async {
+        request.response
+          ..statusCode = HttpStatus.ok
+          ..contentLength = 100000;
+        for (var i = 0; i < 100; i++) {
+          request.response.add([1]);
+          await request.response.flush();
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        }
+      });
+      await expectLater(
+        SvgPageStore.download(
+          uri,
+          client: client,
+          whole: const Duration(milliseconds: 300),
+        ),
+        throwsA(
+          isA<PageDownloadException>().having(
+            (error) => error.unreachable,
+            'unreachable',
+            isTrue,
+          ),
+        ),
+      );
+    });
+
+    test('is a whole file when it does not stall', () async {
+      http.listen((request) async {
+        request.response.add([1, 2, 3]);
+        await request.response.close();
+      });
+      expect(await SvgPageStore.download(uri, client: client), [1, 2, 3]);
+    });
+  });
+
+  test(
+    'a page whose download never ends fails, and is fetched afresh',
+    () async {
+      final hung = SvgPageStore(
+        root: () async => root,
+        manifest: () async => fixtureManifest(),
+        fetch: (uri) => Completer<Uint8List>().future,
+        downloadLimit: const Duration(milliseconds: 100),
+      );
+      final first = hung.fetch(3);
+      // The same download is shared, as before.
+      expect(hung.fetch(3), same(first));
+      await expectLater(
+        first,
+        throwsA(
+          isA<PageDownloadException>().having(
+            (error) => error.unreachable,
+            'unreachable',
+            isTrue,
+          ),
+        ),
+      );
+      // Nothing is left holding the page: the next call is a new download, so
+      // a retry can succeed.
+      final again = hung.fetch(3);
+      expect(again, isNot(same(first)));
+      await expectLater(again, throwsA(isA<PageDownloadException>()));
+      await store.fetch(3);
+      expect(await store.isOnDevice(3), isTrue);
     },
   );
 
