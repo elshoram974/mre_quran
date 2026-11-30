@@ -1107,3 +1107,17 @@
   virtue); duas are asked for a need or an occasion (quran, duas, worry, janaza, weather, social, travel). Each
   section searches only its own content; the tab's search covers every `ToolsSearchSource`, grouped and labelled by
   section. Section pages are nested routes over the shell, so a deep link keeps the tab underneath.
+
+## D-095: The prayer guide is written for the app from cited sources, and waits for a scholar's review
+
+- **Decision:** the prayer section of the Tools tab is a guide written for the app (`tool/prayer_guide_spec.json`,
+  built into `assets/prayer_guide/guide.ar.json` by `tool/build_prayer_guide.py`): the five prayers, Jumu'ah, the
+  conditions, the prayer step by step, its pillars, obligations and Sunnahs, the prostrations of forgetfulness and
+  recitation, the Sunnah prayers with each prayer, Duha, Istikhara, the forbidden times, Witr and Shaf', Tarawih and
+  night prayer, the Eid prayer, the funeral prayer, the traveller and the sick. Every hadith is checked by the build
+  tool against the pinned hadith-api editions used for the adhkar (the number exists, the text holds the cited
+  phrase, and outside Bukhari and Muslim Al-Albani grades it sahih or hasan), and its quote is cut from them; Quran
+  evidence is cited by surah and ayah only. Where the schools differ it says so; it gives no personal rulings. The
+  text is Arabic only. The five prayers are a table when the width divided by the text scale is at least 340,
+  otherwise a card per prayer. The asset's SHA-256 is checked at load; sources are in docs/PRAYER_GUIDE_SOURCES.md.
+- **Must not ship** before a qualified scholar has reviewed and approved it (status «بانتظار مراجعة عالم شرعي»).
