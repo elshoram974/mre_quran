@@ -469,6 +469,8 @@
   "textSizeMushaf": "حجم خط المصحف",
   "textSizeAdhkar": "حجم خط الأذكار والدليل والتفسير",
   "textSizeHint": "يمكنك أيضًا تغييره بإصبعين على النص.",
+  "textSizePercent": "{percent}٪",
+  "@textSizePercent": {"placeholders": {"percent": {"type": "String"}}},
   "readerLoadError": "تعذّر تحميل المصحف.",
   "readerProvisional": "تخطيط مؤقت: الآيات موزعة على صفحات مصحف المدينة، وتقسيم الأسطر ليس مطابقًا بعد.",
   "creditsQuranFont": "خط القرآن: أميري قرآن، تصميم خالد حسني وسباستيان كوش، رخصة SIL المفتوحة للخطوط 1.1، https://github.com/aliftype/amiri.",

@@ -2743,6 +2743,12 @@ abstract class AppLocalizations {
   /// **'You can also change it with two fingers on the text.'**
   String get textSizeHint;
 
+  /// No description provided for @textSizePercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String textSizePercent(String percent);
+
   /// No description provided for @readerLoadError.
   ///
   /// In en, this message translates to:

@@ -1551,6 +1551,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get textSizeHint => 'يمكنك أيضًا تغييره بإصبعين على النص.';
 
   @override
+  String textSizePercent(String percent) {
+    return '$percent٪';
+  }
+
+  @override
   String get readerLoadError => 'تعذّر تحميل المصحف.';
 
   @override

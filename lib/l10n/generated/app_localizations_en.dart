@@ -1563,6 +1563,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'You can also change it with two fingers on the text.';
 
   @override
+  String textSizePercent(String percent) {
+    return '$percent%';
+  }
+
+  @override
   String get readerLoadError => 'The Mushaf could not be loaded.';
 
   @override

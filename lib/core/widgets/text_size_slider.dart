@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
+
 /// A slider for how big some text is shown, from smaller to larger, with the
 /// size as a percentage beside its title. It changes nothing itself: the owner
 /// keeps the size and draws its text at it.
-class TextSizeSlider extends StatelessWidget {
+class TextSizeSlider extends StatefulWidget {
   /// Creates the slider titled [title], now at [value] of the default size.
   const TextSizeSlider({
     super.key,
@@ -11,7 +13,9 @@ class TextSizeSlider extends StatelessWidget {
     required this.value,
     required this.min,
     required this.max,
-    required this.onChanged,
+    this.onChanged,
+    this.onChangeEnd,
+    this.formatDigits,
     this.hint,
   });
 
@@ -27,8 +31,18 @@ class TextSizeSlider extends StatelessWidget {
   /// The largest size.
   final double max;
 
-  /// Called with each size the slider reaches.
-  final ValueChanged<double> onChanged;
+  /// Called with each size the slider reaches, for text that follows the
+  /// finger.
+  final ValueChanged<double>? onChanged;
+
+  /// Called with the size the slider is let go at, or that a screen reader
+  /// stepped to: the one to keep. The slider shows the sizes in between
+  /// itself.
+  final ValueChanged<double>? onChangeEnd;
+
+  /// Writes the percentage's digits as the person chose; Western digits when
+  /// null.
+  final String Function(String value)? formatDigits;
 
   /// A line under the slider, such as how else the size can be changed.
   final String? hint;
@@ -37,15 +51,52 @@ class TextSizeSlider extends StatelessWidget {
   static const int _steps = 8;
 
   @override
+  State<TextSizeSlider> createState() => _TextSizeSliderState();
+}
+
+class _TextSizeSliderState extends State<TextSizeSlider> {
+  /// The size under the finger, until the owner's value catches up.
+  double? _moving;
+
+  /// Whether a finger (or a key) is on the slider: its last size comes with
+  /// the end of the change. A screen reader's step on iOS has no end.
+  bool _dragging = false;
+
+  @override
+  void didUpdateWidget(TextSizeSlider oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_dragging) _moving = null;
+  }
+
+  void _change(double value) {
+    setState(() => _moving = value);
+    widget.onChanged?.call(value);
+    if (!_dragging) widget.onChangeEnd?.call(value);
+  }
+
+  void _end(double value) {
+    _dragging = false;
+    widget.onChangeEnd?.call(value);
+  }
+
+  String _percent(double value) {
+    final percent = context.l10n.textSizePercent('${(value * 100).round()}');
+    return widget.formatDigits?.call(percent) ?? percent;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final percent = '${(value * 100).round()}%';
+    final value = (_moving ?? widget.value).clamp(widget.min, widget.max);
+    final percent = _percent(value);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
-            Expanded(child: Text(title, style: theme.textTheme.titleSmall)),
+            Expanded(
+              child: Text(widget.title, style: theme.textTheme.titleSmall),
+            ),
             Text(
               percent,
               textDirection: TextDirection.ltr,
@@ -60,19 +111,23 @@ class TextSizeSlider extends StatelessWidget {
             const Icon(Icons.text_decrease, size: 20),
             Expanded(
               child: Slider.adaptive(
-                value: value.clamp(min, max),
-                min: min,
-                max: max,
-                divisions: _steps,
+                value: value,
+                min: widget.min,
+                max: widget.max,
+                divisions: TextSizeSlider._steps,
                 label: percent,
-                semanticFormatterCallback: (_) => percent,
-                onChanged: onChanged,
+                // What the size would be, for a screen reader's preview of
+                // the next or previous step.
+                semanticFormatterCallback: _percent,
+                onChangeStart: (_) => _dragging = true,
+                onChanged: _change,
+                onChangeEnd: _end,
               ),
             ),
             const Icon(Icons.text_increase, size: 20),
           ],
         ),
-        if (hint case final hint?)
+        if (widget.hint case final hint?)
           Text(
             hint,
             style: theme.textTheme.bodySmall?.copyWith(

@@ -17,6 +17,7 @@ import '../../../core/widgets/text_size_slider.dart';
 import '../../mushaf/presentation/page_turn_field.dart';
 import '../../mushaf/presentation/reader_page_layout_field.dart';
 import '../../mushaf/presentation/surah_frame_field.dart';
+import '../application/digits_provider.dart';
 import '../application/settings_provider.dart';
 import '../domain/app_settings.dart';
 import 'settings_body.dart';
@@ -89,7 +90,12 @@ class ViewSettingsPage extends ConsumerWidget {
                     value: settings.readerFontScale,
                     min: AppSettings.minReaderFontScale,
                     max: AppSettings.maxReaderFontScale,
-                    onChanged: (value) => notifier.save(
+                    formatDigits: (value) => formatDisplayDigits(
+                      value,
+                      arabic: settings.useArabicDigits,
+                    ),
+                    // Saved once it is let go, not at every step.
+                    onChangeEnd: (value) => notifier.save(
                       settings.copyWith(readerFontScale: value),
                     ),
                   ),
@@ -100,7 +106,12 @@ class ViewSettingsPage extends ConsumerWidget {
                     min: AppSettings.minReaderFontScale,
                     max: AppSettings.maxReaderFontScale,
                     hint: l10n.textSizeHint,
-                    onChanged: (value) => notifier.save(
+                    formatDigits: (value) => formatDisplayDigits(
+                      value,
+                      arabic: settings.useArabicDigits,
+                    ),
+                    // Saved once it is let go, not at every step.
+                    onChangeEnd: (value) => notifier.save(
                       settings.copyWith(adhkarFontScale: value),
                     ),
                   ),

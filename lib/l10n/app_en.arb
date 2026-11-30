@@ -583,6 +583,8 @@
   "textSizeMushaf": "Mushaf text size",
   "textSizeAdhkar": "Adhkar, evidence and tafsir text size",
   "textSizeHint": "You can also change it with two fingers on the text.",
+  "textSizePercent": "{percent}%",
+  "@textSizePercent": {"placeholders": {"percent": {"type": "String"}}},
   "readerLoadError": "The Mushaf could not be loaded.",
   "readerProvisional": "Provisional layout: ayahs follow the Madinah pages, line breaks are not yet exact.",
   "creditsQuranFont": "Quran font: Amiri Quran by Khaled Hosny and Sebastian Kosch, SIL Open Font License 1.1, https://github.com/aliftype/amiri.",
