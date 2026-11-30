@@ -170,3 +170,37 @@ final phoneTiltProvider = Provider.autoDispose<PhoneTilt?>((ref) {
   final reading = ref.watch(compassReadingProvider);
   return reading.hasError ? null : reading.value?.tilt;
 });
+
+/// How close to the Qibla, in degrees, the phone must come to count as
+/// facing it.
+const double qiblaTolerance = 4;
+
+/// How far from the Qibla, in degrees, the phone must turn away before it no
+/// longer counts as facing it. Wider than [qiblaTolerance], so a hand that
+/// trembles at the edge does not make the claim blink on and off.
+const double qiblaRelease = 6;
+
+/// Whether the phone points at the Qibla, the bearing [qibla]: it comes in at
+/// [qiblaTolerance] and goes out only past [qiblaRelease]. Null until the
+/// compass reads.
+final qiblaPointingProvider = NotifierProvider.autoDispose
+    .family<QiblaPointing, bool?, double>(QiblaPointing.new);
+
+/// Owns [qiblaPointingProvider].
+class QiblaPointing extends Notifier<bool?> {
+  /// Follows the compass against the Qibla bearing [qibla].
+  QiblaPointing(this.qibla);
+
+  /// The Qibla's bearing from true north, in degrees.
+  final double qibla;
+
+  @override
+  bool? build() {
+    final heading = ref.watch(compassHeadingProvider);
+    if (heading == null) return null;
+    final away = angleBetween(heading, qibla).abs();
+    return (stateOrNull ?? false)
+        ? away <= qiblaRelease
+        : away <= qiblaTolerance;
+  }
+}

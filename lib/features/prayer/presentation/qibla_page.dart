@@ -22,9 +22,6 @@ import 'prayer_labels.dart';
 import 'prayer_no_place.dart';
 import 'qibla_compass.dart';
 
-/// How close to the Qibla, in degrees, counts as facing it.
-const double qiblaTolerance = 4;
-
 /// A compass that points to the Qibla from the person's approximate place.
 /// Everything is worked out on the phone: the place stays on the device and
 /// the sensors need no permission.
@@ -268,19 +265,15 @@ class _Dial extends ConsumerWidget {
     final qibla = this.qibla;
     final heading = qibla == null ? null : ref.watch(compassHeadingProvider);
     final tilt = qibla == null ? null : ref.watch(phoneTiltProvider);
-    final turn = heading == null || qibla == null
+    final pointing = qibla == null
         ? null
-        : angleBetween(heading, qibla);
+        : ref.watch(qiblaPointingProvider(qibla));
     return QiblaCompass(
       qibla: qibla,
       heading: heading,
       // Facing the Qibla is only claimed of a level phone, or of one that
       // cannot tell how it is held, and only where the dial can be trusted.
-      aligned:
-          trusted &&
-          turn != null &&
-          turn.abs() <= qiblaTolerance &&
-          (tilt?.level ?? true),
+      aligned: trusted && (pointing ?? false) && (tilt?.level ?? true),
       tilt: tilt,
       letters: letters,
       semanticLabel: semanticLabel,
@@ -305,14 +298,10 @@ class _TurnLine extends ConsumerWidget {
     final turn = qibla == null
         ? null
         : ref.watch(
-            compassHeadingProvider.select((heading) {
-              if (heading == null) return null;
-              final turn = angleBetween(heading, qibla);
-              return (
-                degrees: turn.round(),
-                pointing: turn.abs() <= qiblaTolerance,
-              );
-            }),
+            compassHeadingProvider.select(
+              (heading) =>
+                  heading == null ? null : angleBetween(heading, qibla).round(),
+            ),
           );
     // Null where the phone cannot tell how it is held: nothing is asked of
     // it then.
@@ -322,7 +311,8 @@ class _TurnLine extends ConsumerWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final digits = ref.watch(digitsFormatterProvider);
-    final pointing = turn?.pointing ?? false;
+    final pointing =
+        qibla != null && (ref.watch(qiblaPointingProvider(qibla)) ?? false);
     final aligned = trusted && pointing && (level ?? true);
     return Semantics(
       // Said aloud when the phone comes round to the Qibla, not at every
@@ -339,9 +329,9 @@ class _TurnLine extends ConsumerWidget {
             : pointing
             // Tilted, the dial cannot be trusted to the last few degrees.
             ? l10n.qiblaHoldFlat
-            : turn.degrees > 0
-            ? l10n.qiblaTurnRight(digits(turn.degrees.abs()))
-            : l10n.qiblaTurnLeft(digits(turn.degrees.abs())),
+            : turn > 0
+            ? l10n.qiblaTurnRight(digits(turn.abs()))
+            : l10n.qiblaTurnLeft(digits(turn.abs())),
         textAlign: TextAlign.center,
         style: theme.textTheme.titleMedium?.copyWith(
           color: aligned ? theme.colorScheme.primary : null,
