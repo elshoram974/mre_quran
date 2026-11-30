@@ -1,9 +1,46 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/features/adhan/data/voice_store.dart';
 
 import '../../helpers/adhan_fixtures.dart';
+
+/// Answers each address with the stream its [answers] entry makes; the
+/// rest with [kVoiceBytes]. Notes each stream that was cancelled.
+class _ScriptedFetcher implements VoiceFetcher {
+  _ScriptedFetcher(this.answers);
+
+  final Map<String, Stream<List<int>> Function()> answers;
+  final List<String> cancelled = [];
+
+  @override
+  Future<bool> reachable(Uri url) async => true;
+
+  @override
+  Stream<List<int>> open(Uri url) {
+    final make = answers[url.toString()];
+    if (make == null) return Stream.value(kVoiceBytes);
+    late final StreamController<List<int>> controller;
+    controller = StreamController<List<int>>(
+      onListen: () => make().listen(
+        controller.add,
+        onError: controller.addError,
+        onDone: controller.close,
+      ),
+      onCancel: () => cancelled.add(url.toString()),
+    );
+    return controller.stream;
+  }
+}
+
+/// A connection that sends half the file and then nothing.
+Stream<List<int>> _stalled() async* {
+  yield kVoiceBytes.sublist(0, 4);
+  await Completer<void>().future;
+}
+
+const _primary = 'https://example.test/global/with_fallback.m4a';
 
 void main() {
   late Directory folder;
@@ -140,5 +177,147 @@ void main() {
       ),
     );
     expect(folder.listSync(), isEmpty);
+  });
+
+  group('a connection that does not end', () {
+    FileVoiceStore quick(VoiceFetcher fetcher) => FileVoiceStore(
+      fetcher: fetcher,
+      directory: () async => folder,
+      idleTimeout: const Duration(milliseconds: 50),
+    );
+
+    test('a stalled one is given up, and the backup is tried', () async {
+      final fetcher = _ScriptedFetcher({_primary: _stalled});
+      final target = quick(fetcher);
+      await target.download(kFallbackVoice);
+      expect(fetcher.cancelled, contains(_primary));
+      expect(
+        (await target.fileOf(kFallbackVoice))!.path,
+        endsWith('with_fallback.mp3'),
+      );
+    });
+
+    test('a stalled one with no backup says the network failed', () async {
+      final target = quick(
+        _ScriptedFetcher({'https://example.test/madinah.ogg': _stalled}),
+      );
+      await expectLater(
+        target.download(kMadinahVoice),
+        throwsA(
+          isA<VoiceDownloadException>().having(
+            (error) => error.failure,
+            'failure',
+            VoiceDownloadFailure.network,
+          ),
+        ),
+      );
+      expect(folder.listSync(), isEmpty);
+    });
+
+    test('cancel stops it at once and closes the connection', () async {
+      final fetcher = _ScriptedFetcher({
+        'https://example.test/madinah.ogg': _stalled,
+      });
+      // Long enough that only the cancel can end it.
+      final target = FileVoiceStore(
+        fetcher: fetcher,
+        directory: () async => folder,
+        idleTimeout: const Duration(minutes: 5),
+      );
+      final token = VoiceDownloadToken();
+      final progress = <double>[];
+      final download = target.download(
+        kMadinahVoice,
+        token: token,
+        onProgress: progress.add,
+      );
+      await pumpEventQueue();
+      expect(progress, [0.5]);
+      token.cancel();
+      await expectLater(
+        download.timeout(const Duration(seconds: 1)),
+        throwsA(
+          isA<VoiceDownloadException>().having(
+            (error) => error.failure,
+            'failure',
+            VoiceDownloadFailure.cancelled,
+          ),
+        ),
+      );
+      await pumpEventQueue();
+      expect(fetcher.cancelled, ['https://example.test/madinah.ogg']);
+      expect(folder.listSync(), isEmpty);
+    });
+
+    test('a broken TLS handshake counts as the network, and the backup is '
+        'tried', () async {
+      final fetcher = _ScriptedFetcher({
+        _primary: () => Stream.error(const HandshakeException('bad')),
+      });
+      final target = quick(fetcher);
+      await target.download(kFallbackVoice);
+      expect(await target.fileOf(kFallbackVoice), isNotNull);
+    });
+  });
+
+  group('over HTTP', () {
+    late HttpServer server;
+    final hung = <HttpRequest>[];
+    setUp(() async {
+      server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      server.listen((request) {
+        switch (request.uri.path) {
+          case '/busy':
+            request.response
+              ..statusCode = HttpStatus.serviceUnavailable
+              ..close();
+          case '/file':
+            request.response
+              ..add(kVoiceBytes)
+              ..close();
+          default:
+            // Never answers.
+            hung.add(request);
+        }
+      });
+    });
+    tearDown(() async {
+      hung.clear();
+      await server.close(force: true);
+    });
+
+    Uri at(String path) => Uri.parse('http://127.0.0.1:${server.port}$path');
+
+    test('a file comes through whole', () async {
+      final bytes = await const HttpVoiceFetcher()
+          .open(at('/file'))
+          .expand((chunk) => chunk)
+          .toList();
+      expect(bytes, kVoiceBytes);
+    });
+
+    test('a busy server says so', () async {
+      await expectLater(
+        const HttpVoiceFetcher().open(at('/busy')).drain<void>(),
+        throwsA(
+          isA<VoiceDownloadException>().having(
+            (error) => error.failure,
+            'failure',
+            VoiceDownloadFailure.busy,
+          ),
+        ),
+      );
+    });
+
+    test('cancelling while the server has not answered ends at once', () async {
+      final subscription = const HttpVoiceFetcher()
+          .open(at('/hang'))
+          .listen((_) {});
+      while (hung.isEmpty) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      // Ends at once: the client is closed, not left waiting for an answer.
+      await subscription.cancel().timeout(const Duration(seconds: 2));
+    });
   });
 }

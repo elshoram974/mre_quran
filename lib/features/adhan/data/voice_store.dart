@@ -35,13 +35,19 @@ class VoiceDownloadException implements Exception {
 
 /// Lets a download be stopped.
 class VoiceDownloadToken {
-  bool _cancelled = false;
+  final Completer<void> _cancelled = Completer<void>();
 
   /// Whether [cancel] was called.
-  bool get isCancelled => _cancelled;
+  bool get isCancelled => _cancelled.isCompleted;
 
-  /// Stops the download at the next chunk.
-  void cancel() => _cancelled = true;
+  /// Completes when [cancel] is called, so a download waiting on a stalled
+  /// connection stops at once rather than at its next chunk.
+  Future<void> get whenCancelled => _cancelled.future;
+
+  /// Stops the download now.
+  void cancel() {
+    if (!_cancelled.isCompleted) _cancelled.complete();
+  }
 }
 
 /// Opens the bytes of a file on the network. Tests replace it.
@@ -82,32 +88,69 @@ class HttpVoiceFetcher implements VoiceFetcher {
     }
   }
 
+  /// How long the server may take to answer a request.
+  static const Duration _answerTimeout = Duration(seconds: 15);
+
+  /// Streams the body of [url]. Cancelling the subscription closes the
+  /// connection at once, even while the server has not answered yet. Every
+  /// failure to reach the file (refused, a broken TLS handshake, no answer)
+  /// is a [VoiceDownloadException] of [VoiceDownloadFailure.network].
   @override
-  Stream<List<int>> open(Uri url) async* {
+  Stream<List<int>> open(Uri url) {
     final client = HttpClient()
       ..userAgent = userAgent
-      ..connectionTimeout = const Duration(seconds: 15);
-    try {
-      final request = await client.getUrl(url);
-      final response = await request.close();
-      if (response.statusCode != HttpStatus.ok) {
-        await response.drain<void>();
-        final busy =
-            response.statusCode == HttpStatus.tooManyRequests ||
-            response.statusCode == HttpStatus.serviceUnavailable;
-        throw VoiceDownloadException(
-          busy ? VoiceDownloadFailure.busy : VoiceDownloadFailure.network,
-        );
-      }
-      yield* response;
-    } on SocketException {
-      throw const VoiceDownloadException(VoiceDownloadFailure.network);
-    } on HttpException {
-      throw const VoiceDownloadException(VoiceDownloadFailure.network);
-    } finally {
-      client.close(force: true);
+      ..connectionTimeout = _answerTimeout;
+    StreamSubscription<List<int>>? body;
+    late final StreamController<List<int>> controller;
+    void fail(Object error) {
+      if (controller.isClosed) return;
+      controller
+        ..addError(_failureOf(error))
+        ..close();
     }
+
+    controller = StreamController<List<int>>(
+      onListen: () async {
+        try {
+          final request = await client.getUrl(url);
+          final response = await request.close().timeout(_answerTimeout);
+          if (controller.isClosed) return;
+          if (response.statusCode != HttpStatus.ok) {
+            await response.drain<void>().catchError((Object _) {});
+            final busy =
+                response.statusCode == HttpStatus.tooManyRequests ||
+                response.statusCode == HttpStatus.serviceUnavailable;
+            fail(
+              VoiceDownloadException(
+                busy ? VoiceDownloadFailure.busy : VoiceDownloadFailure.network,
+              ),
+            );
+            return;
+          }
+          body = response.listen(
+            controller.add,
+            onError: (Object error) => fail(error),
+            onDone: controller.close,
+            cancelOnError: true,
+          );
+        } on Object catch (error) {
+          fail(error);
+        }
+      },
+      onCancel: () async {
+        client.close(force: true);
+        await body?.cancel();
+      },
+    );
+    return controller.stream;
   }
+
+  /// [error] as a download failure: anything on the way to the file is the
+  /// network's.
+  static VoiceDownloadException _failureOf(Object error) =>
+      error is VoiceDownloadException
+      ? error
+      : const VoiceDownloadException(VoiceDownloadFailure.network);
 }
 
 /// The recordings kept on the phone.
@@ -134,14 +177,20 @@ abstract interface class VoiceStore {
 /// backup. A file is written beside its place and moved in only once it has
 /// passed the check, so a broken download never counts as downloaded.
 class FileVoiceStore implements VoiceStore {
-  /// Creates the store. Tests pass [directory] and a fake [fetcher].
+  /// Creates the store. Tests pass [directory], a fake [fetcher] and a short
+  /// [idleTimeout].
   FileVoiceStore({
     this.fetcher = const HttpVoiceFetcher(),
     Future<Directory> Function()? directory,
+    this.idleTimeout = const Duration(seconds: 20),
   }) : _directory = directory ?? _supportFolder;
 
   /// Where files come from.
   final VoiceFetcher fetcher;
+
+  /// How long a download may go without a byte before it is given up as
+  /// stalled, and the next source tried.
+  final Duration idleTimeout;
   final Future<Directory> Function() _directory;
 
   static Future<Directory> _supportFolder() async {
@@ -214,16 +263,49 @@ class FileVoiceStore implements VoiceStore {
     final digest = _DigestSink();
     final hash = sha256.startChunkedConversion(digest);
     var received = 0;
-    try {
-      await for (final chunk in fetcher.open(Uri.parse(from.url))) {
-        if (token?.isCancelled ?? false) {
-          throw const VoiceDownloadException(VoiceDownloadFailure.cancelled);
-        }
-        sink.add(chunk);
-        hash.add(chunk);
-        received += chunk.length;
-        onProgress?.call((received / from.bytes).clamp(0, 1));
+    final finished = Completer<void>();
+    void end([Object? error]) {
+      if (finished.isCompleted) return;
+      if (error == null) {
+        finished.complete();
+      } else {
+        finished.completeError(error);
       }
+    }
+
+    // A stream that stalls is given up after [idleTimeout], and a cancel
+    // stops it at once: both used to wait for a chunk that never came.
+    final subscription = fetcher
+        .open(Uri.parse(from.url))
+        .timeout(idleTimeout)
+        .listen(
+          (chunk) {
+            sink.add(chunk);
+            hash.add(chunk);
+            received += chunk.length;
+            onProgress?.call((received / from.bytes).clamp(0, 1));
+          },
+          onError: (Object error) => end(
+            error is VoiceDownloadException
+                ? error
+                : const VoiceDownloadException(VoiceDownloadFailure.network),
+          ),
+          onDone: end,
+          cancelOnError: true,
+        );
+    if (token != null) {
+      unawaited(
+        token.whenCancelled.then(
+          (_) =>
+              end(const VoiceDownloadException(VoiceDownloadFailure.cancelled)),
+        ),
+      );
+    }
+    try {
+      if (token?.isCancelled ?? false) {
+        end(const VoiceDownloadException(VoiceDownloadFailure.cancelled));
+      }
+      await finished.future;
       hash.close();
       await sink.close();
       if (digest.value.toString() != from.sha256) {
@@ -231,6 +313,8 @@ class FileVoiceStore implements VoiceStore {
       }
       await partial.rename(target.path);
     } on Object {
+      // Not waited for: a connection still opening must not hold the answer.
+      unawaited(subscription.cancel());
       await sink.close().catchError((Object _) {});
       if (await partial.exists()) await partial.delete();
       rethrow;
