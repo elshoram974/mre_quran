@@ -45,7 +45,7 @@ class PrayerPageHarness {
 
 /// Pumps [home] (the tuning page unless given) over fake stores at [now] (nine
 /// in the morning of 8 October 2026 unless given), with the pages that lead from the prayer times
-/// routed too.
+/// routed too. With [use24Hour] the phone is set to the 24-hour clock.
 Future<PrayerPageHarness> pumpPrayerPage(
   WidgetTester tester, {
   Widget? home,
@@ -57,6 +57,7 @@ Future<PrayerPageHarness> pumpPrayerPage(
   double textScale = 1,
   ThemeData? theme,
   DateTime? now,
+  bool use24Hour = false,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -106,8 +107,10 @@ Future<PrayerPageHarness> pumpPrayerPage(
         supportedLocales: AppLocalizations.supportedLocales,
         theme: theme ?? AppTheme.light,
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(textScale)),
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(textScale),
+            alwaysUse24HourFormat: use24Hour,
+          ),
           child: child!,
         ),
       ),

@@ -29,14 +29,17 @@ String prayerMethodLabel(AppLocalizations l10n, PrayerMethod method) =>
       PrayerMethod.singapore => l10n.methodSingapore,
     };
 
-/// A time of day as the device formats it.
+/// A time of day as the device formats it: on the 24-hour clock when the
+/// phone is set to it, as the time pickers are.
 String formatPrayerTime(
   BuildContext context,
   DateTime time,
   String Function(String) formatDigits,
 ) => formatDigits(
-  MaterialLocalizations.of(context)
-      .formatTimeOfDay(TimeOfDay(hour: time.hour, minute: time.minute)),
+  MaterialLocalizations.of(context).formatTimeOfDay(
+    TimeOfDay(hour: time.hour, minute: time.minute),
+    alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+  ),
 );
 
 /// How long until [at], like "2 h 15 min" or "40 min".
