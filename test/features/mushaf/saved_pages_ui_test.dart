@@ -15,6 +15,7 @@ import 'package:mre_quran/features/mushaf/data/svg_page_store.dart';
 import 'package:mre_quran/features/mushaf/domain/saved_pages.dart';
 import 'package:mre_quran/features/mushaf/presentation/display_options_sheet.dart';
 import 'package:mre_quran/features/mushaf/presentation/reader_navigation.dart';
+import 'package:mre_quran/features/mushaf/presentation/saved_juz_map.dart';
 import 'package:mre_quran/features/mushaf/presentation/saved_pages_panel.dart';
 import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
@@ -438,6 +439,63 @@ void main() {
         }
       });
     }
+
+    testWidgets('a juz draws its first page at the right end, as the Mushaf '
+        'does, in either direction', (tester) async {
+      final metadata = await FakeQuranMetadataSource().load();
+      // Page 1 alone, of juz 1's 21 pages.
+      final saved = SavedPages(pageCount: 604, pages: [1]);
+      for (final direction in TextDirection.values) {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [settingsRepositoryProvider.overrideWithValue(settings)],
+            child: MaterialApp(
+              theme: AppTheme.light,
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: appLocalizationsDelegates,
+              home: Directionality(
+                textDirection: direction,
+                child: Scaffold(
+                  body: SingleChildScrollView(
+                    child: SavedJuzMap(
+                      metadata: metadata,
+                      saved: saved,
+                      page: 1,
+                      onGo: (_) {},
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        final strip = find
+            .byWidgetPredicate(
+              (widget) =>
+                  widget is CustomPaint &&
+                  widget.painter.runtimeType.toString() == '_PageStripPainter',
+            )
+            .first;
+        final width = tester.getSize(strip).width;
+        // 21 pages in two rows: 11 marks to a row, a point apart.
+        final mark = (width - 10) / 11;
+        final primary = AppTheme.light.colorScheme.primary;
+        expect(
+          strip,
+          paints..rrect(
+            rrect: RRect.fromLTRBR(
+              width - mark,
+              0,
+              width,
+              4,
+              const Radius.circular(1),
+            ),
+            color: primary,
+          ),
+          reason: '$direction',
+        );
+      }
+    });
   });
 
   group('the reading picker', () {
