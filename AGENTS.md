@@ -32,8 +32,10 @@
 - Host every file the app downloads (audio, images, any media) in `mre_quran_global`, the folder beside this
   repository (branch `global`, GitHub Pages `https://elshoram974.github.io/mre_quran_global/`). Record its
   SHA-256 in the app's catalogue; keep the original source only as a fallback.
-- Keep the app's names, version, and every outside address (media base, privacy policy, contact) in
+- Keep the app's names and every outside address (media base, privacy policy, contact) in
   `lib/core/config/app_config.dart`. Never hard-code them elsewhere.
+- The version lives only in `version` in `pubspec.yaml`. The app reads it back from the platform through
+  `appVersionProvider` (`lib/core/config/app_version.dart`); never write it in code.
 
 ## Housekeeping
 

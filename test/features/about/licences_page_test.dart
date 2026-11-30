@@ -12,8 +12,20 @@ import 'package:mre_quran/core/widgets/app_shimmer.dart';
 import 'package:mre_quran/features/adhan/data/adhan_catalog.dart';
 import 'package:mre_quran/features/adhan/domain/adhan_voice.dart';
 import 'package:mre_quran/l10n/generated/app_localizations.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 void main() {
+  // The version comes from the platform (pubspec.yaml's, through the build).
+  setUp(
+    () => PackageInfo.setMockInitialValues(
+      appName: 'Mushafi',
+      packageName: 'net.mrecode.mre_quran',
+      version: '1.0.0',
+      buildNumber: '1',
+      buildSignature: '',
+    ),
+  );
+
   final voices = parseAdhanCatalog(
     File('assets/adhan/voices.json').readAsStringSync(),
   );

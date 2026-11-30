@@ -15,6 +15,7 @@ import 'package:mre_quran/features/settings/presentation/privacy_settings_page.d
 import 'package:mre_quran/features/settings/presentation/settings_page.dart';
 import 'package:mre_quran/features/settings/presentation/view_settings_page.dart';
 import 'package:mre_quran/l10n/generated/app_localizations.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../helpers/memory_settings_repository.dart';
 
@@ -99,6 +100,17 @@ Future<void> _reveal(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
+  // The version comes from the platform (pubspec.yaml's, through the build).
+  setUp(
+    () => PackageInfo.setMockInitialValues(
+      appName: 'Mushafi',
+      packageName: 'net.mrecode.mre_quran',
+      version: '1.0.0',
+      buildNumber: '1',
+      buildSignature: '',
+    ),
+  );
+
   group('the list of settings', () {
     for (final (locale, tiles) in [
       (
