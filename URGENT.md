@@ -30,144 +30,53 @@ git ls-files --eol assets | grep "i/lf.*w/crlf"   # لازم ما يطبعش ح�
 
 التجهيز: Flutter 3.50.0، وبعدها `flutter pub get` وشغّل على **آيفون حقيقي** (المحاكي مفيهوش مغناطيس).
 
-## ١. الأهم: البوصلة على iOS بتقرأ المغناطيس الخام
+## ١. البوصلة على iOS: المجال المعايَر (الكود اتعمل، محتاج جهاز)
 
-### المشكلة
-
-مكتبة `sensors_plus` (7.1.1) على iOS بتستخدم `CMMotionManager.startMagnetometerUpdates` وتبعت
-`CMMagnetometerData.magneticField` زي ما هي
-(`ios/sensors_plus/Sources/sensors_plus/FPPStreamHandlerPlus.swift` حوالي السطر 213–229). وده المجال
-**ومعاه انحياز الجهاز نفسه**. على أندرويد المكتبة بتستخدم القراءة المعايَرة، فالمشكلة دي في iOS بس.
-
-حجم الخطأ بالمحاكاة على `HeadingFilter` بتاعنا (مش قياس على جهاز):
-
-| انحياز ثابت في الجهاز | القاهرة | لندن |
-|---|---|---|
-| 5 µT | 9° | 15° |
-| 20 µT | 40° | لحد 180° |
-
-يعني التطبيق ممكن يقول «أنت تواجه القبلة» وهو غلط. المشكلة موجودة من قبل التعديلات الأخيرة.
-
-### الإصلاح المقترح
-
-ناخد المجال **المعايَر** من Core Motion (`CMDeviceMotion.magneticField`: المجال من غير انحياز الجهاز) ونديه
-لنفس حساب الـ Dart. الوحدة (µT) والمحاور نفسها، فحساب الاتجاه والميل ما يتغيرش.
-
-**١) Swift** — مسودة ما اتبنتش. حطّها في آخر `ios/Runner/AppDelegate.swift` (عشان ما تحتاجش تعدّل مشروع Xcode)
-وضيف `import CoreMotion` فوق:
-
-```swift
-/// The magnetic field without the device's own bias, in µT on the device's axes.
-final class CompassFieldStream: NSObject, FlutterStreamHandler {
-  private let motion = CMMotionManager()
-
-  func onListen(
-    withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink
-  ) -> FlutterError? {
-    let frame = CMAttitudeReferenceFrame.xMagneticNorthZVertical
-    guard motion.isDeviceMotionAvailable,
-      CMMotionManager.availableAttitudeReferenceFrames().contains(frame)
-    else {
-      return FlutterError(code: "UNAVAILABLE", message: "No calibrated magnetometer", details: nil)
-    }
-    motion.deviceMotionUpdateInterval = 1.0 / 15.0
-    motion.showsDeviceMovementDisplay = true
-    motion.startDeviceMotionUpdates(using: frame, to: .main) { data, _ in
-      guard let field = data?.magneticField, field.accuracy != .uncalibrated else { return }
-      events([field.field.x, field.field.y, field.field.z])
-    }
-    return nil
-  }
-
-  func onCancel(withArguments arguments: Any?) -> FlutterError? {
-    motion.stopDeviceMotionUpdates()
-    return nil
-  }
-}
-```
-
-وسجّلها جوه `didInitializeImplicitFlutterEngine`:
-
-```swift
-FlutterEventChannel(
-  name: "net.mrecode.mre_quran/compass_field",
-  binaryMessenger: engineBridge.applicationRegistrar.messenger()
-).setStreamHandler(CompassFieldStream())
-```
-
-**٢) Dart** — في `lib/features/prayer/application/compass_provider.dart`، جوه `SensorsCompassSource.readings()`
-استبدل `magnetometerEventStream(...)` بالدالة دي (محتاجة `flutter/foundation.dart` و`flutter/services.dart`)،
-وسيب `headings.addWith(tilts, x, y, z)` زي ما هو:
-
-```dart
-/// The magnetic field in µT on the device's axes. On iOS it comes from Core
-/// Motion, which takes the device's own bias out of it.
-Stream<({double x, double y, double z})> _magneticField() {
-  if (defaultTargetPlatform != TargetPlatform.iOS) {
-    return magnetometerEventStream(samplingPeriod: SensorInterval.uiInterval)
-        .map((event) => (x: event.x, y: event.y, z: event.z));
-  }
-  return const EventChannel('net.mrecode.mre_quran/compass_field')
-      .receiveBroadcastStream()
-      .map((event) {
-        final values = event as List<Object?>;
-        return (
-          x: values[0]! as double,
-          y: values[1]! as double,
-          z: values[2]! as double,
-        );
-      });
-}
-```
-
-الـ accelerometer يفضل من `sensors_plus` زي ما هو (المكتبة بتحوّل إشاراته على iOS لنفس اتجاه أندرويد).
-
-### خلي بالك
-
-- **ما تستخدمش `trueHeading`** ولا أي إطار «الشمال الحقيقي». التصحيح للشمال الحقيقي موجود في الـ Dart
-  (`compassHeadingProvider` بيضيف الانحراف المغناطيسي للمكان المحفوظ)، و`CompassSource` لازم يفضل يرجّع
-  الشمال **المغناطيسي**. لو التصحيح اتعمل مرتين الاتجاه هيغلط بقيمة الانحراف.
-- لحد ما الجهاز يتعاير مفيش قراءات؛ النظام بيعرض شاشة تحريك الجهاز (`showsDeviceMovementDisplay`). اتأكد
-  إنها بتظهر وإن البوصلة بتشتغل بعدها.
-- بديل لو الطريقة دي ما اشتغلتش: `CLLocationManager.startUpdatingHeading` واستخدم `magneticHeading`.
-- شرح Apple: [CMDeviceMotion.magneticField](https://developer.apple.com/documentation/coremotion/cmdevicemotion/magneticfield)
-
-### مقبول لما
+البوصلة على iOS بقت بتاخد المجال **المعايَر** من Core Motion (`CMDeviceMotion.magneticField` بإطار
+`xMagneticNorthZVertical`) بدل المغناطيس الخام بتاع `sensors_plus` اللي فيه انحياز الجهاز نفسه (خطأ من ٩° لحد
+١٨٠° بالمحاكاة). الكود: `CompassFieldStream` في `ios/Runner/AppDelegate.swift`، و`magneticFieldReadings` في
+`lib/features/prayer/data/compass_platform.dart`. الإطار من الشمال **المغناطيسي**، والـ Dart بيضيف الانحراف مرة
+واحدة. لو الجهاز مفيهوش مغناطيس معايَر الخطأ بيوصل للـ Dart والصفحة بتقول إن مفيش بوصلة. اتبنى على المحاكي بس
+(المحاكي مفيهوش مغناطيس).
 
 - [ ] شغّل «استخدام الشمال الحقيقي» في إعدادات تطبيق البوصلة بتاع Apple، واتأكد إن الاتجاه عندنا قريب منه
       (فرق حوالي ٥° أو أقل) في ٤ اتجاهات على الأقل.
 - [ ] لفّة كاملة بالموبايل بتغطي ٣٦٠°.
 - [ ] الصفحة بتقفل الحساسات لما تخرج منها.
+- [ ] لحد ما الجهاز يتعاير مفيش قراءات، والنظام بيعرض شاشة تحريك الجهاز (`showsDeviceMovementDisplay`). اتأكد
+      إنها بتظهر وإن البوصلة بتشتغل بعدها.
+- لو الطريقة دي ما اشتغلتش: البديل `CLLocationManager.startUpdatingHeading` و`magneticHeading` (مش
+  `trueHeading`).
 
-## ٢. تأكد من `NSMotionUsageDescription`
+## ٢. `NSMotionUsageDescription` (اتضاف، محتاج جهاز)
 
-ملف README بتاع `sensors_plus` بيقول إن المفتاح ده مطلوب في `ios/Runner/Info.plist` وإلا التطبيق يقع،
-وهو **مش موجود** عندنا. نفس الملف بيربطه بالبارومتر، واحنا مش بنستخدمه.
+المفتاح اتضاف في `ios/Runner/Info.plist` بنص عربي وإنجليزي في نفس السطر زي نص الموقع، و`docs/STORE_COMPLIANCE.md`
+اتحدّث. Core Motion (الحساسات والـ device motion) مش بيطلب إذن، فالمفروض مفيش رسالة تظهر خالص؛ المفتاح موجود
+عشان `sensors_plus` فيها البارومتر (`CMAltimeter`) اللي iOS بيحميه بالمفتاح ده.
 
-- [ ] افتح صفحة القبلة على آيفون حقيقي. لو وقع أو ظهرت رسالة خصوصية في الـ log، ضيف المفتاح بنص عربي
-      وإنجليزي، وحدّث `docs/STORE_COMPLIANCE.md`.
+- [ ] افتح صفحة القبلة على آيفون حقيقي: مفيش وقوع، ومفيش رسالة إذن، ومفيش تحذير خصوصية في الـ log.
 
-## ٣. التابلت (آيباد وأندرويد): دوران الشاشة
+## ٣. التابلت: دوران الشاشة (الكود اتعمل، محتاج جهاز)
 
-اتجاه البوصلة محسوب من **حافة الجهاز العليا**، والقرص مرسوم على **أعلى الشاشة**، فلو الشاشة ملفوفة الاتجاه
-بيغلط ٩٠° أو ١٨٠°. صفحة القبلة بقت بتتثبّت رأسي على الموبايل. أما الشاشات اللي أصغر ضلع فيها 600 أو أكتر
-(آيباد، تابلت أندرويد، موبايل مفتوح) فالنظام بيتجاهل الطلب، فالصفحة **عليها تنبيه ومش بتأكد «أنت تواجه
-القبلة» خالص**، حتى وهي رأسي.
+دوران الشاشة بيتقري native وبيتضاف على الاتجاه ويلف فقاعة الميل بنفس القدر، والتنبيه اتشال: التابلت بقى بيأكد
+«أنت تواجه القبلة» في أي وضع. iOS: `effectiveGeometry.interfaceOrientation` (من iOS 16، وعلى iOS 15
+`interfaceOrientation` بعد إشعار دوران الجهاز). أندرويد: `Display.getRotation()` في `ScreenTurns.kt`، وشرح
+الإشارة في تعليق الملف. الحساب: `screenHeading` و`PhoneTilt.turned` في `lib/features/prayer/domain/qibla.dart`
+(عليهم اختبارات). اتبنى على المحاكي وKotlin اتعمله compile.
 
-الإصلاح (كود native): اقرأ دوران الشاشة (على iOS `UIWindowScene.interfaceOrientation`، وعلى أندرويد
-`Display.rotation`) وزوّده على الاتجاه، وبعدين شيل التنبيه (`turned: !upright` في `QiblaPage.build`).
-القيم المتوقعة على iOS:
+القيم (ربع لفة مع عقارب الساعة):
 
-| اتجاه الواجهة | يتضاف |
-|---|---|
-| `portrait` | 0° |
-| `landscapeRight` | 90° |
-| `portraitUpsideDown` | 180° |
-| `landscapeLeft` | 270° |
+| iOS | أندرويد | يتضاف |
+|---|---|---|
+| `portrait` | `ROTATION_0` | 0° |
+| `landscapeRight` | `ROTATION_90` | 90° |
+| `portraitUpsideDown` | `ROTATION_180` | 180° |
+| `landscapeLeft` | `ROTATION_270` | 270° |
 
-القيم دي مستنتجة من تعريف المحاور، **اتأكد منها على الجهاز**. ونفس الدوران لازم يتطبّق على فقاعة الميل.
-
-- [ ] الاتجاه والفقاعة صح في الأربع أوضاع على آيباد.
+- [ ] آيباد: الاتجاه والفقاعة صح في الأربع أوضاع (قارنه ببوصلة Apple على آيفون جنبه)، ومن غير ما تقفل الصفحة
+      وتفتحها بعد كل لفّة.
+- [ ] تابلت أندرويد (أو موبايل مفتوح): نفس الفحص في الأربع أوضاع، ومنهم المقلوب ١٨٠°.
+- [ ] لو فيه آيباد على iOS 15: الاتجاه بيتظبط بعد ما الشاشة تلف (الطريقة هناك غير iOS 16 وبعده).
 
 ## ٤. فحص التعديلات الجديدة على الآيفون
 
@@ -191,7 +100,7 @@ Stream<({double x, double y, double z})> _magneticField() {
 - [ ] موبايل من غير مغناطيس: الصفحة بتقول إن مفيش بوصلة ومن غير فقاعة.
 - [ ] تحميل الصفحة: شريط التحميل في الأب بار ودخول البوصلة بالارتداد.
 - [ ] المصحف: شريحة الحزب في الترويسة على شاشة صغيرة، وضغطتها بتفتح فهرس الأحزاب.
-- [ ] الدوران: نفس خطوة الآيفون (المصحف أفقي ← القبلة رأسي ← يرجع أفقي)، وعلى تابلت يظهر تنبيه دوران الشاشة.
+- [ ] الدوران: نفس خطوة الآيفون (المصحف أفقي ← القبلة رأسي ← يرجع أفقي). التابلت في بند ٣.
 
 # متأجّل (تحسينات مش مانعة)
 
