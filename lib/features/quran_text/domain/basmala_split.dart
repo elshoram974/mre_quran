@@ -1,4 +1,4 @@
-import '../../quran_index/domain/index_search.dart';
+import '../../../core/search/search_folding.dart';
 
 /// The text with the basmala separated from the first ayah of each surah.
 class BasmalaSplit {
@@ -42,7 +42,7 @@ BasmalaSplit splitBasmala({
   required List<String> clean,
 }) {
   final basmala = uthmani.first;
-  final key = normalizeSearchKey(clean.first);
+  final key = foldForSearch(clean.first);
   final wordCount = clean.first.split(' ').length;
 
   String tail(String line, int surah) {
@@ -56,7 +56,7 @@ BasmalaSplit splitBasmala({
   bool startsWithBasmala(String line) {
     final words = line.split(' ');
     return words.length > wordCount &&
-        normalizeSearchKey(words.take(wordCount).join(' ')) == key;
+        foldForSearch(words.take(wordCount).join(' ')) == key;
   }
 
   final newUthmani = List<String>.of(uthmani);

@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mre_quran/core/search/search_folding.dart';
 import 'package:mre_quran/features/quran_index/data/quran_metadata_parser.dart';
 import 'package:mre_quran/features/quran_index/data/quran_metadata_source.dart';
-import 'package:mre_quran/features/quran_index/domain/index_search.dart';
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
 import 'package:mre_quran/features/quran_text/data/quran_text_parser.dart';
 import 'package:mre_quran/features/quran_text/data/quran_text_source.dart';
@@ -223,10 +223,7 @@ void main() {
       final onPage = text.pageAyahs(42);
       expect(onPage.map((a) => a.ref), contains(ref));
       final shown = onPage.firstWhere((a) => a.ref == ref).text;
-      expect(
-        normalizeSearchKey(shown),
-        contains('الله لا اله الا هو الحي القيوم'),
-      );
+      expect(foldForSearch(shown), contains('الله لا اله الا هو الحي القيوم'));
     });
   });
 
@@ -254,12 +251,12 @@ void main() {
     test('phrase matches come before scattered word matches', () {
       final result = search.search('الرحمن الرحيم', limit: 500);
       final firstScattered = result.matches.indexWhere(
-        (m) => !normalizeSearchKey(text.clean(m.ref)).contains('الرحمن الرحيم'),
+        (m) => !foldForSearch(text.clean(m.ref)).contains('الرحمن الرحيم'),
       );
       if (firstScattered != -1) {
         for (final m in result.matches.skip(firstScattered)) {
           expect(
-            normalizeSearchKey(text.clean(m.ref)).contains('الرحمن الرحيم'),
+            foldForSearch(text.clean(m.ref)).contains('الرحمن الرحيم'),
             isFalse,
           );
         }

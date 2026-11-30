@@ -1,5 +1,7 @@
 import 'package:meta/meta.dart';
 
+import '../../../core/search/search_folding.dart';
+
 import 'adhkar_collection.dart';
 import 'dhikr.dart';
 
@@ -30,52 +32,6 @@ final class DhikrHit extends AdhkarSearchHit {
   final String snippet;
 }
 
-/// Folds Arabic for matching: no tashkeel or tatweel, one form of alef, ya,
-/// and ta marbuta, anything that is not a letter or a digit read as a space.
-String foldForSearch(String text) => _fold(text).text;
-
-({String text, List<int> origin}) _fold(String text) {
-  final out = StringBuffer();
-  final origin = <int>[];
-  var lastSpace = true;
-  for (var i = 0; i < text.length; i++) {
-    final code = text.codeUnitAt(i);
-    // Tashkeel, Quranic marks, and tatweel are skipped.
-    if ((code >= 0x0610 && code <= 0x061a) ||
-        (code >= 0x064b && code <= 0x065f) ||
-        code == 0x0670 ||
-        (code >= 0x06d6 && code <= 0x06ed) ||
-        code == 0x0640) {
-      continue;
-    }
-    final isLetter =
-        (code >= 0x0621 && code <= 0x064a) ||
-        (code >= 0x30 && code <= 0x39) ||
-        (code >= 0x61 && code <= 0x7a) ||
-        (code >= 0x41 && code <= 0x5a) ||
-        (code >= 0x0660 && code <= 0x0669);
-    if (!isLetter) {
-      if (!lastSpace) {
-        out.write(' ');
-        origin.add(i);
-        lastSpace = true;
-      }
-      continue;
-    }
-    final folded = switch (code) {
-      0x0623 || 0x0625 || 0x0622 || 0x0671 => 'ا',
-      0x0649 => 'ي',
-      0x0629 => 'ه',
-      _ when code >= 0x41 && code <= 0x5a => String.fromCharCode(code + 32),
-      _ => String.fromCharCode(code),
-    };
-    out.write(folded);
-    origin.add(i);
-    lastSpace = false;
-  }
-  return (text: out.toString().trimRight(), origin: origin);
-}
-
 /// Searches list names and the words of every dhikr.
 ///
 /// Names come first, ranked by how early the match is; then the adhkar whose
@@ -97,7 +53,7 @@ class AdhkarSearchIndex {
              dhikr: [
                for (final dhikr in collection.entries)
                  if (_words(dhikr, quranWords) case final words?)
-                   (dhikr: dhikr, folded: _fold(words), source: words),
+                   (dhikr: dhikr, folded: FoldedText.of(words), source: words),
              ],
            ),
        ];
@@ -160,8 +116,7 @@ class AdhkarSearchIndex {
 
   /// About 120 characters of the original words around folded position [at].
   static String _snippet(
-    ({Dhikr dhikr, ({String text, List<int> origin}) folded, String source})
-    item,
+    ({Dhikr dhikr, FoldedText folded, String source}) item,
     int at,
   ) {
     final source = item.source;
@@ -185,8 +140,5 @@ class _Entry {
 
   final AdhkarCollection collection;
   final List<String> titles;
-  final List<
-    ({Dhikr dhikr, ({String text, List<int> origin}) folded, String source})
-  >
-  dhikr;
+  final List<({Dhikr dhikr, FoldedText folded, String source})> dhikr;
 }

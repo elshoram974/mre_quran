@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mre_quran/core/search/search_folding.dart';
 import 'package:mre_quran/features/quran_index/data/quran_metadata_parser.dart';
 import 'package:mre_quran/features/quran_index/data/quran_metadata_source.dart';
 import 'package:mre_quran/features/quran_index/domain/index_search.dart';
@@ -11,16 +12,16 @@ void main() {
   );
   final searcher = IndexSearcher(metadata);
 
-  group('normalizeSearchKey', () {
+  group('foldForSearch', () {
     test('ignores diacritics and unifies letter forms', () {
-      expect(normalizeSearchKey('الرَّحْمَٰن'), normalizeSearchKey('الرحمن'));
-      expect(normalizeSearchKey('أحمد'), normalizeSearchKey('احمد'));
-      expect(normalizeSearchKey('مائدة'), normalizeSearchKey('مايدة'));
+      expect(foldForSearch('الرَّحْمَٰن'), foldForSearch('الرحمن'));
+      expect(foldForSearch('أحمد'), foldForSearch('احمد'));
+      expect(foldForSearch('مائدة'), foldForSearch('مايدة'));
     });
 
     test('maps Arabic-Indic digits to Latin', () {
-      expect(normalizeSearchKey('٢٥'), '25');
-      expect(normalizeSearchKey('۱۲'), '12');
+      expect(foldForSearch('٢٥'), '25');
+      expect(foldForSearch('۱۲'), '12');
     });
   });
 

@@ -1,4 +1,4 @@
-import '../../quran_index/domain/index_search.dart';
+import '../../../core/search/search_folding.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import 'quran_text.dart';
 
@@ -31,8 +31,8 @@ class AyahSearchResult {
 
 /// Searches the Quran text without needing tashkeel.
 ///
-/// The query and every ayah are folded with [normalizeSearchKey] (diacritics,
-/// alef, ya, ta marbuta, and digits). Each ayah has up to three folded keys:
+/// The query and every ayah are folded with [foldForSearch] (diacritics,
+/// letter forms, digits, and word breaks). Each ayah has up to three folded keys:
 /// the plain spelling ("العالمين"), the Uthmani spelling, which writes some
 /// alefs as dagger alefs ("العلمين"), and the King Fahd Complex's own plain
 /// spelling. A query written any of these ways matches. Keys are built once,
@@ -61,11 +61,9 @@ class AyahSearchIndex {
   /// One list of folded keys per spelling.
   final List<List<String>> _keys;
 
-  static final RegExp _spaces = RegExp(r'\s+');
-
   /// Folded search keys for [lines] of Quran text, single-spaced.
   static List<String> buildKeys(List<String> lines) => [
-    for (final line in lines) normalizeSearchKey(line).replaceAll(_spaces, ' '),
+    for (final line in lines) foldForSearch(line),
   ];
 
   /// Finds ayahs containing [query], best matches first:
@@ -76,7 +74,7 @@ class AyahSearchIndex {
   ///
   /// Each group keeps Quran order.
   AyahSearchResult search(String query, {int limit = 100}) {
-    final phrase = normalizeSearchKey(query).replaceAll(_spaces, ' ');
+    final phrase = foldForSearch(query);
     if (phrase.isEmpty || limit <= 0) return AyahSearchResult.empty;
     final words = phrase.split(' ');
     // Most verses miss the longest word. Reject them before testing the

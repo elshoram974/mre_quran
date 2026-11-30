@@ -1,37 +1,5 @@
+import '../../../core/search/search_folding.dart';
 import 'quran_metadata.dart';
-
-/// Arabic diacritics, Quranic marks, and tatweel.
-final RegExp _marks = RegExp('[ؐ-ًؚ-ٰٟۖ-ۭـ]');
-
-/// Folds Arabic text for matching only.
-///
-/// This produces a derived search key. It never replaces the verbatim source
-/// text shown to the reader. Diacritics and tatweel are removed, alef and ya
-/// forms are unified, and Arabic-Indic digits become Latin digits.
-String normalizeSearchKey(String input) {
-  final buffer = StringBuffer();
-  for (final rune in input.replaceAll(_marks, '').toLowerCase().runes) {
-    final char = String.fromCharCode(rune);
-    buffer.write(switch (char) {
-      'أ' || 'إ' || 'آ' || 'ٱ' => 'ا',
-      'ى' || 'ئ' => 'ي',
-      'ؤ' => 'و',
-      'ة' => 'ه',
-      _ when rune >= 0x0660 && rune <= 0x0669 => '${rune - 0x0660}',
-      _ when rune >= 0x06F0 && rune <= 0x06F9 => '${rune - 0x06F0}',
-      _ => char,
-    });
-  }
-  return buffer.toString().trim();
-}
-
-/// Folds a surah name or query: [normalizeSearchKey] plus hyphens and
-/// apostrophes as spaces, so "Al-Baqara" and "al baqara" are the same.
-String _nameKey(String input) =>
-    normalizeSearchKey(input)
-        .replaceAll(RegExp(r"[-']+"), ' ')
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
 
 /// Matches index entries against a query using search keys computed once.
 ///
@@ -43,9 +11,9 @@ class IndexSearcher {
     : _surahKeys = [
         for (final surah in metadata.surahs)
           [
-            _nameKey(surah.arabicName),
-            _nameKey(surah.transliteration),
-            _nameKey(surah.englishName),
+            foldForSearch(surah.arabicName),
+            foldForSearch(surah.transliteration),
+            foldForSearch(surah.englishName),
           ],
       ];
 
@@ -68,7 +36,7 @@ class IndexSearcher {
   /// The surah named exactly [name] (Arabic with or without "ال", transliteration,
   /// or English), or null when no surah, or more than one, fits.
   Surah? resolveSurah(String name) {
-    final key = _nameKey(name);
+    final key = foldForSearch(name);
     if (key.isEmpty) return null;
     final exact = [
       for (var i = 0; i < _exactKeys.length; i++)
@@ -83,7 +51,7 @@ class IndexSearcher {
   /// Surahs matching [query] by Arabic name, transliteration, English name, or
   /// number. An empty query returns every surah.
   List<Surah> surahs(String query) {
-    final key = _nameKey(query);
+    final key = foldForSearch(query);
     if (key.isEmpty) return metadata.surahs;
     return [
       for (var i = 0; i < metadata.surahs.length; i++)
@@ -95,7 +63,7 @@ class IndexSearcher {
 
   /// Juz matching [query] by number, or by the name of the surah it starts in.
   List<Juz> juzs(String query) {
-    final key = normalizeSearchKey(query);
+    final key = foldForSearch(query);
     if (key.isEmpty) return metadata.juzs;
     return [
       for (final juz in metadata.juzs)
@@ -108,7 +76,7 @@ class IndexSearcher {
   /// Sajdas matching [query] by number, or by the name of the surah they are
   /// in.
   List<Sajda> sajdas(String query) {
-    final key = normalizeSearchKey(query);
+    final key = foldForSearch(query);
     if (key.isEmpty) return metadata.sajdas;
     return [
       for (final sajda in metadata.sajdas)
@@ -123,7 +91,7 @@ class IndexSearcher {
   /// Hizb matching [query] by number, or by the name of the surah it starts
   /// in.
   List<Hizb> hizbs(String query) {
-    final key = normalizeSearchKey(query);
+    final key = foldForSearch(query);
     if (key.isEmpty) return metadata.hizbs;
     return [
       for (final hizb in metadata.hizbs)

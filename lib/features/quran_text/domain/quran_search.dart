@@ -1,3 +1,4 @@
+import '../../../core/search/search_folding.dart';
 import '../../quran_index/domain/index_search.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import 'ayah_search.dart';
@@ -116,10 +117,10 @@ class QuranSearch {
 
   /// Runs [query]. At most [limit] text matches are returned.
   QuranSearchOutcome outcome(String query, {int limit = 100}) {
-    final key = normalizeSearchKey(query);
+    final key = foldForSearch(query);
     if (key.isEmpty) return QuranSearchOutcome.empty;
     final tokens = [
-      for (final token in key.split(RegExp(r'[\s:،,/\-.]+')))
+      for (final token in key.split(' '))
         if (token.isNotEmpty && !_fillerWords.contains(token)) token,
     ];
     // Only filler words such as "سورة": search them as text.

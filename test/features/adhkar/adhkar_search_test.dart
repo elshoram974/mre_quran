@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mre_quran/core/search/search_folding.dart';
 import 'package:mre_quran/features/adhkar/domain/adhkar_collection.dart';
 import 'package:mre_quran/features/adhkar/domain/adhkar_search.dart';
 import 'package:mre_quran/features/adhkar/domain/dhikr.dart';
