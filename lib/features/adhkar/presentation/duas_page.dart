@@ -6,7 +6,9 @@ import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_search_button.dart';
 import '../../../core/widgets/app_section_header.dart';
+import '../../../core/widgets/app_tile_grid.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -86,7 +88,10 @@ class _Content extends ConsumerWidget {
       child: ListView(
         padding: pagePadding(context),
         children: [
-          const _SearchBar(),
+          AppSearchButton(
+            hint: l10n.adhkarSearchHint,
+            onTap: () => context.push(AppRoute.adhkarSearch.path),
+          ),
           const SizedBox(height: 12),
           QuickAccessRow(catalog: catalog, except: featured?.id),
           const SizedBox(height: 12),
@@ -101,7 +106,7 @@ class _Content extends ConsumerWidget {
           if (starred.isNotEmpty) ...[
             const SizedBox(height: 24),
             AppSectionHeader(title: l10n.adhkarFavorites),
-            _Grid(
+            AppTileGrid(
               children: [
                 for (final collection in starred)
                   CollectionCard(
@@ -113,13 +118,8 @@ class _Content extends ConsumerWidget {
           ],
           const SizedBox(height: 24),
           AppSectionHeader(title: l10n.adhkarSections),
-          // Tiles, two across on a phone, so many sections show at once.
-          _Grid(
-            columns: (size) => switch (size) {
-              WindowSize.compact => 2,
-              WindowSize.medium => 3,
-              WindowSize.expanded => 4,
-            },
+          AppTileGrid(
+            columns: AppTileGrid.tiles,
             children: [
               for (final group in catalog.groups)
                 GroupCard(
@@ -131,79 +131,6 @@ class _Content extends ConsumerWidget {
           const SizedBox(height: 24),
           const _RemindersTile(),
         ],
-      ),
-    );
-  }
-}
-
-/// Lays [children] out in columns that depend on the width.
-class _Grid extends StatelessWidget {
-  const _Grid({required this.children, this.columns = _singleOrDouble});
-
-  final List<Widget> children;
-
-  /// How many columns a window of this size gets.
-  final int Function(WindowSize size) columns;
-
-  static int _singleOrDouble(WindowSize size) =>
-      size == WindowSize.compact ? 1 : 2;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final columns = this.columns(WindowSize.fromWidth(constraints.maxWidth));
-      const gap = 12.0;
-      final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
-      return Wrap(
-        spacing: gap,
-        runSpacing: gap,
-        children: [
-          for (final child in children) SizedBox(width: width, child: child),
-        ],
-      );
-    },
-  );
-}
-
-/// Looks like a search field; a tap opens the search page.
-class _SearchBar extends StatelessWidget {
-  const _SearchBar();
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    void open() => context.push(AppRoute.adhkarSearch.path);
-    return Semantics(
-      button: true,
-      label: context.l10n.adhkarSearchHint,
-      // The node replaces its children's semantics, so it carries the tap.
-      onTap: open,
-      excludeSemantics: true,
-      child: Material(
-        color: scheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppTokens.radiusField),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: open,
-          child: Container(
-            height: AppTokens.minTarget + 4,
-            padding: const EdgeInsetsDirectional.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                Icon(Icons.search, color: scheme.onSurfaceVariant),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    context.l10n.adhkarSearchHint,
-                    style: Theme.of(context).textTheme.bodyLarge
-                        ?.copyWith(color: scheme.onSurfaceVariant),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }
