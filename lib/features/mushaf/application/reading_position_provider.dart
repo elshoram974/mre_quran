@@ -32,6 +32,10 @@ class ReadingPositionNotifier extends AsyncNotifier<int> {
   }
 
   /// Moves to [page] at once and saves it in the background.
+  ///
+  /// A save that fails goes back to the page before only while [page] is
+  /// still the page shown: once the reader has turned on, turning the book
+  /// back to an older page would undo what the person did since.
   Future<void> setPage(int page) async {
     if (!_valid(page)) return;
     final previous = state.value;
@@ -40,7 +44,10 @@ class ReadingPositionNotifier extends AsyncNotifier<int> {
       await _repository.savePage(page);
     } on Object catch (error) {
       AppLogger.debug('Reading position save failed: ${error.runtimeType}');
-      if (previous != null) state = AsyncData(previous);
+      if (!ref.mounted) return;
+      if (previous != null && state.value == page) {
+        state = AsyncData(previous);
+      }
     }
   }
 
