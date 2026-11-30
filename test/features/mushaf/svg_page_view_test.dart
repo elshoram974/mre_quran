@@ -205,6 +205,40 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('a screen reader\'s double tap shows the bars and touches no '
+      'ayah; holding picks none at random', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final pressed = <AyahRef>[];
+    final tapped = <AyahRef>[];
+    var taps = 0;
+    await pump(
+      tester,
+      load: (request) async => fixturePicture(request),
+      onAyahLongPress: pressed.add,
+      onAyahTap: tapped.add,
+      onTap: () => taps++,
+    );
+    final page = find.semantics.byLabel('الصفحة ٣ من المصحف المطبوع');
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('الصفحة ٣ من المصحف المطبوع')),
+      matchesSemantics(
+        label: 'الصفحة ٣ من المصحف المطبوع',
+        isImage: true,
+        hasTapAction: true,
+      ),
+    );
+    tester.semantics.tap(page);
+    await tester.pump();
+    expect(taps, 1);
+    expect(tapped, isEmpty);
+    expect(pressed, isEmpty);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(SvgPicture).first),
+    );
+    expect(container.read(ayahTouchProvider), isNull);
+    semantics.dispose();
+  });
+
   testWidgets('while ayahs are being chosen, a tap on one reports it; a tap '
       'beside every ayah is still passed on', (tester) async {
     final page = fixturePage(3);

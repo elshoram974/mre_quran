@@ -789,12 +789,18 @@ class _SvgArtwork extends StatelessWidget {
     );
     final longPress = onAyahLongPress;
     final ayahTap = onAyahTap;
+    // A screen reader's double tap shows or hides the bars, as a tap on the
+    // page does. The gestures below find the ayah under the finger; given
+    // no finger, they would pick the ayah in the middle of the page, so
+    // they say nothing to the screen reader.
     return Semantics(
       container: true,
       image: true,
       label: label,
+      onTap: onTap,
       child: Consumer(
         builder: (context, ref, child) => GestureDetector(
+          excludeFromSemantics: true,
           onTapUp: (details) {
             final ayah = ayahAt(details.localPosition);
             // The ayah under the finger flashes, as a pressed button shows
