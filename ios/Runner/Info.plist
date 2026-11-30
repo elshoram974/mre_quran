@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>FirebaseCrashlyticsCollectionEnabled</key>
-	<true/>
+	<string>$(CRASHLYTICS_COLLECTION_ENABLED)</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
