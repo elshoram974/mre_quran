@@ -16,6 +16,8 @@ class AppSelectOption<T extends Object> {
     required this.label,
     this.subtitle,
     this.icon,
+    this.leading,
+    this.detail,
   });
 
   /// Value returned when this option is chosen.
@@ -29,6 +31,14 @@ class AppSelectOption<T extends Object> {
 
   /// Optional leading icon.
   final IconData? icon;
+
+  /// Shown at the start of the option's row in the sheet in place of
+  /// [icon], such as a status that changes while the sheet is open.
+  final Widget? leading;
+
+  /// Shown under [label] in the sheet in place of [subtitle], for a line
+  /// that changes while the sheet is open.
+  final Widget? detail;
 }
 
 /// Shared single-choice picker used across the app.
@@ -221,18 +231,20 @@ class _SelectSheetState<T extends Object> extends State<_SelectSheet<T>> {
                 key: ValueKey<Object>(option.value),
                 minVerticalPadding: AppTokens.spaceMedium,
                 selected: option.value == widget.value,
-                leading: option.icon == null
-                    ? null
-                    : Icon(
-                        option.icon,
-                        color: option.value == widget.value
-                            ? theme.colorScheme.primary
-                            : theme.colorScheme.onSurfaceVariant,
-                      ),
+                leading:
+                    option.leading ??
+                    (option.icon == null
+                        ? null
+                        : Icon(
+                            option.icon,
+                            color: option.value == widget.value
+                                ? theme.colorScheme.primary
+                                : theme.colorScheme.onSurfaceVariant,
+                          )),
                 title: Text(option.label),
-                subtitle: option.subtitle == null
-                    ? null
-                    : Text(option.subtitle!),
+                subtitle:
+                    option.detail ??
+                    (option.subtitle == null ? null : Text(option.subtitle!)),
                 trailing: option.value == widget.value
                     ? const Icon(Icons.check_rounded)
                     : null,

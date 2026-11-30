@@ -68,4 +68,50 @@ void main() {
     expect(find.text('Option 1'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('an option can show its own leading widget and line, which '
+      'change while the sheet is open', (tester) async {
+    final status = ValueNotifier('first');
+    addTearDown(status.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: AppSelectField<int>(
+            label: 'Field',
+            value: 1,
+            options: [
+              AppSelectOption(
+                value: 1,
+                label: 'Option 1',
+                icon: Icons.star,
+                leading: const Icon(Icons.check_circle),
+                detail: ValueListenableBuilder(
+                  valueListenable: status,
+                  builder: (_, value, _) => Text(value),
+                ),
+              ),
+            ],
+            onChanged: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byType(AppSelectField<int>));
+    await tester.pumpAndSettle();
+    final row = find.byType(ListTile);
+    expect(
+      find.descendant(of: row, matching: find.byIcon(Icons.check_circle)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: row, matching: find.byIcon(Icons.star)),
+      findsNothing,
+    );
+    expect(find.text('first'), findsOneWidget);
+    status.value = 'second';
+    await tester.pump();
+    expect(find.text('second'), findsOneWidget);
+  });
 }
