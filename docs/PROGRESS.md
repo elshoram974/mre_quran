@@ -69,6 +69,37 @@
 - Foundation migration: localization, typed routing, Riverpod, adaptive shell,
   and Liquid Glass integration assessment.
 
+## Open checks (need a device or Windows)
+
+Code for these is in; only a real device can prove it. Moved here from URGENT.md (2026-11-30).
+
+- **Windows builds:** `.gitattributes` keeps checksummed files byte for byte. On the Windows machine, re-checkout once
+  from Git Bash with the work in `assets` committed: `rm -r assets && git checkout -- assets`, then
+  `git ls-files --eol assets | grep "i/lf.*w/crlf"` must print nothing. Then run the full `flutter test` there: only
+  the Mushaf goldens (drawn on macOS) may fail.
+- **iPhone, Qibla:** heading within about 5° of Apple Compass (true north on) in 4 directions; a full 360° turn; the
+  calibration screen appears until Core Motion is calibrated; sensors stop when leaving the page; no crash, prompt or
+  privacy warning from `NSMotionUsageDescription`; the loading bar in the glass app bar and the dial's bounce (none
+  with Reduce Motion); the level bubble moves toward the raised edge; review the Arabic `qibla*` strings.
+- **iPad and Android tablet:** heading and bubble right in all four orientations, 180° included; iPadOS 15 if one is
+  at hand.
+- **Android phone, Qibla:** heading near Google Maps' compass in 4 directions; "facing the Qibla" never shown while
+  tilted; a phone without a magnetometer says so, with no bubble.
+- **Mushaf, both:** the hizb chip beside the juz on a small screen (SE / 360 dp) and on an iPad spread, no clipping or
+  notch overlap, its tap opens the hizb index; turning the Mushaf sideways, opening the Qibla (held upright), coming
+  back (sideways again), leaving the Mushaf (the app's own orientations).
+- **Alarms (Android):** an overnight restart before the first unlock still plays Fajr; exact alarms revoked on
+  Android 12+ (the inexact twin takes over); headphones or a car connecting during the adhan; widget refresh.
+
+## Later
+
+- **Qibla:** warn of magnetic interference by comparing the field's strength with the model's (needs `CompassSource`
+  to pass the strength, and tuning on devices); read Android's heading from the rotation-vector sensor with its
+  calibration state; update the WMM coefficients from NOAA before 2030 (WMM2025 is valid to the end of 2029).
+- **Mushaf header:** at 360 dp and 1.3× text, «المرسلات» is cut short on pages 580 and 581 (measured with Android
+  fonts; iOS not measured). The header cuts the surah's name first by design (D-077); a shorter hizb label when the
+  row is tight would avoid it.
+
 ## Blocked
 
 - Exact Mushaf renderer: matching QCF font/page-map source and redistribution

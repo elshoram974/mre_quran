@@ -992,3 +992,95 @@
 - **Decision:** With TalkBack or VoiceOver, a double tap on a printed page toggles the reader's bars. The ayah
   actions are not offered to screen readers on the printed page, because its gestures need a finger's position
   (a semantic tap has none, and picked whichever ayah lay at the page's centre).
+
+## D-083: Only release builds report crashes, and the person's choice comes first
+
+- **Decision:** Debug and profile builds turn Crashlytics collection off natively (manifest overrides for debug and
+  profile; on iOS `CRASHLYTICS_COLLECTION_ENABLED`, NO for Debug and Profile) and in Dart (`kReleaseMode`). Nothing
+  goes to Crashlytics until the stored choice is applied; settings that cannot be read leave the native setting as it
+  was. Turning reports off deletes the unsent ones, and `AppLogger` sends nothing while they are off. Revises D-005.
+- **Why:** debug builds reported (assert messages reached Crashlytics), and a slow settings read switched collection
+  on for someone who had turned it off.
+
+## D-084: The shell: unknown links open the Mushaf; the Mushaf takes the whole width
+
+- **Decision:** a link the router does not know (`mrequran://…`) opens the Mushaf (`onException`), never go_router's
+  error page. The Mushaf branch is not capped in width, so an iPad spread uses the window; other pages keep the
+  960-wide column (`AppTokens.contentMaxWidth`). The rail and `pagePadding` keep clear of side insets (a notch in
+  landscape). `QuranApp` rebuilds only for what `MaterialApp` is built from.
+
+## D-085: The adhkar after a prayer wait only for that prayer's adhkar
+
+- **Decision:** the prayer just prayed is the last whose time has passed at the person's place (before Fajr, Isha).
+  A dhikr whose `when` names other prayers is left out of the list's count and steps; with no place set it is shown
+  but optional. The list offered first follows the prayer times: morning from Fajr to Dhuhr, evening from Dhuhr to
+  Isha, sleep from Isha to Fajr; with no place, the nearest default reminder time. A bookmark swiped away can be
+  undone (its original time kept), and a screen-reader action removes it as the swipe does.
+
+## D-086: Prayer times: the saved place at once, polar days, one plan at a time
+
+- **Decision:** the saved place shows at once; a device fix is read after it, and the alerts are planned then. A fix
+  within 1 km is the same place (its name kept, its height refreshed). Where the sun neither rises nor sets on a day,
+  the times are those of latitude 48.5° (sign kept) at the place's longitude, and the prayer page says so. At most one
+  plan runs and one waits; a newer request replaces the waiting one. Exact alarms are asked about in one provider,
+  again on resume, and a fresh grant replans. A location request that gets no fix says so (`noFix`), not "location is
+  off", and requests in flight are shared. A failed native adhan schedule falls back to plain notices.
+- **Owner or scholar sign-off pending** on the 48.5° rule.
+
+## D-087: The alarms come back by themselves; the app re-plans in the background
+
+- **Decision:** the adhan's and the notices' lists live in device-protected storage, and their receivers and the
+  adhan service are direct-boot aware, so the next alarm is armed before the first unlock after a restart. A restart,
+  an update, a clock or zone change, or exact alarms being allowed re-arms both chains (`AlarmRestoreReceiver`). An
+  alarm the clock was set forward past is neither played nor shown. Every exact alarm has an inexact twin, because
+  revoking the permission cancels exact alarms silently. A JobScheduler job (`ReplanJobService`) runs the app's Dart
+  code without a screen (`lib/background_replan.dart`) and plans with the saved place only, never the location: when
+  under 10 days of plan are left, after a zone change, and after exact alarms change; it waits 15 min after an
+  update. Amends D-030.
+- **The adhan and other sound:** a call, or another app taking the sound, stops the adhan; a notification's ducking
+  does not. At adhan time during a call the notice comes without sound. Stop shows only while the adhan plays. A
+  volume change within 3 s of an output connecting or disconnecting is not a press (amends D-072).
+
+## D-088: The Qibla compass: calibrated on iOS, turned with the screen, steady at the edge
+
+- **Decision:** on iOS the compass reads Core Motion's calibrated field (`CMDeviceMotion.magneticField`, frame
+  `xMagneticNorthZVertical`), not the raw magnetometer, which carries the device's own bias; the heading stays
+  magnetic and Dart adds the declination once (D-078). No readings until calibrated. `NSMotionUsageDescription` is in
+  Info.plist for sensors_plus's altimeter; no prompt is expected. The screen's quarter turns (iOS interface
+  orientation, Android `Display.getRotation()`) are added to the heading and turn the bubble, so tablets confirm
+  "facing the Qibla" (amends D-079; phones are still held upright). Facing the Qibla comes in within 4° and goes out
+  only past 6°, so it does not blink at the edge.
+
+## D-089: Reminders follow the clock
+
+- **Decision:** a repeating reminder's first firing is found on the calendar, not in 24-hour steps, so a summer-time
+  change does not move it; a day where its time does not exist is skipped. The device's time zone is read again on
+  each planning pass; if it cannot be read, the last zone is kept while the offsets match, never UTC unnoticed. When
+  the app returns to the front and the zone, UTC offset or date changed, every reminder and the prayer plan are
+  planned again (`ReminderClockWatcher`). Custom reminders are planned at start too.
+- **Why:** the system keeps a repeating reminder in the zone it was planned in, so a traveller got it at the old
+  zone's hour until a restart.
+
+## D-090: A page turn moves the pages; it does not build them
+
+- **Decision:** BookFlip builds each page once per page set and hands the same widget back on every frame of a turn.
+  A typeset page fits its text again only when its room, font or laid-out text changes. The reader's bars and the
+  choosing of ayahs live in their own widgets, so neither rebuilds a page. The turning leaf is drawn only from pages
+  painted the frame before (`debugNeedsPaint` is always false in release). While choosing ayahs, a tap on an ayah of a
+  typeset page extends the choice.
+- **Measured** per drag frame, before and after: phone realistic turn 4.3 page builds and 20.8 text layouts to 0;
+  two-page realistic 5.6 and 39.2 to about 0.
+
+## D-091: One search folding; «ص»; search off the main isolate
+
+- **Decision:** `foldForSearch` (`lib/core/search`) is the one folding for the Quran, the index and the adhkar: it
+  strips marks and invisible format characters, folds Persian and Urdu letter forms, and treats punctuation as a
+  space. It only makes derived keys; the shown text is never changed. A bare «ص N» is both page N and ayah 38:N; with
+  «سورة» or «آية» it is the ayah only. Quran search waits for a 200 ms pause in typing and runs off the main isolate
+  (UI_RULES 5.8); tests run it in place through `searchRunnerProvider`.
+
+## D-092: The version is written once, in pubspec.yaml
+
+- **Decision:** `version` in pubspec.yaml is the only place the version is written. Flutter hands it to Android
+  (`versionName`, `versionCode`) and iOS (`CFBundleShortVersionString`, `CFBundleVersion`, the widget's
+  `MARKETING_VERSION`); `appVersionProvider` reads it back with package_info_plus. `AppConfig` no longer holds it.
