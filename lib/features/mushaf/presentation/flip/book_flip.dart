@@ -44,6 +44,11 @@ typedef BookPageBuilder = Widget Function(BuildContext context, int page);
 /// The neighbouring pages stay built underneath the visible ones so a snapshot
 /// is ready the moment a drag starts.
 ///
+/// [pageBuilder] runs once for each page the book keeps, not on every frame of
+/// a turn: the frames of a turn only move and paint the pages it already has.
+/// The pages are built afresh when the book is rebuilt by its parent or when
+/// something [pageBuilder] read from the context changes.
+///
 /// [page] is the page the book should rest on. [onPageChanged] reports the
 /// right-hand page whenever a turn settles.
 class BookFlip extends StatefulWidget {
@@ -71,7 +76,8 @@ class BookFlip extends StatefulWidget {
   /// The page the book rests on, 1-based.
   final int page;
 
-  /// Builds a page.
+  /// Builds a page. Called with the book's own context, once per page kept
+  /// (see [BookFlip]).
   final BookPageBuilder pageBuilder;
 
   /// Called with the right-hand page after a turn settles.
@@ -103,6 +109,11 @@ class _BookFlipState extends State<BookFlip>
   )..addListener(_onTick);
 
   final Map<int, GlobalKey> _keys = {};
+
+  /// The pages as [BookFlip.pageBuilder] built them, by number. A frame of a
+  /// turn hands the same widgets back, so the framework skips the pages
+  /// entirely instead of building each of them again, many times a second.
+  final Map<int, Widget> _pages = {};
   late BookGeometry _geometry = _makeGeometry();
   late double _position = _geometry.stepOfPage(widget.page).toDouble();
   bool _dragging = false;
@@ -147,8 +158,17 @@ class _BookFlipState extends State<BookFlip>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The pages may depend on what the builder read from the book's context.
+    _pages.clear();
+  }
+
+  @override
   void didUpdateWidget(BookFlip old) {
     super.didUpdateWidget(old);
+    // A new builder may build different pages.
+    _pages.clear();
     final geometry = _makeGeometry();
     final changedMode =
         geometry.spread != _geometry.spread ||
@@ -173,6 +193,18 @@ class _BookFlipState extends State<BookFlip>
   }
 
   GlobalKey _keyFor(int page) => _keys.putIfAbsent(page, GlobalKey.new);
+
+  /// Page [number] as the builder made it, built once and then handed back
+  /// as it is. The builder gets the book's own context, so whatever it reads
+  /// from there clears the pages when it changes (see
+  /// [didChangeDependencies]).
+  Widget _page(int number) => _pages.putIfAbsent(
+    number,
+    () => KeyedSubtree(
+      key: ValueKey<int>(number),
+      child: widget.pageBuilder(context, number),
+    ),
+  );
 
   void _disposeTextures() {
     final front = _front;
@@ -433,13 +465,7 @@ class _BookFlipState extends State<BookFlip>
                     ? pageNumber / widget.pageCount
                     : 1 - pageNumber / widget.pageCount,
               ),
-              child: ColoredBox(
-                color: paper,
-                child: KeyedSubtree(
-                  key: ValueKey<int>(pageNumber),
-                  child: widget.pageBuilder(context, pageNumber),
-                ),
-              ),
+              child: ColoredBox(color: paper, child: _page(pageNumber)),
             ),
           );
           final content = IgnorePointer(
@@ -490,6 +516,13 @@ class _BookFlipState extends State<BookFlip>
                       : content,
                 );
         }
+
+        // Pages the book no longer keeps are let go.
+        _pages.removeWhere(
+          (number, _) => widget.realistic
+              ? !needed.contains(number) && number != facing
+              : !_slidePages(k, f).contains(number),
+        );
 
         final ordered = needed.toList()..sort();
         final children = !widget.realistic
@@ -584,6 +617,18 @@ class _BookFlipState extends State<BookFlip>
     );
   }
 
+  /// The pages the plain slide shows with the book at [k] + [f]: one step at
+  /// rest, two while sliding.
+  Set<int> _slidePages(int k, double f) {
+    final steps = f >= 0.0005 ? [k, k + 1] : [_position.round()];
+    return {
+      for (final s in steps) ...[
+        ?_geometry.rightPage(s),
+        if (_geometry.spread) ?_geometry.leftPage(s),
+      ],
+    };
+  }
+
   /// Plain sliding pages, used when realistic turning is off.
   Widget _slide(
     BuildContext context, {
@@ -594,13 +639,7 @@ class _BookFlipState extends State<BookFlip>
   }) {
     Widget page(int? number) => number == null
         ? const SizedBox.shrink()
-        : ColoredBox(
-            color: paper,
-            child: KeyedSubtree(
-              key: ValueKey<int>(number),
-              child: widget.pageBuilder(context, number),
-            ),
-          );
+        : ColoredBox(color: paper, child: _page(number));
 
     Widget step(int s) => _geometry.spread
         ? Row(

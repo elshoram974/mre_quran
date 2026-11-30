@@ -582,6 +582,106 @@ void main() {
       expect(built[6], 1);
     });
   }
+
+  for (final (style, realistic, spread) in [
+    ('sliding', false, false),
+    ('realistic single', true, false),
+    ('realistic spread', true, true),
+  ]) {
+    testWidgets('$style: the frames of a turn do not build the pages again', (
+      tester,
+    ) async {
+      // Every frame of a turn moves the pages; building them again on each
+      // one would lay out every page kept, many times a second.
+      final builds = <int, int>{};
+      tester.view.physicalSize = Size(spread ? 900 : 400, 700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BookFlip(
+            pageCount: 20,
+            spread: spread,
+            realistic: realistic,
+            page: 4,
+            onPageChanged: (_) {},
+            pageBuilder: (context, p) => _BuiltPage(page: p, builds: builds),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final atRest = Map.of(builds);
+      expect(atRest.values, everyElement(1));
+      final gesture = await halfway(tester, 210);
+      expect(find.text('page 5'), findsWidgets);
+      // A page already kept is not built again; a page that comes into the
+      // book for the turn is built once.
+      for (final MapEntry(key: page, value: count) in builds.entries) {
+        expect(count, 1, reason: 'page $page was built $count times');
+      }
+      expect(atRest.keys.toSet().difference(builds.keys.toSet()), isEmpty);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      for (final MapEntry(key: page, value: count) in builds.entries) {
+        expect(count, 1, reason: 'page $page was built $count times');
+      }
+    });
+  }
+
+  testWidgets('the pages are built afresh when the book is rebuilt, or when '
+      'what their builder read changes', (tester) async {
+    tester.view.physicalSize = const Size(400, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var label = 'first';
+    late StateSetter rebuild;
+    final dark = ValueNotifier(false);
+    addTearDown(dark.dispose);
+    await tester.pumpWidget(
+      ValueListenableBuilder<bool>(
+        valueListenable: dark,
+        builder: (context, isDark, _) => MaterialApp(
+          theme: isDark ? ThemeData.dark() : ThemeData.light(),
+          home: StatefulBuilder(
+            builder: (context, setState) {
+              rebuild = setState;
+              return BookFlip(
+                pageCount: 20,
+                spread: false,
+                page: 4,
+                onPageChanged: (_) {},
+                pageBuilder: (context, p) =>
+                    Text('$label $p ${Theme.of(context).brightness.name}'),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('first 4 light'), findsOneWidget);
+    rebuild(() => label = 'second');
+    await tester.pumpAndSettle();
+    expect(find.text('second 4 light'), findsOneWidget);
+    expect(find.text('first 4 light'), findsNothing);
+    dark.value = true;
+    await tester.pumpAndSettle();
+    expect(find.text('second 4 dark'), findsOneWidget);
+  });
+}
+
+/// A page that counts its builds.
+class _BuiltPage extends StatelessWidget {
+  const _BuiltPage({required this.page, required this.builds});
+
+  final int page;
+  final Map<int, int> builds;
+
+  @override
+  Widget build(BuildContext context) {
+    builds[page] = (builds[page] ?? 0) + 1;
+    return Center(child: Text('page $page'));
+  }
 }
 
 /// A page that reports each time a new state is made for it.
