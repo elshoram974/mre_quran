@@ -462,11 +462,7 @@ void main() {
           .first,
     );
     final action = node.getSemanticsData().customSemanticsActionIds!.single;
-    tester.binding.pipelineOwner.semanticsOwner!.performAction(
-      node.id,
-      SemanticsAction.customAction,
-      action,
-    );
+    node.owner!.performAction(node.id, SemanticsAction.customAction, action);
     await tester.pumpAndSettle();
     expect(find.text('البقرة · آية ٢٥٥'), findsNothing);
     expect(find.text('تمت إزالة العلامة'), findsOneWidget);
