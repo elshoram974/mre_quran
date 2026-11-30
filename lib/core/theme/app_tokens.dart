@@ -124,6 +124,10 @@ abstract final class AppTokens {
   /// Height of the floating tab bar on Android.
   static const double floatingBarHeight = 68;
 
+  /// Largest text scale of the tab bar's and the rail's labels: they are
+  /// measured for it, and a larger name would not fit them.
+  static const double navMaxTextScale = 1.3;
+
   /// Space between the floating tab bar and the bottom of the screen.
   static const double floatingBarGap = 12;
 

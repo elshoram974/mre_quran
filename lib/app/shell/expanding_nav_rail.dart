@@ -64,7 +64,8 @@ class ExpandingNavRail extends StatelessWidget {
     final style = labelsBeside
         ? Theme.of(context).textTheme.labelLarge
         : Theme.of(context).textTheme.labelMedium;
-    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
+    final scaler = MediaQuery.textScalerOf(context)
+        .clamp(maxScaleFactor: AppTokens.navMaxTextScale);
     var widest = 0.0;
     for (final destination in destinations) {
       final painter = TextPainter(
@@ -94,38 +95,42 @@ class ExpandingNavRail extends StatelessWidget {
       // liquid glass physics; the chosen tab shows its name under its icon.
       return SizedBox(
         width: width,
-        child: GlassSegmentedControl(
-          direction: Axis.vertical,
-          height: width,
-          segmentExtent: _stackedExtent,
-          useOwnLayer: true,
-          quality: GlassQuality.premium,
-          borderRadius: width / 2,
-          selectedIconColor: scheme.primary,
-          unselectedIconColor: scheme.onSurfaceVariant,
-          selectedTextStyle: Theme.of(context).textTheme.labelMedium
-              ?.copyWith(color: scheme.primary, fontWeight: FontWeight.w700),
-          segments: [
-            for (final (i, destination) in destinations.indexed)
-              GlassSegment(
-                icon: Icon(
-                  i == index ? destination.activeIcon : destination.icon,
+        // The text size the rail's width was measured for.
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: AppTokens.navMaxTextScale,
+          child: GlassSegmentedControl(
+            direction: Axis.vertical,
+            height: width,
+            segmentExtent: _stackedExtent,
+            useOwnLayer: true,
+            quality: GlassQuality.premium,
+            borderRadius: width / 2,
+            selectedIconColor: scheme.primary,
+            unselectedIconColor: scheme.onSurfaceVariant,
+            selectedTextStyle: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(color: scheme.primary, fontWeight: FontWeight.w700),
+            segments: [
+              for (final (i, destination) in destinations.indexed)
+                GlassSegment(
+                  icon: Icon(
+                    i == index ? destination.activeIcon : destination.icon,
+                  ),
+                  label: i == index ? destination.label : null,
+                  semanticLabel: destination.label,
                 ),
-                label: i == index ? destination.label : null,
-                semanticLabel: destination.label,
-              ),
-          ],
-          selectedIndex: index,
-          onSegmentSelected: (i) {
-            if (i != index) onSelected(i);
-          },
+            ],
+            selectedIndex: index,
+            onSegmentSelected: (i) {
+              if (i != index) onSelected(i);
+            },
+          ),
         ),
       );
     }
     final items = Padding(
       padding: const EdgeInsets.all(_padding),
       child: MediaQuery.withClampedTextScaling(
-        maxScaleFactor: 1.3,
+        maxScaleFactor: AppTokens.navMaxTextScale,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,

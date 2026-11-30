@@ -314,4 +314,56 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  group('at text scale 2.0', () {
+    for (final (name, size, ios) in [
+      ('the phone\'s bar', const Size(390, 844), false),
+      ('the phone\'s glass bar', const Size(390, 844), true),
+      ('the rail', const Size(1194, 834), false),
+      ('the glass rail', const Size(1194, 834), true),
+      ('the rail with names beside', const Size(1366, 1024), false),
+      ('the glass rail with names beside', const Size(1366, 1024), true),
+    ]) {
+      testWidgets('$name keeps its labels inside it', (tester) async {
+        if (ios) {
+          debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+          addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        }
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await _pump(tester, size);
+        // Each tab in turn, so every name is drawn once.
+        for (final icon in [
+          Icons.settings_outlined,
+          Icons.access_time,
+          Icons.auto_stories_outlined,
+        ]) {
+          final tab = find.byIcon(icon);
+          if (tab.evaluate().isEmpty) continue;
+          await tester.tap(tab.first);
+          await tester.pumpAndSettle();
+        }
+        expect(tester.takeException(), isNull);
+        final nav = size.width < 840
+            ? find.byType(ExpandingNavBar)
+            : find.byType(ExpandingNavRail);
+        final box = tester.getRect(nav);
+        final labels = find.descendant(of: nav, matching: find.byType(Text));
+        expect(labels, findsWidgets);
+        for (final label in labels.evaluate()) {
+          // The size the bar and the rail are measured for: past it a name
+          // would not fit them.
+          expect(
+            MediaQuery.textScalerOf(label).scale(10),
+            closeTo(13, 0.01),
+            reason: (label.widget as Text).data,
+          );
+          final rect = tester.getRect(find.byWidget(label.widget));
+          expect(box.contains(rect.topLeft), isTrue);
+          expect(box.contains(rect.bottomRight - const Offset(1, 1)), isTrue);
+        }
+        debugDefaultTargetPlatformOverride = null;
+      });
+    }
+  });
 }

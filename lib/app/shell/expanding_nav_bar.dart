@@ -42,34 +42,38 @@ class ExpandingNavBar extends StatelessWidget {
         ),
         child: _BarSurface(
           surfaces: surfaces,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final total = constraints.maxWidth;
-              final count = destinations.length;
-              // The selected chip takes a share of the bar; the rest split
-              // what is left, and never shrink below a touch target.
-              final rest = (total * 0.58 / (count - 1)).clamp(
-                AppTokens.minTarget,
-                total,
-              );
-              final selected = total - rest * (count - 1);
-              return Row(
-                children: [
-                  for (var i = 0; i < count; i++)
-                    _Item(
-                      destination: destinations[i],
-                      selected: i == index,
-                      width: i == index ? selected : rest,
-                      duration: duration,
-                      onTap: () {
-                        if (i != index) {
-                          onSelected(i);
-                        }
-                      },
-                    ),
-                ],
-              );
-            },
+          // The bar is a fixed height: a larger name would not fit it.
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: AppTokens.navMaxTextScale,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final total = constraints.maxWidth;
+                final count = destinations.length;
+                // The selected chip takes a share of the bar; the rest split
+                // what is left, and never shrink below a touch target.
+                final rest = (total * 0.58 / (count - 1)).clamp(
+                  AppTokens.minTarget,
+                  total,
+                );
+                final selected = total - rest * (count - 1);
+                return Row(
+                  children: [
+                    for (var i = 0; i < count; i++)
+                      _Item(
+                        destination: destinations[i],
+                        selected: i == index,
+                        width: i == index ? selected : rest,
+                        duration: duration,
+                        onTap: () {
+                          if (i != index) {
+                            onSelected(i);
+                          }
+                        },
+                      ),
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),
