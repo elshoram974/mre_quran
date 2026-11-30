@@ -340,7 +340,11 @@ class AdhanVoicesNotifier extends AsyncNotifier<VoicesState> {
     );
   }
 
+  /// Changes the state, unless the page that held it has gone: a download or
+  /// a pick can end after the person left the Adhan page, and the state of a
+  /// provider that is gone cannot be written.
   void _update(VoicesState Function(VoicesState) change) {
+    if (!ref.mounted) return;
     final current = state.value;
     if (current != null) state = AsyncData(change(current));
   }
@@ -349,7 +353,7 @@ class AdhanVoicesNotifier extends AsyncNotifier<VoicesState> {
     (state) => state.copyWith(statuses: {...state.statuses, id: status}),
   );
 
-  /// Downloads [voice].
+  /// Downloads [voice]. Leaving the page cancels it.
   Future<void> download(AdhanVoice voice) async {
     if (state.value?.statusOf(voice.id) is VoiceDownloading) return;
     final token = _tokens[voice.id] = VoiceDownloadToken();
@@ -391,27 +395,27 @@ class AdhanVoicesNotifier extends AsyncNotifier<VoicesState> {
   /// Removes the saved file. If it was the chosen voice, the bundled one is
   /// chosen instead.
   Future<void> delete(AdhanVoice voice) async {
+    final store = _store;
+    final settings = ref.read(adhanSettingsProvider.notifier);
     if (state.value?.listening == voice.id) await stopListening();
-    await _store.delete(voice);
+    await store.delete(voice);
     _setStatus(voice.id, const VoiceAvailable());
-    await ref
-        .read(adhanSettingsProvider.notifier)
-        .change(
-          (value) => value.copyWith(
-            voiceId: value.voiceId == voice.id ? AdhanVoice.defaultId : null,
-            fajrVoiceId: value.fajrVoiceId == voice.id
-                ? AdhanVoice.defaultFajrId
-                : null,
-            dua: value.dua.voiceId == voice.id ? AdhanDua.bundled : null,
-          ),
-        );
+    await settings.change(
+      (value) => value.copyWith(
+        voiceId: value.voiceId == voice.id ? AdhanVoice.defaultId : null,
+        fajrVoiceId: value.fajrVoiceId == voice.id
+            ? AdhanVoice.defaultFajrId
+            : null,
+        dua: value.dua.voiceId == voice.id ? AdhanDua.bundled : null,
+      ),
+    );
   }
 
   /// Chooses [voice] for the alert: for Fajr when it is a Fajr recording,
   /// as the dua when it is a dua, for the other prayers otherwise. It must be
   /// on the phone.
   Future<void> choose(AdhanVoice voice) async {
-    if (state.value?.statusOf(voice.id) is! VoiceReady) return;
+    if (!ref.mounted || state.value?.statusOf(voice.id) is! VoiceReady) return;
     await ref
         .read(adhanSettingsProvider.notifier)
         .change(
@@ -440,6 +444,8 @@ class AdhanVoicesNotifier extends AsyncNotifier<VoicesState> {
       if (voice == null) return;
       if (state.value?.statusOf(voice.id) is! VoiceReady) {
         await download(voice);
+        // The page may have gone while it came down; then nothing is chosen.
+        if (!ref.mounted) return;
       }
       return choose(voice);
     }
@@ -454,30 +460,35 @@ class AdhanVoicesNotifier extends AsyncNotifier<VoicesState> {
     final current = state.value;
     if (current == null) return;
     if (current.listening == voice.id) return stopListening();
+    final platform = _platform;
     final AdhanPreviewSource source;
     if (voice.builtIn) {
       source = BundledPreview(fajr: voice.isFajr);
     } else {
       final file = await _store.fileOf(voice);
+      if (!ref.mounted) return;
       source = file != null
           ? FilePreview(file.path)
           : StreamPreview(
               await _reachableUrl(voice),
               HttpVoiceFetcher.userAgent,
             );
+      // Nothing plays once the page has gone.
+      if (!ref.mounted) return;
     }
     _update(
       (state) => state.copyWith(listening: voice.id, clearPreviewFailed: true),
     );
-    await _platform.preview(source);
+    await platform.preview(source);
   }
 
   /// The first of [voice]'s files that answers, to listen to; the last one
   /// when none is known to.
   Future<String> _reachableUrl(AdhanVoice voice) async {
     final files = voice.files;
+    final fetcher = ref.read(voiceFetcherProvider);
     for (final from in files.take(files.length - 1)) {
-      if (await ref.read(voiceFetcherProvider).reachable(Uri.parse(from.url))) {
+      if (await fetcher.reachable(Uri.parse(from.url))) {
         return from.url;
       }
     }
@@ -487,19 +498,20 @@ class AdhanVoicesNotifier extends AsyncNotifier<VoicesState> {
   /// Lets the person pick a recording from their phone, and uses it. Returns
   /// the pick so the page can say if the file was too large.
   Future<AudioPick?> pickCustom() async {
+    // Read now: the person may leave the page while the picker is open, and
+    // the choice still counts.
+    final settings = ref.read(adhanSettingsProvider.notifier);
     final pick = await _platform.pickAudioFile();
     final path = pick?.path;
     final name = pick?.name;
     if (path != null && name != null) {
-      await ref
-          .read(adhanSettingsProvider.notifier)
-          .change(
-            (value) => value.copyWith(
-              voiceId: AdhanVoice.customId,
-              customPath: path,
-              customName: name,
-            ),
-          );
+      await settings.change(
+        (value) => value.copyWith(
+          voiceId: AdhanVoice.customId,
+          customPath: path,
+          customName: name,
+        ),
+      );
     }
     return pick;
   }
@@ -507,23 +519,21 @@ class AdhanVoicesNotifier extends AsyncNotifier<VoicesState> {
   /// Forgets the picked file and deletes its copy. If it was in use, the
   /// bundled voice is used again.
   Future<void> deleteCustom() async {
+    final notifier = ref.read(adhanSettingsProvider.notifier);
+    final path = ref.read(adhanSettingsProvider).value?.customPath;
     if (state.value?.listening == AdhanVoice.customId) await stopListening();
-    final settings = ref.read(adhanSettingsProvider).value;
-    final path = settings?.customPath;
     if (path != null) {
       final file = File(path);
       if (await file.exists()) await file.delete();
     }
-    await ref
-        .read(adhanSettingsProvider.notifier)
-        .change(
-          (value) => value.copyWith(
-            clearCustom: true,
-            voiceId: value.voiceId == AdhanVoice.customId
-                ? AdhanVoice.defaultId
-                : value.voiceId,
-          ),
-        );
+    await notifier.change(
+      (value) => value.copyWith(
+        clearCustom: true,
+        voiceId: value.voiceId == AdhanVoice.customId
+            ? AdhanVoice.defaultId
+            : value.voiceId,
+      ),
+    );
   }
 
   /// What [VoicesState.listening] is while [dua] is heard.
@@ -560,7 +570,8 @@ class AdhanVoicesNotifier extends AsyncNotifier<VoicesState> {
 
   /// Stops the preview.
   Future<void> stopListening() async {
+    final platform = _platform;
     _update((state) => state.copyWith(clearListening: true));
-    await _platform.stopPreview();
+    await platform.stopPreview();
   }
 }
