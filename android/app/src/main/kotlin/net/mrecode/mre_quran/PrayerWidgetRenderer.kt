@@ -102,7 +102,7 @@ internal object PrayerWidgetRenderer {
         updateAll(context)
     }
 
-    /** Redraws every widget and sets the next minute's refresh. */
+    /** Redraws every widget and sets the next refresh ([scheduleRefresh]). */
     fun updateAll(context: Context) {
         val manager = AppWidgetManager.getInstance(context)
         val next = manager.getAppWidgetIds(ComponentName(context, PrayerWidgetProvider::class.java))
@@ -150,7 +150,7 @@ internal object PrayerWidgetRenderer {
             val (width, height) = WidgetScale.size(context, manager, id)
             manager.updateAppWidget(id, cardWidgetViews(context, model, now, width, height))
         }
-        scheduleRefresh(context, now)
+        scheduleRefresh(context, model, now)
     }
 
     /** Renders the prayer card for the space the launcher gives it. */
@@ -455,10 +455,29 @@ internal object PrayerWidgetRenderer {
     private fun digits(value: String, arabic: Boolean): String =
         if (!arabic) value else value.map { if (it in '0'..'9') '٠' + (it - '0') else it }.joinToString("")
 
-    private fun scheduleRefresh(context: Context, now: Long) {
+    /**
+     * Sets when the widgets are drawn next. A countdown in minutes is text
+     * the app writes, so it is drawn again at the next minute. One in seconds
+     * is a chronometer the launcher counts by itself: the widgets then change
+     * only when the next prayer comes or the day turns, and the process is
+     * not woken every minute for nothing. The alarm does not wake a sleeping
+     * phone; one that came while the screen was off comes when it is on.
+     */
+    private fun scheduleRefresh(context: Context, model: WidgetModel?, now: Long) {
+        val minute = now - now % MINUTE + MINUTE
+        val at = when {
+            // Nothing to count down: the app's next data redraws them.
+            model == null -> null
+            !model.seconds || Build.VERSION.SDK_INT < Build.VERSION_CODES.N -> minute
+            else -> listOfNotNull(model.nextAfter(now)?.at, model.dayAt(now)?.end).minOrNull()
+        }
+        if (at == null) {
+            cancelRefresh(context)
+            return
+        }
         val alarm = context.getSystemService(AlarmManager::class.java)
         // Not exact: a few seconds late is fine for a countdown in minutes.
-        alarm.setAndAllowWhileIdle(AlarmManager.RTC, now - now % MINUTE + MINUTE, refreshIntent(context))
+        alarm.setAndAllowWhileIdle(AlarmManager.RTC, at, refreshIntent(context))
     }
 
     fun cancelRefresh(context: Context) {
