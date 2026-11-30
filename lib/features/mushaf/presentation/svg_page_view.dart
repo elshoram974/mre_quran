@@ -29,6 +29,7 @@ import '../application/svg_page_providers.dart';
 import '../data/svg_page_store.dart';
 import '../domain/svg_page.dart';
 import 'mushaf_page_frame.dart';
+import 'mushaf_page_furniture.dart';
 import 'surah_banner.dart';
 
 /// One page of the printed Mushaf, drawn from its vector artwork almost
@@ -59,8 +60,14 @@ class SvgPageView extends StatelessWidget {
     this.onReadText,
     this.offlineExtras,
     this.onPinchOut,
+    this.quarterMarks = false,
     this.fallbackAfter = const Duration(seconds: 30),
   });
+
+  /// Whether the start of a quarter of a hizb is marked (۞) in the margin
+  /// beside its line, where the page has a margin wide enough. Only for a
+  /// reading whose ayahs are numbered as the app's metadata numbers them.
+  final bool quarterMarks;
 
   /// Called when the artwork cannot be had because the internet is not
   /// there (see [isUnreachable]), after the frame that shows it.
@@ -151,6 +158,7 @@ class SvgPageView extends StatelessWidget {
             bookmarked: bookmarked,
             selected: selected,
             fillWidth: fillWidth,
+            quarterMarks: quarterMarks,
             fallbackBuilder: fallbackBuilder,
             onOffline: onOffline,
             onReadText: onReadText,
@@ -323,6 +331,7 @@ class _SvgBody extends ConsumerWidget {
     required this.bookmarked,
     required this.selected,
     required this.fillWidth,
+    required this.quarterMarks,
     required this.fallbackBuilder,
     required this.onOffline,
     required this.onReadText,
@@ -342,6 +351,7 @@ class _SvgBody extends ConsumerWidget {
   final Set<AyahRef> bookmarked;
   final AyahRange? selected;
   final bool fillWidth;
+  final bool quarterMarks;
   final WidgetBuilder? fallbackBuilder;
   final VoidCallback? onOffline;
   final ValueChanged<bool>? onReadText;
@@ -414,6 +424,7 @@ class _SvgBody extends ConsumerWidget {
         bookmarked: bookmarked,
         selected: selected,
         fillWidth: fillWidth,
+        quarterMarks: quarterMarks,
       ),
       // The artwork cannot be had, or is taking too long: show the page as
       // text, with a way to try again.
@@ -610,6 +621,7 @@ class _SvgArtwork extends StatelessWidget {
     required this.bookmarked,
     required this.selected,
     required this.fillWidth,
+    required this.quarterMarks,
   });
 
   final QuranMetadata metadata;
@@ -623,6 +635,7 @@ class _SvgArtwork extends StatelessWidget {
   final Set<AyahRef> bookmarked;
   final AyahRange? selected;
   final bool fillWidth;
+  final bool quarterMarks;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -638,11 +651,26 @@ class _SvgArtwork extends StatelessWidget {
       if (!fillWidth || width < area.width) {
         final size = Size(width, width / aspect);
         final scale = size.width / pageBoxWidth(content);
-        return Center(
+        final sheet = Center(
           child: SizedBox.fromSize(
             size: size,
             child: _sheet(context, scale, 1),
           ),
+        );
+        final margin = (area.width - size.width) / 2;
+        if (!quarterMarks || margin < AppTokens.readerMarginMarkLeast) {
+          return sheet;
+        }
+        return Stack(
+          children: [
+            Positioned.fill(child: sheet),
+            ..._quarterMarks(
+              context,
+              margin: margin,
+              top: (area.height - size.height) / 2,
+              scale: scale,
+            ),
+          ],
         );
       }
       // The single-page reader fills the width. The picture was made for
@@ -702,6 +730,69 @@ class _SvgArtwork extends StatelessWidget {
 
   /// Half the width a basmala's line takes, as a share of the page's width.
   static const double _basmalaHalfWidth = 0.37;
+
+  /// The sign of a quarter's start (۞) in the margin, beside the line on
+  /// which each quarter of a hizb that begins on this page begins, as a
+  /// printed Mushaf marks it: in the page's outer margin, the right of an
+  /// odd page and the left of an even one. The sheet is [margin] from each
+  /// side of the room, [top] from its top, at [scale].
+  ///
+  /// Mushaf page geometry: a printed page has its right and its left margin
+  /// whatever the app's language, so each mark's side is worked out from the
+  /// direction around it, here only.
+  List<Widget> _quarterMarks(
+    BuildContext context, {
+    required double margin,
+    required double top,
+    required double scale,
+  }) {
+    final layout = page.layout;
+    // The opening pages are cropped to their ornate frames.
+    if (layout.content != layout.viewBox) return const [];
+    final colors = QuranColors.of(context);
+    final size = math.min(AppTokens.readerMarginMarkSize, margin * 0.8);
+    // The right is the start where the page reads right to left, and the
+    // end where it reads left to right.
+    final atStart =
+        page.page.isOdd == (Directionality.of(context) == TextDirection.rtl);
+    final marks = <Widget>[];
+    for (final region in layout.regions) {
+      if (metadata.rubStartingAt(region.ref) == null) continue;
+      // The quarter begins where its first ayah does: on that ayah's
+      // highest line.
+      final (from, to) = region.rings
+          .map((ring) {
+            final ys = ring.map((point) => point.y);
+            return (ys.reduce(math.min), ys.reduce(math.max));
+          })
+          .reduce((a, b) => a.$1 <= b.$1 ? a : b);
+      final y = top + ((from + to) / 2 - layout.content.top) * scale;
+      marks.add(
+        PositionedDirectional(
+          start: atStart ? 0 : null,
+          end: atStart ? null : 0,
+          width: margin,
+          top: y - size / 2,
+          height: size,
+          child: ExcludeSemantics(
+            child: Center(
+              child: Text(
+                rubElHizb,
+                textScaler: TextScaler.noScaling,
+                style: TextStyle(
+                  fontFamily: AppTokens.quranFontFamily,
+                  fontSize: size,
+                  height: 1,
+                  color: colors.ayahNumber,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    return marks;
+  }
 
   /// The frame of [title], around the name the page prints: as tall as the
   /// name with a margin, across the page, and moved with the name's line

@@ -542,6 +542,9 @@ class _PagerBodyState extends ConsumerState<_PagerBody> {
             onPinchOut: _suggestBiggerText,
             fillWidth: !spread,
             spread: spread,
+            // Its ayahs are numbered as the metadata numbers them, so the
+            // quarters' starts can be marked beside their lines.
+            quarterMarks: true,
             bookmarked: bookmarked,
             selected: _highlightOn(MushafEditions.hafs, selection, highlighted),
             // The typeset text and its stand-in are always Hafs.

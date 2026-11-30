@@ -77,6 +77,7 @@ void main() {
     ValueChanged<bool>? onReadText,
     WidgetBuilder? offlineExtras,
     bool barsAway = false,
+    bool quarterMarks = false,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -108,6 +109,7 @@ void main() {
               onOffline: onOffline,
               onReadText: onReadText,
               offlineExtras: offlineExtras,
+              quarterMarks: quarterMarks,
             ),
           ),
         ),
@@ -731,6 +733,85 @@ void main() {
       greaterThanOrEqualTo(room.width * AppTokens.readerFitLeast),
     );
     expect(sheet.center.dx, closeTo(room.center.dx, 1));
+  });
+
+  group('a quarter that begins on the page is marked in its margin', () {
+    /// Page [page], its first ayah renamed the first of the second quarter
+    /// (Al-Baqarah 26), so a quarter begins on its first line.
+    SvgPagePicture quarterOn(int page, SvgPageRequest request) {
+      final base = fixturePicture(request);
+      final start = metadata.rubStarts[1];
+      final regions = base.layout.regions;
+      return SvgPagePicture(
+        page: page,
+        ink: base.ink,
+        marks: base.marks,
+        stretch: base.stretch,
+        layout: SvgPageLayout(
+          viewBox: base.layout.viewBox,
+          regions: [
+            AyahRegion(ref: start, rings: regions.first.rings),
+            ...regions.skip(1),
+          ],
+        ),
+      );
+    }
+
+    for (final locale in const [Locale('ar'), Locale('en')]) {
+      testWidgets('beside its line, in the outer margin, in '
+          '${locale.languageCode}', (tester) async {
+        for (final page in [5, 6]) {
+          await pump(
+            tester,
+            page: page,
+            load: (request) async => quarterOn(page, request),
+            size: const Size(597, 834),
+            locale: locale,
+            quarterMarks: true,
+          );
+          final mark = find.text(rubElHizb);
+          expect(mark, findsOneWidget, reason: '$page');
+          final sheet = tester.getRect(find.byType(SvgPicture).first);
+          final at = tester.getCenter(mark);
+          // An odd page is the right-hand one: its outer margin is the
+          // right. The sides are the page's, in every language.
+          if (page.isOdd) {
+            expect(at.dx, greaterThan(sheet.right), reason: '$page');
+          } else {
+            expect(at.dx, lessThan(sheet.left), reason: '$page');
+          }
+          // The first line of the fixture's first ayah: 0.75 to 41 of 550.
+          final scale = sheet.height / 550;
+          expect(
+            at.dy,
+            closeTo(sheet.top + (0.75 + 41) / 2 * scale, 2),
+            reason: '$page',
+          );
+        }
+      });
+    }
+
+    testWidgets('not without room beside the page, nor for another reading', (
+      tester,
+    ) async {
+      // A phone: the page fills the width.
+      await pump(
+        tester,
+        page: 5,
+        load: (request) async => quarterOn(5, request),
+        fillWidth: true,
+        quarterMarks: true,
+      );
+      expect(find.text(rubElHizb), findsNothing);
+      // Room, but a reading whose ayahs are numbered its own way.
+      await pump(
+        tester,
+        page: 5,
+        load: (request) async => quarterOn(5, request),
+        size: const Size(597, 834),
+      );
+      expect(find.text(rubElHizb), findsNothing);
+    });
   });
 
   testWidgets('offline, a page with no text to stand in says so and points '

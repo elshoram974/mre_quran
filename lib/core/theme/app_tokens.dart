@@ -219,6 +219,13 @@ abstract final class AppTokens {
   /// would have to be made smaller than this scrolls instead.
   static const double readerFitLeast = 0.9;
 
+  /// The narrowest margin beside a printed page in which the start of a
+  /// quarter of a hizb is marked, beside its line.
+  static const double readerMarginMarkLeast = 16;
+
+  /// The largest that mark is drawn.
+  static const double readerMarginMarkSize = 20;
+
   /// Gap between the reader's floating controls, or the bar of the ayahs
   /// being chosen, and what lies under them: the screen's edge or the tab
   /// bar.
