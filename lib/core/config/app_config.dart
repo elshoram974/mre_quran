@@ -10,12 +10,8 @@ abstract final class AppConfig {
   /// The maker's name, written under "made by" on the launch screen.
   static const String brand = 'MRECode';
 
-  /// The version people see. Keep it equal to `version` in pubspec.yaml
-  /// (a test checks it).
-  static const String version = '1.0.0';
-
-  /// The build number, after the `+` of `version` in pubspec.yaml.
-  static const int build = 1;
+  // The version is not kept here: it is `version` in pubspec.yaml alone,
+  // read back from the platform by `appVersionProvider` (app_version.dart).
 
   /// Where everything the app downloads is served from: the `global` branch
   /// of `mre_quran_global` (the folder beside this repository), published

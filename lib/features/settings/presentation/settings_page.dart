@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/router.dart';
 import '../../../core/config/app_config.dart';
+import '../../../core/config/app_version.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
@@ -99,16 +100,17 @@ class SettingsPage extends ConsumerWidget {
         ],
         // The version, to quote when writing to us. The licences and sources
         // are under Privacy.
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppTokens.spaceSmall),
-          child: Text(
-            l10n.appVersion(l10n.appTitle, AppConfig.version),
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+        if (ref.watch(appVersionProvider).value case final version?)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppTokens.spaceSmall),
+            child: Text(
+              l10n.appVersion(l10n.appTitle, version.version),
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
-        ),
       ],
     );
   }

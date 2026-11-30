@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/config/app_config.dart';
+import '../../../core/config/app_version.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
@@ -56,6 +56,7 @@ class LicencesPage extends ConsumerWidget {
     final theme = Theme.of(context);
     final language = Localizations.localeOf(context).languageCode;
     final catalogue = ref.watch(adhanCatalogProvider);
+    final version = ref.watch(appVersionProvider).value;
     final voices = catalogue.value ?? const [];
     return AppPageScaffold(
       title: l10n.licencesTitle,
@@ -64,10 +65,13 @@ class LicencesPage extends ConsumerWidget {
           child: ListView(
             padding: pagePadding(context),
             children: [
-              Text(
-                l10n.appVersion(l10n.appTitle, AppConfig.version),
-                style: theme.textTheme.titleMedium,
-              ),
+              Text(switch (version) {
+                final version? => l10n.appVersion(
+                  l10n.appTitle,
+                  version.version,
+                ),
+                null => l10n.appTitle,
+              }, style: theme.textTheme.titleMedium),
               const SizedBox(height: AppTokens.spaceSmall),
               Text(l10n.sourcesIntro, style: theme.textTheme.bodyMedium),
               const SizedBox(height: AppTokens.spaceSmall),
@@ -157,7 +161,7 @@ class LicencesPage extends ConsumerWidget {
                 onTap: () => showLicensePage(
                   context: context,
                   applicationName: l10n.appTitle,
-                  applicationVersion: AppConfig.version,
+                  applicationVersion: version?.version,
                 ),
               ),
             ],

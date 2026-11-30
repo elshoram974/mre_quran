@@ -58,6 +58,7 @@ dependencies:
   cupertino_ui: ^1.1.7
   url_launcher: ^6.3.3
   quick_actions: ^1.1.1
+  package_info_plus: ^10.2.2
 dev_dependencies:
   flutter_driver:
     sdk: flutter
