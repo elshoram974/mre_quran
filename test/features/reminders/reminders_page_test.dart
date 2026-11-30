@@ -1,10 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
+import 'package:mre_quran/core/widgets/app_group_card.dart';
+import 'package:mre_quran/core/widgets/app_section_header.dart';
 import 'package:mre_quran/features/reminders/domain/custom_reminder.dart';
 
 import '../../helpers/adhkar_app.dart';
 import '../../helpers/memory_custom_reminders_repository.dart';
+import '../../helpers/memory_fasting_repository.dart';
 
 CustomReminder _saved({
   String id = 'a',
@@ -301,6 +304,39 @@ void main() {
       expect(repository.reminders, isEmpty);
       expect(scheduler.scheduled, isEmpty);
       expect(find.textContaining('لم تضف تذكيرًا بعد'), findsOneWidget);
+    });
+  });
+
+  group('the sunnah fasts', () {
+    testWidgets('are a group like their neighbours: a heading with its note, '
+        'then one card holding the switches and the time', (tester) async {
+      await pumpAdhkarApp(tester, fasting: MemoryFastingRepository());
+      await _openPage(tester);
+      final heading = find.widgetWithText(AppSectionHeader, 'صيام السنة');
+      await tester.scrollUntilVisible(
+        find.text('وقت التذكير').last,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(heading, findsOneWidget);
+      expect(
+        find.descendant(of: heading, matching: find.textContaining('أم القرى')),
+        findsOneWidget,
+      );
+      final card = find.ancestor(
+        of: find.text('ست من شوال'),
+        matching: find.byType(AppGroupCard),
+      );
+      expect(card, findsOneWidget);
+      for (final row in ['الاثنين والخميس', 'يوم عرفة', 'وقت التذكير']) {
+        expect(
+          find.descendant(of: card, matching: find.text(row)),
+          findsOneWidget,
+          reason: row,
+        );
+      }
+      expect(tester.takeException(), isNull);
     });
   });
 

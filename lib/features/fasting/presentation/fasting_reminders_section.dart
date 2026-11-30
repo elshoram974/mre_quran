@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
 import '../../../core/l10n/l10n.dart';
-import '../../../core/widgets/app_notice.dart';
+import '../../../core/widgets/app_group_card.dart';
+import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_switch_tile.dart';
 import '../../../core/widgets/app_time_picker.dart';
 import '../../adhkar/application/reminders_provider.dart';
+import '../../reminders/presentation/reminder_time_row.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/fasting_reminders_provider.dart';
 import '../domain/sunnah_fasts.dart';
@@ -32,7 +34,6 @@ class FastingRemindersSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
     final settings = ref.watch(fastingRemindersProvider).value;
     if (settings == null) return const SizedBox.shrink();
     final next = ref.watch(fastingNextDaysProvider);
@@ -67,53 +68,55 @@ class FastingRemindersSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(l10n.fastingSection, style: theme.textTheme.titleMedium),
-        const SizedBox(height: 4),
-        AppNotice(l10n.fastingSectionHint),
-        const SizedBox(height: 4),
-        tile(
-          SunnahFast.mondayThursday,
-          l10n.fastingMondayThursday,
-          Icons.calendar_view_week_outlined,
+        AppSectionHeader(
+          title: l10n.fastingSection,
+          subtitle: l10n.fastingSectionHint,
         ),
-        tile(
-          SunnahFast.whiteDays,
-          l10n.fastingWhiteDays,
-          Icons.brightness_3_outlined,
-          hint: l10n.fastingWhiteDaysHint(digits(13), digits(14), digits(15)),
-        ),
-        tile(
-          SunnahFast.arafah,
-          l10n.fastingArafahSwitch,
-          Icons.terrain_outlined,
-        ),
-        tile(
-          SunnahFast.ashura,
-          l10n.fastingAshuraSwitch,
-          Icons.event_note_outlined,
-        ),
-        tile(
-          SunnahFast.shawwal,
-          l10n.fastingShawwalSwitch,
-          Icons.date_range_outlined,
-        ),
-        if (settings.fasts.isNotEmpty)
-          ListTile(
-            title: Text(l10n.adhkarReminderTime),
-            trailing: Text(
-              formatTime(settings.minutes),
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: theme.colorScheme.primary,
+        AppGroupCard(
+          children: [
+            tile(
+              SunnahFast.mondayThursday,
+              l10n.fastingMondayThursday,
+              Icons.calendar_view_week_outlined,
+            ),
+            tile(
+              SunnahFast.whiteDays,
+              l10n.fastingWhiteDays,
+              Icons.brightness_3_outlined,
+              hint: l10n.fastingWhiteDaysHint(
+                digits(13),
+                digits(14),
+                digits(15),
               ),
             ),
-            onTap: () async {
-              final picked = await AppTimePicker.show(
-                context: context,
-                initialMinutes: settings.minutes,
-              );
-              if (picked != null) await notifier.setTime(picked);
-            },
-          ),
+            tile(
+              SunnahFast.arafah,
+              l10n.fastingArafahSwitch,
+              Icons.terrain_outlined,
+            ),
+            tile(
+              SunnahFast.ashura,
+              l10n.fastingAshuraSwitch,
+              Icons.event_note_outlined,
+            ),
+            tile(
+              SunnahFast.shawwal,
+              l10n.fastingShawwalSwitch,
+              Icons.date_range_outlined,
+            ),
+            if (settings.fasts.isNotEmpty)
+              ReminderTimeRow(
+                time: formatTime(settings.minutes),
+                onTap: () async {
+                  final picked = await AppTimePicker.show(
+                    context: context,
+                    initialMinutes: settings.minutes,
+                  );
+                  if (picked != null) await notifier.setTime(picked);
+                },
+              ),
+          ],
+        ),
       ],
     );
   }

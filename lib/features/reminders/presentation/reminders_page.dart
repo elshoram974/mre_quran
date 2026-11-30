@@ -31,6 +31,7 @@ import '../../settings/application/digits_provider.dart';
 import '../application/custom_reminders_provider.dart';
 import 'my_reminders_section.dart';
 import 'reminder_labels.dart';
+import 'reminder_time_row.dart';
 
 /// Why a switch stayed off.
 enum _Notice { notifications, location }
@@ -166,18 +167,12 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
           in catalog?.collections ?? const <AdhkarCollection>[])
         if (settings.containsKey(collection.id)) collection,
     ];
-    final theme = Theme.of(context);
 
-    Widget timeRow(int minutes, Future<void> Function(int) save) => ListTile(
-      title: Text(l10n.adhkarReminderTime),
-      trailing: Text(
-        formatReminderTime(context, minutes, displayDigits),
-        style: theme.textTheme.titleMedium?.copyWith(
-          color: theme.colorScheme.primary,
-        ),
-      ),
-      onTap: () => _pickTime(minutes, save),
-    );
+    Widget timeRow(int minutes, Future<void> Function(int) save) =>
+        ReminderTimeRow(
+          time: formatReminderTime(context, minutes, displayDigits),
+          onTap: () => _pickTime(minutes, save),
+        );
 
     return AppPageScaffold(
       title: l10n.adhkarReminders,
