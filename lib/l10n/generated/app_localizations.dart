@@ -1039,18 +1039,6 @@ abstract class AppLocalizations {
   /// **'Type a name, like \"travel\", or words from a dua.'**
   String get duasSearchPrompt;
 
-  /// No description provided for @adhkarSearchLists.
-  ///
-  /// In en, this message translates to:
-  /// **'Lists'**
-  String get adhkarSearchLists;
-
-  /// No description provided for @adhkarSearchMatches.
-  ///
-  /// In en, this message translates to:
-  /// **'Matching adhkar'**
-  String get adhkarSearchMatches;
-
   /// No description provided for @adhkarFavorites.
   ///
   /// In en, this message translates to:

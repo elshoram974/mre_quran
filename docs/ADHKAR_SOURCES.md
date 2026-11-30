@@ -106,6 +106,9 @@ Added to `tool/adhkar_spec.json` (variants 40, 60, 70), so they go through the s
 - Search folds tashkeel, the forms of alef and ya, and ta marbuta, so a name or words typed without tashkeel
   find the dhikr. List names come first (earlier matches first), then the adhkar whose words hold every word
   typed. The words of Quran dhikr are searched once the Quran text has loaded.
+- The Tools tab's search looks through every section (`toolsSearchSourcesProvider`) and groups the results
+  under the section each comes from, each labelled with it; the Adhkar and Duas sections each search only
+  their own lists.
 - A star on a list adds it to the favourites (stored on the device), shown under "suggested now".
 - **Adhkar or duas.** The Tools tab splits the groups between its Adhkar and Duas sections by the group's
   `section` in `manifest.json` (`adhkar` when it names none). The rule: the adhkar are the day's own, said

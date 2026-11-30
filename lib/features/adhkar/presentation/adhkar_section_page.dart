@@ -85,7 +85,11 @@ class _Content extends StatelessWidget {
         children: [
           AppSearchButton(
             hint: section.searchHint(l10n),
-            onTap: () => context.push(AppRoute.toolsSearch.path),
+            // The section's own search, through its lists only.
+            onTap: () => context.push(switch (section) {
+              AdhkarSection.adhkar => AppRoute.toolsAdhkarSearch.path,
+              AdhkarSection.duas => AppRoute.toolsDuasSearch.path,
+            }),
           ),
           if (section == AdhkarSection.adhkar) ...[
             const SizedBox(height: AppTokens.spaceMedium),

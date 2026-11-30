@@ -525,12 +525,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get duasSearchPrompt => 'اكتب اسمًا مثل «السفر» أو كلمات من الدعاء.';
 
   @override
-  String get adhkarSearchLists => 'القوائم';
-
-  @override
-  String get adhkarSearchMatches => 'أذكار مطابقة';
-
-  @override
   String get adhkarFavorites => 'المفضلة';
 
   @override

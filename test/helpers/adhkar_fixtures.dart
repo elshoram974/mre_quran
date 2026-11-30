@@ -118,21 +118,12 @@ AdhkarCatalog fixtureCatalogWithDuas() {
   return AdhkarCatalog(
     [
       ...base.collections,
-      const AdhkarCollection(
+      AdhkarCollection(
         id: 'ride',
-        titles: {'ar': 'دعاء الركوب', 'en': 'Riding'},
+        titles: const {'ar': 'دعاء الركوب', 'en': 'Riding'},
         icon: AdhkarIcon.travel,
         group: kTravel,
-        entries: [
-          Dhikr(
-            order: 1,
-            text: 'سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَذَا',
-            repeat: 1,
-            repeatLabel: 'مرة',
-            source: 'المصدر 1',
-            variant: 0,
-          ),
-        ],
+        entries: [dhikr(1), dhikr(2)],
       ),
     ],
     groups: [kDaily, kTravel],

@@ -11,7 +11,8 @@ import '../features/about/presentation/licences_page.dart';
 import '../features/home_widgets/presentation/home_widgets_page.dart';
 import '../features/adhkar/presentation/adhkar_group_page.dart';
 import '../features/adhkar/domain/adhkar_collection.dart';
-import '../features/adhkar/presentation/adhkar_search_page.dart';
+import '../features/tools/domain/tools_section.dart';
+import '../features/tools/presentation/tools_search_page.dart';
 import '../features/adhkar/presentation/adhkar_section_page.dart';
 import '../features/adhkar/presentation/adhkar_session_page.dart';
 import '../features/prayer_guide/presentation/prayer_guide_page.dart';
@@ -70,26 +71,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoute.tools.path,
                 builder: (context, state) => const ToolsPage(),
-                routes: [
-                  for (final (route, page) in [
-                    (AppRoute.prayerGuide, const PrayerGuidePage()),
-                    (
-                      AppRoute.toolsAdhkar,
-                      const AdhkarSectionPage(section: AdhkarSection.adhkar),
-                    ),
-                    (
-                      AppRoute.toolsDuas,
-                      const AdhkarSectionPage(section: AdhkarSection.duas),
-                    ),
-                    (AppRoute.toolsSearch, const AdhkarSearchPage()),
-                  ])
-                    GoRoute(
-                      path: route.segment,
-                      parentNavigatorKey: root,
-                      pageBuilder: (context, state) =>
-                          _page(context, state, page),
-                    ),
-                ],
+                routes: toolsRoutes(root),
               ),
             ],
           ),
@@ -242,6 +224,33 @@ final routerProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
+/// The pages under the Tools tab, shown on [root] over the shell: the prayer
+/// guide, the adhkar and the duas, each with its own search, and the search
+/// through all of them.
+List<RouteBase> toolsRoutes([GlobalKey<NavigatorState>? root]) {
+  GoRoute route(
+    AppRoute route,
+    Widget page, [
+    List<RouteBase> under = const [],
+  ]) => GoRoute(
+    path: route.segment,
+    parentNavigatorKey: root,
+    pageBuilder: (context, state) => _page(context, state, page),
+    routes: under,
+  );
+  return [
+    route(AppRoute.prayerGuide, const PrayerGuidePage()),
+    for (final (section, page, search) in [
+      (AdhkarSection.adhkar, AppRoute.toolsAdhkar, AppRoute.toolsAdhkarSearch),
+      (AdhkarSection.duas, AppRoute.toolsDuas, AppRoute.toolsDuasSearch),
+    ])
+      route(page, AdhkarSectionPage(section: section), [
+        route(search, ToolsSearchPage(section: ToolsSection.of(section))),
+      ]),
+    route(AppRoute.toolsSearch, const ToolsSearchPage()),
+  ];
+}
+
 /// Keeps branch state mounted while the previous and current tabs cross-fade.
 class _ShellBranches extends StatefulWidget {
   const _ShellBranches({required this.index, required this.children});
@@ -345,7 +354,9 @@ enum AppRoute {
   tools('/tools'),
   prayerGuide('/tools/prayer'),
   toolsAdhkar('/tools/adhkar'),
+  toolsAdhkarSearch('/tools/adhkar/search'),
   toolsDuas('/tools/duas'),
+  toolsDuasSearch('/tools/duas/search'),
   toolsSearch('/tools/search'),
   settings('/settings'),
   settingsView('/settings/view'),

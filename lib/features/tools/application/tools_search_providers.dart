@@ -1,0 +1,91 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../adhkar/application/adhkar_providers.dart';
+import '../../adhkar/domain/adhkar_collection.dart';
+import '../../adhkar/domain/adhkar_search.dart';
+import '../domain/tools_search.dart';
+import '../domain/tools_section.dart';
+
+/// What the searches of the Tools tab look through, one source per section.
+///
+/// A section adds its content by adding its [ToolsSearchSource] here; the
+/// tab's search then finds it, labelled with its section, and the section's
+/// own search can ask it alone.
+final toolsSearchSourcesProvider = Provider<List<ToolsSearchSource>>(
+  (ref) => [
+    for (final section in AdhkarSection.values)
+      AdhkarToolsSearchSource(
+        section,
+        () => ref.read(adhkarSearchIndexProvider.future),
+      ),
+  ],
+);
+
+/// A search of the Tools tab: what was typed, the language of the titles, and
+/// the one section to look in, or null for all of them.
+typedef ToolsSearchQuery = ({
+  String text,
+  String languageCode,
+  ToolsSection? section,
+});
+
+/// The results of [ToolsSearchQuery], grouped by the section they come from,
+/// in the order the tab shows its sections. A section with no result is left
+/// out; a query with nothing to look for has no groups.
+final toolsSearchProvider = FutureProvider.autoDispose
+    .family<List<ToolsSearchGroup>, ToolsSearchQuery>((ref, query) async {
+      if (query.text.trim().isEmpty) return const [];
+      final sources = [
+        for (final source in ref.watch(toolsSearchSourcesProvider))
+          if (query.section == null || source.section == query.section) source,
+      ]..sort((a, b) => a.section.index - b.section.index);
+      final results = await Future.wait([
+        for (final source in sources)
+          source.search(query.text, languageCode: query.languageCode),
+      ]);
+      return [
+        for (var i = 0; i < sources.length; i++)
+          if (results[i].isNotEmpty)
+            ToolsSearchGroup(sources[i].section, results[i]),
+      ];
+    });
+
+/// The lists of one section of the adhkar, searched by their names and by the
+/// words of each dhikr (`AdhkarSearchIndex`).
+class AdhkarToolsSearchSource implements ToolsSearchSource {
+  /// Searches the lists of [adhkarSection] in the index [index] gives.
+  AdhkarToolsSearchSource(this.adhkarSection, this.index);
+
+  /// The section of the adhkar searched.
+  final AdhkarSection adhkarSection;
+
+  /// The search index, once built.
+  final Future<AdhkarSearchIndex> Function() index;
+
+  @override
+  ToolsSection get section => ToolsSection.of(adhkarSection);
+
+  @override
+  Future<List<ToolsSearchHit>> search(
+    String query, {
+    required String languageCode,
+  }) async {
+    final hits = (await index()).search(query, section: adhkarSection);
+    return [
+      for (final hit in hits)
+        switch (hit) {
+          CollectionHit(:final collection) => ToolsSearchHit(
+            title: collection.title(languageCode),
+            target: OpenAdhkarList(collection.id),
+          ),
+          DhikrHit(:final collection, :final dhikr, :final snippet) =>
+            ToolsSearchHit(
+              title: collection.title(languageCode),
+              snippet: snippet,
+              arabicSnippet: true,
+              target: OpenAdhkarList(collection.id, focusOrder: dhikr.order),
+            ),
+        },
+    ];
+  }
+}

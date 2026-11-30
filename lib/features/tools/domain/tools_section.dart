@@ -1,3 +1,5 @@
+import '../../adhkar/domain/adhkar_collection.dart';
+
 /// The sections of the Tools tab, in the order the tab shows them.
 enum ToolsSection {
   /// The prayer guide: how each prayer is prayed.
@@ -7,5 +9,11 @@ enum ToolsSection {
   adhkar,
 
   /// Duas for a need or an occasion.
-  duas,
+  duas;
+
+  /// The section that shows the groups of [section].
+  static ToolsSection of(AdhkarSection section) => switch (section) {
+    AdhkarSection.adhkar => adhkar,
+    AdhkarSection.duas => duas,
+  };
 }

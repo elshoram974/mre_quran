@@ -1,12 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
+import 'package:mre_quran/core/widgets/app_search_button.dart';
+import 'package:mre_quran/core/widgets/app_tag.dart';
 import 'package:mre_quran/features/adhkar/presentation/adhkar_section_page.dart';
 import 'package:mre_quran/features/prayer_guide/presentation/prayer_guide_page.dart';
 import 'package:mre_quran/features/tools/domain/tools_section.dart';
 import 'package:mre_quran/features/tools/presentation/tools_page.dart';
+import 'package:mre_quran/features/tools/presentation/tools_search_page.dart';
 
 import '../../helpers/adhkar_app.dart';
+import '../../helpers/adhkar_fixtures.dart';
 
 /// The tile of [section] on the tab.
 Finder _tile(ToolsSection section) => find.byKey(ValueKey(section));
@@ -127,5 +131,35 @@ void main() {
         expect(find.text(title), findsOneWidget);
       });
     }
+  });
+
+  testWidgets('the search lays out in English, in the dark, with large text', (
+    tester,
+  ) async {
+    await pumpAdhkarApp(
+      tester,
+      locale: 'en',
+      size: const Size(320, 640),
+      textScale: 2,
+      theme: AppTheme.dark,
+      catalog: fixtureCatalogWithDuas(),
+    );
+    await tester.tap(find.byType(AppSearchButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(ToolsSearchPage), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'ing');
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    // "Morning adhkar", "Evening adhkar", "Riding": English titles, each
+    // labelled with its section.
+    expect(find.widgetWithText(AppTag, 'Adhkar'), findsWidgets);
+    await tester.dragUntilVisible(
+      find.text('Riding'),
+      find.byType(ListView),
+      const Offset(0, -200),
+    );
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppTag, 'Duas'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

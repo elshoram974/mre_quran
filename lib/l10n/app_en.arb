@@ -164,8 +164,6 @@
   "adhkarSearchPrompt": "Type a name, like \"sleep\", or words from a dhikr.",
   "duasSearchHint": "Search duas by name or words",
   "duasSearchPrompt": "Type a name, like \"travel\", or words from a dua.",
-  "adhkarSearchLists": "Lists",
-  "adhkarSearchMatches": "Matching adhkar",
   "adhkarFavorites": "Favourites",
   "adhkarSections": "Sections",
   "adhkarFavoriteAdd": "Add to favourites",

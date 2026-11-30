@@ -14,9 +14,7 @@ import 'package:mre_quran/features/adhkar/application/weekly_reminders_provider.
 import 'package:mre_quran/features/adhkar/domain/adhkar_collection.dart';
 import 'package:mre_quran/features/adhkar/domain/weekly_reminder.dart';
 import 'package:mre_quran/features/adhkar/presentation/adhkar_group_page.dart';
-import 'package:mre_quran/features/adhkar/presentation/adhkar_search_page.dart';
 import 'package:mre_quran/features/adhkar/presentation/adhkar_session_page.dart';
-import 'package:mre_quran/features/adhkar/presentation/adhkar_section_page.dart';
 import 'package:mre_quran/features/fasting/application/fasting_reminders_provider.dart';
 import 'package:mre_quran/features/fasting/domain/sunnah_fasts.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
@@ -24,7 +22,6 @@ import 'package:mre_quran/features/reminders/application/custom_reminders_provid
 import 'package:mre_quran/features/reminders/presentation/reminder_editor_page.dart';
 import 'package:mre_quran/features/reminders/presentation/reminders_page.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
-import 'package:mre_quran/features/prayer_guide/presentation/prayer_guide_page.dart';
 import 'package:mre_quran/features/tools/presentation/tools_page.dart';
 import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
 import 'package:mre_quran/features/quran_text/application/quran_text_providers.dart';
@@ -71,21 +68,7 @@ Future<FakeReminderScheduler> pumpAdhkarApp(
       GoRoute(
         path: AppRoute.tools.path,
         builder: (_, _) => const Scaffold(body: ToolsPage()),
-        routes: [
-          for (final (route, page) in [
-            (AppRoute.prayerGuide, const PrayerGuidePage()),
-            (
-              AppRoute.toolsAdhkar,
-              const AdhkarSectionPage(section: AdhkarSection.adhkar),
-            ),
-            (
-              AppRoute.toolsDuas,
-              const AdhkarSectionPage(section: AdhkarSection.duas),
-            ),
-            (AppRoute.toolsSearch, const AdhkarSearchPage()),
-          ])
-            GoRoute(path: route.segment, builder: (_, _) => page),
-        ],
+        routes: toolsRoutes(),
       ),
       GoRoute(
         path: AppRoute.adhkarSession.path,

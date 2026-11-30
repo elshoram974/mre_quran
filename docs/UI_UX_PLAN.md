@@ -86,7 +86,8 @@ work under ~150 ms.
 | Shell | App bar, tab bar / rail | done |
 | Settings | Theme, language, launch behaviour (last tab / Mushaf), motion, digits, crash reports, About | done |
 | Bookmarks | Empty state; list later | placeholder |
-| Adhkar | Groups (daily, prayer), counter per dhikr, evidence sheet, daily reminders, prayer-window lists | done for morning, evening, sleep, waking, after prayer; more duas follow `docs/ADHKAR_SOURCES.md` |
+| Tools (أدوات) | Search through every section; the sections as a grid (prayer guide, adhkar, duas); what the adhkar offer now (resume or suggested, quick access, favourites); reminders | done; the prayer guide is a placeholder until its content lands |
+| Adhkar, Duas | Each section its own search and groups (split by the group's `section`), counter per dhikr, evidence sheet, daily reminders, prayer-window lists | done; more duas follow `docs/ADHKAR_SOURCES.md` |
 | Reader | Mushaf pages (provisional font and line breaks), index via the menu, search, display options, last position | provisional; exact lines wait for layout data |
 | Credits | Attribution and licences | basic |
 

@@ -535,12 +535,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Type a name, like \"travel\", or words from a dua.';
 
   @override
-  String get adhkarSearchLists => 'Lists';
-
-  @override
-  String get adhkarSearchMatches => 'Matching adhkar';
-
-  @override
   String get adhkarFavorites => 'Favourites';
 
   @override

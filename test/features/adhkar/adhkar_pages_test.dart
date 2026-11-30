@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/core/theme/app_tokens.dart';
+import 'package:mre_quran/core/widgets/app_search_button.dart';
+import 'package:mre_quran/core/widgets/app_section_header.dart';
+import 'package:mre_quran/core/widgets/app_tag.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mre_quran/core/haptics/haptics.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
@@ -19,7 +22,7 @@ import 'package:mre_quran/features/adhkar/presentation/dhikr_card.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
 import 'package:mre_quran/features/adhkar/presentation/favorite_button.dart';
 import 'package:mre_quran/features/adhkar/presentation/group_card.dart';
-import 'package:mre_quran/features/adhkar/presentation/adhkar_search_page.dart';
+import 'package:mre_quran/features/tools/presentation/tools_search_page.dart';
 import 'package:mre_quran/features/tools/presentation/tools_page.dart';
 
 import '../../helpers/adhkar_app.dart';
@@ -468,21 +471,18 @@ void main() {
   });
 
   group('search', () {
-    testWidgets('names first, then words; a word opens its list at the dhikr', (
-      tester,
-    ) async {
+    testWidgets('a name found opens its list', (tester) async {
       await pumpAdhkarApp(tester, catalog: fixtureCatalogWithPrayer());
       await tester.tap(find.byType(InkWell).first);
       await tester.pumpAndSettle();
-      expect(find.byType(AdhkarSearchPage), findsOneWidget);
+      expect(find.byType(ToolsSearchPage), findsOneWidget);
       expect(
-        find.text('اكتب اسمًا مثل «النوم» أو كلمات من الذكر.'),
+        find.text('اكتب اسمًا، أو كلمات من ذكر أو دعاء أو من شرح الصلاة.'),
         findsOneWidget,
       );
 
       await tester.enterText(find.byType(TextField), 'النوم');
       await tester.pumpAndSettle();
-      expect(find.text('القوائم'), findsOneWidget);
       await tester.tap(find.text('أذكار النوم').first);
       await tester.pumpAndSettle();
       expect(find.byType(DhikrCard), findsOneWidget);
@@ -504,13 +504,66 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'ذكر 2');
       await tester.pumpAndSettle();
-      expect(find.text('أذكار مطابقة'), findsOneWidget);
       await tester.tap(find.textContaining('ذكر 2').last);
       await tester.pumpAndSettle();
       // The sheet opens on the dhikr the search found.
       expect(find.text('الخطوة ٢ من ٢'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('the tab\'s search groups the results by section and labels '
+        'each one with where it comes from', (tester) async {
+      await pumpAdhkarApp(tester, catalog: fixtureCatalogWithDuas());
+      await tester.tap(find.byType(InkWell).first);
+      await tester.pumpAndSettle();
+      // In all three names.
+      await tester.enterText(find.byType(TextField), 'ال');
+      await tester.pumpAndSettle();
+      final adhkar = find.widgetWithText(AppSectionHeader, 'الأذكار');
+      final duas = find.widgetWithText(AppSectionHeader, 'الأدعية');
+      expect(adhkar, findsOneWidget);
+      expect(duas, findsOneWidget);
+      // The adhkar first, as on the tab; each list under its own section.
+      final adhkarTop = tester.getTopLeft(adhkar).dy;
+      final duasTop = tester.getTopLeft(duas).dy;
+      expect(adhkarTop, lessThan(duasTop));
+      for (final list in ['أذكار الصباح', 'أذكار المساء']) {
+        final top = tester.getTopLeft(find.text(list)).dy;
+        expect(top, inInclusiveRange(adhkarTop, duasTop), reason: list);
+      }
+      expect(
+        tester.getTopLeft(find.text('دعاء الركوب')).dy,
+        greaterThan(duasTop),
+      );
+      // Each result says where it comes from.
+      expect(find.widgetWithText(AppTag, 'الأذكار'), findsNWidgets(2));
+      expect(find.widgetWithText(AppTag, 'الأدعية'), findsOneWidget);
+    });
+
+    for (final (section, mine, other) in [
+      (AppRoute.toolsAdhkar, 'أذكار الصباح', 'دعاء الركوب'),
+      (AppRoute.toolsDuas, 'دعاء الركوب', 'أذكار الصباح'),
+    ]) {
+      testWidgets('${section.segment}: its search finds only its own lists', (
+        tester,
+      ) async {
+        await pumpAdhkarApp(
+          tester,
+          at: section.path,
+          catalog: fixtureCatalogWithDuas(),
+        );
+        await tester.tap(find.byType(AppSearchButton));
+        await tester.pumpAndSettle();
+        expect(find.byType(ToolsSearchPage), findsOneWidget);
+        await tester.enterText(find.byType(TextField), 'ال');
+        await tester.pumpAndSettle();
+        expect(find.text(mine), findsOneWidget);
+        expect(find.text(other), findsNothing);
+        // One section: nothing to tell apart.
+        expect(find.byType(AppSectionHeader), findsNothing);
+        expect(find.byType(AppTag), findsNothing);
+      });
+    }
   });
 
   group('reminders that are on from the start', () {
