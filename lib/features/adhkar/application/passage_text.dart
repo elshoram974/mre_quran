@@ -32,7 +32,7 @@ String composePassage(QuranPassage passage, QuranText text) {
     }
     final ayahs = [
       for (var ayah = span.from; ayah <= span.to; ayah++)
-        _withMark(text, AyahRef(span.surah, ayah)),
+        ayahWithMark(text, AyahRef(span.surah, ayah)),
     ];
     parts.add('﴿${ayahs.join(' ')}﴾');
   }
@@ -43,7 +43,7 @@ String composePassage(QuranPassage passage, QuranText text) {
 /// number in Arabic-Indic digits in brackets without the Mushaf script. A
 /// no-break space ties the number to the last word, so a line never starts
 /// with it.
-String _withMark(QuranText text, AyahRef ref) {
+String ayahWithMark(QuranText text, AyahRef ref) {
   final mark =
       text.mark(ref) ??
       '(${String.fromCharCodes([for (final digit in '${ref.ayah}'.codeUnits) digit - 0x30 + 0x0660])})';
