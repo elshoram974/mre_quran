@@ -3739,6 +3739,18 @@ abstract class AppLocalizations {
   /// **'Go'**
   String get goToPageAction;
 
+  /// No description provided for @goToPageAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All pages'**
+  String get goToPageAll;
+
+  /// No description provided for @goToPageSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'On this phone'**
+  String get goToPageSaved;
+
   /// No description provided for @fineScrub.
   ///
   /// In en, this message translates to:
@@ -3804,6 +3816,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'On this device: {size} MB'**
   String packOnDevice(String size);
+
+  /// No description provided for @savedPagesOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No pages on your phone yet} =1{1 page of {total} on your phone} other{{formatted} pages of {total} on your phone}}'**
+  String savedPagesOf(int count, String formatted, String total);
+
+  /// No description provided for @savedPagesWhole.
+  ///
+  /// In en, this message translates to:
+  /// **'All on your phone'**
+  String get savedPagesWhole;
+
+  /// No description provided for @savedPagesWholeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Every page is on your phone, so all of it reads without internet.'**
+  String get savedPagesWholeNote;
+
+  /// No description provided for @savedPagesSize.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} MB'**
+  String savedPagesSize(String size);
+
+  /// No description provided for @savedPagesManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage downloads'**
+  String get savedPagesManage;
+
+  /// No description provided for @savedPagesError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t tell which pages are on your phone.'**
+  String get savedPagesError;
+
+  /// No description provided for @savedPagesNoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing of {reading} is on your phone yet'**
+  String savedPagesNoneTitle(String reading);
+
+  /// No description provided for @savedPagesNoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Every page you open is kept on your phone, to read later without internet. You can also download the whole reading at once.'**
+  String get savedPagesNoneBody;
+
+  /// No description provided for @savedPagesDownloadRest.
+  ///
+  /// In en, this message translates to:
+  /// **'Download the rest'**
+  String get savedPagesDownloadRest;
+
+  /// No description provided for @savedPagesByJuz.
+  ///
+  /// In en, this message translates to:
+  /// **'By juz'**
+  String get savedPagesByJuz;
+
+  /// No description provided for @savedJuzLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Juz {juz}, {saved} of {total} pages saved'**
+  String savedJuzLabel(String juz, String saved, String total);
+
+  /// No description provided for @savedPagesRuns.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved pages'**
+  String get savedPagesRuns;
+
+  /// No description provided for @savedRunCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page} other{{formatted} pages}}'**
+  String savedRunCount(int count, String formatted);
+
+  /// No description provided for @savedHere.
+  ///
+  /// In en, this message translates to:
+  /// **'You are here'**
+  String get savedHere;
 
   /// No description provided for @packDeleteWarnTitle.
   ///
@@ -4056,6 +4152,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Go to the nearest saved page ({page})'**
   String printedNearestSaved(String page);
+
+  /// No description provided for @printedAllSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the saved pages'**
+  String get printedAllSaved;
 
   /// No description provided for @printedShownIn.
   ///

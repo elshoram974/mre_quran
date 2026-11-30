@@ -1920,7 +1920,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String pageRange(String first, String last) {
-    return 'صفحة $first–$last';
+    return 'الصفحات $first–$last';
   }
 
   @override
@@ -2164,6 +2164,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get goToPageAction => 'انتقال';
 
   @override
+  String get goToPageAll => 'كل الصفحات';
+
+  @override
+  String get goToPageSaved => 'المحفوظة على الهاتف';
+
+  @override
   String get fineScrub => 'تمرير دقيق';
 
   @override
@@ -2202,6 +2208,79 @@ class AppLocalizationsAr extends AppLocalizations {
   String packOnDevice(String size) {
     return 'على الجهاز: $size ميجابايت';
   }
+
+  @override
+  String savedPagesOf(int count, String formatted, String total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$formatted صفحة من $total على هاتفك',
+      many: '$formatted صفحة من $total على هاتفك',
+      few: '$formatted صفحات من $total على هاتفك',
+      two: 'صفحتان من $total على هاتفك',
+      one: 'صفحة واحدة من $total على هاتفك',
+      zero: 'لا صفحات منها على هاتفك بعد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get savedPagesWhole => 'كاملة على هاتفك';
+
+  @override
+  String get savedPagesWholeNote =>
+      'كل صفحاتها على هاتفك، فتُقرأ كلها بلا إنترنت.';
+
+  @override
+  String savedPagesSize(String size) {
+    return '$size ميجابايت';
+  }
+
+  @override
+  String get savedPagesManage => 'إدارة التنزيل';
+
+  @override
+  String get savedPagesError => 'تعذّرت معرفة الصفحات المحفوظة على هاتفك.';
+
+  @override
+  String savedPagesNoneTitle(String reading) {
+    return 'لا شيء من رواية $reading على هاتفك بعد';
+  }
+
+  @override
+  String get savedPagesNoneBody =>
+      'كل صفحة تفتحها تُحفظ على هاتفك لتقرأها بعد ذلك بلا إنترنت. ويمكنك أيضًا تنزيل الرواية كلها مرة واحدة.';
+
+  @override
+  String get savedPagesDownloadRest => 'نزّل باقي الرواية';
+
+  @override
+  String get savedPagesByJuz => 'حسب الأجزاء';
+
+  @override
+  String savedJuzLabel(String juz, String saved, String total) {
+    return 'الجزء $juz، المحفوظ منه $saved من $total';
+  }
+
+  @override
+  String get savedPagesRuns => 'الصفحات المحفوظة';
+
+  @override
+  String savedRunCount(int count, String formatted) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$formatted صفحة',
+      many: '$formatted صفحة',
+      few: '$formatted صفحات',
+      two: 'صفحتان',
+      one: 'صفحة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get savedHere => 'أنت هنا';
 
   @override
   String packDeleteWarnTitle(String name) {
@@ -2357,6 +2436,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String printedNearestSaved(String page) {
     return 'اذهب إلى أقرب صفحة محفوظة (صفحة $page)';
   }
+
+  @override
+  String get printedAllSaved => 'اعرض الصفحات المحفوظة';
 
   @override
   String printedShownIn(String reading) {

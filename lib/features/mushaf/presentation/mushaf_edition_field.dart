@@ -1,14 +1,22 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_directional_icon.dart';
 import '../../../core/widgets/app_select_field.dart';
 import '../../settings/application/settings_provider.dart';
 import '../../settings/domain/app_settings.dart';
+import 'saved_pages_summary.dart';
 
 /// Chooses the reading whose printed Mushaf the reader shows, and says what
 /// a reading other than the app's own text cannot do.
+///
+/// Each reading in the list shows how much of it is on the phone, as a ring
+/// and in words; under the field, the chosen one's pages and the room they
+/// take lead to the page where readings are downloaded and deleted.
 class MushafEditionField extends ConsumerWidget {
   /// Creates the field.
   const MushafEditionField({super.key});
@@ -18,25 +26,52 @@ class MushafEditionField extends ConsumerWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final settings = ref.watch(settingsProvider).value ?? const AppSettings();
+    final edition = settings.mushafEdition;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppSelectField<MushafEdition>(
           label: l10n.mushafEdition,
-          value: settings.mushafEdition,
+          value: edition,
           options: [
-            for (final edition in MushafEditions.all)
+            for (final option in MushafEditions.all)
               AppSelectOption(
-                value: edition,
-                label: edition.name(l10n.localeName),
+                value: option,
+                label: option.name(l10n.localeName),
                 icon: Icons.menu_book_outlined,
+                leading: SavedPagesRing(edition: option),
+                detail: SavedPagesLine(edition: option, withSize: true),
               ),
           ],
           onChanged: (value) => ref
               .read(settingsProvider.notifier)
               .save(settings.copyWith(mushafEdition: value)),
         ),
-        if (!settings.mushafEdition.matchesAppText)
+        // The chosen reading on the phone, and where to download or free it.
+        ListTile(
+          contentPadding: const EdgeInsetsDirectional.symmetric(
+            horizontal: AppTokens.spaceTiny,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppTokens.radiusField),
+          ),
+          leading: SavedPagesRing(edition: edition, size: AppTokens.iconMedium),
+          minLeadingWidth: AppTokens.iconMedium,
+          title: SavedPagesLine(
+            edition: edition,
+            withSize: true,
+            style: theme.textTheme.bodyMedium,
+          ),
+          subtitle: Text(
+            l10n.savedPagesManage,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: theme.colorScheme.primary,
+            ),
+          ),
+          trailing: const AppForwardChevron(),
+          onTap: () => context.push(AppRoute.settingsOffline.path),
+        ),
+        if (!edition.matchesAppText)
           Padding(
             padding: const EdgeInsetsDirectional.only(
               top: AppTokens.spaceSmall,

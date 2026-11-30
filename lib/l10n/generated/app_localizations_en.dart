@@ -2177,6 +2177,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get goToPageAction => 'Go';
 
   @override
+  String get goToPageAll => 'All pages';
+
+  @override
+  String get goToPageSaved => 'On this phone';
+
+  @override
   String get fineScrub => 'Fine scroll';
 
   @override
@@ -2215,6 +2221,73 @@ class AppLocalizationsEn extends AppLocalizations {
   String packOnDevice(String size) {
     return 'On this device: $size MB';
   }
+
+  @override
+  String savedPagesOf(int count, String formatted, String total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$formatted pages of $total on your phone',
+      one: '1 page of $total on your phone',
+      zero: 'No pages on your phone yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get savedPagesWhole => 'All on your phone';
+
+  @override
+  String get savedPagesWholeNote =>
+      'Every page is on your phone, so all of it reads without internet.';
+
+  @override
+  String savedPagesSize(String size) {
+    return '$size MB';
+  }
+
+  @override
+  String get savedPagesManage => 'Manage downloads';
+
+  @override
+  String get savedPagesError => 'Couldn\'t tell which pages are on your phone.';
+
+  @override
+  String savedPagesNoneTitle(String reading) {
+    return 'Nothing of $reading is on your phone yet';
+  }
+
+  @override
+  String get savedPagesNoneBody =>
+      'Every page you open is kept on your phone, to read later without internet. You can also download the whole reading at once.';
+
+  @override
+  String get savedPagesDownloadRest => 'Download the rest';
+
+  @override
+  String get savedPagesByJuz => 'By juz';
+
+  @override
+  String savedJuzLabel(String juz, String saved, String total) {
+    return 'Juz $juz, $saved of $total pages saved';
+  }
+
+  @override
+  String get savedPagesRuns => 'Saved pages';
+
+  @override
+  String savedRunCount(int count, String formatted) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$formatted pages',
+      one: '1 page',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get savedHere => 'You are here';
 
   @override
   String packDeleteWarnTitle(String name) {
@@ -2375,6 +2448,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String printedNearestSaved(String page) {
     return 'Go to the nearest saved page ($page)';
   }
+
+  @override
+  String get printedAllSaved => 'Show the saved pages';
 
   @override
   String printedShownIn(String reading) {

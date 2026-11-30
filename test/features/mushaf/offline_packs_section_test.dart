@@ -9,7 +9,8 @@ import 'package:mre_quran/features/mushaf/application/mushaf_packs.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
 import 'package:mre_quran/features/settings/domain/app_settings.dart';
 import 'package:mre_quran/features/mushaf/application/svg_page_providers.dart';
-import 'package:mre_quran/features/mushaf/data/svg_page_store.dart';
+import 'package:mre_quran/features/mushaf/application/saved_pages_provider.dart';
+import 'package:mre_quran/features/mushaf/data/watched_page_store.dart';
 import 'package:mre_quran/features/mushaf/presentation/offline_packs_section.dart';
 import 'package:mre_quran/l10n/generated/app_localizations.dart';
 
@@ -70,7 +71,7 @@ void main() {
           svgPageStoreProvider.overrideWith(
             // Each reading has its own folder; only Hafs has files in these
             // tests.
-            (ref, edition) => SvgPageStore(
+            (ref, edition) => WatchedPageStore(
               root: () async => edition == MushafEditions.hafs
                   ? root
                   : Directory('${root.path}/${edition.id}'),
@@ -251,6 +252,44 @@ void main() {
     await until(tester, () => find.byTooltip('حذف').evaluate().isNotEmpty);
     expect(find.byTooltip('حذف'), findsOneWidget);
     expect(find.text('متابعة'), findsOneWidget);
+    // Told in pages, with the room they take.
+    await until(
+      tester,
+      () =>
+          inHafs(find.text('صفحة واحدة من ٣ على هاتفك · ١ ميجابايت'))
+              .evaluate()
+              .isNotEmpty,
+    );
+    expect(
+      inHafs(find.text('صفحة واحدة من ٣ على هاتفك · ١ ميجابايت')),
+      findsOneWidget,
+    );
+    // Deleting asks as strictly as for a whole reading, and empties the
+    // record of what is on the phone.
+    await tester.tap(find.byTooltip('حذف'));
+    await tester.pumpAndSettle();
+    expect(find.text('حذف حفص عن عاصم من هذا الجهاز؟'), findsOneWidget);
+    await tester.tap(find.byType(CheckboxListTile));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'حذف نهائي'));
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(OfflinePacksSection)),
+    );
+    await until(
+      tester,
+      () =>
+          (container
+                  .read(savedPagesProvider(MushafEditions.hafs))
+                  .value
+                  ?.isEmpty ??
+              false) &&
+          inHafs(find.text('تحميل')).evaluate().isNotEmpty,
+    );
+    expect(inHafs(find.text('تحميل')), findsOneWidget);
+    expect(
+      File('${root.path}/mushaf/svg/hafs-kfqc/001.svg.gz').existsSync(),
+      isFalse,
+    );
   });
 
   testWidgets('coming back to the app collects what finished meanwhile', (

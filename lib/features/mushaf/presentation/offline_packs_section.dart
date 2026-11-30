@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_card.dart';
-import '../../../core/widgets/app_icon_badge.dart';
 import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -15,7 +14,9 @@ import '../../settings/application/settings_provider.dart';
 import '../../settings/domain/app_settings.dart';
 import '../application/mushaf_packs.dart';
 import '../application/svg_page_providers.dart';
+import '../application/saved_pages_provider.dart';
 import '../data/pack_downloader.dart';
+import 'saved_pages_summary.dart';
 
 /// The settings section for reading the printed Mushaf without internet:
 /// what is on the device, and a button to download, stop, or delete it. The
@@ -98,32 +99,8 @@ class PackTile extends ConsumerWidget {
   /// The reading this tile is for.
   final MushafEdition edition;
 
-  PackNotificationText _text(AppLocalizations l10n) =>
-      packNotificationText(edition, l10n);
-
-  Future<void> _download(BuildContext context, WidgetRef ref) async {
-    final l10n = context.l10n;
-    final digits = ref.read(digitsFormatterProvider);
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    final text = _text(l10n);
-    final failed = l10n.packStartError;
-    final megabytes = _mb(
-      (await ref.read(svgManifestProvider(edition).future)).downloadBytes,
-    );
-    if (!context.mounted) return;
-    final confirmed = await _confirm(
-      context,
-      title: l10n.packDownloadTitle(edition.name(l10n.localeName)),
-      body: l10n.packDownloadBody(digits(megabytes)),
-      action: l10n.packDownload,
-    );
-    if (confirmed != true) return;
-    try {
-      await ref.read(mushafPackProvider(edition).notifier).start(text);
-    } on Object {
-      messenger?.showSnackBar(AppSnackBar(failed));
-    }
-  }
+  Future<void> _download(BuildContext context, WidgetRef ref) =>
+      downloadReading(context, ref, edition);
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
     final l10n = context.l10n;
@@ -131,7 +108,7 @@ class PackTile extends ConsumerWidget {
     final notifier = ref.read(mushafPackProvider(edition).notifier);
     final progress = ref.read(mushafPackProvider(edition)).value;
     if (progress == null) return;
-    final megabytes = _mb(progress.bytes);
+    final megabytes = megabytesOf(progress.bytes);
     final confirmed = await AppSheet.show<bool>(
       context: context,
       builder: (sheet) => _DeleteWarning(
@@ -150,8 +127,6 @@ class PackTile extends ConsumerWidget {
         .read(settingsProvider.notifier)
         .save(settings.copyWith(mushafEdition: edition));
   }
-
-  static int _mb(int bytes) => (bytes / (1024 * 1024)).ceil();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -172,6 +147,8 @@ class PackTile extends ConsumerWidget {
         ? progress!.transfer
         : progress?.fraction ?? 0;
     final percent = digits((shown * 100).floor());
+    // At rest, a reading partly on the phone is told in pages.
+    final saved = ref.watch(savedPagesProvider(edition)).value;
     final subtitle = switch (progress) {
       null => failed ? l10n.packStateError : l10n.packChecking,
       PackProgress(installing: true) => l10n.packInstallingProgress(
@@ -179,10 +156,13 @@ class PackTile extends ConsumerWidget {
       ),
       PackProgress(active: true) => l10n.packDownloading(percent),
       PackProgress(complete: true) =>
-        '${l10n.packReady} · ${l10n.packOnDevice(digits(_mb(progress.bytes)))}',
+        '${l10n.packReady} · ${l10n.packOnDevice(digits(megabytesOf(progress.bytes)))}',
+      PackProgress(partial: true)
+          when saved != null && !saved.isEmpty && !saved.complete =>
+        savedPagesText(l10n, digits, saved, withSize: true),
       PackProgress(partial: true) =>
-        '${l10n.packPartial(percent)} · ${l10n.packOnDevice(digits(_mb(progress.bytes)))}',
-      _ => l10n.packNotDownloaded(digits(_mb(packed))),
+        '${l10n.packPartial(percent)} · ${l10n.packOnDevice(digits(megabytesOf(progress.bytes)))}',
+      _ => l10n.packNotDownloaded(digits(megabytesOf(packed))),
     };
     final Widget? action = switch (progress) {
       null when failed => TextButton(
@@ -221,9 +201,8 @@ class PackTile extends ConsumerWidget {
       ),
     };
     final installing = progress?.installing ?? false;
-    final showBar =
-        progress != null && (progress.active || progress.partial || installing);
-    final ready = progress?.complete ?? false;
+    // The ring tells how much is on the phone; the bar what is moving now.
+    final showBar = progress != null && (progress.active || installing);
     final inUse = ref.watch(printedEditionProvider) == edition;
     return AppCard(
       onTap: inUse ? null : () => _use(ref),
@@ -233,13 +212,7 @@ class PackTile extends ConsumerWidget {
         children: [
           Row(
             children: [
-              AppIconBadge(
-                ready
-                    ? Icons.download_done_outlined
-                    : Icons.cloud_download_outlined,
-                size: AppIconBadgeSize.small,
-                emphasized: ready || inUse,
-              ),
+              SavedPagesRing(edition: edition),
               const SizedBox(width: AppTokens.spaceMedium),
               Expanded(
                 child: Column(
@@ -280,6 +253,41 @@ class PackTile extends ConsumerWidget {
         ],
       ),
     );
+  }
+}
+
+/// Asks before downloading the whole of [edition], saying what it costs,
+/// and starts the download in the background when the person agrees. A
+/// download that cannot start says so in a snack bar.
+Future<void> downloadReading(
+  BuildContext context,
+  WidgetRef ref,
+  MushafEdition edition,
+) async {
+  final l10n = context.l10n;
+  final digits = ref.read(digitsFormatterProvider);
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final text = packNotificationText(edition, l10n);
+  final failed = l10n.packStartError;
+  // Held before the waits: the widget that asked may be gone by the answer.
+  final container = ProviderScope.containerOf(context, listen: false);
+  final megabytes = megabytesOf(
+    (await container.read(svgManifestProvider(edition).future)).downloadBytes,
+  );
+  if (!context.mounted) return;
+  final confirmed = await _confirm(
+    context,
+    title: l10n.packDownloadTitle(edition.name(l10n.localeName)),
+    body: l10n.packDownloadBody(digits(megabytes)),
+    action: l10n.packDownload,
+  );
+  if (confirmed != true) return;
+  try {
+    // The pack's state must be read before it can start.
+    await container.read(mushafPackProvider(edition).future);
+    await container.read(mushafPackProvider(edition).notifier).start(text);
+  } on Object {
+    messenger?.showSnackBar(AppSnackBar(failed));
   }
 }
 
