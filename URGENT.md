@@ -125,16 +125,3 @@ git ls-files --eol assets | grep "i/lf.*w/crlf"   # لازم ما يطبعش ح�
 حقيقية للصفحة، ونجح لوحده على الكود الجديد).
 
 آخر تشغيل كامل بعد دمج التعديلات: ٢٠٥٠ نجح و١٢ فشلوا، كلهم من الأنواع دي.
-
-## ٩. صور الـ golden بتاعة المصحف
-
-الصور التمانية في `test/features/mushaf/goldens/` بترسم الصفحة بترويستها، فشريحة الحزب غيّرتها. على ويندوز
-الصور ما بتطابقش حتى من غير أي تعديل، فلازم تتحدّث من الماك:
-
-```sh
-flutter test test/features/mushaf/mushaf_golden_test.dart
-# راجع الفروق في test/features/mushaf/failures: المفروض شريحة الحزب بس
-flutter test --update-goldens test/features/mushaf/mushaf_golden_test.dart
-```
-
-- [ ] الصور اتراجعت واتعملها كوميت.
