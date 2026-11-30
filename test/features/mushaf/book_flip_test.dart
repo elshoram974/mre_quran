@@ -668,6 +668,101 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('second 4 dark'), findsOneWidget);
   });
+
+  testWidgets('a page changed while hidden is snapshotted as it is now, not '
+      'as it was last painted', (tester) async {
+    // A page under the visible one is not painted, so its layer keeps what
+    // it last showed. Outside debug builds the framework cannot say so
+    // (debugNeedsPaint is always false there); the book must not put that
+    // old picture on the back of the leaf.
+    tester.view.physicalSize = const Size(400, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const before = Color(0xFFFF0000);
+    const after = Color(0xFF0000FF);
+    final colour = ValueNotifier(before);
+    addTearDown(colour.dispose);
+    var current = 5;
+    late StateSetter turnTo;
+    late PageCurlPainter painter;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) {
+            turnTo = setState;
+            return BookFlip(
+              pageCount: 20,
+              spread: false,
+              page: current,
+              onPageChanged: (_) {},
+              pageBuilder: (context, p) => p == 5
+                  ? ValueListenableBuilder<Color>(
+                      valueListenable: colour,
+                      builder: (_, c, _) => ColoredBox(color: c),
+                    )
+                  : Center(child: Text('page $p')),
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // Page 5 is painted red, then hidden under page 4, then turns blue.
+    turnTo(() => current = 4);
+    await tester.pumpAndSettle();
+    colour.value = after;
+    await tester.pumpAndSettle();
+    final gesture = await halfway(tester, 210);
+    painter = painterOf(tester);
+    final back = painter.back!;
+    final bytes = (await tester.runAsync(back.toByteData))!;
+    final at = ((back.height ~/ 2) * back.width + back.width ~/ 2) * 4;
+    final (red, blue) = (bytes.getUint8(at), bytes.getUint8(at + 2));
+    expect(blue, greaterThan(red), reason: 'the back shows page 5 as it is');
+    await gesture.up();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a hidden page is painted before the leaf is drawn from it, '
+      'even when its old picture looks current', (tester) async {
+    // Outside debug builds nothing tells the book whether a hidden page's
+    // last picture is still true, so it never uses one: the leaf shows from
+    // the frame after its faces were painted, never from an old picture.
+    tester.view.physicalSize = const Size(400, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var current = 5;
+    late StateSetter turnTo;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) {
+            turnTo = setState;
+            return BookFlip(
+              pageCount: 20,
+              spread: false,
+              page: current,
+              onPageChanged: (_) {},
+              pageBuilder: (context, p) => Center(child: Text('page $p')),
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // Page 5 has a picture from when it showed; now it lies hidden.
+    turnTo(() => current = 4);
+    await tester.pumpAndSettle();
+    final gesture = await tester.startGesture(const Offset(200, 350));
+    await gesture.moveBy(const Offset(20, 0));
+    await tester.pump();
+    expect(curl(), findsNothing, reason: 'page 5 was not painted yet');
+    await gesture.moveBy(const Offset(20, 0));
+    await tester.pump();
+    expect(curl(), findsOneWidget);
+    await gesture.up();
+    await tester.pumpAndSettle();
+  });
 }
 
 /// A page that counts its builds.

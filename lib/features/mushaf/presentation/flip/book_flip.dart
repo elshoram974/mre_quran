@@ -146,6 +146,19 @@ class _BookFlipState extends State<BookFlip>
   ui.Image? _back;
   int? _textureStep;
 
+  /// The pages drawn, not hidden, in the frame last painted. Only these are
+  /// snapshotted. A hidden page sits under a clear [Opacity], which does not
+  /// paint it, so its layer keeps what it showed when it was last painted:
+  /// a highlight since cleared, the theme before, the page before it loaded.
+  /// The framework's own flag for this, [RenderObject.debugNeedsPaint], is
+  /// always false outside debug builds, so the book keeps its own.
+  Set<int> _painted = const {};
+
+  /// The pages drawn, not hidden, in the frame being built. They become
+  /// [_painted] once that frame has been painted.
+  Set<int> _drawn = const {};
+  bool _paintPending = false;
+
   double _pixelRatio = 1;
 
   BookGeometry _makeGeometry() =>
@@ -224,16 +237,30 @@ class _BookFlipState extends State<BookFlip>
 
   ui.Image? _snapshot(int? page) {
     if (page == null) return null;
+    // Not painted in the last frame: what its layer holds may be old. The
+    // turn draws it now and asks again on its next frame.
+    if (!_painted.contains(page)) return null;
     final render = _keys[page]?.currentContext?.findRenderObject();
     if (render is! RenderRepaintBoundary || !render.hasSize) return null;
-    if (render.debugNeedsPaint) return null;
     try {
       return render.toImageSync(pixelRatio: _pixelRatio);
     } on Object {
-      // The page has only just come on stage and has not been painted yet.
-      // The turn asks again on its next frame.
+      // The page has not been painted yet, or (in a debug build) changed
+      // since. The turn asks again on its next frame.
       return null;
     }
+  }
+
+  /// Notes that the pages in [drawn] are drawn in the frame being built, and
+  /// once it is painted that they may be snapshotted.
+  void _drawing(Set<int> drawn) {
+    _drawn = drawn;
+    if (_paintPending) return;
+    _paintPending = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _paintPending = false;
+      _painted = _drawn;
+    });
   }
 
   /// Whether going from [step] to [step] + 1 turns a leaf. In single mode
@@ -525,6 +552,9 @@ class _BookFlipState extends State<BookFlip>
         );
 
         final ordered = needed.toList()..sort();
+        if (widget.realistic) {
+          _drawing({...visible, ?facing, ...faces});
+        }
         final children = !widget.realistic
             ? const <Widget>[]
             : <Widget>[
