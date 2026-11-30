@@ -60,6 +60,11 @@ class Surah {
   /// English meaning of the name.
   final String englishName;
 
+  /// The name to show in [languageCode]: the Arabic name in Arabic, the
+  /// transliteration ("Al-Kahf") in any other language.
+  String nameIn(String languageCode) =>
+      languageCode == 'ar' ? arabicName : transliteration;
+
   /// Place of revelation.
   final Revelation revelation;
 

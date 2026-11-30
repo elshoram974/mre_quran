@@ -1194,6 +1194,9 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get listSeparator => '، ';
+
+  @override
   String adhkarStep(String step, String total) {
     return 'الخطوة $step من $total';
   }

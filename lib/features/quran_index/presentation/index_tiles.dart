@@ -65,9 +65,13 @@ class SurahTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final language = Localizations.localeOf(context).languageCode;
+    final name = surah.nameIn(language);
     return IndexRow(
       number: digits(surah.number),
-      title: surah.arabicName,
+      title: name,
+      // In English, what the name means.
+      subtitle: name == surah.arabicName ? null : surah.englishName,
       tags: [
         RevelationTag(surah),
         AppTag(
@@ -85,7 +89,7 @@ class SurahTile extends StatelessWidget {
       info: onInfo == null
           ? null
           : IconButton(
-              tooltip: l10n.surahInfo(surah.arabicName),
+              tooltip: l10n.surahInfo(name),
               icon: const Icon(Icons.info_outline_rounded),
               onPressed: onInfo,
             ),
@@ -110,7 +114,7 @@ class JuzTile extends StatelessWidget {
   /// Juz to show.
   final Juz juz;
 
-  /// Arabic name of the surah the juz starts in.
+  /// Name of the surah the juz starts in, in the app's language.
   final String surahName;
 
   /// Formats numbers for display.
@@ -161,7 +165,7 @@ class HizbTile extends StatelessWidget {
   /// Hizb to show.
   final Hizb hizb;
 
-  /// Arabic name of the surah the hizb starts in.
+  /// Name of the surah the hizb starts in, in the app's language.
   final String surahName;
 
   /// Formats numbers for display.
@@ -210,7 +214,7 @@ class SajdaTile extends StatelessWidget {
   /// Sajda to show.
   final Sajda sajda;
 
-  /// Arabic name of the surah it is in.
+  /// Name of the surah it is in, in the app's language.
   final String surahName;
 
   /// The juz it is in.

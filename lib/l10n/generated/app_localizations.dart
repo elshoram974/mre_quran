@@ -2149,6 +2149,12 @@ abstract class AppLocalizations {
   /// **'{first} and {second}'**
   String adhkarAnd(String first, String second);
 
+  /// Put between the items of a list before its last "and", such as the prayers a dhikr is said after.
+  ///
+  /// In en, this message translates to:
+  /// **', '**
+  String get listSeparator;
+
   /// No description provided for @adhkarStep.
   ///
   /// In en, this message translates to:
@@ -2470,7 +2476,7 @@ abstract class AppLocalizations {
   /// No description provided for @revelationOrderTag.
   ///
   /// In en, this message translates to:
-  /// **'Revealed {order}th'**
+  /// **'Revelation order {order}'**
   String revelationOrderTag(String order);
 
   /// No description provided for @surahInfo.

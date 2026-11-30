@@ -280,7 +280,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sajdas'));
     await tester.pumpAndSettle();
-    expect(find.text('Sajda in الأعراف'), findsOneWidget);
+    expect(find.text("Sajda in Al-A'raaf"), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -345,6 +345,25 @@ void main() {
     await _pumpIndex(tester, locale: 'en', width: 320, textScale: 2);
     expect(find.text('Index'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('in English the surahs go by their English names', (
+    tester,
+  ) async {
+    final container = await _pumpIndex(tester, locale: 'en');
+    final metadata = await container.read(quranMetadataProvider.future);
+    final fatiha = metadata.surah(1);
+    expect(find.text(fatiha.transliteration), findsOneWidget);
+    expect(find.text(fatiha.englishName), findsOneWidget);
+    expect(find.text(fatiha.arabicName), findsNothing);
+    expect(find.textContaining('Revelation order '), findsWidgets);
+    expect(
+      find.byTooltip('About surah ${fatiha.transliteration}'),
+      findsOneWidget,
+    );
+    // Each juz names the surah it begins in the same way.
+    await _openTab(tester, 'Juz');
+    expect(find.textContaining(fatiha.transliteration), findsWidgets);
   });
 
   testWidgets('the tabs and the search stay on screen while a list scrolls', (

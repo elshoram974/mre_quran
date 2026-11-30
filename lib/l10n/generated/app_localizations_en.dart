@@ -1206,6 +1206,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get listSeparator => ', ';
+
+  @override
   String adhkarStep(String step, String total) {
     return 'Step $step of $total';
   }
@@ -1383,7 +1386,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String revelationOrderTag(String order) {
-    return 'Revealed ${order}th';
+    return 'Revelation order $order';
   }
 
   @override

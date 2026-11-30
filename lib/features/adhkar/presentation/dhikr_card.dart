@@ -171,7 +171,7 @@ class _OnlyAfterChip extends StatelessWidget {
     final joined = names.length < 2
         ? names.join()
         : l10n.adhkarAnd(
-            names.sublist(0, names.length - 1).join('، '),
+            names.sublist(0, names.length - 1).join(l10n.listSeparator),
             names.last,
           );
     return Flexible(child: AppTag(l10n.adhkarOnlyAfter(joined)));

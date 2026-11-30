@@ -366,6 +366,7 @@
   "settingsWidgetSecondsHint": "تعدّ الأداة على الشاشة الرئيسية الوقت المتبقي بالثواني. تستهلك قليلًا من البطارية وهي ظاهرة.",
   "adhkarOnlyAfter": "بعد {prayers} فقط",
   "adhkarAnd": "{first} و{second}",
+  "listSeparator": "، ",
   "adhkarStep": "الخطوة {step} من {total}",
   "adhkarStepPrevious": "السابق",
   "adhkarStepNext": "التالي",

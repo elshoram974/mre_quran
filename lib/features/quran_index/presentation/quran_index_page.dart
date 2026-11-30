@@ -374,6 +374,7 @@ class _IndexList extends ConsumerWidget {
     final metadata = searcher.metadata;
     final digits = ref.watch(digitsFormatterProvider);
     final padding = pagePadding(context);
+    final language = Localizations.localeOf(context).languageCode;
 
     void go(ReaderDestination destination) {
       if (inSheet) {
@@ -460,7 +461,7 @@ class _IndexList extends ConsumerWidget {
             JuzTile(
               juz: juz,
               current: juz.number == here?.juz,
-              surahName: metadata.surah(juz.surah).arabicName,
+              surahName: metadata.surah(juz.surah).nameIn(language),
               digits: digits,
               opening: _opening(text, AyahRef(juz.surah, juz.ayah)),
               openingFont: font,
@@ -471,7 +472,7 @@ class _IndexList extends ConsumerWidget {
             HizbTile(
               hizb: hizb,
               current: hizb.number == here?.hizb,
-              surahName: metadata.surah(hizb.surah).arabicName,
+              surahName: metadata.surah(hizb.surah).nameIn(language),
               digits: digits,
               opening: _opening(text, AyahRef(hizb.surah, hizb.ayah)),
               openingFont: font,
@@ -481,7 +482,7 @@ class _IndexList extends ConsumerWidget {
           _SajdaRow(:final sajda) => _rowPadding(
             SajdaTile(
               sajda: sajda,
-              surahName: metadata.surah(sajda.surah).arabicName,
+              surahName: metadata.surah(sajda.surah).nameIn(language),
               juz: metadata.juzOf(AyahRef(sajda.surah, sajda.ayah)),
               digits: digits,
               onTap: () => open(sajda.startPage),
