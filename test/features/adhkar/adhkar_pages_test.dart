@@ -98,6 +98,34 @@ void main() {
       expect(find.textContaining('الخطوة ١ من'), findsOneWidget);
     });
 
+    testWidgets('the quick-access chips grow with large text, uncut', (
+      tester,
+    ) async {
+      // The test font's lines are shorter than the app's Arabic font's, so a
+      // larger scale stands for 2x on a phone.
+      await pumpAdhkarApp(
+        tester,
+        catalog: fixtureCatalogWithPrayer(),
+        textScale: 3,
+      );
+      final chip = find.widgetWithText(ActionChip, 'أذكار النوم');
+      final label = find.descendant(
+        of: chip,
+        matching: find.text('أذكار النوم'),
+      );
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getSize(chip).height,
+        greaterThan(tester.getSize(label).height),
+      );
+      // The chip has all the height it needs: no fixed row height cuts it.
+      final needed = tester
+          .renderObject<RenderBox>(chip)
+          .getMinIntrinsicHeight(double.infinity);
+      expect(needed, greaterThan(AppTokens.minTarget));
+      expect(tester.getSize(chip).height, greaterThanOrEqualTo(needed));
+    });
+
     testWidgets('English LTR', (tester) async {
       await pumpAdhkarApp(tester, locale: 'en');
       expect(

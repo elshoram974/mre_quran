@@ -40,22 +40,25 @@ class QuickAccessRow extends StatelessWidget {
         if (id != except) ?catalog.byId(id),
     ];
     if (items.isEmpty) return const SizedBox.shrink();
-    return SizedBox(
-      height: AppTokens.minTarget,
-      child: ListView.separated(
+    // A handful of chips, so a plain row: it is as tall as they are, and they
+    // grow with the text size instead of being cut by a fixed height.
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: AppTokens.minTarget),
+      child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        itemCount: items.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (context, index) {
-          final collection = items[index];
-          return ActionChip(
-            avatar: Icon(adhkarIconData(collection.icon), size: 18),
-            label: Text(collection.title(language)),
-            onPressed: () {
-              AdhkarSteps.show(context, collectionId: collection.id);
-            },
-          );
-        },
+        child: Row(
+          spacing: AppTokens.spaceSmall,
+          children: [
+            for (final collection in items)
+              ActionChip(
+                avatar: Icon(adhkarIconData(collection.icon), size: 18),
+                label: Text(collection.title(language)),
+                onPressed: () {
+                  AdhkarSteps.show(context, collectionId: collection.id);
+                },
+              ),
+          ],
+        ),
       ),
     );
   }
