@@ -87,7 +87,7 @@ class _DisplayOptions extends ConsumerWidget {
           const SizedBox(height: 12),
           const PageTurnField(),
           // On a phone only; it brings its own gap.
-          const ReaderOrientationTile(),
+          const ReaderOrientationField(),
           const SizedBox(height: 12),
           const ThemePickers(),
         ],

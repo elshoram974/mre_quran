@@ -1890,10 +1890,20 @@ class AppLocalizationsAr extends AppLocalizations {
   String get surahFrameMinimal => 'بسيط';
 
   @override
-  String get readerLandscape => 'قراءة أفقية';
+  String get readerOrientation => 'اتجاه القراءة';
 
   @override
-  String get readerPortrait => 'قراءة رأسية';
+  String get readerOrientationAuto => 'تلقائي';
+
+  @override
+  String get readerOrientationPortrait => 'رأسي';
+
+  @override
+  String get readerOrientationLandscape => 'أفقي';
+
+  @override
+  String get readerOrientationDescription =>
+      'في الوضع التلقائي يدور المصحف مع دوران الهاتف.';
 
   @override
   String get printedPageError =>

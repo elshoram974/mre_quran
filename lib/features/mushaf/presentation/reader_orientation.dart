@@ -6,7 +6,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/orientation_hold.dart';
 import '../../../core/theme/app_platform.dart';
 import '../../../core/theme/app_tokens.dart';
-import '../../../core/widgets/app_tile_card.dart';
+import '../../../core/widgets/app_segmented_control.dart';
 import '../application/reader_orientation_provider.dart';
 
 /// Whether the reader in [context] can be turned between portrait and
@@ -68,38 +68,44 @@ class ReaderOrientationScope extends ConsumerWidget {
   }
 }
 
-/// A row that turns the reader between portrait and landscape, with the gap
-/// above it; nothing where the reader cannot be turned ([readerCanTurn]),
-/// as on a tablet.
+/// How the reader is held, chosen among three: as the device turns
+/// (automatic), upright, or sideways, with the gap above it; nothing where
+/// the reader cannot be turned ([readerCanTurn]), as on a tablet.
 ///
-/// It reads what the screen is doing now rather than remembering its own last
-/// tap: a phone already held sideways would otherwise need two taps before
-/// anything changed.
-class ReaderOrientationTile extends ConsumerWidget {
-  /// Creates the row.
-  const ReaderOrientationTile({super.key});
+/// Each is one tap away, whatever the screen is doing now: a phone already
+/// held sideways is held so with one tap, and a reader held either way goes
+/// back to turning with the device with one tap too.
+class ReaderOrientationField extends ConsumerWidget {
+  /// Creates the choice.
+  const ReaderOrientationField({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!readerCanTurn(context)) return const SizedBox.shrink();
-    final landscape =
-        MediaQuery.orientationOf(context) == Orientation.landscape;
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsetsDirectional.only(top: AppTokens.spaceMedium),
-      child: AppTileCard(
-        icon: landscape
-            ? Icons.stay_current_portrait_rounded
-            : Icons.stay_current_landscape_rounded,
-        title: landscape
-            ? context.l10n.readerPortrait
-            : context.l10n.readerLandscape,
-        onTap: () => ref
-            .read(readerOrientationProvider.notifier)
-            .hold(
-              landscape
-                  ? ReaderOrientation.portrait
-                  : ReaderOrientation.landscape,
-            ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l10n.readerOrientation, style: theme.textTheme.titleSmall),
+          const SizedBox(height: AppTokens.spaceSmall),
+          AppSegmentedControl<ReaderOrientation>(
+            value: ref.watch(readerOrientationProvider),
+            onChanged: ref.read(readerOrientationProvider.notifier).hold,
+            segments: {
+              ReaderOrientation.free: l10n.readerOrientationAuto,
+              ReaderOrientation.portrait: l10n.readerOrientationPortrait,
+              ReaderOrientation.landscape: l10n.readerOrientationLandscape,
+            },
+          ),
+          const SizedBox(height: AppTokens.spaceTiny),
+          Text(
+            l10n.readerOrientationDescription,
+            style: theme.textTheme.bodySmall,
+          ),
+        ],
       ),
     );
   }

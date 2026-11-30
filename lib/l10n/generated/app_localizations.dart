@@ -3289,17 +3289,35 @@ abstract class AppLocalizations {
   /// **'Simple'**
   String get surahFrameMinimal;
 
-  /// No description provided for @readerLandscape.
+  /// No description provided for @readerOrientation.
   ///
   /// In en, this message translates to:
-  /// **'Landscape reading'**
-  String get readerLandscape;
+  /// **'Reading orientation'**
+  String get readerOrientation;
 
-  /// No description provided for @readerPortrait.
+  /// No description provided for @readerOrientationAuto.
   ///
   /// In en, this message translates to:
-  /// **'Portrait reading'**
-  String get readerPortrait;
+  /// **'Automatic'**
+  String get readerOrientationAuto;
+
+  /// No description provided for @readerOrientationPortrait.
+  ///
+  /// In en, this message translates to:
+  /// **'Upright'**
+  String get readerOrientationPortrait;
+
+  /// No description provided for @readerOrientationLandscape.
+  ///
+  /// In en, this message translates to:
+  /// **'Sideways'**
+  String get readerOrientationLandscape;
+
+  /// No description provided for @readerOrientationDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic turns the Mushaf as the phone turns.'**
+  String get readerOrientationDescription;
 
   /// No description provided for @printedPageError.
   ///

@@ -1900,10 +1900,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get surahFrameMinimal => 'Simple';
 
   @override
-  String get readerLandscape => 'Landscape reading';
+  String get readerOrientation => 'Reading orientation';
 
   @override
-  String get readerPortrait => 'Portrait reading';
+  String get readerOrientationAuto => 'Automatic';
+
+  @override
+  String get readerOrientationPortrait => 'Upright';
+
+  @override
+  String get readerOrientationLandscape => 'Sideways';
+
+  @override
+  String get readerOrientationDescription =>
+      'Automatic turns the Mushaf as the phone turns.';
 
   @override
   String get printedPageError =>

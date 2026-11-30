@@ -69,7 +69,7 @@ Future<ProviderContainer> _pump(
             builder: (_, visible, _) => TickerMode(
               enabled: visible,
               child: const ReaderOrientationScope(
-                child: Column(children: [ReaderOrientationTile()]),
+                child: Column(children: [ReaderOrientationField()]),
               ),
             ),
           ),
@@ -117,20 +117,37 @@ void main() {
       ['DeviceOrientation.portraitUp', 'DeviceOrientation.portraitDown'],
     ),
   ]) {
-    testWidgets('on ${platform.name} a phone turns the reader sideways and '
-        'back upright', (tester) async {
-      await _pump(tester, platform: platform);
+    testWidgets('on ${platform.name} a phone turns the reader sideways, '
+        'upright, and back to turning with the phone', (tester) async {
+      final container = await _pump(tester, platform: platform);
       // Nothing is asked until the person turns the reader.
       expect(_asked, isEmpty);
-      await tester.tap(find.text('قراءة أفقية'));
+      await tester.tap(find.text('أفقي'));
       await tester.pump();
       expect(_asked, [_landscape]);
 
       await _turn(tester, _phone.flipped);
-      expect(find.text('قراءة رأسية'), findsOneWidget);
-      await tester.tap(find.text('قراءة رأسية'));
+      await tester.tap(find.text('رأسي'));
       await tester.pump();
       expect(_asked, [_landscape, portrait]);
+
+      // One tap gives the choice back to the phone.
+      await tester.tap(find.text('تلقائي'));
+      await tester.pump();
+      expect(_asked, [_landscape, portrait, <Object?>[]]);
+      expect(container.read(readerOrientationProvider), ReaderOrientation.free);
+    });
+
+    testWidgets('on ${platform.name} after the pinch hint turned the reader, '
+        'automatic follows the phone again', (tester) async {
+      final container = await _pump(tester, platform: platform);
+      container
+          .read(readerOrientationProvider.notifier)
+          .hold(ReaderOrientation.landscape);
+      await tester.pump();
+      await tester.tap(find.text('تلقائي'));
+      await tester.pump();
+      expect(_asked, [_landscape, <Object?>[]]);
     });
   }
 
@@ -173,8 +190,8 @@ void main() {
         platform: platform,
         screen: _tablet,
       );
-      expect(find.text('قراءة أفقية'), findsNothing);
-      expect(find.text('قراءة رأسية'), findsNothing);
+      expect(find.text('أفقي'), findsNothing);
+      expect(find.text('رأسي'), findsNothing);
       container
           .read(readerOrientationProvider.notifier)
           .hold(ReaderOrientation.landscape);
@@ -186,6 +203,6 @@ void main() {
   testWidgets('an iPad sharing its screen still cannot be turned, though '
       'its window is a phone\'s width', (tester) async {
     await _pump(tester, screen: _tablet, window: const Size(375, 1180));
-    expect(find.text('قراءة أفقية'), findsNothing);
+    expect(find.text('أفقي'), findsNothing);
   });
 }
