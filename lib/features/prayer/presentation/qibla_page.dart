@@ -33,11 +33,13 @@ const double qiblaTolerance = 4;
 /// hints are in their places, dimmed and inert, and the bar says it is
 /// loading. It comes alive where it stands when the place arrives.
 ///
-/// The dial is drawn up the screen and the heading is of the phone's own top
-/// edge, so the two agree only while the screen is upright on the phone: the
-/// page holds it so while it is in sight. Where the system turns the screen
-/// whatever the app asks (a tablet), and next to a magnetic pole, where no
-/// compass works, it says so and never claims to face the Qibla.
+/// The dial is drawn up the screen, and the heading is of the top of the
+/// screen: the compass turns the sensors' reading by the screen's turn on the
+/// device, so a tablet, whose screen turns with it whatever the app asks,
+/// points right held any way up. A phone's screen is held upright while the
+/// page is in sight all the same, so the page does not swing round as the
+/// phone is laid flat. Next to a magnetic pole, where no compass works, the
+/// page says so and never claims to face the Qibla.
 class QiblaPage extends ConsumerStatefulWidget {
   /// Creates the page.
   const QiblaPage({super.key});
@@ -93,10 +95,7 @@ class _QiblaPageState extends ConsumerState<QiblaPage> {
       // Loading or loaded, it is the same compass: it comes alive in place.
       body = ContentContainer(
         key: const ValueKey(_View.compass),
-        child: _Compass(
-          qibla: place == null ? null : qiblaBearing(place),
-          turned: !upright,
-        ),
+        child: _Compass(qibla: place == null ? null : qiblaBearing(place)),
       );
     }
     return OrientationHoldScope(
@@ -117,15 +116,11 @@ class _QiblaPageState extends ConsumerState<QiblaPage> {
 }
 
 class _Compass extends ConsumerWidget {
-  const _Compass({required this.qibla, required this.turned});
+  const _Compass({required this.qibla});
 
   /// The Qibla's bearing, or null while the place is loading: everything is
   /// drawn in its place, inert.
   final double? qibla;
-
-  /// Whether the screen may be turned on the device without the app knowing
-  /// which way: the dial may then be a quarter turn off.
-  final bool turned;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -141,10 +136,8 @@ class _Compass extends ConsumerWidget {
     final zone = inert
         ? null
         : ref.watch(magneticFieldProvider.select((field) => field?.zone));
-    // A fixed dial is not turned by the screen: only a live one is in doubt.
-    final inDoubt = turned && !noSensor;
     // Facing the Qibla is not claimed where the dial cannot be trusted.
-    final trusted = !inDoubt && zone != CompassZone.blackout;
+    final trusted = zone != CompassZone.blackout;
     String? line;
     String? semanticLabel;
     String? noSensorNote;
@@ -202,13 +195,6 @@ class _Compass extends ConsumerWidget {
                   AppNotice(
                     l10n.qiblaZoneCaution,
                     icon: Icons.warning_amber_rounded,
-                  ),
-                  const SizedBox(height: 8),
-                ],
-                if (inDoubt) ...[
-                  AppNotice(
-                    l10n.qiblaTurnedScreen,
-                    icon: Icons.screen_rotation_outlined,
                   ),
                   const SizedBox(height: 8),
                 ],
@@ -348,7 +334,7 @@ class _TurnLine extends ConsumerWidget {
             : aligned
             ? l10n.qiblaAligned
             : pointing && !trusted
-            // Next to a magnetic pole, or on a screen that may be turned.
+            // Next to a magnetic pole.
             ? l10n.qiblaUnconfirmed
             : pointing
             // Tilted, the dial cannot be trusted to the last few degrees.

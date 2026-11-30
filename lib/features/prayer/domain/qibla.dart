@@ -47,6 +47,19 @@ double angleBetween(double from, double to) {
   return turn > 180 ? turn - 360 : turn;
 }
 
+/// The way the top of the screen points, in degrees clockwise from north
+/// (0 to 360), on a device whose own top edge points to [heading] and whose
+/// screen is drawn [quarterTurns] quarter turns clockwise from that edge.
+///
+/// The sensors count from the device's top edge, the edge above the screen
+/// when it stands upright the way the device is made to be held; a dial is
+/// drawn up the screen. They agree only while the screen is upright on the
+/// device. Turned a quarter turn clockwise (the device's top on the left as
+/// it is looked at), the top of the screen is the device's right edge, which
+/// points a quarter turn clockwise of its top.
+double screenHeading(double heading, int quarterTurns) =>
+    (heading + 90 * quarterTurns) % 360;
+
 /// Works out which way a phone held flat points, from its gravity and
 /// magnetic-field readings, and smooths the jitter.
 ///
@@ -144,6 +157,24 @@ class PhoneTilt {
 
   /// Whether the phone is level: within [levelTolerance] of flat, screen up.
   final bool level;
+
+  /// The same tilt on a screen drawn [quarterTurns] quarter turns clockwise
+  /// from the device's top edge ([screenHeading]): [dx] and [dy] are then
+  /// toward the right and bottom edges of the screen as drawn, not of the
+  /// device. The angle and being level do not depend on the screen.
+  PhoneTilt turned(int quarterTurns) {
+    // Turned a quarter, the device's right edge is the top of the screen and
+    // its bottom edge the screen's right; each further quarter turns the
+    // pair again. Exact, with no sines, so a level bubble stays at rest.
+    final (x, y) = switch (quarterTurns % 4) {
+      0 => (dx, dy),
+      1 => (dy, -dx),
+      2 => (-dx, -dy),
+      _ => (-dy, dx),
+    };
+    if (x == dx && y == dy) return this;
+    return PhoneTilt(angle: angle, dx: x, dy: y, level: level);
+  }
 
   @override
   bool operator ==(Object other) =>

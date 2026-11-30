@@ -832,16 +832,13 @@ void main() {
     });
   });
 
-  group('the screen held upright', () {
-    const turnedScreen = 'هذه الشاشة تدور مع الجهاز';
+  group('the screen held upright, or turned with the device', () {
     const unconfirmed = 'لا يمكن تأكيد الاتجاه هنا';
 
     testWidgets('a phone is held upright while the page is in sight, and '
         'let go when the page goes', (tester) async {
       await _pump(tester, _FakeCompass(), place: _cairo);
       expect(_asked, [_upright]);
-      // The dial is the phone's own way up: nothing is in doubt.
-      expect(find.textContaining(turnedScreen), findsNothing);
 
       await tester.pumpWidget(const SizedBox());
       expect(_asked, [_upright, _appsOwn]);
@@ -929,24 +926,21 @@ void main() {
       ('a small tablet', const Size(700, 900)),
     ]) {
       testWidgets('$name turns with the device whatever is asked: nothing is '
-          'asked, the page says so, and never claims to face the Qibla', (
-        tester,
-      ) async {
+          'asked, and the compass, which follows the screen, says when it '
+          'faces the Qibla', (tester) async {
         final compass = _FakeCompass();
         await _pump(tester, compass, place: _cairo, size: size, screen: size);
         expect(_asked, isEmpty);
-        expect(find.textContaining(turnedScreen), findsOneWidget);
 
-        // Which way to turn is still said.
         compass.turn(cairoQibla - 40, tilt: _level);
         await tester.pumpAndSettle();
         expect(find.textContaining('در يمينًا'), findsOneWidget);
 
         compass.turn(cairoQibla + 1, tilt: _level);
         await tester.pumpAndSettle();
-        expect(find.text('أنت تواجه القبلة'), findsNothing);
-        expect(find.text(unconfirmed), findsOneWidget);
-        expect(_compass(tester).aligned, isFalse);
+        expect(find.text('أنت تواجه القبلة'), findsOneWidget);
+        expect(find.text(unconfirmed), findsNothing);
+        expect(_compass(tester).aligned, isTrue);
         expect(tester.takeException(), isNull);
       });
     }
@@ -962,36 +956,14 @@ void main() {
         screen: _tabletScreen,
       );
       expect(_asked, isEmpty);
-      expect(find.textContaining(turnedScreen), findsOneWidget);
       compass.turn(cairoQibla + 1, tilt: _level);
       await tester.pumpAndSettle();
-      expect(_compass(tester).aligned, isFalse);
+      expect(_compass(tester).aligned, isTrue);
     });
 
-    testWidgets('the tablet\'s notice is there before the place arrives, and '
-        'nothing moves when it does', (tester) async {
-      final repository = _SlowRepository()..place = _cairo;
-      await _pump(
-        tester,
-        _FakeCompass(),
-        repository: repository,
-        size: _tabletScreen,
-        screen: _tabletScreen,
-        settle: false,
-      );
-      await tester.pump(AppTokens.loaderDelay);
-      Rect notice() => tester.getRect(find.textContaining(turnedScreen));
-      Rect hint() => tester.getRect(find.textContaining('رقم 8'));
-      final noticeBefore = notice();
-      final hintBefore = hint();
-      repository.gate.complete();
-      await tester.pumpAndSettle();
-      expect(notice(), noticeBefore);
-      expect(hint(), hintBefore);
-    });
-
-    testWidgets('a tablet with no compass has a fixed dial, which no screen '
-        'turns: it gets the no-sensor note alone', (tester) async {
+    testWidgets('a tablet with no compass has the fixed dial and its note', (
+      tester,
+    ) async {
       await _pump(
         tester,
         _NoCompass(),
@@ -1000,7 +972,6 @@ void main() {
         screen: _tabletScreen,
       );
       expect(find.textContaining('لا يوجد في هذا الجهاز حساس'), findsOneWidget);
-      expect(find.textContaining(turnedScreen), findsNothing);
     });
 
     testWidgets('English LTR in dark mode with large text on a small tablet', (
@@ -1019,12 +990,9 @@ void main() {
       );
       compass.turn(cairoQibla + 1, tilt: _level);
       await tester.pumpAndSettle();
-      expect(
-        find.text('The direction cannot be confirmed here'),
-        findsOneWidget,
-      );
+      expect(find.text('You are facing the Qibla'), findsOneWidget);
       await tester.scrollUntilVisible(
-        find.textContaining('This screen turns with the device'),
+        find.textContaining('Nothing is sent anywhere'),
         200,
         scrollable: find.byType(Scrollable).first,
       );

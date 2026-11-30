@@ -38,6 +38,15 @@ with carriage returns on Windows; the test drops them before it checks.
   `declination` is how far magnetic north is east of true north.
 - The compass sensors give a heading from magnetic north. The heading the page uses is that plus the declination at
   the saved place on today's date, so the dial's north is the north of maps and of the bearing (D-078).
+- On iOS the magnetic field is Core Motion's calibrated one (`CMDeviceMotion.magneticField`, in the
+  `xMagneticNorthZVertical` frame), sent by `CompassFieldStream` in `ios/Runner/AppDelegate.swift`. `sensors_plus`
+  gives the raw magnetometer there, which still holds the phone's own magnetism. The frame counts from magnetic
+  north, never true north, so the declination is added once. Android's magnetometer is already calibrated by the
+  system.
+- The heading is of the top of the screen, not of the device: the screen's turn on the device (iOS
+  `effectiveGeometry.interfaceOrientation`, Android `Display.getRotation()`) is added to it in quarter turns, and
+  the level's bubble is turned the same way (`screenHeading`, `PhoneTilt.turned`). A tablet, whose screen turns
+  with it whatever the app asks, then points right held any way up.
 - A phone with no compass sensor shows the bearing from true north and, for a person holding a real compass, the
   bearing from magnetic north as well.
 - The model also says where a compass cannot be trusted, by the strength of the horizontal field (`CompassZone`).

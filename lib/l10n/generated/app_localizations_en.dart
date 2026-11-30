@@ -909,10 +909,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'This close to the magnetic pole a compass does not work, and the dial cannot show the Qibla. Find north by the sun or on a map and turn by the angle above.';
 
   @override
-  String get qiblaTurnedScreen =>
-      'This screen turns with the device and the dial cannot tell, so its direction may be a quarter turn off. Go by the angle above with another compass, or check on a phone.';
-
-  @override
   String get qiblaHintCalibrate =>
       'If the dial jumps, move the phone in a figure 8 to calibrate it.';
 

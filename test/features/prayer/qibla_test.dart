@@ -53,6 +53,75 @@ void main() {
     });
   });
 
+  group('the screen turned on the device', () {
+    // Quarter turns clockwise from the device's top edge to the top of the
+    // screen: iOS portrait, landscape right, upside down, landscape left;
+    // Android ROTATION_0, 90, 180, 270.
+    test('the top of the screen points that many quarter turns clockwise '
+        'of the device\'s top edge', () {
+      expect(screenHeading(10, 0), 10);
+      // Landscape right: the device's top on the left, its right edge up.
+      expect(screenHeading(10, 1), 100);
+      expect(screenHeading(10, 2), 190);
+      expect(screenHeading(10, 3), 280);
+      // Round past north, always 0 to 360.
+      expect(screenHeading(300, 1), 30);
+      expect(screenHeading(350, 3), 260);
+      expect(screenHeading(0, 2), 180);
+    });
+
+    test('a phone faced to the Qibla turned with its screen still faces it: '
+        'the dial follows the screen, not the device', () {
+      // A tablet's top edge points east; sideways, its screen's top points
+      // south, and that is where the person faces.
+      expect(screenHeading(90, 1), 180);
+      expect(angleBetween(screenHeading(90, 1), 136), -44);
+    });
+
+    const tilt = PhoneTilt(angle: 20, dx: 0.3, dy: -0.1, level: false);
+
+    test('the bubble goes to the raised edge of the screen as drawn', () {
+      // Upright, nothing changes.
+      expect(identical(tilt.turned(0), tilt), isTrue);
+      expect(identical(tilt.turned(4), tilt), isTrue);
+      // Landscape right: the device's right edge (raised, dx 0.3) is the
+      // top of the screen, and its top edge (raised a little, dy -0.1) the
+      // screen's left.
+      final right = tilt.turned(1);
+      expect((right.dx, right.dy), (-0.1, -0.3));
+      // Upside down, both are the other way.
+      final upsideDown = tilt.turned(2);
+      expect((upsideDown.dx, upsideDown.dy), (-0.3, 0.1));
+      // Landscape left: the device's right edge is the bottom of the screen,
+      // its top edge the screen's right.
+      final left = tilt.turned(3);
+      expect((left.dx, left.dy), (0.1, 0.3));
+    });
+
+    test('how far from flat, and being level, do not turn with the screen', () {
+      for (final quarterTurns in [1, 2, 3]) {
+        final turned = tilt.turned(quarterTurns);
+        expect(turned.angle, tilt.angle);
+        expect(turned.level, tilt.level);
+        // The bubble is as far from the middle.
+        expect(
+          turned.dx * turned.dx + turned.dy * turned.dy,
+          closeTo(tilt.dx * tilt.dx + tilt.dy * tilt.dy, 1e-12),
+        );
+      }
+      // Four quarter turns are none.
+      expect(tilt.turned(1).turned(1).turned(1).turned(1), tilt);
+    });
+
+    test('a level bubble at rest stays exactly at rest', () {
+      const flat = PhoneTilt(angle: 0, dx: 0, dy: 0, level: true);
+      for (final quarterTurns in [1, 2, 3]) {
+        final turned = flat.turned(quarterTurns);
+        expect(turned.dx == 0 && turned.dy == 0, isTrue);
+      }
+    });
+  });
+
   group('HeadingFilter', () {
     // A phone lying flat: gravity along +z. The magnetic field points to north
     // and down, so north is seen at the angle behind where the top points.

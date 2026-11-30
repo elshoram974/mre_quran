@@ -9,34 +9,43 @@ import '../domain/magnetic_field.dart';
 import '../domain/qibla.dart';
 import 'prayer_provider.dart';
 
-/// What the phone's sensors say at one moment.
+/// What the phone's sensors say at one moment, on the screen as drawn.
 @immutable
 class CompassReading {
   /// Creates a reading.
   const CompassReading({required this.heading, this.tilt});
 
-  /// The way the top of the phone points, in degrees clockwise from magnetic
-  /// north.
+  /// The way the top of the screen points, in degrees clockwise from
+  /// magnetic north.
   final double heading;
 
-  /// How the phone is held, or null where that cannot be told.
+  /// How the phone is held, toward the edges of the screen as drawn, or null
+  /// where that cannot be told.
   final PhoneTilt? tilt;
 }
 
-/// The phone as a compass: which way its top points, and how it is held.
+/// The phone as a compass: which way the top of its screen points, and how
+/// it is held.
 abstract interface class CompassSource {
   /// Starts listening when the stream does and stops when it is cancelled.
   /// Emits an error when the device has no usable sensors.
   Stream<CompassReading> readings();
 }
 
-/// Reads the accelerometer and the magnetic field. Both stay on the device
-/// and need no permission.
+/// Reads the accelerometer, the magnetic field and how the screen is turned
+/// on the device. None needs a permission, and nothing leaves the device.
+///
+/// The sensors count from the device's own top edge and the dial is drawn up
+/// the screen, so each reading is turned by the screen's turn on the device
+/// ([screenHeading], [PhoneTilt.turned]): a tablet or an unfolded phone,
+/// whose screen turns with it whatever the app asks, points right held any
+/// way up. No reading comes before the screen's turn is known.
 class SensorsCompassSource implements CompassSource {
   /// Creates the source. Tests give it their own streams.
   const SensorsCompassSource({
     this.gravity = gravityReadings,
     this.field = magneticFieldReadings,
+    this.screen = screenQuarterTurns,
   });
 
   /// Opens the accelerometer ([gravityReadings]).
@@ -44,6 +53,9 @@ class SensorsCompassSource implements CompassSource {
 
   /// Opens the magnetic field ([magneticFieldReadings]).
   final Stream<DeviceAxes> Function() field;
+
+  /// Opens the screen's quarter turns on the device ([screenQuarterTurns]).
+  final Stream<int> Function() screen;
 
   @override
   Stream<CompassReading> readings() {
@@ -53,7 +65,27 @@ class SensorsCompassSource implements CompassSource {
       onListen: () {
         final headings = HeadingFilter();
         final tilts = TiltFilter();
+        int? turns;
+        void send() {
+          final heading = headings.heading;
+          final quarterTurns = turns;
+          if (heading == null || quarterTurns == null) return;
+          controller.add(
+            CompassReading(
+              heading: screenHeading(heading, quarterTurns),
+              tilt: tilts.tilt?.turned(quarterTurns),
+            ),
+          );
+        }
+
         subscriptions
+          // A turn of the screen is shown at once, not at the next reading.
+          ..add(
+            screen().listen((value) {
+              turns = value;
+              send();
+            }, onError: controller.addError),
+          )
           // One accelerometer subscription serves both: the tilt is gravity
           // itself, and the heading needs gravity to know which way is down.
           // It takes the gravity the tilt has steadied, not the raw reading.
@@ -71,11 +103,7 @@ class SensorsCompassSource implements CompassSource {
                 reading.y,
                 reading.z,
               );
-              if (heading != null) {
-                controller.add(
-                  CompassReading(heading: heading, tilt: tilts.tilt),
-                );
-              }
+              if (heading != null) send();
             }, onError: controller.addError),
           );
       },
@@ -117,8 +145,8 @@ final magneticFieldProvider = Provider.autoDispose<MagneticField?>((ref) {
   );
 });
 
-/// The live heading while the Qibla page is open, in degrees clockwise from
-/// true north, or null before the first reading and on a device with no
+/// The way the top of the screen points while the Qibla page is open, in
+/// degrees clockwise from true north, or null before the first reading and on a device with no
 /// compass. Every heading the page shows comes through here.
 ///
 /// The sensors count from magnetic north and the Qibla's bearing from true

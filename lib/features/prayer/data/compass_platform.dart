@@ -9,6 +9,10 @@ typedef DeviceAxes = ({double x, double y, double z});
 /// Where iOS sends the calibrated magnetic field (`ios/Runner/AppDelegate.swift`).
 const _compassField = EventChannel('net.mrecode.mre_quran/compass_field');
 
+/// Where iOS and Android send how the screen is turned on the device
+/// (`ios/Runner/AppDelegate.swift`, `ScreenTurns.kt`).
+const _screenTurns = EventChannel('net.mrecode.mre_quran/screen_turns');
+
 /// The accelerometer while it is listened to, in m/s². At rest it reads
 /// straight up: a device lying flat with its screen up reads (0, 0, +g), on
 /// iOS too (`sensors_plus` turns iOS's readings round to Android's).
@@ -39,3 +43,14 @@ Stream<DeviceAxes> magneticFieldReadings() {
     );
   });
 }
+
+/// How the screen is turned on the device while it is listened to, in
+/// quarter turns clockwise from the device's top edge to the top of the
+/// screen as drawn (0 to 3): the current turn first, then each change.
+///
+/// iOS counts portrait 0, landscape right 1, upside down 2, landscape left 3;
+/// Android sends `Display.getRotation()`, whose `ROTATION_90` is the same
+/// turn as iOS's landscape right. Flutter does not say which way a sideways
+/// screen is turned, nor that one is upside down.
+Stream<int> screenQuarterTurns() =>
+    _screenTurns.receiveBroadcastStream().map((event) => (event! as int) % 4);

@@ -173,14 +173,17 @@ void main() {
   group('the sensors', () {
     late StreamController<DeviceAxes> gravity;
     late StreamController<DeviceAxes> field;
+    late StreamController<int> screen;
     late SensorsCompassSource source;
 
     setUp(() {
       gravity = StreamController<DeviceAxes>();
       field = StreamController<DeviceAxes>();
+      screen = StreamController<int>();
       source = SensorsCompassSource(
         gravity: () => gravity.stream,
         field: () => field.stream,
+        screen: () => screen.stream,
       );
     });
 
@@ -191,10 +194,62 @@ void main() {
       return (x: -25 * math.sin(radians), y: 25 * math.cos(radians), z: -40);
     }
 
+    /// A device lying flat, screen up, its right edge raised a little.
+    const rightEdgeUp = (x: 1.7, y: 0.0, z: 9.66);
+
+    test('nothing is read before the screen\'s turn is known; then the '
+        'heading is of the top of the screen, and the bubble goes to the '
+        'raised edge of the screen as drawn', () async {
+      final readings = <CompassReading>[];
+      final subscription = source.readings().listen(readings.add);
+      gravity.add(rightEdgeUp);
+      field.add(pointing(30));
+      // Where the device's own top edge points, tilted as it is.
+      final device = HeadingFilter(smoothing: 1).add(
+        rightEdgeUp.x,
+        rightEdgeUp.y,
+        rightEdgeUp.z,
+        pointing(30).x,
+        pointing(30).y,
+        pointing(30).z,
+      )!;
+      await pumpEventQueue();
+      expect(readings, isEmpty);
+
+      // Landscape right: the device's top on the left, its right edge up the
+      // screen.
+      screen.add(1);
+      await pumpEventQueue();
+      expect(readings, hasLength(1));
+      expect(readings.last.heading, closeTo(device + 90, 1e-9));
+      final tilt = readings.last.tilt!;
+      // The device's raised right edge is the top of the screen.
+      expect(tilt.dx, closeTo(0, 1e-9));
+      expect(tilt.dy, lessThan(-0.1));
+
+      // Turned back upright, the next reading is the device's own.
+      screen.add(0);
+      await pumpEventQueue();
+      expect(readings.last.heading, closeTo(device, 1e-9));
+      expect(readings.last.tilt!.dx, greaterThan(0.1));
+      expect(readings.last.tilt!.dy, closeTo(0, 1e-9));
+
+      // Upside down and landscape left.
+      screen.add(2);
+      await pumpEventQueue();
+      expect(readings.last.heading, closeTo(device + 180, 1e-9));
+      screen.add(3);
+      field.add(pointing(30));
+      await pumpEventQueue();
+      expect(readings.last.heading, closeTo(device + 270, 1e-9));
+      await subscription.cancel();
+    });
+
     test('the heading stays from magnetic north: true north is added once, '
         'by the provider', () async {
       final readings = <CompassReading>[];
       final subscription = source.readings().listen(readings.add);
+      screen.add(0);
       gravity.add((x: 0, y: 0, z: 9.81));
       field.add(pointing(90));
       await pumpEventQueue();
@@ -216,6 +271,7 @@ void main() {
         ..listen(compassMissingProvider, (_, _) {})
         ..listen(phoneTiltProvider, (_, _) {});
       await pumpEventQueue();
+      screen.add(0);
       gravity.add((x: 0, y: 0, z: 9.81));
       field.addError(
         PlatformException(
@@ -229,12 +285,18 @@ void main() {
       expect(container.read(phoneTiltProvider), isNull);
     });
 
-    test('stops both when the page stops listening', () async {
+    test('stops all three when the page stops listening', () async {
       final subscription = source.readings().listen((_) {});
       await pumpEventQueue();
-      expect([gravity.hasListener, field.hasListener], [true, true]);
+      expect(
+        [gravity.hasListener, field.hasListener, screen.hasListener],
+        [true, true, true],
+      );
       await subscription.cancel();
-      expect([gravity.hasListener, field.hasListener], [false, false]);
+      expect(
+        [gravity.hasListener, field.hasListener, screen.hasListener],
+        [false, false, false],
+      );
     });
   });
 }

@@ -141,6 +141,10 @@ import os
       name: "net.mrecode.mre_quran/compass_field",
       binaryMessenger: engineBridge.applicationRegistrar.messenger()
     ).setStreamHandler(CompassFieldStream())
+    FlutterEventChannel(
+      name: "net.mrecode.mre_quran/screen_turns",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    ).setStreamHandler(ScreenTurnsStream())
   }
 }
 
@@ -183,6 +187,84 @@ final class CompassFieldStream: NSObject, FlutterStreamHandler {
   func onCancel(withArguments arguments: Any?) -> FlutterError? {
     motion.stopDeviceMotionUpdates()
     return nil
+  }
+}
+
+/// How the app's screen is turned on the device, in quarter turns clockwise
+/// from the device's top edge to the top of the screen as drawn: the current
+/// turn when listened to, then each change.
+///
+/// The compass counts from the device's top edge and the dial is drawn up the
+/// screen; on an iPad the screen turns with the device whatever the app asks.
+/// Portrait is 0. Landscape right (the home button, or the bottom edge, on
+/// the right) puts the device's top on the left as it is looked at, so the
+/// top of the screen is the device's right edge, a quarter turn clockwise of
+/// its top: 1. Upside down is 2, and landscape left 3.
+final class ScreenTurnsStream: NSObject, FlutterStreamHandler {
+  private var sink: FlutterEventSink?
+  private var sent: Int?
+  private var geometry: NSKeyValueObservation?
+  private var rotation: NSObjectProtocol?
+
+  func onListen(
+    withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink
+  ) -> FlutterError? {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    guard let scene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first
+    else {
+      events(FlutterError(code: "UNAVAILABLE", message: "No window scene", details: nil))
+      return nil
+    }
+    sink = events
+    sent = nil
+    if #available(iOS 16.0, *) {
+      // Observable, and changed for a half turn too, which leaves the size
+      // as it was.
+      geometry = scene.observe(\.effectiveGeometry, options: [.initial, .new]) { [weak self] scene, _ in
+        self?.send(scene.effectiveGeometry.interfaceOrientation)
+      }
+    } else {
+      send(scene.interfaceOrientation)
+      UIDevice.current.beginGeneratingDeviceOrientationNotifications()
+      rotation = NotificationCenter.default.addObserver(
+        forName: UIDevice.orientationDidChangeNotification, object: nil, queue: .main
+      ) { [weak self, weak scene] _ in
+        // The screen turns after the device does: read it once now and
+        // again once the turn is done.
+        for delay in [0.0, 0.6] {
+          DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            if let scene { self?.send(scene.interfaceOrientation) }
+          }
+        }
+      }
+    }
+    return nil
+  }
+
+  func onCancel(withArguments arguments: Any?) -> FlutterError? {
+    geometry?.invalidate()
+    geometry = nil
+    if let rotation {
+      NotificationCenter.default.removeObserver(rotation)
+      UIDevice.current.endGeneratingDeviceOrientationNotifications()
+      self.rotation = nil
+    }
+    sink = nil
+    return nil
+  }
+
+  private func send(_ orientation: UIInterfaceOrientation) {
+    let turns: Int
+    switch orientation {
+    case .portrait: turns = 0
+    case .landscapeRight: turns = 1
+    case .portraitUpsideDown: turns = 2
+    case .landscapeLeft: turns = 3
+    default: return
+    }
+    guard turns != sent else { return }
+    sent = turns
+    sink?(turns)
   }
 }
 

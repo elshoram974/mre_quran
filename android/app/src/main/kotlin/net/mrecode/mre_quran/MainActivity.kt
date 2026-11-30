@@ -59,6 +59,7 @@ class MainActivity : FlutterActivity() {
                 result.success(null)
             }
         SchedulingChannels.register(this, flutterEngine.dartExecutor.binaryMessenger)
+        ScreenTurns(this, flutterEngine.dartExecutor.binaryMessenger)
         StartupTrace.mark(this, "engine")
         adhan = AdhanChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         deliverAdhanTap(intent)

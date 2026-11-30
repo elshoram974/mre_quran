@@ -1615,7 +1615,7 @@ abstract class AppLocalizations {
   /// **'Hold the phone flat to confirm the direction'**
   String get qiblaHoldFlat;
 
-  /// Line under the Qibla dial when the phone points at the Qibla but the compass cannot be trusted there: next to a magnetic pole, or on a screen the app cannot keep upright.
+  /// Line under the Qibla dial when the phone points at the Qibla but the compass cannot be trusted there: next to a magnetic pole.
   ///
   /// In en, this message translates to:
   /// **'The direction cannot be confirmed here'**
@@ -1632,12 +1632,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This close to the magnetic pole a compass does not work, and the dial cannot show the Qibla. Find north by the sun or on a map and turn by the angle above.'**
   String get qiblaZoneBlackout;
-
-  /// Notice on the Qibla page on a tablet or an unfolded phone, where the system turns the screen with the device whatever the app asks, and the app cannot learn which way it is turned.
-  ///
-  /// In en, this message translates to:
-  /// **'This screen turns with the device and the dial cannot tell, so its direction may be a quarter turn off. Go by the angle above with another compass, or check on a phone.'**
-  String get qiblaTurnedScreen;
 
   /// No description provided for @qiblaHintCalibrate.
   ///

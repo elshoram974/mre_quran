@@ -3,8 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/features/prayer/data/compass_platform.dart';
 
-/// The channel as the native code names it (ios/Runner/AppDelegate.swift).
+/// The channels as the native code names them (ios/Runner/AppDelegate.swift,
+/// android/.../ScreenTurns.kt).
 const _field = EventChannel('net.mrecode.mre_quran/compass_field');
+const _turns = EventChannel('net.mrecode.mre_quran/screen_turns');
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -81,6 +83,23 @@ void main() {
       await magneticFieldReadings().first;
       await pumpEventQueue();
       expect(cancels, [1]);
+    });
+  });
+
+  group('the screen\'s turn on the device', () {
+    test('is a whole number of quarter turns, 0 to 3', () async {
+      serve(_turns, [0, 1, 2, 3, 4]);
+      expect(await screenQuarterTurns().take(5).toList(), [0, 1, 2, 3, 0]);
+    });
+
+    test('an error reaches the compass', () async {
+      serve(_turns, [
+        PlatformException(code: 'UNAVAILABLE', message: 'No window scene'),
+      ]);
+      await expectLater(
+        screenQuarterTurns(),
+        emitsError(isA<PlatformException>()),
+      );
     });
   });
 }
