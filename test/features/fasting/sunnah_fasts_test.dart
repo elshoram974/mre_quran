@@ -160,6 +160,35 @@ void main() {
     );
   });
 
+  test('one walk finds every fast\'s next day, each date worked out once, '
+      'and stops once all are found', () {
+    for (var day = 0; day < 360; day += 7) {
+      final from = DateTime(2027, 1, 3 + day, 10);
+      final seen = <DateTime>[];
+      final next = FastingPlan.nextDays(
+        now: from,
+        hijriOf: (date) {
+          seen.add(date);
+          return HijriDate.of(date);
+        },
+      );
+      for (final fast in SunnahFast.values) {
+        expect(
+          next[fast],
+          FastingPlan.next(fast, now: from),
+          reason: '$fast from $from',
+        );
+      }
+      expect(seen.toSet().length, seen.length, reason: 'each date once');
+      // The walk ends on the last fast to come, a Hijri year away at most.
+      final last = next.values
+          .map((date) => date!)
+          .reduce((a, b) => a.isAfter(b) ? a : b);
+      expect(seen.last, last);
+      expect(seen.length, lessThanOrEqualTo(356));
+    }
+  });
+
   test('on the real calendar, the next Arafah is the 9th of Dhu al-Hijjah', () {
     final day = FastingPlan.next(SunnahFast.arafah, now: now)!;
     final hijri = HijriDate.of(day);

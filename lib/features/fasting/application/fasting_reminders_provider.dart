@@ -163,15 +163,17 @@ String fastingReminderBody(
 ].join(' ');
 
 /// The next day of each sunnah fast, from today, for the switches to show.
+///
+/// It follows the date, not the minute: worked out once a day (when the
+/// date turns, at midnight or on coming back to the app the next day) and
+/// when the person moves the Hijri date.
 final fastingNextDaysProvider = Provider<Map<SunnahFast, DateTime?>>((ref) {
-  final now = ref.watch(clockProvider)();
+  final today = ref.watch(
+    tickingNowProvider.select((now) => DateTime(now.year, now.month, now.day)),
+  );
   final shift = ref.watch(hijriShiftProvider);
-  return {
-    for (final fast in SunnahFast.values)
-      fast: FastingPlan.next(
-        fast,
-        now: now,
-        hijriOf: (day) => HijriDate.of(day, shift: shift),
-      ),
-  };
+  return FastingPlan.nextDays(
+    now: today,
+    hijriOf: (day) => HijriDate.of(day, shift: shift),
+  );
 });

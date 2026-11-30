@@ -226,17 +226,37 @@ abstract final class FastingPlan {
     return reminders;
   }
 
-  /// The next day after [now] that is a fast of [fast], looking up to a
-  /// Hijri year and a little more ahead; null if none is found.
+  /// How many days ahead [nextDays] looks: a Hijri year and a little more.
+  static const int lookAhead = 400;
+
+  /// The next day after [now] that is a fast of [fast], looking up to
+  /// [lookAhead] days ahead; null if none is found.
   static DateTime? next(
     SunnahFast fast, {
     required DateTime now,
     HijriDate Function(DateTime) hijriOf = HijriDate.of,
+  }) => nextDays(now: now, fasts: {fast}, hijriOf: hijriOf)[fast];
+
+  /// The next day after [now] of each of [fasts]; null for one not found
+  /// within [lookAhead] days.
+  ///
+  /// One walk serves them all, each day's Hijri date worked out once, and
+  /// it stops once every fast has its day: a few hundred dates at most,
+  /// rather than a walk of a year for each yearly fast.
+  static Map<SunnahFast, DateTime?> nextDays({
+    required DateTime now,
+    Set<SunnahFast> fasts = const {...SunnahFast.values},
+    HijriDate Function(DateTime) hijriOf = HijriDate.of,
   }) {
-    for (var offset = 1; offset <= 400; offset++) {
+    final next = <SunnahFast, DateTime?>{for (final fast in fasts) fast: null};
+    final waiting = {...fasts};
+    for (var offset = 1; offset <= lookAhead && waiting.isNotEmpty; offset++) {
       final day = DateTime(now.year, now.month, now.day + offset);
-      if (reasonsOn(day, hijriOf(day), {fast}).isNotEmpty) return day;
+      for (final reason in reasonsOn(day, hijriOf(day), waiting)) {
+        next[reason.fast] = day;
+      }
+      waiting.removeWhere((fast) => next[fast] != null);
     }
-    return null;
+    return next;
   }
 }

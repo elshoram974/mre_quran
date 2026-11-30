@@ -189,6 +189,37 @@ void main() {
     }
   });
 
+  test('the next days move on when the date turns, and only then', () {
+    var clock = DateTime(2027, 1, 3, 23, 59);
+    var walks = 0;
+    final turning = ProviderContainer(
+      overrides: [
+        clockProvider.overrideWithValue(() => clock),
+        settingsRepositoryProvider.overrideWithValue(
+          MemorySettingsRepository(),
+        ),
+      ],
+    );
+    addTearDown(turning.dispose);
+    turning.listen(fastingNextDaysProvider, (_, _) => walks++);
+    // Sunday night: Monday is next.
+    expect(
+      turning.read(fastingNextDaysProvider)[SunnahFast.mondayThursday],
+      DateTime(2027, 1, 4),
+    );
+    turning.read(tickingNowProvider.notifier).refresh();
+    turning.read(fastingNextDaysProvider);
+    expect(walks, 0, reason: 'the same day is not worked out again');
+    clock = DateTime(2027, 1, 4, 0, 1);
+    turning.read(tickingNowProvider.notifier).refresh();
+    // Monday has come: Thursday is next.
+    expect(
+      turning.read(fastingNextDaysProvider)[SunnahFast.mondayThursday],
+      DateTime(2027, 1, 7),
+    );
+    expect(walks, 1);
+  });
+
   test('the next day of each fast is known for the switches', () {
     final next = container.read(fastingNextDaysProvider);
     expect(next[SunnahFast.mondayThursday], DateTime(2027, 1, 4));
