@@ -562,7 +562,7 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
         store: ref.read(voiceStoreProvider),
         l10n: l10n,
       );
-      await platform.schedule([
+      final taken = await platform.schedule([
         for (final alert in atTime)
           AdhanAlarm(
             id: alert.id,
@@ -573,7 +573,10 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
             announce: _isJumuah(alert) ? 'jumuah' : alert.prayer.name,
           ),
       ], config);
-      return true;
+      // A plan the platform did not take may have left an older one armed:
+      // it goes, so the notices that come instead do not ring twice.
+      if (!taken) await platform.cancelAll();
+      return taken;
     } on Object catch (error) {
       // Whatever went wrong, the alerts stay: as normal notifications.
       AppLogger.debug('Adhan schedule failed: ${error.runtimeType}');

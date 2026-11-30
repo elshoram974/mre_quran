@@ -209,8 +209,9 @@ abstract interface class AdhanPlatform {
   /// Which of the recordings named [names] the app carries.
   Future<Set<String>> bundled(Iterable<String> names);
 
-  /// Replaces every scheduled adhan with [alarms].
-  Future<void> schedule(List<AdhanAlarm> alarms, AdhanAlertConfig config);
+  /// Replaces every scheduled adhan with [alarms]. Returns whether the
+  /// platform took them; when it did not, the alerts must come another way.
+  Future<bool> schedule(List<AdhanAlarm> alarms, AdhanAlertConfig config);
 
   /// Removes every scheduled adhan.
   Future<void> cancelAll();
@@ -306,12 +307,28 @@ class ChannelAdhanPlatform implements AdhanPlatform {
     return {...?found?.whereType<String>()};
   }
 
+  /// Schedules, saying whether it worked: unlike the other calls, a failure
+  /// here must be known, or the alerts at the prayer time would be dropped
+  /// from the plain notices while no adhan is armed either.
   @override
-  Future<void> schedule(List<AdhanAlarm> alarms, AdhanAlertConfig config) =>
-      _call<void>('schedule', {
+  Future<bool> schedule(
+    List<AdhanAlarm> alarms,
+    AdhanAlertConfig config,
+  ) async {
+    try {
+      _listen();
+      await _channel.invokeMethod<void>('schedule', {
         'alarms': [for (final alarm in alarms) alarm.toMap()],
         'config': config.toMap(),
       });
+      return true;
+    } on MissingPluginException {
+      return false;
+    } on Object catch (error) {
+      AppLogger.debug('Adhan schedule failed: ${error.runtimeType}');
+      return false;
+    }
+  }
 
   @override
   Future<void> cancelAll() => _call<void>('cancelAll');

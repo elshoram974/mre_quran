@@ -8,6 +8,7 @@ import 'package:mre_quran/core/notifications/reminder_scheduler.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler_provider.dart';
 import 'package:mre_quran/core/time/ticking_clock.dart';
 import 'package:mre_quran/features/adhan/application/adhan_providers.dart';
+import 'package:mre_quran/features/adhan/data/adhan_platform.dart';
 import 'package:mre_quran/features/adhan/data/ios_adhan_sounds.dart';
 import 'package:mre_quran/features/adhan/domain/adhan_settings.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
@@ -165,6 +166,18 @@ void main() {
     await h.turnAllOn();
     expect(h.platform.config!.voicePath, isNull);
     expect(h.platform.alarms, hasLength(_allAlarms));
+  });
+
+  test('when the platform does not take the adhan, the at-time alerts stay '
+      'notices, and nothing older is left armed', () async {
+    final h = _harness();
+    h.platform
+      ..takes = false
+      ..alarms = [AdhanAlarm(id: 1, at: _now, title: 'old', body: 'old')];
+    await h.turnAllOn();
+    expect(h.platform.alarms, isEmpty);
+    expect(h.platform.cancels, greaterThan(0));
+    expect(_atTimeNotifications(h), hasLength(_atTimeWithin));
   });
 
   test('without exact alarms the alerts stay normal notifications', () async {

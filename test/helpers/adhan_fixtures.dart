@@ -179,13 +179,18 @@ class FakeAdhanPlatform implements AdhanPlatform {
   Future<Set<String>> bundled(Iterable<String> names) async =>
       names.where(recordings.contains).toSet();
 
+  /// Whether the fake platform takes the alarms it is handed.
+  bool takes = true;
+
   @override
-  Future<void> schedule(
+  Future<bool> schedule(
     List<AdhanAlarm> alarms,
     AdhanAlertConfig config,
   ) async {
+    if (!takes) return false;
     this.alarms = alarms;
     this.config = config;
+    return true;
   }
 
   @override
