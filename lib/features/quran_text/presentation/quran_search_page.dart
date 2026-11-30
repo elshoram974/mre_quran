@@ -151,6 +151,7 @@ class _Results extends ConsumerWidget {
       );
     }
     final metadata = text.metadata;
+    final language = Localizations.localeOf(context).languageCode;
     final matches = outcome.text.matches;
     final goTo =
         outcome.direct != null ||
@@ -162,7 +163,7 @@ class _Results extends ConsumerWidget {
         vertical: AppTokens.spaceTiny,
       ),
       child: AyahResultTile(
-        surahName: metadata.surah(match.ref.surah).arabicName,
+        surahName: metadata.surah(match.ref.surah).nameIn(language),
         ayahNumber: digits(match.ref.ayah),
         page: digits(match.page),
         text: text.mushaf(match.ref),
@@ -260,7 +261,7 @@ class _PageHitTile extends StatelessWidget {
       number: digits(hit.number),
       title: title,
       subtitle:
-          '${l10n.surahTitle(surah.arabicName)} · ${l10n.juzTitle(digits(juz.number))}',
+          '${l10n.surahTitle(surah.nameIn(Localizations.localeOf(context).languageCode))} · ${l10n.juzTitle(digits(juz.number))}',
       page: l10n.pageNumber(digits(hit.page)),
       onTap: () => context.pop(ReaderDestination(page: hit.page)),
     );
