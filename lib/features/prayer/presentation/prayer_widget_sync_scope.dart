@@ -132,7 +132,8 @@ class _PrayerWidgetSyncScopeState extends ConsumerState<PrayerWidgetSyncScope> {
       PrayerWidgetData(
         prayer: next.prayer,
         label: l10n.prayerNext,
-        title: prayerName(l10n, next.prayer),
+        // The Friday prayer by its own name, as the alerts say it.
+        title: prayerNameOn(l10n, next.prayer, next.at),
         time: clock(next.at),
         at: next.at,
         useArabicDigits: settings.useArabicDigits,
@@ -159,7 +160,7 @@ class _PrayerWidgetSyncScopeState extends ConsumerState<PrayerWidgetSyncScope> {
         times: [
           for (final prayer in DailyPrayer.values)
             PrayerWidgetTime(
-              name: prayerName(l10n, prayer),
+              name: prayerNameOn(l10n, prayer, day.of(prayer)),
               time: clock(day.of(prayer)),
             ),
         ],
@@ -219,7 +220,11 @@ class _PrayerWidgetSyncScopeState extends ConsumerState<PrayerWidgetSyncScope> {
       rows: [
         row('fajr', l10n.prayerFajr, times.fajr),
         row('sunrise', l10n.prayerSunrise, times.sunrise),
-        row('dhuhr', l10n.prayerDhuhr, times.dhuhr),
+        row(
+          'dhuhr',
+          prayerNameOn(l10n, DailyPrayer.dhuhr, times.dhuhr),
+          times.dhuhr,
+        ),
         row('asr', l10n.prayerAsr, times.asr),
         row('maghrib', l10n.prayerMaghrib, times.maghrib),
         row('isha', l10n.prayerIsha, times.isha),

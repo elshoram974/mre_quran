@@ -263,7 +263,7 @@ class _Content extends ConsumerWidget {
                   for (final prayer in DailyPrayer.values.skip(1))
                     _TimeRow(
                       icon: prayerIcon(prayer),
-                      name: prayerName(l10n, prayer),
+                      name: prayerNameOn(l10n, prayer, day.of(prayer)),
                       time: formatPrayerTime(
                         context,
                         day.of(prayer),
@@ -533,7 +533,10 @@ class _NextCard extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: AppTokens.spaceMedium),
-        Text(prayerName(l10n, next.prayer), style: text.headlineMedium),
+        Text(
+          prayerNameOn(l10n, next.prayer, next.at),
+          style: text.headlineMedium,
+        ),
         const SizedBox(height: 2),
         Text(
           formatPrayerTime(context, next.at, formatDisplayDigits),

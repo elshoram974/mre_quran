@@ -31,7 +31,7 @@ class PrayerTimesCard extends ConsumerWidget {
           )
         : next == null
         ? l10n.prayerNoPlaceTitle
-        : '${prayerName(l10n, next.prayer)} · '
+        : '${prayerNameOn(l10n, next.prayer, next.at)} · '
               '${formatPrayerTime(context, next.at, formatDisplayDigits)} · '
               '${l10n.prayerIn(formatUntil(l10n, next.at.difference(now), digits))}';
     return AppTileCard(

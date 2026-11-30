@@ -111,6 +111,24 @@ void main() {
     expect((today['hijriLabel'] as String), isNotEmpty);
   });
 
+  testWidgets('on a Friday Dhuhr is named the Friday prayer, as the alerts '
+      'name it', (tester) async {
+    final updates = await sent(tester, _WithPlace.new);
+    final payload = updates.whereType<Map<Object?, Object?>>().last;
+    // A week always holds one Friday.
+    for (final day
+        in (payload['days'] as List<Object?>).cast<Map<Object?, Object?>>()) {
+      final start = DateTime.fromMillisecondsSinceEpoch(day['start'] as int);
+      final dhuhr = (day['rows'] as List<Object?>)
+          .cast<Map<Object?, Object?>>()
+          .firstWhere((row) => row['id'] == 'dhuhr');
+      expect(
+        dhuhr['name'],
+        start.weekday == DateTime.friday ? 'الجمعة' : 'الظهر',
+      );
+    }
+  });
+
   testWidgets('the widgets speak the app\'s language unless told another', (
     tester,
   ) async {
