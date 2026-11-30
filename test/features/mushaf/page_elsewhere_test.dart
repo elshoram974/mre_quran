@@ -5,16 +5,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
+import 'package:mre_quran/features/mushaf/application/mushaf_packs.dart';
 import 'package:mre_quran/features/mushaf/application/page_elsewhere.dart';
 import 'package:mre_quran/features/mushaf/application/printed_fallback.dart';
 import 'package:mre_quran/features/mushaf/application/reading_position_provider.dart';
 import 'package:mre_quran/features/mushaf/application/svg_page_providers.dart';
 import 'package:mre_quran/features/mushaf/data/svg_page_store.dart';
 import 'package:mre_quran/features/mushaf/presentation/page_elsewhere_options.dart';
+import 'package:mre_quran/features/mushaf/presentation/saved_pages_panel.dart';
+import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
 import 'package:mre_quran/features/settings/domain/app_settings.dart';
 import 'package:mre_quran/l10n/generated/app_localizations.dart';
 
+import '../../helpers/fake_pack_downloader.dart';
+import '../../helpers/fake_quran_metadata_source.dart';
 import '../../helpers/memory_reading_position_repository.dart';
 import '../../helpers/memory_settings_repository.dart';
 import '../../helpers/svg_page_fixtures.dart';
@@ -47,6 +52,9 @@ void main() {
     settingsRepositoryProvider.overrideWithValue(settings),
     readingPositionRepositoryProvider.overrideWithValue(position),
     svgPageStoreProvider.overrideWith((ref, edition) => storeOf(edition)),
+    svgManifestProvider.overrideWith((ref, edition) async => fixtureManifest()),
+    quranMetadataSourceProvider.overrideWithValue(FakeQuranMetadataSource()),
+    packDownloaderProvider.overrideWithValue(FakePackDownloader()),
   ];
 
   test('names the readings that have the page, and the nearest page this '
@@ -141,6 +149,37 @@ void main() {
     expect(offer, findsOneWidget);
     await tester.tap(offer);
     await tester.pump();
+    expect(position.page, 3);
+  });
+
+  testWidgets('with a reading that has it, still offers the nearest saved '
+      'page, and every saved page of this reading', (tester) async {
+    await tester.runAsync(() async {
+      await storeOf(MushafEditions.hafs).fetch(2);
+      await storeOf(MushafEditions.warsh).fetch(3);
+    });
+    await pumpOptions(tester);
+    expect(
+      find.text('هذه الصفحة محفوظة برواية حفص عن عاصم، اعرضها'),
+      findsOneWidget,
+    );
+    expect(find.text('اذهب إلى أقرب صفحة محفوظة (صفحة ٣)'), findsOneWidget);
+    await tester.tap(find.text('اعرض الصفحات المحفوظة'));
+    await tester.pump();
+    // The sheet opens on the saved pages once they are read from the phone.
+    for (var i = 0; i < 200 && find.text('صفحة ٣').evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.pumpAndSettle();
+    expect(find.byType(SavedPagesPanel), findsOneWidget);
+    await tester.ensureVisible(find.text('صفحة ٣'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('صفحة ٣'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SavedPagesPanel), findsNothing);
     expect(position.page, 3);
   });
 

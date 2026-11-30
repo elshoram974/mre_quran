@@ -7,11 +7,13 @@ import '../../settings/domain/app_settings.dart';
 import '../application/page_elsewhere.dart';
 import '../application/printed_fallback.dart';
 import '../application/reading_position_provider.dart';
+import 'reader_navigation.dart';
 
 /// Under a printed page that cannot be had offline: the other readings that
-/// have this page on the phone, each a button that opens it; or, when none
-/// has it, the nearest page of this reading that is on the phone. Nothing
-/// while that is worked out, or when there is nowhere to go.
+/// have this page on the phone, each a button that opens it; the nearest
+/// page of this reading that is on the phone; and the list of every saved
+/// page of it, to choose from. Nothing while that is worked out, or when
+/// there is nowhere to go.
 class PageElsewhereOptions extends ConsumerWidget {
   /// Creates the options for [page] of [edition].
   const PageElsewhereOptions({
@@ -46,13 +48,25 @@ class PageElsewhereOptions extends ConsumerWidget {
             icon: const Icon(Icons.menu_book_outlined),
             label: Text(l10n.printedSavedIn(reading.name(language))),
           ),
-        if (elsewhere.readings.isEmpty && nearest != null)
+        if (nearest != null) ...[
           TextButton.icon(
             onPressed: () =>
                 ref.read(readingPositionProvider.notifier).setPage(nearest),
             icon: const Icon(Icons.near_me_outlined),
             label: Text(l10n.printedNearestSaved(digits(nearest))),
           ),
+          TextButton.icon(
+            onPressed: () => askReaderPage(
+              context,
+              page: page,
+              pageCount: mushafPageCount,
+              digits: digits,
+              startOnSaved: true,
+            ),
+            icon: const Icon(Icons.grid_view_rounded),
+            label: Text(l10n.printedAllSaved),
+          ),
+        ],
       ],
     );
   }
