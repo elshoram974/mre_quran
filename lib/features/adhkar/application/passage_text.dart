@@ -15,8 +15,9 @@ import '../domain/quran_passage.dart';
 /// passage starts one (always when it begins inside a surah, as an ayah is
 /// recited; and when the data asks for it before a surah), then for each span the basmala (only when the span opens
 /// a surah that has one: not Al-Fatiha, whose basmala is its first ayah, and
-/// not At-Tawba) and the ayahs between ﴿ ﴾. Each is on its own line: the
-/// formulas above, the ayahs below.
+/// not At-Tawba) and the ayahs between ﴿ ﴾, each ending in its number as the
+/// Mushaf marks it ([QuranText.mark]), so the ayahs do not read as one run.
+/// Each is on its own line: the formulas above, the ayahs below.
 String composePassage(QuranPassage passage, QuranText text) {
   // An ayah from inside a surah is recited after the isti'adha; a surah from its
   // beginning after its basmala.
@@ -31,11 +32,22 @@ String composePassage(QuranPassage passage, QuranText text) {
     }
     final ayahs = [
       for (var ayah = span.from; ayah <= span.to; ayah++)
-        text.mushaf(AyahRef(span.surah, ayah)),
+        _withMark(text, AyahRef(span.surah, ayah)),
     ];
     parts.add('﴿${ayahs.join(' ')}﴾');
   }
   return parts.join('\n');
+}
+
+/// The ayah [ref] followed by its number: the Mushaf font's ornament, or the
+/// number in Arabic-Indic digits in brackets without the Mushaf script. A
+/// no-break space ties the number to the last word, so a line never starts
+/// with it.
+String _withMark(QuranText text, AyahRef ref) {
+  final mark =
+      text.mark(ref) ??
+      '(${String.fromCharCodes([for (final digit in '${ref.ayah}'.codeUnits) digit - 0x30 + 0x0660])})';
+  return '${text.mushaf(ref)}\u00A0$mark';
 }
 
 /// "البقرة ٢٥٥" or "آل عمران ١٩٠–٢٠٠" for each span, joined by Arabic commas.

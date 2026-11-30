@@ -101,6 +101,25 @@ void main() {
     expect(result, contains(text.mushaf(const AyahRef(2, 286))));
   });
 
+  test('each ayah ends with its own number, tied to its last word', () {
+    final result = composePassage(_passage([(113, 1, 5)]), text);
+    for (var ayah = 1; ayah <= 5; ayah++) {
+      final ref = AyahRef(113, ayah);
+      expect(
+        result,
+        contains('${text.mushaf(ref)}\u00A0${text.mark(ref)}'),
+        reason: '113:$ayah',
+      );
+    }
+    // The last ayah's number closes the passage.
+    expect(result, endsWith('${text.mark(const AyahRef(113, 5))}﴾'));
+    // 2:286, whose number the source writes as two glyphs, is one number.
+    expect(
+      composePassage(_passage([(2, 286, 286)]), text),
+      contains('\u00A0٢٨٦﴾'),
+    );
+  });
+
   test('Al-Fatiha and At-Tawba get no extra basmala', () {
     expect(text.hasBasmala(1), isFalse);
     expect(text.hasBasmala(9), isFalse);
