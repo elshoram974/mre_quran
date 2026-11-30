@@ -110,17 +110,41 @@ void main() {
     }
 
     test('page by number with a word before or after', () {
-      for (final query in [
-        'صفحة 42',
-        'صفحه ٤٢',
-        'ص 42',
-        'page 42',
-        '42 صفحة',
-      ]) {
+      for (final query in ['صفحة 42', 'صفحه ٤٢', 'page 42', '42 صفحة']) {
         final hit = only(query);
         expect(hit.kind, PageHitKind.page, reason: query);
         expect(hit.page, 42, reason: query);
       }
+    });
+
+    test(
+      '"ص" is the page and Surah Sad, unless "سورة" or "آية" says which',
+      () {
+        final both = search.outcome('ص 10');
+        expect(both.pages.single.page, 10);
+        expect(both.direct?.ref, const AyahRef(38, 10));
+        expect(both.text.total, 0);
+
+        for (final query in ['سورة ص آية 10', 'سورة ص 10', 'ص آية 10']) {
+          final outcome = search.outcome(query);
+          expect(outcome.direct?.ref, const AyahRef(38, 10), reason: query);
+          expect(outcome.pages, isEmpty, reason: query);
+        }
+
+        // Surah Sad has 88 ayahs: "ص 100" is page 100, and the surah itself.
+        final page = search.outcome('ص 100');
+        expect(page.pages.single.page, 100);
+        expect(page.direct, isNull);
+        expect(page.surahs.single.number, 38);
+
+        // The number first is only ever a page.
+        expect(only('10 ص').page, 10);
+      },
+    );
+
+    test('"ص" on its own lists Surah Sad first', () {
+      expect(search.outcome('ص').surahs.first.number, 38);
+      expect(search.outcome('سورة ص').surahs.first.number, 38);
     });
 
     test('juz by number opens its first page', () {

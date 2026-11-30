@@ -101,8 +101,10 @@ class QuranSearchOutcome {
 /// Searches the Quran by reference (surah and ayah) and by text.
 ///
 /// Accepted references: `2:255`, `2 255`, `٢:٢٥٥`, `البقرة 255`, `سورة البقرة آية 255`,
-/// `al baqara 255`, and a bare surah name or number. Everything else is a
-/// text search that needs no tashkeel.
+/// `al baqara 255`, and a bare surah name or number. A page, juz, or hizb
+/// is named by a word and a number (`صفحة 42`, `جزء 3`); `ص 10` is both
+/// page 10 and Surah Sad's ayah 10, and `سورة ص 10` only the ayah.
+/// Everything else is a text search that needs no tashkeel.
 class QuranSearch {
   /// Creates a search over [surahs] and [ayahs].
   QuranSearch({required this.surahs, required this.ayahs});
@@ -119,10 +121,13 @@ class QuranSearch {
   QuranSearchOutcome outcome(String query, {int limit = 100}) {
     final key = foldForSearch(query);
     if (key.isEmpty) return QuranSearchOutcome.empty;
+    final words = key.split(' ');
     final tokens = [
-      for (final token in key.split(' '))
-        if (token.isNotEmpty && !_fillerWords.contains(token)) token,
+      for (final token in words)
+        if (!_fillerWords.contains(token)) token,
     ];
+    // "سورة" or "آية" was typed: the query names a surah, not a page.
+    final namesSurah = tokens.length < words.length;
     // Only filler words such as "سورة": search them as text.
     if (tokens.isEmpty) {
       return QuranSearchOutcome(
@@ -138,10 +143,25 @@ class QuranSearch {
     // "صفحة 42", "ص 42", "page 42", "جزء 3", "الحزب 5", or the number first.
     if (tokens.length == 2) {
       final hit = _pageHit(tokens, numbers);
-      if (hit != null) {
+      // "ص" names a page and also Surah Sad. With "سورة" or "آية" it is
+      // the surah (handled below); on its own, "ص 10" offers both, as a
+      // bare number offers a surah and a page.
+      final surah = hit != null && numbers[0] == null
+          ? surahs.resolveSurah(tokens[0])
+          : null;
+      if (hit != null && surah == null) {
         return QuranSearchOutcome(
           direct: null,
           surahs: const [],
+          text: AyahSearchResult.empty,
+          pages: [hit],
+        );
+      }
+      if (hit != null && surah != null && !namesSurah) {
+        final direct = _ayah(surah.number, numbers[1]!);
+        return QuranSearchOutcome(
+          direct: direct,
+          surahs: [if (direct == null) surah],
           text: AyahSearchResult.empty,
           pages: [hit],
         );
@@ -185,11 +205,17 @@ class QuranSearch {
         );
       }
     }
+    final name = tokens.join(' ');
+    // The surah named exactly comes first: "ص" before "القصص".
+    final named = allNumbers ? null : surahs.resolveSurah(name);
     return QuranSearchOutcome(
       direct: null,
       surahs: allNumbers
           ? const []
-          : surahs.surahs(tokens.join(' ')).take(5).toList(),
+          : [
+              ?named,
+              ...surahs.surahs(name).where((surah) => surah != named),
+            ].take(5).toList(),
       text: allNumbers
           ? AyahSearchResult.empty
           : ayahs.search(query, limit: limit),
