@@ -1,0 +1,138 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mre_quran/core/notifications/reminder_scheduler_provider.dart';
+import 'package:mre_quran/core/time/ticking_clock.dart';
+import 'package:mre_quran/features/prayer/application/place_search_provider.dart';
+import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
+import 'package:mre_quran/features/prayer/data/location_source.dart';
+import 'package:mre_quran/features/prayer/domain/prayer_alerts.dart';
+import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
+import 'package:mre_quran/features/settings/application/settings_provider.dart';
+
+import '../../helpers/adhkar_fixtures.dart';
+import '../../helpers/memory_settings_repository.dart';
+import '../../helpers/prayer_soon_fixtures.dart';
+
+/// A phone whose quiet fix comes only when the test says so.
+class _SlowLocation implements LocationSource {
+  final Completer<PrayerPlace?> fix = Completer<PrayerPlace?>();
+  int quietReads = 0;
+
+  @override
+  Future<LocationProblem> problem() async => LocationProblem.none;
+
+  @override
+  Future<void> openSettings(LocationProblem problem) async {}
+
+  @override
+  Future<PrayerPlace?> request() async => null;
+
+  @override
+  Future<PrayerPlace?> quiet() {
+    quietReads++;
+    return fix.future;
+  }
+}
+
+final _saved = PrayerPlace(30.0444, 31.2357, name: 'Cairo, Egypt');
+
+void main() {
+  late MemoryPrayerRepository repository;
+  late FakeReminderScheduler scheduler;
+  late FakePlaceNameSource names;
+  late _SlowLocation location;
+  late FakePrayerSoonPlatform soon;
+
+  ProviderContainer start() {
+    final c = ProviderContainer(
+      overrides: [
+        placeNameSourceProvider.overrideWithValue(names),
+        reminderSchedulerProvider.overrideWithValue(scheduler),
+        prayerSoonPlatformProvider.overrideWithValue(soon),
+        locationSourceProvider.overrideWithValue(location),
+        prayerRepositoryProvider.overrideWithValue(repository),
+        clockProvider.overrideWithValue(() => DateTime(2026, 10, 8, 3)),
+        settingsRepositoryProvider.overrideWithValue(
+          MemorySettingsRepository(),
+        ),
+      ],
+    );
+    addTearDown(c.dispose);
+    return c;
+  }
+
+  setUp(() {
+    repository = MemoryPrayerRepository()
+      ..settings = const PrayerSettings(alerts: {DailyPrayer.dhuhr})
+      ..place = _saved;
+    scheduler = FakeReminderScheduler();
+    names = FakePlaceNameSource('Somewhere else');
+    location = _SlowLocation();
+    soon = FakePrayerSoonPlatform();
+  });
+
+  test('the saved place shows at once, without waiting for a fix', () async {
+    final c = start();
+    final state = await c.read(prayerProvider.future);
+    expect(state.place, _saved);
+    expect(state.place!.name, 'Cairo, Egypt');
+    expect(location.quietReads, 1);
+    expect(location.fix.isCompleted, isFalse);
+  });
+
+  test('a fix within a kilometre keeps the place and its name', () async {
+    final c = start();
+    await c.read(prayerProvider.future);
+    // About 300 m away, with a height.
+    location.fix.complete(PrayerPlace(30.0470, 31.2370, altitude: 40));
+    await pumpEventQueue();
+    final place = c.read(prayerProvider).value!.place!;
+    expect(place, _saved);
+    expect(place.name, 'Cairo, Egypt');
+    expect(place.altitude, 40);
+    expect(repository.place!.name, 'Cairo, Egypt');
+    expect(names.asked, isEmpty);
+  });
+
+  test(
+    'a fix far away becomes the place, named afresh and planned for',
+    () async {
+      final c = start();
+      await c.read(prayerProvider.future);
+      final riyadh = PrayerPlace(24.71, 46.68);
+      location.fix.complete(riyadh);
+      await pumpEventQueue();
+      final place = c.read(prayerProvider).value!.place!;
+      expect(place, riyadh);
+      expect(place.name, 'Somewhere else');
+      expect(repository.place, riyadh);
+      expect(handedOver(scheduler, soon), isNotEmpty);
+    },
+  );
+
+  test('a place chosen while the fix is read is not replaced', () async {
+    final c = start();
+    await c.read(prayerProvider.future);
+    final makkah = PrayerPlace(21.42, 39.83);
+    await c.read(prayerProvider.notifier).setPlace(makkah);
+    location.fix.complete(PrayerPlace(24.71, 46.68));
+    await pumpEventQueue();
+    expect(c.read(prayerProvider).value!.place, makkah);
+    expect(repository.place, makkah);
+  });
+
+  test('without a fix the alerts are planned for the saved place', () async {
+    final c = start();
+    await c.read(prayerProvider.future);
+    location.fix.complete(null);
+    await pumpEventQueue();
+    expect(c.read(prayerProvider).value!.place, _saved);
+    expect(
+      handedOver(scheduler, soon).keys.every(PrayerAlertPlan.owns),
+      isTrue,
+    );
+    expect(handedOver(scheduler, soon), isNotEmpty);
+  });
+}

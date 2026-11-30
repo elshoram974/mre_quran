@@ -208,21 +208,54 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
       unawaited(_schedule(current.settings, current.place));
     });
     final settings = await _repository.loadSettings();
-    var place = await _repository.loadPlace();
+    final place = await _repository.loadPlace();
     if (settings.needsSchedule) {
-      final fresh = settings.automaticLocation ? await _location.quiet() : null;
-      if (fresh != null) {
-        // The same spot keeps its name; a new one is named afresh. The height
-        // is the phone's latest either way.
-        place = place == fresh
-            ? place!.withAltitude(fresh.altitude ?? place.altitude)
-            : fresh;
-        unawaited(_repository.savePlace(place));
-      }
-      unawaited(_schedule(settings, place));
+      // The saved place shows at once: a fix can take the phone up to 15
+      // seconds, and the page waited for it with a skeleton. A place the
+      // device gives is read again afterwards, and the alerts planned then.
+      unawaited(
+        settings.automaticLocation
+            ? _refreshPlace(place)
+            : _schedule(settings, place),
+      );
     }
     if (place != null) _nameLater(place);
     return PrayerState(settings: settings, place: place);
+  }
+
+  /// How far a fresh fix may lie from the saved place and still be the same
+  /// place: a GPS fix wanders by more than the four decimals kept, and a new
+  /// place would lose its name and be planned for again on every start.
+  static const double _samePlaceKm = 1;
+
+  /// Reads the device's place quietly, after the saved one is on screen, and
+  /// plans the alerts for whichever place it is then. A fix within
+  /// [_samePlaceKm] of [saved] keeps the saved place and its name, with the
+  /// phone's latest height; a place chosen meanwhile is left alone.
+  Future<void> _refreshPlace(PrayerPlace? saved) async {
+    final fresh = await _location.quiet();
+    // The build has given its state by now; it is what is compared.
+    final PrayerState current;
+    try {
+      current = await future;
+    } on Object {
+      return;
+    }
+    if (!ref.mounted) return;
+    var place = current.place;
+    if (fresh != null && place == saved) {
+      final next = saved != null && saved.distanceKm(fresh) <= _samePlaceKm
+          ? saved.withAltitude(fresh.altitude ?? saved.altitude)
+          : fresh;
+      if (next != saved || next.altitude != saved?.altitude) {
+        place = next;
+        state = AsyncData(PrayerState(settings: current.settings, place: next));
+        unawaited(_repository.savePlace(next));
+        _nameLater(next);
+      }
+    }
+    final settings = state.value?.settings ?? current.settings;
+    if (settings.needsSchedule) await _schedule(settings, place);
   }
 
   /// Asks for the location, and notes why when it cannot be had.

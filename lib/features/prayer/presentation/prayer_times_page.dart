@@ -148,7 +148,9 @@ class _PrayerTimesPageState extends ConsumerState<PrayerTimesPage> {
     return Builder(
       builder: (context) {
         final padding = pagePadding(context);
+        // A rebuild (a language change, say) keeps the times on screen.
         return state.when(
+          skipLoadingOnReload: true,
           loading: () => Padding(
             padding: padding,
             child: const AppShimmer(
