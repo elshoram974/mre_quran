@@ -51,6 +51,24 @@ void main() {
     });
   });
 
+  test('the iqama waited for is equal until it changes', () {
+    const settings = PrayerSettings(iqamaReminder: true);
+    final day = PrayerDay.compute(_cairo, PrayerMethod.egyptian, _now);
+    IqamaWait? at(DateTime now) => IqamaClock.waiting(
+      place: _cairo,
+      method: PrayerMethod.egyptian,
+      settings: settings,
+      now: now,
+    );
+    final first = at(day.dhuhr.add(const Duration(minutes: 1)));
+    expect(first, isNotNull);
+    expect(at(day.dhuhr.add(const Duration(minutes: 2))), first);
+    expect(
+      at(day.asr.add(const Duration(minutes: 1))).hashCode,
+      isNot(first.hashCode),
+    );
+  });
+
   group('the moments besides the prayers', () {
     const method = PrayerMethod.egyptian;
     final day = PrayerDay.compute(_cairo, method, _now);

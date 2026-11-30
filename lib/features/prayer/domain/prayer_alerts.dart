@@ -434,6 +434,18 @@ class IqamaWait {
 
   /// When its iqama comes.
   final DateTime at;
+
+  // Compared by value, so working it out again as the clock ticks rebuilds
+  // nothing until the wait changes.
+  @override
+  bool operator ==(Object other) =>
+      other is IqamaWait &&
+      other.prayer == prayer &&
+      other.adhan == adhan &&
+      other.at == at;
+
+  @override
+  int get hashCode => Object.hash(prayer, adhan, at);
 }
 
 /// Which iqama, if any, is being waited for at a moment.
