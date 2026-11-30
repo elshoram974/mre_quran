@@ -288,6 +288,42 @@ class LocalReminderScheduler implements ReminderScheduler {
     showsUserInterface: true,
   );
 
+  /// The first time a repeating reminder comes after [now], in [now]'s time
+  /// zone: at [minutes] after midnight, on the next [weekday] (1 Monday to 7
+  /// Sunday) or [dayOfMonth] when one is given.
+  ///
+  /// Days are counted on the calendar, never as 24 hours, so a day when the
+  /// clocks change (23 or 25 hours long) keeps the time. A day on which the
+  /// time does not exist, in the hour skipped when the clocks go forward, is
+  /// passed over: the system repeats the first firing's hour and minute, so a
+  /// first firing moved into the next hour would move every one after it.
+  static tz.TZDateTime firstFiring(
+    tz.TZDateTime now, {
+    required int minutes,
+    int? weekday,
+    int? dayOfMonth,
+  }) {
+    final hour = minutes ~/ 60;
+    final minute = minutes % 60;
+    tz.TZDateTime on(int month, int day) =>
+        tz.TZDateTime(now.location, now.year, month, day, hour, minute);
+    bool fits(tz.TZDateTime at) =>
+        at.isAfter(now) && at.hour == hour && at.minute == minute;
+    if (dayOfMonth != null) {
+      // A year and a month always holds a month whose day has the time.
+      for (var month = now.month; month <= now.month + 13; month++) {
+        if (on(month, dayOfMonth) case final at when fits(at)) return at;
+      }
+      return on(now.month + 1, dayOfMonth);
+    }
+    // Two weeks always hold a day, on the weekday, that has the time.
+    for (var day = now.day; day <= now.day + 14; day++) {
+      final at = on(now.month, day);
+      if ((weekday == null || at.weekday == weekday) && fits(at)) return at;
+    }
+    return on(now.month, now.day + 1);
+  }
+
   final FlutterLocalNotificationsPlugin _plugin;
   final StreamController<String> _tapController;
   bool _zoneReady = false;
@@ -333,33 +369,12 @@ class LocalReminderScheduler implements ReminderScheduler {
     String? settingsLabel,
   }) async {
     await _ensureZone();
-    final now = tz.TZDateTime.now(tz.local);
-    var first = tz.TZDateTime(
-      tz.local,
-      now.year,
-      now.month,
-      dayOfMonth ?? now.day,
-      minutes ~/ 60,
-      minutes % 60,
+    final first = firstFiring(
+      tz.TZDateTime.now(tz.local),
+      minutes: minutes,
+      weekday: weekday,
+      dayOfMonth: dayOfMonth,
     );
-    if (!first.isAfter(now)) {
-      first = dayOfMonth == null
-          ? first.add(const Duration(days: 1))
-          : tz.TZDateTime(
-              tz.local,
-              now.year,
-              now.month + 1,
-              dayOfMonth,
-              minutes ~/ 60,
-              minutes % 60,
-            );
-    }
-    if (weekday != null) {
-      // The next day that falls on [weekday], on or after the first time.
-      while (first.weekday != weekday) {
-        first = first.add(const Duration(days: 1));
-      }
-    }
     await _plugin.zonedSchedule(
       id: id,
       title: title,
