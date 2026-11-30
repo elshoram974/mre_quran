@@ -453,7 +453,8 @@ class _IndexList extends ConsumerWidget {
                   surah: surah,
                   digits: digits,
                 );
-                if (read) open(surah.startPage);
+                // The list may have gone while the sheet was open.
+                if (read && context.mounted) open(surah.startPage);
               },
             ),
           ),
