@@ -95,6 +95,7 @@ flutter:
     - assets/adhkar/curated.ar.json
     - assets/adhkar/hisn.ar.json
     - assets/adhkar/hisn_manifest.json
+    - assets/prayer_guide/guide.ar.json
     - assets/adhan/voices.json
     - assets/reminders/weekly.json
     # The adhan's opening, the iqama phrase and the voices of the reminders
