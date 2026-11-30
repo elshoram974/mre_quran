@@ -104,6 +104,12 @@ class _MushafPageViewState extends State<MushafPageView> {
   /// The text size drawn: the pinch's while it is under way, else the kept one.
   double get _fontScale => _pinched ?? widget.fontScale;
 
+  /// The size the page's text was last fitted at, and what it was fitted
+  /// for. Fitting lays the whole page out some ten times, so it is done again
+  /// only when something that moves the lines changes, never for a colour, a
+  /// highlight, a pinch or the bars coming and going.
+  ({_FitKey key, double size})? _fitted;
+
   QuranText get text => widget.text;
 
   String _n(int value) => widget.digits(value);
@@ -265,6 +271,16 @@ class _MushafPageViewState extends State<MushafPageView> {
     return segments;
   }
 
+  /// [_fittedSize], worked out again only when its [_FitKey] changes.
+  double _fittedSizeOf(List<_Segment> segments, Size size) {
+    final key = _FitKey.of(segments, size, _fontFamily);
+    final last = _fitted;
+    if (last != null && last.key == key) return last.size;
+    final fitted = _fittedSize(segments, size, _fontFamily);
+    _fitted = (key: key, size: fitted);
+    return fitted;
+  }
+
   /// Largest font size at which every segment fits in [size].
   static double _fittedSize(
     List<_Segment> segments,
@@ -338,7 +354,7 @@ class _MushafPageViewState extends State<MushafPageView> {
 
     final page = LayoutBuilder(
       builder: (context, constraints) {
-        final fitted = _fittedSize(segments, constraints.biggest, _fontFamily);
+        final fitted = _fittedSizeOf(segments, constraints.biggest);
         final quran = TextStyle(
           fontFamily: _fontFamily,
           fontSize: fitted * _fontScale,
@@ -419,6 +435,60 @@ class _MushafPageViewState extends State<MushafPageView> {
       ),
     );
   }
+}
+
+/// Everything the fitted size of a page depends on: the room, the font, and
+/// the characters and weights of the text, which a page's text, its digits,
+/// its hizb marks and its bookmarked (bold) ayahs decide. Colours and
+/// highlights do not move a line, so they are not in it.
+@immutable
+class _FitKey {
+  const _FitKey(this.size, this.fontFamily, this.text);
+
+  factory _FitKey.of(List<_Segment> segments, Size size, String fontFamily) {
+    final text = StringBuffer();
+    void add(InlineSpan span) {
+      span.visitChildren((child) {
+        if (child is TextSpan) {
+          // Bold or not, written beside the text it is set in.
+          text
+            ..write('\u0000')
+            ..write(child.style?.fontWeight?.value ?? 0)
+            ..write(child.text ?? '');
+        }
+        return true;
+      });
+    }
+
+    for (final segment in segments) {
+      switch (segment) {
+        case _Banner(:final surah):
+          text.write('\u0001${surah.number}');
+        case _Basmala(text: final basmala):
+          text.write('\u0002$basmala');
+        case _Paragraph(:final spans):
+          text.write('\u0003');
+          spans.forEach(add);
+      }
+    }
+    return _FitKey(size, fontFamily, text.toString());
+  }
+
+  final Size size;
+  final String fontFamily;
+
+  /// The page's text as it is laid out.
+  final String text;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _FitKey &&
+      other.size == size &&
+      other.fontFamily == fontFamily &&
+      other.text == text;
+
+  @override
+  int get hashCode => Object.hash(size, fontFamily, text);
 }
 
 sealed class _Segment {
