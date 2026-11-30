@@ -6,6 +6,7 @@ import '../../settings/application/settings_provider.dart';
 import '../../settings/domain/app_settings.dart';
 import '../data/svg_manifest_parser.dart';
 import '../data/svg_page_store.dart';
+import '../data/watched_page_store.dart';
 import '../domain/svg_manifest.dart';
 import '../domain/svg_page.dart';
 
@@ -26,13 +27,21 @@ final svgManifestProvider = FutureProvider.family<SvgManifest, MushafEdition>(
 );
 
 /// Provides the page file store of an edition. Tests override it.
-final svgPageStoreProvider = Provider.family<SvgPageStore, MushafEdition>(
-  (ref, edition) => SvgPageStore(
+///
+/// It tells of the pages it saves and drops (see [WatchedPageStore]), so the
+/// count of what is on the device (`savedPagesProvider`) stays right.
+final svgPageStoreProvider = Provider.family<SvgPageStore, MushafEdition>((
+  ref,
+  edition,
+) {
+  final store = WatchedPageStore(
     root: getApplicationSupportDirectory,
     manifest: () => ref.read(svgManifestProvider(edition).future),
     ordered: edition.linesInDrawingOrder,
-  ),
-);
+  );
+  ref.onDispose(store.close);
+  return store;
+});
 
 /// Which page to prepare, and how far to spread its lines: [stretch] is the
 /// page's height in thousandths of its printed height, so 1000 is as
