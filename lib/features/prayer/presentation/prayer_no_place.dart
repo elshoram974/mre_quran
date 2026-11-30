@@ -32,6 +32,7 @@ class PrayerNoPlace extends ConsumerWidget {
     final problem = ref.watch(locationProblemProvider);
     final reason = locationProblemMessage(l10n, problem);
     final action = locationProblemAction(l10n, problem);
+    final locating = ref.watch(prayerLocatingProvider);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -41,9 +42,21 @@ class PrayerNoPlace extends ConsumerWidget {
           message: denied
               ? (reason ?? l10n.adhkarLocationDenied)
               : l10n.prayerNoPlaceBody,
-          actionLabel: l10n.prayerLocate,
-          onAction: onLocate,
+          // While the place is read the button gives way to what is
+          // happening: a fix can take a while, and a second tap would ask
+          // again.
+          actionLabel: locating ? null : l10n.prayerLocate,
+          onAction: locating ? null : onLocate,
         ),
+        if (locating)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const LocatingIndicator(),
+              const SizedBox(width: AppTokens.spaceSmall),
+              Flexible(child: Text(l10n.prayerLocating)),
+            ],
+          ),
         if (denied && action != null)
           OutlinedButton.icon(
             onPressed: () =>

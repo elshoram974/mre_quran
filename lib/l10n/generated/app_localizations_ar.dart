@@ -658,10 +658,19 @@ class AppLocalizationsAr extends AppLocalizations {
       'اختر موقعك التقريبي أو الدقيق، أو حدده على الخريطة. تُحسب المواقيت على هاتفك.';
 
   @override
+  String get prayerLoadError => 'تعذّر تحميل مواقيت الصلاة.';
+
+  @override
+  String get prayerLoadErrorBody => 'حدث خطأ أثناء قراءتها. حاول مرة أخرى.';
+
+  @override
   String get prayerLocate => 'استخدم موقعي';
 
   @override
   String get prayerUpdateLocation => 'حدّث موقعي';
+
+  @override
+  String get prayerLocating => 'جارٍ تحديد موقعك…';
 
   @override
   String get prayerChooseMap => 'اختر موقعًا من الخريطة';
@@ -726,6 +735,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get locationBlockedAction => 'فتح الإعدادات';
 
   @override
+  String get locationNoFixMessage =>
+      'لم يستطع هاتفك تحديد مكانك الآن. حاول مرة أخرى في مكان مكشوف أو قرب نافذة، أو اختر مكانك من الخريطة.';
+
+  @override
   String prayerPlaceLine(String latitude, String longitude) {
     return 'الإحداثيات: $latitude، $longitude';
   }
@@ -751,10 +764,14 @@ class AppLocalizationsAr extends AppLocalizations {
       'إشعار عند دخول الوقت. إذا فعّلت إعدادات الأذان فسيُشغَّل الأذان تلقائيًا، وإلا فبصوت إشعارات هاتفك.';
 
   @override
-  String get prayerAlertOn => 'التنبيه مفعّل';
+  String prayerAlertOnFor(String prayer) {
+    return 'تنبيه $prayer مفعّل';
+  }
 
   @override
-  String get prayerAlertOff => 'التنبيه متوقف';
+  String prayerAlertOffFor(String prayer) {
+    return 'تنبيه $prayer متوقف';
+  }
 
   @override
   String get prayerExactNote =>
@@ -992,6 +1009,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get adhanTitle => 'الأذان';
+
+  @override
+  String get adhanLoadError => 'تعذّر تحميل إعدادات الأذان.';
 
   @override
   String get adhanTileSubtitle => 'الصوت وطريقة عمل التنبيه';

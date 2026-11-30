@@ -161,8 +161,8 @@ class _PrayerTimesPageState extends ConsumerState<PrayerTimesPage> {
           ),
           error: (_, _) => EmptyState(
             icon: Icons.error_outline,
-            title: l10n.adhkarLoadError,
-            message: '',
+            title: l10n.prayerLoadError,
+            message: l10n.prayerLoadErrorBody,
             actionLabel: l10n.retry,
             onAction: () => ref.invalidate(prayerProvider),
           ),
@@ -448,34 +448,33 @@ class _Content extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 16),
-          Row(
+          // The button drops under the place when both do not fit beside
+          // each other (large text, a long name, "Finding your location…").
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppTokens.spaceSmall,
             children: [
-              Expanded(
-                child: Text(
-                  // What the place is called, once it is known; the numbers
-                  // only until then.
-                  place.name != null
-                      ? l10n.prayerPlaceNamed(place.name!)
-                      : l10n.prayerPlaceLine(
-                          formatPrayerCoordinate(
-                            place.latitude,
-                            formatDisplayDigits,
-                          ),
-                          formatPrayerCoordinate(
-                            place.longitude,
-                            formatDisplayDigits,
-                          ),
+              Text(
+                // What the place is called, once it is known; the numbers
+                // only until then.
+                place.name != null
+                    ? l10n.prayerPlaceNamed(place.name!)
+                    : l10n.prayerPlaceLine(
+                        formatPrayerCoordinate(
+                          place.latitude,
+                          formatDisplayDigits,
                         ),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+                        formatPrayerCoordinate(
+                          place.longitude,
+                          formatDisplayDigits,
+                        ),
+                      ),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
-              TextButton.icon(
-                onPressed: () => onRun(notifier.locate),
-                icon: const Icon(Icons.my_location_outlined, size: 20),
-                label: Text(l10n.prayerUpdateLocation),
-              ),
+              _LocateButton(onLocate: () => onRun(notifier.locate)),
             ],
           ),
           const SizedBox(height: 8),
@@ -498,6 +497,27 @@ class _Content extends ConsumerWidget {
   }
 
   static const String _auto = 'auto';
+}
+
+/// Reads the device's place again; while it does, it says so and cannot be
+/// pressed a second time.
+class _LocateButton extends ConsumerWidget {
+  const _LocateButton({required this.onLocate});
+
+  final VoidCallback onLocate;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final locating = ref.watch(prayerLocatingProvider);
+    return TextButton.icon(
+      onPressed: locating ? null : onLocate,
+      icon: locating
+          ? const LocatingIndicator()
+          : const Icon(Icons.my_location_outlined, size: 20),
+      label: Text(locating ? l10n.prayerLocating : l10n.prayerUpdateLocation),
+    );
+  }
 }
 
 class _NextCard extends ConsumerWidget {
@@ -818,7 +838,10 @@ class _TimeRow extends StatelessWidget {
           ),
           if (onAlert != null)
             IconButton(
-              tooltip: alert ? l10n.prayerAlertOn : l10n.prayerAlertOff,
+              // Each bell says whose alert it is, not only whether it is on.
+              tooltip: alert
+                  ? l10n.prayerAlertOnFor(name)
+                  : l10n.prayerAlertOffFor(name),
               isSelected: alert,
               icon: const Icon(Icons.notifications_none_outlined),
               selectedIcon: Icon(

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +13,7 @@ import 'package:mre_quran/core/time/ticking_clock.dart';
 import 'package:mre_quran/features/adhan/application/adhan_providers.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
 import 'package:mre_quran/features/prayer/data/location_source.dart';
+import 'package:mre_quran/features/prayer/domain/prayer_alerts.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
 import 'package:mre_quran/features/prayer/presentation/prayer_times_card.dart';
 import 'package:mre_quran/features/prayer/presentation/prayer_times_page.dart';
@@ -26,6 +29,27 @@ import '../../helpers/prayer_soon_fixtures.dart';
 import '../../helpers/adhan_fixtures.dart';
 
 final _cairo = PrayerPlace(30.04, 31.24);
+
+/// A phone whose fix comes only when the test says so.
+class _SlowFix extends FakeLocationSource {
+  final Completer<PrayerPlace?> fix = Completer<PrayerPlace?>();
+
+  @override
+  Future<PrayerPlace?> request() {
+    requests++;
+    return fix.future;
+  }
+}
+
+/// A store that cannot be read.
+class _BrokenRepository extends MemoryPrayerRepository {
+  @override
+  Future<PrayerSettings> loadSettings() async => throw StateError('broken');
+}
+
+/// A bell's tooltip, whichever prayer it is for.
+final _alertOn = RegExp(r'^تنبيه .+ مفعّل$');
+final _alertOff = RegExp(r'^تنبيه .+ متوقف$');
 
 /// Scrolls the page until [finder] is on screen, as a person would.
 Future<void> _reveal(WidgetTester tester, Finder finder) async {
@@ -210,6 +234,81 @@ void main() {
     );
   });
 
+  group('while the place is read', () {
+    testWidgets('the button says so, and a second tap asks nothing more', (
+      tester,
+    ) async {
+      final location = _SlowFix();
+      await _pump(tester, location: location);
+      await tester.tap(find.text('استخدم موقعي'));
+      await tester.pump();
+      expect(find.text('جارٍ تحديد موقعك…'), findsOneWidget);
+      expect(find.text('استخدم موقعي'), findsNothing);
+      expect(location.requests, 1);
+
+      location.fix.complete(_cairo);
+      await tester.pumpAndSettle();
+      expect(find.text('الصلاة القادمة'), findsOneWidget);
+      expect(find.text('جارٍ تحديد موقعك…'), findsNothing);
+    });
+
+    testWidgets('updating the place: the button is busy until the fix comes', (
+      tester,
+    ) async {
+      final location = _SlowFix();
+      await _pump(tester, place: _cairo, location: location, locale: 'en');
+      await _reveal(tester, find.text('Update my location'));
+      await tester.tap(find.text('Update my location'));
+      await tester.pump();
+      expect(find.text('Finding your location…'), findsOneWidget);
+      final button = tester.widget<TextButton>(
+        find.ancestor(
+          of: find.text('Finding your location…'),
+          matching: find.byWidgetPredicate((w) => w is TextButton),
+        ),
+      );
+      expect(button.onPressed, isNull);
+      location.fix.complete(null);
+      await tester.pumpAndSettle();
+      expect(find.text('Update my location'), findsOneWidget);
+      expect(
+        find.textContaining('could not find where you are'),
+        findsOneWidget,
+      );
+      expect(location.requests, 1);
+    });
+  });
+
+  testWidgets('a store that cannot be read says the prayer times could not '
+      'be loaded, with a retry', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          hintsRepositoryProvider.overrideWithValue(NoHintsRepository()),
+          reminderSchedulerProvider.overrideWithValue(FakeReminderScheduler()),
+          prayerRepositoryProvider.overrideWithValue(_BrokenRepository()),
+          settingsRepositoryProvider.overrideWithValue(
+            MemorySettingsRepository(),
+          ),
+        ],
+        child: const MaterialApp(
+          locale: Locale('ar'),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: PrayerTimesPage()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('تعذّر تحميل مواقيت الصلاة.'), findsOneWidget);
+    expect(find.textContaining('الأذكار'), findsNothing);
+    expect(find.text('إعادة المحاولة'), findsOneWidget);
+  });
+
   group('without a place', () {
     testWidgets('asks to use the location, then shows the day', (tester) async {
       final harness = await _pump(tester);
@@ -234,11 +333,15 @@ void main() {
       }
     });
 
-    testWidgets('says why when the location is refused', (tester) async {
+    testWidgets('a fix that does not come is not called "location is off"', (
+      tester,
+    ) async {
+      // Nothing stands in the way, and still no place comes (indoors).
       await _pump(tester, location: FakeLocationSource());
       await tester.tap(find.text('استخدم موقعي'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('الموقع متوقف'), findsOneWidget);
+      expect(find.textContaining('لم يستطع هاتفك تحديد مكانك'), findsOneWidget);
+      expect(find.textContaining('الموقع متوقف'), findsNothing);
       expect(find.text('الصلاة القادمة'), findsNothing);
     });
   });
@@ -275,11 +378,12 @@ void main() {
       tester,
     ) async {
       final harness = await _pump(tester, place: _cairo);
-      expect(find.byTooltip('التنبيه متوقف'), findsNWidgets(5));
+      // Each bell names its prayer, for a screen reader.
+      expect(find.byTooltip(_alertOff), findsNWidgets(5));
 
-      await tester.tap(find.byTooltip('التنبيه متوقف').first);
+      await tester.tap(find.byTooltip('تنبيه الفجر متوقف'));
       await tester.pumpAndSettle();
-      expect(find.byTooltip('التنبيه مفعّل'), findsOneWidget);
+      expect(find.byTooltip('تنبيه الفجر مفعّل'), findsOneWidget);
       // 09:00 on the fixed day: today's Fajr has passed, the rest of the
       // planned days follow, each with its reminder before it.
       final days = PrayerNotifier.planDays - 1;
@@ -293,7 +397,7 @@ void main() {
       expect(items.where((i) => i.channel.isPrayerSoon), isEmpty);
       expect(items.every((item) => item.exact), isTrue);
 
-      await tester.tap(find.byTooltip('التنبيه مفعّل'));
+      await tester.tap(find.byTooltip('تنبيه الفجر مفعّل'));
       await tester.pumpAndSettle();
       expect(handedOver(harness.scheduler, harness.soon), isEmpty);
     });
@@ -363,7 +467,7 @@ void main() {
       // Back up to the day's times, which the page scrolled past.
       await tester.drag(find.byType(Scrollable).first, const Offset(0, 1500));
       await tester.pumpAndSettle();
-      expect(find.byTooltip('التنبيه مفعّل'), findsNWidgets(5));
+      expect(find.byTooltip(_alertOn), findsNWidgets(5));
       await _reveal(tester, find.textContaining('قد يؤخّر أندرويد'));
       expect(find.textContaining('قد يؤخّر أندرويد'), findsOneWidget);
 

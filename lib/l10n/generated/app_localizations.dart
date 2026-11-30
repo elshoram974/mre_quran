@@ -1261,6 +1261,18 @@ abstract class AppLocalizations {
   /// **'Choose approximate or precise location, or select a place on the map. Times are calculated on your phone.'**
   String get prayerNoPlaceBody;
 
+  /// No description provided for @prayerLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'The prayer times could not be loaded.'**
+  String get prayerLoadError;
+
+  /// No description provided for @prayerLoadErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong while reading them. Try again.'**
+  String get prayerLoadErrorBody;
+
   /// No description provided for @prayerLocate.
   ///
   /// In en, this message translates to:
@@ -1272,6 +1284,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Update my location'**
   String get prayerUpdateLocation;
+
+  /// No description provided for @prayerLocating.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding your location…'**
+  String get prayerLocating;
 
   /// No description provided for @prayerChooseMap.
   ///
@@ -1387,6 +1405,12 @@ abstract class AppLocalizations {
   /// **'Open settings'**
   String get locationBlockedAction;
 
+  /// No description provided for @locationNoFixMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone could not find where you are just now. Try again in the open or near a window, or choose a place on the map.'**
+  String get locationNoFixMessage;
+
   /// No description provided for @prayerPlaceLine.
   ///
   /// In en, this message translates to:
@@ -1423,17 +1447,17 @@ abstract class AppLocalizations {
   /// **'A notification when the time comes. With the Adhan settings on, the adhan plays by itself; otherwise it uses your phone\'s notification sound.'**
   String get prayerAlertsHint;
 
-  /// No description provided for @prayerAlertOn.
+  /// No description provided for @prayerAlertOnFor.
   ///
   /// In en, this message translates to:
-  /// **'Alert on'**
-  String get prayerAlertOn;
+  /// **'{prayer} alert on'**
+  String prayerAlertOnFor(String prayer);
 
-  /// No description provided for @prayerAlertOff.
+  /// No description provided for @prayerAlertOffFor.
   ///
   /// In en, this message translates to:
-  /// **'Alert off'**
-  String get prayerAlertOff;
+  /// **'{prayer} alert off'**
+  String prayerAlertOffFor(String prayer);
 
   /// No description provided for @prayerExactNote.
   ///
@@ -1812,6 +1836,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Adhan'**
   String get adhanTitle;
+
+  /// No description provided for @adhanLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'The adhan settings could not be loaded.'**
+  String get adhanLoadError;
 
   /// No description provided for @adhanTileSubtitle.
   ///

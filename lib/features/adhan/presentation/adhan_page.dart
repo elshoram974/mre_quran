@@ -79,8 +79,8 @@ class AdhanPage extends ConsumerWidget {
           if (error) {
             return EmptyState(
               icon: Icons.error_outline,
-              title: l10n.adhkarLoadError,
-              message: '',
+              title: l10n.adhanLoadError,
+              message: l10n.prayerLoadErrorBody,
               actionLabel: l10n.retry,
               onAction: () {
                 ref

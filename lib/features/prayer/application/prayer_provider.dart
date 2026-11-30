@@ -80,6 +80,21 @@ class LocationProblemNotifier extends Notifier<LocationProblem> {
   void set(LocationProblem problem) => state = problem;
 }
 
+/// Whether the device's place is being read for the person now, so the
+/// buttons that ask for it can say so and not ask twice.
+final prayerLocatingProvider = NotifierProvider<PrayerLocatingNotifier, bool>(
+  PrayerLocatingNotifier.new,
+);
+
+/// Owns [prayerLocatingProvider].
+class PrayerLocatingNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  /// Notes whether a read is under way.
+  void set(bool locating) => state = locating;
+}
+
 /// The id of the adhkar list the after-prayer reminder opens.
 const String afterPrayerCollectionId = 'after_prayer';
 
@@ -264,13 +279,33 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
     if (settings.needsSchedule) await _schedule(settings, place);
   }
 
-  /// Asks for the location, and notes why when it cannot be had.
-  Future<PrayerPlace?> _requestPlace() async {
-    final place = await _location.request();
-    ref
-        .read(locationProblemProvider.notifier)
-        .set(place == null ? await _location.problem() : LocationProblem.none);
-    return place;
+  /// The read of the device's place under way, which a second tap joins
+  /// rather than starting another (a fix can take 15 seconds).
+  Future<PrayerPlace?>? _locating;
+
+  /// Asks for the location, and notes why when it cannot be had: a reason
+  /// the phone gives, else that no fix came.
+  Future<PrayerPlace?> _requestPlace() =>
+      _locating ??= _readPlace().whenComplete(() => _locating = null);
+
+  Future<PrayerPlace?> _readPlace() async {
+    final location = _location;
+    final busy = ref.read(prayerLocatingProvider.notifier)..set(true);
+    final problems = ref.read(locationProblemProvider.notifier);
+    try {
+      final place = await location.request();
+      final problem = place == null
+          ? await location.problem()
+          : LocationProblem.none;
+      problems.set(
+        place == null && problem == LocationProblem.none
+            ? LocationProblem.noFix
+            : problem,
+      );
+      return place;
+    } finally {
+      busy.set(false);
+    }
   }
 
   /// Finds [place]'s name in the background and keeps it with the place, so

@@ -16,6 +16,10 @@ enum LocationProblem {
 
   /// It is blocked for good: only the phone's settings can allow it.
   blocked,
+
+  /// Nothing stood in the way, but the phone found no fix in time (indoors,
+  /// say): trying again, elsewhere, may work.
+  noFix,
 }
 
 /// Finds where the device is, only roughly, to work out prayer times.

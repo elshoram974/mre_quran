@@ -49,8 +49,8 @@ class _IqamaPageState extends ConsumerState<IqamaPage> {
           if (state.hasError) {
             return EmptyState(
               icon: Icons.error_outline,
-              title: l10n.adhkarLoadError,
-              message: '',
+              title: l10n.prayerLoadError,
+              message: l10n.prayerLoadErrorBody,
               actionLabel: l10n.retry,
               onAction: () => ref.invalidate(prayerProvider),
             );

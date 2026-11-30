@@ -667,10 +667,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'Choose approximate or precise location, or select a place on the map. Times are calculated on your phone.';
 
   @override
+  String get prayerLoadError => 'The prayer times could not be loaded.';
+
+  @override
+  String get prayerLoadErrorBody =>
+      'Something went wrong while reading them. Try again.';
+
+  @override
   String get prayerLocate => 'Use my location';
 
   @override
   String get prayerUpdateLocation => 'Update my location';
+
+  @override
+  String get prayerLocating => 'Finding your location…';
 
   @override
   String get prayerChooseMap => 'Choose a place on the map';
@@ -737,6 +747,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get locationBlockedAction => 'Open settings';
 
   @override
+  String get locationNoFixMessage =>
+      'Your phone could not find where you are just now. Try again in the open or near a window, or choose a place on the map.';
+
+  @override
   String prayerPlaceLine(String latitude, String longitude) {
     return 'Coordinates: $latitude, $longitude';
   }
@@ -762,10 +776,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'A notification when the time comes. With the Adhan settings on, the adhan plays by itself; otherwise it uses your phone\'s notification sound.';
 
   @override
-  String get prayerAlertOn => 'Alert on';
+  String prayerAlertOnFor(String prayer) {
+    return '$prayer alert on';
+  }
 
   @override
-  String get prayerAlertOff => 'Alert off';
+  String prayerAlertOffFor(String prayer) {
+    return '$prayer alert off';
+  }
 
   @override
   String get prayerExactNote =>
@@ -999,6 +1017,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adhanTitle => 'Adhan';
+
+  @override
+  String get adhanLoadError => 'The adhan settings could not be loaded.';
 
   @override
   String get adhanTileSubtitle => 'The voice and how the alert behaves';

@@ -18,6 +18,7 @@ String? locationProblemMessage(
   LocationProblem.serviceOff => l10n.locationOffMessage,
   LocationProblem.denied => l10n.locationDeniedMessage,
   LocationProblem.blocked => l10n.locationBlockedMessage,
+  LocationProblem.noFix => l10n.locationNoFixMessage,
 };
 
 /// The button that goes with [problem], or null when pressing the same
@@ -28,6 +29,21 @@ String? locationProblemAction(AppLocalizations l10n, LocationProblem problem) =>
       LocationProblem.blocked => l10n.locationBlockedAction,
       _ => null,
     };
+
+/// Shows that the device's place is being read: a small spinner, or a still
+/// glyph when animations are off.
+class LocatingIndicator extends StatelessWidget {
+  /// Creates the indicator.
+  const LocatingIndicator({super.key});
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: AppTokens.iconSmall,
+    child: MediaQuery.disableAnimationsOf(context)
+        ? const Icon(Icons.hourglass_empty, size: AppTokens.iconSmall)
+        : const CircularProgressIndicator(strokeWidth: 2.5),
+  );
+}
 
 /// Says why the location could not be read, and, when the phone's settings
 /// are where it is put right, gives a button that opens them. Shows
