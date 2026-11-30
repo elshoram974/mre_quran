@@ -81,18 +81,18 @@ class DhikrCard extends ConsumerWidget {
             Wrap(
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
+              spacing: AppTokens.spaceSmall,
               children: [
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     AppIconBadge.text(digits(number), emphasized: done),
                     if (dhikr.onlyAfter.isNotEmpty) ...[
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppTokens.spaceSmall),
                       _OnlyAfterChip(prayers: dhikr.onlyAfter),
                     ],
                     if (dhikr.repeatLabel.isNotEmpty) ...[
-                      const SizedBox(width: 10),
+                      const SizedBox(width: AppTokens.spaceSnug),
                       Flexible(
                         child: Directionality(
                           textDirection: TextDirection.rtl,
@@ -109,12 +109,15 @@ class DhikrCard extends ConsumerWidget {
                 ),
                 TextButton.icon(
                   onPressed: () => EvidenceSheet.show(context, dhikr),
-                  icon: const Icon(Icons.menu_book_outlined, size: 20),
+                  icon: const Icon(
+                    Icons.menu_book_outlined,
+                    size: AppTokens.iconMedium,
+                  ),
                   label: Text(l10n.adhkarEvidence),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppTokens.spaceSmall),
             if (dhikr.label != null) ...[
               // Arabic like the words it introduces, whatever the interface.
               Directionality(
@@ -127,11 +130,11 @@ class DhikrCard extends ConsumerWidget {
                       .copyWith(color: scheme.primary),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppTokens.spaceSmall),
             ],
             _DhikrWords(collection: collection, dhikr: dhikr, done: done),
             if (showCounter) ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: AppTokens.cardPadding),
               DhikrCounter(
                 collection: collection,
                 dhikr: dhikr,
@@ -201,9 +204,9 @@ class _DhikrWords extends ConsumerWidget {
             child: Column(
               children: [
                 SkeletonBox(height: 22),
-                SizedBox(height: 10),
+                SizedBox(height: AppTokens.spaceSnug),
                 SkeletonBox(height: 22),
-                SizedBox(height: 10),
+                SizedBox(height: AppTokens.spaceSnug),
                 SkeletonBox(height: 22),
               ],
             ),
@@ -218,8 +221,9 @@ class _DhikrWords extends ConsumerWidget {
             final style = TextStyle(
               fontFamily: words.fontFamily,
               // The size the person pinched the adhkar to.
-              fontSize: 24 * ref.watch(adhkarFontScaleProvider),
-              height: 2,
+              fontSize:
+                  AppTokens.adhkarFontSize * ref.watch(adhkarFontScaleProvider),
+              height: AppTokens.adhkarLineHeight,
               color: scheme.onSurface.withValues(alpha: done ? 0.7 : 1),
             );
             final laidOut = layoutAdhkarText(words.text);

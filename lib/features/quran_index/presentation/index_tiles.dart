@@ -253,7 +253,7 @@ class IndexSectionHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return Padding(
-      padding: const EdgeInsetsDirectional.only(start: 4, top: 14, bottom: 4),
+      padding: AppTokens.indexHeaderPadding,
       child: Semantics(
         header: true,
         child: Row(
@@ -264,7 +264,7 @@ class IndexSectionHeader extends StatelessWidget {
                 color: scheme.primary,
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppTokens.spaceMedium),
             Expanded(child: Divider(height: 1, color: scheme.outlineVariant)),
           ],
         ),
@@ -363,9 +363,11 @@ class IndexRow extends StatelessWidget {
           child: Semantics(
             selected: current,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 72),
+              constraints: const BoxConstraints(
+                minHeight: AppTokens.indexRowMinHeight,
+              ),
               child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 8, 10),
+                padding: AppTokens.indexRowPadding,
                 child: Row(
                   children: [
                     _NumberStar(number),
@@ -381,7 +383,7 @@ class IndexRow extends StatelessWidget {
                             ),
                           ),
                           if (subtitle != null) ...[
-                            const SizedBox(height: 2),
+                            const SizedBox(height: AppTokens.spaceHairline),
                             Text(
                               subtitle,
                               style: theme.textTheme.bodySmall?.copyWith(
@@ -404,8 +406,12 @@ class IndexRow extends StatelessWidget {
                             ),
                           ],
                           if (tags.isNotEmpty) ...[
-                            const SizedBox(height: 6),
-                            Wrap(spacing: 6, runSpacing: 6, children: tags),
+                            const SizedBox(height: AppTokens.tagGap),
+                            Wrap(
+                              spacing: AppTokens.tagGap,
+                              runSpacing: AppTokens.tagGap,
+                              children: tags,
+                            ),
                           ],
                           if (stacked) ...[
                             const SizedBox(height: AppTokens.spaceTiny),

@@ -124,6 +124,40 @@ abstract final class AppTokens {
   /// Room around the message of an empty list.
   static const double emptyStatePadding = 32;
 
+  /// Between a title and the line under it.
+  static const double spaceHairline = 2;
+
+  /// Between small tags, across and down, and under a heading over its text.
+  static const double tagGap = 6;
+
+  /// Between a badge and the label beside it.
+  static const double spaceSnug = 10;
+
+  /// Least height of a row of the index and of search results.
+  static const double indexRowMinHeight = 72;
+
+  /// Inner padding of a row of the index: a little less at the end, where
+  /// its button carries its own room.
+  static const EdgeInsetsDirectional indexRowPadding =
+      EdgeInsetsDirectional.fromSTEB(12, 10, 8, 10);
+
+  /// Room around the heading over a group of index rows.
+  static const EdgeInsetsDirectional indexHeaderPadding =
+      EdgeInsetsDirectional.only(start: 4, top: 14, bottom: 4);
+
+  /// An icon inside a text button.
+  static const double iconMedium = 20;
+
+  /// Size and line height of the words of a dhikr, before the person's own
+  /// text size is applied.
+  static const double adhkarFontSize = 24;
+  static const double adhkarLineHeight = 2;
+
+  /// Size and line height of the evidence under a dhikr, before the
+  /// person's own text size is applied.
+  static const double evidenceFontSize = 19;
+  static const double evidenceLineHeight = 1.9;
+
   /// Height of the floating glass app bar, excluding the status bar.
   static const double appBarHeight = 44;
 

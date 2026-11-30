@@ -54,23 +54,23 @@ class _EvidenceBody extends ConsumerWidget {
     return Padding(
       padding: EdgeInsetsDirectional.fromSTEB(
         AppTokens.gutterCompact,
-        4,
+        AppTokens.spaceTiny,
         AppTokens.gutterCompact,
-        MediaQuery.paddingOf(context).bottom + 24,
+        MediaQuery.paddingOf(context).bottom + AppTokens.gutterWide,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(l10n.adhkarEvidence, style: theme.textTheme.titleLarge),
           for (final (label, text) in sections) ...[
-            const SizedBox(height: 20),
+            const SizedBox(height: AppTokens.spaceLarge),
             Text(
               label,
               style: theme.textTheme.titleSmall?.copyWith(
                 color: theme.colorScheme.primary,
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppTokens.tagGap),
             // The evidence is Arabic whatever the interface language is.
             Directionality(
               textDirection: TextDirection.rtl,
@@ -78,8 +78,8 @@ class _EvidenceBody extends ConsumerWidget {
                 text,
                 style: TextStyle(
                   fontFamily: AppTokens.quranFontFamily,
-                  fontSize: 19 * size,
-                  height: 1.9,
+                  fontSize: AppTokens.evidenceFontSize * size,
+                  height: AppTokens.evidenceLineHeight,
                   color: theme.colorScheme.onSurface,
                 ),
               ),
