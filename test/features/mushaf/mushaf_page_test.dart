@@ -7,10 +7,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/core/theme/app_tokens.dart';
+import 'package:mre_quran/core/theme/quran_colors.dart';
 import 'package:mre_quran/features/mushaf/application/ayah_selection_provider.dart';
 import 'package:mre_quran/features/mushaf/application/reader_immersive_provider.dart';
 import 'package:mre_quran/features/mushaf/application/reading_position_provider.dart';
 import 'package:mre_quran/features/mushaf/presentation/flip/book_flip.dart';
+import 'package:mre_quran/features/mushaf/presentation/mushaf_page_furniture.dart';
 import 'package:mre_quran/features/mushaf/presentation/reader_bar.dart';
 import 'package:mre_quran/features/mushaf/presentation/reader_page_labels.dart';
 import 'package:mre_quran/features/mushaf/presentation/mushaf_page.dart';
@@ -36,11 +38,18 @@ import '../../helpers/fake_quran_text_source.dart';
 import '../../helpers/memory_bookmarks_repository.dart';
 import '../../helpers/memory_reading_position_repository.dart';
 import '../../helpers/memory_settings_repository.dart';
+import '../../helpers/quran_fonts.dart';
 
-/// A page label chip by its tooltip. The chips use material_ui's Tooltip,
+/// A page label by its tooltip. The labels use material_ui's Tooltip,
 /// which `find.byTooltip` (Flutter's own Tooltip) does not match.
 Finder _chip(String message) => find.byWidgetPredicate(
   (widget) => widget is Tooltip && widget.message == message,
+);
+
+/// A word of a page's header or footer, by its words (without the sign of a
+/// quarter's start).
+Finder _word(String wording) => find.byWidgetPredicate(
+  (widget) => widget is MushafPageLabel && widget.label == wording,
 );
 
 Future<(ProviderContainer, MemoryReadingPositionRepository)> _pump(
@@ -101,6 +110,10 @@ Future<(ProviderContainer, MemoryReadingPositionRepository)> _pump(
 }
 
 void main() {
+  // The words around a page are set in the bundled Quran font: measured as
+  // on a phone.
+  setUpAll(loadQuranFonts);
+
   testWidgets('opens at page 1 with the floating bars showing', (tester) async {
     await _pump(tester);
     expect(find.text('سورة الفاتحة'), findsWidgets, reason: 'banner');
@@ -147,13 +160,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(container.read(readerImmersiveProvider), isTrue);
     expect(find.text('الجزء ١').hitTestable(), findsOneWidget);
-    // The page number is a chip; the banner's medallion also holds a one.
-    expect(
-      find
-          .descendant(of: find.byType(ReaderChip), matching: find.text('١'))
-          .hitTestable(),
-      findsOneWidget,
-    );
+    // The page number is a label; the banner's medallion also holds a one.
+    expect(_word('١').hitTestable(), findsOneWidget);
     expect(_chip('الصفحة التالية').hitTestable(), findsOneWidget);
     expect(find.bySemanticsLabel('ابحث في القرآن').hitTestable(), findsNothing);
   });
@@ -214,19 +222,19 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    /// The chips of the row above the page in sight that holds [label],
+    /// The words of the header above the page in sight that holds [label],
     /// from the left.
     List<Rect> chips(WidgetTester tester, String label) {
       final row = find.ancestor(
-        of: find.text(label).hitTestable(),
-        matching: find.byType(ReaderHeader),
+        of: _word(label).hitTestable(),
+        matching: find.byType(MushafPageHeader),
       );
       final rects = [
-        for (final chip
+        for (final word
             in find
-                .descendant(of: row, matching: find.byType(ReaderChip))
+                .descendant(of: row, matching: find.byType(MushafPageLabel))
                 .evaluate())
-          tester.getRect(find.byWidget(chip.widget)),
+          tester.getRect(find.byWidget(word.widget)),
       ]..sort((a, b) => a.left.compareTo(b.left));
       final bounds = tester.getRect(row);
       for (final rect in rects) {
@@ -252,26 +260,32 @@ void main() {
         (604, 'الجزء ٣٠', 'ثلاثة أرباع الحزب ٦٠'),
       ]) {
         await labels(tester, page);
-        expect(find.text(juz).hitTestable(), findsOneWidget, reason: '$page');
-        expect(find.text(hizb).hitTestable(), findsOneWidget, reason: '$page');
+        expect(_word(juz).hitTestable(), findsOneWidget, reason: '$page');
+        expect(_word(hizb).hitTestable(), findsOneWidget, reason: '$page');
         expect(tester.takeException(), isNull, reason: '$page');
       }
     });
 
-    testWidgets('in Arabic the surah leads from the right, and the juz then '
-        'the hizb end the row on the left', (tester) async {
+    testWidgets('in Arabic the surah leads from the right, the juz ends the '
+        'row on the left, and the hizb is in the middle', (tester) async {
       await labels(tester, 17);
       double at(Finder finder) => tester.getCenter(finder.hitTestable()).dx;
       final row = chips(tester, 'نصف الحزب ٢');
-      // From the left: the hizb, the juz, the step to the next surah, the
-      // surah.
-      expect(row, hasLength(4));
-      expect(at(find.text('نصف الحزب ٢')), closeTo(row[0].center.dx, 1));
-      expect(at(find.text('الجزء ١')), closeTo(row[1].center.dx, 1));
-      expect(at(_chip('السورة التالية')), closeTo(row[2].center.dx, 1));
+      // From the left: the juz, the hizb, the surah, written whole.
+      expect(row, hasLength(3));
+      expect(at(_word('الجزء ١')), closeTo(row[0].center.dx, 1));
+      expect(at(_word('نصف الحزب ٢')), closeTo(row[1].center.dx, 1));
+      expect(at(_word('سورة البقرة')), closeTo(row[2].center.dx, 1));
       expect(
         tester
-            .widget<Text>(find.text('نصف الحزب ٢').hitTestable())
+            .widget<Text>(
+              find
+                  .descendant(
+                    of: _word('نصف الحزب ٢'),
+                    matching: find.byType(Text),
+                  )
+                  .hitTestable(),
+            )
             .textDirection,
         TextDirection.rtl,
       );
@@ -293,21 +307,28 @@ void main() {
         (604, '¾ Hizb ٦٠'),
       ]) {
         await labels(tester, page, locale: 'en');
-        expect(find.text(hizb).hitTestable(), findsOneWidget, reason: '$page');
+        expect(_word(hizb).hitTestable(), findsOneWidget, reason: '$page');
       }
       await labels(tester, 17, locale: 'en');
       double at(String label) =>
-          tester.getCenter(find.text(label).hitTestable()).dx;
+          tester.getCenter(_word(label).hitTestable()).dx;
       // The Mushaf runs right to left in every language, so the sides stay:
-      // from the left, the hizb, the juz, the step onward, the surah.
+      // from the left, the juz, the hizb, the surah, named in English.
       final row = chips(tester, '½ Hizb ٢');
-      expect(row, hasLength(4));
-      expect(at('½ Hizb ٢'), closeTo(row[0].center.dx, 1));
-      expect(at('Juz ١'), closeTo(row[1].center.dx, 1));
+      expect(row, hasLength(3));
+      expect(at('Juz ١'), closeTo(row[0].center.dx, 1));
+      expect(at('½ Hizb ٢'), closeTo(row[1].center.dx, 1));
+      expect(at('Surah Al-Baqara'), closeTo(row[2].center.dx, 1));
       // The words themselves read left to right, so the fraction leads.
       for (final label in ['Juz ١', '½ Hizb ٢']) {
         expect(
-          tester.widget<Text>(find.text(label).hitTestable()).textDirection,
+          tester
+              .widget<Text>(
+                find
+                    .descendant(of: _word(label), matching: find.byType(Text))
+                    .hitTestable(),
+              )
+              .textDirection,
           TextDirection.ltr,
           reason: label,
         );
@@ -315,10 +336,27 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    for (final (name, wording, tab) in const [
+      ('surah', 'سورة البقرة', 0),
+      ('juz', 'الجزء ١', 1),
+    ]) {
+      testWidgets('a tap on the $name opens the index on its list, at it', (
+        tester,
+      ) async {
+        await labels(tester, 11);
+        await tester.tap(_word(wording).hitTestable());
+        await tester.pumpAndSettle();
+        expect(find.byType(QuranIndexPage), findsOneWidget);
+        final tabs = tester.widget<TabBarView>(find.byType(TabBarView));
+        expect(tabs.controller!.index, tab);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets('a tap on the hizb opens the index on its hizb list, at '
         'that hizb', (tester) async {
       await labels(tester, 11);
-      await tester.tap(find.text('الحزب ٢').hitTestable());
+      await tester.tap(_word('الحزب ٢').hitTestable());
       await tester.pumpAndSettle();
       expect(find.byType(QuranIndexPage), findsOneWidget);
       final tabs = tester.widget<TabBarView>(find.byType(TabBarView));
@@ -336,9 +374,9 @@ void main() {
       // Page 603: the last quarter of the last hizb, in the thirtieth juz.
       for (final width in [320.0, 360.0, 390.0]) {
         for (final textScale in [1.0, 2.0]) {
-          for (final (locale, hizb) in const [
-            ('ar', 'ثلاثة أرباع الحزب ٦٠'),
-            ('en', '¾ Hizb ٦٠'),
+          for (final (locale, juz) in const [
+            ('ar', 'الجزء ٣٠'),
+            ('en', 'Juz ٣٠'),
           ]) {
             await labels(
               tester,
@@ -347,7 +385,21 @@ void main() {
               width: width,
               textScale: textScale,
             );
-            expect(chips(tester, hizb), hasLength(4));
+            // The hizb may be written shorter; nothing is cut.
+            expect(chips(tester, juz), hasLength(3));
+            for (final text
+                in find
+                    .descendant(
+                      of: find.byType(MushafPageHeader),
+                      matching: find.byType(RichText),
+                    )
+                    .hitTestable()
+                    .evaluate()) {
+              expect(
+                (text.renderObject! as RenderParagraph).didExceedMaxLines,
+                isFalse,
+              );
+            }
             expect(
               tester.takeException(),
               isNull,
@@ -358,12 +410,32 @@ void main() {
       }
     });
 
+    testWidgets('at 360 wide and 1.3 times the text, «المرسلات» is whole: '
+        'the hizb is written shorter', (tester) async {
+      for (final page in [580, 581]) {
+        await labels(tester, page, width: 360, height: 640, textScale: 1.3);
+        final name = find
+            .descendant(
+              of: _word('سورة المرسلات'),
+              matching: find.byType(RichText),
+            )
+            .hitTestable();
+        expect(name, findsOneWidget, reason: '$page');
+        expect(
+          tester.renderObject<RenderParagraph>(name).didExceedMaxLines,
+          isFalse,
+        );
+        expect(_word('الجزء ٢٩').hitTestable(), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+    });
+
     testWidgets('a medium window keeps one page, labelled the same', (
       tester,
     ) async {
       await labels(tester, 17, width: 700, height: 1000);
-      expect(find.text('الجزء ١').hitTestable(), findsOneWidget);
-      expect(chips(tester, 'نصف الحزب ٢'), hasLength(4));
+      expect(_word('الجزء ١').hitTestable(), findsOneWidget);
+      expect(chips(tester, 'نصف الحزب ٢'), hasLength(3));
       expect(tester.takeException(), isNull);
     });
 
@@ -377,7 +449,7 @@ void main() {
         of: find.byWidgetPredicate(
           (w) => w is ReaderPageLabels && w.page == page,
         ),
-        matching: find.text(label),
+        matching: _word(label),
       );
       final right = tester.getRect(
         find.byKey(const ValueKey<int>(21)).hitTestable(),
@@ -398,25 +470,24 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('in the dark theme the chips take the page\'s colours', (
-      tester,
-    ) async {
+    testWidgets('in the dark theme the words take the page\'s ink, on no '
+        'pill', (tester) async {
       await labels(tester, 17, theme: AppTheme.dark);
-      final scheme = AppTheme.dark.colorScheme;
-      for (final label in ['الجزء ١', 'نصف الحزب ٢']) {
-        final pill = tester.widget<Material>(
-          find
-              .ancestor(
-                of: find.text(label).hitTestable(),
-                matching: find.byType(Material),
-              )
-              .first,
+      final colors = QuranColors.of(
+        tester.element(find.byType(MushafPageHeader).hitTestable()),
+      );
+      expect(colors.paper, AppTheme.dark.colorScheme.surface);
+      for (final label in ['الجزء ١', 'نصف الحزب ٢', '١٧']) {
+        final words = find.descendant(
+          of: _word(label).hitTestable(),
+          matching: find.byType(Text),
         );
-        expect(pill.color, scheme.secondaryContainer.withValues(alpha: 0.7));
-        expect(
-          tester.widget<Text>(find.text(label).hitTestable()).style?.color,
-          scheme.onSecondaryContainer,
+        final span = tester.widget<Text>(words).textSpan!;
+        expect(span.style?.color, colors.ink, reason: label);
+        final material = tester.widget<Material>(
+          find.ancestor(of: words, matching: find.byType(Material)).first,
         );
+        expect(material.type, MaterialType.transparency, reason: label);
       }
     });
   });
@@ -462,9 +533,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the arrows step to the next page and the next surah', (
-    tester,
-  ) async {
+  testWidgets('the arrows step to the next page and back', (tester) async {
     final (container, positions) = await _pump(tester, savedPage: 5);
     container.read(readerImmersiveProvider.notifier).hide();
     await tester.pumpAndSettle();
@@ -474,14 +543,6 @@ void main() {
     await tester.tap(_chip('الصفحة السابقة').hitTestable());
     await tester.pumpAndSettle();
     expect(positions.page, 5);
-    await tester.tap(_chip('الصفحة التالية').hitTestable());
-    await tester.pumpAndSettle();
-    container.read(readerImmersiveProvider.notifier).hide();
-    await tester.pumpAndSettle();
-    await tester.tap(_chip('السورة التالية').hitTestable());
-    await tester.pumpAndSettle();
-    // Al-Baqarah is followed by Al Imran, which starts on page 50.
-    expect(positions.page, 50);
   });
 
   testWidgets('the number button accepts a typed page and goes to it', (
@@ -678,8 +739,9 @@ void main() {
     await tester.tapAt(const Offset(195, 500));
     await tester.pumpAndSettle();
     expect(container.read(readerImmersiveProvider), isTrue);
-    // The chips belong to the page: they stay, and the page keeps its size.
-    expect(find.text('الفاتحة').hitTestable(), findsOneWidget);
+    // The labels belong to the page: they stay, and the page keeps its
+    // size.
+    expect(_word('سورة الفاتحة').hitTestable(), findsOneWidget);
     expect(tester.getRect(find.byType(BookFlip)), book);
     await tester.tapAt(const Offset(195, 500));
     await tester.pumpAndSettle();
@@ -835,13 +897,13 @@ void main() {
     tester,
   ) async {
     await _pump(tester, width: 1194, height: 834, savedPage: 3);
-    // The footer of one page: its arrows are the chevrons inside ReaderFooter.
+    // The footer of one page: its arrows are the chevrons inside it.
     Finder arrow(int page, IconData icon) => find.descendant(
       of: find.descendant(
         of: find.byWidgetPredicate(
           (w) => w is ReaderPageLabels && w.page == page,
         ),
-        matching: find.byType(ReaderFooter),
+        matching: find.byType(MushafPageFooter),
       ),
       matching: find.byIcon(icon),
     );

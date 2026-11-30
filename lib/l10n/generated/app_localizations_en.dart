@@ -1642,6 +1642,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String hizbQuarterShort(String number) {
+    return '¼ Hizb $number';
+  }
+
+  @override
+  String hizbHalfShort(String number) {
+    return '½ Hizb $number';
+  }
+
+  @override
+  String hizbThreeQuartersShort(String number) {
+    return '¾ Hizb $number';
+  }
+
+  @override
   String scrubberPlaceHizb(String surah, String juz, String hizb) {
     return '$surah · $juz · $hizb';
   }

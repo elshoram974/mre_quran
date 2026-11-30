@@ -191,26 +191,38 @@ abstract final class AppTokens {
   /// Space between the floating tab bar and the bottom of the screen.
   static const double floatingBarGap = 12;
 
-  /// Room above a Mushaf page for its header chips (surah, juz, hizb).
+  /// Room above a Mushaf page for its header (surah, hizb, juz): a touch
+  /// target's height, with the rule along its foot.
   static const double readerHeaderExtent = 48;
 
-  /// Room below a Mushaf page for its page-number chip.
+  /// Room below a Mushaf page for its footer: the page number.
   static const double readerFooterExtent = 44;
+
+  /// Size of the words a Mushaf page carries around its text (the surah,
+  /// the hizb, the juz, the page number), in the Quran font, before the
+  /// person's text size, which they follow up to 1.3 times.
+  static const double readerLabelSize = 15;
+
+  /// Line height of those words: the Quran font's tall letters need room.
+  static const double readerLabelLineHeight = 1.5;
+
+  /// Size of the arrows beside a Mushaf page's number.
+  static const double readerLabelIcon = 22;
+
+  /// Thickness of the rule that sets a Mushaf page's header and footer off
+  /// its text, and side of the diamond at each of its ends.
+  static const double readerRule = 0.8;
+  static const double readerRuleDiamond = 5;
+
+  /// The least a single printed page a little taller than its room is made,
+  /// as a share of its width, so it fits without scrolling. A page that
+  /// would have to be made smaller than this scrolls instead.
+  static const double readerFitLeast = 0.9;
 
   /// Gap between the reader's floating controls, or the bar of the ayahs
   /// being chosen, and what lies under them: the screen's edge or the tab
   /// bar.
   static const double readerControlsLift = 10;
-
-  /// Height of a reader chip.
-  static const double readerChipHeight = 32;
-
-  /// Padding at each side of a reader chip's text. In a row too short for
-  /// its chips it closes up to [spaceSmall] before any text is cut.
-  static const double readerChipPadding = 14;
-
-  /// Size of the arrow in a reader chip.
-  static const double readerChipIcon = 22;
 
   /// Widest the reader's place pill (the surah, under the page) grows.
   static const double readerPlacePillMaxWidth = 132;
@@ -221,9 +233,6 @@ abstract final class AppTokens {
   /// Side margin of a printed Mushaf page. The artwork carries its own
   /// margin, so the page runs almost edge to edge, as a printed copy does.
   static const double readerGutterPrinted = 2;
-
-  /// Margin above and below a printed Mushaf page.
-  static const double readerEdgePrinted = 4;
 
   /// The most a printed page's lines are spread to fill a tall screen, as a
   /// multiple of the printed page's height. Past this the lines drift too

@@ -29,8 +29,8 @@ import 'reader_controls.dart';
 import 'reader_navigation.dart';
 import 'reader_orientation.dart';
 
-/// The Mushaf tab: the pages, labelled like a printed Mushaf (surah and juz
-/// above, page number below, arrows onward). A tap on the page or an ayah
+/// The Mushaf tab: the pages, labelled like a printed Mushaf (surah, hizb and
+/// juz above, page number below, arrows onward). A tap on the page or an ayah
 /// brings up a floating toolbar (index, search, page bookmark), floating
 /// controls (the page, which opens the scrubber, and display options), and
 /// the tab bar; turning the page

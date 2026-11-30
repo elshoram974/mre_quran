@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/features/mushaf/application/highlighted_ayah_provider.dart';
+import 'package:mre_quran/features/mushaf/application/reader_immersive_provider.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/core/theme/app_palette.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
@@ -18,7 +19,7 @@ import 'package:mre_quran/features/mushaf/data/svg_page_compiler.dart';
 import 'package:mre_quran/features/mushaf/data/svg_page_store.dart';
 import 'package:mre_quran/features/mushaf/data/svg_page_parser.dart';
 import 'package:mre_quran/features/mushaf/domain/svg_page.dart';
-import 'package:mre_quran/features/mushaf/presentation/reader_page_labels.dart';
+import 'package:mre_quran/features/mushaf/presentation/mushaf_page_furniture.dart';
 import 'package:mre_quran/features/mushaf/presentation/surah_banner.dart';
 import 'package:mre_quran/features/mushaf/presentation/svg_page_view.dart';
 import 'package:mre_quran/features/quran_index/data/quran_metadata_parser.dart';
@@ -26,12 +27,35 @@ import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
 import 'package:mre_quran/features/quran_text/domain/ayah_range.dart';
 import 'package:mre_quran/l10n/generated/app_localizations.dart';
 
+import '../../helpers/quran_fonts.dart';
 import '../../helpers/svg_page_fixtures.dart';
+
+/// The reader with its bars put away, so the page's own labels show.
+class _BarsAway extends ReaderImmersiveNotifier {
+  @override
+  bool build() => true;
+}
 
 void main() {
   final metadata = QuranMetadataParser.parse(
     File('assets/quran/quran-data.xml').readAsStringSync(),
   );
+
+  // The words around a page are set in the bundled Quran font: measured as
+  // on a phone.
+  setUpAll(loadQuranFonts);
+
+  /// The room the frame leaves the page body: under the header, over the
+  /// footer, inside the side margins.
+  Rect body(WidgetTester tester) {
+    final frame = tester.getRect(find.byType(SvgPageView));
+    return Rect.fromLTRB(
+      frame.left + AppTokens.readerGutterPrinted,
+      frame.top + AppTokens.readerHeaderExtent,
+      frame.right - AppTokens.readerGutterPrinted,
+      frame.bottom - AppTokens.readerFooterExtent,
+    );
+  }
 
   Future<void> pump(
     WidgetTester tester, {
@@ -52,6 +76,7 @@ void main() {
     VoidCallback? onOffline,
     ValueChanged<bool>? onReadText,
     WidgetBuilder? offlineExtras,
+    bool barsAway = false,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -60,6 +85,7 @@ void main() {
       ProviderScope(
         overrides: [
           svgPageProvider.overrideWith((ref, request) => load(request)),
+          if (barsAway) readerImmersiveProvider.overrideWith(_BarsAway.new),
         ],
         child: MaterialApp(
           locale: locale,
@@ -509,11 +535,11 @@ void main() {
         fillWidth: true,
       );
       final sheet = tester.getRect(find.byType(SvgPicture).first);
-      final frame = tester.getRect(find.byType(SvgPageView));
-      expect(sheet.width, closeTo(frame.width, 5));
-      expect(sheet.height, closeTo(frame.height, 10));
+      final room = body(tester);
+      expect(sheet.width, closeTo(room.width, 1));
+      expect(sheet.height, closeTo(room.height, 10));
       // The lines moved apart; the page was not scaled to fit.
-      expect(sheet.height / (sheet.width * 550 / 345), greaterThan(1.3));
+      expect(sheet.height / (sheet.width * 550 / 345), greaterThan(1.2));
     });
 
     testWidgets('a surah name\'s frame goes around the name, moved with its '
@@ -562,12 +588,11 @@ void main() {
         size: const Size(390, 1400),
       );
       final sheet = tester.getRect(find.byType(SvgPicture).first);
-      final frame = tester.getRect(find.byType(SvgPageView));
       expect(
         sheet.height,
         closeTo(sheet.width * 550 / 345 * AppTokens.readerMaxLineSpread, 1),
       );
-      expect(sheet.center.dy, closeTo(frame.center.dy, 1));
+      expect(sheet.center.dy, closeTo(body(tester).center.dy, 1));
     });
 
     testWidgets('a page whose lines are unclear keeps its printed height, '
@@ -578,9 +603,8 @@ void main() {
         fillWidth: true,
       );
       final sheet = tester.getRect(find.byType(SvgPicture).first);
-      final frame = tester.getRect(find.byType(SvgPageView));
       expect(sheet.height, closeTo(sheet.width * 550 / 345, 1));
-      expect(sheet.center.dy, closeTo(frame.center.dy, 1));
+      expect(sheet.center.dy, closeTo(body(tester).center.dy, 1));
     });
 
     testWidgets('a long press still finds the ayah under the finger', (
@@ -619,9 +643,94 @@ void main() {
     });
   });
 
-  testWidgets('the printed page carries no labels over it', (tester) async {
-    await pump(tester, load: (request) async => fixturePicture(request));
-    expect(find.byType(ReaderPageLabels), findsNothing);
+  group('the printed page carries its surah, hizb, juz and number', () {
+    /// A word of the header or footer, by its words.
+    Finder word(String wording) => find.byWidgetPredicate(
+      (widget) => widget is MushafPageLabel && widget.label == wording,
+    );
+
+    for (final (name, size, fill) in const [
+      ('a phone', Size(390, 844), true),
+      ('a small phone', Size(360, 640), true),
+      ('a page of a spread', Size(597, 834), false),
+      ('a phone on its side', Size(844, 390), true),
+    ]) {
+      testWidgets('around the page, never over it, with the bars away, on '
+          '$name', (tester) async {
+        await pump(
+          tester,
+          load: (request) async => spreadPicture(request),
+          fillWidth: fill,
+          size: size,
+          barsAway: true,
+        );
+        final room = body(tester);
+        final header = tester.getRect(find.byType(MushafPageHeader));
+        final footer = tester.getRect(find.byType(MushafPageFooter));
+        // Page 3: Al-Baqarah, in the first hizb of the first juz.
+        for (final wording in ['سورة البقرة', 'الحزب ١', 'الجزء ١', '٣']) {
+          expect(word(wording).hitTestable(), findsOneWidget, reason: wording);
+        }
+        expect(header.bottom, lessThanOrEqualTo(room.top + 0.01));
+        expect(footer.top, greaterThanOrEqualTo(room.bottom - 0.01));
+        // The artwork stays in the room left to it; a page taller than the
+        // room scrolls inside it.
+        final view = tester.getRect(find.byType(SvgPicture).first);
+        expect(view.width, lessThanOrEqualTo(room.width + 0.01));
+        if (find.byType(SingleChildScrollView).evaluate().isEmpty) {
+          expect(view.top, greaterThanOrEqualTo(room.top - 0.01));
+          expect(view.bottom, lessThanOrEqualTo(room.bottom + 0.01));
+          // The header spans the page, as a printed one does.
+          expect(header.width, closeTo(view.width, 1));
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('while the bars show, they step aside', (tester) async {
+      await pump(tester, load: (request) async => fixturePicture(request));
+      expect(word('الجزء ١'), findsOneWidget);
+      expect(word('الجزء ١').hitTestable(), findsNothing);
+    });
+
+    testWidgets('a tap between the words shows the bars, as a tap on the '
+        'page does', (tester) async {
+      var taps = 0;
+      await pump(
+        tester,
+        load: (request) async => fixturePicture(request),
+        barsAway: true,
+        onTap: () => taps++,
+      );
+      final header = tester.getRect(find.byType(MushafPageHeader));
+      final surah = tester.getRect(word('سورة البقرة'));
+      final hizb = tester.getRect(word('الحزب ١'));
+      // Between the surah (right) and the hizb (middle).
+      await tester.tapAt(
+        Offset((surah.left + hizb.right) / 2, header.center.dy),
+      );
+      expect(taps, 1);
+    });
+  });
+
+  testWidgets('a single page a little too tall for its room is made smaller '
+      'to fit, not scrolled', (tester) async {
+    await pump(
+      tester,
+      load: (request) async => spreadPicture(request),
+      fillWidth: true,
+      size: const Size(360, 640),
+    );
+    final room = body(tester);
+    final sheet = tester.getRect(find.byType(SvgPicture).first);
+    expect(find.byType(SingleChildScrollView), findsNothing);
+    expect(sheet.height, closeTo(room.height, 1));
+    expect(sheet.width, lessThan(room.width));
+    expect(
+      sheet.width,
+      greaterThanOrEqualTo(room.width * AppTokens.readerFitLeast),
+    );
+    expect(sheet.center.dx, closeTo(room.center.dx, 1));
   });
 
   testWidgets('offline, a page with no text to stand in says so and points '

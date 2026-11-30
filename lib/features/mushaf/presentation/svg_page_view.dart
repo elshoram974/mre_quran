@@ -31,9 +31,10 @@ import '../domain/svg_page.dart';
 import 'mushaf_page_frame.dart';
 import 'surah_banner.dart';
 
-/// One page of the printed Mushaf, drawn from its vector artwork from edge
-/// to edge, with nothing over it: where the reader is shows in the bars a
-/// tap brings up.
+/// One page of the printed Mushaf, drawn from its vector artwork almost
+/// from edge to edge, with nothing over it, inside the page's frame: the
+/// surah, the hizb and the juz above it and the page number below, as a
+/// printed copy carries them.
 ///
 /// The script takes the theme's ink colour and the ayah-number ornaments its
 /// accent, so the page follows every paper and accent. The selected ayah is
@@ -127,7 +128,7 @@ class SvgPageView extends StatelessWidget {
       onTap: onTap,
       spread: spread,
       gutter: AppTokens.readerGutterPrinted,
-      labels: false,
+      sheetWidth: (body) => sheetWidthIn(body, fillWidth: fillWidth),
       child: _SlowGate(
         key: ValueKey<int>(page),
         after: fallbackAfter,
@@ -176,14 +177,31 @@ class SvgPageView extends StatelessWidget {
   }) => (
     page: page,
     stretch: _stretchFor(
-      // The frame's margins (see MushafPageFrame, without labels).
-      Size(
-        slot.width - 2 * AppTokens.readerGutterPrinted,
-        slot.height - 2 * AppTokens.readerEdgePrinted,
-      ),
+      // The room the frame leaves the page.
+      MushafPageFrame.bodyIn(slot, gutter: AppTokens.readerGutterPrinted),
       fillWidth: fillWidth,
     ),
   );
+
+  /// How wide a page whose visible part is [aspect] (its width over its
+  /// height) is drawn in [area].
+  ///
+  /// Facing pages are fitted whole. The single-page reader fills the width;
+  /// a page a little too tall for the room is made just small enough to fit,
+  /// to no less than [AppTokens.readerFitLeast] of the width, and one that
+  /// would be made smaller than that keeps the full width and scrolls.
+  static double sheetWidthIn(
+    Size area, {
+    required bool fillWidth,
+    double aspect = SvgPageLayout.fullPageAspect,
+  }) {
+    if (area.isEmpty || !area.isFinite) return area.width;
+    final fitted = math.min(area.width, area.height * aspect);
+    if (!fillWidth) return fitted;
+    return fitted >= area.width * AppTokens.readerFitLeast
+        ? fitted
+        : area.width;
+  }
 
   /// How far to spread a full page's lines in [area], in thousandths of its
   /// printed height. The single-page reader fills the width; on a screen
@@ -612,16 +630,18 @@ class _SvgArtwork extends StatelessWidget {
       final area = constraints.biggest;
       final content = page.layout.content;
       final aspect = pageBoxWidth(content) / pageBoxHeight(content);
-      if (!fillWidth) {
-        final size = applyBoxFit(
-          BoxFit.contain,
-          Size(aspect, 1),
-          area,
-        ).destination;
+      final width = SvgPageView.sheetWidthIn(
+        area,
+        fillWidth: fillWidth,
+        aspect: aspect,
+      );
+      if (!fillWidth || width < area.width) {
+        final size = Size(width, width / aspect);
+        final scale = size.width / pageBoxWidth(content);
         return Center(
           child: SizedBox.fromSize(
             size: size,
-            child: _sheet(context, size.width / pageBoxWidth(content), 1),
+            child: _sheet(context, scale, 1),
           ),
         );
       }

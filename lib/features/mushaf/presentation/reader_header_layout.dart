@@ -184,9 +184,9 @@ class ReaderHeaderSlot extends ParentDataWidget<_HeaderParentData> {
 /// 1. the gaps between neighbours close up;
 /// 2. the children that give ([ReaderHeaderSlot.give]) each spare the same
 ///    share of their padding;
-/// 3. their text gives way to an ellipsis, one child at a time: the start's
-///    first (the surah's name, which still reads when cut), then the end's
-///    from the last back (a juz or hizb cut short loses its number);
+/// 3. their text gives way to an ellipsis, one child at a time: the
+///    middle's first, then the end's from the last back, and the start's
+///    (the surah's name) last;
 /// 4. in a row too narrow even for that, they all shrink together.
 ///
 /// It never overflows: a child that keeps its size is laid out as it likes,
@@ -247,16 +247,16 @@ class _RenderReaderHeaderLayout extends RenderBox
     }
   }
 
-  /// The children in the order their text gives way: the start's, then the
-  /// end's from the last back, then the middle's.
+  /// The children in the order their text gives way: the middle's, then
+  /// the end's from the last back, then the start's.
   static List<int> _yieldOrder(List<RenderBox> children) {
     final all = [for (var i = 0; i < children.length; i++) i];
     bool at(int i, ReaderHeaderSide side) =>
         _data(children[i]).give != null && _data(children[i]).side == side;
     return [
-      ...all.where((i) => at(i, ReaderHeaderSide.start)),
-      ...all.reversed.where((i) => at(i, ReaderHeaderSide.end)),
       ...all.where((i) => at(i, ReaderHeaderSide.middle)),
+      ...all.reversed.where((i) => at(i, ReaderHeaderSide.end)),
+      ...all.where((i) => at(i, ReaderHeaderSide.start)),
     ];
   }
 

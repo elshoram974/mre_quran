@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/rendering.dart' show RenderAnimatedOpacity;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,7 +8,7 @@ import 'package:mre_fields/mre_fields.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/features/mushaf/application/reader_immersive_provider.dart';
 import 'package:mre_quran/features/mushaf/application/reading_position_provider.dart';
-import 'package:mre_quran/features/mushaf/presentation/reader_bar.dart';
+import 'package:mre_quran/features/mushaf/presentation/mushaf_page_furniture.dart';
 import 'package:mre_quran/features/mushaf/presentation/reader_page_labels.dart';
 import 'package:mre_quran/features/quran_index/data/quran_metadata_parser.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
@@ -60,7 +61,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(
       find.byWidgetPredicate(
-        (widget) => widget is ReaderChip && widget.tooltip == 'Go to page',
+        (widget) => widget is MushafPageLabel && widget.tooltip == 'Go to page',
       ),
     );
     await tester.pumpAndSettle();
@@ -83,5 +84,58 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(container.read(readingPositionProvider).value, 20);
     expect(position.page, 20);
+  });
+
+  testWidgets('with animations off, the labels come and go at once', (
+    tester,
+  ) async {
+    final container = ProviderContainer(
+      overrides: [
+        settingsRepositoryProvider.overrideWithValue(
+          MemorySettingsRepository(),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: const Locale('ar'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: appLocalizationsDelegates,
+          home: MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: Scaffold(
+              body: ReaderPageLabels(metadata: metadata, page: 10),
+            ),
+          ),
+        ),
+      ),
+    );
+    double opacity() => tester
+        .widgetList<AnimatedOpacity>(find.byType(AnimatedOpacity))
+        .map((fade) => fade.opacity)
+        .reduce((a, b) => a == b ? a : double.nan);
+    Finder juz() => find.descendant(
+      of: find.byType(MushafPageHeader),
+      matching: find.byType(MushafPageLabel),
+    );
+    // The bars show: the labels are aside.
+    expect(opacity(), 0);
+    expect(juz().hitTestable(), findsNothing);
+    container.read(readerImmersiveProvider.notifier).hide();
+    await tester.pump();
+    expect(opacity(), 1);
+    expect(
+      tester
+          .renderObject<RenderAnimatedOpacity>(
+            find.byType(AnimatedOpacity).first,
+          )
+          .opacity
+          .value,
+      1,
+    );
+    expect(juz().hitTestable(), findsWidgets);
   });
 }

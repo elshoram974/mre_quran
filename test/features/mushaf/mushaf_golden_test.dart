@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
@@ -14,25 +13,17 @@ import 'package:mre_quran/features/quran_text/domain/ayah_range.dart';
 import 'package:mre_quran/l10n/generated/app_localizations.dart';
 
 import '../../helpers/fake_quran_text_source.dart';
+import '../../helpers/quran_fonts.dart';
 
 /// Golden pages from the plan: 1, 2, 42 (Ayat al-Kursi), and 604, in light
 /// and dark. Rendered in the King Fahd Complex script with its bundled font;
-/// Amiri Quran draws the surah banner.
+/// Amiri Quran draws the surah banner and the words around the page.
 void main() {
   late QuranText text;
 
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
-    final loader = FontLoader('AmiriQuran')
-      ..addFont(
-        rootBundle.load('assets/fonts/amiri_quran/AmiriQuran-Regular.ttf'),
-      );
-    await loader.load();
-    final mushafFont = FontLoader('KfgqpcHafs')
-      ..addFont(
-        rootBundle.load('assets/fonts/kfgqpc_hafs/uthmanic_hafs_v20.ttf'),
-      );
-    await mushafFont.load();
+    await loadQuranFonts(mushafScript: true);
     final metadata = QuranMetadataParser.parse(
       File('assets/quran/quran-data.xml').readAsStringSync(),
     );

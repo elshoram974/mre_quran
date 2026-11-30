@@ -2857,6 +2857,24 @@ abstract class AppLocalizations {
   /// **'¾ Hizb {number}'**
   String hizbThreeQuarters(String number);
 
+  /// Shorter label of a Mushaf page from the first quarter mark of a hizb, written above the page when its row is too short for the whole one.
+  ///
+  /// In en, this message translates to:
+  /// **'¼ Hizb {number}'**
+  String hizbQuarterShort(String number);
+
+  /// Shorter label of a Mushaf page from the half mark of a hizb, written above the page when its row is too short for the whole one.
+  ///
+  /// In en, this message translates to:
+  /// **'½ Hizb {number}'**
+  String hizbHalfShort(String number);
+
+  /// Shorter label of a Mushaf page from the three-quarter mark of a hizb, written above the page when its row is too short for the whole one.
+  ///
+  /// In en, this message translates to:
+  /// **'¾ Hizb {number}'**
+  String hizbThreeQuartersShort(String number);
+
   /// The line under the page number in the page scrubber: the page's surah, juz and hizb, each already worded.
   ///
   /// In en, this message translates to:
