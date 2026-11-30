@@ -969,3 +969,26 @@
   about 2% of the Earth (the Canadian Arctic islands, north-west Greenland, the sea south of Australia). There the
   notice arrives with the place and moves the hints under it, the one case where the page does not come alive
   where it stands. None of this has been seen on a phone or a tablet yet.
+
+## D-080: The reader's turning is a choice of three, with a way back
+
+- **Decision:** On a phone, the reader is held by a choice of three: *Automatic* (as the device turns), *Upright*
+  and *Sideways* (`ReaderOrientationField`). The pinch hint's *Rotate* picks *Sideways*; *Automatic* gives the
+  turning back to the device. D-071's rules stand (phone only; held only while the reader is in sight).
+- **Was:** a one-way Landscape/Portrait button, with no way back to following the device for the rest of the
+  session.
+
+## D-081: A page download always ends
+
+- **Decision:** A printed page's download times out while connecting, after 20 s with no data, and after 2 min
+  overall; it then fails as unreachable, and the store frees the page, so a retry downloads afresh. A page of a
+  reading that has no text to stand in, still not there after 30 s, says it is slow and offers Retry and the
+  typeset text.
+- **Why:** only the connection had a time limit. A stalled body (Wi-Fi to mobile data mid-page) kept the page's
+  download in flight for good, and every retry got the same hung download back until the app was restarted.
+
+## D-082: A screen reader's double tap on a printed page shows or hides the bars
+
+- **Decision:** With TalkBack or VoiceOver, a double tap on a printed page toggles the reader's bars. The ayah
+  actions are not offered to screen readers on the printed page, because its gestures need a finger's position
+  (a semantic tap has none, and picked whichever ayah lay at the page's centre).
