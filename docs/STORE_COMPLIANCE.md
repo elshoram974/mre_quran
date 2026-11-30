@@ -11,7 +11,7 @@ What the app asks for, when, and why. Check this list before each release.
 | `RECEIVE_BOOT_COMPLETED` | Android | Not asked (normal permission) | Lets scheduled reminders survive a reboot, and keeps the background re-plan (a `JobScheduler` job that plans the prayers again with the saved place, never the location) through one | The adhan's and the notices' alarms are armed before the first unlock (direct boot); nothing else of the app runs then |
 | Exact alarms (`SCHEDULE_EXACT_ALARM`) | Android 12+ | The person taps "Allow exact timing" on the prayer times page; the system opens its own settings page | Alerts at the minute a prayer begins | **Google Play asks for a declaration** for this permission. Use: "notifies the person at the prayer times they chose". Without it the alerts still come as plain notifications, a few minutes late at worst, and the adhan does not play. With it each adhan is an alarm clock (`setAlarmClock`, D-054). To avoid the declaration, delete the one `SCHEDULE_EXACT_ALARM` line in `AndroidManifest.xml`; the "Allow exact timing" button then has nothing to open. `USE_EXACT_ALARM` is not used (it is for alarm and calendar apps) |
 | Vibration (`VIBRATE`) | Android | Not asked (normal permission) | Counting adhkar, finishing a step | The person can switch it off in Settings |
-| Motion sensors (accelerometer, magnetometer) | Android, iOS | Only while the Qibla page is open; no permission is asked or declared | Shows which way the phone points | Read on the device, never stored or sent. `sensors_plus` declares no permission on Android |
+| Motion sensors (accelerometer, magnetometer; on iOS also Core Motion's device motion, for the calibrated magnetic field) | Android, iOS | Only while the Qibla page is open; no permission is asked | Shows which way the phone points and how it is tilted | Read on the device, never stored or sent. `sensors_plus` declares no permission on Android. On iOS `CMMotionManager` needs no authorisation, so no prompt appears; `NSMotionUsageDescription` is still in `ios/Runner/Info.plist` (Arabic · English), because `sensors_plus` also carries Core Motion's altimeter (its barometer), which iOS guards with that key and which ends the app if reached without it. The app never reads the barometer. The screen's rotation, read for the compass, needs no permission either |
 | Internet | Android | Normal permission | Downloading offline Mushaf packs | |
 
 The location plugin declares a foreground service the app never starts; `AndroidManifest.xml` removes it, so
@@ -33,6 +33,7 @@ the store sees no location foreground service.
 ## Apple App Privacy
 
 - **Location:** review both coarse and precise location and Google Maps SDK data handling in App Privacy before release. The `NSLocationWhenInUseUsageDescription` text is in `ios/Runner/Info.plist`.
+- **Motion:** the `NSMotionUsageDescription` text is in `ios/Runner/Info.plist`. Nothing from the sensors is collected, so nothing is declared for it.
 - **Crash data (Crashlytics):** "Crash Data" and "Other Diagnostic Data", used for App Functionality, not
   linked to the person, not used for tracking.
 - **Notifications:** local only. No push, no `UIBackgroundModes`.
