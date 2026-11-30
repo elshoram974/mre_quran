@@ -30,8 +30,22 @@ class QuranApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AppSettings settings =
-        ref.watch(settingsProvider).value ?? const AppSettings();
+    // Only what the app itself is built from: any other setting, a text
+    // size step say, leaves MaterialApp, the router and the chrome alone.
+    final look = ref.watch(
+      settingsProvider.select((value) {
+        final settings = value.value ?? const AppSettings();
+        return (
+          theme: settings.theme,
+          accent: settings.accent,
+          locale: settings.locale,
+          themeMode: settings.materialThemeMode,
+          reduceMotion: settings.reduceMotion,
+        );
+      }),
+    );
+    final reduceMotion =
+        look.reduceMotion || MediaQuery.disableAnimationsOf(context);
     ref.listen(
       settingsProvider.select((value) => value.value?.hapticsEnabled),
       (_, enabled) {
@@ -78,25 +92,23 @@ class QuranApp extends ConsumerWidget {
           WidgetsBinding.instance.ensureVisualUpdate();
         }
       });
-    return MediaQuery(
-      data: MediaQuery.of(context).copyWith(
-        disableAnimations:
-            MediaQuery.disableAnimationsOf(context) || settings.reduceMotion,
-      ),
-      child: MaterialApp.router(
-        onGenerateTitle: (context) => context.l10n.appTitle,
-        debugShowCheckedModeBanner: false,
-        locale: settings.locale,
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: appLocalizationsDelegates,
-        // A change of paper or accent animates: MaterialApp interpolates
-        // the themes, extensions included.
-        theme: AppTheme.of(settings.theme.dayPaper, settings.accent),
-        darkTheme: AppTheme.of(settings.theme.nightPaper, settings.accent),
-        themeMode: settings.materialThemeMode,
-        routerConfig: ref.watch(routerProvider),
-        // The native launch screen stays until the first screen is ready.
-        builder: (context, child) => _SystemBars(
+    return MaterialApp.router(
+      onGenerateTitle: (context) => context.l10n.appTitle,
+      debugShowCheckedModeBanner: false,
+      locale: look.locale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: appLocalizationsDelegates,
+      // A change of paper or accent animates: MaterialApp interpolates
+      // the themes, extensions included. Not when motion is reduced.
+      theme: AppTheme.of(look.theme.dayPaper, look.accent),
+      darkTheme: AppTheme.of(look.theme.nightPaper, look.accent),
+      themeMode: look.themeMode,
+      themeAnimationStyle: reduceMotion ? AnimationStyle.noAnimation : null,
+      routerConfig: ref.watch(routerProvider),
+      // The native launch screen stays until the first screen is ready.
+      builder: (context, child) => _ReduceMotion(
+        reduce: look.reduceMotion,
+        child: _SystemBars(
           child: LaunchGate(
             child: AdhanSuggestionScope(
               child: AppShortcutsScope(
@@ -108,6 +120,27 @@ class QuranApp extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Turns animations off below it when the person chose reduced motion in
+/// the app, whatever the system says. Below MaterialApp, so a change of the
+/// window's metrics (each frame of the keyboard) rebuilds only this.
+class _ReduceMotion extends StatelessWidget {
+  const _ReduceMotion({required this.reduce, required this.child});
+
+  /// Whether the app's own setting reduces motion.
+  final bool reduce;
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final data = MediaQuery.of(context);
+    return MediaQuery(
+      data: reduce ? data.copyWith(disableAnimations: true) : data,
+      child: child,
     );
   }
 }
