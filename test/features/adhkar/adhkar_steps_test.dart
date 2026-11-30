@@ -314,6 +314,27 @@ void main() {
       expect(_counter('٠ من ٣'), findsOneWidget);
     });
 
+    testWidgets('undo right after the last repeat keeps the step', (
+      tester,
+    ) async {
+      await pumpAdhkarApp(tester, catalog: _steps());
+      await _open(tester);
+      await tester.tap(find.byTooltip('التالي'));
+      await tester.pumpAndSettle();
+      for (final label in ['٠ من ٣', '١ من ٣']) {
+        await tester.tap(_counter(label));
+        await tester.pumpAndSettle();
+      }
+      // A tap too many: undo before the next step comes.
+      await tester.tap(_counter('٢ من ٣'));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(find.byTooltip('تراجع عن مرة'));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(find.text('الخطوة ٢ من ٣'), findsOneWidget);
+      expect(_counter('٢ من ٣'), findsOneWidget);
+    });
+
     testWidgets('a finished dhikr can be restarted after returning to it', (
       tester,
     ) async {

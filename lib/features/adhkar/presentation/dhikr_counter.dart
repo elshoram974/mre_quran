@@ -9,8 +9,8 @@ import '../domain/adhkar_collection.dart';
 import '../domain/dhikr.dart';
 
 /// The tap-to-count control of one dhikr: a big button showing how many
-/// times it has been said, a way to take one back, and a "done" badge once
-/// the count is reached.
+/// times it has been said, a way to take one back, and a "done" badge with a
+/// way to start again once the count is reached.
 class DhikrCounter extends ConsumerWidget {
   /// Creates the counter of [dhikr] in [collection].
   const DhikrCounter({
@@ -51,7 +51,9 @@ class DhikrCounter extends ConsumerWidget {
     final digits = ref.watch(digitsFormatterProvider);
     final count = ref.watch(dhikrCountProvider((collection, dhikr)));
     final done = count >= dhikr.repeat;
-    final canUndo = count > 0 && !done;
+    // Undo stays once the count is reached: a tap too many must not leave
+    // only a reset that loses every count before it.
+    final canUndo = count > 0;
 
     final button = Semantics(
       button: !done,

@@ -133,9 +133,16 @@ class _StepsBodyState extends ConsumerState<_StepsBody> {
     );
   }
 
-  void _undo(AdhkarCollection collection, int index) => ref
-      .read(adhkarProgressProvider.notifier)
-      .decrement(collection, collection.entries[index]);
+  void _undo(AdhkarCollection collection, int index) {
+    // Taking back the last repeat keeps the person on this step.
+    _pending?.cancel();
+    _pending = null;
+    unawaited(
+      ref
+          .read(adhkarProgressProvider.notifier)
+          .decrement(collection, collection.entries[index]),
+    );
+  }
 
   void _reset(AdhkarCollection collection, int index) {
     _pending?.cancel();

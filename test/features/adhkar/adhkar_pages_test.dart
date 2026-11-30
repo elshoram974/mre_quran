@@ -734,6 +734,24 @@ void main() {
       expect(find.text('٠ من ٣'), findsOneWidget);
     });
 
+    testWidgets('a finished dhikr can still take one repeat back', (
+      tester,
+    ) async {
+      await pumpAdhkarApp(tester);
+      await openList(tester);
+      await tester.pumpAndSettle();
+      for (final label in ['٠ من ٣', '١ من ٣', '٢ من ٣']) {
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('٢ من ٣'), findsNothing);
+      // Both ways back are offered: one repeat, or the whole dhikr.
+      expect(find.text('إعادة هذا الذكر'), findsOneWidget);
+      await tester.tap(find.text('تراجع عن مرة'));
+      await tester.pumpAndSettle();
+      expect(find.text('٢ من ٣'), findsOneWidget);
+    });
+
     testWidgets('the evidence sheet shows the source and the virtue', (
       tester,
     ) async {
