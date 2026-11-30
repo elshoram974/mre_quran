@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/features/adhkar/data/adhkar_parser.dart';
 import 'package:mre_quran/features/adhkar/data/adhkar_source.dart';
+import 'package:mre_quran/features/adhkar/domain/adhkar_collection.dart';
 import 'package:mre_quran/features/adhkar/domain/quran_passage.dart';
 import 'package:mre_quran/features/adhkar/presentation/quick_access_row.dart';
 import 'package:mre_quran/features/quran_index/data/quran_metadata_parser.dart';
@@ -130,6 +131,28 @@ void main() {
       for (final id in ['quran', 'duas']) {
         expect(catalog.groupById(id), isNotNull, reason: id);
       }
+    });
+
+    test('the day\'s adhkar and the duas for a need are told apart by their '
+        'group', () async {
+      final catalog = await AdhkarSource(bundle: _DiskBundle()).load();
+      List<String> ids(AdhkarSection section) =>
+          catalog.groupsIn(section).map((group) => group.id).toList();
+      expect(ids(AdhkarSection.adhkar), ['daily', 'prayer', 'home', 'virtue']);
+      expect(ids(AdhkarSection.duas), [
+        'quran',
+        'duas',
+        'worry',
+        'janaza',
+        'weather',
+        'social',
+        'travel',
+      ]);
+      // Every group is in one section and none is left out.
+      expect(
+        ids(AdhkarSection.adhkar).length + ids(AdhkarSection.duas).length,
+        catalog.groups.length,
+      );
     });
 
     test('a dhikr that needs a line of context carries one', () async {
@@ -276,7 +299,8 @@ void main() {
       }
     });
 
-    test('reads the group and the prayer window, and rejects a bad window', () {
+    test('reads the group, its section and the prayer window, and rejects a '
+        'bad window', () {
       Map<String, Object?> collection({Object? window, Object? group}) => {
         'id': 'a',
         'title': {'ar': 'س'},
@@ -296,6 +320,33 @@ void main() {
       ).specs.single;
       expect(spec.groupId, 'prayer');
       expect(spec.sessionWindowMinutes, 30);
+      // A group says which section it is in; one that says nothing, or
+      // something unknown, is with the adhkar.
+      final groups = AdhkarParser.parseManifest(
+        jsonEncode({
+          'schema': 1,
+          'groups': [
+            for (final (id, section) in [
+              ('a', 'duas'),
+              ('b', 'adhkar'),
+              ('c', null),
+              ('d', 'other'),
+            ])
+              {
+                'id': id,
+                'title': {'ar': id},
+                'section': ?section,
+              },
+          ],
+          'collections': [collection()],
+        }),
+      ).groups;
+      expect(groups.map((group) => group.section), [
+        AdhkarSection.duas,
+        AdhkarSection.adhkar,
+        AdhkarSection.adhkar,
+        AdhkarSection.adhkar,
+      ]);
       for (final bad in [0, -5, '30']) {
         expect(
           () => AdhkarParser.parseManifest(manifest(collection(window: bad))),

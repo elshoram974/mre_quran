@@ -117,6 +117,38 @@ void main() {
     expect(hit.snippet.length, lessThan(160));
   });
 
+  test('a section searches only the lists of its own groups', () {
+    const travel = AdhkarGroup(
+      id: 'travel',
+      titles: {'ar': 'السفر'},
+      section: AdhkarSection.duas,
+    );
+    final mixed = AdhkarSearchIndex(
+      AdhkarCatalog(
+        [
+          _list('sleep', 'دعاء النوم', [_dhikr(1, 'بِاسْمِكَ اللَّهُمَّ')]),
+          AdhkarCollection(
+            id: 'ride',
+            titles: const {'ar': 'دعاء الركوب'},
+            icon: AdhkarIcon.travel,
+            group: travel,
+            entries: [_dhikr(1, 'سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَذَا')],
+          ),
+        ],
+        groups: [kDaily, travel],
+      ),
+    );
+    List<String> found(String query, [AdhkarSection? section]) => [
+      for (final hit in mixed.search(query, section: section))
+        hit.collection.id,
+    ];
+    expect(found('دعاء'), ['sleep', 'ride']);
+    expect(found('دعاء', AdhkarSection.adhkar), ['sleep']);
+    expect(found('دعاء', AdhkarSection.duas), ['ride']);
+    expect(found('سخر', AdhkarSection.adhkar), isEmpty);
+    expect(found('سخر', AdhkarSection.duas), ['ride']);
+  });
+
   test('Quran dhikr are searched through the words given for them', () {
     final withQuran = AdhkarSearchIndex(
       fixtureCatalogWithQuran(),

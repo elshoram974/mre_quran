@@ -68,15 +68,23 @@ class AdhkarSearchIndex {
   }
 
   /// Results for [query], at most [limit] adhkar after the matching lists.
-  List<AdhkarSearchHit> search(String query, {int limit = 60}) {
+  /// With a [section], only the lists of that section are searched.
+  List<AdhkarSearchHit> search(
+    String query, {
+    int limit = 60,
+    AdhkarSection? section,
+  }) {
     final tokens = foldForSearch(query).split(' ')
       ..removeWhere((t) => t.isEmpty);
     if (tokens.isEmpty) return const [];
     final phrase = tokens.join(' ');
+    bool searched(_Entry entry) =>
+        section == null || entry.collection.group.section == section;
 
     final named = <(int, int, _Entry)>[];
     for (var i = 0; i < _collections.length; i++) {
       final entry = _collections[i];
+      if (!searched(entry)) continue;
       var best = -1;
       for (final title in entry.titles) {
         final score = title.startsWith(phrase)
@@ -98,6 +106,7 @@ class AdhkarSearchIndex {
     ];
     final words = <(int, DhikrHit)>[];
     for (final entry in _collections) {
+      if (!searched(entry)) continue;
       for (final item in entry.dhikr) {
         final folded = item.folded.text;
         if (!tokens.every(folded.contains)) continue;

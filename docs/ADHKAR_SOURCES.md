@@ -1,6 +1,6 @@
 # Adhkar sources and how to change the data
 
-The Adhkar tab (`lib/features/adhkar`) is driven by files in `assets/adhkar/`.
+The adhkar and duas of the Tools tab (`lib/features/adhkar`) are driven by files in `assets/adhkar/`.
 Adding or fixing content never needs a code change.
 
 ## Files
@@ -107,6 +107,12 @@ Added to `tool/adhkar_spec.json` (variants 40, 60, 70), so they go through the s
   find the dhikr. List names come first (earlier matches first), then the adhkar whose words hold every word
   typed. The words of Quran dhikr are searched once the Quran text has loaded.
 - A star on a list adds it to the favourites (stored on the device), shown under "suggested now".
+- **Adhkar or duas.** The Tools tab splits the groups between its Adhkar and Duas sections by the group's
+  `section` in `manifest.json` (`adhkar` when it names none). The rule: the adhkar are the day's own, said
+  every day at a set time or with a daily act (`daily`, `prayer`, `home`, `virtue`); the duas are asked for
+  a need or an occasion as it comes (`worry`, `janaza`, `weather`, `social`, `travel`), with the duas of the
+  Quran (`quran`) and the comprehensive duas of the Prophet ﷺ (`duas`). The split is editorial, like the
+  grouping, and a section searches only its own groups.
 
 ## Entries that are not fully machine-checked
 
@@ -135,7 +141,8 @@ Listed by the tool as `note:` on every build. Have a scholar review these before
 2. **Update the checksum** in `assets/adhkar/manifest.json` for every collection that uses that file
    (`shasum -a 256 assets/adhkar/curated.ar.json`).
 3. **Add a collection:** a block in the manifest. `variants` picks entries by their `type` number;
-   `group` is `daily`, `prayer` or `duas`; `sessionWindowMinutes` makes counts last that long after the
+   `group` is the id of a group in `manifest.json` (a new group says its `section`: `adhkar` or `duas`);
+   `sessionWindowMinutes` makes counts last that long after the
    last tap (the after-prayer list uses 30); `reminderTime` (`HH:mm`) gives it a reminder.
 4. Run `flutter test test/features/adhkar`.
 

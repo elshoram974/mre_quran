@@ -23,7 +23,8 @@
         "ar": "أدعية من القرآن الكريم",
         "en": "Duas from the Quran"
       },
-      "icon": "virtue"
+      "icon": "virtue",
+      "section": "duas"
     },
     {
       "id": "duas",
@@ -31,7 +32,8 @@
         "ar": "أدعية نبوية جامعة",
         "en": "Comprehensive duas of the Prophet ﷺ"
       },
-      "icon": "generic"
+      "icon": "generic",
+      "section": "duas"
     },
     {
       "id": "home",
@@ -47,7 +49,8 @@
         "ar": "الهمّ والكرب والمرض",
         "en": "Worry, hardship, and illness"
       },
-      "icon": "worry"
+      "icon": "worry",
+      "section": "duas"
     },
     {
       "id": "janaza",
@@ -55,7 +58,8 @@
         "ar": "الجنائز والمصائب",
         "en": "Funerals and loss"
       },
-      "icon": "janaza"
+      "icon": "janaza",
+      "section": "duas"
     },
     {
       "id": "weather",
@@ -63,7 +67,8 @@
         "ar": "الرياح والمطر والهلال",
         "en": "Wind, rain, and the moon"
       },
-      "icon": "weather"
+      "icon": "weather",
+      "section": "duas"
     },
     {
       "id": "social",
@@ -71,7 +76,8 @@
         "ar": "الآداب والمعاملات",
         "en": "Manners and dealings"
       },
-      "icon": "social"
+      "icon": "social",
+      "section": "duas"
     },
     {
       "id": "travel",
@@ -79,7 +85,8 @@
         "ar": "السفر والحج",
         "en": "Travel and Hajj"
       },
-      "icon": "travel"
+      "icon": "travel",
+      "section": "duas"
     },
     {
       "id": "virtue",

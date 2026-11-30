@@ -158,6 +158,7 @@ abstract final class AdhkarParser {
           if (entry.value is String) entry.key: entry.value! as String,
       },
       icon: AdhkarIcon.parse(json['icon']),
+      section: AdhkarSection.parse(json['section']),
     );
   }
 

@@ -50,7 +50,29 @@ enum AdhkarIcon {
   );
 }
 
-/// A section of the Adhkar tab that holds related collections.
+/// The part of the Tools tab a group belongs to.
+///
+/// The adhkar are the day's own: said every day at a set time or with a
+/// daily act (morning and evening, sleep and waking, the prayer and the
+/// mosque, the home, clothing and food, praise and forgiveness). The duas are
+/// asked of Allah when a need or an occasion comes (hardship and illness,
+/// loss, rain and wind, travel, dealings with people), with the duas of the
+/// Quran and the comprehensive duas of the Prophet ﷺ.
+enum AdhkarSection {
+  /// The day's adhkar.
+  adhkar,
+
+  /// Duas for a need or an occasion.
+  duas;
+
+  /// Reads a manifest section name; a group that names none is [adhkar].
+  static AdhkarSection parse(Object? name) => AdhkarSection.values.firstWhere(
+    (section) => section.name == name,
+    orElse: () => adhkar,
+  );
+}
+
+/// A group of related collections, shown as a tile in its section.
 @immutable
 class AdhkarGroup {
   /// Creates a group.
@@ -58,6 +80,7 @@ class AdhkarGroup {
     required this.id,
     required this.titles,
     this.icon = AdhkarIcon.generic,
+    this.section = AdhkarSection.adhkar,
   });
 
   /// Stable id used in routes and in the manifest.
@@ -68,6 +91,9 @@ class AdhkarGroup {
 
   /// Icon shown on the group card.
   final AdhkarIcon icon;
+
+  /// The section the group is listed in.
+  final AdhkarSection section;
 
   /// Title in [languageCode], or Arabic when that language has none.
   String title(String languageCode) => titles[languageCode] ?? titles['ar']!;
@@ -148,6 +174,12 @@ class AdhkarCatalog {
   List<AdhkarCollection> collectionsIn(AdhkarGroup group) => [
     for (final collection in collections)
       if (collection.group == group) collection,
+  ];
+
+  /// The groups listed in [section], in display order.
+  List<AdhkarGroup> groupsIn(AdhkarSection section) => [
+    for (final group in groups)
+      if (group.section == section) group,
   ];
 
   /// The group with [id], or null.
