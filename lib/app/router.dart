@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../core/diagnostics/app_logger.dart';
 import '../core/theme/app_tokens.dart';
 import '../features/about/presentation/licences_page.dart';
 import '../features/home_widgets/presentation/home_widgets_page.dart';
@@ -36,6 +37,13 @@ import '../core/notifications/reminder_scheduler_provider.dart';
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: ref.read(initialLocationProvider),
+    // A link the app does not know (an old widget's, or another app's with
+    // the same scheme) opens the Mushaf instead of go_router's English error
+    // page, whose button leads nowhere.
+    onException: (context, state, router) {
+      AppLogger.debug('Unknown link opened the Mushaf');
+      router.go(AppRoute.reader.path);
+    },
     routes: [
       StatefulShellRoute(
         navigatorContainerBuilder: (context, shell, children) =>

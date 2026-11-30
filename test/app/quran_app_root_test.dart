@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/app/quran_app.dart';
+import 'package:mre_quran/app/router.dart';
+import 'package:mre_quran/features/mushaf/presentation/mushaf_page.dart';
+import 'package:mre_quran/features/settings/presentation/settings_page.dart';
 import 'package:mre_quran/features/bookmarks/application/bookmarks_provider.dart';
 import 'package:mre_quran/features/mushaf/application/reading_position_provider.dart';
 import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
@@ -99,4 +102,18 @@ void main() {
     final context = tester.element(find.byType(Scaffold).first);
     expect(MediaQuery.disableAnimationsOf(context), isFalse);
   });
+
+  for (final link in ['/no-such-page', 'mrequran://mre-quran/old-widget']) {
+    testWidgets('an unknown link ($link) opens the Mushaf, not an error page', (
+      tester,
+    ) async {
+      final container = await _pump(tester);
+      expect(find.byType(SettingsPage), findsOneWidget);
+      container.read(routerProvider).go(link);
+      await tester.pumpAndSettle();
+      expect(find.byType(MushafPage), findsOneWidget);
+      expect(find.textContaining('Page Not Found'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }
