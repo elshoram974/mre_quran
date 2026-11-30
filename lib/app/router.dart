@@ -99,10 +99,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => _page(
           context,
           state,
-          AdhkarSessionPage(
-            collectionId: state.pathParameters['id']!,
-            focusOrder: int.tryParse(state.uri.queryParameters['focus'] ?? ''),
-          ),
+          AdhkarSessionPage(collectionId: state.pathParameters['id']!),
         ),
       ),
       GoRoute(
@@ -344,10 +341,8 @@ enum AppRoute {
   const AppRoute(this.path);
   final String path;
 
-  /// Path that opens the adhkar collection [id], scrolled to the dhikr whose
-  /// order is [focusOrder] when given.
-  static String adhkarSessionPath(String id, {int? focusOrder}) =>
-      focusOrder == null ? '/adhkar/$id' : '/adhkar/$id?focus=$focusOrder';
+  /// Path that opens the adhkar collection [id].
+  static String adhkarSessionPath(String id) => '/adhkar/$id';
 
   /// Path of the form for the reminder [id], or for a new one when null.
   static String reminderEditPath(String? id) => '/reminders/${id ?? 'new'}';

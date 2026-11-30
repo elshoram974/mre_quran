@@ -68,10 +68,8 @@ Future<FakeReminderScheduler> pumpAdhkarApp(
       ),
       GoRoute(
         path: AppRoute.adhkarSession.path,
-        builder: (_, state) => AdhkarSessionPage(
-          collectionId: state.pathParameters['id']!,
-          focusOrder: int.tryParse(state.uri.queryParameters['focus'] ?? ''),
-        ),
+        builder: (_, state) =>
+            AdhkarSessionPage(collectionId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: AppRoute.adhkarGroup.path,

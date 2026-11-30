@@ -75,13 +75,21 @@ void main() {
     test('has 6,236 ayahs matching the metadata surah by surah', () {
       expect(text.length, 6236);
       expect(metadata.totalAyahs, 6236);
+      var next = 0;
       for (final surah in metadata.surahs) {
         expect(
-          text.uthmaniOfSurah(surah.number),
-          hasLength(surah.ayahCount),
+          text.indexOf(AyahRef(surah.number, 1)),
+          next,
+          reason: 'surah ${surah.number} starts where the one before ends',
+        );
+        next += surah.ayahCount;
+        expect(
+          text.indexOf(AyahRef(surah.number, surah.ayahCount)),
+          next - 1,
           reason: 'surah ${surah.number}',
         );
       }
+      expect(next, text.length);
     });
 
     test('display text keeps tashkeel and the clean text has none', () {

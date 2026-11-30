@@ -127,12 +127,6 @@ class QuranText {
   /// Text without diacritics.
   String clean(AyahRef ref) => _clean[indexOf(ref)];
 
-  /// Display text of every ayah of [surah], in order.
-  List<String> uthmaniOfSurah(int surah) {
-    final start = _offsets[surah - 1];
-    return _uthmani.sublist(start, start + metadata.surah(surah).ayahCount);
-  }
-
   /// Reader text of the ayahs that start on [page], each with its
   /// ayah-number glyph when the Mushaf script is held.
   List<({AyahRef ref, String text, String? mark})> pageAyahs(int page) => [
