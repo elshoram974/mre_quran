@@ -11,7 +11,6 @@ import '../../settings/application/settings_provider.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/adhkar_providers.dart';
 import '../application/adhkar_widget_sync.dart';
-import '../domain/adhkar_collection.dart';
 
 /// Keeps the native suggested-dhikr widget in step with saved adhkar progress.
 class AdhkarWidgetSyncScope extends ConsumerStatefulWidget {
@@ -33,6 +32,9 @@ class _AdhkarWidgetSyncScopeState extends ConsumerState<AdhkarWidgetSyncScope> {
     _subscriptions.addAll([
       ref.listenManual(adhkarCatalogProvider, (_, _) => _scheduleSync()),
       ref.listenManual(adhkarProgressProvider, (_, _) => _scheduleSync()),
+      // The list to suggest, and what it waits for, move with the prayers.
+      ref.listenManual(afterPrayerProvider, (_, _) => _scheduleSync()),
+      ref.listenManual(suggestedCollectionProvider, (_, _) => _scheduleSync()),
       ref.listenManual(
         settingsProvider.select((value) => value.value?.localeCode),
         (_, _) => _scheduleSync(),
@@ -88,28 +90,28 @@ class _AdhkarWidgetSyncScopeState extends ConsumerState<AdhkarWidgetSyncScope> {
     // Where the person stopped comes first: the prayer list being said, else
     // the list they last counted in and did not finish; only then the one
     // suggested for the hour. Its progress is what the widget's bar shows.
+    final after = ref.read(afterPrayerProvider);
     final resuming =
         ref.read(activeSessionProvider) ??
-        settled.lastInProgress(catalog.collections);
-    final collection =
-        resuming ?? catalog.suggestedAt(now.hour * 60 + now.minute);
+        settled.lastInProgress(catalog.collections, afterPrayer: after);
+    final collection = resuming ?? ref.read(suggestedCollectionProvider);
     if (collection == null) return AdhkarWidgetSync.update(null);
     final l10n = context.l10n;
     return AdhkarWidgetSync.update(
       AdhkarWidgetData(
         label: resuming == null ? l10n.adhkarSuggested : l10n.adhkarResume,
         title: collection.title(settings.localeCode),
-        done: settled.doneRepeats(collection),
-        total: collection.totalRepeats,
+        done: settled.doneRepeats(collection, afterPrayer: after),
+        total: collection.requiredRepeats(afterPrayer: after),
         payload: ReminderPayload.forCollection(collection.id),
         rtl: Directionality.of(context) == TextDirection.rtl,
         progressLabel: l10n.adhkarProgress(
           formatDigits(
-            settled.doneRepeats(collection),
+            settled.doneRepeats(collection, afterPrayer: after),
             arabic: settings.useArabicDigits,
           ),
           formatDigits(
-            collection.totalRepeats,
+            collection.requiredRepeats(afterPrayer: after),
             arabic: settings.useArabicDigits,
           ),
         ),

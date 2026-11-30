@@ -34,16 +34,22 @@ const AdhkarGroup kPrayer = AdhkarGroup(
 );
 
 /// A dhikr with the given repeat count and a source.
-Dhikr dhikr(int order, {int repeat = 1, int variant = 0, String? virtue}) =>
-    Dhikr(
-      order: order,
-      text: 'ذكر $order',
-      repeat: repeat,
-      repeatLabel: 'مرة',
-      source: 'المصدر $order',
-      variant: variant,
-      virtue: virtue,
-    );
+Dhikr dhikr(
+  int order, {
+  int repeat = 1,
+  int variant = 0,
+  String? virtue,
+  Set<String> onlyAfter = const {},
+}) => Dhikr(
+  order: order,
+  text: 'ذكر $order',
+  repeat: repeat,
+  repeatLabel: 'مرة',
+  source: 'المصدر $order',
+  variant: variant,
+  virtue: virtue,
+  onlyAfter: onlyAfter,
+);
 
 /// Two small collections: morning at 05:30 and evening at 17:30.
 AdhkarCatalog fixtureCatalog() => AdhkarCatalog(

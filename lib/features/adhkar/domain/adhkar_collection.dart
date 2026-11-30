@@ -120,8 +120,16 @@ class AdhkarCollection {
   /// Title in [languageCode], or Arabic when that language has none.
   String title(String languageCode) => titles[languageCode] ?? titles['ar']!;
 
-  /// Total number of repeats needed to finish the collection.
-  int get totalRepeats => entries.fold(0, (sum, entry) => sum + entry.repeat);
+  /// The entries that must be finished to finish the collection after
+  /// [afterPrayer]; see [Dhikr.isRequiredAfter].
+  Iterable<Dhikr> requiredEntries({String? afterPrayer}) =>
+      entries.where((entry) => entry.isRequiredAfter(afterPrayer));
+
+  /// Total number of repeats needed to finish the collection after
+  /// [afterPrayer].
+  int requiredRepeats({String? afterPrayer}) =>
+      requiredEntries(afterPrayer: afterPrayer)
+          .fold(0, (sum, entry) => sum + entry.repeat);
 }
 
 /// Every collection the app ships, in display order.
@@ -165,6 +173,9 @@ extension AdhkarSuggestion on AdhkarCatalog {
   /// (minutes after midnight, wrapping at midnight), so the morning list leads
   /// in the morning and the evening list leads later in the day. Falls back to
   /// the first collection when none has a time. Null for an empty catalog.
+  ///
+  /// This is the rule when there are no prayer times; see
+  /// [suggestedBetweenPrayers].
   AdhkarCollection? suggestedAt(int minutesNow) {
     AdhkarCollection? best;
     var bestDistance = 1 << 30;
@@ -180,4 +191,33 @@ extension AdhkarSuggestion on AdhkarCatalog {
     }
     return best ?? (collections.isEmpty ? null : collections.first);
   }
+
+  /// The collection for the part of the day the prayer times put [now] in:
+  /// the morning list from Fajr until Dhuhr (when the morning ends), the
+  /// evening list from Dhuhr until Isha (its time is best after Asr, and some
+  /// count it from noon, so it is the one coming next either way), and the
+  /// sleep list from Isha until Fajr. A list the catalog lacks falls back to
+  /// [suggestedAt].
+  AdhkarCollection? suggestedBetweenPrayers({
+    required DateTime now,
+    required DateTime fajr,
+    required DateTime dhuhr,
+    required DateTime isha,
+  }) {
+    final id = now.isBefore(fajr) || !now.isBefore(isha)
+        ? sleepId
+        : now.isBefore(dhuhr)
+        ? morningId
+        : eveningId;
+    return byId(id) ?? suggestedAt(now.hour * 60 + now.minute);
+  }
+
+  /// The id of the morning list.
+  static const String morningId = 'morning';
+
+  /// The id of the evening list.
+  static const String eveningId = 'evening';
+
+  /// The id of the list for going to sleep.
+  static const String sleepId = 'sleep';
 }

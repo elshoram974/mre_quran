@@ -55,6 +55,22 @@ class Dhikr {
   /// when it is not said after every prayer. Empty means after any.
   final Set<String> onlyAfter;
 
+  /// Whether a list said after [prayer] (`fajr`, `dhuhr`, `asr`, `maghrib`,
+  /// `isha`; null when it is not known which was prayed last) needs this
+  /// dhikr to be finished.
+  ///
+  /// One said after every prayer always is. One said only after some prayers
+  /// is when [prayer] is among them. When [prayer] is unknown, as when no
+  /// place is set and so there are no prayer times, it is not: it still shows
+  /// with its note and can be counted, but the list does not wait for it.
+  bool isRequiredAfter(String? prayer) =>
+      onlyAfter.isEmpty || (prayer != null && onlyAfter.contains(prayer));
+
+  /// Whether this dhikr is surely not said after [prayer]: it names other
+  /// prayers and [prayer] is known. The steps leave such a dhikr out.
+  bool isExcludedAfter(String? prayer) =>
+      prayer != null && onlyAfter.isNotEmpty && !onlyAfter.contains(prayer);
+
   /// The ayahs to recite, for a dhikr that is a passage of the Quran.
   final QuranPassage? quran;
 

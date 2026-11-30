@@ -11,6 +11,7 @@ import 'package:mre_quran/features/adhkar/presentation/adhkar_session_page.dart'
 import 'package:mre_quran/features/adhkar/presentation/dhikr_card.dart';
 import 'package:mre_quran/features/adhkar/presentation/dhikr_counter.dart';
 import 'package:mre_quran/features/adhkar/presentation/duas_page.dart';
+import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
 
 import '../../helpers/adhkar_app.dart';
 import '../../helpers/adhkar_fixtures.dart';
@@ -97,6 +98,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('الخطوة ٢ من ٣'), findsOneWidget);
       await tester.tap(_counter('٢ من ٣'));
+      await tester.pumpAndSettle();
+      // A dhikr the list does not wait for moves no bar, so wait out the
+      // pause before the next step by hand.
+      await tester.pump(const Duration(milliseconds: 500));
       await tester.pumpAndSettle();
       expect(find.text('الخطوة ٣ من ٣'), findsOneWidget);
     });
@@ -234,6 +239,8 @@ void main() {
           await tester.tap(_counterContaining(' من ٣'));
           await tester.pumpAndSettle();
         }
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pumpAndSettle();
         await tester.tap(_counter('٠ من ١'));
         await tester.pumpAndSettle();
         expect(find.text('تقبّل الله منك'), findsOneWidget);
@@ -357,6 +364,78 @@ void main() {
       expect(find.text('Step ١ of ٣'), findsOneWidget);
       expect(find.text('Show as a list'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('a dhikr said only after Maghrib', () {
+    DateTime at(int hour, [int minute = 0]) =>
+        DateTime(2026, 10, 8, hour, minute);
+    final times = PrayerDay(
+      fajr: at(4, 50),
+      sunrise: at(6, 15),
+      dhuhr: at(11, 45),
+      asr: at(15, 5),
+      maghrib: at(17, 35),
+      isha: at(18, 50),
+    );
+    final afterPrayer = AdhkarCatalog(
+      [
+        AdhkarCollection(
+          id: 'after_prayer',
+          titles: const {'ar': 'أذكار بعد الصلاة', 'en': 'After prayer'},
+          icon: AdhkarIcon.prayer,
+          group: kPrayer,
+          sessionWindowMinutes: 30,
+          entries: [
+            dhikr(1),
+            dhikr(2, repeat: 3, onlyAfter: {'maghrib'}),
+            dhikr(3),
+          ],
+        ),
+      ],
+      groups: [kPrayer],
+    );
+
+    testWidgets('is passed by after Dhuhr, and the list still ends', (
+      tester,
+    ) async {
+      await pumpAdhkarApp(
+        tester,
+        catalog: afterPrayer,
+        prayerDay: times,
+        now: at(12, 30),
+      );
+      await _open(tester);
+      expect(find.text('الخطوة ١ من ٣'), findsOneWidget);
+      await tester.tap(_counter('٠ من ١'));
+      await tester.pumpAndSettle();
+      expect(find.text('الخطوة ٣ من ٣'), findsOneWidget);
+      await tester.tap(_counter('٠ من ١'));
+      await tester.pumpAndSettle();
+      expect(find.text('تقبّل الله منك'), findsOneWidget);
+      // The tab no longer offers to resume it.
+      await tester.tapAt(const Offset(195, 40));
+      await tester.pumpAndSettle();
+      expect(find.text('تابع'), findsNothing);
+    });
+
+    testWidgets('is waited for after Maghrib', (tester) async {
+      await pumpAdhkarApp(
+        tester,
+        catalog: afterPrayer,
+        prayerDay: times,
+        now: at(18),
+      );
+      await _open(tester);
+      await tester.tap(_counter('٠ من ١'));
+      await tester.pumpAndSettle();
+      expect(find.text('الخطوة ٢ من ٣'), findsOneWidget);
+      expect(find.text('بعد المغرب فقط'), findsOneWidget);
+      await tester.tap(find.byTooltip('التالي'));
+      await tester.pumpAndSettle();
+      await tester.tap(_counter('٠ من ١'));
+      await tester.pumpAndSettle();
+      expect(find.text('تقبّل الله منك'), findsNothing);
     });
   });
 

@@ -18,7 +18,8 @@ enum CountOutcome {
   /// The last repeat of this dhikr.
   finishedDhikr,
 
-  /// The last repeat of the last dhikr: the whole list is done.
+  /// The last repeat of the last dhikr the list waits for: the whole list is
+  /// done.
   finishedList,
 }
 
@@ -36,13 +37,20 @@ Future<CountOutcome> countDhikr(
   final count = ref.read(dhikrCountProvider((collection, entry)));
   if (count >= entry.repeat) return CountOutcome.ignored;
   final finishes = count + 1 >= entry.repeat;
+  // Only the last dhikr the list waits for ends it: one said after another
+  // prayer, or one the list does not wait for, never does.
+  final after = ref.read(afterPrayerProvider);
   final lastOne =
       finishes &&
-      collection.entries.every(
-        (other) =>
-            other == entry ||
-            ref.read(dhikrCountProvider((collection, other))) >= other.repeat,
-      );
+      entry.isRequiredAfter(after) &&
+      collection
+          .requiredEntries(afterPrayer: after)
+          .every(
+            (other) =>
+                other == entry ||
+                ref.read(dhikrCountProvider((collection, other))) >=
+                    other.repeat,
+          );
   final outcome = lastOne
       ? CountOutcome.finishedList
       : finishes

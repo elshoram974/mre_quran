@@ -36,7 +36,8 @@ import 'memory_custom_reminders_repository.dart';
 import 'memory_fasting_repository.dart';
 import 'memory_settings_repository.dart';
 
-/// Pumps the Adhkar tab with fake stores, at 09:00 on a fixed day.
+/// Pumps the Adhkar tab with fake stores, at 09:00 on a fixed day unless [now]
+/// says otherwise. With [prayerDay] the prayer times are known.
 Future<FakeReminderScheduler> pumpAdhkarApp(
   WidgetTester tester, {
   String locale = 'ar',
@@ -51,6 +52,8 @@ Future<FakeReminderScheduler> pumpAdhkarApp(
   List<WeeklyReminder>? weeklyReminders,
   MemoryFastingRepository? fasting,
   MemoryCustomRemindersRepository? customReminders,
+  PrayerDay? prayerDay,
+  DateTime? now,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -125,6 +128,7 @@ Future<FakeReminderScheduler> pumpAdhkarApp(
           favorites ?? MemoryFavoritesRepository(),
         ),
         prayerRepositoryProvider.overrideWithValue(MemoryPrayerRepository()),
+        if (prayerDay != null) prayerDayProvider.overrideWithValue(prayerDay),
         locationSourceProvider.overrideWithValue(
           location ??
               FakeLocationSource(requestResult: PrayerPlace(30.04, 31.24)),
@@ -139,7 +143,7 @@ Future<FakeReminderScheduler> pumpAdhkarApp(
               adhkarFontScale: adhkarFontScale,
             ),
         ),
-        clockProvider.overrideWithValue(() => DateTime(2026, 10, 8, 9)),
+        clockProvider.overrideWithValue(() => now ?? DateTime(2026, 10, 8, 9)),
       ],
       child: MaterialApp.router(
         routerConfig: router,

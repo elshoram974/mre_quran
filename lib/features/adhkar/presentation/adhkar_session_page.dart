@@ -141,9 +141,12 @@ class _SessionState extends ConsumerState<_Session> {
     if (progress.complete) {
       target = _completeKey;
     } else {
+      final after = ref.read(afterPrayerProvider);
+      // A dhikr said only after another prayer is passed by.
       final counts = [
         for (final entry in collection.entries)
-          ref.read(dhikrCountProvider((collection, entry))) >= entry.repeat,
+          entry.isExcludedAfter(after) ||
+              ref.read(dhikrCountProvider((collection, entry))) >= entry.repeat,
       ];
       for (var i = from + 1; i < counts.length; i++) {
         if (!counts[i]) {

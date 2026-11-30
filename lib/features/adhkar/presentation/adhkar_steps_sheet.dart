@@ -92,12 +92,14 @@ class _StepsBodyState extends ConsumerState<_StepsBody> {
   }
 
   /// The first dhikr from [from] on that is not done, wrapping round; null
-  /// when all are done.
+  /// when all are done. A dhikr said only after another prayer is passed by.
   int? _firstOpen(AdhkarCollection collection, {required int from}) {
     final total = collection.entries.length;
+    final after = ref.read(afterPrayerProvider);
     for (var step = 0; step < total; step++) {
       final index = (from + step) % total;
       final entry = collection.entries[index];
+      if (entry.isExcludedAfter(after)) continue;
       if (ref.read(dhikrCountProvider((collection, entry))) < entry.repeat) {
         return index;
       }

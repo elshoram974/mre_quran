@@ -19,7 +19,6 @@ import '../../prayer/presentation/prayer_times_card.dart';
 import 'collection_card.dart';
 import 'group_card.dart';
 import 'quick_access_row.dart';
-import '../../../core/time/ticking_clock.dart';
 
 /// The adhkar tab: search, the list for now, the favourites, the sections, and
 /// the reminders.
@@ -75,11 +74,7 @@ class _Content extends ConsumerWidget {
     final active = ref.watch(activeSessionProvider);
     // Only a change of the suggested collection rebuilds the page, not each
     // tick of the clock.
-    final suggested = ref.watch(
-      tickingNowProvider.select(
-        (now) => catalog.suggestedAt(now.hour * 60 + now.minute),
-      ),
-    );
+    final suggested = ref.watch(suggestedCollectionProvider);
     final featured = active ?? suggested;
     final starred = [
       for (final id

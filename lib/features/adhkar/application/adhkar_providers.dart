@@ -7,6 +7,7 @@ import '../../../core/diagnostics/app_logger.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../quran_text/application/quran_text_providers.dart';
 import '../../quran_text/domain/quran_text.dart';
+import '../../prayer/application/prayer_provider.dart';
 import '../data/adhkar_progress_repository.dart';
 import '../data/adhkar_source.dart';
 import '../domain/adhkar_collection.dart';
@@ -14,6 +15,7 @@ import '../domain/adhkar_progress.dart';
 import '../domain/adhkar_search.dart';
 import '../domain/dhikr.dart';
 import '../../../core/time/ticking_clock.dart';
+import 'prayer_moment.dart';
 
 /// Provides the bundled adhkar source. Tests override it.
 final adhkarSourceProvider = Provider<AdhkarSource>((ref) => AdhkarSource());
@@ -99,6 +101,31 @@ AdhkarProgress? _today(Ref ref) {
   return catalog == null ? progress : progress.settle(catalog.collections, now);
 }
 
+/// The prayer just prayed (`fajr` … `isha`), from the prayer times at the
+/// person's place; null while there is no place. A list said after a prayer
+/// leaves out the adhkar that belong to other prayers (`Dhikr.onlyAfter`).
+final afterPrayerProvider = Provider<String?>((ref) {
+  final day = ref.watch(prayerDayProvider);
+  if (day == null) return null;
+  return prayerJustPrayed(day, ref.watch(tickingNowProvider));
+});
+
+/// The list to offer first: by the prayer times at the person's place when
+/// there is one, else by the hour (`AdhkarSuggestion`).
+final suggestedCollectionProvider = Provider<AdhkarCollection?>((ref) {
+  final catalog = ref.watch(adhkarCatalogProvider).value;
+  if (catalog == null) return null;
+  final now = ref.watch(tickingNowProvider);
+  final day = ref.watch(prayerDayProvider);
+  if (day == null) return catalog.suggestedAt(now.hour * 60 + now.minute);
+  return catalog.suggestedBetweenPrayers(
+    now: now,
+    fajr: day.fajr,
+    dhuhr: day.dhuhr,
+    isha: day.isha,
+  );
+});
+
 /// Today's progress of one collection, so a card rebuilds only when its own
 /// numbers change.
 final collectionProgressProvider =
@@ -107,14 +134,15 @@ final collectionProgressProvider =
       AdhkarCollection
     >((ref, collection) {
       final progress = _today(ref);
-      final total = collection.totalRepeats;
+      final after = ref.watch(afterPrayerProvider);
+      final total = collection.requiredRepeats(afterPrayer: after);
       return (
-        doneEntries: progress?.doneEntries(collection) ?? 0,
-        totalEntries: collection.entries.length,
+        doneEntries: progress?.doneEntries(collection, afterPrayer: after) ?? 0,
+        totalEntries: collection.requiredEntries(afterPrayer: after).length,
         fraction: progress == null || total == 0
             ? 0.0
-            : progress.doneRepeats(collection) / total,
-        complete: progress?.isComplete(collection) ?? false,
+            : progress.doneRepeats(collection, afterPrayer: after) / total,
+        complete: progress?.isComplete(collection, afterPrayer: after) ?? false,
       );
     });
 
@@ -133,9 +161,10 @@ final activeSessionProvider = Provider<AdhkarCollection?>((ref) {
   final catalog = ref.watch(adhkarCatalogProvider).value;
   if (progress == null || catalog == null) return null;
   final now = ref.watch(tickingNowProvider);
+  final after = ref.watch(afterPrayerProvider);
   for (final collection in catalog.collections) {
     if (progress.isSessionActive(collection, now) &&
-        !progress.isComplete(collection)) {
+        !progress.isComplete(collection, afterPrayer: after)) {
       return collection;
     }
   }
@@ -153,10 +182,14 @@ final nextCollectionProvider =
         for (final other in catalog.collections)
           if (other.group == collection.group) other,
       ];
+      final after = ref.watch(afterPrayerProvider);
       final start = same.indexOf(collection);
       for (var step = 1; step < same.length; step++) {
         final other = same[(start + step) % same.length];
-        if (progress == null || !progress.isComplete(other)) return other;
+        if (progress == null ||
+            !progress.isComplete(other, afterPrayer: after)) {
+          return other;
+        }
       }
       return null;
     });

@@ -33,7 +33,7 @@ void main() {
         }
       }
       expect(progress.isComplete(morning), isTrue);
-      expect(progress.doneRepeats(morning), morning.totalRepeats);
+      expect(progress.doneRepeats(morning), morning.requiredRepeats());
     });
 
     test('the list last stopped in is the one counted most recently, not '
@@ -61,6 +61,67 @@ void main() {
         }
       }
       expect(progress.lastInProgress(all), morning);
+    });
+
+    group('a dhikr said only after some prayers', () {
+      final after = AdhkarCollection(
+        id: 'after_prayer',
+        titles: const {'ar': 'بعد الصلاة'},
+        icon: AdhkarIcon.prayer,
+        group: kPrayer,
+        entries: [
+          dhikr(1, repeat: 2),
+          dhikr(2, repeat: 3, onlyAfter: {'maghrib'}),
+          dhikr(3),
+        ],
+      );
+      AdhkarProgress said(Iterable<(int, int)> counts) {
+        var progress = const AdhkarProgress(day: '2026-10-08');
+        for (final (index, times) in counts) {
+          for (var i = 0; i < times; i++) {
+            progress = progress.increment(after, after.entries[index], now: _t);
+          }
+        }
+        return progress;
+      }
+
+      test('is waited for after a prayer it names, and not after another', () {
+        final others = said([(0, 2), (2, 1)]);
+        expect(others.isComplete(after, afterPrayer: 'dhuhr'), isTrue);
+        expect(others.isComplete(after, afterPrayer: 'maghrib'), isFalse);
+        expect(
+          said([(0, 2), (1, 3), (2, 1)])
+              .isComplete(after, afterPrayer: 'maghrib'),
+          isTrue,
+        );
+      });
+
+      test('is optional while the prayer is not known', () {
+        final progress = said([(0, 2), (2, 1)]);
+        expect(progress.isComplete(after), isTrue);
+        expect(after.entries[1].isExcludedAfter(null), isFalse);
+        expect(after.entries[1].isExcludedAfter('asr'), isTrue);
+        expect(after.entries[1].isExcludedAfter('maghrib'), isFalse);
+      });
+
+      test('counts only what the list waits for in the numbers', () {
+        // Two of the first, none of the Maghrib one, none of the last.
+        final progress = said([(0, 2)]);
+        expect(after.requiredRepeats(afterPrayer: 'isha'), 3);
+        expect(after.requiredRepeats(afterPrayer: 'maghrib'), 6);
+        expect(progress.doneRepeats(after, afterPrayer: 'isha'), 2);
+        expect(progress.doneEntries(after, afterPrayer: 'isha'), 1);
+        expect(progress.doneEntries(after, afterPrayer: 'maghrib'), 1);
+        // Saying it anyway is allowed but does not move the numbers.
+        final extra = said([(0, 2), (1, 3)]);
+        expect(extra.doneRepeats(after, afterPrayer: 'isha'), 2);
+      });
+
+      test('a list finished after Isha is not "in progress"', () {
+        final progress = said([(0, 2), (2, 1)]);
+        expect(progress.lastInProgress([after], afterPrayer: 'isha'), isNull);
+        expect(progress.lastInProgress([after], afterPrayer: 'maghrib'), after);
+      });
     });
 
     test('undo takes one back and never goes below zero', () {
@@ -191,6 +252,56 @@ void main() {
       expect(catalog.suggestedAt(13 * 60)!.id, 'evening');
       expect(catalog.suggestedAt(22 * 60)!.id, 'evening');
       expect(catalog.suggestedAt(2 * 60)!.id, 'morning');
+    });
+
+    group('between the prayers', () {
+      final day = DateTime(2026, 10, 8);
+      DateTime at(int hour, [int minute = 0]) =>
+          DateTime(day.year, day.month, day.day, hour, minute);
+      final full = AdhkarCatalog([
+        ...catalog.collections,
+        AdhkarCollection(
+          id: 'sleep',
+          titles: const {'ar': 'النوم'},
+          icon: AdhkarIcon.sleep,
+          group: kDaily,
+          reminderMinutes: 1350,
+          entries: [dhikr(1)],
+        ),
+      ]);
+
+      String? suggested(AdhkarCatalog from, DateTime now) => from
+          .suggestedBetweenPrayers(
+            now: now,
+            fajr: at(4, 50),
+            dhuhr: at(11, 45),
+            isha: at(19, 15),
+          )
+          ?.id;
+
+      test('the morning list runs from Fajr until Dhuhr', () {
+        expect(suggested(full, at(4, 50)), 'morning');
+        expect(suggested(full, at(11, 30)), 'morning');
+      });
+
+      test('the evening list is not offered before noon, but from Dhuhr', () {
+        // By the clock alone it is offered from 11:31.
+        expect(full.suggestedAt(11 * 60 + 31)!.id, 'evening');
+        expect(suggested(full, at(11, 44)), 'morning');
+        expect(suggested(full, at(11, 45)), 'evening');
+        expect(suggested(full, at(19, 14)), 'evening');
+      });
+
+      test('the sleep list runs from Isha until Fajr', () {
+        expect(suggested(full, at(19, 15)), 'sleep');
+        expect(suggested(full, at(1)), 'sleep');
+        expect(suggested(full, at(4, 49)), 'sleep');
+      });
+
+      test('a catalog without the list falls back to the nearest time', () {
+        expect(suggested(catalog, at(21)), 'evening');
+        expect(suggested(catalog, at(2)), 'morning');
+      });
     });
 
     test('is the first collection when none has a time, null when empty', () {

@@ -63,25 +63,40 @@ class AdhkarProgress {
   bool isDone(AdhkarCollection collection, Dhikr dhikr) =>
       countOf(collection, dhikr) >= dhikr.repeat;
 
-  /// How many entries of [collection] are finished.
-  int doneEntries(AdhkarCollection collection) =>
-      collection.entries.where((entry) => isDone(collection, entry)).length;
+  /// How many of the entries [collection] needs after [afterPrayer] (the
+  /// prayer just prayed, if known) are finished.
+  int doneEntries(AdhkarCollection collection, {String? afterPrayer}) =>
+      collection
+          .requiredEntries(afterPrayer: afterPrayer)
+          .where((entry) => isDone(collection, entry))
+          .length;
 
-  /// Repeats said in [collection], each entry capped at its repeat count.
-  int doneRepeats(AdhkarCollection collection) => collection.entries.fold(
-    0,
-    (sum, entry) => sum + countOf(collection, entry).clamp(0, entry.repeat),
-  );
+  /// Repeats said in [collection] of the entries it needs after
+  /// [afterPrayer], each capped at its repeat count.
+  int doneRepeats(AdhkarCollection collection, {String? afterPrayer}) =>
+      collection
+          .requiredEntries(afterPrayer: afterPrayer)
+          .fold(
+            0,
+            (sum, entry) =>
+                sum + countOf(collection, entry).clamp(0, entry.repeat),
+          );
 
   /// The list the person was last in the middle of: started today, not
   /// finished, and counted most recently. Null when none is. A list counted
   /// outside a prayer's window has no "session", but it is still where the
   /// person stopped.
-  AdhkarCollection? lastInProgress(Iterable<AdhkarCollection> collections) {
+  AdhkarCollection? lastInProgress(
+    Iterable<AdhkarCollection> collections, {
+    String? afterPrayer,
+  }) {
     AdhkarCollection? best;
     var bestAt = -1;
     for (final collection in collections) {
-      if (doneRepeats(collection) == 0 || isComplete(collection)) continue;
+      if (doneRepeats(collection, afterPrayer: afterPrayer) == 0 ||
+          isComplete(collection, afterPrayer: afterPrayer)) {
+        continue;
+      }
       final at = touched[collection.id] ?? 0;
       if (at > bestAt) {
         best = collection;
@@ -91,10 +106,13 @@ class AdhkarProgress {
     return best;
   }
 
-  /// Whether every entry of [collection] is finished.
-  bool isComplete(AdhkarCollection collection) =>
-      collection.entries.isNotEmpty &&
-      doneEntries(collection) == collection.entries.length;
+  /// Whether every entry [collection] needs after [afterPrayer] is finished.
+  /// A dhikr said only after another prayer is not waited for.
+  bool isComplete(AdhkarCollection collection, {String? afterPrayer}) {
+    final required = collection.requiredEntries(afterPrayer: afterPrayer);
+    return required.isNotEmpty &&
+        required.every((entry) => isDone(collection, entry));
+  }
 
   /// One more repeat of [dhikr], never above its repeat count.
   AdhkarProgress increment(
