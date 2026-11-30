@@ -146,7 +146,7 @@ abstract final class AppTokens {
       EdgeInsetsDirectional.only(start: 4, top: 14, bottom: 4);
 
   /// An icon inside a text button.
-  static const double iconMedium = 20;
+  static const double iconInButton = 20;
 
   /// Size and line height of the words of a dhikr, before the person's own
   /// text size is applied.

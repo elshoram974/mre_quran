@@ -111,7 +111,7 @@ class DhikrCard extends ConsumerWidget {
                   onPressed: () => EvidenceSheet.show(context, dhikr),
                   icon: const Icon(
                     Icons.menu_book_outlined,
-                    size: AppTokens.iconMedium,
+                    size: AppTokens.iconInButton,
                   ),
                   label: Text(l10n.adhkarEvidence),
                 ),
