@@ -16,9 +16,6 @@ abstract final class AppTheme {
   /// Navy paper, gold accent.
   static ThemeData get dark => of(AppPaper.navy, AppAccent.gold);
 
-  /// Sepia paper, gold accent.
-  static ThemeData get sepia => of(AppPaper.sepia, AppAccent.gold);
-
   static final Map<(AppPaper, AppAccent, TargetPlatform), ThemeData> _cache =
       {};
 

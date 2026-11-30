@@ -241,7 +241,7 @@ copying, sharing, adhkar passages, and the other two search keys.
 | File in the repo | Taken from | SHA-256 |
 |---|---|---|
 | `assets/quran/kfgqpc/tafseerMouaser_v03.txt` | `hafs_tafseerMouaser_v3.zip` → `hafs_tafseerMouaser_v3_data/` (KFGQPC Tafseer Mouaser Data, version 3.0, updated 2023-01-08) | `df92e4e2c86b0a57cf67c31e710b55db00f04ba0ee6f18c497bb5f8b1b1be0cc` |
-| `assets/quran/kfgqpc/read.me` | same folder; the Complex's own description of the columns | `0c9b42837edf0b138816193552a290fbdd85b727d4ff1bc278e9e40fbf2a3a54` |
+| `assets/quran/kfgqpc/read.me` | same folder; the Complex's own description of the columns (kept for provenance, not bundled in the app) | `0c9b42837edf0b138816193552a290fbdd85b727d4ff1bc278e9e40fbf2a3a54` |
 | `assets/fonts/kfgqpc_hafs/uthmanic_hafs_v20.ttf` | same zip → `hafs_tafseerMouaser_v3_fonts/` (KFGQPC Uthmanic Script Hafs, version 2.0) | `d560bbbc7a90a4f4d416d206a5ac48bd8a1ad00273d64d232f16ca54941bd041` |
 
 The zip itself: SHA-256 `443a6927dbbf9df0fb63792dc83b83511f7d308f3ec322c9230fbebfe3c69c86`, supplied by
