@@ -197,6 +197,11 @@ abstract final class AppTokens {
   /// Room below a Mushaf page for its page-number chip.
   static const double readerFooterExtent = 44;
 
+  /// Gap between the reader's floating controls, or the bar of the ayahs
+  /// being chosen, and what lies under them: the screen's edge or the tab
+  /// bar.
+  static const double readerControlsLift = 10;
+
   /// Height of a reader chip.
   static const double readerChipHeight = 32;
 

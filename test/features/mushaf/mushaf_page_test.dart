@@ -14,6 +14,7 @@ import 'package:mre_quran/features/mushaf/presentation/flip/book_flip.dart';
 import 'package:mre_quran/features/mushaf/presentation/reader_bar.dart';
 import 'package:mre_quran/features/mushaf/presentation/reader_page_labels.dart';
 import 'package:mre_quran/features/mushaf/presentation/mushaf_page.dart';
+import 'package:mre_quran/features/mushaf/presentation/mushaf_page_view.dart';
 import 'package:mre_quran/features/mushaf/presentation/mushaf_pager.dart';
 import 'package:mre_quran/features/mushaf/presentation/page_scrubber.dart';
 import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
@@ -944,6 +945,46 @@ void main() {
     }
     expect(find.text('نسخ الآية'), findsOneWidget);
     expect(find.text('إضافة علامة'), findsOneWidget);
+  });
+
+  testWidgets('showing and hiding the bars, and choosing ayahs, build no '
+      'page again', (tester) async {
+    final (container, _) = await _pump(
+      tester,
+      savedPage: 4,
+      pageTurn: PageTurnStyle.realistic,
+    );
+    final texts = await tester.runAsync(
+      () => container.read(editionTextsProvider(MushafEditions.hafs).future),
+    );
+    var built = 0;
+    debugOnRebuildDirtyWidget = (element, _) {
+      if (element.widget is MushafPager ||
+          element.widget is BookFlip ||
+          element.widget is MushafPageView) {
+        built++;
+      }
+    };
+    addTearDown(() => debugOnRebuildDirtyWidget = null);
+    // Every turn hides the bars as it begins.
+    container.read(readerImmersiveProvider.notifier).hide();
+    await tester.pumpAndSettle();
+    container.read(readerImmersiveProvider.notifier).toggle();
+    await tester.pumpAndSettle();
+    expect(built, 0, reason: 'the bars come and go over the pages');
+    expect(find.byTooltip('العرض').hitTestable(), findsOneWidget);
+    // Choosing starts: the pages show it once. Then the selection bar
+    // takes the controls' place without building the pages again.
+    container
+        .read(ayahSelectionProvider.notifier)
+        .start(MushafEditions.hafs, texts!, const AyahRef(2, 25));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('العرض').hitTestable(), findsNothing);
+    final once = built;
+    container.read(readerImmersiveProvider.notifier).toggle();
+    await tester.pumpAndSettle();
+    expect(built, once);
+    debugOnRebuildDirtyWidget = null;
   });
 
   testWidgets('while ayahs are being chosen, a tap on an ayah of the typeset '

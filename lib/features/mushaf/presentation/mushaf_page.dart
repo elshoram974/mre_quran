@@ -7,10 +7,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../bookmarks/application/bookmarks_provider.dart';
 import '../../quran_index/application/quran_metadata_provider.dart';
+import '../../quran_index/domain/quran_metadata.dart';
 import '../../quran_text/application/quran_text_providers.dart';
 import '../../settings/application/settings_provider.dart';
 import '../../settings/domain/app_settings.dart';
@@ -20,7 +22,6 @@ import '../application/reader_immersive_provider.dart';
 import '../application/reading_position_provider.dart';
 import 'ayah_selection_bar.dart';
 import 'display_options_sheet.dart';
-import 'go_to_page_sheet.dart';
 import 'mushaf_pager.dart';
 import 'offline_hint.dart';
 import 'reader_bar.dart';
@@ -34,6 +35,12 @@ import 'reader_orientation.dart';
 /// controls (the page, which opens the scrubber, and display options), and
 /// the tab bar; turning the page
 /// puts them away.
+///
+/// The screen itself is built only when what it is made of changes: the
+/// Quran's structure and text, the reader's mode, the screen's insets. The
+/// bars and the choosing of ayahs follow their own state in widgets of
+/// their own, so showing or hiding the bars, which every turn does, or
+/// choosing one more ayah, never builds the pager and its pages again.
 class MushafPage extends ConsumerWidget {
   const MushafPage({super.key});
 
@@ -48,13 +55,13 @@ class MushafPage extends ConsumerWidget {
     final printed =
         ref.watch(settingsProvider.select((s) => s.value?.readerMode)) !=
         ReaderMode.text;
-    final page = ref.watch(readingPositionProvider).value;
-    final immersive = ref.watch(readerImmersiveProvider);
-    final choosing = ref.watch(ayahSelectionProvider) != null;
+    // Only whether the page is known: the pager and the bars follow the
+    // page themselves.
+    final placed = ref.watch(
+      readingPositionProvider.select((p) => p.value != null),
+    );
     // Rebuilds when the screen's insets change (rotation, navigation mode).
     MediaQuery.viewPaddingOf(context);
-
-    Future<void> open(AppRoute route) => openReaderRoute(context, ref, route);
 
     if (metadata.hasError || (!printed && text.hasError)) {
       return EmptyState(
@@ -68,16 +75,151 @@ class MushafPage extends ConsumerWidget {
       );
     }
     final structure = metadata.value;
-    if (structure == null || page == null || (!printed && !text.hasValue)) {
+    if (structure == null || !placed || (!printed && !text.hasValue)) {
       return const _ReaderSkeleton();
     }
-    final digits = ref.watch(digitsFormatterProvider);
-    final onPage = structure.ayahsOnPage(page);
+    final page = ref.read(readingPositionProvider).value!;
+    final scheme = Theme.of(context).colorScheme;
+
+    // The page keeps one size: it fills the screen inside the system insets.
+    // The insets come from the screen itself: the shell's Scaffold removes
+    // the bottom one while its tab bar shows, which would put the page under
+    // Android's navigation bar (drawn over the app, edge to edge, from
+    // Android 15). System insets are physical, so the sides stay physical.
+    final view = View.of(context);
+    final safe = EdgeInsets.fromViewPadding(
+      view.viewPadding,
+      view.devicePixelRatio,
+    );
+    // The shell's tab bar floats over the bottom of the page while it shows;
+    // the bottom controls sit above it.
+    final barRoom = math.max(
+      0.0,
+      MediaQuery.paddingOf(context).bottom - safe.bottom,
+    );
+    final bottom = barRoom + AppTokens.readerControlsLift;
+    return ReaderOrientationScope(
+      child: _EndChoosingOnBack(
+        child: ColoredBox(
+          color: scheme.surface,
+          child: Padding(
+            padding: safe,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: MushafPager(
+                    metadata: structure,
+                    text: text.value,
+                    initialPage: page,
+                  ),
+                ),
+                PositionedDirectional(
+                  top: AppTokens.spaceTiny,
+                  start: AppTokens.spaceMedium,
+                  end: AppTokens.spaceMedium,
+                  child: _ReaderToolbarLayer(metadata: structure),
+                ),
+                PositionedDirectional(
+                  bottom: bottom,
+                  start: AppTokens.spaceMedium,
+                  end: AppTokens.spaceMedium,
+                  child: _ReaderControlsLayer(metadata: structure),
+                ),
+                // While ayahs are being chosen, their count and actions take
+                // the controls' place, and move out of the way of the ayahs
+                // being tapped.
+                Positioned.fill(
+                  child: AyahSelectionLayer(
+                    top: AppTokens.spaceTiny,
+                    bottom: bottom,
+                  ),
+                ),
+                // Says the Mushaf needs the internet when a page is not on
+                // the device; draws nothing. Positioned, so it never sizes
+                // the stack.
+                const PositionedDirectional(
+                  start: 0,
+                  top: 0,
+                  child: OfflineMushafHint(),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Back ends the choosing of ayahs before it leaves the reader. Only this
+/// follows whether ayahs are being chosen; the reader under it is built
+/// once and handed back as it is.
+class _EndChoosingOnBack extends ConsumerWidget {
+  const _EndChoosingOnBack({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final choosing = ref.watch(ayahSelectionProvider.select((s) => s != null));
+    return PopScope(
+      canPop: !choosing,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) ref.read(ayahSelectionProvider.notifier).clear();
+      },
+      child: child,
+    );
+  }
+}
+
+/// Slides [child] in from [from] (a share of its own size) and fades it in
+/// while [shown], and back out again, as the reader's bars come and go.
+class _Appear extends StatelessWidget {
+  const _Appear({required this.shown, required this.from, required this.child});
+
+  final bool shown;
+  final Offset from;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : AppTokens.motionReaderBars;
+    return IgnorePointer(
+      ignoring: !shown,
+      child: AnimatedSlide(
+        offset: shown ? Offset.zero : from,
+        duration: duration,
+        curve: Curves.easeOutCubic,
+        child: AnimatedOpacity(
+          opacity: shown ? 1 : 0,
+          duration: duration,
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// The floating toolbar at the top of the reader: the index, search, the
+/// page's bookmark and the bookmarks. Shown while the bars are.
+class _ReaderToolbarLayer extends ConsumerWidget {
+  const _ReaderToolbarLayer({required this.metadata});
+
+  final QuranMetadata metadata;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final shown = !ref.watch(readerImmersiveProvider);
+    final page = ref.watch(readingPositionProvider).value ?? 1;
+    final onPage = metadata.ayahsOnPage(page);
     final bookmarked = ref.watch(bookmarkedRefsProvider);
     final marked = onPage.where(bookmarked.contains).toList();
     final scheme = Theme.of(context).colorScheme;
 
-    void goTo(int target) => goToReaderPage(ref, target);
+    Future<void> open(AppRoute route) => openReaderRoute(context, ref, route);
 
     Future<void> togglePageBookmark() async {
       final notifier = ref.read(bookmarksProvider.notifier);
@@ -105,150 +247,72 @@ class MushafPage extends ConsumerWidget {
           onPressed: onPressed,
         );
 
-    Future<void> goToPage() async {
-      final chosen = await showGoToPage(
-        context,
-        page: page,
-        pageCount: structure.pageCount,
-        digits: digits,
-      );
-      if (chosen != null) goTo(chosen);
-    }
-
-    // Shown on a tap: a toolbar at the top and controls at the bottom,
-    // floating over the page.
-    final toolbar = ReaderToolbar(
-      menu: icon(Icons.menu_rounded, l10n.readerMenu, () {
-        open(AppRoute.quranIndex);
-      }),
-      searchLabel: l10n.searchQuran,
-      onSearch: () => open(AppRoute.quranSearch),
-      beforeSearch: [
-        icon(
-          marked.isEmpty
-              ? Icons.bookmark_add_outlined
-              : Icons.bookmark_added_rounded,
-          marked.isEmpty ? l10n.bookmarkPage : l10n.removePageBookmark,
-          togglePageBookmark,
-        ),
-      ],
-      actions: [
-        // The bookmarks, where they are kept: the index's last list.
-        icon(
-          Icons.bookmarks_outlined,
-          l10n.bookmarks,
-          () => openReaderBookmarks(context, ref),
-        ),
-      ],
-    );
-    // Where the reader is (a tap opens the page scrubber) and the display
-    // options. Everything else lives in the display sheet; a tap on the page
-    // hides the bars.
-    final controls = ReaderControls(
-      metadata: structure,
-      page: page,
-      digits: digits,
-      onPage: goTo,
-      onEnterNumber: goToPage,
-      onDisplayOptions: () => showDisplayOptions(context),
-      onSurah: () => openReaderRoute(
-        context,
-        ref,
-        AppRoute.quranIndex,
-        opening: IndexOpening.surah,
+    return _Appear(
+      shown: shown,
+      from: const Offset(0, -0.4),
+      child: ReaderToolbar(
+        menu: icon(Icons.menu_rounded, l10n.readerMenu, () {
+          open(AppRoute.quranIndex);
+        }),
+        searchLabel: l10n.searchQuran,
+        onSearch: () => open(AppRoute.quranSearch),
+        beforeSearch: [
+          icon(
+            marked.isEmpty
+                ? Icons.bookmark_add_outlined
+                : Icons.bookmark_added_rounded,
+            marked.isEmpty ? l10n.bookmarkPage : l10n.removePageBookmark,
+            togglePageBookmark,
+          ),
+        ],
+        actions: [
+          // The bookmarks, where they are kept: the index's last list.
+          icon(
+            Icons.bookmarks_outlined,
+            l10n.bookmarks,
+            () => openReaderBookmarks(context, ref),
+          ),
+        ],
       ),
     );
+  }
+}
 
-    // The page keeps one size: it fills the screen inside the system insets.
-    // The insets come from the screen itself: the shell's Scaffold removes
-    // the bottom one while its tab bar shows, which would put the page under
-    // Android's navigation bar (drawn over the app, edge to edge, from
-    // Android 15). System insets are physical, so the sides stay physical.
-    final view = View.of(context);
-    final safe = EdgeInsets.fromViewPadding(
-      view.viewPadding,
-      view.devicePixelRatio,
-    );
-    // The shell's tab bar floats over the bottom of the page while it shows;
-    // the bottom controls sit above it.
-    final barRoom = math.max(
-      0.0,
-      MediaQuery.paddingOf(context).bottom - safe.bottom,
-    );
-    final duration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 220);
-    Widget appear(Widget child, {required bool shown, required Offset from}) =>
-        IgnorePointer(
-          ignoring: !shown,
-          child: AnimatedSlide(
-            offset: shown ? Offset.zero : from,
-            duration: duration,
-            curve: Curves.easeOutCubic,
-            child: AnimatedOpacity(
-              opacity: shown ? 1 : 0,
-              duration: duration,
-              child: child,
-            ),
-          ),
-        );
-    return ReaderOrientationScope(
-      // Back ends the choosing of ayahs before it leaves the reader.
-      child: PopScope(
-        canPop: !choosing,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) ref.read(ayahSelectionProvider.notifier).clear();
-        },
-        child: ColoredBox(
-          color: scheme.surface,
-          child: Padding(
-            padding: safe,
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: MushafPager(
-                    metadata: structure,
-                    text: text.value,
-                    initialPage: page,
-                  ),
-                ),
-                PositionedDirectional(
-                  top: 4,
-                  start: 12,
-                  end: 12,
-                  child: appear(
-                    toolbar,
-                    shown: !immersive,
-                    from: const Offset(0, -0.4),
-                  ),
-                ),
-                PositionedDirectional(
-                  bottom: barRoom + 10,
-                  start: 12,
-                  end: 12,
-                  child: appear(
-                    controls,
-                    shown: !immersive && !choosing,
-                    from: const Offset(0, 0.4),
-                  ),
-                ),
-                // While ayahs are being chosen, their count and actions take
-                // the controls' place, and move out of the way of the ayahs
-                // being tapped.
-                Positioned.fill(
-                  child: AyahSelectionLayer(top: 4, bottom: barRoom + 10),
-                ),
-                // Says the Mushaf needs the internet when a page is not on
-                // the device; draws nothing. Positioned, so it never sizes
-                // the stack.
-                const PositionedDirectional(
-                  start: 0,
-                  top: 0,
-                  child: OfflineMushafHint(),
-                ),
-              ],
-            ),
-          ),
+/// The floating controls at the bottom of the reader: where the reader is
+/// (a tap opens the page scrubber) and the display options. Everything else
+/// lives in the display sheet. Shown while the bars are and no ayahs are
+/// being chosen, whose bar takes their place.
+class _ReaderControlsLayer extends ConsumerWidget {
+  const _ReaderControlsLayer({required this.metadata});
+
+  final QuranMetadata metadata;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final immersive = ref.watch(readerImmersiveProvider);
+    final choosing = ref.watch(ayahSelectionProvider.select((s) => s != null));
+    final page = ref.watch(readingPositionProvider).value ?? 1;
+    final digits = ref.watch(digitsFormatterProvider);
+    return _Appear(
+      shown: !immersive && !choosing,
+      from: const Offset(0, 0.4),
+      child: ReaderControls(
+        metadata: metadata,
+        page: page,
+        digits: digits,
+        onPage: (target) => goToReaderPage(ref, target),
+        onEnterNumber: () => askReaderPage(
+          context,
+          page: page,
+          pageCount: metadata.pageCount,
+          digits: digits,
+        ),
+        onDisplayOptions: () => showDisplayOptions(context),
+        onSurah: () => openReaderRoute(
+          context,
+          ref,
+          AppRoute.quranIndex,
+          opening: IndexOpening.surah,
         ),
       ),
     );
