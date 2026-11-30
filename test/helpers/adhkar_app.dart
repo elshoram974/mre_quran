@@ -18,10 +18,12 @@ import 'package:mre_quran/features/adhkar/presentation/adhkar_session_page.dart'
 import 'package:mre_quran/features/fasting/application/fasting_reminders_provider.dart';
 import 'package:mre_quran/features/fasting/domain/sunnah_fasts.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
+import 'package:mre_quran/features/prayer_guide/application/prayer_guide_providers.dart';
 import 'package:mre_quran/features/reminders/application/custom_reminders_provider.dart';
 import 'package:mre_quran/features/reminders/presentation/reminder_editor_page.dart';
 import 'package:mre_quran/features/reminders/presentation/reminders_page.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
+import 'package:mre_quran/features/tools/application/tools_search_providers.dart';
 import 'package:mre_quran/features/tools/presentation/tools_page.dart';
 import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
 import 'package:mre_quran/features/quran_text/application/quran_text_providers.dart';
@@ -29,6 +31,7 @@ import 'package:mre_quran/features/settings/application/settings_provider.dart';
 import 'package:mre_quran/l10n/generated/app_localizations.dart';
 
 import 'adhkar_fixtures.dart';
+import 'fake_prayer_guide_source.dart';
 import 'fake_quran_metadata_source.dart';
 import 'fake_quran_text_source.dart';
 import 'memory_custom_reminders_repository.dart';
@@ -38,7 +41,8 @@ import 'memory_settings_repository.dart';
 /// Pumps the Tools tab with fake stores, at 09:00 on a fixed day unless [now]
 /// says otherwise. With [prayerDay] the prayer times are known. With
 /// [at] (a page under the tab, such as [AppRoute.toolsAdhkar]) that
-/// page opens over the tab.
+/// page opens over the tab. Without [searchPrayerGuide] the tab's search
+/// looks through the adhkar and the duas only.
 Future<FakeReminderScheduler> pumpAdhkarApp(
   WidgetTester tester, {
   String at = '/tools',
@@ -56,6 +60,7 @@ Future<FakeReminderScheduler> pumpAdhkarApp(
   MemoryCustomRemindersRepository? customReminders,
   PrayerDay? prayerDay,
   DateTime? now,
+  bool searchPrayerGuide = true,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -99,6 +104,7 @@ Future<FakeReminderScheduler> pumpAdhkarApp(
     ProviderScope(
       overrides: [
         adhkarSourceProvider.overrideWithValue(FakeAdhkarSource(catalog)),
+        prayerGuideSourceProvider.overrideWithValue(FakePrayerGuideSource()),
         adhkarProgressRepositoryProvider.overrideWithValue(
           MemoryAdhkarProgressRepository(),
         ),
@@ -142,6 +148,16 @@ Future<FakeReminderScheduler> pumpAdhkarApp(
             ),
         ),
         clockProvider.overrideWithValue(() => now ?? DateTime(2026, 10, 8, 9)),
+        if (!searchPrayerGuide)
+          toolsSearchSourcesProvider.overrideWith(
+            (ref) => [
+              for (final section in AdhkarSection.values)
+                AdhkarToolsSearchSource(
+                  section,
+                  () => ref.read(adhkarSearchIndexProvider.future),
+                ),
+            ],
+          ),
       ],
       child: MaterialApp.router(
         routerConfig: router,

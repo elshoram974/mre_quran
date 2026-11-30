@@ -14,7 +14,7 @@ class PrayerGuideHit {
     required this.snippet,
   });
 
-  /// The topic's id; open it with `PrayerGuideRoute.openTopic`.
+  /// The topic's id; its page is `AppRoute.prayerGuideTopicPath(topicId)`.
   final String topicId;
 
   /// The topic's title.

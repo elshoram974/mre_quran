@@ -2,9 +2,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_fields/mre_fields.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
+import 'package:mre_quran/core/widgets/app_search_button.dart';
 import 'package:mre_quran/features/prayer_guide/presentation/prayer_comparison_table.dart';
 import 'package:mre_quran/features/prayer_guide/presentation/prayer_guide_page.dart';
 import 'package:mre_quran/features/prayer_guide/presentation/prayer_guide_topic_page.dart';
+import 'package:mre_quran/features/tools/presentation/tools_search_page.dart';
 
 import '../../helpers/prayer_guide_app.dart';
 
@@ -24,7 +26,12 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
+/// Opens the guide's own search and types [query].
 Future<void> _search(WidgetTester tester, String query) async {
+  if (find.byType(ToolsSearchPage).evaluate().isEmpty) {
+    await tester.tap(find.byType(AppSearchButton));
+    await tester.pumpAndSettle();
+  }
   await tester.enterText(find.byType(MRETextField), query);
   await tester.pumpAndSettle();
 }
@@ -39,7 +46,8 @@ void main() {
         Directionality.of(tester.element(find.byType(PrayerGuidePage))),
         TextDirection.rtl,
       );
-      expect(find.text('دليل الصلاة'), findsOneWidget);
+      expect(find.text('الصلاة'), findsOneWidget);
+      expect(find.text('ابحث في دليل الصلاة'), findsOneWidget);
       expect(find.text('الصلوات الخمس في جدول'), findsOneWidget);
       expect(find.text('الصلوات الخمس'), findsOneWidget);
       expect(find.text('صلاة الفجر'), findsOneWidget);
@@ -56,7 +64,8 @@ void main() {
         Directionality.of(tester.element(find.byType(PrayerGuidePage))),
         TextDirection.ltr,
       );
-      expect(find.text('Prayer guide'), findsOneWidget);
+      expect(find.text('Prayer'), findsOneWidget);
+      expect(find.text('Search the prayer guide'), findsOneWidget);
       expect(find.text('The five prayers at a glance'), findsOneWidget);
       expect(find.text('صلاة الفجر'), findsOneWidget);
     });
@@ -83,25 +92,25 @@ void main() {
     testWidgets('finds topics of the guide only', (tester) async {
       await pumpPrayerGuide(tester);
       await _search(tester, 'الاستخارة');
-      expect(find.text('الموضوعات'), findsOneWidget);
+      expect(find.byType(ToolsSearchPage), findsOneWidget);
       expect(find.text('صلاة الاستخارة'), findsOneWidget);
-      // The adhkar have a list with the same word; the guide's search does
-      // not show it.
+      // The adhkar have a list with the same word; the guide's own search
+      // does not show it.
       expect(find.text(kIstikharaList), findsNothing);
-      // The browse list is gone while searching.
-      expect(find.text('الصلوات الخمس في جدول'), findsNothing);
     });
 
-    testWidgets(
-      'a word with no match says so, and clearing brings the list back',
-      (tester) async {
-        await pumpPrayerGuide(tester);
-        await _search(tester, 'كلمةغيرموجودة');
-        expect(find.text('لا توجد نتائج'), findsOneWidget);
-        await _search(tester, '');
-        expect(find.text('الصلوات الخمس في جدول'), findsOneWidget);
-      },
-    );
+    testWidgets('before typing it says what it looks for; no match says so', (
+      tester,
+    ) async {
+      await pumpPrayerGuide(tester);
+      await _search(tester, '');
+      expect(
+        find.text('اكتب اسم صلاة مثل «الوتر»، أو كلمات من الشرح.'),
+        findsOneWidget,
+      );
+      await _search(tester, 'كلمةغيرموجودة');
+      expect(find.text('لا توجد نتائج'), findsOneWidget);
+    });
 
     testWidgets('a result opens its topic', (tester) async {
       await pumpPrayerGuide(tester);

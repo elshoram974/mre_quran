@@ -15,6 +15,7 @@ import '../../../core/widgets/empty_state.dart';
 import '../../adhkar/application/adhkar_providers.dart';
 import '../../adhkar/presentation/adhkar_icons.dart';
 import '../../adhkar/presentation/adhkar_steps_sheet.dart';
+import '../../prayer_guide/application/prayer_guide_providers.dart';
 import '../application/tools_search_providers.dart';
 import '../domain/tools_search.dart';
 import '../domain/tools_section.dart';
@@ -99,6 +100,7 @@ class _ToolsSearchPageState extends ConsumerState<ToolsSearchPage> {
                       onAction: () {
                         ref
                           ..invalidate(adhkarSearchIndexProvider)
+                          ..invalidate(prayerGuideProvider)
                           ..invalidate(toolsSearchProvider);
                       },
                     )

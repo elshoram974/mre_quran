@@ -507,9 +507,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'اكتب اسمًا، أو كلمات من ذكر أو دعاء أو من شرح الصلاة.';
 
   @override
-  String get prayerGuideSoon => 'قريبًا';
-
-  @override
   String get adhkarSuggested => 'المقترح الآن';
 
   @override
@@ -814,13 +811,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get prayerJumuah => 'الجمعة';
 
   @override
-  String get prayerGuideTitle => 'دليل الصلاة';
-
-  @override
   String get prayerGuideSearchHint => 'ابحث في دليل الصلاة';
 
   @override
-  String get prayerGuideResults => 'الموضوعات';
+  String get prayerGuideSearchPrompt =>
+      'اكتب اسم صلاة مثل «الوتر»، أو كلمات من الشرح.';
 
   @override
   String get prayerGuideCompare => 'الصلوات الخمس في جدول';

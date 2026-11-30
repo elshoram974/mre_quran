@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
@@ -7,7 +8,7 @@ import '../../../core/widgets/app_card.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../settings/application/digits_provider.dart';
 import '../domain/prayer_guide.dart';
-import 'prayer_guide_routes.dart';
+import '../../../app/router.dart';
 
 /// The prayers side by side: rak'at, recitation, and the Sunnahs before and
 /// after. A row opens the prayer's topic.
@@ -195,8 +196,9 @@ class _Table extends ConsumerWidget {
                       _SunnahCell(sunnah: row.after),
                     ])
                       TableRowInkWell(
-                        onTap: () =>
-                            PrayerGuideRoute.openTopic(context, row.topicId),
+                        onTap: () => context.push(
+                          AppRoute.prayerGuideTopicPath(row.topicId),
+                        ),
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(
                             minHeight: AppTokens.minTarget,
@@ -251,7 +253,8 @@ class _Cards extends ConsumerWidget {
             ),
             child: AppCard(
               padding: const EdgeInsetsDirectional.all(AppTokens.cardPadding),
-              onTap: () => PrayerGuideRoute.openTopic(context, row.topicId),
+              onTap: () =>
+                  context.push(AppRoute.prayerGuideTopicPath(row.topicId)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

@@ -1,35 +1,23 @@
-import 'dart:io';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mre_quran/app/router.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/features/adhkar/application/adhkar_providers.dart';
 import 'package:mre_quran/features/adhkar/domain/adhkar_collection.dart';
 import 'package:mre_quran/features/prayer_guide/application/prayer_guide_providers.dart';
-import 'package:mre_quran/features/prayer_guide/data/prayer_guide_source.dart';
-import 'package:mre_quran/features/prayer_guide/domain/prayer_guide.dart';
-import 'package:mre_quran/features/prayer_guide/presentation/prayer_guide_page.dart';
-import 'package:mre_quran/features/prayer_guide/presentation/prayer_guide_routes.dart';
 import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
 import 'package:mre_quran/features/quran_text/application/quran_text_providers.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
 import 'package:mre_quran/l10n/generated/app_localizations.dart';
 
 import 'adhkar_fixtures.dart';
+import 'fake_prayer_guide_source.dart';
 import 'fake_quran_metadata_source.dart';
 import 'fake_quran_text_source.dart';
 import 'memory_settings_repository.dart';
-
-/// Serves the bundled guide, checked, without an isolate.
-class FakePrayerGuideSource extends PrayerGuideSource {
-  @override
-  Future<PrayerGuide> load() async => PrayerGuideSource.decode(
-    File(PrayerGuideSource.assetPath).readAsBytesSync(),
-  );
-}
 
 /// The istikhara dua's list, as the adhkar name it.
 const String kIstikharaList = 'دعاء صلاة الاستخارة';
@@ -49,8 +37,8 @@ AdhkarCatalog _adhkar() {
   ], groups: base.groups);
 }
 
-/// Pumps [PrayerGuidePage] with its pages nested under it, as the app's
-/// router nests them.
+/// Pumps the prayer section of the Tools tab with the app's own routes under
+/// it: the guide's search, its table, and its topics.
 Future<void> pumpPrayerGuide(
   WidgetTester tester, {
   String locale = 'ar',
@@ -63,15 +51,12 @@ Future<void> pumpPrayerGuide(
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   final router = GoRouter(
-    initialLocation: '/guide',
+    initialLocation: AppRoute.prayerGuide.path,
     routes: [
       GoRoute(
-        path: '/guide',
-        builder: (_, _) => const PrayerGuidePage(),
-        routes: prayerGuideRoutes(
-          page: (context, state, child) =>
-              MaterialPage<void>(key: state.pageKey, child: child),
-        ),
+        path: AppRoute.tools.path,
+        builder: (_, _) => const SizedBox.shrink(),
+        routes: toolsRoutes(),
       ),
     ],
   );

@@ -8,6 +8,10 @@ Witr and Shaf', Tarawih and the night prayer, the two Eids, the funeral prayer, 
 al-Masjid, the times when voluntary prayer is not offered, the prostrations of forgetfulness and of
 recitation, and the prayer of the traveller and of the sick. It is driven by one file.
 
+It is the prayer section of the Tools tab (`/tools/prayer`): a search of the guide alone
+(`/tools/prayer/search`), a table of the five prayers and Jumu'ah (`/tools/prayer/compare`), and a page per
+topic (`/tools/prayer/topic/<id>`). The tab's own search finds its topics too.
+
 ## Files
 
 | File | What it is | SHA-256 |

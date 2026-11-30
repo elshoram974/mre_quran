@@ -513,7 +513,12 @@ void main() {
 
     testWidgets('the tab\'s search groups the results by section and labels '
         'each one with where it comes from', (tester) async {
-      await pumpAdhkarApp(tester, catalog: fixtureCatalogWithDuas());
+      // Without the prayer guide, whose many topics would come first.
+      await pumpAdhkarApp(
+        tester,
+        catalog: fixtureCatalogWithDuas(),
+        searchPrayerGuide: false,
+      );
       await tester.tap(find.byType(InkWell).first);
       await tester.pumpAndSettle();
       // In all three names.

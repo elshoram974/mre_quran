@@ -515,9 +515,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Type a name, or words from a dhikr, a dua, or the prayer guide.';
 
   @override
-  String get prayerGuideSoon => 'Coming soon';
-
-  @override
   String get adhkarSuggested => 'Suggested now';
 
   @override
@@ -827,13 +824,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get prayerJumuah => 'Jumu\'ah';
 
   @override
-  String get prayerGuideTitle => 'Prayer guide';
-
-  @override
   String get prayerGuideSearchHint => 'Search the prayer guide';
 
   @override
-  String get prayerGuideResults => 'Topics';
+  String get prayerGuideSearchPrompt =>
+      'Type a prayer\'s name, like \"Witr\", or words from the guide.';
 
   @override
   String get prayerGuideCompare => 'The five prayers at a glance';

@@ -38,17 +38,16 @@ ProviderContainer _container({bool withGuide = false}) {
       ),
       quranMetadataSourceProvider.overrideWithValue(FakeQuranMetadataSource()),
       quranTextSourceProvider.overrideWithValue(FakeQuranTextSource()),
-      if (withGuide)
-        toolsSearchSourcesProvider.overrideWith(
-          (ref) => [
-            for (final section in AdhkarSection.values)
-              AdhkarToolsSearchSource(
-                section,
-                () => ref.read(adhkarSearchIndexProvider.future),
-              ),
-            _Guide(),
-          ],
-        ),
+      toolsSearchSourcesProvider.overrideWith(
+        (ref) => [
+          for (final section in AdhkarSection.values)
+            AdhkarToolsSearchSource(
+              section,
+              () => ref.read(adhkarSearchIndexProvider.future),
+            ),
+          if (withGuide) _Guide(),
+        ],
+      ),
     ],
   );
   addTearDown(container.dispose);

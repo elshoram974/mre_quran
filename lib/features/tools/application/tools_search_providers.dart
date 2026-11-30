@@ -1,8 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/router.dart';
 import '../../adhkar/application/adhkar_providers.dart';
 import '../../adhkar/domain/adhkar_collection.dart';
 import '../../adhkar/domain/adhkar_search.dart';
+import '../../prayer_guide/application/prayer_guide_providers.dart';
+import '../../prayer_guide/domain/prayer_guide_search.dart';
 import '../domain/tools_search.dart';
 import '../domain/tools_section.dart';
 
@@ -13,6 +16,9 @@ import '../domain/tools_section.dart';
 /// own search can ask it alone.
 final toolsSearchSourcesProvider = Provider<List<ToolsSearchSource>>(
   (ref) => [
+    PrayerGuideToolsSearchSource(
+      () => ref.read(prayerGuideSearchIndexProvider.future),
+    ),
     for (final section in AdhkarSection.values)
       AdhkarToolsSearchSource(
         section,
@@ -88,4 +94,32 @@ class AdhkarToolsSearchSource implements ToolsSearchSource {
         },
     ];
   }
+}
+
+/// The topics of the prayer guide (`PrayerGuideSearch`): titles first, then
+/// their text. The guide is Arabic, so each result's words are shown right to
+/// left whatever the app's language; a result opens its topic.
+class PrayerGuideToolsSearchSource implements ToolsSearchSource {
+  /// Searches the guide in the index [index] gives.
+  PrayerGuideToolsSearchSource(this.index);
+
+  /// The guide's search index, once built.
+  final Future<PrayerGuideSearch> Function() index;
+
+  @override
+  ToolsSection get section => ToolsSection.prayer;
+
+  @override
+  Future<List<ToolsSearchHit>> search(
+    String query, {
+    required String languageCode,
+  }) async => [
+    for (final hit in (await index()).search(query))
+      ToolsSearchHit(
+        title: hit.title,
+        snippet: hit.snippet,
+        arabicSnippet: true,
+        target: OpenLocation(AppRoute.prayerGuideTopicPath(hit.topicId)),
+      ),
+  ];
 }

@@ -15,7 +15,9 @@ import '../features/tools/domain/tools_section.dart';
 import '../features/tools/presentation/tools_search_page.dart';
 import '../features/adhkar/presentation/adhkar_section_page.dart';
 import '../features/adhkar/presentation/adhkar_session_page.dart';
+import '../features/prayer_guide/presentation/prayer_guide_compare_page.dart';
 import '../features/prayer_guide/presentation/prayer_guide_page.dart';
+import '../features/prayer_guide/presentation/prayer_guide_topic_page.dart';
 import '../features/tools/presentation/tools_page.dart';
 import '../features/mushaf/presentation/mushaf_page.dart';
 import '../features/adhan/presentation/adhan_page.dart';
@@ -239,7 +241,25 @@ List<RouteBase> toolsRoutes([GlobalKey<NavigatorState>? root]) {
     routes: under,
   );
   return [
-    route(AppRoute.prayerGuide, const PrayerGuidePage()),
+    route(AppRoute.prayerGuide, const PrayerGuidePage(), [
+      route(
+        AppRoute.toolsPrayerSearch,
+        const ToolsSearchPage(section: ToolsSection.prayer),
+      ),
+      route(AppRoute.prayerGuideCompare, const PrayerGuideComparePage()),
+      GoRoute(
+        // `topic/:id`, two segments under the guide.
+        path: AppRoute.prayerGuideTopic.path.substring(
+          AppRoute.prayerGuide.path.length + 1,
+        ),
+        parentNavigatorKey: root,
+        pageBuilder: (context, state) => _page(
+          context,
+          state,
+          PrayerGuideTopicPage(topicId: state.pathParameters['id']!),
+        ),
+      ),
+    ]),
     for (final (section, page, search) in [
       (AdhkarSection.adhkar, AppRoute.toolsAdhkar, AppRoute.toolsAdhkarSearch),
       (AdhkarSection.duas, AppRoute.toolsDuas, AppRoute.toolsDuasSearch),
@@ -353,6 +373,9 @@ enum AppRoute {
   reader('/reader'),
   tools('/tools'),
   prayerGuide('/tools/prayer'),
+  toolsPrayerSearch('/tools/prayer/search'),
+  prayerGuideCompare('/tools/prayer/compare'),
+  prayerGuideTopic('/tools/prayer/topic/:id'),
   toolsAdhkar('/tools/adhkar'),
   toolsAdhkarSearch('/tools/adhkar/search'),
   toolsDuas('/tools/duas'),
@@ -395,6 +418,10 @@ enum AppRoute {
 
   /// Path of the form for the reminder [id], or for a new one when null.
   static String reminderEditPath(String? id) => '/reminders/${id ?? 'new'}';
+
+  /// Path of the prayer guide's topic [id].
+  static String prayerGuideTopicPath(String id) =>
+      prayerGuideTopic.path.replaceFirst(':id', id);
 
   /// Path that opens the adhkar group [id].
   static String adhkarGroupPath(String id) => '/adhkar-group/$id';

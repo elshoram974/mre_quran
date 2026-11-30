@@ -30,14 +30,14 @@ extension ToolsSectionView on ToolsSection {
 
   /// The hint of a search of this section alone.
   String searchHint(AppLocalizations l10n) => switch (this) {
-    ToolsSection.prayer => l10n.toolsSearchHint,
+    ToolsSection.prayer => l10n.prayerGuideSearchHint,
     ToolsSection.adhkar => l10n.adhkarSearchHint,
     ToolsSection.duas => l10n.duasSearchHint,
   };
 
   /// What a search of this section alone says before anything is typed.
   String searchPrompt(AppLocalizations l10n) => switch (this) {
-    ToolsSection.prayer => l10n.toolsSearchPrompt,
+    ToolsSection.prayer => l10n.prayerGuideSearchPrompt,
     ToolsSection.adhkar => l10n.adhkarSearchPrompt,
     ToolsSection.duas => l10n.duasSearchPrompt,
   };

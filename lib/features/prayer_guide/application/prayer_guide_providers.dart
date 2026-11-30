@@ -22,7 +22,7 @@ final prayerGuideSearchIndexProvider = FutureProvider<PrayerGuideSearch>(
 /// Topics of the prayer guide matching [query], best first: titles, then
 /// text. Empty for a blank query. Each hit carries the topic's id, its
 /// title, its section's title, and a snippet; open it with
-/// `PrayerGuideRoute.openTopic(context, hit.topicId)`.
+/// `AppRoute.prayerGuideTopicPath(hit.topicId)`.
 ///
 /// For other searches (the tools hub) that list the guide as one source.
 final prayerGuideSearchProvider = FutureProvider.autoDispose

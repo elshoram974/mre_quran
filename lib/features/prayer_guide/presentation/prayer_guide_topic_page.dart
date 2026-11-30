@@ -30,7 +30,7 @@ class PrayerGuideTopicPage extends ConsumerWidget {
     final guide = ref.watch(prayerGuideProvider);
     final topic = guide.value?.topicById(topicId);
     return AppPageScaffold(
-      title: topic?.title ?? l10n.prayerGuideTitle,
+      title: topic?.title ?? l10n.toolsPrayer,
       // What is shown stays while the guide reloads.
       body: topic != null
           ? _Content(topic: topic)

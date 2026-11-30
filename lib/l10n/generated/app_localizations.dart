@@ -1003,12 +1003,6 @@ abstract class AppLocalizations {
   /// **'Type a name, or words from a dhikr, a dua, or the prayer guide.'**
   String get toolsSearchPrompt;
 
-  /// No description provided for @prayerGuideSoon.
-  ///
-  /// In en, this message translates to:
-  /// **'Coming soon'**
-  String get prayerGuideSoon;
-
   /// No description provided for @adhkarSuggested.
   ///
   /// In en, this message translates to:
@@ -1531,23 +1525,17 @@ abstract class AppLocalizations {
   /// **'Jumu\'ah'**
   String get prayerJumuah;
 
-  /// No description provided for @prayerGuideTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Prayer guide'**
-  String get prayerGuideTitle;
-
   /// No description provided for @prayerGuideSearchHint.
   ///
   /// In en, this message translates to:
   /// **'Search the prayer guide'**
   String get prayerGuideSearchHint;
 
-  /// No description provided for @prayerGuideResults.
+  /// No description provided for @prayerGuideSearchPrompt.
   ///
   /// In en, this message translates to:
-  /// **'Topics'**
-  String get prayerGuideResults;
+  /// **'Type a prayer\'s name, like \"Witr\", or words from the guide.'**
+  String get prayerGuideSearchPrompt;
 
   /// No description provided for @prayerGuideCompare.
   ///
