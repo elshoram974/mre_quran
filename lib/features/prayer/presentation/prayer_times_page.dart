@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -24,6 +23,7 @@ import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/app_switch_tile.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../settings/application/digits_provider.dart';
+import '../application/exact_alarms_provider.dart';
 import '../application/prayer_provider.dart';
 import '../domain/prayer_alerts.dart';
 import '../domain/prayer_times.dart';
@@ -33,11 +33,6 @@ import 'prayer_no_place.dart';
 import 'second_clock.dart';
 import '../../adhan/presentation/adhan_battery_notice.dart';
 import '../../home_widgets/presentation/widget_hint.dart';
-
-/// Whether exact alarms are allowed (always true off Android).
-final exactAlarmsAllowedProvider = FutureProvider.autoDispose<bool>(
-  (ref) => ref.watch(reminderSchedulerProvider).canScheduleExact(),
-);
 
 /// Today's prayer times at the person's place, an alert for each prayer, and
 /// how the times are worked out.
@@ -400,7 +395,7 @@ class _Content extends ConsumerWidget {
                     ),
                   // Android counts down in the notification itself.
                   if (settings.beforeReminder &&
-                      defaultTargetPlatform == TargetPlatform.android)
+                      ref.watch(prayerCountdownSupportedProvider))
                     AppSwitchTile(
                       value: settings.beforeCountdown,
                       onChanged: notifier.setBeforeCountdown,

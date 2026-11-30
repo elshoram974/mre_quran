@@ -18,15 +18,11 @@ import '../data/voice_store.dart';
 import '../domain/adhan_settings.dart';
 import '../domain/adhan_voice.dart';
 import '../../home_widgets/presentation/widget_hint.dart';
+import '../../prayer/application/exact_alarms_provider.dart';
 import '../../prayer/application/prayer_provider.dart';
 import 'adhan_battery_notice.dart';
 import 'custom_voice_card.dart';
 import 'voice_card.dart';
-
-/// Whether exact alarms are allowed (always true off Android).
-final adhanExactAllowedProvider = FutureProvider.autoDispose<bool>(
-  (ref) => ref.watch(reminderSchedulerProvider).canScheduleExact(),
-);
 
 /// How the adhan sounds and behaves: the voice, and its own for Fajr;
 /// whether it plays by itself like a call, with the prayer announced before
@@ -44,7 +40,7 @@ class AdhanPage extends ConsumerWidget {
     // view, and without this they were asked of the system again each time it
     // came back, and their notices popped in under the finger.
     ref
-      ..listen(adhanExactAllowedProvider, (_, _) {})
+      ..listen(exactAlarmsAllowedProvider, (_, _) {})
       ..listen(adhanBatteryUnrestrictedProvider, (_, _) {});
     // Only the list and whether it failed: each card watches its own state,
     // so a download's progress does not rebuild the page.
@@ -176,7 +172,7 @@ class _AlertSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final notifier = ref.read(adhanSettingsProvider.notifier);
-    final exact = ref.watch(adhanExactAllowedProvider).value ?? true;
+    final exact = ref.watch(exactAlarmsAllowedProvider).value ?? true;
     final announcements = ref.watch(adhanAnnouncementsProvider).value ?? false;
     // A chosen dua that is not on the phone (its file deleted) is not what
     // plays: the bundled one is, and is shown as in use.
@@ -266,7 +262,7 @@ class _AlertSection extends ConsumerWidget {
                 if (allowed) {
                   await ref.read(prayerProvider.notifier).reschedule();
                 }
-                if (context.mounted) ref.invalidate(adhanExactAllowedProvider);
+                if (context.mounted) ref.invalidate(exactAlarmsAllowedProvider);
               },
               child: Text(l10n.prayerExactAllow),
             ),

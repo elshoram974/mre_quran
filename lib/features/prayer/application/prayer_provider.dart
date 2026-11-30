@@ -53,6 +53,12 @@ class _NoopPrayerSoonPlatform implements PrayerSoonPlatform {
   Future<void> cancelAll() async {}
 }
 
+/// Whether the reminder before a prayer can count down to the adhan in its
+/// notification: only Android draws that countdown. Tests override it.
+final prayerCountdownSupportedProvider = Provider<bool>(
+  (ref) => defaultTargetPlatform == TargetPlatform.android,
+);
+
 /// Provides the location source. Tests override it.
 final locationSourceProvider = Provider<LocationSource>(
   (ref) => const GeolocatorLocationSource(),
