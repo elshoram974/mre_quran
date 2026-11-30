@@ -354,24 +354,35 @@ class RailLayout extends StatelessWidget {
   final Widget child;
 
   /// Room between the rail and the window's edges.
-  static const double margin = 12;
+  static const double margin = AppTokens.spaceMedium;
 
   @override
   Widget build(BuildContext context) {
     final padding = MediaQuery.paddingOf(context);
     final rtl = Directionality.of(context) == TextDirection.rtl;
+    // A phone on its side has its notch or cutout at one side: the rail keeps
+    // clear of it.
+    final start = sideInsets(context).start;
     return Stack(
       children: [
+        // One structure whatever the tab, so the branches keep their state.
         Positioned.fill(
           child: Padding(
             padding: EdgeInsetsDirectional.only(
-              start: overContent ? 0 : railWidth + 2 * margin,
+              start: overContent ? 0 : start + railWidth + 2 * margin,
             ),
-            child: child,
+            // Beside the rail, the rail keeps the page clear of the start
+            // inset; the page keeps only the end one.
+            child: MediaQuery.removePadding(
+              context: context,
+              removeLeft: !overContent && !rtl,
+              removeRight: !overContent && rtl,
+              child: child,
+            ),
           ),
         ),
         PositionedDirectional(
-          start: margin,
+          start: start + margin,
           top: padding.top + margin,
           bottom: padding.bottom + margin,
           child: Align(

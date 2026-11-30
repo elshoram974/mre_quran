@@ -32,8 +32,18 @@ extension ShellNavigation on WindowSize {
   static const double railLabelsBesideMinWidth = 1200;
 }
 
+/// Keeps a page's content to a readable column on a wide window, centred.
 class ContentContainer extends StatelessWidget {
-  const ContentContainer({super.key, required this.child});
+  /// Centres [child] in a column at most [maxWidth] wide.
+  const ContentContainer({
+    super.key,
+    this.maxWidth = AppTokens.contentMaxWidth,
+    required this.child,
+  });
+
+  /// Widest the column grows. The shell passes infinity for the Mushaf, which
+  /// lays out its own pages from the whole window.
+  final double maxWidth;
 
   final Widget child;
 
@@ -41,25 +51,45 @@ class ContentContainer extends StatelessWidget {
   Widget build(BuildContext context) => Align(
     alignment: Alignment.topCenter,
     child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 960),
+      constraints: BoxConstraints(maxWidth: maxWidth),
       child: child,
     ),
   );
 }
 
+/// The system's insets at the start and end edges, in the reading direction:
+/// a notch, the Dynamic Island or a cutout when a phone lies on its side.
+EdgeInsetsDirectional sideInsets(BuildContext context) {
+  final padding = MediaQuery.paddingOf(context);
+  return switch (Directionality.of(context)) {
+    TextDirection.rtl => EdgeInsetsDirectional.only(
+      start: padding.right,
+      end: padding.left,
+    ),
+    TextDirection.ltr => EdgeInsetsDirectional.only(
+      start: padding.left,
+      end: padding.right,
+    ),
+  };
+}
+
 /// Scroll padding for pages inside the glass shell.
 ///
 /// Adds the width-based gutter and the system and floating-bar insets that the
-/// shell publishes through [MediaQuery.paddingOf].
+/// shell publishes through [MediaQuery.paddingOf], the side ones included:
+/// padding given to a scroll view turns off its own safe area.
 EdgeInsetsDirectional pagePadding(BuildContext context) {
-  final media = MediaQuery.of(context);
-  final gutter = WindowSize.fromWidth(media.size.width) == WindowSize.compact
+  final padding = MediaQuery.paddingOf(context);
+  final sides = sideInsets(context);
+  final gutter =
+      WindowSize.fromWidth(MediaQuery.sizeOf(context).width) ==
+          WindowSize.compact
       ? AppTokens.gutterCompact
       : AppTokens.gutterWide;
   return EdgeInsetsDirectional.fromSTEB(
-    gutter,
-    media.padding.top + 16,
-    gutter,
-    media.padding.bottom + 16,
+    gutter + sides.start,
+    padding.top + AppTokens.pageEdge,
+    gutter + sides.end,
+    padding.bottom + AppTokens.pageEdge,
   );
 }

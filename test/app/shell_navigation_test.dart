@@ -27,14 +27,21 @@ Future<void> _pump(
   WidgetTester tester,
   Size size, {
   bool reduceMotion = false,
+  FakeViewPadding? padding,
+  bool english = false,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
+  if (padding != null) {
+    tester.view.padding = padding;
+    addTearDown(tester.view.resetPadding);
+  }
   final repository = MemorySettingsRepository();
   repository.settings = repository.settings.copyWith(
     reduceMotion: reduceMotion,
+    localeCode: english ? 'en' : null,
   );
   final container = ProviderContainer(
     overrides: [
@@ -259,4 +266,52 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ExpandingNavBar).hitTestable(), findsNothing);
   });
+
+  testWidgets('a wide window gives the Mushaf the whole window, other pages '
+      'a readable column', (tester) async {
+    // An iPad in landscape: two pages side by side, each about 680 wide.
+    await _pump(tester, const Size(1366, 1024));
+    final pages = tester.getRect(find.byType(BookFlip).first);
+    expect(pages.width, greaterThan(960));
+    await tester.tap(find.byIcon(Icons.settings_outlined).first);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSize(find.byType(SettingsPage)).width,
+      lessThanOrEqualTo(960),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final rtl in [true, false]) {
+    testWidgets('a phone on its side keeps the rail clear of its notch '
+        '(${rtl ? 'Arabic' : 'English'})', (tester) async {
+      // The notch at the start edge: the right in Arabic, the left in
+      // English.
+      await _pump(
+        tester,
+        const Size(852, 393),
+        padding: rtl
+            ? const FakeViewPadding(right: 59, bottom: 21)
+            : const FakeViewPadding(left: 59, bottom: 21),
+        english: !rtl,
+      );
+      final rail = tester.getRect(find.byType(ExpandingNavRail));
+      if (rtl) {
+        expect(rail.right, lessThanOrEqualTo(852 - 59 - 12));
+      } else {
+        expect(rail.left, greaterThanOrEqualTo(59 + 12));
+      }
+      // Another page starts after the rail, and is not pushed further by
+      // the notch it already keeps clear of.
+      await tester.tap(find.byIcon(Icons.settings_outlined).first);
+      await tester.pumpAndSettle();
+      final page = tester.getRect(find.byType(SettingsPage));
+      if (rtl) {
+        expect(page.right, closeTo(rail.left - 12, 1));
+      } else {
+        expect(page.left, closeTo(rail.right + 12, 1));
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

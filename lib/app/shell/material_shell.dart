@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/layout/adaptive_layout.dart';
+import '../../core/theme/app_tokens.dart';
 import 'expanding_nav_bar.dart';
 import 'expanding_nav_rail.dart';
 import 'shell_destination.dart';
@@ -44,6 +45,11 @@ class MaterialShell extends StatelessWidget {
   /// Whether the rail lies over the page (the Mushaf) instead of beside it.
   final bool overContent;
 
+  /// The Mushaf lays out its pages, one or two, from the whole window; other
+  /// pages keep to a readable column.
+  double get _contentWidth =>
+      overContent ? double.infinity : AppTokens.contentMaxWidth;
+
   @override
   Widget build(BuildContext context) {
     final bottomBar = size.usesBottomBar;
@@ -58,7 +64,7 @@ class MaterialShell extends StatelessWidget {
           ? AppBar(title: Text(destinations[index].label))
           : null,
       body: bottomBar
-          ? ContentContainer(child: child)
+          ? ContentContainer(maxWidth: _contentWidth, child: child)
           : RailLayout(
               rail: ExpandingNavRail(
                 index: index,
@@ -73,7 +79,7 @@ class MaterialShell extends StatelessWidget {
               ),
               shown: showNavigation,
               overContent: overContent,
-              child: ContentContainer(child: child),
+              child: ContentContainer(maxWidth: _contentWidth, child: child),
             ),
       // Kept while the reader hides its bars, and slid away instead, so it
       // comes and goes with them.

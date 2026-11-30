@@ -48,6 +48,11 @@ class GlassShell extends StatelessWidget {
   /// Whether the rail lies over the page (the Mushaf) instead of beside it.
   final bool overContent;
 
+  /// The Mushaf lays out its pages, one or two, from the whole window; other
+  /// pages keep to a readable column.
+  double get _contentWidth =>
+      overContent ? double.infinity : AppTokens.contentMaxWidth;
+
   @override
   Widget build(BuildContext context) {
     final bottomBar = size.usesBottomBar;
@@ -77,7 +82,7 @@ class GlassShell extends StatelessWidget {
           compact: bottomBar && showNavigation,
           hasAppBar: showAppBar,
           child: bottomBar
-              ? ContentContainer(child: child)
+              ? ContentContainer(maxWidth: _contentWidth, child: child)
               : RailLayout(
                   rail: ExpandingNavRail(
                     index: index,
@@ -92,7 +97,10 @@ class GlassShell extends StatelessWidget {
                   ),
                   shown: showNavigation,
                   overContent: overContent,
-                  child: ContentContainer(child: child),
+                  child: ContentContainer(
+                    maxWidth: _contentWidth,
+                    child: child,
+                  ),
                 ),
         ),
       ),

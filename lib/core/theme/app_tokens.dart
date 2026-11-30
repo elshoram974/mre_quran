@@ -102,6 +102,13 @@ abstract final class AppTokens {
   /// Page gutter on medium and expanded widths.
   static const double gutterWide = 24;
 
+  /// Widest a page's content column grows on a wide window.
+  static const double contentMaxWidth = 960;
+
+  /// Room above and below a page's scrolling content, beyond the system and
+  /// bar insets.
+  static const double pageEdge = 16;
+
   /// Small gaps between related controls.
   static const double spaceSmall = 8;
 
