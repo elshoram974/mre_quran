@@ -69,6 +69,8 @@ Corners are never mixed on one surface. New shapes add a token first.
 | `AppSwitchTile` | On/off row, platform switch with app colours |
 | `EmptyState` | Empty and error blocks with a retry action |
 | `AppShimmer` *(to build)* | Skeleton loading, matches final layout |
+| `AppProgressRing` | How much of something is had or done (a reading on the phone), with an icon in its middle |
+| `AppLate` | Shows a loading placeholder only after `AppTokens.loaderDelay` |
 | `MRETextField` (`mre_fields`) | Every text input |
 
 Before writing a widget, look here. A pattern used twice becomes a component.
