@@ -74,12 +74,13 @@ class SavedPages {
   }
 
   /// The saved page closest to [page], [page] itself not counted; between
-  /// two as close, the one after it, as reading goes on. Null when no other
-  /// page is saved.
+  /// two as close, the one before it, as the page store's own search
+  /// (`SvgPageStore.nearestOnDevice`) chooses, so both always name the same
+  /// page. Null when no other page is saved.
   int? nearest(int page) {
     for (var step = 1; step < pageCount; step++) {
-      if (contains(page + step)) return page + step;
       if (contains(page - step)) return page - step;
+      if (contains(page + step)) return page + step;
     }
     return null;
   }

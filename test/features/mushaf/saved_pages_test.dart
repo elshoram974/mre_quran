@@ -52,11 +52,11 @@ void main() {
       expect(saved.firstIn(14, 19), isNull);
     });
 
-    test('finds the nearest saved page, the next one on a tie', () {
-      // 7 is as far from 5 as from 9: reading goes on, so 9.
-      expect(saved.nearest(7), 9);
+    test('finds the nearest saved page, the one before on a tie', () {
+      // 7 is as far from 5 as from 9: 5, as the store's own search says.
+      expect(saved.nearest(7), 5);
       expect(saved.nearest(16), 13);
-      expect(saved.nearest(4), 5);
+      expect(saved.nearest(4), 3);
       expect(saved.nearest(1), 3);
       expect(SavedPages(pageCount: 5, pages: [2]).nearest(2), isNull);
       expect(SavedPages(pageCount: 5).nearest(2), isNull);
