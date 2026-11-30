@@ -32,17 +32,14 @@ class QuranApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AppSettings settings =
         ref.watch(settingsProvider).value ?? const AppSettings();
-    ref.listen(settingsProvider, (_, next) {
-      next.whenData((value) {
-        Haptics.enabled = value.hapticsEnabled;
-        unawaited(Haptics.syncWidgetSetting(value.hapticsEnabled));
-        unawaited(
-          ref
-              .read(crashReporterProvider)
-              .setCollectionEnabled(value.crashReportsEnabled),
-        );
-      });
-    });
+    ref.listen(
+      settingsProvider.select((value) => value.value?.hapticsEnabled),
+      (_, enabled) {
+        if (enabled == null) return;
+        Haptics.enabled = enabled;
+        unawaited(Haptics.syncWidgetSetting(enabled));
+      },
+    );
     // Keeps the reminder schedule in step with the saved choices and language
     // from the first frame, and opens the list of a tapped reminder.
     ref

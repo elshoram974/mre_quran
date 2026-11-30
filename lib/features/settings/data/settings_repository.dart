@@ -6,7 +6,10 @@ import '../domain/app_settings.dart';
 /// Stores application settings locally on the device.
 abstract interface class SettingsRepository {
   Future<AppSettings> load();
-  Future<void> save(AppSettings settings);
+
+  /// Stores [settings]. Given the [previous] ones, it may write only what
+  /// changed.
+  Future<void> save(AppSettings settings, {AppSettings? previous});
 }
 
 /// SharedPreferences-backed [SettingsRepository].
@@ -145,31 +148,53 @@ class LocalSettingsRepository implements SettingsRepository {
         : PageTurnStyle.auto;
   }
 
+  /// Writes the preferences that differ from [previous], or all of them.
   @override
-  Future<void> save(AppSettings settings) async {
+  Future<void> save(AppSettings settings, {AppSettings? previous}) async {
+    bool changed(Object? Function(AppSettings value) field) =>
+        previous == null || field(previous) != field(settings);
     await Future.wait([
-      _preferences.setString(_themeKey, settings.theme.name),
-      _preferences.setString(_accentKey, settings.accent.name),
-      _preferences.setString(_mushafEditionKey, settings.mushafEdition.id),
-      _preferences.setString(_localeKey, settings.localeCode),
-      _preferences.setBool(_reduceMotionKey, settings.reduceMotion),
-      _preferences.setBool(_hapticsKey, settings.hapticsEnabled),
-      _preferences.setBool(_widgetSecondsKey, settings.widgetSeconds),
-      _preferences.setString(_widgetLocaleKey, settings.widgetLocaleCode),
-      _preferences.setBool(_arabicDigitsKey, settings.useArabicDigits),
-      _preferences.setBool(_crashReportsKey, settings.crashReportsEnabled),
-      _preferences.setString(_startupKey, settings.startupBehavior.name),
-      _preferences.setDouble(_readerFontScaleKey, settings.readerFontScale),
-      _preferences.setDouble(_adhkarFontScaleKey, settings.adhkarFontScale),
-      _preferences.setString(_pageTurnKey, settings.pageTurn.name),
-      _preferences.remove(_legacyRealisticTurnKey),
-      _preferences.setString(_readerModeKey, settings.readerMode.name),
-      _preferences.setBool(_textUntilOnlineKey, settings.textUntilOnline),
-      _preferences.setString(
-        _readerPageLayoutKey,
-        settings.readerPageLayout.name,
-      ),
-      _preferences.setString(_surahFrameKey, settings.surahFrame.name),
+      if (changed((value) => value.theme))
+        _preferences.setString(_themeKey, settings.theme.name),
+      if (changed((value) => value.accent))
+        _preferences.setString(_accentKey, settings.accent.name),
+      if (changed((value) => value.mushafEdition.id))
+        _preferences.setString(_mushafEditionKey, settings.mushafEdition.id),
+      if (changed((value) => value.localeCode))
+        _preferences.setString(_localeKey, settings.localeCode),
+      if (changed((value) => value.reduceMotion))
+        _preferences.setBool(_reduceMotionKey, settings.reduceMotion),
+      if (changed((value) => value.hapticsEnabled))
+        _preferences.setBool(_hapticsKey, settings.hapticsEnabled),
+      if (changed((value) => value.widgetSeconds))
+        _preferences.setBool(_widgetSecondsKey, settings.widgetSeconds),
+      if (changed((value) => value.widgetLocaleCode))
+        _preferences.setString(_widgetLocaleKey, settings.widgetLocaleCode),
+      if (changed((value) => value.useArabicDigits))
+        _preferences.setBool(_arabicDigitsKey, settings.useArabicDigits),
+      if (changed((value) => value.crashReportsEnabled))
+        _preferences.setBool(_crashReportsKey, settings.crashReportsEnabled),
+      if (changed((value) => value.startupBehavior))
+        _preferences.setString(_startupKey, settings.startupBehavior.name),
+      if (changed((value) => value.readerFontScale))
+        _preferences.setDouble(_readerFontScaleKey, settings.readerFontScale),
+      if (changed((value) => value.adhkarFontScale))
+        _preferences.setDouble(_adhkarFontScaleKey, settings.adhkarFontScale),
+      if (changed((value) => value.pageTurn)) ...[
+        _preferences.setString(_pageTurnKey, settings.pageTurn.name),
+        _preferences.remove(_legacyRealisticTurnKey),
+      ],
+      if (changed((value) => value.readerMode))
+        _preferences.setString(_readerModeKey, settings.readerMode.name),
+      if (changed((value) => value.textUntilOnline))
+        _preferences.setBool(_textUntilOnlineKey, settings.textUntilOnline),
+      if (changed((value) => value.readerPageLayout))
+        _preferences.setString(
+          _readerPageLayoutKey,
+          settings.readerPageLayout.name,
+        ),
+      if (changed((value) => value.surahFrame))
+        _preferences.setString(_surahFrameKey, settings.surahFrame.name),
     ]);
   }
 }

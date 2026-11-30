@@ -100,14 +100,20 @@ Future<void> _start(Stopwatch sinceMain) async {
   final crashReporter = _crashReporter(firebase);
   // Breadcrumbs and recovered errors go with the next report.
   AppLogger.attach(crashReporter);
-  // Every launch, the first one too: it is what turns reporting off in
-  // debug builds, which the platform's own setting leaves on.
-  unawaited(
-    _optionalStartup(
-      'crash collection',
-      () => crashReporter.setCollectionEnabled(settings.crashReportsEnabled),
-    ),
-  );
+  // Every launch, the first one too, with the person's own choice. Settings
+  // that could not be read are not that choice: reporting stays as the
+  // platform last kept it, and nothing goes from Dart, until the settings
+  // load (SettingsNotifier applies it then).
+  if (storedSettings != null) {
+    unawaited(
+      _optionalStartup(
+        'crash collection',
+        () => crashReporter.setCollectionEnabled(
+          storedSettings.crashReportsEnabled,
+        ),
+      ),
+    );
+  }
   FlutterError.onError = (details) =>
       AppLogger.flutterError(crashReporter, details);
   PlatformDispatcher.instance.onError = (error, stackTrace) {

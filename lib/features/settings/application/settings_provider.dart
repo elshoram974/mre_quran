@@ -13,7 +13,7 @@ final settingsRepositoryProvider = Provider<SettingsRepository>(
   (ref) => LocalSettingsRepository(SharedPreferencesAsync()),
 );
 
-/// Reports failures only when the reader has explicitly opted in.
+/// Reports failures unless the person turned crash reports off.
 final crashReporterProvider = Provider<CrashReporter>(
   (ref) => const NoopCrashReporter(),
 );
@@ -36,9 +36,16 @@ class SettingsNotifier extends AsyncNotifier<AppSettings> {
   SettingsRepository get _repository => ref.read(settingsRepositoryProvider);
   CrashReporter get _crashReporter => ref.read(crashReporterProvider);
 
+  /// The settings `main` read, or else the stored ones. Settings loaded here
+  /// were not read at start-up, so their crash-report choice is applied now.
   @override
-  FutureOr<AppSettings> build() =>
-      ref.read(initialSettingsProvider).settings ?? _repository.load();
+  FutureOr<AppSettings> build() async {
+    final initial = ref.read(initialSettingsProvider).settings;
+    if (initial != null) return initial;
+    final loaded = await _repository.load();
+    unawaited(_applyCrashReports(loaded.crashReportsEnabled));
+    return loaded;
+  }
 
   /// Applies [next] immediately and persists it in the background.
   ///
@@ -48,11 +55,22 @@ class SettingsNotifier extends AsyncNotifier<AppSettings> {
     final previous = state.value;
     state = AsyncData(next);
     try {
-      await _repository.save(next);
-      await _crashReporter.setCollectionEnabled(next.crashReportsEnabled);
+      await _repository.save(next, previous: previous);
     } on Object catch (error) {
       AppLogger.debug('Settings save failed: ${error.runtimeType}');
       if (previous != null) state = AsyncData(previous);
+      return;
+    }
+    if (previous?.crashReportsEnabled != next.crashReportsEnabled) {
+      await _applyCrashReports(next.crashReportsEnabled);
+    }
+  }
+
+  Future<void> _applyCrashReports(bool enabled) async {
+    try {
+      await _crashReporter.setCollectionEnabled(enabled);
+    } on Object catch (error) {
+      AppLogger.debug('Crash reporting not set: ${error.runtimeType}');
     }
   }
 

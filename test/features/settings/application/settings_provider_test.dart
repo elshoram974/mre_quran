@@ -122,17 +122,84 @@ void main() {
           .save(const AppSettings(crashReportsEnabled: false));
 
       expect(repository.settings.crashReportsEnabled, isFalse);
+      // Once for what was loaded, once for the person's choice.
+      expect(crashReporter.enabledValues, [true, false]);
+    });
+
+    test('settings that main could not read apply the person\'s choice '
+        'when they load', () async {
+      final repository = MemorySettingsRepository()
+        ..settings = const AppSettings(crashReportsEnabled: false);
+      final crashReporter = FakeCrashReporter();
+      final container = ProviderContainer(
+        overrides: [
+          settingsRepositoryProvider.overrideWithValue(repository),
+          crashReporterProvider.overrideWithValue(crashReporter),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(settingsProvider.future);
       expect(crashReporter.enabledValues, [false]);
+    });
+
+    test('settings main already read and applied are not applied again, nor '
+        'is a change to something else', () async {
+      final repository = MemorySettingsRepository();
+      final crashReporter = FakeCrashReporter();
+      final container = ProviderContainer(
+        overrides: [
+          settingsRepositoryProvider.overrideWithValue(repository),
+          crashReporterProvider.overrideWithValue(crashReporter),
+          initialSettingsProvider.overrideWithValue((
+            settings: repository.settings,
+          )),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(settingsProvider.future);
+      await container
+          .read(settingsProvider.notifier)
+          .save(repository.settings.copyWith(reduceMotion: true));
+      expect(crashReporter.enabledValues, isEmpty);
+    });
+
+    test('a reporter that fails does not undo the saved settings', () async {
+      final repository = MemorySettingsRepository();
+      final container = ProviderContainer(
+        overrides: [
+          settingsRepositoryProvider.overrideWithValue(repository),
+          crashReporterProvider.overrideWithValue(
+            FakeCrashReporter(failing: true),
+          ),
+          initialSettingsProvider.overrideWithValue((
+            settings: repository.settings,
+          )),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(settingsProvider.future);
+      await container
+          .read(settingsProvider.notifier)
+          .save(repository.settings.copyWith(crashReportsEnabled: false));
+      expect(
+        container.read(settingsProvider).value?.crashReportsEnabled,
+        isFalse,
+      );
+      expect(repository.settings.crashReportsEnabled, isFalse);
     });
   });
 }
 
 class FakeCrashReporter implements CrashReporter {
+  FakeCrashReporter({this.failing = false});
+
+  final bool failing;
   final List<bool> enabledValues = [];
 
   @override
   Future<void> setCollectionEnabled(bool enabled) async {
     enabledValues.add(enabled);
+    if (failing) throw StateError('not ready');
   }
 
   @override

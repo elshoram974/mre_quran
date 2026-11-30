@@ -13,7 +13,7 @@ class MemorySettingsRepository implements SettingsRepository {
   }
 
   @override
-  Future<void> save(AppSettings value) async {
+  Future<void> save(AppSettings value, {AppSettings? previous}) async {
     if (fail) throw StateError('Storage unavailable');
     settings = value;
   }
