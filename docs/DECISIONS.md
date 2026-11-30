@@ -1084,3 +1084,26 @@
 - **Decision:** `version` in pubspec.yaml is the only place the version is written. Flutter hands it to Android
   (`versionName`, `versionCode`) and iOS (`CFBundleShortVersionString`, `CFBundleVersion`, the widget's
   `MARKETING_VERSION`); `appVersionProvider` reads it back with package_info_plus. `AppConfig` no longer holds it.
+
+## D-093: Every Mushaf page carries its own header and footer, as a printed copy does
+
+- **Decision:** a printed or typeset page always shows a header and a footer that stay while reading with the bars
+  hidden: the surah at the reading start, the hizb in the middle (with ۞ where a quarter begins on the page), the juz
+  at the end, over a thin accent rule; below, the page number and quiet arrows. Ink on paper in Amiri Quran, no pills
+  and no glass; they turn with the page and step aside only while the bars cover them. Taps open the index at the
+  surah, hizb or juz, the number opens go-to-page, a tap between them toggles the bars. When the row is tight the
+  longest wording that fits is written: the hizb as a figure («¾ الحزب ٥٨»), then the name without «سورة», then no
+  hizb; the surah's name is never cut. A single printed page up to 10% too tall shrinks to fit rather than scrolling.
+  Where a margin exists, a Hafs quarter's start is marked ۞ in the outer margin beside its line.
+- **Replaces** D-077's chips, its cut order and the next-surah arrow.
+- **Why:** the owner wants the hizb and the juz on the page itself, as Al-Mushaf Al-Dhahabi shows them; printed pages
+  had been built without labels so they could run edge to edge.
+
+## D-094: The Adhkar tab becomes Tools: the prayer guide, the adhkar and the duas
+
+- **Decision:** the tab is «أدوات» / Tools (`/tools`; `/duas` and a saved last tab of `/duas` redirect to it): a
+  grid of the prayer guide, the adhkar and the duas, then the suggested-now or resume card, quick access, favourites
+  and reminders. A catalogue group's `section` splits the lists: adhkar are said every day (daily, prayer, home,
+  virtue); duas are asked for a need or an occasion (quran, duas, worry, janaza, weather, social, travel). Each
+  section searches only its own content; the tab's search covers every `ToolsSearchSource`, grouped and labelled by
+  section. Section pages are nested routes over the shell, so a deep link keeps the tab underneath.
