@@ -731,6 +731,11 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String prayerEstimatedNotice(String latitude) {
+    return 'لا تشرق الشمس ولا تغرب في مكانك اليوم، فتُحسب هذه المواقيت على خط العرض $latitude مع خط طولك.';
+  }
+
+  @override
   String get prayerMethodAuto => 'تلقائي حسب مكانك';
 
   @override

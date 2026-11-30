@@ -1393,6 +1393,12 @@ abstract class AppLocalizations {
   /// **'Coordinates: {latitude}, {longitude}'**
   String prayerPlaceLine(String latitude, String longitude);
 
+  /// No description provided for @prayerEstimatedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'The sun does not rise or set at your place today, so these times are worked out for latitude {latitude} with your longitude.'**
+  String prayerEstimatedNotice(String latitude);
+
   /// No description provided for @prayerMethodAuto.
   ///
   /// In en, this message translates to:

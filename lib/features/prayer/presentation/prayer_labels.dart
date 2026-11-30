@@ -9,6 +9,11 @@ import '../domain/qibla.dart';
 String formatPrayerCoordinate(double value, String Function(String) digits) =>
     '\u2066${digits(value.toStringAsFixed(4))}\u2069';
 
+/// A latitude to one decimal, like "48.5°", kept readable inside either an
+/// Arabic or English line.
+String formatPrayerDegrees(double value, String Function(String) digits) =>
+    '\u2066${digits(value.toStringAsFixed(1))}°\u2069';
+
 /// The name of a calculation method.
 String prayerMethodLabel(AppLocalizations l10n, PrayerMethod method) =>
     switch (method) {

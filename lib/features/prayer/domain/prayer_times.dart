@@ -226,11 +226,24 @@ class PrayerDay {
     required this.asr,
     required this.maghrib,
     required this.isha,
+    this.estimated = false,
   });
+
+  /// The latitude whose times stand in where the sun neither rises nor sets
+  /// (midnight sun, polar night). The `adhan` library bounds Fajr and Isha
+  /// at high latitudes but cannot give a sunrise or a sunset there, and
+  /// throws. The nearest-city rule scholars use for such places takes the
+  /// times of a latitude where the signs of the prayers can be seen; 48.5° is
+  /// the one usually named. The longitude stays the place's own, so noon
+  /// falls where the sun is.
+  static const double polarFallbackLatitude = 48.5;
 
   /// Works out the times at [place] on [date] with [method], moved as
   /// [tuning] says: the minutes added to each prayer, the height above sea
   /// level (which brings sunrise earlier and Maghrib later), and summer time.
+  ///
+  /// Where the sun does not rise or set on [date] the times are those of
+  /// [polarFallbackLatitude] and [estimated] is true.
   factory PrayerDay.compute(
     PrayerPlace place,
     PrayerMethod method,
@@ -246,11 +259,28 @@ class PrayerDay {
       ..asr = tuning.offsetOf(DailyPrayer.asr)
       ..maghrib = tuning.offsetOf(DailyPrayer.maghrib) + horizon.sunset
       ..isha = tuning.offsetOf(DailyPrayer.isha);
-    final times = PrayerTimes(
-      Coordinates(place.latitude, place.longitude),
-      DateComponents.from(date),
-      parameters,
-    );
+    final day = DateComponents.from(date);
+    var estimated = false;
+    PrayerTimes times;
+    try {
+      times = PrayerTimes(
+        Coordinates(place.latitude, place.longitude),
+        day,
+        parameters,
+      );
+    } on ArgumentError {
+      // No sunrise or sunset today (or tomorrow, which the night's length
+      // needs): the library throws on the missing time.
+      estimated = true;
+      times = PrayerTimes(
+        Coordinates(
+          place.latitude < 0 ? -polarFallbackLatitude : polarFallbackLatitude,
+          place.longitude,
+        ),
+        day,
+        parameters,
+      );
+    }
     final summer = Duration(minutes: tuning.daylight.shiftOn(date));
     return PrayerDay(
       fajr: times.fajr.toLocal().add(summer),
@@ -259,6 +289,7 @@ class PrayerDay {
       asr: times.asr.toLocal().add(summer),
       maghrib: times.maghrib.toLocal().add(summer),
       isha: times.isha.toLocal().add(summer),
+      estimated: estimated,
     );
   }
 
@@ -280,6 +311,10 @@ class PrayerDay {
   /// Night.
   final DateTime isha;
 
+  /// Whether the sun neither rises nor sets at the place on this day, so the
+  /// times are those of [polarFallbackLatitude] and not of the place itself.
+  final bool estimated;
+
   /// The time of [prayer].
   DateTime of(DailyPrayer prayer) => switch (prayer) {
     DailyPrayer.fajr => fajr,
@@ -299,10 +334,12 @@ class PrayerDay {
       other.dhuhr == dhuhr &&
       other.asr == asr &&
       other.maghrib == maghrib &&
-      other.isha == isha;
+      other.isha == isha &&
+      other.estimated == estimated;
 
   @override
-  int get hashCode => Object.hash(fajr, sunrise, dhuhr, asr, maghrib, isha);
+  int get hashCode =>
+      Object.hash(fajr, sunrise, dhuhr, asr, maghrib, isha, estimated);
 }
 
 /// The prayer that comes next.

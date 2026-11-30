@@ -221,6 +221,8 @@
   "locationBlockedAction": "فتح الإعدادات",
   "prayerPlaceLine": "الإحداثيات: {latitude}، {longitude}",
   "@prayerPlaceLine": {"placeholders": {"latitude": {"type": "String"}, "longitude": {"type": "String"}}},
+  "prayerEstimatedNotice": "لا تشرق الشمس ولا تغرب في مكانك اليوم، فتُحسب هذه المواقيت على خط العرض {latitude} مع خط طولك.",
+  "@prayerEstimatedNotice": {"placeholders": {"latitude": {"type": "String"}}},
   "prayerMethodAuto": "تلقائي حسب مكانك",
   "prayerMethodAutoWith": "تلقائي: {method}",
   "prayerAlertsAll": "تنبيه للصلوات الخمس",

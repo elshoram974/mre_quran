@@ -233,6 +233,8 @@
   "locationBlockedAction": "Open settings",
   "prayerPlaceLine": "Coordinates: {latitude}, {longitude}",
   "@prayerPlaceLine": {"placeholders": {"latitude": {"type": "String"}, "longitude": {"type": "String"}}},
+  "prayerEstimatedNotice": "The sun does not rise or set at your place today, so these times are worked out for latitude {latitude} with your longitude.",
+  "@prayerEstimatedNotice": {"placeholders": {"latitude": {"type": "String"}}},
   "prayerMethodAuto": "Automatic for your place",
   "prayerMethodAutoWith": "Automatic: {method}",
   "@prayerMethodAutoWith": {"placeholders": {"method": {"type": "String"}}},

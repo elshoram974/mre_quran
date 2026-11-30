@@ -742,6 +742,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String prayerEstimatedNotice(String latitude) {
+    return 'The sun does not rise or set at your place today, so these times are worked out for latitude $latitude with your longitude.';
+  }
+
+  @override
   String get prayerMethodAuto => 'Automatic for your place';
 
   @override

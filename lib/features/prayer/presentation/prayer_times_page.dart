@@ -274,6 +274,20 @@ class _Content extends ConsumerWidget {
               ],
             ),
           ),
+        // Where the sun neither rises nor sets the times are those of another
+        // latitude: said, so nobody takes them for the place's own.
+        if (day != null && day.estimated) ...[
+          const SizedBox(height: 12),
+          AppNotice(
+            l10n.prayerEstimatedNotice(
+              formatPrayerDegrees(
+                PrayerDay.polarFallbackLatitude,
+                formatDisplayDigits,
+              ),
+            ),
+            icon: Icons.info_outline,
+          ),
+        ],
         const SizedBox(height: 12),
         AppTileCard(
           icon: Icons.tune,
