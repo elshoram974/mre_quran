@@ -70,20 +70,11 @@ void main() {
         ),
       ),
     );
-    Future<void> settle() async {
-      for (var i = 0; i < 60; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 50)),
-        );
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-    }
-
-    await settle();
     final offer = find.text('هذه الصفحة محفوظة برواية حفص عن عاصم، اعرضها');
+    await _pumpUntil(tester, () => offer.evaluate().isNotEmpty);
     expect(offer, findsOneWidget);
     await tester.tap(offer);
-    await settle();
+    await _pumpUntil(tester, _pageShown);
     expect(tester.takeException(), isNull);
     expect(settings.settings.mushafEdition, MushafEditions.hafs);
     expect(find.text('إعادة المحاولة'), findsNothing);
@@ -134,25 +125,33 @@ void main() {
         ),
       ),
     );
-    // Downloading, writing and preparing a page each take real time, one
-    // step after another.
-    Future<void> settle() async {
-      for (var i = 0; i < 60; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 50)),
-        );
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-    }
-
-    await settle();
-    expect(find.text('إعادة المحاولة'), findsOneWidget);
+    final retry = find.text('إعادة المحاولة');
+    await _pumpUntil(tester, () => retry.evaluate().isNotEmpty);
+    expect(retry, findsOneWidget);
     server.offline = false;
-    await tester.tap(find.text('إعادة المحاولة'));
-    await settle();
+    await tester.tap(retry);
+    await _pumpUntil(tester, _pageShown);
     expect(tester.takeException(), isNull);
     // The page came down: no failure left on screen, and no blank page.
-    expect(find.text('إعادة المحاولة'), findsNothing);
+    expect(retry, findsNothing);
     expect(find.byType(SvgPicture), findsNWidgets(2));
   });
+}
+
+/// Whether the reader shows a printed page: its two layers are painted.
+bool _pageShown() => find.byType(SvgPicture).evaluate().length == 2;
+
+/// Pumps frames until [done]. Downloading, writing and preparing a page each
+/// take real time, one step after another, so the store's file work and
+/// isolates get real time between frames. A busy machine only makes this
+/// take longer; it gives up after a minute, and the test's own checks then
+/// say what is missing.
+Future<void> _pumpUntil(WidgetTester tester, bool Function() done) async {
+  final clock = Stopwatch()..start();
+  while (!done() && clock.elapsed < const Duration(minutes: 1)) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+  }
 }

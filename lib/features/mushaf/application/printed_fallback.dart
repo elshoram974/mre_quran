@@ -55,8 +55,7 @@ final printedFallbackProvider =
 class PrintedFallback extends Notifier<PrintedFallbackEvent?> {
   /// How often the printed pages are tried while the reader shows text in
   /// their place.
-  @visibleForTesting
-  static Duration retryEvery = const Duration(seconds: 30);
+  static const Duration retryEvery = Duration(seconds: 30);
 
   Timer? _timer;
   bool _trying = false;

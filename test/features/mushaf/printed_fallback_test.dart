@@ -19,17 +19,21 @@ void main() {
   late MemorySettingsRepository settings;
   late ProviderContainer container;
 
-  ProviderContainer make(AppSettings saved) {
+  /// A container whose settings start as [saved]. Its pages are kept under
+  /// [root] and come from [server], unless [store] is given.
+  ProviderContainer make(AppSettings saved, {SvgPageStore? store}) {
     settings = MemorySettingsRepository()..settings = saved;
     return ProviderContainer(
       overrides: [
         settingsRepositoryProvider.overrideWithValue(settings),
         svgPageStoreProvider.overrideWith(
-          (ref, edition) => SvgPageStore(
-            root: () async => root,
-            manifest: () async => fixtureManifest(),
-            fetch: server.fetch,
-          ),
+          (ref, edition) =>
+              store ??
+              SvgPageStore(
+                root: () async => root,
+                manifest: () async => fixtureManifest(),
+                fetch: server.fetch,
+              ),
         ),
       ],
     );
@@ -226,28 +230,30 @@ void main() {
     });
   });
 
-  test('it keeps trying by itself while the text stands in', () async {
-    PrintedFallback.retryEvery = const Duration(milliseconds: 20);
-    addTearDown(() => PrintedFallback.retryEvery = const Duration(seconds: 30));
+  // On the test's own clock, with a store that answers from memory: the
+  // retry comes when its period is up, never sooner, however busy the
+  // machine is.
+  testWidgets('it keeps trying by itself while the text stands in', (
+    tester,
+  ) async {
+    final store = _MemoryPageStore()..offline = true;
     container.dispose();
-    container = make(const AppSettings(readerMode: ReaderMode.printed));
+    container = make(
+      const AppSettings(readerMode: ReaderMode.printed),
+      store: store,
+    );
     await container.read(settingsProvider.future);
-    server.offline = true;
     await fallback().offline();
     // The page the reader is on, as the reader says when it turns to it.
     await fallback().retry(1);
     expect(current().readerMode, ReaderMode.text);
-    server.offline = false;
-    // A retry comes every 20 ms; on a busy machine the page may take longer
-    // to come down and be checked, so wait for the switch, up to a limit.
-    for (
-      var i = 0;
-      i < 100 && current().readerMode != ReaderMode.printed;
-      i++
-    ) {
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-    }
+    store.offline = false;
+    await tester.pump(PrintedFallback.retryEvery - const Duration(seconds: 1));
+    expect(current().readerMode, ReaderMode.text);
+    expect(store.fetched, [1]);
+    await tester.pump(const Duration(seconds: 1));
     expect(current().readerMode, ReaderMode.printed);
+    expect(store.fetched, [1, 1]);
   });
 
   test(
@@ -263,4 +269,26 @@ void main() {
       expect(current().textUntilOnline, isFalse);
     },
   );
+}
+
+/// A Mushaf with no page on the device, answering from memory so that no
+/// file or network work runs off the test's clock.
+class _MemoryPageStore extends Fake implements SvgPageStore {
+  /// When set, every download fails as if offline.
+  bool offline = false;
+
+  /// The pages asked for, in order.
+  final fetched = <int>[];
+
+  @override
+  Future<int?> nearestMissing(int page) async => page;
+
+  @override
+  Future<void> fetch(int page) async {
+    fetched.add(page);
+    if (offline) throw const SocketException('offline');
+  }
+
+  @override
+  Future<bool> complete() async => false;
 }
