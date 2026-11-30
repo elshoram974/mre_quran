@@ -15,8 +15,8 @@ import 'reader_orientation.dart';
 import 'reader_page_layout_field.dart';
 import 'surah_frame_field.dart';
 
-/// Opens the reading display options: reading mode, text size or page
-/// layout, orientation, page turn, and theme.
+/// Opens the reading display options: reading mode, the reading or the text
+/// size, page layout, orientation, page turn, and theme.
 Future<void> showDisplayOptions(BuildContext context) => AppSheet.show<void>(
   context: context,
   builder: (_) => const _DisplayOptions(),
@@ -70,19 +70,16 @@ class _DisplayOptions extends ConsumerWidget {
                 : const Duration(milliseconds: 200),
             child: settings.readerMode == ReaderMode.printed
                 ? const Padding(
-                    padding: EdgeInsetsDirectional.only(top: 16, bottom: 4),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        MushafEditionField(),
-                        SizedBox(height: 12),
-                        ReaderPageLayoutField(),
-                      ],
-                    ),
+                    padding: EdgeInsetsDirectional.only(top: 16),
+                    child: MushafEditionField(),
                   )
                 : _TextSize(settings: settings),
           ),
-          const SizedBox(height: 16),
+          // The typeset text opens as a book of two facing pages too
+          // (resolveMushafSpread), so both readers choose it.
+          const SizedBox(height: 12),
+          const ReaderPageLayoutField(),
+          const SizedBox(height: 20),
           const SurahFrameField(),
           const SizedBox(height: 12),
           const PageTurnField(),
