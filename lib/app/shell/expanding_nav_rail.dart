@@ -43,16 +43,16 @@ class ExpandingNavRail extends StatelessWidget {
       width >= ShellNavigation.railLabelsBesideMinWidth;
 
   /// The rail's inner padding.
-  static const double _padding = 8;
+  static const double _padding = AppTokens.spaceSmall;
 
   /// Room on each side of an item's content.
-  static const double _itemPadding = 14;
+  static const double _itemPadding = AppTokens.navItemPadding;
 
   /// Room between an icon and its label.
-  static const double _gap = 8;
+  static const double _gap = AppTokens.spaceSmall;
 
   /// How tall an item is when its name goes under its icon.
-  static const double _stackedExtent = 64;
+  static const double _stackedExtent = AppTokens.navRailItemExtent;
 
   /// The rail keeps one width whichever destination is chosen: room for the
   /// widest name, beside or under its icon, at the text size the rail allows.
@@ -79,8 +79,10 @@ class ExpandingNavRail extends StatelessWidget {
     }
     widest = widest.ceilToDouble();
     return labelsBeside
-        ? 2 * _padding + 2 * _itemPadding + 24 + _gap + widest
-        : 2 * _padding + 16 + (widest > 48 ? widest : 48);
+        ? 2 * _padding + 2 * _itemPadding + AppTokens.iconMedium + _gap + widest
+        : 2 * _padding +
+              2 * AppTokens.spaceSmall +
+              (widest > AppTokens.minTarget ? widest : AppTokens.minTarget);
   }
 
   @override
@@ -219,7 +221,9 @@ class _RailItem extends StatelessWidget {
         duration: duration,
         curve: Curves.easeOutCubic,
         constraints: BoxConstraints(
-          minHeight: beside ? 52 : ExpandingNavRail._stackedExtent - 8,
+          minHeight: beside
+              ? AppTokens.navChipHeight
+              : ExpandingNavRail._stackedExtent - AppTokens.spaceSmall,
         ),
         decoration: ShapeDecoration(
           color: selected
@@ -244,11 +248,11 @@ class _RailItem extends StatelessWidget {
               padding: beside
                   ? const EdgeInsetsDirectional.symmetric(
                       horizontal: ExpandingNavRail._itemPadding,
-                      vertical: 14,
+                      vertical: ExpandingNavRail._itemPadding,
                     )
                   : const EdgeInsetsDirectional.symmetric(
-                      horizontal: 4,
-                      vertical: 8,
+                      horizontal: AppTokens.spaceTiny,
+                      vertical: AppTokens.spaceSmall,
                     ),
               child: beside
                   ? Row(
@@ -270,7 +274,7 @@ class _RailItem extends StatelessWidget {
                       children: [
                         icon,
                         if (selected) ...[
-                          const SizedBox(height: 2),
+                          const SizedBox(height: AppTokens.labelGap),
                           label(theme.textTheme.labelMedium),
                         ],
                       ],

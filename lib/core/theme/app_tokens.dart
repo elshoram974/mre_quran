@@ -115,6 +115,15 @@ abstract final class AppTokens {
   /// Standard gap between adjacent sections.
   static const double spaceMedium = 12;
 
+  /// Room before a sheet's actions.
+  static const double spaceLarge = 20;
+
+  /// Gap between titled groups of a page, such as those of the settings.
+  static const double spaceSection = 28;
+
+  /// Room around the message of an empty list.
+  static const double emptyStatePadding = 32;
+
   /// Height of the floating glass app bar, excluding the status bar.
   static const double appBarHeight = 44;
 
@@ -123,6 +132,23 @@ abstract final class AppTokens {
 
   /// Height of the floating tab bar on Android.
   static const double floatingBarHeight = 68;
+
+  /// Height of a tab's chip in the bar, or in a rail with names beside the
+  /// icons: the bar less its inner padding.
+  static const double navChipHeight = floatingBarHeight - 2 * spaceSmall;
+
+  /// Room at each side of a tab's content, and above and below a rail
+  /// chip's.
+  static const double navItemPadding = 14;
+
+  /// How tall a rail tab is when its name goes under its icon.
+  static const double navRailItemExtent = 64;
+
+  /// Gap between an icon and the name under it.
+  static const double labelGap = 2;
+
+  /// Size of a standard icon.
+  static const double iconMedium = 24;
 
   /// Largest text scale of the tab bar's and the rail's labels: they are
   /// measured for it, and a larger name would not fit them.

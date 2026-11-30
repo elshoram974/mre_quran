@@ -171,7 +171,12 @@ class _SelectSheetState<T extends Object> extends State<_SelectSheet<T>> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(24, 0, 24, 8),
+          padding: const EdgeInsetsDirectional.fromSTEB(
+            AppTokens.gutterWide,
+            0,
+            AppTokens.gutterWide,
+            AppTokens.spaceSmall,
+          ),
           child: Align(
             alignment: AlignmentDirectional.centerStart,
             child: Semantics(
@@ -182,7 +187,12 @@ class _SelectSheetState<T extends Object> extends State<_SelectSheet<T>> {
         ),
         if (_searchable)
           Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 8),
+            padding: const EdgeInsetsDirectional.fromSTEB(
+              AppTokens.gutterCompact,
+              AppTokens.spaceTiny,
+              AppTokens.gutterCompact,
+              AppTokens.spaceSmall,
+            ),
             child: TextField(
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
@@ -194,7 +204,7 @@ class _SelectSheetState<T extends Object> extends State<_SelectSheet<T>> {
           ),
         if (visible.isEmpty)
           Padding(
-            padding: const EdgeInsets.all(32),
+            padding: const EdgeInsets.all(AppTokens.emptyStatePadding),
             child: Text(
               l10n.noResults,
               textAlign: TextAlign.center,
@@ -204,10 +214,12 @@ class _SelectSheetState<T extends Object> extends State<_SelectSheet<T>> {
         else
           for (final option in visible)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTokens.spaceSmall,
+              ),
               child: ListTile(
                 key: ValueKey<Object>(option.value),
-                minVerticalPadding: 12,
+                minVerticalPadding: AppTokens.spaceMedium,
                 selected: option.value == widget.value,
                 leading: option.icon == null
                     ? null

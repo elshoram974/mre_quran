@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/router.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/links/link_opener.dart';
 import '../../../core/widgets/app_group_card.dart';
@@ -44,7 +45,7 @@ class PrivacySettingsPage extends ConsumerWidget {
               ],
             ),
             if (ref.watch(privacyPolicyProvider) case final policy?) ...[
-              const SizedBox(height: settingsGap),
+              const SizedBox(height: AppTokens.spaceMedium),
               AppTileCard(
                 icon: Icons.policy_outlined,
                 title: l10n.privacyPolicy,
@@ -54,7 +55,7 @@ class PrivacySettingsPage extends ConsumerWidget {
             ],
             // The licences sit with the policy: both say on what terms the
             // app holds what it holds.
-            const SizedBox(height: settingsGap),
+            const SizedBox(height: AppTokens.spaceMedium),
             AppTileCard(
               icon: Icons.verified_outlined,
               title: l10n.licencesTitle,

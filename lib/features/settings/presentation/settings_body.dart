@@ -8,9 +8,6 @@ import '../../../core/widgets/app_shimmer.dart';
 import '../application/settings_provider.dart';
 import '../domain/app_settings.dart';
 
-/// Space between two controls on a settings page.
-const double settingsGap = 12;
-
 /// Gives [builder] the settings once they are read: a skeleton shows while
 /// they are being read, and a retry when they cannot be.
 class SettingsBody extends ConsumerWidget {

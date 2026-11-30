@@ -17,7 +17,6 @@ import '../../../core/sharing/app_share_text.dart';
 import '../../../core/sharing/sharer.dart';
 import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_tile_card.dart';
-import 'settings_body.dart';
 
 /// The settings, as a list of the things that can be set: each opens a page of
 /// its own, so no page is long, and a person finds what they came for by its
@@ -38,42 +37,42 @@ class SettingsPage extends ConsumerWidget {
           subtitle: l10n.settingsViewHint,
           onTap: () => context.push(AppRoute.settingsView.path),
         ),
-        const SizedBox(height: settingsGap),
+        const SizedBox(height: AppTokens.spaceMedium),
         AppTileCard(
           icon: Icons.volume_up_outlined,
           title: l10n.adhanTitle,
           subtitle: l10n.adhanTileSubtitle,
           onTap: () => context.push(AppRoute.adhan.path),
         ),
-        const SizedBox(height: settingsGap),
+        const SizedBox(height: AppTokens.spaceMedium),
         AppTileCard(
           icon: Icons.notifications_none_outlined,
           title: l10n.adhkarReminders,
           subtitle: l10n.settingsRemindersHint,
           onTap: () => context.push(AppRoute.reminders.path),
         ),
-        const SizedBox(height: settingsGap),
+        const SizedBox(height: AppTokens.spaceMedium),
         AppTileCard(
           icon: Icons.download_for_offline_outlined,
           title: l10n.offlineMushaf,
           subtitle: l10n.settingsOfflineHint,
           onTap: () => context.push(AppRoute.settingsOffline.path),
         ),
-        const SizedBox(height: settingsGap),
+        const SizedBox(height: AppTokens.spaceMedium),
         AppTileCard(
           icon: Icons.widgets_outlined,
           title: l10n.widgetsTitle,
           subtitle: l10n.widgetsIntro,
           onTap: () => context.push(AppRoute.widgets.path),
         ),
-        const SizedBox(height: settingsGap),
+        const SizedBox(height: AppTokens.spaceMedium),
         AppTileCard(
           icon: Icons.shield_outlined,
           title: l10n.privacy,
           subtitle: l10n.settingsPrivacyHint,
           onTap: () => context.push(AppRoute.settingsPrivacy.path),
         ),
-        const SizedBox(height: 28),
+        const SizedBox(height: AppTokens.spaceSection),
         AppSectionHeader(title: l10n.contactUs),
         AppTileCard(
           icon: Icons.chat_outlined,
@@ -81,14 +80,14 @@ class SettingsPage extends ConsumerWidget {
           subtitle: '\u2066+${AppConfig.whatsAppNumber}\u2069',
           onTap: () => _open(context, ref, AppConfig.whatsApp),
         ),
-        const SizedBox(height: settingsGap),
+        const SizedBox(height: AppTokens.spaceMedium),
         AppTileCard(
           icon: Icons.mail_outline,
           title: l10n.contactEmail,
           subtitle: '\u2066${AppConfig.email}\u2069',
           onTap: () => _open(context, ref, AppConfig.mail),
         ),
-        const SizedBox(height: settingsGap),
+        const SizedBox(height: AppTokens.spaceMedium),
         // Only when a store has the app: otherwise there is nothing to send.
         if (appShareText(l10n, ref.watch(storeLinksProvider))
             case final text?) ...[
@@ -98,7 +97,7 @@ class SettingsPage extends ConsumerWidget {
             subtitle: l10n.shareAppHint,
             onTap: () => unawaited(ref.read(sharerProvider).shareText(text)),
           ),
-          const SizedBox(height: settingsGap),
+          const SizedBox(height: AppTokens.spaceMedium),
         ],
         // The version, to quote when writing to us. The licences and sources
         // are under Privacy.

@@ -46,7 +46,7 @@ class ViewSettingsPage extends ConsumerWidget {
               padding: EdgeInsetsDirectional.all(AppTokens.cardPadding),
               child: ThemePickers(),
             ),
-            const SizedBox(height: settingsGap),
+            const SizedBox(height: AppTokens.spaceMedium),
             AppSelectField<String>(
               label: l10n.language,
               value: settings.localeCode,
@@ -65,7 +65,7 @@ class ViewSettingsPage extends ConsumerWidget {
               onChanged: (value) =>
                   notifier.save(settings.copyWith(localeCode: value)),
             ),
-            const SizedBox(height: settingsGap),
+            const SizedBox(height: AppTokens.spaceMedium),
             AppGroupCard(
               children: [
                 AppSwitchTile(
@@ -78,7 +78,7 @@ class ViewSettingsPage extends ConsumerWidget {
                 ),
               ],
             ),
-            const SizedBox(height: _sectionGap),
+            const SizedBox(height: AppTokens.spaceSection),
             AppSectionHeader(title: l10n.textSize),
             AppCard(
               padding: const EdgeInsetsDirectional.all(AppTokens.cardPadding),
@@ -99,7 +99,7 @@ class ViewSettingsPage extends ConsumerWidget {
                       settings.copyWith(readerFontScale: value),
                     ),
                   ),
-                  const SizedBox(height: settingsGap),
+                  const SizedBox(height: AppTokens.spaceMedium),
                   TextSizeSlider(
                     title: l10n.textSizeAdhkar,
                     value: settings.adhkarFontScale,
@@ -118,7 +118,7 @@ class ViewSettingsPage extends ConsumerWidget {
                 ],
               ),
             ),
-            const SizedBox(height: _sectionGap),
+            const SizedBox(height: AppTokens.spaceSection),
             AppSectionHeader(title: l10n.reader),
             AppSelectField<StartupBehavior>(
               label: l10n.startup,
@@ -138,7 +138,7 @@ class ViewSettingsPage extends ConsumerWidget {
               onChanged: (value) =>
                   notifier.save(settings.copyWith(startupBehavior: value)),
             ),
-            const SizedBox(height: settingsGap),
+            const SizedBox(height: AppTokens.spaceMedium),
             AppSelectField<ReaderMode>(
               label: l10n.readerMode,
               value: settings.readerMode,
@@ -164,13 +164,13 @@ class ViewSettingsPage extends ConsumerWidget {
                 icon: Icons.cloud_off_outlined,
               ),
             ],
-            const SizedBox(height: settingsGap),
+            const SizedBox(height: AppTokens.spaceMedium),
             const ReaderPageLayoutField(),
-            const SizedBox(height: settingsGap),
+            const SizedBox(height: AppTokens.spaceMedium),
             const SurahFrameField(),
-            const SizedBox(height: settingsGap),
+            const SizedBox(height: AppTokens.spaceMedium),
             const PageTurnField(),
-            const SizedBox(height: _sectionGap),
+            const SizedBox(height: AppTokens.spaceSection),
             AppSectionHeader(title: l10n.settingsFeel),
             AppGroupCard(
               children: [
@@ -209,6 +209,4 @@ class ViewSettingsPage extends ConsumerWidget {
       ),
     );
   }
-
-  static const double _sectionGap = 28;
 }

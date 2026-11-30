@@ -20,9 +20,9 @@ abstract final class AppConfirmSheet {
       builder: (context) => Padding(
         padding: const EdgeInsetsDirectional.fromSTEB(
           AppTokens.gutterCompact,
-          4,
+          AppTokens.spaceTiny,
           AppTokens.gutterCompact,
-          20,
+          AppTokens.sheetEndPadding,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -32,16 +32,16 @@ abstract final class AppConfirmSheet {
               alignment: AlignmentDirectional.centerStart,
               child: AppBrand(),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppTokens.spaceMedium),
             Text(title, style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppTokens.spaceSmall),
             Text(message, style: Theme.of(context).textTheme.bodyMedium),
-            const SizedBox(height: 20),
+            const SizedBox(height: AppTokens.spaceLarge),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(false),
               child: Text(cancelLabel),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppTokens.spaceSmall),
             TextButton(
               onPressed: () => Navigator.of(context).pop(true),
               child: Text(confirmLabel),
