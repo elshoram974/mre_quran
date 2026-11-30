@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
@@ -324,9 +325,48 @@ class LocalReminderScheduler implements ReminderScheduler {
     return on(now.month, now.day + 1);
   }
 
+  /// A time zone to plan in when the device's cannot be read: [last], the
+  /// last one read, while it still keeps the device's offsets from UTC, else
+  /// one of the database's that keeps them over the coming year, else [last]
+  /// or UTC. [offsetAt] gives the device's offset at a moment; Dart reads it
+  /// from the system, which knows the offsets but not the zone's name.
+  @visibleForTesting
+  static tz.Location zoneLike(
+    DateTime now, {
+    tz.Location? last,
+    Duration Function(DateTime moment)? offsetAt,
+  }) {
+    final offset =
+        offsetAt ?? ((DateTime moment) => moment.toLocal().timeZoneOffset);
+    // A moment in each week of the coming year catches the summer time.
+    final moments = [
+      for (var week = 0; week <= 52; week++)
+        DateTime.utc(now.year, now.month, now.day + 7 * week, 12),
+    ];
+    bool keeps(tz.Location zone) => moments.every(
+      (moment) =>
+          zone.timeZone(moment.millisecondsSinceEpoch).offset == offset(moment),
+    );
+    if (last != null && keeps(last)) return last;
+    for (final zone in tz.timeZoneDatabase.locations.values) {
+      if (keeps(zone)) return zone;
+    }
+    return last ?? tz.UTC;
+  }
+
   final FlutterLocalNotificationsPlugin _plugin;
   final StreamController<String> _tapController;
-  bool _zoneReady = false;
+
+  /// How long a reading of the device's time zone serves before it is read
+  /// again: one planning pass makes many calls in a burst and reads it once,
+  /// and the next pass, seconds or days later, reads it afresh.
+  static const Duration _zoneLasts = Duration(seconds: 2);
+  final Stopwatch _zoneAge = Stopwatch();
+  Future<void>? _zoneRead;
+
+  /// The zone last read from the device, or null before the first good read.
+  tz.Location? _deviceZone;
+  bool _zoneFailureReported = false;
 
   @override
   final String? launchPayload;
@@ -498,16 +538,52 @@ class LocalReminderScheduler implements ReminderScheduler {
       request.id,
   };
 
-  Future<void> _ensureZone() async {
-    if (_zoneReady) return;
-    tzdata.initializeTimeZones();
+  /// Makes [tz.local] the device's time zone, read again for each planning
+  /// pass: the person may have travelled, or changed the zone, since the last.
+  Future<void> _ensureZone() {
+    final read = _zoneRead;
+    if (read != null && _zoneAge.elapsed < _zoneLasts) return read;
+    _zoneAge
+      ..reset()
+      ..start();
+    return _zoneRead = _readZone();
+  }
+
+  Future<void> _readZone() async {
+    _loadZones();
     try {
-      final zone = await FlutterTimezone.getLocalTimezone();
-      tz.setLocalLocation(tz.getLocation(zone.identifier));
-    } on Object catch (error) {
-      // Falls back to UTC, which the timezone package starts with.
-      AppLogger.debug('Timezone lookup failed: ${error.runtimeType}');
+      final name = await readDeviceTimeZone();
+      final zone = tz.getLocation(name);
+      _deviceZone = zone;
+      if (tz.local.name != zone.name) tz.setLocalLocation(zone);
+    } on Object catch (error, stack) {
+      // Never UTC unnoticed: a daily reminder would come hours off. The last
+      // zone read, or one with the device's offsets, stands in.
+      final zone = zoneLike(DateTime.now(), last: _deviceZone);
+      if (tz.local.name != zone.name) tz.setLocalLocation(zone);
+      final kept = identical(zone, _deviceZone);
+      AppLogger.debug(
+        'Time zone unreadable (${error.runtimeType}); planning in '
+        '${kept ? 'the last zone read' : 'a zone with the same offsets'}',
+      );
+      if (!_zoneFailureReported) {
+        _zoneFailureReported = true;
+        AppLogger.recovered(error, stack, 'Time zone unreadable');
+      }
     }
-    _zoneReady = true;
   }
 }
+
+/// Whether the time zone database is loaded; once is enough.
+bool _zonesLoaded = false;
+
+void _loadZones() {
+  if (_zonesLoaded) return;
+  tzdata.initializeTimeZones();
+  _zonesLoaded = true;
+}
+
+/// The device's time zone, by its IANA name (`Africa/Cairo`). Throws when the
+/// platform cannot say.
+Future<String> readDeviceTimeZone() async =>
+    (await FlutterTimezone.getLocalTimezone()).identifier;

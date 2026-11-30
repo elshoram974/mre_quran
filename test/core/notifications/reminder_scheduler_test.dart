@@ -106,4 +106,41 @@ void main() {
       );
     });
   });
+
+  group('when the device cannot say its time zone', () {
+    Duration cairoOffset(DateTime moment) =>
+        tz.TZDateTime.from(moment, cairo).timeZoneOffset;
+    final now = DateTime.utc(2026, 11, 30, 10);
+
+    test('the last zone read is kept while the offsets are the same', () {
+      expect(
+        LocalReminderScheduler.zoneLike(
+          now,
+          last: cairo,
+          offsetAt: cairoOffset,
+        ),
+        same(cairo),
+      );
+    });
+
+    test('a zone with the device\'s offsets all year stands in, never UTC', () {
+      for (final last in [null, berlin]) {
+        final zone = LocalReminderScheduler.zoneLike(
+          now,
+          last: last,
+          offsetAt: cairoOffset,
+        );
+        expect(zone.name, isNot('UTC'));
+        expect(zone, isNot(same(berlin)));
+        for (var day = 0; day < 365; day += 5) {
+          final moment = now.add(Duration(days: day));
+          expect(
+            zone.timeZone(moment.millisecondsSinceEpoch).offset,
+            cairoOffset(moment),
+            reason: '${zone.name} on day $day',
+          );
+        }
+      }
+    });
+  });
 }
