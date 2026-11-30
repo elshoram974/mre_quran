@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioAttributes
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
@@ -36,7 +38,10 @@ import androidx.core.content.ContextCompat
  *   moved nothing, or that only says the volume was put back, is not a press.
  *
  * Presses in the first moment are ignored, so a key already held when the
- * sound began does not stop it.
+ * sound began does not stop it. So is a volume change that comes with
+ * headphones or a car being connected or let go: the phone sets the volume
+ * of the new output itself (a Bluetooth device sends its own), which is not
+ * a press.
  */
 internal class VolumeKeyStopper(
     private val context: Context,
@@ -48,6 +53,21 @@ internal class VolumeKeyStopper(
     private var since = 0L
     private var mediaVolume = -1
 
+    /** When an output (headphones, a speaker, a car) last came or went. */
+    private var outputChanged = 0L
+    private val outputs = HashSet<Int>()
+    private val devices = object : AudioDeviceCallback() {
+        override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) {
+            // Called with the outputs already there when it is registered:
+            // only one not seen before is a change.
+            if (added.any { it.isSink && outputs.add(it.id) }) outputChanged = SystemClock.elapsedRealtime()
+        }
+
+        override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>) {
+            if (removed.any { it.isSink && outputs.remove(it.id) }) outputChanged = SystemClock.elapsedRealtime()
+        }
+    }
+
     private val audio = context.getSystemService(AudioManager::class.java)
 
     private val receiver = object : BroadcastReceiver() {
@@ -55,6 +75,11 @@ internal class VolumeKeyStopper(
             val stream = intent.getIntExtra(EXTRA_STREAM, -1)
             val value = intent.getIntExtra(EXTRA_VALUE, -1)
             if (value == intent.getIntExtra(EXTRA_PREVIOUS, -1)) return
+            // The phone setting the volume of an output that just came or went.
+            if (SystemClock.elapsedRealtime() - outputChanged < OUTPUT_SETTLE_MILLIS) {
+                if (stream == AudioManager.STREAM_MUSIC && mediaVolume >= 0) mediaVolume = value
+                return
+            }
             if (stream == AudioManager.STREAM_MUSIC && mediaVolume >= 0) {
                 // Only the media volume being put back, below.
                 if (value == mediaVolume) return
@@ -108,6 +133,8 @@ internal class VolumeKeyStopper(
             )
             isActive = true
         }
+        audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).forEach { outputs.add(it.id) }
+        audio.registerAudioDeviceCallback(devices, Handler(Looper.getMainLooper()))
         ContextCompat.registerReceiver(
             context,
             receiver,
@@ -132,6 +159,7 @@ internal class VolumeKeyStopper(
             release()
         }
         session = null
+        audio.unregisterAudioDeviceCallback(devices)
         if (registered) {
             try {
                 context.unregisterReceiver(receiver)
@@ -193,5 +221,8 @@ internal class VolumeKeyStopper(
 
         const val STEPS = 10
         const val SETTLE_MILLIS = 800L
+
+        /** How long after an output came or went a volume change is the phone's, not a press. */
+        const val OUTPUT_SETTLE_MILLIS = 3_000L
     }
 }
