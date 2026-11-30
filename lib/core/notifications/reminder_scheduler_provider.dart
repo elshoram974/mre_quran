@@ -9,6 +9,12 @@ final reminderSchedulerProvider = Provider<ReminderScheduler>(
   (ref) => const _NoopReminderScheduler(),
 );
 
+/// Reads the device's time zone by its IANA name (`Africa/Cairo`); throws
+/// when the platform cannot say. Tests override it.
+final deviceTimeZoneProvider = Provider<Future<String> Function()>(
+  (ref) => readDeviceTimeZone,
+);
+
 /// Notifications tapped while the app runs, one event per tap.
 final reminderTapsProvider = StreamProvider<ReminderTap>(
   (ref) => ref.watch(reminderSchedulerProvider).taps.map(ReminderTap.new),
