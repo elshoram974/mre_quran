@@ -1121,3 +1121,15 @@
   text is Arabic only. The five prayers are a table when the width divided by the text scale is at least 340,
   otherwise a card per prayer. The asset's SHA-256 is checked at load; sources are in docs/PRAYER_GUIDE_SOURCES.md.
 - **Must not ship** before a qualified scholar has reviewed and approved it (status «بانتظار مراجعة عالم شرعي»).
+
+## D-096: Each reading says what of it is on the phone, and its saved pages can be gone to
+
+- **Decision:** the printed pages on the phone are counted per reading (`savedPagesProvider`): the store's folder is
+  read once, off the main isolate, and the count then follows what the store saves or drops (`WatchedPageStore`).
+  The reading picker shows each reading's ring, pages and size, and the chosen reading opens the Offline Mushaf page,
+  which counts a partial reading in pages. The go-to-page sheet has a second tab, «المحفوظة على الهاتف»: the
+  reading's count and size, the nearest saved page, the juz with their saved pages marked, and the runs of saved
+  pages with their surahs. Offline as text (D-053), the sheet opens on that tab, and a saved page chosen there shows
+  printed. Under another reading's unavailable page (D-060), the nearest saved page and the list are always offered.
+- **Why:** the owner asked to reach the downloaded pages and to see what each reading has. Pages are already chosen
+  in the go-to-page sheet, so the reader's bars stay as they are.
