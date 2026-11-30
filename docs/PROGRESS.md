@@ -85,9 +85,12 @@ Code for these is in; only a real device can prove it. Moved here from URGENT.md
   at hand.
 - **Android phone, Qibla:** heading near Google Maps' compass in 4 directions; "facing the Qibla" never shown while
   tilted; a phone without a magnetometer says so, with no bubble.
-- **Mushaf, both:** the hizb chip beside the juz on a small screen (SE / 360 dp) and on an iPad spread, no clipping or
-  notch overlap, its tap opens the hizb index; turning the Mushaf sideways, opening the Qibla (held upright), coming
-  back (sideways again), leaving the Mushaf (the app's own orientations).
+- **Mushaf, both:** the printed page's header (surah, hizb with ۞, juz) and footer (number, arrows) with the bars away,
+  printed and typeset, on a small screen (SE / 360 dp, 1.3× text: «سورة المرسلات» whole on pages 580/581), on an iPad
+  spread (the ۞ in the outer margin beside its line) and sideways: no clipping or notch overlap, a printed page that
+  scrolled before now fitted, the arrows drawn (the tests have no icon font), ¾ drawn by the system font beside Amiri,
+  taps open the index at the surah, juz and hizb; turning the Mushaf sideways, opening the Qibla (held upright),
+  coming back (sideways again), leaving the Mushaf (the app's own orientations).
 - **Alarms (Android):** an overnight restart before the first unlock still plays Fajr; exact alarms revoked on
   Android 12+ (the inexact twin takes over); headphones or a car connecting during the adhan; widget refresh.
 
@@ -96,9 +99,6 @@ Code for these is in; only a real device can prove it. Moved here from URGENT.md
 - **Qibla:** warn of magnetic interference by comparing the field's strength with the model's (needs `CompassSource`
   to pass the strength, and tuning on devices); read Android's heading from the rotation-vector sensor with its
   calibration state; update the WMM coefficients from NOAA before 2030 (WMM2025 is valid to the end of 2029).
-- **Mushaf header:** at 360 dp and 1.3× text, «المرسلات» is cut short on pages 580 and 581 (measured with Android
-  fonts; iOS not measured). The header cuts the surah's name first by design (D-077); a shorter hizb label when the
-  row is tight would avoid it.
 
 ## Blocked
 
