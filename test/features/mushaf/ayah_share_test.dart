@@ -323,10 +323,7 @@ void main() {
         await openWithStores(tester, stores);
         await tester.runAsync(() async {
           await tester.tap(find.text('مشاركة كصورة'));
-          for (var i = 0; i < 20 && sharer.shares.isEmpty; i++) {
-            await Future<void>.delayed(const Duration(milliseconds: 50));
-            await tester.pump();
-          }
+          await _pumpUntil(tester, () => sharer.shares.isNotEmpty);
         });
         expect(
           sharer.shares.single.text,
@@ -369,10 +366,7 @@ void main() {
       await open(tester);
       await tester.runAsync(() async {
         await tester.tap(find.text('مشاركة كصورة'));
-        for (var i = 0; i < 20 && sharer.shares.isEmpty; i++) {
-          await Future<void>.delayed(const Duration(milliseconds: 50));
-          await tester.pump();
-        }
+        await _pumpUntil(tester, () => sharer.shares.isNotEmpty);
       });
       final shared = sharer.shares.single;
       final image = shared.images.single;
@@ -403,10 +397,7 @@ void main() {
           expect(verse.textDirection, TextDirection.rtl);
           await tester.runAsync(() async {
             await tester.tap(find.text(button));
-            for (var i = 0; i < 100 && printer.images.isEmpty; i++) {
-              await Future<void>.delayed(const Duration(milliseconds: 50));
-              await tester.pump();
-            }
+            await _pumpUntil(tester, () => printer.images.isNotEmpty);
           });
           expect(printer.images, hasLength(1));
           expect(printer.images.single.sublist(1, 4), 'PNG'.codeUnits);
@@ -535,10 +526,7 @@ void main() {
       await tester.pump();
       await tester.runAsync(() async {
         await tester.tap(find.text('مشاركة كصورة'));
-        for (var i = 0; i < 40 && sharer.shares.isEmpty; i++) {
-          await Future<void>.delayed(const Duration(milliseconds: 50));
-          await tester.pump();
-        }
+        await _pumpUntil(tester, () => sharer.shares.isNotEmpty);
       });
       expect(sharer.shares.single.images.map((image) => image.name), [
         'quran-2-255-2-257-1.png',
@@ -598,4 +586,15 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+}
+
+/// Pumps until [done], inside [WidgetTester.runAsync]: drawing and encoding
+/// the image take real time, more on a busy machine. Gives up after a
+/// minute, and the test's own checks then say what is missing.
+Future<void> _pumpUntil(WidgetTester tester, bool Function() done) async {
+  final clock = Stopwatch()..start();
+  while (!done() && clock.elapsed < const Duration(minutes: 1)) {
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await tester.pump();
+  }
 }

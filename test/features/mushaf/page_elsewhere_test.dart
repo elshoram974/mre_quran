@@ -98,13 +98,25 @@ void main() {
       ),
     );
     // The stores look at real files, one after another: each look needs a
-    // moment of real time.
-    for (var i = 0; i < 60; i++) {
+    // moment of real time. Wait until they have answered, however long a
+    // busy machine takes (up to a minute), then draw what they said.
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(PageElsewhereOptions)),
+    );
+    final lookup = pageElsewhereProvider((
+      edition: MushafEditions.warsh,
+      page: 2,
+    ));
+    final clock = Stopwatch()..start();
+    while (!container.read(lookup).hasValue &&
+        clock.elapsed < const Duration(minutes: 1)) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 10)),
       );
       await tester.pump();
     }
+    expect(container.read(lookup).hasValue, isTrue);
+    await tester.pump();
   }
 
   testWidgets('offers the reading that has the page, and opens it', (

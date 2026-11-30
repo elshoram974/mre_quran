@@ -198,8 +198,12 @@ void main() {
       () => MushafPager.lookupWait = const Duration(milliseconds: 300),
     );
     await _pump(tester, page: 10, offline: {10}, stores: storeOf);
-    // The stores look at real files, one after another.
-    for (var i = 0; i < 60; i++) {
+    // The stores look at real files, one after another: wait for the offer,
+    // however long a busy machine takes (up to a minute).
+    final offer = find.text('اعرضها');
+    final clock = Stopwatch()..start();
+    while (offer.evaluate().isEmpty &&
+        clock.elapsed < const Duration(minutes: 1)) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 10)),
       );
@@ -208,7 +212,6 @@ void main() {
     expect(_settings.settings.readerMode, ReaderMode.text);
     // The reading is named in the message; the button stays short.
     expect(find.textContaining('محفوظة برواية ورش عن نافع'), findsOneWidget);
-    final offer = find.text('اعرضها');
     expect(offer, findsOneWidget);
     // Let the message finish coming in, then take its offer.
     await tester.pump(const Duration(milliseconds: 500));
