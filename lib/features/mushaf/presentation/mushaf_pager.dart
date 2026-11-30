@@ -505,6 +505,7 @@ class _PagerBodyState extends ConsumerState<_PagerBody> {
             selected: _highlightOn(MushafEditions.hafs, selection, highlighted),
             // The typeset text and its stand-in are always Hafs.
             onAyahLongPress: _actionsOf(MushafEditions.hafs),
+            onAyahTap: tapOf(MushafEditions.hafs),
             onFontScaleChanged: _saveFontScale,
             onTap: _onTap,
             spread: spread,
@@ -569,6 +570,7 @@ class _PagerBodyState extends ConsumerState<_PagerBody> {
                     ),
                     // The typeset text and its stand-in are always Hafs.
                     onAyahLongPress: _actionsOf(MushafEditions.hafs),
+                    onAyahTap: tapOf(MushafEditions.hafs),
                     onTap: _onTap,
                     framed: false,
                     spread: spread,

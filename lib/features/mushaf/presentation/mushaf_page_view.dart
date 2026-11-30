@@ -31,6 +31,7 @@ class MushafPageView extends StatefulWidget {
     required this.onTap,
     this.digits = _defaultDigits,
     this.onAyahLongPress,
+    this.onAyahTap,
     this.onFontScaleChanged,
     this.bookmarked = const {},
     this.selected,
@@ -61,6 +62,12 @@ class MushafPageView extends StatefulWidget {
 
   /// Called with the ayah that was pressed and held.
   final ValueChanged<AyahRef>? onAyahLongPress;
+
+  /// Called with the ayah that was tapped, in place of [onTap]: set while
+  /// ayahs are being chosen, so a tap takes the choice to an ayah. While it
+  /// is set, a press of any length on an ayah is a tap, and
+  /// [onAyahLongPress] is not called.
+  final ValueChanged<AyahRef>? onAyahTap;
 
   /// Called with the new text size after a two-finger pinch. Null turns
   /// pinching off.
@@ -93,7 +100,8 @@ class MushafPageView extends StatefulWidget {
 const double _basmalaScale = 0.82;
 
 class _MushafPageViewState extends State<MushafPageView> {
-  final Map<AyahRef, LongPressGestureRecognizer> _recognizers = {};
+  final Map<AyahRef, LongPressGestureRecognizer> _longPresses = {};
+  final Map<AyahRef, TapGestureRecognizer> _taps = {};
   final ScrollController _scroll = ScrollController();
   final GlobalKey _selectedParagraph = GlobalKey();
   TextSelection? _selectedText;
@@ -161,19 +169,32 @@ class _MushafPageViewState extends State<MushafPageView> {
   @override
   void dispose() {
     _scroll.dispose();
-    for (final recognizer in _recognizers.values) {
+    for (final recognizer in [..._longPresses.values, ..._taps.values]) {
       recognizer.dispose();
     }
     super.dispose();
   }
 
-  LongPressGestureRecognizer _recognizerFor(AyahRef ref) =>
-      _recognizers.putIfAbsent(
+  /// What a press on the ayah [ref] does: a tap while [MushafPageView.onAyahTap]
+  /// is set, else a press held, if [MushafPageView.onAyahLongPress] is set.
+  /// The recognizers are made once per ayah and kept until the page goes.
+  GestureRecognizer? _recognizerFor(AyahRef ref) {
+    if (widget.onAyahTap != null) {
+      return _taps.putIfAbsent(
+        ref,
+        () => TapGestureRecognizer()..onTap = () => widget.onAyahTap?.call(ref),
+      );
+    }
+    if (widget.onAyahLongPress != null) {
+      return _longPresses.putIfAbsent(
         ref,
         () =>
             LongPressGestureRecognizer()
               ..onLongPress = () => widget.onAyahLongPress?.call(ref),
       );
+    }
+    return null;
+  }
 
   /// The reader's font: the Mushaf's own when the text holds its script.
   String get _fontFamily => text.hasMushafScript
@@ -214,9 +235,7 @@ class _MushafPageViewState extends State<MushafPageView> {
       final highlight = widget.selected?.contains(ayah.ref) ?? false
           ? colors.highlight
           : null;
-      final recognizer = widget.onAyahLongPress == null
-          ? null
-          : _recognizerFor(ayah.ref);
+      final recognizer = _recognizerFor(ayah.ref);
       final marked = widget.bookmarked.contains(ayah.ref);
       // The Mushaf script carries its own hizb marks, where print has them.
       if (!text.hasMushafScript && metadata.rubStartingAt(ayah.ref) != null) {

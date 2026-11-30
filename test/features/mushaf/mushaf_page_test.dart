@@ -1,12 +1,13 @@
 import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/rendering.dart' show RenderClipRRect;
+import 'package:flutter/rendering.dart' show RenderClipRRect, RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/core/theme/app_tokens.dart';
+import 'package:mre_quran/features/mushaf/application/ayah_selection_provider.dart';
 import 'package:mre_quran/features/mushaf/application/reader_immersive_provider.dart';
 import 'package:mre_quran/features/mushaf/application/reading_position_provider.dart';
 import 'package:mre_quran/features/mushaf/presentation/flip/book_flip.dart';
@@ -16,10 +17,13 @@ import 'package:mre_quran/features/mushaf/presentation/mushaf_page.dart';
 import 'package:mre_quran/features/mushaf/presentation/mushaf_pager.dart';
 import 'package:mre_quran/features/mushaf/presentation/page_scrubber.dart';
 import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
+import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
 import 'package:mre_quran/features/quran_index/presentation/index_tiles.dart';
 import 'package:mre_quran/features/quran_index/presentation/quran_index_page.dart';
 import 'package:mre_quran/features/bookmarks/application/bookmarks_provider.dart';
+import 'package:mre_quran/features/quran_text/application/ayah_texts_provider.dart';
 import 'package:mre_quran/features/quran_text/application/quran_text_providers.dart';
+import 'package:mre_quran/features/quran_text/domain/ayah_range.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
 import 'package:mre_quran/features/settings/domain/app_settings.dart';
 import 'package:mre_quran/l10n/generated/app_localizations.dart';
@@ -940,5 +944,34 @@ void main() {
     }
     expect(find.text('نسخ الآية'), findsOneWidget);
     expect(find.text('إضافة علامة'), findsOneWidget);
+  });
+
+  testWidgets('while ayahs are being chosen, a tap on an ayah of the typeset '
+      'page takes the choice to it and leaves the bars', (tester) async {
+    final (container, _) = await _pump(tester);
+    final texts = await tester.runAsync(
+      () => container.read(editionTextsProvider(MushafEditions.hafs).future),
+    );
+    container
+        .read(ayahSelectionProvider.notifier)
+        .start(MushafEditions.hafs, texts!, const AyahRef(1, 3));
+    await tester.pumpAndSettle();
+    final bars = container.read(readerImmersiveProvider);
+    final paragraph = tester.renderObject<RenderParagraph>(
+      find.byWidgetPredicate(
+        (w) => w is RichText && w.text.toPlainText().contains('ٱلۡحَمۡدُ'),
+      ),
+    );
+    // The first word of the page's ayahs: Al-Fatiha 1.
+    final word = paragraph.getBoxesForSelection(
+      const TextSelection(baseOffset: 0, extentOffset: 3),
+    );
+    await tester.tapAt(paragraph.localToGlobal(word.first.toRect().center));
+    await tester.pumpAndSettle();
+    expect(
+      container.read(ayahSelectionProvider)?.range,
+      const AyahRange(AyahRef(1, 1), AyahRef(1, 3)),
+    );
+    expect(container.read(readerImmersiveProvider), bars);
   });
 }
