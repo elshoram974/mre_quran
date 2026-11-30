@@ -496,7 +496,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get selectOption => 'Select';
 
   @override
-  String get duas => 'Adhkar';
+  String get tools => 'Tools';
+
+  @override
+  String get toolsPrayer => 'Prayer';
+
+  @override
+  String get toolsAdhkar => 'Adhkar';
+
+  @override
+  String get toolsDuas => 'Duas';
+
+  @override
+  String get toolsSearchHint => 'Search the adhkar, duas, and prayer';
+
+  @override
+  String get toolsSearchPrompt =>
+      'Type a name, or words from a dhikr, a dua, or the prayer guide.';
+
+  @override
+  String get prayerGuideSoon => 'Coming soon';
 
   @override
   String get adhkarSuggested => 'Suggested now';
@@ -506,7 +525,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adhkarSearchPrompt =>
-      'Type a name, like \"sleep\", or words from a dua.';
+      'Type a name, like \"sleep\", or words from a dhikr.';
+
+  @override
+  String get duasSearchHint => 'Search duas by name or words';
+
+  @override
+  String get duasSearchPrompt =>
+      'Type a name, like \"travel\", or words from a dua.';
 
   @override
   String get adhkarSearchLists => 'Lists';

@@ -25,7 +25,7 @@ class AdhkarGroupPage extends ConsumerWidget {
     final catalog = ref.watch(adhkarCatalogProvider);
     final group = catalog.value?.groupById(groupId);
     return AppPageScaffold(
-      title: group?.title(language) ?? l10n.duas,
+      title: group?.title(language) ?? l10n.toolsAdhkar,
       body: Builder(
         builder: (context) {
           if (catalog.hasError || (catalog.hasValue && group == null)) {

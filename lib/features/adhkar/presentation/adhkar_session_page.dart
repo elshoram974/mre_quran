@@ -38,7 +38,7 @@ class AdhkarSessionPage extends ConsumerWidget {
     // Counting is hands-busy; the screen must not sleep mid-list.
     return KeepScreenAwake(
       child: AppPageScaffold(
-        title: collection?.title(language) ?? l10n.duas,
+        title: collection?.title(language) ?? l10n.toolsAdhkar,
         body: Builder(
           builder: (context) {
             if (catalog.hasError || (catalog.hasValue && collection == null)) {

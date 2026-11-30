@@ -92,7 +92,7 @@ Added to `tool/adhkar_spec.json` (variants 40, 60, 70), so they go through the s
 - Tapping a list opens it as **steps in a bottom sheet** (`AdhkarSteps`): one dhikr at a time, a counter, and previous
   and next. When a dhikr's count is done the next step comes by itself; when the last is done the sheet says so and offers
   the next list. "Show as a list" opens the whole list as a page.
-- A tapped notification opens the same sheet over the Adhkar tab.
+- A tapped notification opens the same sheet over the Tools tab.
 - **Layout of Quran text:** the isti'adha and the basmala each sit on their own line, with the ayahs between ﴿ ﴾ below
   (`layoutAdhkarText`, for the dataset's text, and `composePassage`, for passages). Only line breaks are added.
 - **"After Maghrib only":** an entry may carry `"when": ["maghrib"]` (any of `fajr`, `dhuhr`, `asr`, `maghrib`, `isha`). The

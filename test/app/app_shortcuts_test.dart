@@ -38,7 +38,7 @@ void main() {
       routes: [
         for (final route in [
           AppRoute.reader,
-          AppRoute.duas,
+          AppRoute.tools,
           AppRoute.settings,
           AppRoute.prayerTimes,
           AppRoute.qibla,
@@ -99,7 +99,7 @@ void main() {
     for (final (type, screen) in [
       ('qibla', AppRoute.qibla.name),
       ('prayerTimes', AppRoute.prayerTimes.name),
-      ('adhkar', AppRoute.duas.name),
+      ('adhkar', AppRoute.tools.name),
       ('reader', AppRoute.reader.name),
     ]) {
       quick.handler!(type);

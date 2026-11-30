@@ -14,8 +14,15 @@ void main() {
 
     test('reopens the last tab', () {
       expect(
-        resolveInitialLocation(StartupBehavior.lastTab, AppRoute.duas.path),
-        AppRoute.duas.path,
+        resolveInitialLocation(StartupBehavior.lastTab, AppRoute.tools.path),
+        AppRoute.tools.path,
+      );
+    });
+
+    test('reopens the Tools tab saved when it was the Adhkar tab', () {
+      expect(
+        resolveInitialLocation(StartupBehavior.lastTab, '/duas'),
+        AppRoute.tools.path,
       );
     });
 

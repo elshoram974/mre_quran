@@ -967,11 +967,47 @@ abstract class AppLocalizations {
   /// **'Select'**
   String get selectOption;
 
-  /// No description provided for @duas.
+  /// The tab that holds the prayer guide, the adhkar, and the duas.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools'**
+  String get tools;
+
+  /// The section of the Tools tab that explains the prayers.
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer'**
+  String get toolsPrayer;
+
+  /// No description provided for @toolsAdhkar.
   ///
   /// In en, this message translates to:
   /// **'Adhkar'**
-  String get duas;
+  String get toolsAdhkar;
+
+  /// No description provided for @toolsDuas.
+  ///
+  /// In en, this message translates to:
+  /// **'Duas'**
+  String get toolsDuas;
+
+  /// No description provided for @toolsSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search the adhkar, duas, and prayer'**
+  String get toolsSearchHint;
+
+  /// No description provided for @toolsSearchPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a name, or words from a dhikr, a dua, or the prayer guide.'**
+  String get toolsSearchPrompt;
+
+  /// No description provided for @prayerGuideSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming soon'**
+  String get prayerGuideSoon;
 
   /// No description provided for @adhkarSuggested.
   ///
@@ -988,8 +1024,20 @@ abstract class AppLocalizations {
   /// No description provided for @adhkarSearchPrompt.
   ///
   /// In en, this message translates to:
-  /// **'Type a name, like \"sleep\", or words from a dua.'**
+  /// **'Type a name, like \"sleep\", or words from a dhikr.'**
   String get adhkarSearchPrompt;
+
+  /// No description provided for @duasSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search duas by name or words'**
+  String get duasSearchHint;
+
+  /// No description provided for @duasSearchPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a name, like \"travel\", or words from a dua.'**
+  String get duasSearchPrompt;
 
   /// No description provided for @adhkarSearchLists.
   ///

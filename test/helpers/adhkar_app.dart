@@ -16,7 +16,7 @@ import 'package:mre_quran/features/adhkar/domain/weekly_reminder.dart';
 import 'package:mre_quran/features/adhkar/presentation/adhkar_group_page.dart';
 import 'package:mre_quran/features/adhkar/presentation/adhkar_search_page.dart';
 import 'package:mre_quran/features/adhkar/presentation/adhkar_session_page.dart';
-import 'package:mre_quran/features/adhkar/presentation/duas_page.dart';
+import 'package:mre_quran/features/adhkar/presentation/adhkar_section_page.dart';
 import 'package:mre_quran/features/fasting/application/fasting_reminders_provider.dart';
 import 'package:mre_quran/features/fasting/domain/sunnah_fasts.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
@@ -24,6 +24,8 @@ import 'package:mre_quran/features/reminders/application/custom_reminders_provid
 import 'package:mre_quran/features/reminders/presentation/reminder_editor_page.dart';
 import 'package:mre_quran/features/reminders/presentation/reminders_page.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
+import 'package:mre_quran/features/prayer_guide/presentation/prayer_guide_page.dart';
+import 'package:mre_quran/features/tools/presentation/tools_page.dart';
 import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
 import 'package:mre_quran/features/quran_text/application/quran_text_providers.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
@@ -36,10 +38,13 @@ import 'memory_custom_reminders_repository.dart';
 import 'memory_fasting_repository.dart';
 import 'memory_settings_repository.dart';
 
-/// Pumps the Adhkar tab with fake stores, at 09:00 on a fixed day unless [now]
-/// says otherwise. With [prayerDay] the prayer times are known.
+/// Pumps the Tools tab with fake stores, at 09:00 on a fixed day unless [now]
+/// says otherwise. With [prayerDay] the prayer times are known. With
+/// [at] (a page under the tab, such as [AppRoute.toolsAdhkar]) that
+/// page opens over the tab.
 Future<FakeReminderScheduler> pumpAdhkarApp(
   WidgetTester tester, {
+  String at = '/tools',
   String locale = 'ar',
   Size size = const Size(390, 844),
   double textScale = 1,
@@ -61,10 +66,26 @@ Future<FakeReminderScheduler> pumpAdhkarApp(
   addTearDown(tester.view.resetDevicePixelRatio);
   final scheduler = FakeReminderScheduler(allow: allowNotifications);
   final router = GoRouter(
+    initialLocation: at,
     routes: [
       GoRoute(
-        path: '/',
-        builder: (_, _) => const Scaffold(body: DuasPage()),
+        path: AppRoute.tools.path,
+        builder: (_, _) => const Scaffold(body: ToolsPage()),
+        routes: [
+          for (final (route, page) in [
+            (AppRoute.prayerGuide, const PrayerGuidePage()),
+            (
+              AppRoute.toolsAdhkar,
+              const AdhkarSectionPage(section: AdhkarSection.adhkar),
+            ),
+            (
+              AppRoute.toolsDuas,
+              const AdhkarSectionPage(section: AdhkarSection.duas),
+            ),
+            (AppRoute.toolsSearch, const AdhkarSearchPage()),
+          ])
+            GoRoute(path: route.segment, builder: (_, _) => page),
+        ],
       ),
       GoRoute(
         path: AppRoute.adhkarSession.path,
@@ -75,10 +96,6 @@ Future<FakeReminderScheduler> pumpAdhkarApp(
         path: AppRoute.adhkarGroup.path,
         builder: (_, state) =>
             AdhkarGroupPage(groupId: state.pathParameters['id']!),
-      ),
-      GoRoute(
-        path: AppRoute.adhkarSearch.path,
-        builder: (_, _) => const AdhkarSearchPage(),
       ),
       GoRoute(
         path: AppRoute.reminders.path,
@@ -163,13 +180,24 @@ Future<FakeReminderScheduler> pumpAdhkarApp(
 
 /// Taps [finder] after scrolling it into view, as a person would.
 Future<void> tapVisible(WidgetTester tester, Finder finder) async {
+  await scrollToFind(tester, finder);
   await tester.ensureVisible(finder.first);
   await tester.pumpAndSettle();
   await tester.tap(finder.first);
 }
 
+/// Scrolls the page until [finder] is built: a long page builds only what is
+/// near the screen.
+Future<void> scrollToFind(WidgetTester tester, Finder finder) async {
+  final page = find.byType(Scrollable).first;
+  for (var i = 0; i < 20 && finder.evaluate().isEmpty; i++) {
+    await tester.drag(page, const Offset(0, -200));
+    await tester.pumpAndSettle();
+  }
+}
+
 /// Opens the morning list as a page, the way "show as a list" does.
 Future<void> openList(WidgetTester tester, {String id = 'morning'}) async {
-  GoRouter.of(tester.element(find.byType(DuasPage))).push('/adhkar/$id');
+  GoRouter.of(tester.element(find.byType(ToolsPage))).push('/adhkar/$id');
   await tester.pumpAndSettle();
 }

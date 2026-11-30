@@ -340,7 +340,7 @@ private struct SuggestedDhikrView: View {
     } else {
       Text("Open Mushafi to load your adhkar.").font(.caption).frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.leading)
     } }.environment(\.layoutDirection, (entry.payload?.rtl ?? (systemIsArabic)) ? .rightToLeft : .leftToRight)
-      .widgetURL(URL(string: entry.payload.map { "mrequran://mre-quran/adhkar/\($0.payload.replacingOccurrences(of: "adhkar:", with: ""))" } ?? "mrequran://mre-quran/duas"))
+      .widgetURL(URL(string: entry.payload.map { "mrequran://mre-quran/adhkar/\($0.payload.replacingOccurrences(of: "adhkar:", with: ""))" } ?? "mrequran://mre-quran/tools/adhkar"))
   }
 }
 private let tasbihKey = "tasbihWidgetCount"

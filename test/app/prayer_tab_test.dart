@@ -67,10 +67,10 @@ Future<ProviderContainer> _pump(
 }
 
 void main() {
-  test('the Adhan tab sits between the Adhkar and the settings', () {
+  test('the Adhan tab sits between the Tools and the settings', () {
     expect(AppRoute.tabs, [
       AppRoute.reader,
-      AppRoute.duas,
+      AppRoute.tools,
       AppRoute.prayerTimes,
       AppRoute.settings,
     ]);

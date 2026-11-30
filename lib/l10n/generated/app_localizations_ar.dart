@@ -488,7 +488,26 @@ class AppLocalizationsAr extends AppLocalizations {
   String get selectOption => 'اختيار';
 
   @override
-  String get duas => 'الأذكار';
+  String get tools => 'أدوات';
+
+  @override
+  String get toolsPrayer => 'الصلاة';
+
+  @override
+  String get toolsAdhkar => 'الأذكار';
+
+  @override
+  String get toolsDuas => 'الأدعية';
+
+  @override
+  String get toolsSearchHint => 'ابحث في الأذكار والأدعية والصلاة';
+
+  @override
+  String get toolsSearchPrompt =>
+      'اكتب اسمًا، أو كلمات من ذكر أو دعاء أو من شرح الصلاة.';
+
+  @override
+  String get prayerGuideSoon => 'قريبًا';
 
   @override
   String get adhkarSuggested => 'المقترح الآن';
@@ -497,7 +516,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adhkarSearchHint => 'ابحث في الأذكار بالاسم أو بالنص';
 
   @override
-  String get adhkarSearchPrompt => 'اكتب اسمًا مثل «النوم» أو كلمات من الدعاء.';
+  String get adhkarSearchPrompt => 'اكتب اسمًا مثل «النوم» أو كلمات من الذكر.';
+
+  @override
+  String get duasSearchHint => 'ابحث في الأدعية بالاسم أو بالنص';
+
+  @override
+  String get duasSearchPrompt => 'اكتب اسمًا مثل «السفر» أو كلمات من الدعاء.';
 
   @override
   String get adhkarSearchLists => 'القوائم';

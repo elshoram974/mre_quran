@@ -1,0 +1,131 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mre_quran/core/theme/app_theme.dart';
+import 'package:mre_quran/features/adhkar/presentation/adhkar_section_page.dart';
+import 'package:mre_quran/features/prayer_guide/presentation/prayer_guide_page.dart';
+import 'package:mre_quran/features/tools/domain/tools_section.dart';
+import 'package:mre_quran/features/tools/presentation/tools_page.dart';
+
+import '../../helpers/adhkar_app.dart';
+
+/// The tile of [section] on the tab.
+Finder _tile(ToolsSection section) => find.byKey(ValueKey(section));
+
+void main() {
+  group('the sections grid', () {
+    testWidgets('Arabic RTL on a phone: the prayer across the top, then the '
+        'adhkar on the right and the duas on the left', (tester) async {
+      await pumpAdhkarApp(tester);
+      expect(
+        Directionality.of(tester.element(find.byType(ToolsPage))),
+        TextDirection.rtl,
+      );
+      final prayer = tester.getRect(_tile(ToolsSection.prayer));
+      final adhkar = tester.getRect(_tile(ToolsSection.adhkar));
+      final duas = tester.getRect(_tile(ToolsSection.duas));
+      expect(adhkar.top, duas.top);
+      expect(prayer.bottom, lessThan(adhkar.top));
+      expect(prayer.width, greaterThan(adhkar.width * 1.9));
+      expect(adhkar.center.dx, greaterThan(duas.center.dx));
+      for (final label in ['الصلاة', 'الأذكار', 'الأدعية']) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      expect(find.text('ابحث في الأذكار والأدعية والصلاة'), findsOneWidget);
+    });
+
+    testWidgets('English LTR: the adhkar on the left', (tester) async {
+      await pumpAdhkarApp(tester, locale: 'en');
+      expect(
+        Directionality.of(tester.element(find.byType(ToolsPage))),
+        TextDirection.ltr,
+      );
+      for (final label in ['Prayer', 'Adhkar', 'Duas']) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      expect(
+        tester.getCenter(_tile(ToolsSection.adhkar)).dx,
+        lessThan(tester.getCenter(_tile(ToolsSection.duas)).dx),
+      );
+    });
+
+    for (final (name, size, oneRow) in [
+      ('compact', const Size(320, 640), false),
+      ('medium', const Size(700, 900), true),
+      ('expanded', const Size(1100, 800), true),
+    ]) {
+      testWidgets('$name: ${oneRow ? 'one row of three' : 'two rows'}', (
+        tester,
+      ) async {
+        await pumpAdhkarApp(tester, size: size);
+        expect(tester.takeException(), isNull);
+        final tops = {
+          for (final section in ToolsSection.values)
+            tester.getTopLeft(_tile(section)).dy,
+        };
+        expect(tops, hasLength(oneRow ? 1 : 2));
+      });
+    }
+
+    testWidgets('large text and dark mode lay out without error', (
+      tester,
+    ) async {
+      await pumpAdhkarApp(
+        tester,
+        size: const Size(320, 640),
+        textScale: 2,
+        theme: AppTheme.dark,
+      );
+      expect(tester.takeException(), isNull);
+      for (final section in ToolsSection.values) {
+        expect(_tile(section), findsOneWidget);
+      }
+    });
+
+    testWidgets('iOS glass lays out without error', (tester) async {
+      await pumpAdhkarApp(
+        tester,
+        theme: AppTheme.light.copyWith(platform: TargetPlatform.iOS),
+      );
+      expect(tester.takeException(), isNull);
+      expect(_tile(ToolsSection.duas), findsOneWidget);
+    });
+
+    testWidgets('a screen reader hears each tile as a button by its name', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await pumpAdhkarApp(tester);
+      expect(
+        tester.getSemantics(_tile(ToolsSection.duas)),
+        isSemantics(label: 'الأدعية', isButton: true, hasTapAction: true),
+      );
+      semantics.dispose();
+    });
+  });
+
+  group('each tile opens its section', () {
+    testWidgets('the prayer opens the prayer guide', (tester) async {
+      await pumpAdhkarApp(tester);
+      await tester.tap(_tile(ToolsSection.prayer));
+      await tester.pumpAndSettle();
+      expect(find.byType(PrayerGuidePage), findsOneWidget);
+    });
+
+    for (final (section, title) in [
+      (ToolsSection.adhkar, 'الأذكار'),
+      (ToolsSection.duas, 'الأدعية'),
+    ]) {
+      testWidgets('the ${section.name} open their own section', (tester) async {
+        await pumpAdhkarApp(tester);
+        await tapVisible(tester, _tile(section));
+        await tester.pumpAndSettle();
+        final page = tester.widget<AdhkarSectionPage>(
+          find.byType(AdhkarSectionPage),
+        );
+        expect(page.section.name, section.name);
+        // The bar names the section.
+        expect(find.text(title), findsOneWidget);
+      });
+    }
+  });
+}

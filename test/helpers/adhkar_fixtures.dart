@@ -104,6 +104,41 @@ AdhkarCatalog fixtureCatalogWithPrayer() {
   );
 }
 
+/// A group of the duas section.
+const AdhkarGroup kTravel = AdhkarGroup(
+  id: 'travel',
+  titles: {'ar': 'السفر والحج', 'en': 'Travel and Hajj'},
+  icon: AdhkarIcon.travel,
+  section: AdhkarSection.duas,
+);
+
+/// Morning and evening, and a dua for riding in the duas section.
+AdhkarCatalog fixtureCatalogWithDuas() {
+  final base = fixtureCatalog();
+  return AdhkarCatalog(
+    [
+      ...base.collections,
+      const AdhkarCollection(
+        id: 'ride',
+        titles: {'ar': 'دعاء الركوب', 'en': 'Riding'},
+        icon: AdhkarIcon.travel,
+        group: kTravel,
+        entries: [
+          Dhikr(
+            order: 1,
+            text: 'سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَذَا',
+            repeat: 1,
+            repeatLabel: 'مرة',
+            source: 'المصدر 1',
+            variant: 0,
+          ),
+        ],
+      ),
+    ],
+    groups: [kDaily, kTravel],
+  );
+}
+
 /// Serves [fixtureCatalog] without touching assets.
 class FakeAdhkarSource extends AdhkarSource {
   FakeAdhkarSource([AdhkarCatalog? catalog])

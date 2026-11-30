@@ -22,7 +22,8 @@ final reminderSurahOpenerProvider = Provider<Future<void> Function(int surah)>(
 );
 
 /// Opens what a tapped notification points at: the prayer times, a surah in
-/// the Mushaf, or the adhkar list it names as steps over the Adhkar tab; or,
+/// the Mushaf, the adhkar list it names as steps over the Tools tab, or the
+/// adhkar section; or,
 /// from its settings button, the reminders over the Settings tab, the prayer
 /// times, or the adhan's settings. A payload that is not ours does nothing.
 /// [openSurah] is what puts the Mushaf at a surah (see
@@ -47,7 +48,8 @@ Future<void> openReminder(
     return;
   }
   if (payload == ReminderPayload.adhkarHome) {
-    router.go(AppRoute.duas.path);
+    // The adhkar section, over the Tools tab.
+    router.go(AppRoute.toolsAdhkar.path);
     return;
   }
   if (payload == ReminderPayload.adhanSettings) {
@@ -69,7 +71,7 @@ Future<void> openReminder(
   }
   final id = collection;
   if (id == null) return;
-  router.go(AppRoute.duas.path);
+  router.go(AppRoute.tools.path);
   // Let the tab come up, then open the steps over it.
   await WidgetsBinding.instance.endOfFrame;
   final context = router.routerDelegate.navigatorKey.currentContext;

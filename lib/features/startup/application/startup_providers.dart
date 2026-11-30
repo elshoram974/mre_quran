@@ -16,11 +16,13 @@ final initialLocationProvider = Provider<String>((ref) => AppRoute.reader.path);
 
 /// Chooses the first route from the startup setting and the saved tab.
 ///
-/// A saved path that is not a current top-level tab falls back to the Mushaf.
+/// A tab saved under a path that has since moved opens at its new path; a
+/// saved path that is not a current top-level tab falls back to the Mushaf.
 String resolveInitialLocation(StartupBehavior behavior, String? lastTabPath) {
   if (behavior == StartupBehavior.reader) return AppRoute.reader.path;
-  final known = AppRoute.tabs.any((tab) => tab.path == lastTabPath);
-  return known ? lastTabPath! : AppRoute.reader.path;
+  final saved = AppRoute.moved[lastTabPath] ?? lastTabPath;
+  final known = AppRoute.tabs.any((tab) => tab.path == saved);
+  return known ? saved! : AppRoute.reader.path;
 }
 
 /// Whether the Mushaf has put its first page on screen: its artwork, the

@@ -12,13 +12,15 @@ import 'package:mre_quran/features/adhkar/domain/quran_passage.dart';
 import 'package:mre_quran/features/adhkar/domain/weekly_reminder.dart';
 import 'package:mre_quran/features/fasting/domain/sunnah_fasts.dart';
 import 'package:mre_quran/features/adhkar/presentation/adhkar_group_page.dart';
+import 'package:mre_quran/features/adhkar/presentation/adhkar_section_page.dart';
+import 'package:mre_quran/app/router.dart';
 import 'package:mre_quran/features/adhkar/presentation/collection_card.dart';
 import 'package:mre_quran/features/adhkar/presentation/dhikr_card.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
 import 'package:mre_quran/features/adhkar/presentation/favorite_button.dart';
 import 'package:mre_quran/features/adhkar/presentation/group_card.dart';
 import 'package:mre_quran/features/adhkar/presentation/adhkar_search_page.dart';
-import 'package:mre_quran/features/adhkar/presentation/duas_page.dart';
+import 'package:mre_quran/features/tools/presentation/tools_page.dart';
 
 import '../../helpers/adhkar_app.dart';
 import '../../helpers/memory_fasting_repository.dart';
@@ -52,14 +54,17 @@ void main() {
     ) async {
       await pumpAdhkarApp(tester);
       expect(
-        Directionality.of(tester.element(find.byType(DuasPage))),
+        Directionality.of(tester.element(find.byType(ToolsPage))),
         TextDirection.rtl,
       );
       expect(find.text('المقترح الآن'), findsOneWidget);
       expect(find.text('أذكار الصباح'), findsOneWidget);
       expect(find.text('ابدأ'), findsOneWidget);
-      expect(find.text('الأقسام'), findsOneWidget);
-      expect(find.text('الأذكار اليومية'), findsOneWidget);
+      // The tab leads to its sections; their groups are inside them.
+      for (final section in ['الصلاة', 'الأذكار', 'الأدعية']) {
+        expect(find.text(section), findsOneWidget, reason: section);
+      }
+      expect(find.text('الأذكار اليومية'), findsNothing);
       expect(find.text('لا يوجد تذكير مفعّل'), findsOneWidget);
       // The morning list is the featured one at 09:00; the evening list is
       // one tap away as a quick-access chip and has no card of its own.
@@ -73,8 +78,12 @@ void main() {
       );
     });
 
-    testWidgets('sections are tiles, two across on a phone', (tester) async {
-      await pumpAdhkarApp(tester, catalog: fixtureCatalogWithPrayer());
+    testWidgets('groups are tiles, two across on a phone', (tester) async {
+      await pumpAdhkarApp(
+        tester,
+        at: AppRoute.toolsAdhkar.path,
+        catalog: fixtureCatalogWithPrayer(),
+      );
       final tiles = find.byType(GroupCard);
       expect(tiles, findsNWidgets(2));
       expect(
@@ -109,6 +118,7 @@ void main() {
         textScale: 3,
       );
       final chip = find.widgetWithText(ActionChip, 'أذكار النوم');
+      await scrollToFind(tester, chip);
       final label = find.descendant(
         of: chip,
         matching: find.text('أذكار النوم'),
@@ -129,7 +139,7 @@ void main() {
     testWidgets('English LTR', (tester) async {
       await pumpAdhkarApp(tester, locale: 'en');
       expect(
-        Directionality.of(tester.element(find.byType(DuasPage))),
+        Directionality.of(tester.element(find.byType(ToolsPage))),
         TextDirection.ltr,
       );
       expect(find.text('Suggested now'), findsOneWidget);
@@ -145,6 +155,10 @@ void main() {
       testWidgets('lays out without error when $name', (tester) async {
         await pumpAdhkarApp(tester, size: size);
         expect(tester.takeException(), isNull);
+        expect(find.text('الأدعية'), findsOneWidget);
+        await tapVisible(tester, find.text('الأذكار'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
         expect(find.text('الأقسام'), findsOneWidget);
       });
     }
@@ -157,12 +171,18 @@ void main() {
   });
 
   group('groups', () {
-    testWidgets('lists each group under its own heading', (tester) async {
+    testWidgets('the adhkar section lists each group under its own heading', (
+      tester,
+    ) async {
       await pumpAdhkarApp(tester, catalog: fixtureCatalogWithPrayer());
-      expect(find.text('المقترح الآن'), findsOneWidget);
+      await tapVisible(tester, find.text('الأذكار'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AdhkarSectionPage), findsOneWidget);
       expect(find.text('الأقسام'), findsOneWidget);
       expect(find.text('الأذكار اليومية'), findsOneWidget);
       expect(find.text('الصلاة والمسجد'), findsOneWidget);
+      // The next prayer, which the adhkar after the prayer wait for.
+      expect(find.text('مواقيت الصلاة'), findsOneWidget);
       // Each group opens its own lists.
       await tapVisible(tester, find.text('الصلاة والمسجد'));
       await tester.pumpAndSettle();
@@ -170,8 +190,30 @@ void main() {
       expect(find.text('أذكار النوم'), findsNothing);
     });
 
+    testWidgets('the duas section holds only the groups of duas', (
+      tester,
+    ) async {
+      await pumpAdhkarApp(tester, catalog: fixtureCatalogWithDuas());
+      await tapVisible(tester, find.text('الأدعية'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AdhkarSectionPage), findsOneWidget);
+      expect(find.text('السفر والحج'), findsOneWidget);
+      expect(find.text('الأذكار اليومية'), findsNothing);
+      expect(find.text('مواقيت الصلاة'), findsNothing);
+      GoRouter.of(tester.element(find.byType(AdhkarSectionPage))).pop();
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.text('الأذكار'));
+      await tester.pumpAndSettle();
+      expect(find.text('الأذكار اليومية'), findsOneWidget);
+      expect(find.text('السفر والحج'), findsNothing);
+    });
+
     testWidgets('a list in progress leads the tab', (tester) async {
-      await pumpAdhkarApp(tester, catalog: fixtureCatalogWithPrayer());
+      await pumpAdhkarApp(
+        tester,
+        at: AppRoute.toolsAdhkar.path,
+        catalog: fixtureCatalogWithPrayer(),
+      );
       await tapVisible(tester, find.text('الصلاة والمسجد'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('أذكار بعد الصلاة'));
@@ -182,6 +224,8 @@ void main() {
       await tester.tapAt(const Offset(195, 40));
       await tester.pumpAndSettle();
       GoRouter.of(tester.element(find.byType(AdhkarGroupPage))).pop();
+      await tester.pumpAndSettle();
+      GoRouter.of(tester.element(find.byType(AdhkarSectionPage))).pop();
       await tester.pumpAndSettle();
       expect(find.text('أكمل من حيث توقفت'), findsOneWidget);
       expect(find.text('المقترح الآن'), findsNothing);
@@ -343,7 +387,9 @@ void main() {
         favorites: favorites,
       );
       expect(find.text('المفضلة'), findsNothing);
-      // Open the daily group and star the sleep list.
+      // Open the adhkar, then the daily group, and star the sleep list.
+      await tapVisible(tester, find.text('الأذكار'));
+      await tester.pumpAndSettle();
       await tapVisible(tester, find.text('الأذكار اليومية'));
       await tester.pumpAndSettle();
       final sleepCard = find.ancestor(
@@ -358,12 +404,15 @@ void main() {
 
       GoRouter.of(tester.element(find.byType(AdhkarGroupPage))).pop();
       await tester.pumpAndSettle();
+      GoRouter.of(tester.element(find.byType(AdhkarSectionPage))).pop();
+      await tester.pumpAndSettle();
       expect(find.text('المفضلة'), findsOneWidget);
-      final favoritesTop = tester.getTopLeft(find.text('المفضلة')).dy;
+      // The sections, then what to say now, then the favourites.
+      final sectionsTop = tester.getTopLeft(find.text('الأدعية')).dy;
       final nowTop = tester.getTopLeft(find.text('المقترح الآن')).dy;
-      final sectionsTop = tester.getTopLeft(find.text('الأقسام')).dy;
+      final favoritesTop = tester.getTopLeft(find.text('المفضلة')).dy;
+      expect(sectionsTop, lessThan(nowTop));
       expect(nowTop, lessThan(favoritesTop));
-      expect(favoritesTop, lessThan(sectionsTop));
       expect(
         find.descendant(
           of: find.byType(CollectionCard),
@@ -427,7 +476,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(AdhkarSearchPage), findsOneWidget);
       expect(
-        find.text('اكتب اسمًا مثل «النوم» أو كلمات من الدعاء.'),
+        find.text('اكتب اسمًا مثل «النوم» أو كلمات من الذكر.'),
         findsOneWidget,
       );
 
@@ -797,7 +846,7 @@ void main() {
       tester,
     ) async {
       await pumpAdhkarApp(tester);
-      GoRouter.of(tester.element(find.byType(DuasPage))).push('/adhkar/nope');
+      GoRouter.of(tester.element(find.byType(ToolsPage))).push('/adhkar/nope');
       await tester.pumpAndSettle();
       expect(find.text('تعذّر تحميل الأذكار. حاول مرة أخرى.'), findsOneWidget);
     });

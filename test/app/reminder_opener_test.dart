@@ -14,43 +14,46 @@ import 'package:mre_quran/l10n/generated/app_localizations.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
-void main() {
-  testWidgets('an empty dhikr-widget tap opens the duas tab', (tester) async {
-    final router = GoRouter(
-      initialLocation: AppRoute.reader.path,
+/// The Mushaf and the Tools tab, with its adhkar section under it.
+GoRouter _toolsRouter() => GoRouter(
+  initialLocation: AppRoute.reader.path,
+  routes: [
+    GoRoute(
+      path: AppRoute.reader.path,
+      builder: (_, _) => const Scaffold(body: Text('Reader')),
+    ),
+    GoRoute(
+      path: AppRoute.tools.path,
+      builder: (_, _) => const Scaffold(body: Text('Tools')),
       routes: [
         GoRoute(
-          path: AppRoute.reader.path,
-          builder: (_, _) => const Scaffold(body: Text('Reader')),
-        ),
-        GoRoute(
-          path: AppRoute.duas.path,
-          builder: (_, _) => const Scaffold(body: Text('Duas')),
+          path: AppRoute.toolsAdhkar.segment,
+          builder: (_, _) => const Scaffold(body: Text('Adhkar')),
         ),
       ],
-    );
+    ),
+  ],
+);
+
+void main() {
+  testWidgets('an empty dhikr-widget tap opens the adhkar over the Tools tab', (
+    tester,
+  ) async {
+    final router = _toolsRouter();
     addTearDown(router.dispose);
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await openReminder(router, ReminderPayload.adhkarHome);
     await tester.pumpAndSettle();
-    expect(find.text('Duas'), findsOneWidget);
+    expect(find.text('Adhkar'), findsOneWidget);
+    // Back leads to the tab.
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.text('Tools'), findsOneWidget);
   });
 
   testWidgets('a sheet left open goes before what the tap opens; a foreign '
       'payload leaves it', (tester) async {
-    final router = GoRouter(
-      initialLocation: AppRoute.reader.path,
-      routes: [
-        GoRoute(
-          path: AppRoute.reader.path,
-          builder: (_, _) => const Scaffold(body: Text('Reader')),
-        ),
-        GoRoute(
-          path: AppRoute.duas.path,
-          builder: (_, _) => const Scaffold(body: Text('Duas')),
-        ),
-      ],
-    );
+    final router = _toolsRouter();
     addTearDown(router.dispose);
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     final context = router.routerDelegate.navigatorKey.currentContext!;
@@ -73,7 +76,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('First sheet'), findsNothing);
     expect(find.text('Second sheet'), findsNothing);
-    expect(find.text('Duas'), findsOneWidget);
+    expect(find.text('Adhkar'), findsOneWidget);
   });
 
   testWidgets('a prayer-widget tap opens the Adhan settings', (tester) async {

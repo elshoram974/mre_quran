@@ -10,9 +10,12 @@ import '../core/theme/app_tokens.dart';
 import '../features/about/presentation/licences_page.dart';
 import '../features/home_widgets/presentation/home_widgets_page.dart';
 import '../features/adhkar/presentation/adhkar_group_page.dart';
+import '../features/adhkar/domain/adhkar_collection.dart';
 import '../features/adhkar/presentation/adhkar_search_page.dart';
+import '../features/adhkar/presentation/adhkar_section_page.dart';
 import '../features/adhkar/presentation/adhkar_session_page.dart';
-import '../features/adhkar/presentation/duas_page.dart';
+import '../features/prayer_guide/presentation/prayer_guide_page.dart';
+import '../features/tools/presentation/tools_page.dart';
 import '../features/mushaf/presentation/mushaf_page.dart';
 import '../features/adhan/presentation/adhan_page.dart';
 import '../features/prayer/presentation/prayer_times_page.dart';
@@ -35,7 +38,11 @@ import '../core/notifications/reminder_scheduler_provider.dart';
 
 /// App-wide declarative routes and persistent navigation branches.
 final routerProvider = Provider<GoRouter>((ref) {
+  // Pages pushed over the shell, the tab bar with it. A route nested under a
+  // tab names it, so a link to the route opens the tab under it.
+  final root = GlobalKey<NavigatorState>(debugLabel: 'root');
   final router = GoRouter(
+    navigatorKey: root,
     initialLocation: ref.read(initialLocationProvider),
     // A link the app does not know (an old widget's, or another app's with
     // the same scheme) opens the Mushaf instead of go_router's English error
@@ -61,8 +68,28 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: AppRoute.duas.path,
-                builder: (context, state) => const DuasPage(),
+                path: AppRoute.tools.path,
+                builder: (context, state) => const ToolsPage(),
+                routes: [
+                  for (final (route, page) in [
+                    (AppRoute.prayerGuide, const PrayerGuidePage()),
+                    (
+                      AppRoute.toolsAdhkar,
+                      const AdhkarSectionPage(section: AdhkarSection.adhkar),
+                    ),
+                    (
+                      AppRoute.toolsDuas,
+                      const AdhkarSectionPage(section: AdhkarSection.duas),
+                    ),
+                    (AppRoute.toolsSearch, const AdhkarSearchPage()),
+                  ])
+                    GoRoute(
+                      path: route.segment,
+                      parentNavigatorKey: root,
+                      pageBuilder: (context, state) =>
+                          _page(context, state, page),
+                    ),
+                ],
               ),
             ],
           ),
@@ -84,6 +111,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
+      // An old home-screen widget may still link to a path that has moved.
+      for (final MapEntry(key: old, value: now) in AppRoute.moved.entries)
+        GoRoute(path: old, redirect: (context, state) => now),
       GoRoute(
         path: AppRoute.quranSearch.path,
         pageBuilder: (context, state) =>
@@ -150,11 +180,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoute.qibla.path,
         pageBuilder: (context, state) =>
             _page(context, state, const QiblaPage()),
-      ),
-      GoRoute(
-        path: AppRoute.adhkarSearch.path,
-        pageBuilder: (context, state) =>
-            _page(context, state, const AdhkarSearchPage()),
       ),
       GoRoute(
         path: AppRoute.settingsView.path,
@@ -317,7 +342,11 @@ Page<void> _page(BuildContext context, GoRouterState state, Widget child) {
 /// Stable paths used by navigation and tests.
 enum AppRoute {
   reader('/reader'),
-  duas('/duas'),
+  tools('/tools'),
+  prayerGuide('/tools/prayer'),
+  toolsAdhkar('/tools/adhkar'),
+  toolsDuas('/tools/duas'),
+  toolsSearch('/tools/search'),
   settings('/settings'),
   settingsView('/settings/view'),
   settingsOffline('/settings/offline'),
@@ -328,7 +357,6 @@ enum AppRoute {
   quranSearch('/quran-search'),
   adhkarSession('/adhkar/:id'),
   adhkarGroup('/adhkar-group/:id'),
-  adhkarSearch('/adhkar-search'),
   prayerTimes('/prayer-times'),
   prayerLocationPicker('/prayer-location'),
   qibla('/qibla'),
@@ -341,6 +369,16 @@ enum AppRoute {
   const AppRoute(this.path);
   final String path;
 
+  /// The last segment of [path]: the path of a route nested under its parent.
+  String get segment => path.substring(path.lastIndexOf('/') + 1);
+
+  /// Paths the app no longer uses, and where each now leads. A saved last tab
+  /// or a home-screen widget made by an older version may still name one.
+  static const Map<String, String> moved = {
+    // The Tools tab was the Adhkar tab.
+    '/duas': '/tools',
+  };
+
   /// Path that opens the adhkar collection [id].
   static String adhkarSessionPath(String id) => '/adhkar/$id';
 
@@ -351,5 +389,5 @@ enum AppRoute {
   static String adhkarGroupPath(String id) => '/adhkar-group/$id';
 
   /// Top-level tabs in navigation order. Must match the shell branches.
-  static const List<AppRoute> tabs = [reader, duas, prayerTimes, settings];
+  static const List<AppRoute> tabs = [reader, tools, prayerTimes, settings];
 }

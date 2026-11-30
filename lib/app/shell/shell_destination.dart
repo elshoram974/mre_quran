@@ -27,9 +27,9 @@ class ShellDestination {
         Icons.auto_stories_rounded,
       ),
       ShellDestination(
-        l10n.duas,
-        Icons.volunteer_activism_outlined,
-        Icons.volunteer_activism_rounded,
+        l10n.tools,
+        Icons.grid_view_outlined,
+        Icons.grid_view_rounded,
       ),
       ShellDestination(
         l10n.prayerTab,

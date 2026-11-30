@@ -10,7 +10,7 @@ import 'package:mre_quran/features/adhkar/domain/dhikr.dart';
 import 'package:mre_quran/features/adhkar/presentation/adhkar_session_page.dart';
 import 'package:mre_quran/features/adhkar/presentation/dhikr_card.dart';
 import 'package:mre_quran/features/adhkar/presentation/dhikr_counter.dart';
-import 'package:mre_quran/features/adhkar/presentation/duas_page.dart';
+import 'package:mre_quran/features/tools/presentation/tools_page.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
 
 import '../../helpers/adhkar_app.dart';
@@ -465,7 +465,7 @@ void main() {
       tester,
     ) async {
       await pumpAdhkarApp(tester, catalog: _steps());
-      final router = GoRouter.of(tester.element(find.byType(DuasPage)));
+      final router = GoRouter.of(tester.element(find.byType(ToolsPage)));
       // It waits for a frame, so it must not be awaited before pumping.
       unawaited(openReminder(router, 'adhkar:evening'));
       await tester.pumpAndSettle();
@@ -481,7 +481,7 @@ void main() {
 
     testWidgets('a payload that is not ours does nothing', (tester) async {
       await pumpAdhkarApp(tester, catalog: _steps());
-      final router = GoRouter.of(tester.element(find.byType(DuasPage)));
+      final router = GoRouter.of(tester.element(find.byType(ToolsPage)));
       unawaited(openReminder(router, 'download:1'));
       await tester.pumpAndSettle();
       expect(find.byType(DhikrCard), findsNothing);

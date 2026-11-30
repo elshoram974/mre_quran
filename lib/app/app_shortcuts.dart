@@ -19,7 +19,7 @@ enum AppShortcut {
   /// The Qibla compass.
   qibla('ic_shortcut_qibla'),
 
-  /// The adhkar and duas.
+  /// The Tools tab, which leads to the adhkar and the duas.
   adhkar('ic_shortcut_adhkar'),
 
   /// The Mushaf, at the page last read.
@@ -48,7 +48,7 @@ enum AppShortcut {
       case AppShortcut.qibla:
         await router.push<void>(AppRoute.qibla.path);
       case AppShortcut.adhkar:
-        router.go(AppRoute.duas.path);
+        router.go(AppRoute.tools.path);
       case AppShortcut.reader:
         router.go(AppRoute.reader.path);
     }
