@@ -1,0 +1,89 @@
+import 'dart:async';
+import 'dart:ui' show DartPluginRegistrant;
+
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+
+import 'core/diagnostics/app_logger.dart';
+import 'core/notifications/reminder_scheduler.dart';
+import 'core/notifications/reminder_scheduler_provider.dart';
+import 'features/prayer/application/prayer_provider.dart';
+import 'features/prayer/data/location_source.dart';
+import 'features/prayer/data/prayer_soon_platform.dart';
+import 'features/prayer/domain/prayer_times.dart';
+
+/// Where Android's background re-plan (`ReplanJobService.kt`) starts the
+/// app's Dart code, with no screen: when the month's plan runs low, after a
+/// restart in another time zone, or once the zone has changed, so the adhan
+/// and the prayer notices go on without the app being opened.
+///
+/// It sets up only what planning needs (the notifications plugin and the
+/// native schedulers' channels), plans with [replanWithSavedPlace], and tells
+/// Android it is done whatever happened, so the engine never lingers.
+@pragma('vm:entry-point')
+Future<void> backgroundReplan() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Plug-ins written in Dart register themselves only for `main`.
+  DartPluginRegistrant.ensureInitialized();
+  try {
+    final scheduler = await LocalReminderScheduler.create();
+    await replanWithSavedPlace([
+      reminderSchedulerProvider.overrideWithValue(scheduler),
+      prayerSoonPlatformProvider.overrideWithValue(
+        const ChannelPrayerSoonPlatform(),
+      ),
+    ]);
+  } on Object catch (error) {
+    AppLogger.debug('Background re-plan failed: ${error.runtimeType}');
+  } finally {
+    await _done();
+  }
+}
+
+/// Plans the prayer alerts again, as the app does when it starts, with the
+/// place it has saved: in the background the location is never read (the
+/// app may read it only while it is in use), so [overrides] are joined by a
+/// location source that has none.
+Future<void> replanWithSavedPlace(List<Override> overrides) async {
+  final container = ProviderContainer(
+    overrides: [
+      ...overrides,
+      locationSourceProvider.overrideWithValue(const SavedPlaceOnly()),
+    ],
+  );
+  try {
+    await container.read(prayerProvider.notifier).reschedule();
+  } finally {
+    container.dispose();
+  }
+}
+
+/// A location source for the background, which never reads the location, so
+/// the saved place is used.
+class SavedPlaceOnly implements LocationSource {
+  /// Creates the source.
+  const SavedPlaceOnly();
+
+  @override
+  Future<PrayerPlace?> quiet() async => null;
+
+  @override
+  Future<PrayerPlace?> request() async => null;
+
+  @override
+  Future<LocationProblem> problem() async => LocationProblem.none;
+
+  @override
+  Future<void> openSettings(LocationProblem problem) async {}
+}
+
+Future<void> _done() async {
+  try {
+    await const MethodChannel('net.mrecode.mre_quran/background_replan')
+        .invokeMethod<void>('done');
+  } on Object catch (error) {
+    AppLogger.debug('Background re-plan not closed: ${error.runtimeType}');
+  }
+}

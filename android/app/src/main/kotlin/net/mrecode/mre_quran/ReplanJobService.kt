@@ -1,0 +1,109 @@
+package net.mrecode.mre_quran
+
+import android.app.job.JobParameters
+import android.app.job.JobService
+import android.os.Handler
+import android.os.Looper
+import io.flutter.FlutterInjector
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.embedding.engine.dart.DartExecutor
+import io.flutter.embedding.engine.loader.FlutterLoader
+import io.flutter.plugin.common.MethodChannel
+
+/**
+ * Plans the prayers again in the background ([Replan] says when): starts the
+ * app's Dart code without a screen, at `backgroundReplan` in
+ * `lib/background_replan.dart`, which plans with the saved place (it never
+ * asks for the location) and hands the alarms over through the same
+ * channels the app uses ([SchedulingChannels]), then says it is done.
+ *
+ * Nothing is left running: the engine goes when Dart is done, when it takes
+ * longer than [LIMIT_MILLIS], or when the system stops the job.
+ */
+class ReplanJobService : JobService() {
+    private var engine: FlutterEngine? = null
+    private var params: JobParameters? = null
+    private val main = Handler(Looper.getMainLooper())
+
+    override fun onStartJob(params: JobParameters): Boolean {
+        // The app was opened since it was asked for, and planned by itself.
+        if (Replan.plannedSince(this, params.extras.getLong(Replan.EXTRA_REQUESTED, 0))) return false
+        this.params = params
+        return try {
+            start()
+            true
+        } catch (_: RuntimeException) {
+            stop()
+            this.params = null
+            false
+        }
+    }
+
+    override fun onStopJob(params: JobParameters): Boolean {
+        this.params = null
+        stop()
+        // Stopped by the system before it was done: it is to be tried again.
+        return true
+    }
+
+    override fun onDestroy() {
+        stop()
+        super.onDestroy()
+    }
+
+    /**
+     * Loads Flutter off the main thread, which must answer the system at
+     * once (unpacking the app's code took seconds and the job was stopped
+     * for it), then starts the engine.
+     */
+    private fun start() {
+        val context = applicationContext
+        val loader = FlutterInjector.instance().flutterLoader()
+        loader.startInitialization(context)
+        loader.ensureInitializationCompleteAsync(context, null, main) {
+            // Stopped while it loaded.
+            if (params != null) run(loader)
+        }
+        main.postDelayed({ done() }, LIMIT_MILLIS)
+    }
+
+    private fun run(loader: FlutterLoader) {
+        val context = applicationContext
+        // The app's plug-ins (notifications, preferences, files) register themselves.
+        val engine = FlutterEngine(context)
+        this.engine = engine
+        val messenger = engine.dartExecutor.binaryMessenger
+        SchedulingChannels.register(context, messenger)
+        SchedulingChannels.registerAdhan(context, messenger)
+        MethodChannel(messenger, CHANNEL).setMethodCallHandler { call, result ->
+            result.success(null)
+            if (call.method == "done") main.post { done() }
+        }
+        engine.dartExecutor.executeDartEntrypoint(
+            DartExecutor.DartEntrypoint(loader.findAppBundlePath(), LIBRARY, ENTRY_POINT),
+        )
+    }
+
+    private fun done() {
+        val params = params ?: return
+        this.params = null
+        stop()
+        // Not retried: the next restart, zone change or prayer asks again.
+        jobFinished(params, false)
+    }
+
+    private fun stop() {
+        main.removeCallbacksAndMessages(null)
+        engine?.destroy()
+        engine = null
+    }
+
+    private companion object {
+        const val CHANNEL = "net.mrecode.mre_quran/background_replan"
+        const val LIBRARY = "package:mre_quran/background_replan.dart"
+        const val ENTRY_POINT = "backgroundReplan"
+
+        /** The longest a re-plan may take; one usually takes a few seconds. */
+        const val LIMIT_MILLIS = 60_000L
+    }
+}

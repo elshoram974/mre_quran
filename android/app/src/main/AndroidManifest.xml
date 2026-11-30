@@ -6,8 +6,8 @@
     <!-- Download progress and adhkar reminders. Asked for only when a download
          starts or a reminder is turned on, never at launch. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-    <!-- Lets the scheduled adhkar reminders come back after a reboot. Reminders
-         use inexact alarms, so no exact-alarm permission is declared. -->
+    <!-- Lets the adhan, the prayer notices and the adhkar reminders come back
+         after a restart, and keeps the background re-plan's job through one. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <!-- Lets the person allow alerts on the exact minute of a prayer. Without
          it (denied by default on Android 14+) the alerts still come, a few
@@ -84,17 +84,35 @@
         <receiver
             android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"
             android:exported="false" />
-        <!-- The reminder before a prayer, with its countdown: shows it when its
-             alarm fires, takes it away on its Remove button, and arms the
-             alarms again after a restart. -->
+        <!-- The prayer notices: shows one when its alarm fires (before the
+             phone is first unlocked too) and takes a countdown away on its
+             Remove button. -->
         <receiver
             android:name=".PrayerSoonReceiver"
+            android:directBootAware="true"
+            android:exported="false" />
+        <!-- Arms the adhan's and the notices' next alarms again after a
+             restart (before the first unlock too), an update, a change of the
+             clock or the time zone, and exact alarms being allowed. -->
+        <receiver
+            android:name=".AlarmRestoreReceiver"
+            android:directBootAware="true"
             android:exported="false">
             <intent-filter>
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
+        <!-- Plans the prayers again without the app open, when the plan runs
+             low or the time zone changed; see Replan.kt. -->
+        <service
+            android:name=".ReplanJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <receiver
             android:name=".ReminderBootReceiver"
             android:exported="false">
@@ -109,17 +127,19 @@
             android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
+        <!-- The adhan and its alarm work before the phone is first unlocked
+             after a restart, so a Fajr after a night-time update still comes. -->
         <service
             android:name=".AdhanService"
+            android:directBootAware="true"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
         <receiver
             android:name=".AdhanAlarmReceiver"
+            android:directBootAware="true"
             android:exported="false">
             <intent-filter>
                 <action android:name="net.mrecode.mre_quran.ADHAN_ALARM" />
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
         <receiver

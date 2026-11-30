@@ -11,8 +11,9 @@ import org.json.JSONObject
 /**
  * Shows a prayer notice when its alarm fires (the reminder before a prayer
  * with its countdown, or a plain one: see [PrayerSoonNotice]), takes a
- * countdown away when its Remove button is pressed, and arms the alarms again
- * after a restart.
+ * countdown away when its Remove button is pressed. It runs before the phone
+ * is first unlocked too (`directBootAware`), so the notices come after a
+ * night-time restart.
  */
 class PrayerSoonReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -20,23 +21,32 @@ class PrayerSoonReceiver : BroadcastReceiver() {
             PrayerSoonScheduler.ALARM_ACTION -> fire(context, intent.getIntExtra(PrayerSoonScheduler.EXTRA_ID, -1))
             ACTION_DISMISS -> context.getSystemService(NotificationManager::class.java)
                 .cancel(intent.getIntExtra(PrayerSoonScheduler.EXTRA_ID, -1))
-            Intent.ACTION_BOOT_COMPLETED,
-            Intent.ACTION_MY_PACKAGE_REPLACED -> PrayerSoonScheduler.armAll(context)
         }
     }
 
     private fun fire(context: Context, id: Int) {
-        val (alarm, config) = PrayerSoonScheduler.find(context, id) ?: return
+        val chain = PrayerSoonScheduler.chain
+        // Its twin came first (see AlarmChain.arm).
+        if (!chain.claim(context, id)) return
+        val (alarm, config) = chain.find(context, id) ?: return
         val at = alarm.getLong("at")
         val now = System.currentTimeMillis()
         // Early by more than the system's slack (the clock was moved back):
         // armed again for its time.
         if (now < at - EARLY_MILLIS) {
-            PrayerSoonScheduler.armAll(context)
+            chain.armAll(context)
             return
         }
-        // Arm the one after it before showing this one.
-        PrayerSoonScheduler.armAfter(context, at)
+        val jumped = chain.clockJumped(context, id)
+        // Arm the one after it before showing this one: after this one's
+        // time, so a notice the system held back past the next one's still
+        // comes, while it helps; after now when the clock jumped, so none of
+        // those it jumped past does.
+        chain.armAfter(context, if (jumped) now else at)
+        Replan.afterAlarm(context)
+        // The clock was set forward past it: its moment has not come, and
+        // one the new time is still within would be shown out of turn.
+        if (jumped) return
         // Too late to be of use: the adhan has come (nothing left to count
         // down to), or a plain notice's moment has passed.
         val until = if (alarm.has("until")) alarm.getLong("until") else alarm.getLong("adhan")

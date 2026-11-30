@@ -13,14 +13,17 @@ import android.os.PowerManager
 import android.provider.Settings
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
-import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
-/** The adhan as the app's Dart code sees it: scheduling, a test, and previews. */
+/**
+ * The adhan as the app's Dart code sees it: a test, previews, picking a
+ * recording, and what the notice's tap opens. The calls that plan are
+ * in [SchedulingChannels], which the background re-plan answers too.
+ */
 internal class AdhanChannel(private val activity: Activity, messenger: BinaryMessenger) {
     private val context: Context = activity
-    private val channel = MethodChannel(messenger, NAME)
+    private val channel = MethodChannel(messenger, SchedulingChannels.ADHAN)
     private val main = Handler(Looper.getMainLooper())
     private var pendingPick: MethodChannel.Result? = null
     private var pendingPayload: String? = null
@@ -33,32 +36,15 @@ internal class AdhanChannel(private val activity: Activity, messenger: BinaryMes
 
     init {
         channel.setMethodCallHandler { call, result ->
+            // The calls that plan are answered as in the background re-plan.
+            if (SchedulingChannels.answerAdhan(context, call, result)) return@setMethodCallHandler
             @Suppress("UNCHECKED_CAST")
             val arguments = call.arguments as? Map<String, Any?>
             when (call.method) {
-                "isSupported" -> result.success(true)
-                // Which of the named recordings the app carries.
-                "bundled" -> result.success(
-                    (arguments!!["names"] as List<*>).map { it as String }.filter {
-                        context.resources.getIdentifier(it, "raw", context.packageName) != 0
-                    },
-                )
                 "takeLaunchPayload" -> {
                     dartListening = true
                     result.success(pendingPayload)
                     pendingPayload = null
-                }
-                "schedule" -> {
-                    AdhanScheduler.schedule(
-                        context,
-                        JSONArray(arguments!!["alarms"] as List<*>),
-                        JSONObject(arguments["config"] as Map<*, *>),
-                    )
-                    result.success(null)
-                }
-                "cancelAll" -> {
-                    AdhanScheduler.cancelAll(context)
-                    result.success(null)
                 }
                 "batteryUnrestricted" -> result.success(batteryUnrestricted())
                 "openAppSettings" -> result.success(openAppSettings())
@@ -186,7 +172,6 @@ internal class AdhanChannel(private val activity: Activity, messenger: BinaryMes
     }
 
     private companion object {
-        const val NAME = "net.mrecode.mre_quran/adhan"
         const val PICK_REQUEST = 7311
         // The same figure as customVoiceMaxBytes in Dart.
         const val MAX_CUSTOM_BYTES = 25L * 1000 * 1000

@@ -76,8 +76,14 @@ internal object AdhanAudio {
         }
     }
 
+    /**
+     * A prepared player of a downloaded or picked recording at [path], or
+     * null when it is not there. The app's files cannot be read before the
+     * phone is first unlocked after a restart: a Fajr then gets the bundled
+     * recording (the step's fallback) rather than silence.
+     */
     fun savedFile(context: Context, path: String?, attributes: AudioAttributes): MediaPlayer? {
-        if (path.isNullOrEmpty() || !File(path).exists()) return null
+        if (path.isNullOrEmpty() || !BootSafeStorage.unlocked(context) || !File(path).exists()) return null
         return try {
             val player = MediaPlayer()
             player.setAudioAttributes(attributes)

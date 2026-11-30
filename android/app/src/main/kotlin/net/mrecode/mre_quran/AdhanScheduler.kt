@@ -10,13 +10,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Keeps the adhan alarms and arms them with the system. The list is stored
- * here too, so it can be armed again after a restart without the app running.
- *
- * Only the next alarm is armed at a time; when it fires, the one after it is
- * armed. So a month of adhans holds one system alarm, far from the limit a
- * phone sets an app, and the adhan goes on for that month even if the app
- * is not opened.
+ * Keeps the adhan alarms and arms them with the system, as an [AlarmChain]:
+ * the list is stored here too, so it can be armed again after a restart
+ * without the app running, and only the next one is armed at a time.
  *
  * Each is armed as an alarm clock, as a wake-up alarm is: the system keeps
  * it to the minute through Doze, app standby and battery saving, lets it
@@ -25,70 +21,27 @@ import org.json.JSONObject
  */
 internal object AdhanScheduler {
     const val ALARM_ACTION = "net.mrecode.mre_quran.ADHAN_ALARM"
-    const val EXTRA_ID = "id"
+    const val EXTRA_ID = AlarmChain.EXTRA_ID
 
     private const val TEST_ID = 7009999
     private const val SHOW_ID = 7009997
     private const val TEST_DELAY_MILLIS = 3_000L
-    private const val PREFERENCES = "adhan_alarms"
-    private const val STORED = "stored"
 
-    /** The id of the one alarm armed with the system, so it alone is cancelled. */
-    private const val ARMED = "armed"
+    /** The adhan's list and its one armed alarm. */
+    val chain = AlarmChain(
+        preferencesName = "adhan_alarms",
+        receiver = AdhanAlarmReceiver::class.java,
+        action = ALARM_ACTION,
+        scheme = "adhan",
+    ) { context, manager, at, intent ->
+        manager.setAlarmClock(AlarmManager.AlarmClockInfo(at, show(context)), intent)
+    }
 
     /** Replaces every alarm with [alarms] (a JSON array) sharing [config]. */
-    fun schedule(context: Context, alarms: JSONArray, config: JSONObject) {
-        cancelAll(context)
-        val now = System.currentTimeMillis()
-        val future = JSONArray()
-        for (index in 0 until alarms.length()) {
-            val alarm = alarms.getJSONObject(index)
-            if (alarm.getLong("at") > now) future.put(alarm)
-        }
-        context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit()
-            .putString(STORED, JSONObject().put("alarms", future).put("config", config).toString())
-            .apply()
-        armAll(context)
-    }
+    fun schedule(context: Context, alarms: JSONArray, config: JSONObject) = chain.schedule(context, alarms, config)
 
-    /** Arms the next stored alarm that is still ahead. */
-    fun armAll(context: Context) = armAfter(context, System.currentTimeMillis())
-
-    /**
-     * Arms the first stored alarm after [after]. An alarm that fires calls
-     * this with its own time, so it never arms itself again, even when the
-     * system fires it a moment early.
-     */
-    fun armAfter(context: Context, after: Long) {
-        val stored = read(context) ?: return
-        val alarms = stored.getJSONArray("alarms")
-        var next: JSONObject? = null
-        for (index in 0 until alarms.length()) {
-            val alarm = alarms.getJSONObject(index)
-            val at = alarm.getLong("at")
-            if (at > after && (next == null || at < next.getLong("at"))) next = alarm
-        }
-        next?.let { arm(context, it.getInt("id"), it.getLong("at")) }
-    }
-
-    fun cancelAll(context: Context) {
-        val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
-        val manager = context.getSystemService(AlarmManager::class.java)
-        if (preferences.contains(ARMED)) {
-            // Only the next one is ever armed: one call, not one per alarm,
-            // which kept the app's start waiting.
-            manager.cancel(pending(context, preferences.getInt(ARMED, 0)))
-        } else {
-            // Stored before the armed one was noted: each is cancelled, once.
-            val alarms = read(context)?.getJSONArray("alarms")
-            if (alarms != null) {
-                for (index in 0 until alarms.length()) {
-                    manager.cancel(pending(context, alarms.getJSONObject(index).getInt("id")))
-                }
-            }
-        }
-        preferences.edit().clear().apply()
-    }
+    /** Removes every alarm: the adhan is off, or the alerts are. */
+    fun cancelAll(context: Context) = chain.cancelAll(context)
 
     /**
      * Fires [alarm] in a few seconds through the same alarm path as a real
@@ -113,36 +66,9 @@ internal object AdhanScheduler {
         return true
     }
 
-    /** The stored alarm [id] and the shared config, or null once it is gone. */
-    fun find(context: Context, id: Int): Pair<JSONObject, JSONObject>? {
-        val stored = read(context) ?: return null
-        val alarms = stored.getJSONArray("alarms")
-        for (index in 0 until alarms.length()) {
-            val alarm = alarms.getJSONObject(index)
-            if (alarm.getInt("id") == id) return alarm to stored.getJSONObject("config")
-        }
-        return null
-    }
-
-    private fun read(context: Context): JSONObject? {
-        val raw = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getString(STORED, null)
-        return raw?.let { JSONObject(it) }
-    }
-
-    private fun arm(context: Context, id: Int, at: Long) {
-        context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().putInt(ARMED, id).apply()
-        val manager = context.getSystemService(AlarmManager::class.java)
-        val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || manager.canScheduleExactAlarms()
-        val intent = pending(context, id)
-        // Without the permission the time is approximate and the system may
-        // not let the service start; the receiver then falls back to a notice.
-        if (exact) manager.setAlarmClock(AlarmManager.AlarmClockInfo(at, show(context)), intent)
-        else manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
-    }
-
     /** What tapping the next alarm in the system's clock opens: the prayer times. */
     private fun show(context: Context): PendingIntent {
-        val payload = read(context)?.optJSONObject("config")?.optString("payload").orEmpty()
+        val payload = chain.config(context)?.optString("payload").orEmpty()
         return PendingIntent.getActivity(
             context,
             SHOW_ID,
@@ -152,14 +78,4 @@ internal object AdhanScheduler {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
     }
-
-    private fun pending(context: Context, id: Int): PendingIntent = PendingIntent.getBroadcast(
-        context,
-        id,
-        Intent(context, AdhanAlarmReceiver::class.java)
-            .setAction(ALARM_ACTION)
-            .setData(Uri.parse("adhan://alarm/$id"))
-            .putExtra(EXTRA_ID, id),
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-    )
 }

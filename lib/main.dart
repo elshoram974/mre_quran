@@ -30,6 +30,10 @@ import 'features/startup/domain/launch_stall.dart';
 import 'core/notifications/reminder_scheduler_provider.dart';
 import 'l10n/generated/app_localizations.dart';
 
+// Android's background re-plan starts here; only code reached from `main`
+// is built into the app.
+export 'background_replan.dart' show backgroundReplan;
+
 /// Each launch's steps, kept natively, so one that stays on the launch
 /// screen can be reported by the next.
 final StartupTrace _trace = StartupTrace.platform();
