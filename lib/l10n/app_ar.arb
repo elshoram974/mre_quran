@@ -125,6 +125,7 @@
   "creditsAudioDuaMishary": "الدعاء بعد الأذان بصوت الشيخ مشاري العفاسي: من تسجيل الأذان نفسه على archive.org. الإذن قيد الطلب.",
   "creditsAudioDuaShaarawy": "الدعاء بعد الأذان بصوت الشيخ محمد متولي الشعراوي (يُنزَّل عند اختياره): archive.org (أدعية الشيخ الشعراوي، الملف الأول). الإذن قيد الطلب.",
   "creditsAudioIntro": "أُخذت التسجيلات من أرشيف الإنترنت (archive.org) ومن مستودع abodehq/Athan-MP3 على GitHub، ونُظّفت (حذف السكوت وضبط الصوت) دون تغيير القراءة. الإذن بها من أصحابها قيد الطلب.",
+  "creditsAudioFailed": "تعذّرت قراءة قائمة التسجيلات.",
   "creditsRiwayat": "نصوص روايات ورش وقالون والدوري وشعبة وخطوطها: مجمع الملك فهد لطباعة المصحف الشريف (صفحة المطوّرين https://qurancomplex.gov.sa/techquran/dev/)، عبر نسخة github.com/thetruetruth/quran-data-kfgqpc ‏(commit 281dbbe). بشروط المجمع نفسها: للاستخدام الرقمي مع ذكر المصدر والإصدار.",
   "sourcesDesign": "الخطوط والأيقونات",
   "sourcesPrayer": "مواقيت الصلاة والقبلة",

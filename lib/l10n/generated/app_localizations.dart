@@ -841,6 +841,12 @@ abstract class AppLocalizations {
   /// **'The recordings come from the Internet Archive (archive.org) and the abodehq/Athan-MP3 repository on GitHub, cleaned (silence removed, loudness evened) without changing the recitation. Permission from their owners is being asked for.'**
   String get creditsAudioIntro;
 
+  /// No description provided for @creditsAudioFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The list of recordings could not be read.'**
+  String get creditsAudioFailed;
+
   /// No description provided for @creditsRiwayat.
   ///
   /// In en, this message translates to:

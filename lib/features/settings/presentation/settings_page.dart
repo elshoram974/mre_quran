@@ -1,5 +1,3 @@
-import '../../../core/widgets/app_snack_bar.dart';
-
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -78,14 +76,14 @@ class SettingsPage extends ConsumerWidget {
           icon: Icons.chat_outlined,
           title: l10n.contactWhatsApp,
           subtitle: '\u2066+${AppConfig.whatsAppNumber}\u2069',
-          onTap: () => _open(context, ref, AppConfig.whatsApp),
+          onTap: () => openLinkOrSay(context, ref, AppConfig.whatsApp),
         ),
         const SizedBox(height: AppTokens.spaceMedium),
         AppTileCard(
           icon: Icons.mail_outline,
           title: l10n.contactEmail,
           subtitle: '\u2066${AppConfig.email}\u2069',
-          onTap: () => _open(context, ref, AppConfig.mail),
+          onTap: () => openLinkOrSay(context, ref, AppConfig.mail),
         ),
         const SizedBox(height: AppTokens.spaceMedium),
         // Only when a store has the app: otherwise there is nothing to send.
@@ -113,17 +111,5 @@ class SettingsPage extends ConsumerWidget {
         ),
       ],
     );
-  }
-
-  /// Opens [uri] outside the app, and says so when nothing could.
-  static Future<void> _open(
-    BuildContext context,
-    WidgetRef ref,
-    Uri uri,
-  ) async {
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    final failed = context.l10n.contactFailed;
-    if (await ref.read(linkOpenerProvider).open(uri)) return;
-    messenger?.showSnackBar(AppSnackBar(failed));
   }
 }

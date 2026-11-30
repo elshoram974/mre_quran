@@ -6,8 +6,10 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_section_header.dart';
+import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/app_tag.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../adhan/application/adhan_providers.dart';
@@ -53,7 +55,8 @@ class LicencesPage extends ConsumerWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final language = Localizations.localeOf(context).languageCode;
-    final voices = ref.watch(adhanCatalogProvider).value ?? const [];
+    final catalogue = ref.watch(adhanCatalogProvider);
+    final voices = catalogue.value ?? const [];
     return AppPageScaffold(
       title: l10n.licencesTitle,
       body: Builder(
@@ -97,6 +100,16 @@ class LicencesPage extends ConsumerWidget {
               ),
               _Section(
                 title: l10n.sourcesAudio,
+                // The voices come from the catalogue: while it is read, or
+                // when it cannot be, the card says so instead of leaving
+                // them out unseen.
+                status: catalogue.isLoading && !catalogue.hasValue
+                    ? const _CatalogueLoading()
+                    : catalogue.hasError && !catalogue.hasValue
+                    ? _CatalogueFailed(
+                        onRetry: () => ref.invalidate(adhanCatalogProvider),
+                      )
+                    : null,
                 entries: [
                   _Entry(l10n.creditsAudioIntro, _Terms.pending),
                   for (final voice in voices)
@@ -164,10 +177,13 @@ class LicencesPage extends ConsumerWidget {
 
 /// A heading and its sources, one paragraph each with its terms, in a card.
 class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.entries});
+  const _Section({required this.title, required this.entries, this.status});
 
   final String title;
   final List<_Entry> entries;
+
+  /// What the card says under its entries about ones still to come.
+  final Widget? status;
 
   @override
   Widget build(BuildContext context) {
@@ -203,9 +219,51 @@ class _Section extends StatelessWidget {
                 const SizedBox(height: AppTokens.spaceSmall),
                 Text(entry.text),
               ],
+              if (status case final status?) ...[
+                const Divider(height: 24),
+                status,
+              ],
             ],
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// The recordings' entries while the catalogue is read.
+class _CatalogueLoading extends StatelessWidget {
+  const _CatalogueLoading();
+
+  @override
+  Widget build(BuildContext context) => const AppShimmer(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SkeletonBox(width: 96, height: 24),
+        SizedBox(height: AppTokens.spaceSmall),
+        SkeletonBox(),
+        SizedBox(height: AppTokens.spaceTiny),
+        SkeletonBox(),
+      ],
+    ),
+  );
+}
+
+/// The catalogue could not be read: says so, with a retry.
+class _CatalogueFailed extends StatelessWidget {
+  const _CatalogueFailed({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AppNotice(l10n.creditsAudioFailed, error: true),
+        TextButton(onPressed: onRetry, child: Text(l10n.retry)),
       ],
     );
   }

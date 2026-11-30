@@ -30,6 +30,7 @@ Future<MemorySettingsRepository> _pump(
   List<StoreLink> stores = const [],
   Sharer? sharer,
   AppSettings? settings,
+  LinkOpener? links,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -68,6 +69,7 @@ Future<MemorySettingsRepository> _pump(
         privacyPolicyProvider.overrideWithValue(policy),
         storeLinksProvider.overrideWithValue(stores),
         if (sharer != null) sharerProvider.overrideWithValue(sharer),
+        if (links != null) linkOpenerProvider.overrideWithValue(links),
       ],
       child: MaterialApp.router(
         routerConfig: router,
@@ -353,6 +355,20 @@ void main() {
       expect(find.text('سياسة الخصوصية'), findsOneWidget);
     });
 
+    testWidgets('says so when nothing can open the policy', (tester) async {
+      final links = _NoLinks();
+      await _pump(
+        tester,
+        const PrivacySettingsPage(),
+        policy: Uri.parse('https://example.test/privacy'),
+        links: links,
+      );
+      await tester.tap(find.text('سياسة الخصوصية'));
+      await tester.pumpAndSettle();
+      expect(links.asked, [Uri.parse('https://example.test/privacy')]);
+      expect(find.text('لا يوجد على جهازك ما يفتح هذا.'), findsOneWidget);
+    });
+
     testWidgets('without a policy address there is no policy tile', (
       tester,
     ) async {
@@ -426,4 +442,15 @@ class _RecordingSharer implements Sharer {
 
   @override
   Future<void> shareImages(List<SharedImage> images, {String? text}) async {}
+}
+
+/// A device where nothing opens links.
+class _NoLinks implements LinkOpener {
+  final asked = <Uri>[];
+
+  @override
+  Future<bool> open(Uri uri) async {
+    asked.add(uri);
+    return false;
+  }
 }

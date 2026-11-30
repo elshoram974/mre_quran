@@ -50,7 +50,7 @@ class PrivacySettingsPage extends ConsumerWidget {
                 icon: Icons.policy_outlined,
                 title: l10n.privacyPolicy,
                 subtitle: l10n.privacyPolicyDescription,
-                onTap: () => ref.read(linkOpenerProvider).open(policy),
+                onTap: () => openLinkOrSay(context, ref, policy),
               ),
             ],
             // The licences sit with the policy: both say on what terms the

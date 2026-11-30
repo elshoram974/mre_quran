@@ -421,6 +421,9 @@ class AppLocalizationsAr extends AppLocalizations {
       'أُخذت التسجيلات من أرشيف الإنترنت (archive.org) ومن مستودع abodehq/Athan-MP3 على GitHub، ونُظّفت (حذف السكوت وضبط الصوت) دون تغيير القراءة. الإذن بها من أصحابها قيد الطلب.';
 
   @override
+  String get creditsAudioFailed => 'تعذّرت قراءة قائمة التسجيلات.';
+
+  @override
   String get creditsRiwayat =>
       'نصوص روايات ورش وقالون والدوري وشعبة وخطوطها: مجمع الملك فهد لطباعة المصحف الشريف (صفحة المطوّرين https://qurancomplex.gov.sa/techquran/dev/)، عبر نسخة github.com/thetruetruth/quran-data-kfgqpc ‏(commit 281dbbe). بشروط المجمع نفسها: للاستخدام الرقمي مع ذكر المصدر والإصدار.';
 

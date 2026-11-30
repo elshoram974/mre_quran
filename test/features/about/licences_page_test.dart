@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,7 +7,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/features/about/presentation/licences_page.dart';
+import 'package:mre_quran/features/adhan/application/adhan_providers.dart';
+import 'package:mre_quran/core/widgets/app_shimmer.dart';
 import 'package:mre_quran/features/adhan/data/adhan_catalog.dart';
+import 'package:mre_quran/features/adhan/domain/adhan_voice.dart';
 import 'package:mre_quran/l10n/generated/app_localizations.dart';
 
 void main() {
@@ -20,12 +24,18 @@ void main() {
     ThemeData? theme,
     double textScale = 1,
     Size size = const Size(390, 844),
+    AdhanCatalogSource? catalogue,
+    bool settle = true,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
+        overrides: [
+          if (catalogue != null)
+            adhanCatalogSourceProvider.overrideWithValue(catalogue),
+        ],
         child: MaterialApp(
           theme: theme ?? AppTheme.light,
           locale: Locale(locale),
@@ -40,8 +50,44 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    if (settle) {
+      await tester.pumpAndSettle();
+    } else {
+      await tester.pump();
+    }
   }
+
+  testWidgets('says the recordings are coming while their list is read', (
+    tester,
+  ) async {
+    final source = _Catalogue();
+    await pump(
+      tester,
+      size: const Size(390, 9000),
+      catalogue: source,
+      settle: false,
+    );
+    expect(find.byType(AppShimmer), findsOneWidget);
+    source.reading.complete(voices);
+    await tester.pumpAndSettle();
+    expect(find.byType(AppShimmer), findsNothing);
+    expect(find.textContaining(voices.first.sourceUrl), findsWidgets);
+  });
+
+  testWidgets('says when the list of recordings cannot be read, with a retry', (
+    tester,
+  ) async {
+    final source = _Catalogue()..fails = true;
+    await pump(tester, size: const Size(390, 9000), catalogue: source);
+    expect(find.text('تعذّرت قراءة قائمة التسجيلات.'), findsOneWidget);
+    source
+      ..fails = false
+      ..reading.complete(voices);
+    await tester.tap(find.text('إعادة المحاولة'));
+    await tester.pumpAndSettle();
+    expect(find.text('تعذّرت قراءة قائمة التسجيلات.'), findsNothing);
+    expect(find.textContaining(voices.first.sourceUrl), findsWidgets);
+  });
 
   testWidgets('names every source, every adhan recording with its source '
       'and licence, and the libraries', (tester) async {
@@ -92,5 +138,17 @@ void main() {
       await pump(tester, locale: locale, theme: theme, textScale: scale);
       expect(tester.takeException(), isNull);
     });
+  }
+}
+
+/// A catalogue read when the test says, or that cannot be read.
+class _Catalogue implements AdhanCatalogSource {
+  final reading = Completer<List<AdhanVoice>>();
+  bool fails = false;
+
+  @override
+  Future<List<AdhanVoice>> load() async {
+    if (fails) throw const FileSystemException('unreadable');
+    return reading.future;
   }
 }

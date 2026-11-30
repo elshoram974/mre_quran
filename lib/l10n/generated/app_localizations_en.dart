@@ -428,6 +428,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'The recordings come from the Internet Archive (archive.org) and the abodehq/Athan-MP3 repository on GitHub, cleaned (silence removed, loudness evened) without changing the recitation. Permission from their owners is being asked for.';
 
   @override
+  String get creditsAudioFailed => 'The list of recordings could not be read.';
+
+  @override
   String get creditsRiwayat =>
       'Texts and fonts of the readings of Warsh, Qalun, Al-Duri and Shu\'bah: King Fahd Glorious Quran Printing Complex (developer page https://qurancomplex.gov.sa/techquran/dev/), through the copy at github.com/thetruetruth/quran-data-kfgqpc (commit 281dbbe). On the Complex\'s own terms: digital use, with credit and version.';
 

@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/features/home_widgets/data/home_widgets_platform.dart';
+import 'package:mre_quran/features/home_widgets/domain/home_widget.dart';
 import 'package:mre_quran/features/home_widgets/domain/prayer_schedule_options.dart';
 
 void main() {
@@ -43,5 +44,17 @@ void main() {
     final options = await platform.prayerScheduleOptions();
     expect(options.toMap(), const PrayerScheduleOptions().toMap());
     expect(await platform.setPrayerScheduleOptions(options), isFalse);
+  });
+
+  test('a widget style that cannot be read is the automatic one', () async {
+    // No platform at all.
+    expect(await platform.appearance(), WidgetAppearance.automatic);
+    // A platform that fails.
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          channel,
+          (call) async => throw PlatformException(code: 'unavailable'),
+        );
+    expect(await platform.appearance(), WidgetAppearance.automatic);
   });
 }

@@ -55,9 +55,19 @@ class MethodChannelHomeWidgets implements HomeWidgetsPlatform {
   @override
   Future<bool> pin(HomeWidget widget) => _ask('pin', widget.name);
 
+  /// The saved style, or [WidgetAppearance.automatic] when it cannot be
+  /// read, as the widgets themselves then draw.
   @override
   Future<WidgetAppearance> appearance() async {
-    final name = await _channel.invokeMethod<String>('appearance');
+    String? name;
+    try {
+      name = await _channel.invokeMethod<String>('appearance');
+    } on MissingPluginException {
+      return WidgetAppearance.automatic;
+    } on PlatformException catch (error) {
+      AppLogger.debug('Widget appearance read failed: ${error.code}');
+      return WidgetAppearance.automatic;
+    }
     return WidgetAppearance.values.firstWhere(
       (value) => value.name == name,
       orElse: () => WidgetAppearance.automatic,
