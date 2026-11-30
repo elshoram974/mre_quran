@@ -344,6 +344,7 @@
   "adhanFajrVoicesHint": "Fajr has its own adhan, with \"Prayer is better than sleep\".",
   "adhanTest": "Try the alert now",
   "adhanTestHint": "Plays the chosen voice and shows the notice.",
+  "adhanTestDenied": "Notifications are off for this app, so the alert cannot be tried. Allow them in the system settings.",
   "adhanTestTitle": "Test: time for prayer",
   "adhanTestBody": "This is how the alert will look. Tap Stop to end it.",
   "adhanVoices": "Voices",

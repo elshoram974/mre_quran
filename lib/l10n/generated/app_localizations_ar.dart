@@ -1062,6 +1062,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adhanTestHint => 'يشغّل الصوت المختار ويُظهر الإشعار.';
 
   @override
+  String get adhanTestDenied =>
+      'الإشعارات متوقفة لهذا التطبيق، فلا يمكن تجربة التنبيه. اسمح بها من إعدادات النظام.';
+
+  @override
   String get adhanTestTitle => 'تجربة: حان وقت الصلاة';
 
   @override

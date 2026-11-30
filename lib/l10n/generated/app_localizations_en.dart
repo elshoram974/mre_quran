@@ -1071,6 +1071,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adhanTestHint => 'Plays the chosen voice and shows the notice.';
 
   @override
+  String get adhanTestDenied =>
+      'Notifications are off for this app, so the alert cannot be tried. Allow them in the system settings.';
+
+  @override
   String get adhanTestTitle => 'Test: time for prayer';
 
   @override

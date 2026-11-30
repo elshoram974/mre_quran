@@ -171,8 +171,10 @@ Future<AdhanAlertConfig> buildAdhanConfig({
 /// Starts the alert now, as at prayer time, so the person can hear it. Where
 /// the adhan plays by itself (Android) the platform plays it, announcement,
 /// adhan and dua. Elsewhere (iOS) a notification comes in a few seconds,
-/// ringing with the adhan's opening, as at prayer time.
-Future<void> testAdhan(Ref ref, AppLocalizations l10n) async {
+/// ringing with the adhan's opening, as at prayer time: that needs the
+/// notification permission, which is asked for here (the person's tap asked
+/// to try it). Returns false when it is refused, and nothing comes.
+Future<bool> testAdhan(Ref ref, AppLocalizations l10n) async {
   final settings = await ref.read(adhanSettingsProvider.future);
   final platform = ref.read(adhanPlatformProvider);
   if (await platform.isSupported()) {
@@ -193,9 +195,11 @@ Future<void> testAdhan(Ref ref, AppLocalizations l10n) async {
       ),
       config,
     );
-    return;
+    return true;
   }
   final scheduler = ref.read(reminderSchedulerProvider);
+  // Without it the notice is dropped silently, and the button did nothing.
+  if (!await scheduler.requestPermission()) return false;
   final sounds = await ref.read(iosAdhanSoundsProvider).install();
   await scheduler.scheduleOnce(
     id: adhanTestNotificationId,
@@ -208,6 +212,7 @@ Future<void> testAdhan(Ref ref, AppLocalizations l10n) async {
     exact: true,
     iosSound: sounds ? LibraryIosAdhanSounds.of(fajr: false) : null,
   );
+  return true;
 }
 
 /// The id of the notification that tries the alert where the adhan cannot
@@ -215,8 +220,8 @@ Future<void> testAdhan(Ref ref, AppLocalizations l10n) async {
 const int adhanTestNotificationId = 7009998;
 
 /// Lets the adhan be tried from a widget: [testAdhan] with the widget's
-/// [WidgetRef].
-final adhanTesterProvider = Provider<Future<void> Function(AppLocalizations)>(
+/// [WidgetRef]. Returns whether it started.
+final adhanTesterProvider = Provider<Future<bool> Function(AppLocalizations)>(
   (ref) =>
       (l10n) => testAdhan(ref, l10n),
 );

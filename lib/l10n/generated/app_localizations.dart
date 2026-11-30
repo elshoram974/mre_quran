@@ -1933,6 +1933,12 @@ abstract class AppLocalizations {
   /// **'Plays the chosen voice and shows the notice.'**
   String get adhanTestHint;
 
+  /// No description provided for @adhanTestDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are off for this app, so the alert cannot be tried. Allow them in the system settings.'**
+  String get adhanTestDenied;
+
   /// No description provided for @adhanTestTitle.
   ///
   /// In en, this message translates to:

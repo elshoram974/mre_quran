@@ -8,6 +8,7 @@ import 'package:mre_quran/core/notifications/reminder_scheduler_provider.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/core/widgets/app_card.dart';
 import 'package:mre_quran/features/adhan/application/adhan_providers.dart';
+import 'package:mre_quran/features/adhan/data/ios_adhan_sounds.dart';
 import 'package:mre_quran/features/adhan/data/adhan_platform.dart';
 import 'package:mre_quran/features/adhan/data/voice_store.dart';
 import 'package:mre_quran/features/adhan/domain/adhan_settings.dart';
@@ -22,6 +23,14 @@ import '../../helpers/no_hints_repository.dart';
 import '../../helpers/adhan_fixtures.dart';
 import '../../helpers/adhkar_fixtures.dart';
 import '../../helpers/memory_settings_repository.dart';
+
+/// iOS sounds that are never installed: no file system in a widget test.
+class _NoSounds implements IosAdhanSounds {
+  const _NoSounds();
+
+  @override
+  Future<bool> install() async => false;
+}
 
 class _Harness {
   _Harness(this.platform, this.adhan, this.store, this.scheduler);
@@ -69,6 +78,7 @@ Future<_Harness> _pump(
           FakeHomeWidgets(isPlaced: placed),
         ),
         adhanPlatformProvider.overrideWithValue(harness.platform),
+        iosAdhanSoundsProvider.overrideWithValue(const _NoSounds()),
         adhanRepositoryProvider.overrideWithValue(harness.adhan),
         adhanCatalogSourceProvider.overrideWithValue(FakeAdhanCatalog()),
         voiceStoreProvider.overrideWithValue(harness.store),
@@ -419,6 +429,28 @@ void main() {
       expect(find.text('الأذان الافتراضي'), findsNothing);
     },
   );
+
+  testWidgets('where the adhan cannot play by itself, trying it asks for '
+      'notifications, and says so when they are refused', (tester) async {
+    final h = await _pump(tester, supported: false);
+    h.scheduler.allow = false;
+    await tester.tap(find.text('جرّب التنبيه الآن'));
+    await tester.pumpAndSettle();
+    expect(h.scheduler.permissionRequests, 1);
+    expect(h.scheduler.once, isEmpty);
+    expect(find.textContaining('فلا يمكن تجربة التنبيه'), findsOneWidget);
+  });
+
+  testWidgets('where the adhan cannot play by itself, trying it with '
+      'notifications allowed brings the notice', (tester) async {
+    final h = await _pump(tester, supported: false);
+    await tester.tap(find.text('جرّب التنبيه الآن'));
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pumpAndSettle();
+    expect(h.scheduler.permissionRequests, 1);
+    expect(h.scheduler.once.keys, [adhanTestNotificationId]);
+    expect(find.textContaining('فلا يمكن تجربة التنبيه'), findsNothing);
+  });
 
   for (final (name, size, scale) in [
     ('compact, large text', const Size(320, 640), 2.0),

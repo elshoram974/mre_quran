@@ -6,6 +6,7 @@ import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/notifications/reminder_scheduler_provider.dart';
 import '../../../core/widgets/app_group_card.dart';
 import '../../../core/widgets/app_notice.dart';
+import '../../../core/widgets/app_snack_bar.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_shimmer.dart';
@@ -68,11 +69,7 @@ class AdhanPage extends ConsumerWidget {
                     title: l10n.adhanTest,
                     subtitle: l10n.adhanTestHint,
                     trailing: const Icon(Icons.play_arrow),
-                    onTap: () async {
-                      await ref.read(adhanTesterProvider)(l10n);
-                      await Future<void>.delayed(const Duration(seconds: 6));
-                      if (context.mounted) await offerWidgets(context, ref);
-                    },
+                    onTap: () => _tryAdhan(context, ref),
                   ),
                 ],
               ),
@@ -276,19 +273,26 @@ class _AlertSection extends ConsumerWidget {
           title: l10n.adhanTest,
           subtitle: l10n.adhanTestHint,
           trailing: const Icon(Icons.play_arrow),
-          onTap: () => _test(context, ref),
+          onTap: () => _tryAdhan(context, ref),
         ),
       ],
     );
   }
+}
 
-  Future<void> _test(BuildContext context, WidgetRef ref) async {
-    final l10n = context.l10n;
-    await ref.read(adhanTesterProvider)(l10n);
-    // While it plays: the home-screen widgets are the next thing to try.
-    await Future<void>.delayed(const Duration(seconds: 6));
-    if (context.mounted) await offerWidgets(context, ref);
+/// Starts the alert now. When it cannot start because notifications are not
+/// allowed, says so; otherwise, while it plays, offers the home-screen
+/// widgets, the next thing to try.
+Future<void> _tryAdhan(BuildContext context, WidgetRef ref) async {
+  final l10n = context.l10n;
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final started = await ref.read(adhanTesterProvider)(l10n);
+  if (!started) {
+    messenger?.showSnackBar(AppSnackBar(l10n.adhanTestDenied));
+    return;
   }
+  await Future<void>.delayed(const Duration(seconds: 6));
+  if (context.mounted) await offerWidgets(context, ref);
 }
 
 /// A [VoiceCard] that watches only its own voice's state.
