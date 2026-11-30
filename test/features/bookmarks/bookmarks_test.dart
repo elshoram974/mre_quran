@@ -65,6 +65,34 @@ void main() {
     );
   });
 
+  test('a removed bookmark is restored with the time it was made, in '
+      'order', () async {
+    final first = Bookmark(
+      ref: const AyahRef(1, 1),
+      createdAt: DateTime.utc(2026, 1),
+    );
+    final second = Bookmark(
+      ref: const AyahRef(2, 255),
+      createdAt: DateTime.utc(2026, 2),
+    );
+    final third = Bookmark(
+      ref: const AyahRef(3, 1),
+      createdAt: DateTime.utc(2026, 3),
+    );
+    final repo = MemoryBookmarksRepository()..items = [first, second, third];
+    final container = _container(repo);
+    await container.read(bookmarksProvider.future);
+    final notifier = container.read(bookmarksProvider.notifier);
+    await notifier.remove(second.ref);
+    expect(repo.items, [first, third]);
+    await notifier.restore(second);
+    expect(repo.items, [first, second, third]);
+    expect(repo.items[1].createdAt, DateTime.utc(2026, 2));
+    // Restoring twice adds nothing.
+    await notifier.restore(second);
+    expect(repo.items, hasLength(3));
+  });
+
   group('Bookmark', () {
     test('round-trips and ignores unreadable data', () {
       final bookmark = Bookmark(

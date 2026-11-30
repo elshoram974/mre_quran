@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -409,6 +410,67 @@ void main() {
     await tester.tap(find.text('البقرة · آية ٢٥٥'));
     await tester.pumpAndSettle();
     expect(_chosen, const ReaderDestination(page: 42, ayah: AyahRef(2, 255)));
+  });
+
+  testWidgets('a swiped bookmark goes, with a bin under it and a moment to '
+      'undo', (tester) async {
+    final container = await _pumpIndex(
+      tester,
+      bookmarks: [
+        Bookmark(ref: const AyahRef(2, 255), createdAt: DateTime.utc(2026, 11)),
+      ],
+    );
+    await _openTab(tester, 'العلامات');
+    final row = find.text('البقرة · آية ٢٥٥');
+    await tester.drag(row, const Offset(-200, 0));
+    await tester.pump();
+    expect(find.byIcon(Icons.delete_outline_rounded), findsOneWidget);
+    await tester.drag(row, const Offset(-300, 0));
+    await tester.pumpAndSettle();
+    expect(row, findsNothing);
+    expect(find.text('تمت إزالة العلامة'), findsOneWidget);
+    await tester.tap(find.text('تراجع'));
+    await tester.pumpAndSettle();
+    expect(row, findsOneWidget);
+    expect(
+      container.read(bookmarksProvider).value!.single.createdAt,
+      DateTime.utc(2026, 11),
+    );
+  });
+
+  testWidgets('a screen reader can remove a bookmark without swiping', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await _pumpIndex(
+      tester,
+      bookmarks: [
+        Bookmark(ref: const AyahRef(2, 255), createdAt: DateTime.utc(2026, 11)),
+      ],
+    );
+    await _openTab(tester, 'العلامات');
+    final node = tester.getSemantics(
+      find
+          .ancestor(
+            of: find.text('البقرة · آية ٢٥٥'),
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is Semantics &&
+                  widget.properties.customSemanticsActions != null,
+            ),
+          )
+          .first,
+    );
+    final action = node.getSemanticsData().customSemanticsActionIds!.single;
+    tester.binding.pipelineOwner.semanticsOwner!.performAction(
+      node.id,
+      SemanticsAction.customAction,
+      action,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('البقرة · آية ٢٥٥'), findsNothing);
+    expect(find.text('تمت إزالة العلامة'), findsOneWidget);
+    semantics.dispose();
   });
 
   testWidgets('with no bookmarks, the section says how to add one', (

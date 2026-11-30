@@ -1,9 +1,14 @@
+import 'dart:async';
+
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_shimmer.dart';
+import '../../../core/widgets/app_snack_bar.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../quran_index/domain/reader_destination.dart';
@@ -12,9 +17,11 @@ import '../../quran_text/application/quran_text_providers.dart';
 import '../../quran_text/presentation/ayah_result_tile.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/bookmarks_provider.dart';
+import '../domain/bookmark.dart';
 
 /// The bookmarked ayahs, newest first, as a section of the index. A tap opens
-/// one where it is in the Mushaf; a swipe removes it.
+/// one where it is in the Mushaf; a swipe, or the screen reader's action,
+/// removes it, with a moment to undo.
 class BookmarksList extends ConsumerWidget {
   /// Creates the list. [surahs], when given, keeps only the bookmarks in those
   /// surahs (what the index's search found).
@@ -86,6 +93,26 @@ class BookmarksList extends ConsumerWidget {
     }
 
     final metadata = quran.metadata;
+    final language = Localizations.localeOf(context).languageCode;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    // Captured now: the row, and this list, may be gone by the time Undo is
+    // tapped.
+    final notifier = ref.read(bookmarksProvider.notifier);
+    void delete(Bookmark bookmark) {
+      unawaited(notifier.remove(bookmark.ref));
+      messenger
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          AppSnackBar(
+            l10n.bookmarkRemoved,
+            action: SnackBarAction(
+              label: l10n.undo,
+              onPressed: () => notifier.restore(bookmark),
+            ),
+          ),
+        );
+    }
+
     return ListView.builder(
       controller: scroll,
       primary: false,
@@ -98,28 +125,69 @@ class BookmarksList extends ConsumerWidget {
       ),
       itemCount: kept.length,
       itemBuilder: (context, index) {
-        final AyahRef ayah = kept[index].ref;
+        final bookmark = kept[index];
+        final AyahRef ayah = bookmark.ref;
         final page = metadata.pageOf(ayah.surah, ayah.ayah);
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 3),
           child: Dismissible(
             key: ValueKey(ayah),
-            background: ColoredBox(
-              color: Theme.of(context).colorScheme.errorContainer,
+            background: const _RemoveBackground(
+              alignment: AlignmentDirectional.centerStart,
             ),
-            onDismissed: (_) =>
-                ref.read(bookmarksProvider.notifier).remove(ayah),
-            child: AyahResultTile(
-              surahName: metadata.surah(ayah.surah).arabicName,
-              ayahNumber: digits(ayah.ayah),
-              page: digits(page),
-              text: quran.mushaf(ayah),
-              fontFamily: appQuranFont(quran),
-              onTap: () => onOpen(ReaderDestination(page: page, ayah: ayah)),
+            secondaryBackground: const _RemoveBackground(
+              alignment: AlignmentDirectional.centerEnd,
+            ),
+            onDismissed: (_) => delete(bookmark),
+            // A swipe is not the only way: a screen reader offers the same.
+            child: Semantics(
+              customSemanticsActions: {
+                CustomSemanticsAction(label: l10n.removeBookmark): () =>
+                    delete(bookmark),
+              },
+              child: AyahResultTile(
+                surahName: metadata.surah(ayah.surah).nameIn(language),
+                ayahNumber: digits(ayah.ayah),
+                page: digits(page),
+                text: quran.mushaf(ayah),
+                fontFamily: appQuranFont(quran),
+                onTap: () => onOpen(ReaderDestination(page: page, ayah: ayah)),
+              ),
             ),
           ),
         );
       },
+    );
+  }
+}
+
+/// What a swipe uncovers: the colour of removing, and a bin on the side the
+/// row leaves from.
+class _RemoveBackground extends StatelessWidget {
+  const _RemoveBackground({required this.alignment});
+
+  final AlignmentDirectional alignment;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.errorContainer,
+        borderRadius: BorderRadius.circular(AppTokens.radiusField),
+      ),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.symmetric(
+          horizontal: AppTokens.cardPadding,
+        ),
+        child: Align(
+          alignment: alignment,
+          child: Icon(
+            Icons.delete_outline_rounded,
+            color: scheme.onErrorContainer,
+          ),
+        ),
+      ),
     );
   }
 }

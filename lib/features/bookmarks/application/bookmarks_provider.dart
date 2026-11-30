@@ -56,6 +56,20 @@ class BookmarksNotifier extends AsyncNotifier<List<Bookmark>> {
       if (bookmark.ref != target) bookmark,
   ]);
 
+  /// Puts [bookmark] back as it was, with the time it was first made, as
+  /// when a removal is undone. Nothing changes when its ayah is already
+  /// bookmarked.
+  Future<void> restore(Bookmark bookmark) {
+    final current = state.value ?? const <Bookmark>[];
+    if (current.any((other) => other.ref == bookmark.ref)) {
+      return Future.value();
+    }
+    return _apply(
+      [...current, bookmark]
+        ..sort((a, b) => a.createdAt.compareTo(b.createdAt)),
+    );
+  }
+
   Future<void> _apply(List<Bookmark> next) async {
     final previous = state.value;
     state = AsyncData(next);
