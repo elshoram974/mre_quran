@@ -32,38 +32,57 @@ class AyahSearchResult {
 /// Searches the Quran text without needing tashkeel.
 ///
 /// The query and every ayah are folded with [foldForSearch] (diacritics,
-/// letter forms, digits, and word breaks). Each ayah has up to three folded keys:
-/// the plain spelling ("العالمين"), the Uthmani spelling, which writes some
-/// alefs as dagger alefs ("العلمين"), and the King Fahd Complex's own plain
-/// spelling. A query written any of these ways matches. Keys are built once,
-/// off the main isolate, with [buildKeys].
+/// letter forms, digits, and word breaks). Each ayah has up to three folded
+/// keys: the plain spelling ("العالمين"), the Uthmani spelling, which writes
+/// some alefs as dagger alefs ("العلمين"), and the King Fahd Complex's own
+/// plain spelling. A query written any of these ways matches. Keys are built
+/// once, off the main isolate, with [buildKeys].
+///
+/// A search reads every ayah, so run it off the main isolate too.
 class AyahSearchIndex {
-  /// Creates an index over [text] using precomputed keys. [plainKeys] is the
-  /// optional third spelling.
+  /// Creates an index over [text] using keys made by [buildKeys].
+  /// [plainKeys] is the optional third spelling.
   AyahSearchIndex({
     required this.text,
     required List<String> keys,
     required List<String> uthmaniKeys,
     List<String>? plainKeys,
-  }) : _keys = [keys, uthmaniKeys, ?plainKeys] {
-    for (final list in _keys) {
-      if (list.length != text.length) {
-        throw ArgumentError(
-          'Expected ${text.length} keys; got ${list.length}.',
-        );
-      }
-    }
-  }
+  }) : _keys = _distinct(text.length, [keys, uthmaniKeys, ?plainKeys]);
 
   /// The text being searched.
   final QuranText text;
 
-  /// One list of folded keys per spelling.
+  /// One list of keys per spelling. A key that is the same as an earlier
+  /// spelling's key of the same ayah is empty, so it is not read twice.
   final List<List<String>> _keys;
 
-  /// Folded search keys for [lines] of Quran text, single-spaced.
+  static List<List<String>> _distinct(int length, List<List<String>> lists) {
+    for (final list in lists) {
+      if (list.length != length) {
+        throw ArgumentError('Expected $length keys; got ${list.length}.');
+      }
+    }
+    return [
+      for (var spelling = 0; spelling < lists.length; spelling++)
+        [
+          for (var i = 0; i < length; i++)
+            _seenBefore(lists, spelling, i) ? '' : lists[spelling][i],
+        ],
+    ];
+  }
+
+  static bool _seenBefore(List<List<String>> lists, int spelling, int i) {
+    for (var earlier = 0; earlier < spelling; earlier++) {
+      if (lists[earlier][i] == lists[spelling][i]) return true;
+    }
+    return false;
+  }
+
+  /// Folded search keys for [lines] of Quran text: single-spaced, with a
+  /// space at either end, so a whole word is found as " word " without
+  /// building a string for each ayah.
   static List<String> buildKeys(List<String> lines) => [
-    for (final line in lines) foldForSearch(line),
+    for (final line in lines) ' ${foldForSearch(line)} ',
   ];
 
   /// Finds ayahs containing [query], best matches first:
@@ -82,7 +101,7 @@ class AyahSearchIndex {
     final longest = words.reduce((a, b) => a.length >= b.length ? a : b);
     final remaining = words.where((word) => word != longest).toList();
     final singleWord = words.length == 1;
-    final padded = ' $phrase ';
+    final wholePhrase = ' $phrase ';
 
     final whole = <int>[];
     final partial = <int>[];
@@ -94,7 +113,7 @@ class AyahSearchIndex {
         if (!key.contains(longest)) continue;
         if (singleWord || key.contains(phrase)) {
           // Only check word boundaries on verses that contain the phrase.
-          if (' $key '.contains(padded)) {
+          if (key.contains(wholePhrase)) {
             best = _Rank.whole;
             break;
           }

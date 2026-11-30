@@ -166,7 +166,7 @@ void main() {
         keys.keys[i],
         keys.uthmaniKeys[i],
         keys.plainKeys[i],
-      ].any((key) => ' $key '.contains(' $word '));
+      ].any((key) => key.contains(' $word '));
     }
 
     test('whole-word matches come before matches inside longer words', () {
@@ -186,9 +186,7 @@ void main() {
         for (final match in search.search('الرحمن', limit: 7000).matches)
           text.indexOf(match.ref),
       ];
-      final whole = refs.takeWhile(
-        (i) => ' ${keys.keys[i]} '.contains(' الرحمن '),
-      );
+      final whole = refs.takeWhile((i) => keys.keys[i].contains(' الرحمن '));
       expect(whole, orderedEquals([...whole]..sort()));
     });
 
@@ -201,7 +199,7 @@ void main() {
 
     test('the Complex’s plain spelling is searchable', () {
       final index = text.indexOf(const AyahRef(2, 255));
-      final phrase = keys.plainKeys[index].split(' ').take(4).join(' ');
+      final phrase = keys.plainKeys[index].trim().split(' ').take(4).join(' ');
       final refs = [for (final m in search.search(phrase).matches) m.ref];
       expect(refs, contains(const AyahRef(2, 255)));
     });
