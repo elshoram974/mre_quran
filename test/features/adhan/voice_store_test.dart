@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/features/adhan/data/voice_store.dart';
+import 'package:path/path.dart' as p;
 
 import '../../helpers/adhan_fixtures.dart';
 
@@ -64,7 +65,7 @@ void main() {
       {'default', 'madinah'},
     );
     expect(folder.listSync().whereType<File>().map((f) => f.path), [
-      '${folder.path}/madinah.ogg',
+      p.join(folder.path, 'madinah.ogg'),
     ]);
   });
 

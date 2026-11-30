@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 
 void main() {
   test('application layouts avoid physical horizontal APIs', () {
@@ -8,7 +9,9 @@ void main() {
         .listSync(recursive: true)
         .whereType<File>()
         .where((file) => file.path.endsWith('.dart'))
-        .where((file) => !file.path.contains('/l10n/generated/'));
+        .where(
+          (file) => !p.isWithin(p.join('lib', 'l10n', 'generated'), file.path),
+        );
     final forbidden = [
       RegExp(r'EdgeInsets\.fromLTRB\('),
       RegExp(r'EdgeInsets\.only\([^)]*\b(left|right)\s*:'),
