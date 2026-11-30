@@ -24,7 +24,8 @@ import java.lang.ref.WeakReference
  * Plays the adhan with a notice that stays until it is stopped, as an
  * incoming call does: the announcement of the prayer, the adhan, and the
  * dua after it, one after another (see [AdhanAudio.steps]). It stops when
- * the last ends, when the person taps Stop, and (if chosen) when the phone
+ * the last ends, when the person taps Stop, when a call comes or another
+ * app takes the sound (see [focusListener]), and (if chosen) when the phone
  * is turned face down or a volume button is pressed.
  */
 class AdhanService : Service() {
@@ -33,7 +34,19 @@ class AdhanService : Service() {
     private var volumeKeys: VolumeKeyStopper? = null
     private var focus: AudioFocusRequest? = null
     private var legacyFocusAcquired = false
-    private val legacyFocusListener = AudioManager.OnAudioFocusChangeListener { }
+
+    /**
+     * Stops the adhan when something else takes the sound for itself: a call
+     * ringing or being made, another alarm, music the person starts. A
+     * notification's sound only asks the adhan to go quieter for a moment
+     * ([AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK]), which the system
+     * does by itself, and the adhan goes on.
+     */
+    private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
+        if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+            main.post { finish() }
+        }
+    }
     private val steps = ArrayDeque<() -> MediaPlayer?>()
     private val main = Handler(Looper.getMainLooper())
 
@@ -50,6 +63,15 @@ class AdhanService : Service() {
         // A second adhan replaces the first.
         release()
         showNotice(alarm, config)
+        if (!takeFocus()) {
+            // A call is going on: the adhan does not sound over it, and the
+            // prayer's notice says it is time, without sound.
+            val id = alarm.optInt("id", NOTICE_ID)
+            finish()
+            getSystemService(NotificationManager::class.java)
+                .notify(id, notice(this, alarm, config, ongoing = false, id = id))
+            return START_NOT_STICKY
+        }
         play(AdhanAudio.steps(this, alarm, config))
         if (config.optBoolean("stopWhenFlipped", true)) {
             flip = FlipDetector(this) { finish() }.also { it.start() }
@@ -69,21 +91,28 @@ class AdhanService : Service() {
         }
     }
 
-    private fun play(sequence: List<() -> MediaPlayer?>) {
+    /** Asks for the sound. Returns false when the system refuses it: a call is going on. */
+    private fun takeFocus(): Boolean {
         val audio = getSystemService(AudioManager::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+        val answer = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
                 .setAudioAttributes(AdhanAudio.alarmAttributes())
+                .setOnAudioFocusChangeListener(focusListener, main)
                 .build()
-                .also { audio.requestAudioFocus(it) }
+            focus = request
+            audio.requestAudioFocus(request)
         } else {
             @Suppress("DEPRECATION")
-            legacyFocusAcquired = audio.requestAudioFocus(
-                legacyFocusListener,
+            audio.requestAudioFocus(
+                focusListener,
                 AudioManager.STREAM_ALARM,
                 AudioManager.AUDIOFOCUS_GAIN_TRANSIENT,
-            ) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+            ).also { legacyFocusAcquired = it == AudioManager.AUDIOFOCUS_REQUEST_GRANTED }
         }
+        return answer != AudioManager.AUDIOFOCUS_REQUEST_FAILED
+    }
+
+    private fun play(sequence: List<() -> MediaPlayer?>) {
         steps.clear()
         steps.addAll(sequence)
         playNext()
@@ -132,7 +161,7 @@ class AdhanService : Service() {
             focus?.let { audio.abandonAudioFocusRequest(it) }
         } else if (legacyFocusAcquired) {
             @Suppress("DEPRECATION")
-            audio.abandonAudioFocus(legacyFocusListener)
+            audio.abandonAudioFocus(focusListener)
         }
         focus = null
         legacyFocusAcquired = false
@@ -173,6 +202,10 @@ class AdhanService : Service() {
         private const val NOTICE_ID = 7001
         private const val GAP_MILLIS = 600L
 
+        /** Request codes of the pending intents every notice shares, apart from the alarms' ids. */
+        private const val STOP_REQUEST = 7_002
+        private const val SETTINGS_REQUEST = 7_003
+
         /** What the settings button opens: the same as ReminderPayload.adhanSettings in Dart. */
         private const val SETTINGS_PAYLOAD = "adhan:settings"
 
@@ -184,8 +217,13 @@ class AdhanService : Service() {
             ContextCompat.startForegroundService(context, intent)
         }
 
-        /** The notice: loud on screen, with Stop, and opening the app on a tap. */
-        fun notice(context: Context, alarm: JSONObject, config: JSONObject, ongoing: Boolean): Notification {
+        /**
+         * The notice: loud on screen, opening the app on a tap. The one the
+         * adhan plays under ([ongoing]) has Stop; the one shown without sound
+         * has nothing to stop. [id] is the notice's own, so a tap on an older
+         * notice opens what that one points at, not the newest's.
+         */
+        fun notice(context: Context, alarm: JSONObject, config: JSONObject, ongoing: Boolean, id: Int = NOTICE_ID): Notification {
             val manager = context.getSystemService(NotificationManager::class.java)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 // Sound is the player's, not the channel's.
@@ -198,22 +236,17 @@ class AdhanService : Service() {
             }
             val open = PendingIntent.getActivity(
                 context,
-                0,
+                id,
                 Intent(context, MainActivity::class.java)
                     .putExtra(EXTRA_PAYLOAD, config.optString("payload"))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
-            val stop = PendingIntent.getService(
-                context,
-                1,
-                Intent(context, AdhanService::class.java).setAction(ACTION_STOP),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
-            // Opens the adhan's settings in the app; the adhan plays on.
+            // Opens the adhan's settings in the app; the adhan plays on. The
+            // same for every notice, so one request code does.
             val settings = PendingIntent.getActivity(
                 context,
-                2,
+                SETTINGS_REQUEST,
                 Intent(context, MainActivity::class.java)
                     .putExtra(EXTRA_PAYLOAD, SETTINGS_PAYLOAD)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
@@ -229,8 +262,16 @@ class AdhanService : Service() {
                 .setOngoing(ongoing)
                 .setOnlyAlertOnce(true)
                 .setContentIntent(open)
-                .addAction(0, config.optString("stopLabel", "Stop"), stop)
                 .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            if (ongoing) {
+                val stop = PendingIntent.getService(
+                    context,
+                    STOP_REQUEST,
+                    Intent(context, AdhanService::class.java).setAction(ACTION_STOP),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                )
+                builder.addAction(0, config.optString("stopLabel", "Stop"), stop)
+            }
             config.optString("settingsLabel").takeIf { it.isNotEmpty() && it != "null" }?.let {
                 builder.addAction(0, it, settings)
             }

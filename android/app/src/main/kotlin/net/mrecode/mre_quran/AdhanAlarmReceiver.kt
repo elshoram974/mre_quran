@@ -58,7 +58,7 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
     }
 
     private fun notice(context: Context, id: Int, alarm: JSONObject, config: JSONObject) {
-        val notice = AdhanService.notice(context, alarm, config, ongoing = false)
+        val notice = AdhanService.notice(context, alarm, config, ongoing = false, id = id)
         context.getSystemService(NotificationManager::class.java).notify(id, notice)
     }
 
