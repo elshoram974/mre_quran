@@ -17,10 +17,18 @@ abstract interface class IosAdhanSounds {
   Future<bool> install();
 }
 
-/// Copies the bundled sounds into `Library/Sounds`, once per version.
+/// Copies the bundled sounds into `Library/Sounds` whenever they differ from
+/// the bundled ones.
 class LibraryIosAdhanSounds implements IosAdhanSounds {
-  /// Creates the installer.
-  const LibraryIosAdhanSounds();
+  /// Creates the installer. Tests pass where `Library` is and how an asset
+  /// is read.
+  const LibraryIosAdhanSounds({
+    this._library = getLibraryDirectory,
+    this._load,
+  });
+
+  final Future<Directory> Function() _library;
+  final Future<ByteData> Function(String key)? _load;
 
   /// The sound of the alert at [fajr] or another prayer's time.
   static String of({required bool fajr}) =>
@@ -42,23 +50,36 @@ class LibraryIosAdhanSounds implements IosAdhanSounds {
   @override
   Future<bool> install() async {
     try {
-      final library = await getLibraryDirectory();
+      final library = await _library();
       final folder = Directory('${library.path}/Sounds');
       await folder.create(recursive: true);
       for (final name in _names) {
-        final data = await rootBundle.load('assets/adhan/ios/$name');
+        final data = await (_load ?? rootBundle.load)('assets/adhan/ios/$name');
+        final bytes = data.buffer.asUint8List(
+          data.offsetInBytes,
+          data.lengthInBytes,
+        );
         final file = File('${folder.path}/$name');
-        if (await file.exists() && await file.length() == data.lengthInBytes) {
+        // The bytes, not the size: an edited sound can keep its length (the
+        // two adhans are the same size), and the old one would ring on.
+        if (await file.exists() &&
+            await file.length() == bytes.length &&
+            _same(await file.readAsBytes(), bytes)) {
           continue;
         }
-        await file.writeAsBytes(
-          data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
-          flush: true,
-        );
+        await file.writeAsBytes(bytes, flush: true);
       }
       return true;
     } on Object {
       return false;
     }
+  }
+
+  static bool _same(Uint8List a, Uint8List b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
   }
 }
