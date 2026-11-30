@@ -672,13 +672,30 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
     PrayerAlertKind.beforePrayer => Duration.zero,
   };
 
+  /// Plans the alerts for [settings] at [place]. Replacing a plan cancels
+  /// and recreates a month of alarms, so plans run one at a time (an older
+  /// start-up or voice-change plan never lands after a newer one), and a plan
+  /// still waiting its turn is replaced by the newer one rather than run:
+  /// thirty taps on a stepper plan at most twice, not thirty times. The
+  /// future completes once the plan that covers this call is made.
   Future<void> _schedule(PrayerSettings settings, PrayerPlace? place) {
-    // Replacing a plan cancels and recreates alarms. Serialize replacements so
-    // an older startup or voice-change request cannot overwrite a newer one.
-    final next = _scheduleQueue.then((_) => _replaceSchedule(settings, place));
+    _waitingPlan = (settings: settings, place: place);
+    final waiting = _waitingRun;
+    if (waiting != null) return waiting;
+    final next = _scheduleQueue.then((_) {
+      final plan = _waitingPlan!;
+      _waitingPlan = null;
+      _waitingRun = null;
+      return _replaceSchedule(plan.settings, plan.place);
+    });
+    _waitingRun = next;
     _scheduleQueue = next;
     return next;
   }
+
+  /// The newest plan not started yet, and the run that will make it.
+  ({PrayerSettings settings, PrayerPlace? place})? _waitingPlan;
+  Future<void>? _waitingRun;
 
   Future<void> _replaceSchedule(
     PrayerSettings settings,
