@@ -822,6 +822,13 @@ class AppLocalizationsAr extends AppLocalizations {
       'سنة الجمعة البعدية: أربع ركعات في المسجد، أو ركعتان في البيت.';
 
   @override
+  String get prayerRenewTitle => 'افتح التطبيق ليستمر تنبيه الصلاة';
+
+  @override
+  String get prayerRenewBody =>
+      'هذا آخر تنبيه مجدول. افتح التطبيق ليجدّد تنبيهات الأيام القادمة.';
+
+  @override
   String get prayerChannelName => 'تنبيهات وقت الصلاة';
 
   @override

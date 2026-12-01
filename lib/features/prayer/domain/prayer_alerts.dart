@@ -341,6 +341,10 @@ abstract final class PrayerAlertPlan {
   /// it.
   static const int firstIqamaId = 7004000;
 
+  /// The id of the notice that says the plan ends and the app is to be
+  /// opened, where the phone keeps few notifications (see [within]).
+  static const int renewId = firstAtTimeId + 999;
+
   /// The most days a plan covers. Each day takes one id of each kind per
   /// prayer, and so does the day before the plan's first (see [compute]), so
   /// ids stay below the next kind's first.
@@ -356,7 +360,24 @@ abstract final class PrayerAlertPlan {
       (id >= firstAfterId && id < firstAfterId + _ids) ||
       (id >= firstAtTimeId && id < firstAtTimeId + _ids) ||
       (id >= firstBeforeId && id < firstBeforeId + _ids) ||
-      (id >= firstIqamaId && id < firstIqamaId + _ids);
+      (id >= firstIqamaId && id < firstIqamaId + _ids) ||
+      id == renewId;
+
+  /// The most of [alerts] (by time) that [limit] notifications hold, the
+  /// alerts at the prayer times first: the iPhone keeps 64 notifications, and
+  /// taken by time the reminders before, the iqama and the adhkar would use
+  /// them up in two or three days, leaving the prayer times after them
+  /// silent. So the prayer times come for the whole plan, and the others for
+  /// the nearest days the rest holds.
+  static List<PrayerAlert> within(List<PrayerAlert> alerts, int limit) {
+    if (alerts.length <= limit) return alerts;
+    bool atTime(PrayerAlert alert) => alert.kind == PrayerAlertKind.atTime;
+    final kept = alerts.where(atTime).take(limit).toList();
+    kept.addAll(
+      alerts.where((alert) => !atTime(alert)).take(limit - kept.length),
+    );
+    return kept..sort((a, b) => a.at.compareTo(b.at));
+  }
 
   /// The notifications after [now] at [place], by time, for [days] days.
   static List<PrayerAlert> compute({

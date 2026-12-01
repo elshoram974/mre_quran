@@ -120,7 +120,9 @@ class _Sounds implements IosAdhanSounds {
 
 Iterable<int> _atTimeNotifications(_Harness h) => [
   for (final MapEntry(:key, :value) in handedOver(h.scheduler, h.soon).entries)
-    if (value.channel == ReminderChannel.prayer) key,
+    if (value.channel == ReminderChannel.prayer &&
+        key != PrayerAlertPlan.renewId)
+      key,
 ];
 
 Iterable<int> _beforeNotifications(_Harness h) => [
@@ -514,15 +516,24 @@ void main() {
           '${entry.value.channel.sound}.caf',
         );
       }
-      // The week planned has every prayer, and a Friday.
+      // The nearest day has every prayer: the week's prayer times take the
+      // rest of iOS's notifications.
       expect(before.map((entry) => entry.value.channel).toSet(), {
         ReminderChannel.prayerSoonFajr,
         ReminderChannel.prayerSoonDhuhr,
-        ReminderChannel.prayerSoonJumuah,
         ReminderChannel.prayerSoonAsr,
         ReminderChannel.prayerSoonMaghrib,
         ReminderChannel.prayerSoonIsha,
       });
+      // With Dhuhr alone the week fits, and the Friday prayer has its voice.
+      await h.container.read(prayerProvider.notifier).setAlerts({
+        DailyPrayer.dhuhr,
+      });
+      final jumuah = handedOver(h.scheduler, h.soon).entries.where(
+        (entry) => entry.value.channel == ReminderChannel.prayerSoonJumuah,
+      );
+      expect(jumuah, hasLength(1));
+      expect(h.scheduler.sounds[jumuah.single.key], 'prayer_near_jumuah.caf');
       final iqamas = handedOver(
         h.scheduler,
         h.soon,

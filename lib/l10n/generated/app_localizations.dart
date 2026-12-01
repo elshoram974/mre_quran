@@ -1543,6 +1543,18 @@ abstract class AppLocalizations {
   /// **'Sunnah after Jumu\'ah: four rak\'ahs in the mosque, or two at home.'**
   String get sunnahAfterJumuah;
 
+  /// No description provided for @prayerRenewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the app to keep the prayer alerts'**
+  String get prayerRenewTitle;
+
+  /// No description provided for @prayerRenewBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the last alert planned. Open the app to plan the coming days.'**
+  String get prayerRenewBody;
+
   /// No description provided for @prayerChannelName.
   ///
   /// In en, this message translates to:

@@ -839,6 +839,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Sunnah after Jumu\'ah: four rak\'ahs in the mosque, or two at home.';
 
   @override
+  String get prayerRenewTitle => 'Open the app to keep the prayer alerts';
+
+  @override
+  String get prayerRenewBody =>
+      'This is the last alert planned. Open the app to plan the coming days.';
+
+  @override
   String get prayerChannelName => 'Prayer time alerts';
 
   @override

@@ -408,6 +408,36 @@ void main() {
       },
     );
 
+    test('a short budget keeps every prayer time, then the nearest others', () {
+      final alerts = plan(
+        PrayerSettings(
+          adhkarReminder: true,
+          iqamaReminder: true,
+          alerts: DailyPrayer.values.toSet(),
+        ),
+      );
+      final kept = PrayerAlertPlan.within(alerts, 47);
+      expect(kept, hasLength(47));
+      final atTime = alerts.where((a) => a.kind == PrayerAlertKind.atTime);
+      // Every prayer time of the week is there, to the last.
+      expect(kept.where((a) => a.kind == PrayerAlertKind.atTime), atTime);
+      expect(kept.last.at, atTime.last.at);
+      // The rest are the soonest of the others.
+      final others = kept.where((a) => a.kind != PrayerAlertKind.atTime);
+      expect(
+        others.toSet(),
+        alerts
+            .where((a) => a.kind != PrayerAlertKind.atTime)
+            .take(others.length)
+            .toSet(),
+      );
+      for (var i = 1; i < kept.length; i++) {
+        expect(kept[i].at.isBefore(kept[i - 1].at), isFalse);
+      }
+      expect(PrayerAlertPlan.within(alerts.take(3).toList(), 47), hasLength(3));
+      expect(PrayerAlertPlan.owns(PrayerAlertPlan.renewId), isTrue);
+    });
+
     test('past prayers are dropped', () {
       final late = DateTime(2026, 10, 8, 23, 59);
       final alerts = plan(

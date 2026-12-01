@@ -265,6 +265,8 @@
   "sunnahAfterMaghrib": "Sunnah after Maghrib: two rak'ahs after the obligatory prayer.",
   "sunnahAfterIsha": "Sunnah after Isha: two rak'ahs after the obligatory prayer.",
   "sunnahAfterJumuah": "Sunnah after Jumu'ah: four rak'ahs in the mosque, or two at home.",
+  "prayerRenewTitle": "Open the app to keep the prayer alerts",
+  "prayerRenewBody": "This is the last alert planned. Open the app to plan the coming days.",
   "prayerChannelName": "Prayer time alerts",
   "prayerJumuah": "Jumu'ah",
   "prayerGuideSearchHint": "Search the prayer guide",

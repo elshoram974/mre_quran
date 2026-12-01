@@ -925,7 +925,14 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
       }
       // Elsewhere, or when Android did not take them: the plugin, within its
       // limit, and without the countdown.
-      for (final alert in notices.take(notificationLimit)) {
+      // On iOS the last of them is followed by a notice to open the app, as
+      // nothing plans again until it is opened.
+      final ios = defaultTargetPlatform == TargetPlatform.iOS;
+      final planned = PrayerAlertPlan.within(
+        notices,
+        ios ? notificationLimit - 1 : notificationLimit,
+      );
+      for (final alert in planned) {
         final notice = plainOf(alert);
         await _scheduler.scheduleOnce(
           id: alert.id,
@@ -939,6 +946,17 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
           iosSound: notice.iosSound,
           silent: notice.silent,
           settingsLabel: l10n.notificationSettings,
+        );
+      }
+      if (ios && planned.isNotEmpty) {
+        await _scheduler.scheduleOnce(
+          id: PrayerAlertPlan.renewId,
+          at: planned.last.at.add(const Duration(minutes: 1)),
+          title: l10n.prayerRenewTitle,
+          body: l10n.prayerRenewBody,
+          channel: ReminderChannel.prayer,
+          channelName: l10n.prayerChannelName,
+          payload: ReminderPayload.prayerTimes,
         );
       }
     } on Object catch (error) {
