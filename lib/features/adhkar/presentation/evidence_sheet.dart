@@ -4,13 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_reading_text.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../quran_text/application/quran_text_providers.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/adhkar_font_scale_provider.dart';
 import '../application/passage_text.dart';
 import '../domain/dhikr.dart';
-import '../domain/hadith_speech.dart';
 import 'adhkar_pinch.dart';
 
 /// Shows the evidence behind a dhikr: its source, virtue, and hadith.
@@ -44,23 +44,21 @@ class _EvidenceBody extends ConsumerWidget {
               .value;
     final theme = Theme.of(context);
     final size = ref.watch(adhkarFontScaleProvider);
-    // The words spoken in the source and the hadith (the Prophet's ﷺ words,
-    // or the dua itself) are bold, the narration around them plain.
-    List<HadithRun> plain(String text) => [HadithRun(text, spoken: false)];
-    final sections = <(String, List<HadithRun>)>[
-      if (quran != null) (l10n.adhkarQuranLabel, plain(quran)),
-      (l10n.adhkarSourceLabel, splitHadithSpeech(dhikr.source)),
-      if (dhikr.virtue != null) (l10n.adhkarVirtueLabel, plain(dhikr.virtue!)),
+    // Set in layers (AppReadingText): the words spoken in the source and the
+    // hadith (the Prophet's ﷺ words, or the dua itself) bold, the narration
+    // plain, a bare number reference muted.
+    final sections = <(String, String, String?)>[
+      if (quran != null) (l10n.adhkarQuranLabel, quran, null),
+      (l10n.adhkarSourceLabel, dhikr.source, null),
+      if (dhikr.virtue != null) (l10n.adhkarVirtueLabel, dhikr.virtue!, null),
       if (dhikr.hadithText != null)
         (
           l10n.adhkarHadithLabel,
-          splitHadithSpeech(
-            dhikr.hadithText!,
-            words: dhikr.quran == null ? dhikr.text : null,
-          ),
+          dhikr.hadithText!,
+          dhikr.quran == null ? dhikr.text : null,
         ),
       if (dhikr.vocabulary != null)
-        (l10n.adhkarVocabularyLabel, plain(dhikr.vocabulary!)),
+        (l10n.adhkarVocabularyLabel, dhikr.vocabulary!, null),
     ];
     return Padding(
       padding: EdgeInsetsDirectional.fromSTEB(
@@ -73,7 +71,7 @@ class _EvidenceBody extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(l10n.adhkarEvidence, style: theme.textTheme.titleLarge),
-          for (final (label, runs) in sections) ...[
+          for (final (label, text, spoken) in sections) ...[
             const SizedBox(height: AppTokens.spaceLarge),
             Text(
               label,
@@ -85,18 +83,10 @@ class _EvidenceBody extends ConsumerWidget {
             // The evidence is Arabic whatever the interface language is.
             Directionality(
               textDirection: TextDirection.rtl,
-              child: SelectableText.rich(
-                TextSpan(
-                  children: [
-                    for (final run in runs)
-                      TextSpan(
-                        text: run.text,
-                        style: run.spoken
-                            ? const TextStyle(fontWeight: FontWeight.w700)
-                            : null,
-                      ),
-                  ],
-                ),
+              child: AppReadingText(
+                text,
+                spoken: spoken,
+                selectable: true,
                 style: TextStyle(
                   fontFamily: AppTokens.quranFontFamily,
                   fontSize: AppTokens.evidenceFontSize * size,

@@ -38,6 +38,36 @@ AdhkarCatalog _catalog() => AdhkarCatalog(
 );
 
 void main() {
+  group('Dhikr.textFor', () {
+    const dua = Dhikr(
+      order: 1,
+      text: 'اللَّهُمَّ اغْفِرْ لَهُ',
+      feminineText: 'اللَّهُمَّ اغْفِرْ لَهَا',
+      repeat: 1,
+      repeatLabel: '',
+      source: 'مسلم',
+      variant: 0,
+    );
+
+    test('gives the words for a man or a woman', () {
+      expect(dua.hasFeminine, isTrue);
+      expect(dua.textFor(DuaAddressee.man), 'اللَّهُمَّ اغْفِرْ لَهُ');
+      expect(dua.textFor(DuaAddressee.woman), 'اللَّهُمَّ اغْفِرْ لَهَا');
+    });
+
+    test('a dua with no feminine words reads the same for both', () {
+      const plain = Dhikr(
+        order: 2,
+        text: 'سُبْحَانَ اللَّهِ',
+        repeat: 1,
+        repeatLabel: '',
+        source: 'مسلم',
+        variant: 0,
+      );
+      expect(plain.hasFeminine, isFalse);
+      expect(plain.textFor(DuaAddressee.woman), 'سُبْحَانَ اللَّهِ');
+    });
+  });
   testWidgets('Arabic RTL: a dua for the deceased switches to a woman and '
       'back, and only such a dua offers it', (tester) async {
     await pumpAdhkarApp(tester, catalog: _catalog());
