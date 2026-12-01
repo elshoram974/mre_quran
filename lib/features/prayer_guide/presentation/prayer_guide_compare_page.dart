@@ -22,24 +22,34 @@ class PrayerGuideComparePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final guide = ref.watch(prayerGuideProvider);
+    // Drawn at once: the hint is there while the bundled guide is read, and
+    // the table and its notes come under it.
     return AppPageScaffold(
       title: l10n.prayerGuideCompare,
-      body: guide.when(
-        skipLoadingOnRefresh: true,
-        loading: () => const PrayerGuideSkeleton(),
-        error: (_, _) => PrayerGuideLoadError(
-          onRetry: () => ref.invalidate(prayerGuideProvider),
-        ),
-        data: (data) => _Content(comparison: data.comparison),
+      loading: guide.isLoading && !guide.hasValue,
+      body: AnimatedSwitcher(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : AppTokens.motionMedium,
+        child: guide.hasError && !guide.hasValue
+            ? PrayerGuideLoadError(
+                key: const ValueKey(#error),
+                onRetry: () => ref.invalidate(prayerGuideProvider),
+              )
+            : _Content(
+                key: const ValueKey(#page),
+                comparison: guide.value?.comparison,
+              ),
       ),
     );
   }
 }
 
 class _Content extends StatelessWidget {
-  const _Content({required this.comparison});
+  const _Content({super.key, required this.comparison});
 
-  final PrayerComparison comparison;
+  /// The table, or null while the guide is read.
+  final PrayerComparison? comparison;
 
   @override
   Widget build(BuildContext context) {
@@ -49,15 +59,17 @@ class _Content extends StatelessWidget {
         padding: pagePadding(context),
         children: [
           AppNotice(l10n.prayerGuideRowHint, icon: Icons.touch_app_outlined),
-          const SizedBox(height: AppTokens.spaceMedium),
-          PrayerComparisonTable(comparison: comparison),
-          const SizedBox(height: AppTokens.spaceLarge),
-          AppSectionHeader(title: l10n.prayerGuideNotes),
-          // The notes are Arabic whatever the interface language is.
-          Directionality(
-            textDirection: TextDirection.rtl,
-            child: GuideBlockView(block: GuideBullets(comparison.notes)),
-          ),
+          if (comparison case final comparison?) ...[
+            const SizedBox(height: AppTokens.spaceMedium),
+            PrayerComparisonTable(comparison: comparison),
+            const SizedBox(height: AppTokens.spaceLarge),
+            AppSectionHeader(title: l10n.prayerGuideNotes),
+            // The notes are Arabic whatever the interface language is.
+            Directionality(
+              textDirection: TextDirection.rtl,
+              child: GuideBlockView(block: GuideBullets(comparison.notes)),
+            ),
+          ],
         ],
       ),
     );

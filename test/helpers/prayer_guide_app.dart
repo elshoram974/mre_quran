@@ -39,7 +39,9 @@ AdhkarCatalog _adhkar() {
 
 /// Pumps the prayer section of the Tools tab with the app's own routes under
 /// it: the guide's search, its table, and its topics. [readingFontScale] is
-/// the size kept for the words the person reads.
+/// the size kept for the words the person reads. With [at] that page opens
+/// instead. With [hold] the guide is read only once it completes, and the page
+/// is pumped once, unsettled.
 Future<void> pumpPrayerGuide(
   WidgetTester tester, {
   String locale = 'ar',
@@ -47,13 +49,15 @@ Future<void> pumpPrayerGuide(
   double textScale = 1,
   double readingFontScale = 1,
   ThemeData? theme,
+  String? at,
+  Future<void>? hold,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   final router = GoRouter(
-    initialLocation: AppRoute.prayerGuide.path,
+    initialLocation: at ?? AppRoute.prayerGuide.path,
     routes: [
       GoRoute(
         path: AppRoute.tools.path,
@@ -66,7 +70,9 @@ Future<void> pumpPrayerGuide(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        prayerGuideSourceProvider.overrideWithValue(FakePrayerGuideSource()),
+        prayerGuideSourceProvider.overrideWithValue(
+          FakePrayerGuideSource(hold),
+        ),
         adhkarSourceProvider.overrideWithValue(FakeAdhkarSource(_adhkar())),
         quranMetadataSourceProvider.overrideWithValue(
           FakeQuranMetadataSource(),
@@ -93,5 +99,9 @@ Future<void> pumpPrayerGuide(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  if (hold != null) {
+    await tester.pump();
+  } else {
+    await tester.pumpAndSettle();
+  }
 }

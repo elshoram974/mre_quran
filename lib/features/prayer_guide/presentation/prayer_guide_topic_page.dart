@@ -41,6 +41,9 @@ class PrayerGuideTopicPage extends ConsumerWidget {
     final topic = guide.value?.topicById(topicId);
     return AppPageScaffold(
       title: topic?.title ?? l10n.toolsPrayer,
+      // The bundled guide comes in a moment: until then the page shows no
+      // placeholder, and the bar says it is loading.
+      loading: topic == null && guide.isLoading,
       // What is shown stays while the guide reloads.
       body: topic != null
           ? _Content(
@@ -48,7 +51,7 @@ class PrayerGuideTopicPage extends ConsumerWidget {
               next: topicAfter(guide.requireValue, topicId),
             )
           : guide.isLoading
-          ? const PrayerGuideSkeleton()
+          ? const SizedBox.shrink()
           : PrayerGuideLoadError(
               onRetry: () => ref.invalidate(prayerGuideProvider),
             ),

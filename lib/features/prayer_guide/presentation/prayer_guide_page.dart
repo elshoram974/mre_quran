@@ -13,7 +13,6 @@ import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_search_button.dart';
 import '../../../core/widgets/app_section_header.dart';
-import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../../core/widgets/app_tile_grid.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -32,24 +31,31 @@ class PrayerGuidePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final guide = ref.watch(prayerGuideProvider);
+    // Drawn at once: the search, the table of the five prayers and the note
+    // need nothing from the bundled guide; its sections fill in when read.
     return AppPageScaffold(
       title: context.l10n.toolsPrayer,
-      body: guide.when(
-        skipLoadingOnRefresh: true,
-        loading: () => const PrayerGuideSkeleton(),
-        error: (_, _) => PrayerGuideLoadError(
-          onRetry: () => ref.invalidate(prayerGuideProvider),
-        ),
-        data: (data) => _Content(guide: data),
+      loading: guide.isLoading && !guide.hasValue,
+      body: AnimatedSwitcher(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : AppTokens.motionMedium,
+        child: guide.hasError && !guide.hasValue
+            ? PrayerGuideLoadError(
+                key: const ValueKey(#error),
+                onRetry: () => ref.invalidate(prayerGuideProvider),
+              )
+            : _Content(key: const ValueKey(#page), guide: guide.value),
       ),
     );
   }
 }
 
 class _Content extends StatelessWidget {
-  const _Content({required this.guide});
+  const _Content({super.key, required this.guide});
 
-  final PrayerGuide guide;
+  /// The guide, or null while it is read.
+  final PrayerGuide? guide;
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +70,7 @@ class _Content extends StatelessWidget {
             onTap: () => context.push(AppRoute.toolsPrayerSearch.path),
           ),
           const SizedBox(height: AppTokens.spaceMedium),
-          if (guide.topicById(prayerGuideStartTopicId) case final start?) ...[
+          if (guide?.topicById(prayerGuideStartTopicId) case final start?) ...[
             _StartHere(topic: start),
             const SizedBox(height: AppTokens.spaceMedium),
           ],
@@ -79,7 +85,7 @@ class _Content extends StatelessWidget {
           AppTileGrid(
             columns: AppTileGrid.cards,
             children: [
-              for (final section in guide.sections)
+              for (final section in guide?.sections ?? const <GuideSection>[])
                 _SectionList(key: ValueKey(section.id), section: section),
             ],
           ),
@@ -167,28 +173,6 @@ class _SectionList extends StatelessWidget {
         ],
       ),
     ],
-  );
-}
-
-/// The guide's first load: rows shaped like its tiles.
-class PrayerGuideSkeleton extends StatelessWidget {
-  /// Creates the skeleton.
-  const PrayerGuideSkeleton({super.key});
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: pagePadding(context),
-    child: const AppShimmer(
-      child: Column(
-        children: [
-          SkeletonBox(height: 52),
-          SizedBox(height: AppTokens.spaceMedium),
-          SkeletonBox(height: 120, radius: AppTokens.radiusCard),
-          SizedBox(height: AppTokens.spaceMedium),
-          SkeletonBox(height: 84, radius: AppTokens.radiusCard),
-        ],
-      ),
-    ),
   );
 }
 
