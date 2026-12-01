@@ -88,8 +88,11 @@ class ReplanJobService : JobService() {
         val params = params ?: return
         this.params = null
         stop()
-        // Not retried: the next restart, zone change or prayer asks again.
-        jobFinished(params, false)
+        // No plan was handed over (Dart failed, or took too long): tried again
+        // later, with the system's back-off, rather than left to an alarm that
+        // may never come once the plan has run out.
+        val planned = Replan.plannedSince(this, params.extras.getLong(Replan.EXTRA_REQUESTED, 0))
+        jobFinished(params, !planned)
     }
 
     private fun stop() {

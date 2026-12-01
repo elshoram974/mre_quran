@@ -36,6 +36,9 @@ internal object Replan {
     /** How long after one try an alarm may ask again, so a plan that cannot be made does not run at every prayer. */
     private const val RETRY_MILLIS = 12 * 60 * 60_000L
 
+    /** The first wait before a failed re-plan is tried again. */
+    private const val BACKOFF_MILLIS = 10 * 60_000L
+
     /** After a restart, once the phone has settled. */
     private const val BOOT_DELAY_MILLIS = 3 * 60_000L
 
@@ -66,6 +69,14 @@ internal object Replan {
     /** After an update of the app: only when the plan is running out. */
     fun afterUpdate(context: Context) {
         if (running(context)) request(context, UPDATE_DELAY_MILLIS)
+    }
+
+    /**
+     * After the clock was set: set forward past most of the plan, or past all
+     * of it (nothing is armed then, and no alarm would ever ask again).
+     */
+    fun afterClockChange(context: Context) {
+        if (running(context)) request(context, ZONE_DELAY_MILLIS)
     }
 
     /** After the time zone changed: the plan's words name times in the old one. */
@@ -111,6 +122,8 @@ internal object Replan {
             .setMinimumLatency(delay)
             // Kept through a restart, so a request made just before one is not lost.
             .setPersisted(true)
+            // A try that planned nothing comes back after 10 minutes, then 20, 40…
+            .setBackoffCriteria(BACKOFF_MILLIS, JobInfo.BACKOFF_POLICY_EXPONENTIAL)
             .setExtras(PersistableBundle().apply { putLong(EXTRA_REQUESTED, System.currentTimeMillis()) })
             .build()
         return scheduler.schedule(job) == JobScheduler.RESULT_SUCCESS
