@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -98,6 +99,13 @@ class MushafPage extends ConsumerWidget {
       MediaQuery.paddingOf(context).bottom - safe.bottom,
     );
     final bottom = barRoom + AppTokens.readerControlsLift;
+    // A wide or short window's rail floats at the start edge, over the page,
+    // which keeps its full size. The reader's own bars start past it, so no
+    // control lies under it.
+    final chromeStart = math.max(
+      AppTokens.spaceMedium,
+      ChromeSideRoom.of(context),
+    );
     return ReaderOrientationScope(
       child: _EndChoosingOnBack(
         child: ColoredBox(
@@ -115,13 +123,13 @@ class MushafPage extends ConsumerWidget {
                 ),
                 PositionedDirectional(
                   top: AppTokens.spaceTiny,
-                  start: AppTokens.spaceMedium,
+                  start: chromeStart,
                   end: AppTokens.spaceMedium,
                   child: _ReaderToolbarLayer(metadata: structure),
                 ),
                 PositionedDirectional(
                   bottom: bottom,
-                  start: AppTokens.spaceMedium,
+                  start: chromeStart,
                   end: AppTokens.spaceMedium,
                   child: _ReaderControlsLayer(metadata: structure),
                 ),
@@ -129,9 +137,14 @@ class MushafPage extends ConsumerWidget {
                 // the controls' place, and move out of the way of the ayahs
                 // being tapped.
                 Positioned.fill(
-                  child: AyahSelectionLayer(
-                    top: AppTokens.spaceTiny,
-                    bottom: bottom,
+                  child: Padding(
+                    padding: EdgeInsetsDirectional.only(
+                      start: chromeStart - AppTokens.spaceMedium,
+                    ),
+                    child: AyahSelectionLayer(
+                      top: AppTokens.spaceTiny,
+                      bottom: bottom,
+                    ),
                   ),
                 ),
                 // Says the Mushaf needs the internet when a page is not on

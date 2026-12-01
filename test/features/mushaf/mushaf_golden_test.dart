@@ -89,6 +89,111 @@ void main() {
     );
   }
 
+  for (final (width, page) in [
+    (430.0, 1),
+    (430.0, 604),
+    (360.0, 604),
+    (780.0, 604),
+    (430.0, 50),
+  ]) {
+    testWidgets('page $page at $width wide: a surah\'s last line stands in '
+        'the middle, and no ayah\'s number opens a line', (tester) async {
+      tester.view.physicalSize = Size(width, 760);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: AppTheme.light,
+            locale: const Locale('ar'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: appLocalizationsDelegates,
+            home: Scaffold(
+              body: MushafPageView(
+                text: text,
+                page: page,
+                fontScale: 1,
+                onTap: () {},
+                framed: false,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final texts = find.descendant(
+        of: find.byType(MushafPageView),
+        matching: find.byType(RichText),
+      );
+      final paragraphs = tester
+          .widgetList<RichText>(texts)
+          .where(
+            (text) =>
+                text.textAlign == TextAlign.justify &&
+                text.text.toPlainText().length > 40,
+          )
+          .toList();
+      expect(paragraphs, isNotEmpty);
+      // Each ayah's number (a span read out as its number) stays on the
+      // line of the word before it.
+      for (final paragraph in paragraphs) {
+        final width = tester.getSize(find.byWidget(paragraph)).width;
+        final painter = TextPainter(
+          text: paragraph.text,
+          textAlign: TextAlign.justify,
+          textDirection: TextDirection.rtl,
+        )..layout(maxWidth: width);
+        var at = 0;
+        paragraph.text.visitChildren((span) {
+          final length = span.toPlainText(includeSemanticsLabels: false).length;
+          if (span is TextSpan && span.semanticsLabel != null) {
+            expect(
+              painter.getLineBoundary(TextPosition(offset: at)).start,
+              isNot(at),
+              reason: 'the number at $at opens a line',
+            );
+          }
+          at += length;
+          return true;
+        });
+        painter.dispose();
+      }
+      // A surah's last line is set over its paragraph's, centred, on one
+      // line, at its foot.
+      final lasts = tester
+          .widgetList<RichText>(texts)
+          .where((text) => text.textAlign == TextAlign.center)
+          .where((text) => text.text.toPlainText().length > 6)
+          .toList();
+      var centred = 0;
+      for (final last in lasts) {
+        final box = tester.getRect(find.byWidget(last));
+        final stack = tester.getRect(
+          find
+              .ancestor(of: find.byWidget(last), matching: find.byType(Stack))
+              .first,
+        );
+        final painter = TextPainter(
+          text: last.text,
+          textAlign: TextAlign.center,
+          textDirection: TextDirection.rtl,
+        )..layout(maxWidth: box.width);
+        if (painter.computeLineMetrics().length != 1) {
+          painter.dispose();
+          continue;
+        }
+        painter.dispose();
+        centred++;
+        expect(box.width, stack.width);
+        expect(box.bottom, stack.bottom);
+      }
+      // Al-Fatiha ends on page 1; three surahs end on page 604.
+      if (page == 1) expect(centred, 1);
+      if (page == 604) expect(centred, greaterThanOrEqualTo(2));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   for (final page in [1, 2, 42, 604]) {
     for (final (name, theme) in [
       ('light', AppTheme.light),

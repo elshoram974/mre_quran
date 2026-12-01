@@ -9,6 +9,8 @@ import 'package:mre_quran/app/shell/expanding_nav_bar.dart';
 import 'package:mre_quran/features/mushaf/application/reader_immersive_provider.dart';
 import 'package:mre_quran/features/mushaf/application/reading_position_provider.dart';
 import 'package:mre_quran/features/mushaf/presentation/mushaf_pager.dart';
+import 'package:mre_quran/features/mushaf/presentation/reader_bar.dart';
+import 'package:mre_quran/features/mushaf/presentation/reader_controls.dart';
 import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
 import 'package:mre_quran/features/bookmarks/application/bookmarks_provider.dart';
 import 'package:mre_quran/features/quran_text/application/quran_text_providers.dart';
@@ -80,6 +82,62 @@ void main() {
       expect(find.byType(PrayerTimesPage), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+  }
+
+  for (final (name, size) in [
+    ('a phone on its side', const Size(780, 360)),
+    ('a wide phone on its side', const Size(932, 430)),
+  ]) {
+    testWidgets(
+      '$name gets the rail, and the reader\'s bars keep clear of it',
+      (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final container = ProviderContainer(
+          overrides: [
+            settingsRepositoryProvider.overrideWithValue(
+              MemorySettingsRepository(),
+            ),
+            lastTabRepositoryProvider.overrideWithValue(
+              MemoryLastTabRepository(),
+            ),
+            quranMetadataSourceProvider.overrideWithValue(
+              FakeQuranMetadataSource(),
+            ),
+            readingPositionRepositoryProvider.overrideWithValue(
+              MemoryReadingPositionRepository(),
+            ),
+            quranTextSourceProvider.overrideWithValue(FakeQuranTextSource()),
+            bookmarksRepositoryProvider.overrideWithValue(
+              MemoryBookmarksRepository(),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const QuranApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
+        // A bar at the foot of a short window, with the reader's controls
+        // above it, would cover half the page.
+        expect(find.byType(ExpandingNavBar), findsNothing);
+        final rail = tester.getRect(find.byType(ExpandingNavRail));
+        for (final bar in [
+          find.byType(ReaderToolbar),
+          find.byType(ReaderControls),
+        ]) {
+          final rect = tester.getRect(bar);
+          expect(rect.overlaps(rail), isFalse, reason: '$bar');
+        }
+        // The page keeps the whole window: the rail floats over it.
+        expect(tester.getRect(find.byType(MushafPager)).width, size.width);
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 
   testWidgets('reader settings shortcut opens settings', (tester) async {

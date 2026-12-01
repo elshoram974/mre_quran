@@ -11,7 +11,7 @@ class MaterialShell extends StatelessWidget {
   /// Creates the Material shell around [child].
   const MaterialShell({
     super.key,
-    required this.size,
+    required this.bottomBar,
     required this.destinations,
     required this.index,
     required this.onSelected,
@@ -21,8 +21,9 @@ class MaterialShell extends StatelessWidget {
     this.overContent = false,
   });
 
-  /// Current window size class.
-  final WindowSize size;
+  /// Whether the tabs sit in a floating bar at the bottom rather than in a
+  /// rail ([ShellNavigation.bottomBarIn]).
+  final bool bottomBar;
 
   /// Destinations to show.
   final List<ShellDestination> destinations;
@@ -43,6 +44,7 @@ class MaterialShell extends StatelessWidget {
   final bool showNavigation;
 
   /// Whether the rail lies over the page (the Mushaf) instead of beside it.
+  /// The keyboard then lies over it too, without resizing it.
   final bool overContent;
 
   /// The Mushaf lays out its pages, one or two, from the whole window; other
@@ -52,7 +54,6 @@ class MaterialShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bottomBar = size.usesBottomBar;
     final beside = ExpandingNavRail.labelsBesideAt(
       MediaQuery.sizeOf(context).width,
     );
@@ -60,6 +61,11 @@ class MaterialShell extends StatelessWidget {
       // The tab bar floats; every page runs under it and keeps clear of it
       // through the bottom padding the Scaffold publishes.
       extendBody: true,
+      // The keyboard lies over the Mushaf, as its sheets do, and never
+      // resizes it: shrinking the window at every frame of the keyboard
+      // would lay its pages out again each time, even under a page pushed
+      // over it, such as the search.
+      resizeToAvoidBottomInset: !overContent,
       appBar: showAppBar
           ? AppBar(title: Text(destinations[index].label))
           : null,

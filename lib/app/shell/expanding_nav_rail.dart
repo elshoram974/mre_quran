@@ -332,10 +332,12 @@ class NavigationAppear extends StatelessWidget {
   }
 }
 
-/// A wide window's layout: the content, and the rail floating at its start
-/// edge. On most pages the content keeps clear of the rail; over the Mushaf
-/// ([overContent]) the rail lies on the page and the page keeps its size, so
-/// the rail coming and going never moves the text.
+/// A wide or short window's layout: the content, and the rail floating at
+/// its start edge. On most pages the content keeps clear of the rail; over
+/// the Mushaf ([overContent]) the rail floats and the page keeps its size, so
+/// the rail coming and going never moves the text. The rail's room is
+/// published to the page ([ChromeSideRoom]), which starts its own floating
+/// controls past it.
 class RailLayout extends StatelessWidget {
   /// Lays out [child] with [rail] at the start edge.
   const RailLayout({
@@ -386,7 +388,9 @@ class RailLayout extends StatelessWidget {
               context: context,
               removeLeft: !overContent && !rtl,
               removeRight: !overContent && rtl,
-              child: child,
+              child: overContent
+                  ? ChromeSideRoom(room: railWidth + 2 * margin, child: child)
+                  : child,
             ),
           ),
         ),

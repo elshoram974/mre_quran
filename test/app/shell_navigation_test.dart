@@ -251,6 +251,36 @@ void main() {
     expect(find.byType(ExpandingNavRail).hitTestable(), findsOneWidget);
   });
 
+  for (final ios in [false, true]) {
+    testWidgets('the keyboard lies over the Mushaf without resizing it; other '
+        'tabs make room (${ios ? 'iOS' : 'Android'})', (tester) async {
+      if (ios) {
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      }
+      await _pump(tester, const Size(390, 844));
+      final page = tester.getRect(find.byType(BookFlip).first);
+      // A keyboard over the reader, as from the search pushed over it.
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.byType(BookFlip).first), page);
+
+      tester.view.resetViewInsets();
+      await tester.tap(find.byIcon(Icons.settings_outlined).first);
+      await tester.pumpAndSettle();
+      final settings = tester.getSize(find.byType(SettingsPage)).height;
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSize(find.byType(SettingsPage)).height,
+        lessThan(settings),
+      );
+      expect(tester.takeException(), isNull);
+      debugDefaultTargetPlatformOverride = null;
+    });
+  }
+
   testWidgets('on a phone the bar slides away with the reader\'s bars', (
     tester,
   ) async {

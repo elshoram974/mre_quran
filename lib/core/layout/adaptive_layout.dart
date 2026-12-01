@@ -19,10 +19,19 @@ enum WindowSize {
 /// A bottom bar up to 839 wide, which covers phones and a portrait iPad (820):
 /// a rail beside the content would eat a tenth of a tall page and push the
 /// thumb to the far edge. The rail starts where there is room for it beside two
-/// pages, and spells out its labels only on the widest windows.
+/// pages, and spells out its labels only on the widest windows. A short window
+/// (a phone on its side) gets the rail at any width: a bar at its foot, with
+/// the reader's controls above it, would cover half of what there is to see.
 extension ShellNavigation on WindowSize {
-  /// Whether tabs sit in a floating bar at the bottom rather than in a rail.
-  bool get usesBottomBar => this != WindowSize.expanded;
+  /// Whether tabs sit in a floating bar at the bottom of a [window] rather
+  /// than in a rail.
+  static bool bottomBarIn(Size window) =>
+      WindowSize.fromWidth(window.width) != WindowSize.expanded &&
+      window.height >= shortWindowHeight;
+
+  /// Below this height a window is short (Material's compact height): its
+  /// tabs go in the rail.
+  static const double shortWindowHeight = 480;
 
   /// Widest a floating bar grows; wider windows centre it instead of stretching.
   static const double bottomBarMaxWidth = 560;
@@ -55,6 +64,25 @@ class ContentContainer extends StatelessWidget {
       child: child,
     ),
   );
+}
+
+/// Room the shell's rail takes at the start edge of a page that runs under
+/// it (the Mushaf), past the system's own inset at that edge; zero where
+/// nothing lies over the page's sides. Such a page starts its own floating
+/// controls past it, so none lies under the rail.
+class ChromeSideRoom extends InheritedWidget {
+  /// Publishes [room] to [child].
+  const ChromeSideRoom({super.key, required this.room, required super.child});
+
+  /// The room, in logical pixels.
+  final double room;
+
+  /// The room published above [context], or zero.
+  static double of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ChromeSideRoom>()?.room ?? 0;
+
+  @override
+  bool updateShouldNotify(ChromeSideRoom old) => old.room != room;
 }
 
 /// The system's insets at the start and end edges, in the reading direction:

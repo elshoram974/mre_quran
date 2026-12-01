@@ -211,9 +211,12 @@ class _MushafPageViewState extends State<MushafPageView> {
     final segments = <_Segment>[];
     var spans = <InlineSpan>[];
     TextSelection? selected;
+    AyahRef? last;
     void flush() {
       if (spans.isEmpty) return;
-      segments.add(_Paragraph(spans, selected));
+      final ends =
+          last != null && last.ayah == metadata.surah(last.surah).ayahCount;
+      segments.add(_Paragraph(spans, selected, endsSurah: ends));
       spans = <InlineSpan>[];
       selected = null;
     }
@@ -241,7 +244,8 @@ class _MushafPageViewState extends State<MushafPageView> {
       if (!text.hasMushafScript && metadata.rubStartingAt(ayah.ref) != null) {
         spans.add(
           TextSpan(
-            text: '\u06DE ',
+            // Kept with the ayah it marks: never alone at a line's end.
+            text: '\u06DE\u00A0',
             style: TextStyle(color: colors.ayahNumber),
           ),
         );
@@ -258,10 +262,13 @@ class _MushafPageViewState extends State<MushafPageView> {
           extentOffset: start + ayah.text.length,
         );
       }
+      last = ayah.ref;
       spans
         ..add(
           TextSpan(
-            text: '${ayah.text} ',
+            // A space that does not break: the ayah's number stays with its
+            // last word, never alone at the start of a line.
+            text: '${ayah.text}\u00A0',
             recognizer: recognizer,
             style: TextStyle(backgroundColor: highlight),
           ),
@@ -351,6 +358,110 @@ class _MushafPageViewState extends State<MushafPageView> {
     return low;
   }
 
+  /// A paragraph of ayahs, justified. With [centreLast], its last line
+  /// stands in the middle while the lines above stay justified: the last
+  /// line of a surah, as the Mushaf prints it. Flutter justifies every line
+  /// but the last and cannot centre that one alone, so the paragraph is laid
+  /// out whole with its last line unseen, and that line is set over it,
+  /// centred, in the same place.
+  static Widget _paragraph(
+    List<InlineSpan> spans,
+    TextStyle style, {
+    required double width,
+    required bool centreLast,
+    Key? key,
+  }) {
+    Widget text(List<InlineSpan> children, TextAlign align, {Key? key}) =>
+        Text.rich(
+          TextSpan(children: children),
+          key: key,
+          textAlign: align,
+          textScaler: TextScaler.noScaling,
+          style: style,
+        );
+    final whole = text(spans, TextAlign.justify, key: key);
+    if (!centreLast) return whole;
+    final painter = TextPainter(
+      text: TextSpan(children: spans, style: style),
+      textAlign: TextAlign.justify,
+      textDirection: TextDirection.rtl,
+    )..layout(maxWidth: width);
+    final length = painter.plainText.length;
+    final start = length == 0
+        ? 0
+        : painter.getLineBoundary(TextPosition(offset: length - 1)).start;
+    painter.dispose();
+    final (head, tail) = _splitAt(spans, start);
+    if (tail.isEmpty) return whole;
+    // The last line in the paragraph keeps its place and what a screen
+    // reader finds there, but is not drawn: the line set over it is, and
+    // takes the touches.
+    final clear = style.color?.withValues(alpha: 0);
+    final unseen = [
+      ...head,
+      for (final span in tail)
+        if (span is TextSpan)
+          TextSpan(
+            text: span.text,
+            children: span.children,
+            recognizer: span.recognizer,
+            semanticsLabel: span.semanticsLabel,
+            style: (span.style ?? const TextStyle()).copyWith(
+              color: clear,
+              backgroundColor: span.style?.backgroundColor == null
+                  ? null
+                  : clear,
+            ),
+          )
+        else
+          span,
+    ];
+    return Stack(
+      children: [
+        text(unseen, TextAlign.justify, key: key),
+        PositionedDirectional(
+          start: 0,
+          end: 0,
+          bottom: 0,
+          child: ExcludeSemantics(child: text(tail, TextAlign.center)),
+        ),
+      ],
+    );
+  }
+
+  /// [spans] cut at the character [offset]: what comes before and after.
+  static (List<InlineSpan>, List<InlineSpan>) _splitAt(
+    List<InlineSpan> spans,
+    int offset,
+  ) {
+    final head = <InlineSpan>[];
+    final tail = <InlineSpan>[];
+    var at = 0;
+    for (final span in spans) {
+      final size = span.toPlainText(includeSemanticsLabels: false).length;
+      final text = span is TextSpan ? span.text : null;
+      if (at + size <= offset) {
+        head.add(span);
+      } else if (at >= offset ||
+          span is! TextSpan ||
+          text == null ||
+          span.children != null) {
+        tail.add(span);
+      } else {
+        TextSpan part(String piece) => TextSpan(
+          text: piece,
+          style: span.style,
+          recognizer: span.recognizer,
+          semanticsLabel: span.semanticsLabel,
+        );
+        head.add(part(text.substring(0, offset - at)));
+        tail.add(part(text.substring(offset - at)));
+      }
+      at += size;
+    }
+    return (head, tail);
+  }
+
   static double _measure(InlineSpan span, double width) {
     final painter = TextPainter(
       text: span,
@@ -418,13 +529,18 @@ class _MushafPageViewState extends State<MushafPageView> {
                         ),
                       ),
                     ),
-                    _Paragraph(:final spans, :final selected) => Text.rich(
-                      TextSpan(children: spans),
-                      key: selected == null ? null : _selectedParagraph,
-                      textAlign: TextAlign.justify,
-                      textScaler: TextScaler.noScaling,
-                      style: quran,
-                    ),
+                    _Paragraph(
+                      :final spans,
+                      :final selected,
+                      :final endsSurah,
+                    ) =>
+                      _paragraph(
+                        spans,
+                        quran,
+                        width: constraints.maxWidth,
+                        centreLast: endsSurah,
+                        key: selected == null ? null : _selectedParagraph,
+                      ),
                   },
               ],
             ),
@@ -528,7 +644,11 @@ class _Basmala extends _Segment {
 }
 
 class _Paragraph extends _Segment {
-  const _Paragraph(this.spans, this.selected);
+  const _Paragraph(this.spans, this.selected, {this.endsSurah = false});
   final List<InlineSpan> spans;
   final TextSelection? selected;
+
+  /// Whether its last ayah is its surah's last: its last line is then
+  /// centred, as printed.
+  final bool endsSurah;
 }

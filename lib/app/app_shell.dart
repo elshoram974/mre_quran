@@ -25,14 +25,14 @@ class AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => LayoutBuilder(
     builder: (context, constraints) {
-      final size = WindowSize.fromWidth(constraints.maxWidth);
+      final bottomBar = ShellNavigation.bottomBarIn(constraints.biggest);
       final destinations = ShellDestination.of(context);
       final index = navigationShell.currentIndex;
       final reader = AppRoute.tabs[index] == AppRoute.reader;
       final immersive = reader && ref.watch(readerImmersiveProvider);
       final shell = context.isCupertino
           ? GlassShell(
-              size: size,
+              bottomBar: bottomBar,
               destinations: destinations,
               index: index,
               onSelected: (index) => _goBranch(ref, index),
@@ -42,7 +42,7 @@ class AppShell extends ConsumerWidget {
               child: navigationShell,
             )
           : MaterialShell(
-              size: size,
+              bottomBar: bottomBar,
               destinations: destinations,
               index: index,
               onSelected: (index) => _goBranch(ref, index),

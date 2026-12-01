@@ -14,7 +14,7 @@ class GlassShell extends StatelessWidget {
   /// Creates the glass shell around [child].
   const GlassShell({
     super.key,
-    required this.size,
+    required this.bottomBar,
     required this.destinations,
     required this.index,
     required this.onSelected,
@@ -24,8 +24,9 @@ class GlassShell extends StatelessWidget {
     this.overContent = false,
   });
 
-  /// Current window size class.
-  final WindowSize size;
+  /// Whether the tabs sit in a floating bar at the bottom rather than in a
+  /// rail ([ShellNavigation.bottomBarIn]).
+  final bool bottomBar;
 
   /// Destinations to show.
   final List<ShellDestination> destinations;
@@ -46,6 +47,7 @@ class GlassShell extends StatelessWidget {
   final bool showNavigation;
 
   /// Whether the rail lies over the page (the Mushaf) instead of beside it.
+  /// The keyboard then lies over it too, without resizing it.
   final bool overContent;
 
   /// The Mushaf lays out its pages, one or two, from the whole window; other
@@ -55,7 +57,6 @@ class GlassShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bottomBar = size.usesBottomBar;
     final beside = ExpandingNavRail.labelsBesideAt(
       MediaQuery.sizeOf(context).width,
     );
@@ -63,6 +64,9 @@ class GlassShell extends StatelessWidget {
       type: MaterialType.transparency,
       child: GlassScaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        // The keyboard lies over the Mushaf and never resizes it (see
+        // MaterialShell).
+        resizeToAvoidBottomInset: !overContent,
         appBar: showAppBar
             ? GlassAppBar(title: Text(destinations[index].label))
             : null,
