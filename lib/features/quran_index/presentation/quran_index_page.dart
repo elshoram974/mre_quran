@@ -5,6 +5,7 @@ import 'package:mre_fields/mre_fields.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
+import '../../../core/widgets/app_inert.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_segmented_control.dart';
 import '../../../core/widgets/app_sheet.dart';
@@ -19,7 +20,6 @@ import '../application/quran_metadata_provider.dart';
 import '../domain/index_search.dart';
 import '../domain/quran_metadata.dart';
 import '../domain/reader_destination.dart';
-import 'index_skeleton.dart';
 import 'index_tiles.dart';
 import 'surah_info_sheet.dart';
 
@@ -118,93 +118,106 @@ class _QuranIndexPageState extends ConsumerState<QuranIndexPage>
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final searcher = ref.watch(indexSearcherProvider);
-    final body = ContentContainer(
-      child: searcher.when(
-        loading: () => const IndexSkeleton(),
-        error: (_, _) => Center(
-          child: EmptyState(
-            icon: Icons.error_outline,
-            title: l10n.indexLoadError,
-            message: '',
-            actionLabel: l10n.retry,
-            onAction: () => ref.invalidate(quranMetadataProvider),
-          ),
-        ),
-        data: (data) {
-          final metadata = data.metadata;
-          final page = widget.readerPage;
-          // Each by the rule the page's own labels follow, so the index and
-          // the page never name different places.
-          final _Here? here = page == null
-              ? null
-              : (
-                  surah: metadata.surahAtPage(page).number,
-                  juz: metadata.juzOfPage(page).number,
-                  hizb: metadata.quarterOfPage(page).hizb,
-                );
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (widget.sheetScroll != null)
-                AppSheetDragArea(
-                  child: ListTile(
-                    title: Text(l10n.quranIndex),
-                    trailing: IconButton(
-                      tooltip: MaterialLocalizations.of(context)
-                          .closeButtonTooltip,
-                      icon: const Icon(Icons.close),
-                      onPressed: () =>
-                          Navigator.of(context, rootNavigator: true).pop(),
-                    ),
-                  ),
-                ),
-              AppSheetDragArea(
-                child: _IndexHeader(
-                  tab: _IndexTab.values[_tabs.index],
-                  controller: _search,
-                  onTab: (tab) => _tabs.animateTo(
-                    tab.index,
-                    duration: MediaQuery.disableAnimationsOf(context)
-                        ? Duration.zero
-                        : null,
-                  ),
-                  onQuery: () => setState(() {}),
-                ),
-              ),
-              Expanded(
-                child: TabBarView(
-                  controller: _tabs,
-                  children: [
-                    for (final tab in _IndexTab.values)
-                      _IndexList(
-                        key: PageStorageKey<_IndexTab>(tab),
-                        searcher: data,
-                        tab: tab,
-                        query: _search.text,
-                        filter: _filter,
-                        byRevelation: _byRevelation,
-                        onFilter: (filter) => setState(() => _filter = filter),
-                        onByRevelation: (on) =>
-                            setState(() => _byRevelation = on),
-                        scroll: tab.index == _tabs.index
-                            ? widget.sheetScroll
-                            : null,
-                        inSheet: widget.sheetScroll != null,
-                        here: here,
-                        openAtHere:
-                            widget.opening != IndexOpening.top &&
-                            tab.index == _openedOn,
-                      ),
-                  ],
-                ),
-              ),
-            ],
+    final data = searcher.value;
+    final metadata = data?.metadata;
+    final page = widget.readerPage;
+    // Each by the rule the page's own labels follow, so the index and the
+    // page never name different places.
+    final _Here? here = page == null || metadata == null
+        ? null
+        : (
+            surah: metadata.surahAtPage(page).number,
+            juz: metadata.juzOfPage(page).number,
+            hizb: metadata.quarterOfPage(page).hizb,
           );
-        },
+    // Drawn at once: the close button, the tabs and the search field are in
+    // place while the bundled index is read, inert; its lists fill in under
+    // them when it comes.
+    final Widget lists;
+    if (searcher.hasError) {
+      lists = Center(
+        child: EmptyState(
+          icon: Icons.error_outline,
+          title: l10n.indexLoadError,
+          message: '',
+          actionLabel: l10n.retry,
+          onAction: () => ref.invalidate(quranMetadataProvider),
+        ),
+      );
+    } else if (data == null) {
+      lists = const SizedBox.shrink();
+    } else {
+      lists = TabBarView(
+        controller: _tabs,
+        children: [
+          for (final tab in _IndexTab.values)
+            _IndexList(
+              key: PageStorageKey<_IndexTab>(tab),
+              searcher: data,
+              tab: tab,
+              query: _search.text,
+              filter: _filter,
+              byRevelation: _byRevelation,
+              onFilter: (filter) => setState(() => _filter = filter),
+              onByRevelation: (on) => setState(() => _byRevelation = on),
+              scroll: tab.index == _tabs.index ? widget.sheetScroll : null,
+              inSheet: widget.sheetScroll != null,
+              here: here,
+              openAtHere:
+                  widget.opening != IndexOpening.top && tab.index == _openedOn,
+            ),
+        ],
+      );
+    }
+    final body = ContentContainer(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (widget.sheetScroll != null)
+            AppSheetDragArea(
+              child: ListTile(
+                title: Text(l10n.quranIndex),
+                trailing: IconButton(
+                  tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                  icon: const Icon(Icons.close),
+                  onPressed: () =>
+                      Navigator.of(context, rootNavigator: true).pop(),
+                ),
+              ),
+            ),
+          AppSheetDragArea(
+            child: AppInert(
+              inert: data == null,
+              child: _IndexHeader(
+                tab: _IndexTab.values[_tabs.index],
+                controller: _search,
+                onTab: (tab) => _tabs.animateTo(
+                  tab.index,
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : null,
+                ),
+                onQuery: () => setState(() {}),
+              ),
+            ),
+          ),
+          Expanded(
+            child: AnimatedSwitcher(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : AppTokens.motionMedium,
+              child: lists,
+            ),
+          ),
+        ],
       ),
     );
     if (widget.sheetScroll != null) return body;
-    return AppPageScaffold(title: l10n.quranIndex, body: body);
+    return AppPageScaffold(
+      title: l10n.quranIndex,
+      loading: searcher.isLoading && !searcher.hasValue,
+      body: body,
+    );
   }
 }
 
