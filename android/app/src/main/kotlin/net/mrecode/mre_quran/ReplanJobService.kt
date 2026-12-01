@@ -23,12 +23,19 @@ import io.flutter.plugin.common.MethodChannel
 class ReplanJobService : JobService() {
     private var engine: FlutterEngine? = null
     private var params: JobParameters? = null
+    private var startedAt = 0L
     private val main = Handler(Looper.getMainLooper())
 
     override fun onStartJob(params: JobParameters): Boolean {
-        // The app was opened since it was asked for, and planned by itself.
-        if (Replan.plannedSince(this, params.extras.getLong(Replan.EXTRA_REQUESTED, 0))) return false
+        if (params.jobId == Replan.DAILY_JOB_ID) {
+            // Re-armed; planned again only when the plan is a day old.
+            if (!Replan.daily(this)) return false
+        } else if (Replan.plannedSince(this, params.extras.getLong(Replan.EXTRA_REQUESTED, 0))) {
+            // The app was opened since it was asked for, and planned by itself.
+            return false
+        }
         this.params = params
+        startedAt = System.currentTimeMillis()
         return try {
             start()
             true
@@ -91,7 +98,8 @@ class ReplanJobService : JobService() {
         // No plan was handed over (Dart failed, or took too long): tried again
         // later, with the system's back-off, rather than left to an alarm that
         // may never come once the plan has run out.
-        val planned = Replan.plannedSince(this, params.extras.getLong(Replan.EXTRA_REQUESTED, 0))
+        val requested = if (params.jobId == Replan.DAILY_JOB_ID) startedAt else params.extras.getLong(Replan.EXTRA_REQUESTED, 0)
+        val planned = Replan.plannedSince(this, requested)
         jobFinished(params, !planned)
     }
 

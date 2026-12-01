@@ -32,10 +32,12 @@ class AlarmRestoreReceiver : BroadcastReceiver() {
             Intent.ACTION_BOOT_COMPLETED, QUICKBOOT, HTC_QUICKBOOT -> {
                 rearm(context)
                 Replan.afterBoot(context)
+                Replan.ensureDaily(context)
             }
             Intent.ACTION_MY_PACKAGE_REPLACED -> {
                 rearm(context)
                 Replan.afterUpdate(context)
+                Replan.ensureDaily(context)
             }
             Intent.ACTION_TIME_CHANGED -> {
                 rearm(context)

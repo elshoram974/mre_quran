@@ -20,6 +20,8 @@ internal object SchedulingChannels {
 
     /** Registers the notices' and the prayer alarms' channels on [messenger]. */
     fun register(context: Context, messenger: BinaryMessenger) {
+        // The daily job that keeps the alerts going without the app opened.
+        Replan.ensureDaily(context)
         MethodChannel(messenger, PRAYER_ALARM).setMethodCallHandler { call, result ->
             when (call.method) {
                 "schedule" -> {

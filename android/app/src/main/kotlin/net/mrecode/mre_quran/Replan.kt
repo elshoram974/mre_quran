@@ -27,6 +27,16 @@ internal object Replan {
     const val EXTRA_REQUESTED = "requested"
 
     private const val JOB_ID = 7_400_001
+
+    /** The daily job that keeps everything going for someone who never opens the app ([ensureDaily]). */
+    const val DAILY_JOB_ID = 7_400_002
+
+    /** How often the daily job runs, and the window the system may choose within. */
+    private const val DAILY_MILLIS = 24 * 60 * 60_000L
+    private const val DAILY_FLEX_MILLIS = 6 * 60 * 60_000L
+
+    /** A plan younger than this is fresh: the daily job only re-arms it. */
+    private const val FRESH_MILLIS = 20 * 60 * 60_000L
     private const val PREFERENCES = "background_replan"
     private const val LAST_TRY = "lastTry"
 
@@ -87,6 +97,37 @@ internal object Replan {
     /** After exact alarms were allowed: the adhan can now take the prayer times. */
     fun afterExactAllowed(context: Context) {
         if (planned(context)) request(context, ZONE_DELAY_MILLIS)
+    }
+
+    /**
+     * Keeps a job that runs once a day, whatever happens, for someone who
+     * relies on the alerts and never opens the app: it arms the next alarm of
+     * every chain again (a phone that saves battery hard may have dropped
+     * it), and plans afresh through Dart when the last plan is a day old, so
+     * the month ahead is always planned. Kept through restarts; asked for
+     * once, whenever the app's code starts (the app, or a re-plan).
+     */
+    fun ensureDaily(context: Context) {
+        val scheduler = context.getSystemService(JobScheduler::class.java)
+        if (scheduler.getPendingJob(DAILY_JOB_ID) != null) return
+        scheduler.schedule(
+            JobInfo.Builder(DAILY_JOB_ID, ComponentName(context, ReplanJobService::class.java))
+                .setPeriodic(DAILY_MILLIS, DAILY_FLEX_MILLIS)
+                .setPersisted(true)
+                .build(),
+        )
+    }
+
+    /**
+     * What the daily job does before Dart: arms every chain's next alarm
+     * again. Returns whether a plan is to be made too: there is one, and it is
+     * a day old.
+     */
+    fun daily(context: Context): Boolean {
+        chains().forEach { it.armAll(context) }
+        if (!planned(context)) return false
+        val last = chains().maxOf { it.plannedAt(context) }
+        return System.currentTimeMillis() - last >= FRESH_MILLIS
     }
 
     /** Whether the app planned after [requested], so a re-plan asked for then is not needed. */
