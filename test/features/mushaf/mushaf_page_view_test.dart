@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mre_quran/features/quran_text/application/ayah_texts_provider.dart';
+import 'package:mre_quran/features/quran_text/domain/ayah_texts.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/features/mushaf/presentation/mushaf_page_view.dart';
 import 'package:mre_quran/features/quran_index/data/quran_metadata_parser.dart';
@@ -63,7 +65,7 @@ void main() {
             body: ValueListenableBuilder<bool>(
               valueListenable: choosing ?? always,
               builder: (_, on, _) => MushafPageView(
-                text: text,
+                texts: HafsAyahTexts(text, fontFamily: appQuranFont(text)),
                 page: 2,
                 fontScale: 1,
                 onTap: onTap ?? () {},

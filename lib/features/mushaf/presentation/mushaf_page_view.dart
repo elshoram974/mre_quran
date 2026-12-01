@@ -8,7 +8,7 @@ import '../../../core/theme/quran_colors.dart';
 import '../../../core/widgets/pinch_zoom.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../quran_text/domain/ayah_range.dart';
-import '../../quran_text/domain/quran_text.dart';
+import '../../quran_text/domain/ayah_texts.dart';
 import '../../settings/application/digits_provider.dart';
 import '../../settings/domain/app_settings.dart';
 import '../../startup/presentation/reader_painted_mark.dart';
@@ -19,14 +19,15 @@ import 'touch_flash.dart';
 /// One Mushaf page drawn like a printed copy: a banner at each surah opening,
 /// the basmala, and the ayahs with their markers, inside the reader's frame.
 ///
-/// The ayahs on a page follow the Madinah page starts, in the King Fahd
-/// Complex script and font when the text holds them. Line breaks come from
-/// the text layout, not the printed Mushaf. Two fingers change the text size.
+/// The ayahs on a page are those its reading's printed Mushaf starts there, in
+/// that reading's script and font (the King Fahd Complex's, when held). Line
+/// breaks come from the text layout, not the printed Mushaf. Two fingers
+/// change the text size.
 class MushafPageView extends StatefulWidget {
-  /// Creates page [page] of [text].
+  /// Creates page [page] of [texts].
   const MushafPageView({
     super.key,
-    required this.text,
+    required this.texts,
     required this.page,
     required this.fontScale,
     required this.onTap,
@@ -46,8 +47,8 @@ class MushafPageView extends StatefulWidget {
   /// The frame drawn around each surah's name.
   final SurahFrameStyle frame;
 
-  /// The verified text.
-  final QuranText text;
+  /// The reading's verified text.
+  final AyahTexts texts;
 
   /// Page number, 1–604.
   final int page;
@@ -139,7 +140,7 @@ class _MushafPageViewState extends State<MushafPageView>
   /// highlight, a pinch or the bars coming and going.
   ({_FitKey key, double size})? _fitted;
 
-  QuranText get text => widget.text;
+  AyahTexts get texts => widget.texts;
 
   String _n(int value) => widget.digits(value);
 
@@ -267,10 +268,8 @@ class _MushafPageViewState extends State<MushafPageView>
     return GestureDetector(onLongPress: () => press(surah), child: child);
   }
 
-  /// The reader's font: the Mushaf's own when the text holds its script.
-  String get _fontFamily => text.hasMushafScript
-      ? AppTokens.mushafFontFamily
-      : AppTokens.quranFontFamily;
+  /// The reader's font: the reading's own script.
+  String get _fontFamily => texts.fontFamily;
 
   /// The page's content in reading order.
   List<_Segment> _segments(
@@ -278,29 +277,29 @@ class _MushafPageViewState extends State<MushafPageView>
     Color bookmark,
     String Function(String) label,
   ) {
-    final metadata = text.metadata;
+    final metadata = texts.metadata;
     final segments = <_Segment>[];
     var spans = <InlineSpan>[];
     TextSelection? selected;
     AyahRef? last;
     void flush() {
       if (spans.isEmpty) return;
-      final ends =
-          last != null && last.ayah == metadata.surah(last.surah).ayahCount;
+      final ends = last != null && last.ayah == texts.ayahCount(last.surah);
       segments.add(_Paragraph(spans, selected, endsSurah: ends));
       spans = <InlineSpan>[];
       selected = null;
     }
 
-    for (final ayah in text.pageAyahs(widget.page)) {
+    for (final ref in texts.ayahsOn(widget.page)) {
+      final ayah = (ref: ref, text: texts.display(ref), mark: texts.mark(ref));
       if (ayah.ref.ayah == 1) {
         flush();
         segments.add(_Banner(metadata.surah(ayah.ref.surah)));
-        if (text.hasBasmala(ayah.ref.surah)) {
+        if (texts.basmalaDisplay(ayah.ref.surah) case final basmala?) {
           // Chosen on its own, never with the ayah it opens.
           segments.add(
             _Basmala(
-              text.mushafBasmala,
+              basmala,
               surah: ayah.ref.surah,
               highlighted: widget.selectedBasmala == ayah.ref.surah,
             ),
@@ -315,7 +314,7 @@ class _MushafPageViewState extends State<MushafPageView>
       final recognizer = _recognizerFor(ayah.ref);
       final marked = widget.bookmarked.contains(ayah.ref);
       // The Mushaf script carries its own hizb marks, where print has them.
-      if (!text.hasMushafScript && metadata.rubStartingAt(ayah.ref) != null) {
+      if (!texts.marksQuarters && metadata.rubStartingAt(ayah.ref) != null) {
         spans.add(
           TextSpan(
             // Kept with the ayah it marks: never alone at a line's end.
@@ -649,7 +648,7 @@ class _MushafPageViewState extends State<MushafPageView>
     if (!widget.framed) return body;
     return ReaderPaintedMark(
       child: MushafPageFrame(
-        metadata: text.metadata,
+        metadata: texts.metadata,
         page: widget.page,
         onTap: widget.onTap,
         spread: widget.spread,

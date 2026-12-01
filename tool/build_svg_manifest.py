@@ -12,7 +12,8 @@ Usage:
 The edition is the id of a quran-ws/quran-svg Mushaf, such as hafs-kfqc or
 warsh-kfqc: its two archives in the release named below are
 <edition>-svg.zip and <edition>-json.zip (see docs/QURAN_SOURCES.md,
-section 14). The archives may have any file name on disk; the manifest
+section 14). Its pages must first be in the owner's repository named below,
+checked against the King Fahd Complex's master files (its VERIFICATION.md). The archives may have any file name on disk; the manifest
 records the names of the release.
 
 It prints the entry to add to MushafEditions in
@@ -28,14 +29,17 @@ import zipfile
 from pathlib import Path
 
 VERSION = "v1.1.1"
-COMMIT = "b4155f07e4aea087d2c458069acff9f7c7e749f6"
+COMMIT = "7881bfba8a2e66268ff6b71c4b44d80482c2c51c"
 EDITION = re.compile(r"^[a-z]+(-[a-z]+)+$")
-# The owner's fork of quran-ws/quran-svg (owner's decision, 2026-11-19): the page
-# files are served from it at the pinned commit, straight from GitHub (jsDelivr
-# refuses this repository: it is over its 50 MB limit), and the two archives are
-# the assets of its v1.1.1 release (a mirror of quran-ws/quran-svg's, same bytes).
-FORK = "elshoram974/quran-svg"
-RELEASE = f"https://github.com/{FORK}/releases/download/{VERSION}"
+# The owner's repository of the printed Mushafs (owner's decision, 2026-12-01):
+# the quran-svg v1.1.1 pages (commit b4155f07 of quran-ws/quran-svg), each
+# checked against the King Fahd Complex's master page, with the Complex's own
+# source files and their provenance. Page files are served from it at the pinned
+# commit, straight from GitHub (jsDelivr refuses repositories over 50 MB), and
+# the two archives are the assets of its v1.1.1 release (the same bytes as
+# quran-svg's).
+REPO = "elshoram974/mre_quran_mushaf"
+RELEASE = f"https://github.com/{REPO}/releases/download/{VERSION}"
 PAGES = 604
 
 
@@ -73,7 +77,7 @@ def main() -> None:
         "version": VERSION,
         "commit": COMMIT,
         "base": (
-            f"https://raw.githubusercontent.com/{FORK}/{COMMIT}"
+            f"https://raw.githubusercontent.com/{REPO}/{COMMIT}"
             f"/mushafs/{edition.replace('-', '/')}"
         ),
         # Size of every page together as kept on the device (gzip).

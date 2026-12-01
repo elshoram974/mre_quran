@@ -127,7 +127,7 @@ void main() {
       'tanzil.net',
       'qurancomplex.gov.sa',
       'quran.ws',
-      'quran-data-kfgqpc',
+      'qurancomplex.gov.sa/quran-dev',
       'Seen-Arabic',
       'hadith-api',
       'adhan',
@@ -142,7 +142,7 @@ void main() {
       expect(all, contains(voice.sourceUrl), reason: voice.id);
     }
     expect(all, contains('الشعراوي'));
-    expect(all, contains('الإذن قيد الطلب'));
+    expect(all, contains('منشور للاستخدام العام'));
     expect(find.text('تراخيص المكتبات البرمجية'), findsOneWidget);
     // Every entry carries its terms on a tag.
     expect(find.text('CC BY 3.0'), findsOneWidget);

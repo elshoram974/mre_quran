@@ -270,8 +270,9 @@ the project owner from <https://qurancomplex.gov.sa>.
 
 | | |
 |---|---|
-| Source | <https://github.com/elshoram974/quran-svg> (fork of `quran-ws/quran-svg`), commit `b4155f07e4aea087d2c458069acff9f7c7e749f6`, folder `mushafs/hafs/kfqc` |
-| Served from | The owner's fork, at that commit, straight from GitHub: `https://raw.githubusercontent.com/elshoram974/quran-svg/b4155f07…/mushafs/hafs/kfqc/svg/NNN.svg` and `…/json/NNN.json` (owner's decision, 2026-11-19; it used to be `cdn.quran.ws`). Immutable while the fork keeps that commit. Sample pages of all five readings were fetched and match the manifests' SHA-256. jsDelivr was tried and refused: the repository is over its 50 MB limit and it answers 403 for most files |
+| Source | quran-ws/quran-svg release v1.1.1, commit `b4155f07e4aea087d2c458069acff9f7c7e749f6`, folder `mushafs/hafs/kfqc`, copied byte for byte (only the 604 numbered pages) into the owner's repository <https://github.com/elshoram974/mre_quran_mushaf> (owner's decision, 2026-12-01), commit `7881bfba8a2e66268ff6b71c4b44d80482c2c51c` |
+| Served from | That repository at that commit, straight from GitHub: `https://raw.githubusercontent.com/elshoram974/mre_quran_mushaf/7881bfba…/mushafs/hafs/kfqc/svg/NNN.svg` and `…/json/NNN.json`. Immutable while the repository keeps that commit. It used to be the owner's fork `elshoram974/quran-svg` (2026-11-19) and before that `cdn.quran.ws`. jsDelivr refuses repositories over 50 MB |
+| Checked against the Complex | Every page of the five readings was compared with the Complex's master page (2026-12-01): every stroke of the master's script is drawn, in place, within 2 pixels at twice the page's size; Shu'bah page 313 is drawn 3.1% wider than tall. Method and results: `VERIFICATION.md` in that repository |
 | Artwork | Traced from the King Fahd Complex's digital Madinah Mushaf master files, Hafs, 1441 AH (`1441-AI-hafs.zip`, SHA-256 `280c5d71…9eef`, recorded in the source's `docs/PROVENANCE.md`). Rights remain with the Complex, which publishes it as free for "websites, software, and other similar intermediates"; only printing for commercial sale is reserved (source `NOTICE.md`) |
 | Ayah polygons (JSON) | Quran.ws, CC BY 4.0, attribution waived for use inside a product. The app credits it anyway on the About screen |
 | Size | 604 pages, 374 MB as served, about 91 MB on the device (kept gzip-compressed) |
@@ -301,10 +302,10 @@ subpath per printed line, except on pages 1–2, where it is a bare `x,y x,y …
 pages declare a view box with a negative origin. `SvgPageParser` handles both and is tested on the
 real polygon files of pages 1 and 3 (`test/fixtures/svg`).
 
-**Offline download.** The whole Mushaf is fetched as the two assets of the `v1.1.1` release of the owner's
-fork, <https://github.com/elshoram974/quran-svg/releases/tag/v1.1.1> (a mirror of the upstream release, the
-same bytes; the ten archives of the five readings, uploaded by the owner on 2026-11-19; it used to be
-`quran-ws/quran-svg`). For the Hafs reading: `hafs-kfqc-svg.zip` (121,647,518 bytes, SHA-256 `5d5e29ea…fc91`)
+**Offline download.** The whole Mushaf is fetched as the two assets of the `v1.1.1` release of
+<https://github.com/elshoram974/mre_quran_mushaf/releases/tag/v1.1.1> (the same bytes as the quran-svg release;
+the ten archives of the five readings; before 2026-12-01 the owner's fork `elshoram974/quran-svg`, and before
+that `quran-ws/quran-svg`). For the Hafs reading: `hafs-kfqc-svg.zip` (121,647,518 bytes, SHA-256 `5d5e29ea…fc91`)
 and `hafs-kfqc-json.zip` (492,327 bytes, SHA-256 `27dd192c…6c13`). Every uploaded asset's size and SHA-256
 (as GitHub reports it) was compared with the manifests' and all ten match; a real download of one was
 checked too. All 604 pages inside were checked against the per-page checksums. The system downloader fetches them
@@ -476,26 +477,42 @@ of page (images, say) needs its own renderer before an edition can use it.
 The quran-svg pages of Shu'bah, Warsh, Qalun and Al-Duri carry no text. To
 copy and share their ayahs, the app bundles each reading's own text and font
 from the King Fahd Glorious Quran Printing Complex (KFGQPC), as published on
-its developer page (`https://qurancomplex.gov.sa/techquran/dev/`). That page
-is rendered by script and offers no direct links, so the files were taken
-from the mirror `github.com/thetruetruth/quran-data-kfgqpc`, commit
-`281dbbe8eed1370daa5a023b6cd81655cbfd6473` (2022-02-15), which states the
-developer page as its source. Licence: the Complex's terms, as for Hafs
-(section 13): free for digital use, republished with credit and version.
+its developer page, <https://qurancomplex.gov.sa/quran-dev/> ("Unicode
+Uthmanic Font (<reading> Narration)", version 2). The Complex's download host
+answers with an HTML page from outside Saudi Arabia, so the zips were taken
+from the byte-identical copy at `cdn.quran.ws/KFGQPC/resources/quran-dev/`
+(index: <https://github.com/quran-ws/kfgqpc-resources>); each zip's md5 is the
+one the Complex publishes for it. Licence: the Complex's terms, as for Hafs
+(section 13): free for digital use, with credit. Until 2026-12-01 the app used
+older versions (8 to 10) from the personal mirror
+`github.com/thetruetruth/quran-data-kfgqpc`; Warsh there differed from version
+2.1 in 79 ayahs, so they were replaced.
 
-| Reading | Source file (version) | Source SHA-256 | Font (SHA-256) |
+| Reading | Official zip (md5 as published) | Data file (SHA-256) | Font (SHA-256) |
 | --- | --- | --- | --- |
-| Warsh | `warsh/data/warshData_v10.json` (10) | `f05d0dc652fd46b38563cacb13242f76f80db4cc64d25873da0bce157253872f` | `warsh.10.ttf` (`e6347a1b4cf0ca32e9cb187a7db8c9ecee0d5e384269ca6a943373a34ff747fb`) |
-| Qalun | `qaloon/data/QaloonData_v10.json` (10) | `18465c40ebeec40a92eb98745c9b89796ac6e31f6e93988883dfb6602faaea95` | `qaloon.10.ttf` (`95e7f9268fd4ab9f8b79d2ed3827e0c8a78f80195c02c6cbadb97c90d837b1e3`) |
-| Al-Duri | `doori/data/DooriData_v09.json` (9) | `169b949d6cedd93ddb21728c16057d5ac7faf673ac10e0f213bb5dec1dc90d7d` | `doori.9.ttf` (`8a3c14c522ba4ef99d2ece6711ea45c5d7994568d98cf862c448e025592bf746`) |
-| Shu'bah | `shouba/data/ShoubaData08.json` (8) | `f105da3949e0b8092e3abcd23a539c9bef4c9b7474f15d29848471f150ade667` | `shouba.8.ttf` (`9d13404a4a309f2d08501a15fed39d05baf83d3fa5e77bf43f0aac8c8614e118`) |
+| Warsh | `UthmanicWarsh_v2-1.zip` (`4701e8bbf053098220cf2cf4cda206a1`) | `warshData_v2-1.json` (`c6017e688cc599d88f6fdb1a19cafc9c51d024b3530955f1a878f17d26b9bcbc`) | `uthmanic_warsh_v21.ttf` (`b436fb89e1d26f827cd6a3c4d632fb68a49cc954c4ac90699a9502da25555230`) |
+| Qalun | `UthmanicQaloun_v2-1.zip` (`964208ff04c8aadd3ddc1be262d8cfd3`) | `QalounData_v2-1.json` (`743f815e042036304f0c82befe42f9c9ae0ca8dbf8e4814c2c2052ceceae886b`) | `uthmanic_qaloun_v21.ttf` (`67b5c938383b6382f3cc10d01829db5a87aed05f56bd0216521b8654ab318f9a`) |
+| Al-Duri | `UthmanicDouri_v2-0.zip` (`a60bdd18397b3e27e4617478968a35c8`) | `DouriData_v2-0.json` (`3ebae16badd0b1a20e6da0952557e234abb97041d752706245d0660fa48e5f51`) | `uthmanic_douri_v20.ttf` (`5ff180fbd908b93428b33f6a882c0f5a84f7c1a70f51dc35120aa5829d24ca19`) |
+| Shu'bah | `UthmanicShuba_v2-0.zip` (`5cda29121bf0d7234e039002e1fbf600`) | `shubaData_v2-0.json` (`bcc5e453279cb88c6ed1a60be6c9924e764550f8c15d50a43c920c049fd08bfb`) | `uthmanic_shuba_v20.ttf` (`d6c9029258dfd5a981f3d7bf64764f524508c1f6142448b82b6f5011088e05c4`) |
 
 `tool/build_riwaya_text.py` turns each JSON file into
-`assets/quran/riwayat/<edition>.txt`, one ayah per line
-(`surah|ayah|page|text|mark`). The words are kept byte for byte; only the
-number after the last no-break space is set apart (a plain space in Warsh
-17:110 and 28:88). The output's SHA-256 is in `MushafEditions` and a test
-checks it. Fonts are in `assets/fonts/kfgqpc_riwayat/`, unchanged.
+`assets/quran/riwayat/<edition>.txt`: a first line `basmala|<text>`, then
+one ayah per line (`surah|ayah|page|text|mark`). The data files have no
+basmala line, so it is taken verbatim from the Complex's own document of the
+whole Quran in the same zip (`uthmanic_<reading>_v<N>.docx`), where it is
+set above every surah but At-Tawbah, identical in all but two (those carry
+a shadda on the first letter, where the basmala joins the surah before).
+Shu'bah's equals its Al-Fatiha ayah 1, as in Hafs; Warsh, Qalun and Al-Duri
+set it above Al-Fatiha unnumbered. The typeset reader shows it above each
+surah, and it is copied and shared with a surah's first ayah. The words are kept byte for byte; only the
+ayah number at the end is set apart. As in the Hafs file, it is one glyph of
+the reading's font (U+FC00 for ayah 1, and so on), after a no-break space;
+Warsh 16:123 has no space before it and Shu'bah 2:286 writes its number in
+digits, both kept as written. The output's SHA-256 is in `MushafEditions`
+and a test checks it. Fonts are in `assets/fonts/kfgqpc_riwayat/`, unchanged;
+each draws every character of its text (checked 2026-12-01). The ayah counts
+per surah are the same as in the old files, and the tafsir maps
+(`*_hafs.txt`) came out the same when rebuilt.
 
 Checked against the quran-svg pages of each reading (2026-11-17): Warsh,
 Qalun and Shu'bah have the same ayahs (6,214, 6,214 and 6,236) on the same
@@ -507,6 +524,12 @@ to the wrong words. Everywhere else Al-Duri matches.
 What each reading offers: select an ayah on its page, copy it with its
 number, surah and page, and share it as text or as a picture set in its own
 font. Bookmarks stay Hafs-only, since they hold the app's (Hafs) numbering.
+Since 2026-12-01 the typeset reader is set in the chosen reading too: each
+page holds the ayahs that reading's text starts on it, in its font, with its
+basmala; the reading chosen for the printed Mushaf is the typeset one's, so
+switching between the two never changes it. Lines break where the screen
+breaks them (the Complex publishes no word-per-line data; its "Hafs Smart"
+readme says that data is not meant to lay out whole Mushaf pages).
 
 Line spreading: every reading is spread (section 14). Warsh draws its
 script line by line on 469 of 604 pages. Shu'bah, Qalun and Al-Duri draw

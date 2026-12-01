@@ -355,7 +355,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get creditsPermissionPending => 'الإذن قيد الطلب';
+  String get creditsPublicUse => 'منشور للاستخدام العام';
 
   @override
   String get licencesTitle => 'التراخيص والمصادر';
@@ -365,7 +365,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get licencesLegend =>
-      'على كل مصدر وسم بحاله: رخصة مفتوحة باسمها، أو «بشروط الناشر» لما يتيحه ناشره للاستخدام الرقمي مع ذكره، أو «الإذن قيد الطلب» لما طُلب إذن أصحابه ولم يصل بعد.';
+      'على كل مصدر وسم بحاله: رخصة مفتوحة باسمها، أو «بشروط الناشر» لما يتيحه ناشره للاستخدام الرقمي مع ذكره، أو «منشور للاستخدام العام» لتسجيلات نشرها أصحابها ليستعملها الناس دون أن يذكروا رخصة.';
 
   @override
   String get licenceOpen => 'رخصة مفتوحة';
@@ -407,22 +407,22 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get creditsAudioDuaMishary =>
-      'الدعاء بعد الأذان بصوت الشيخ مشاري العفاسي: من تسجيل الأذان نفسه على archive.org. الإذن قيد الطلب.';
+      'الدعاء بعد الأذان بصوت الشيخ مشاري العفاسي: من تسجيل الأذان نفسه على archive.org.';
 
   @override
   String get creditsAudioDuaShaarawy =>
-      'الدعاء بعد الأذان بصوت الشيخ محمد متولي الشعراوي (يُنزَّل عند اختياره): archive.org (أدعية الشيخ الشعراوي، الملف الأول). الإذن قيد الطلب.';
+      'الدعاء بعد الأذان بصوت الشيخ محمد متولي الشعراوي (يُنزَّل عند اختياره): archive.org (أدعية الشيخ الشعراوي، الملف الأول).';
 
   @override
   String get creditsAudioIntro =>
-      'أُخذت التسجيلات من أرشيف الإنترنت (archive.org) ومن مستودع abodehq/Athan-MP3 على GitHub، ونُظّفت (حذف السكوت وضبط الصوت) دون تغيير القراءة. الإذن بها من أصحابها قيد الطلب.';
+      'أُخذت التسجيلات من أرشيف الإنترنت (archive.org) ومن مستودع abodehq/Athan-MP3 على GitHub، ونُظّفت (حذف السكوت وضبط الصوت) دون تغيير القراءة.';
 
   @override
   String get creditsAudioFailed => 'تعذّرت قراءة قائمة التسجيلات.';
 
   @override
   String get creditsRiwayat =>
-      'نصوص روايات ورش وقالون والدوري وشعبة وخطوطها: مجمع الملك فهد لطباعة المصحف الشريف (صفحة المطوّرين https://qurancomplex.gov.sa/techquran/dev/)، عبر نسخة github.com/thetruetruth/quran-data-kfgqpc ‏(commit 281dbbe). بشروط المجمع نفسها: للاستخدام الرقمي مع ذكر المصدر والإصدار.';
+      'نصوص روايات ورش وقالون والدوري وشعبة وخطوطها: مجمع الملك فهد لطباعة المصحف الشريف (صفحة المطوّرين https://qurancomplex.gov.sa/quran-dev/)، الإصدار 2.1 لورش وقالون و2.0 للدوري وشعبة. الملفات مضمّنة كما هي دون تعديل، ويُتحقق منها بالبصمة. يتيحها المجمع للاستخدام الرقمي مع ذكر المصدر، وجميع الحقوق محفوظة له.';
 
   @override
   String get sourcesDesign => 'الخطوط والأيقونات';
@@ -452,7 +452,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get creditsImages =>
-      'صفحات المصحف المطبوع: رسومها من النسخة الرقمية لمصحف المدينة النبوية (حفص، 1441هـ) لمجمع الملك فهد لطباعة المصحف الشريف، https://qurancomplex.gov.sa، وجميع حقوقها محفوظة للمجمع. الصيغة المتجهة ومواضع الآيات: مشروع Quran.ws ‏(quran-svg)، رخصة CC BY 4.0، https://quran.ws. تُنزَّل الصفحات عند الحاجة، ويُتحقق من كل ملف بالمجموع الاختباري قبل عرضه.';
+      'صفحات المصحف المطبوع: رسومها من النسخة الرقمية لمصحف المدينة النبوية (حفص، 1441هـ) لمجمع الملك فهد لطباعة المصحف الشريف، https://qurancomplex.gov.sa، وجميع حقوقها محفوظة للمجمع. الصيغة المتجهة ومواضع الآيات: مشروع Quran.ws ‏(quran-svg)، رخصة CC BY 4.0، https://quran.ws. قورنت كل صفحة بملف المجمع الأصلي، وحُفظت ملفات المجمع المصدرية معها في https://github.com/elshoram974/mre_quran_mushaf. تُنزَّل الصفحات عند الحاجة، ويُتحقق من كل ملف بالمجموع الاختباري قبل عرضه.';
 
   @override
   String get done => 'تم';
@@ -2022,7 +2022,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get readerModeDescription =>
-      'المصحف المطبوع يُنزَّل صفحة صفحة ويُحفظ على الجهاز.';
+      'المصحف المطبوع يُنزَّل صفحة صفحة ويُحفظ على الجهاز، والنص المكتوب موجود في التطبيق بكل الروايات.';
 
   @override
   String get readerPageLayout => 'تخطيط الصفحات';
@@ -2103,7 +2103,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get editionLimitedNote =>
-      'نسخ الآية وتفسيرها وعلاماتها والبحث تعمل على رواية حفص. في الروايات الأخرى تُعرض صفحات المصحف فقط.';
+      'العلامات والبحث على رواية حفص. وفي الروايات الأخرى تُنسخ الآية وتُشارك ويُقرأ تفسيرها.';
 
   @override
   String get editionInUse => 'تُقرأ الآن';
@@ -2441,7 +2441,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String printedTextInstead(String reading) {
-    return 'يُعرض المصحف الآن نصًّا مكتوبًا برواية حفص، ويعود مصحف $reading المطبوع حين يعود الإنترنت.';
+    return 'يُعرض مصحف $reading الآن نصًّا مكتوبًا، وتعود صفحاته المطبوعة حين يعود الإنترنت.';
   }
 
   @override
@@ -2449,7 +2449,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'صفحات المصحف المطبوع كلها على هاتفك الآن، فعاد العرض إليه، بإنترنت أو بدونه.';
 
   @override
-  String get printedReadText => 'اقرأ النص المكتوب (رواية حفص)';
+  String get printedReadText => 'اقرأ النص المكتوب';
 
   @override
   String get printedSlowNotice => 'الصفحة المطبوعة تتأخر، فيُعرض نصها حتى تصل.';
@@ -2897,11 +2897,11 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get creditsAudioIqama =>
-      'صوت تنبيه الإقامة، عبارة «قد قامت الصلاة» مرتين: من إقامة صلاة العشاء بصوت الشيخ ماجد عباس في الحرم المكي، من تسجيل على archive.org (https://archive.org/details/IqamaMakkahIsha3111434SheikhMajedAbbas). قُصّ المقطع وضُبط صوته دون تغيير القراءة. الإذن قيد الطلب.';
+      'صوت تنبيه الإقامة، عبارة «قد قامت الصلاة» مرتين: من إقامة صلاة العشاء بصوت الشيخ ماجد عباس في الحرم المكي، من تسجيل على archive.org (https://archive.org/details/IqamaMakkahIsha3111434SheikhMajedAbbas). قُصّ المقطع وضُبط صوته دون تغيير القراءة.';
 
   @override
   String get creditsAudioNear =>
-      'صوت تذكير «اقتربت صلاة …»: مقاطع من نسخة على archive.org (https://archive.org/details/20260909_20260909_2244، «تنبيه قبل الصلاة») لا يُعرف صاحبها. قُصّت وضُبط صوتها. الإذن قيد الطلب.';
+      'صوت تذكير «اقتربت صلاة …»: مقاطع من نسخة على archive.org (https://archive.org/details/20260909_20260909_2244، «تنبيه قبل الصلاة») لا يُعرف صاحبها. قُصّت وضُبط صوتها.';
 
   @override
   String get iqamaCardLabel => 'الإقامة';

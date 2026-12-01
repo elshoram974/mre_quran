@@ -38,6 +38,15 @@ abstract interface class AyahTexts {
 
   /// [basmalaCopy] as [fontFamily] draws it.
   String? basmalaDisplay(int surah);
+
+  /// The ayahs that start on page [page] of this reading's printed Mushaf,
+  /// in reading order. Every ayah this reading's text holds, also where its
+  /// pages count a surah differently ([has] is false there).
+  List<AyahRef> ayahsOn(int page);
+
+  /// Whether [display] carries the hizb and quarter marks (۞) where print
+  /// has them, as the King Fahd Complex's script does.
+  bool get marksQuarters;
 }
 
 /// Hafs, from the app's verified text.
@@ -83,6 +92,12 @@ class HafsAyahTexts implements AyahTexts {
   @override
   String? basmalaDisplay(int surah) =>
       text.hasBasmala(surah) ? text.mushafBasmala : null;
+
+  @override
+  List<AyahRef> ayahsOn(int page) => text.metadata.ayahsOnPage(page);
+
+  @override
+  bool get marksQuarters => text.hasMushafScript;
 }
 
 /// One ayah of a reading's text: its words, its number as written, and the
@@ -96,10 +111,16 @@ class RiwayaAyahTexts implements AyahTexts {
     required this.metadata,
     required Map<AyahRef, RiwayaAyah> ayahs,
     required this.fontFamily,
+    required this.basmala,
     Set<int> unmatchedSurahs = const {},
   }) : _ayahs = Map.unmodifiable(ayahs),
        _unmatched = Set.unmodifiable(unmatchedSurahs),
-       _counts = _countsOf(ayahs.keys);
+       _counts = _countsOf(ayahs.keys),
+       _pages = _pagesOf(ayahs);
+
+  /// The basmala that opens this reading's surahs, as the Complex's own
+  /// document of the reading sets it above them.
+  final String basmala;
 
   @override
   final QuranMetadata metadata;
@@ -110,6 +131,24 @@ class RiwayaAyahTexts implements AyahTexts {
   final Map<AyahRef, RiwayaAyah> _ayahs;
   final Set<int> _unmatched;
   final Map<int, int> _counts;
+
+  final Map<int, List<AyahRef>> _pages;
+
+  static Map<int, List<AyahRef>> _pagesOf(Map<AyahRef, RiwayaAyah> ayahs) {
+    final pages = <int, List<AyahRef>>{};
+    for (final MapEntry(key: ref, value: ayah) in ayahs.entries) {
+      (pages[ayah.page] ??= []).add(ref);
+    }
+    for (final refs in pages.values) {
+      refs.sort(
+        (a, b) => a.surah != b.surah ? a.surah - b.surah : a.ayah - b.ayah,
+      );
+    }
+    return {
+      for (final MapEntry(:key, :value) in pages.entries)
+        key: List.unmodifiable(value),
+    };
+  }
 
   static Map<int, int> _countsOf(Iterable<AyahRef> refs) {
     final counts = <int, int>{};
@@ -141,11 +180,24 @@ class RiwayaAyahTexts implements AyahTexts {
   @override
   int pageOf(AyahRef ref) => _of(ref).page;
 
-  /// The Complex's text of the other readings has no separate basmala line,
-  /// so none is added; Hafs's is not borrowed for another reading.
+  /// [basmala], above every surah but At-Tawbah; above Al-Fatiha only
+  /// where it is not the surah's first ayah (Shu'bah counts it, as Hafs
+  /// does).
   @override
-  String? basmalaCopy(int surah) => null;
+  String? basmalaCopy(int surah) {
+    if (surah == 9) return null;
+    if (surah == 1 && _ayahs[const AyahRef(1, 1)]?.text == basmala) {
+      return null;
+    }
+    return basmala;
+  }
 
   @override
-  String? basmalaDisplay(int surah) => null;
+  String? basmalaDisplay(int surah) => basmalaCopy(surah);
+
+  @override
+  List<AyahRef> ayahsOn(int page) => _pages[page] ?? const [];
+
+  @override
+  bool get marksQuarters => true;
 }

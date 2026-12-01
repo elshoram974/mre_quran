@@ -1251,3 +1251,18 @@
     acts on defaults that are not the person's.
 - **Why:** the owner's rule (2026-12-01): a page never waits blank or grey for its data. A skeleton guesses at a
   shape the page already knows, and flashes on loads too quick to need it.
+
+## D-104: Quran content only from the King Fahd Complex's own files; the typeset reader in every reading
+
+- **Decision:** every text, font, Mushaf page and tafsir is the King Fahd Complex's file, checked against what the
+  Complex publishes. The other readings' texts and fonts are its current versions (Warsh and Qalun 2.1, Al-Duri and
+  Shu'bah 2.0), not the old copies from a personal mirror. The printed pages are served from the owner's repository
+  `elshoram974/mre_quran_mushaf`, where every page of the five readings was compared with the Complex's master
+  file, beside the Complex's source files. The typeset reader is set in the reading the printed one shows, with
+  that reading's basmala from the Complex's own document of it; the reading is chosen in both modes, so switching
+  between printed and typeset never changes it. Its lines break where the screen breaks them.
+- **Why:** the owner asked for trusted, official sources only (2026-12-01). The old Warsh text differed from the
+  Complex's current one in 79 ayahs. The owner chose text that flows over lines laid out as in print: the Complex
+  publishes no word-per-line data.
+- **Permission:** one request only, to the Complex (written approval of its fonts and its digital certificate for
+  the app); recordings published for public use get none (`docs/LICENCES_AND_REVIEW.md`).

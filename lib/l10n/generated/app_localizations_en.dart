@@ -361,7 +361,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get creditsPermissionPending => 'Permission being asked for';
+  String get creditsPublicUse => 'Published for public use';
 
   @override
   String get licencesTitle => 'Licences and sources';
@@ -372,7 +372,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get licencesLegend =>
-      'Each source carries a tag: an open licence by name; «Publisher\'s terms» for what its publisher allows in digital use with credit; or «Permission pending» where its owners have been asked and have not answered yet.';
+      'Each source carries a tag: an open licence by name; «Publisher\'s terms» for what its publisher allows in digital use with credit; or «Published for public use» for recordings their publishers put online for anyone to use, without naming a licence.';
 
   @override
   String get licenceOpen => 'Open licence';
@@ -414,22 +414,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get creditsAudioDuaMishary =>
-      'The dua after the adhan by Sheikh Mishary Alafasy: from his adhan recording on archive.org. Permission is being asked for.';
+      'The dua after the adhan by Sheikh Mishary Alafasy: from his adhan recording on archive.org.';
 
   @override
   String get creditsAudioDuaShaarawy =>
-      'The dua after the adhan by Sheikh Muhammad Metwalli Al-Shaarawy (downloaded when chosen): archive.org (Sheikh Al-Shaarawy\'s duas, first file). Permission is being asked for.';
+      'The dua after the adhan by Sheikh Muhammad Metwalli Al-Shaarawy (downloaded when chosen): archive.org (Sheikh Al-Shaarawy\'s duas, first file).';
 
   @override
   String get creditsAudioIntro =>
-      'The recordings come from the Internet Archive (archive.org) and the abodehq/Athan-MP3 repository on GitHub, cleaned (silence removed, loudness evened) without changing the recitation. Permission from their owners is being asked for.';
+      'The recordings come from the Internet Archive (archive.org) and the abodehq/Athan-MP3 repository on GitHub, cleaned (silence removed, loudness evened) without changing the recitation.';
 
   @override
   String get creditsAudioFailed => 'The list of recordings could not be read.';
 
   @override
   String get creditsRiwayat =>
-      'Texts and fonts of the readings of Warsh, Qalun, Al-Duri and Shu\'bah: King Fahd Glorious Quran Printing Complex (developer page https://qurancomplex.gov.sa/techquran/dev/), through the copy at github.com/thetruetruth/quran-data-kfgqpc (commit 281dbbe). On the Complex\'s own terms: digital use, with credit and version.';
+      'Texts and fonts of the readings of Warsh, Qalun, Al-Duri and Shu\'bah: King Fahd Glorious Quran Printing Complex (developer page https://qurancomplex.gov.sa/quran-dev/), version 2.1 for Warsh and Qalun and 2.0 for Al-Duri and Shu\'bah. Bundled unchanged and checked by checksum. The Complex offers them for digital use with credit; all rights remain with it.';
 
   @override
   String get sourcesDesign => 'Fonts and icons';
@@ -459,7 +459,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get creditsImages =>
-      'Printed Mushaf pages: artwork from the digital Madinah Mushaf (Hafs, 1441 AH) of the King Fahd Glorious Quran Printing Complex, https://qurancomplex.gov.sa; all rights remain with the Complex. Vector pages and ayah positions: the Quran.ws project (quran-svg), CC BY 4.0, https://quran.ws. Pages are downloaded when needed, and every file is verified by checksum before it is shown.';
+      'Printed Mushaf pages: artwork from the digital Madinah Mushaf (Hafs, 1441 AH) of the King Fahd Glorious Quran Printing Complex, https://qurancomplex.gov.sa; all rights remain with the Complex. Vector pages and ayah positions: the Quran.ws project (quran-svg), CC BY 4.0, https://quran.ws. Every page was compared with the Complex\'s master file, and the Complex\'s source files are kept with them, at https://github.com/elshoram974/mre_quran_mushaf. Pages are downloaded when needed, and every file is verified by checksum before it is shown.';
 
   @override
   String get done => 'Done';
@@ -2032,7 +2032,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get readerModeDescription =>
-      'The printed Mushaf downloads page by page and is kept on the device.';
+      'The printed Mushaf downloads page by page and is kept on the device. The typeset text is in the app, in every reading.';
 
   @override
   String get readerPageLayout => 'Page layout';
@@ -2113,7 +2113,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get editionLimitedNote =>
-      'Copying an ayah, its tafsir, ayah bookmarks and search work on the Hafs reading. Other readings show the Mushaf pages only.';
+      'Bookmarks and search follow the Hafs reading. In the other readings, an ayah can be copied, shared and explained by its tafsir.';
 
   @override
   String get editionInUse => 'Reading now';
@@ -2449,7 +2449,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String printedTextInstead(String reading) {
-    return 'The Mushaf shows as typeset text, in Hafs. The printed $reading Mushaf comes back when the internet does.';
+    return 'The $reading Mushaf shows as typeset text. Its printed pages come back when the internet does.';
   }
 
   @override
@@ -2457,7 +2457,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Every page of the printed Mushaf is on your phone now, so it is back, internet or not.';
 
   @override
-  String get printedReadText => 'Read the typeset text (Hafs)';
+  String get printedReadText => 'Read the typeset text';
 
   @override
   String get printedSlowNotice =>
@@ -2909,11 +2909,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get creditsAudioIqama =>
-      'The sound of the iqama notice, the phrase «قد قامت الصلاة» twice: from the iqama of the Isha prayer by Sheikh Majed Abbas at the Grand Mosque in Makkah, from a recording on archive.org (https://archive.org/details/IqamaMakkahIsha3111434SheikhMajedAbbas). The clip was trimmed and its volume set; the recitation is unchanged. Permission is being asked for.';
+      'The sound of the iqama notice, the phrase «قد قامت الصلاة» twice: from the iqama of the Isha prayer by Sheikh Majed Abbas at the Grand Mosque in Makkah, from a recording on archive.org (https://archive.org/details/IqamaMakkahIsha3111434SheikhMajedAbbas). The clip was trimmed and its volume set; the recitation is unchanged.';
 
   @override
   String get creditsAudioNear =>
-      'The sound of the reminder «اقتربت صلاة …» (the prayer is near): clips from a copy on archive.org (https://archive.org/details/20260909_20260909_2244, «تنبيه قبل الصلاة») whose author is not known. They were trimmed and their volume set. Permission is being asked for.';
+      'The sound of the reminder «اقتربت صلاة …» (the prayer is near): clips from a copy on archive.org (https://archive.org/details/20260909_20260909_2244, «تنبيه قبل الصلاة») whose author is not known. They were trimmed and their volume set.';
 
   @override
   String get iqamaCardLabel => 'The iqama';

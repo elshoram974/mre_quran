@@ -250,25 +250,34 @@ class _SurahTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Row(
-      children: [
-        Expanded(child: Divider(color: scheme.outlineVariant)),
-        Padding(
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: AppTokens.spaceSnug,
-          ),
-          child: Text(
-            title,
-            style: style.copyWith(
-              color: scheme.primary,
-              fontSize:
-                  (style.fontSize ?? AppTokens.adhkarFontSize) *
-                  AppTokens.surahTitleScale,
+    return LayoutBuilder(
+      builder: (context, constraints) => Row(
+        children: [
+          Expanded(child: Divider(color: scheme.outlineVariant)),
+          // The name takes the room it needs and the rules what is left;
+          // when large text leaves no room for them, the name wraps instead
+          // of running off the card.
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: constraints.maxWidth),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: AppTokens.spaceSnug,
+              ),
+              child: Text(
+                title,
+                textAlign: TextAlign.center,
+                style: style.copyWith(
+                  color: scheme.primary,
+                  fontSize:
+                      (style.fontSize ?? AppTokens.adhkarFontSize) *
+                      AppTokens.surahTitleScale,
+                ),
+              ),
             ),
           ),
-        ),
-        Expanded(child: Divider(color: scheme.outlineVariant)),
-      ],
+          Expanded(child: Divider(color: scheme.outlineVariant)),
+        ],
+      ),
     );
   }
 }

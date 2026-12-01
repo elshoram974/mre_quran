@@ -22,8 +22,8 @@ enum _Terms {
   /// The publisher's own terms, which allow digital use with credit.
   publisher,
 
-  /// Its owner's permission is asked for and has not come yet.
-  pending,
+  /// Put online by its publisher for anyone to use, with no licence named.
+  publicUse,
 }
 
 /// One source: what it is and where it comes from, and on what terms.
@@ -114,7 +114,7 @@ class LicencesPage extends ConsumerWidget {
                       )
                     : null,
                 entries: [
-                  _Entry(l10n.creditsAudioIntro, _Terms.pending),
+                  _Entry(l10n.creditsAudioIntro, _Terms.publicUse),
                   for (final voice in voices)
                     _Entry(
                       l10n.creditsAudioVoice(
@@ -123,15 +123,15 @@ class LicencesPage extends ConsumerWidget {
                         voice.sourceUrl,
                         _licence(l10n, voice.license.name),
                       ),
-                      voice.license.name == _pendingName
-                          ? _Terms.pending
+                      voice.license.name == _publicUseName
+                          ? _Terms.publicUse
                           : _Terms.open,
                       voice.license.name,
                     ),
-                  _Entry(l10n.creditsAudioDuaMishary, _Terms.pending),
-                  _Entry(l10n.creditsAudioDuaShaarawy, _Terms.pending),
-                  _Entry(l10n.creditsAudioIqama, _Terms.pending),
-                  _Entry(l10n.creditsAudioNear, _Terms.pending),
+                  _Entry(l10n.creditsAudioDuaMishary, _Terms.publicUse),
+                  _Entry(l10n.creditsAudioDuaShaarawy, _Terms.publicUse),
+                  _Entry(l10n.creditsAudioIqama, _Terms.publicUse),
+                  _Entry(l10n.creditsAudioNear, _Terms.publicUse),
                 ],
               ),
               _Section(
@@ -170,12 +170,13 @@ class LicencesPage extends ConsumerWidget {
     );
   }
 
-  /// How the catalogue marks a recording whose permission is asked for.
-  static const String _pendingName = 'Permission pending';
+  /// How the catalogue marks a recording published for public use, with no
+  /// licence named.
+  static const String _publicUseName = 'Permission pending';
 
-  /// A recording's licence, or that permission is still being asked for.
+  /// A recording's licence, or that it is published for public use.
   static String _licence(AppLocalizations l10n, String name) =>
-      name == _pendingName ? l10n.creditsPermissionPending : name;
+      name == _publicUseName ? l10n.creditsPublicUse : name;
 }
 
 /// A heading and its sources, one paragraph each with its terms, in a card.
@@ -214,9 +215,9 @@ class _Section extends StatelessWidget {
                     icon: Icons.handshake_outlined,
                     tone: AppTagTone.secondary,
                   ),
-                  _Terms.pending => AppTag(
-                    l10n.creditsPermissionPending,
-                    icon: Icons.hourglass_top_rounded,
+                  _Terms.publicUse => AppTag(
+                    l10n.creditsPublicUse,
+                    icon: Icons.public_rounded,
                   ),
                 },
                 const SizedBox(height: AppTokens.spaceSmall),

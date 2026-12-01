@@ -2,53 +2,86 @@
 """Builds assets/quran/riwayat/<edition>.txt from the King Fahd Complex's
 data file of that reading.
 
-The source is the KFGQPC developer data ("Uthmanic <reading> data"),
-mirrored at github.com/thetruetruth/quran-data-kfgqpc, pinned to the commit
-in COMMIT (see docs/QURAN_SOURCES.md, section 15). Each ayah's text is kept
-byte for byte. The only change is the layout: one ayah per line,
+The source is the KFGQPC developer data ("Unicode Uthmanic Font (<reading>
+Narration)", version 2, https://qurancomplex.gov.sa/quran-dev/), from the
+Complex's own zip, whose md5 matches the one the Complex publishes (see
+docs/QURAN_SOURCES.md, section 15). Each ayah's text is kept byte for byte.
+The only change is the layout: one ayah per line,
 
   surah|ayah|page|text|mark
 
-where `text` is the ayah's text and `mark` its number as the source writes
-it after a no-break space (a plain space in Warsh 17:110 and 28:88); the
-source's `aya_text` is `text`, that space, `mark`.
+where `mark` is the ayah's number as the source writes it at the end of
+`aya_text`: one glyph of the reading's font (U+FC00 for ayah 1, U+FC01 for
+ayah 2, and so on), as in the Hafs file. The source puts a no-break space
+before it, except in Warsh 16:123 (none). Shu'bah 2:286 writes its number
+in Arabic-Indic digits instead. Both are kept as written.
 `page` is the source's first page of the ayah.
 
+The data file has no basmala line. The first line of the output is the
+basmala that opens the surahs in this reading, `basmala|<text>`, taken
+verbatim from the Complex's own document of the whole Quran in the same zip
+(`uthmanic_<reading>_v<N>.docx`): the line it sets above every surah but
+At-Tawbah, which is the same in all but two of them (those two carry a
+shadda on the first letter, where the basmala joins the surah before).
+
 Usage:
-  python3 tool/build_riwaya_text.py <edition> <source json>
-e.g. python3 tool/build_riwaya_text.py warsh-kfqc warshData_v10.json
+  python3 tool/build_riwaya_text.py <edition> <source json> <source docx>
+e.g. python3 tool/build_riwaya_text.py warsh-kfqc warshData_v2-1.json \
+       uthmanic_warsh_v21.docx
 """
+import collections
 import hashlib
 import json
+import re
 import sys
+import zipfile
 from pathlib import Path
 
-COMMIT = "281dbbe8eed1370daa5a023b6cd81655cbfd6473"
 NBSP = " "
 
 
+def basmala_of(docx: Path) -> str:
+    """The basmala line the Complex's document sets above the surahs."""
+    xml = zipfile.ZipFile(docx).read("word/document.xml").decode("utf-8")
+    paragraphs = [
+        "".join(re.findall(r"<w:t[^>]*>([^<]*)</w:t>", p)).strip()
+        for p in re.findall(r"<w:p[ >].*?</w:p>", xml, flags=re.S)
+    ]
+    # A basmala line: four words, the first the letter ba with sin and mim.
+    lines = collections.Counter(
+        p for p in paragraphs if p.startswith("ب") and len(p.split()) == 4
+    )
+    (line, count), = lines.most_common(1)
+    if count < 100:
+        sys.exit(f"{docx}: no basmala line found ({count} at most)")
+    return line
+
+
 def main() -> None:
-    edition, source = sys.argv[1], Path(sys.argv[2])
+    edition, source, docx = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])
     rows = json.loads(source.read_text(encoding="utf-8"))
-    lines = []
+    lines = [f"basmala|{basmala_of(docx)}"]
     for row in rows:
-        text = row["aya_text"]
-        # The source puts a no-break space before the number; in two Warsh
-        # ayahs (17:110, 28:88) a plain space.
-        separator = NBSP if NBSP in text else " "
-        body, mark = text.rsplit(separator, 1)
-        if not mark or not all("\u0660" <= c <= "\u0669" for c in mark):
-            sys.exit(f"{row['sura_no']}:{row['aya_no']} has no number")
-        if "|" in text or "\n" in text:
-            sys.exit(f"{row['sura_no']}:{row['aya_no']} holds a separator")
+        text = row["aya_text"].rstrip()
+        number = row["aya_no"]
+        if ord(text[-1]) == 0xFC00 + number - 1:
+            body, mark = text[:-1], text[-1]
+            body = body.removesuffix(NBSP)
+        else:
+            body, _, mark = text.rpartition(NBSP)
+            if not mark or not all("٠" <= c <= "٩" for c in mark):
+                sys.exit(f"{row['sura_no']}:{number} has no number")
+        if not body or "|" in text or "\n" in text:
+            sys.exit(f"{row['sura_no']}:{number} holds a separator")
         page = int(str(row["page"]).split("-")[0].split("–")[0])
-        lines.append(f"{row['sura_no']}|{row['aya_no']}|{page}|{body}|{mark}")
+        lines.append(f"{row['sura_no']}|{number}|{page}|{body}|{mark}")
     out = Path(f"assets/quran/riwayat/{edition.replace('-', '_')}.txt")
     out.parent.mkdir(parents=True, exist_ok=True)
     data = ("\n".join(lines) + "\n").encode("utf-8")
     out.write_bytes(data)
-    print(f"{out}: {len(lines)} ayahs")
+    print(f"{out}: {len(lines) - 1} ayahs, basmala {lines[0][8:]!r}")
     print(f"  source sha256 {hashlib.sha256(source.read_bytes()).hexdigest()}")
+    print(f"  docx sha256 {hashlib.sha256(docx.read_bytes()).hexdigest()}")
     print(f"  output sha256 {hashlib.sha256(data).hexdigest()}")
 
 

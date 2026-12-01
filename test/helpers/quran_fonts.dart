@@ -22,10 +22,10 @@ Future<void> loadQuranFonts({
     if (mushafScript)
       ('KfgqpcHafs', 'assets/fonts/kfgqpc_hafs/uthmanic_hafs_v20.ttf'),
     if (readings) ...[
-      ('KfgqpcWarsh', 'assets/fonts/kfgqpc_riwayat/warsh.10.ttf'),
-      ('KfgqpcQalon', 'assets/fonts/kfgqpc_riwayat/qaloon.10.ttf'),
-      ('KfgqpcDouri', 'assets/fonts/kfgqpc_riwayat/doori.9.ttf'),
-      ('KfgqpcShubah', 'assets/fonts/kfgqpc_riwayat/shouba.8.ttf'),
+      ('KfgqpcWarsh', 'assets/fonts/kfgqpc_riwayat/uthmanic_warsh_v21.ttf'),
+      ('KfgqpcQalon', 'assets/fonts/kfgqpc_riwayat/uthmanic_qaloun_v21.ttf'),
+      ('KfgqpcDouri', 'assets/fonts/kfgqpc_riwayat/uthmanic_douri_v20.ttf'),
+      ('KfgqpcShubah', 'assets/fonts/kfgqpc_riwayat/uthmanic_shuba_v20.ttf'),
     ],
   ]) {
     await (FontLoader(family)..addFont(rootBundle.load(asset))).load();

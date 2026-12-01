@@ -15,6 +15,7 @@ import '../../../core/widgets/empty_state.dart';
 import '../../bookmarks/application/bookmarks_provider.dart';
 import '../../quran_index/application/quran_metadata_provider.dart';
 import '../../quran_index/domain/quran_metadata.dart';
+import '../../quran_text/application/ayah_texts_provider.dart';
 import '../../quran_text/application/quran_text_providers.dart';
 import '../../settings/application/settings_provider.dart';
 import '../../settings/domain/app_settings.dart';
@@ -22,6 +23,7 @@ import '../../settings/application/digits_provider.dart';
 import '../application/ayah_selection_provider.dart';
 import '../application/reader_immersive_provider.dart';
 import '../application/reading_position_provider.dart';
+import '../application/svg_page_providers.dart';
 import 'ayah_selection_bar.dart';
 import 'display_options_sheet.dart';
 import 'mushaf_pager.dart';
@@ -57,6 +59,10 @@ class MushafPage extends ConsumerWidget {
     final printed =
         ref.watch(settingsProvider.select((s) => s.value?.readerMode)) !=
         ReaderMode.text;
+    // The typeset reader is set in the chosen reading's own text.
+    final reading = printed
+        ? null
+        : ref.watch(editionTextsProvider(ref.watch(printedEditionProvider)));
     // Only whether the page is known: the pager and the bars follow the
     // page themselves.
     final placed = ref.watch(
@@ -65,7 +71,8 @@ class MushafPage extends ConsumerWidget {
     // Rebuilds when the screen's insets change (rotation, navigation mode).
     MediaQuery.viewPaddingOf(context);
 
-    if (metadata.hasError || (!printed && text.hasError)) {
+    if (metadata.hasError ||
+        (!printed && (text.hasError || reading!.hasError))) {
       return EmptyState(
         icon: Icons.error_outline,
         title: l10n.readerLoadError,
@@ -73,11 +80,14 @@ class MushafPage extends ConsumerWidget {
         actionLabel: l10n.retry,
         onAction: () => ref
           ..invalidate(quranMetadataProvider)
-          ..invalidate(quranTextDataProvider),
+          ..invalidate(quranTextDataProvider)
+          ..invalidate(editionTextsProvider),
       );
     }
     final structure = metadata.value;
-    if (structure == null || !placed || (!printed && !text.hasValue)) {
+    if (structure == null ||
+        !placed ||
+        (!printed && (!text.hasValue || !reading!.hasValue))) {
       return const _ReaderSkeleton();
     }
     final page = ref.read(readingPositionProvider).value!;

@@ -11,15 +11,19 @@ import '../../settings/application/settings_provider.dart';
 import '../../settings/domain/app_settings.dart';
 import 'saved_pages_summary.dart';
 
-/// Chooses the reading whose printed Mushaf the reader shows, and says what
-/// a reading other than the app's own text cannot do.
+/// Chooses the reading the reader shows, printed or typeset, and says what a
+/// reading other than the app's own text cannot do.
 ///
 /// Each reading in the list shows how much of it is on the phone, as a ring
 /// and in words; under the field, the chosen one's pages and the room they
 /// take lead to the page where readings are downloaded and deleted.
 class MushafEditionField extends ConsumerWidget {
   /// Creates the field.
-  const MushafEditionField({super.key});
+  const MushafEditionField({super.key, this.savedPages = true});
+
+  /// Whether each reading shows how much of its printed Mushaf is on the
+  /// phone. Off for the typeset text, which is always in the app.
+  final bool savedPages;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -39,8 +43,10 @@ class MushafEditionField extends ConsumerWidget {
                 value: option,
                 label: option.name(l10n.localeName),
                 icon: Icons.menu_book_outlined,
-                leading: SavedPagesRing(edition: option),
-                detail: SavedPagesLine(edition: option, withSize: true),
+                leading: savedPages ? SavedPagesRing(edition: option) : null,
+                detail: savedPages
+                    ? SavedPagesLine(edition: option, withSize: true)
+                    : null,
               ),
           ],
           onChanged: (value) => ref
@@ -48,29 +54,33 @@ class MushafEditionField extends ConsumerWidget {
               .save(settings.copyWith(mushafEdition: value)),
         ),
         // The chosen reading on the phone, and where to download or free it.
-        ListTile(
-          contentPadding: const EdgeInsetsDirectional.symmetric(
-            horizontal: AppTokens.spaceTiny,
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppTokens.radiusField),
-          ),
-          leading: SavedPagesRing(edition: edition, size: AppTokens.iconMedium),
-          minLeadingWidth: AppTokens.iconMedium,
-          title: SavedPagesLine(
-            edition: edition,
-            withSize: true,
-            style: theme.textTheme.bodyMedium,
-          ),
-          subtitle: Text(
-            l10n.savedPagesManage,
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: theme.colorScheme.primary,
+        if (savedPages)
+          ListTile(
+            contentPadding: const EdgeInsetsDirectional.symmetric(
+              horizontal: AppTokens.spaceTiny,
             ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppTokens.radiusField),
+            ),
+            leading: SavedPagesRing(
+              edition: edition,
+              size: AppTokens.iconMedium,
+            ),
+            minLeadingWidth: AppTokens.iconMedium,
+            title: SavedPagesLine(
+              edition: edition,
+              withSize: true,
+              style: theme.textTheme.bodyMedium,
+            ),
+            subtitle: Text(
+              l10n.savedPagesManage,
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: theme.colorScheme.primary,
+              ),
+            ),
+            trailing: const AppForwardChevron(),
+            onTap: () => context.push(AppRoute.settingsOffline.path),
           ),
-          trailing: const AppForwardChevron(),
-          onTap: () => context.push(AppRoute.settingsOffline.path),
-        ),
         if (!edition.matchesAppText)
           Padding(
             padding: const EdgeInsetsDirectional.only(

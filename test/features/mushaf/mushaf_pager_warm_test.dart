@@ -5,6 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mre_quran/features/quran_text/data/riwaya_text_parser.dart';
+import 'package:mre_quran/features/quran_text/domain/ayah_texts.dart';
+import 'package:mre_quran/features/quran_text/application/ayah_texts_provider.dart';
 import 'package:mre_quran/core/widgets/pinch_zoom.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/features/bookmarks/application/bookmarks_provider.dart';
@@ -65,6 +68,24 @@ Future<Set<int>> _pump(
           FakeQuranMetadataSource(),
         ),
         quranTextSourceProvider.overrideWithValue(FakeQuranTextSource()),
+        // Each reading's own text, read from its file here rather than off
+        // the main isolate, which a widget test's clock does not run.
+        editionTextsProvider.overrideWith((ref, edition) async {
+          if (edition.matchesAppText) {
+            final text = await ref.watch(quranTextProvider.future);
+            return HafsAyahTexts(text, fontFamily: appQuranFont(text));
+          }
+          final info = edition.text!;
+          final parsed = RiwayaTextParser.parse(
+            File(info.asset).readAsStringSync(),
+          );
+          return RiwayaAyahTexts(
+            metadata: await ref.watch(quranMetadataProvider.future),
+            ayahs: parsed.ayahs,
+            basmala: parsed.basmala,
+            fontFamily: info.fontFamily,
+          );
+        }),
         if (textLate)
           // The text is still being read.
           quranTextProvider.overrideWith(
@@ -246,15 +267,23 @@ void main() {
       expect(_settings.settings.readerMode, ReaderMode.printed);
       expect(find.textContaining('لا يوجد إنترنت الآن'), findsOneWidget);
 
-      // The person may read the app's text in its place, until the
+      // The person may read its typeset text in its place, until the
       // internet is back.
-      await tester.tap(find.text('اقرأ النص المكتوب (رواية حفص)'));
+      await tester.tap(find.text('اقرأ النص المكتوب'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(_settings.settings.readerMode, ReaderMode.text);
       expect(_settings.settings.textUntilOnline, isTrue);
-      expect(find.byType(MushafPageView), findsOneWidget);
-      expect(find.textContaining('برواية حفص، ويعود مصحف'), findsOneWidget);
+      // The typeset text is Warsh's own, not Hafs standing in for it, and
+      // the app's Hafs bookmarks are not tied to it.
+      final view = tester.widget<MushafPageView>(find.byType(MushafPageView));
+      expect(view.texts.fontFamily, MushafEditions.warsh.text!.fontFamily);
+      expect(view.texts.ayahsOn(10), isNotEmpty);
+      expect(view.bookmarked, isEmpty);
+      expect(
+        find.textContaining('ورش عن نافع الآن نصًّا مكتوبًا'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('has no Hafs text standing in and no bookmarks', (

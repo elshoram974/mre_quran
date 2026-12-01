@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../bookmarks/application/bookmarks_provider.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../quran_text/domain/ayah_range.dart';
+import '../../quran_text/domain/ayah_texts.dart';
 import '../../quran_text/domain/quran_text.dart';
 import '../../settings/application/settings_provider.dart';
 import '../../settings/application/digits_provider.dart';
@@ -388,8 +389,12 @@ class _PagerBodyState extends ConsumerState<_PagerBody> {
     final rotate =
         MediaQuery.orientationOf(context) == Orientation.portrait &&
         readerCanTurn(context);
+    // Every reading has its typeset text, which the pinch enlarges.
     final canUseText =
-        widget.text != null && ref.read(printedEditionProvider).matchesAppText;
+        ref
+            .read(editionTextsProvider(ref.read(printedEditionProvider)))
+            .value !=
+        null;
     if (!rotate && !canUseText) return;
     _suggestedAt = now;
     ScaffoldMessenger.maybeOf(context)
@@ -483,7 +488,15 @@ class _PagerBodyState extends ConsumerState<_PagerBody> {
     }
     final ownText = edition.matchesAppText;
     // Its text is read ahead, so a long press finds it ready.
-    final hasText = ref.watch(editionTextsProvider(edition)).value != null;
+    final editionTexts = ref.watch(editionTextsProvider(edition)).value;
+    final hasText = editionTexts != null;
+    final hafsTexts = switch (widget.text) {
+      final text? => HafsAyahTexts(text, fontFamily: appQuranFont(text)),
+      null => null,
+    };
+    // The typeset Mushaf is in the reading the printed one shows, so the two
+    // modes never change the reading under the reader.
+    final readingTexts = editionTexts ?? (ownText ? hafsTexts : null);
     final bookmarked = ref.watch(bookmarkedRefsProvider);
     final highlighted = ref.watch(highlightedAyahProvider);
     final selection = ref.watch(ayahSelectionProvider);
@@ -509,18 +522,25 @@ class _PagerBodyState extends ConsumerState<_PagerBody> {
         pageBuilder: (context, number) => switch (mode) {
           // The page waits for the text it is set in: the reader shows only
           // once it is read.
+          // The reader shows once its reading's text is read (MushafPage).
+          ReaderMode.text when readingTexts == null => const SizedBox.expand(),
           ReaderMode.text => MushafPageView(
-            text: widget.text!,
+            texts: readingTexts!,
             page: number,
             fontScale: fontScale,
             frame: frame,
             digits: digits,
-            bookmarked: bookmarked,
-            selected: _highlightOn(MushafEditions.hafs, selection, highlighted),
-            // The typeset text and its stand-in are always Hafs.
-            onAyahLongPress: _actionsOf(MushafEditions.hafs),
-            onAyahTap: tapOf(MushafEditions.hafs),
-            onBasmalaLongPress: _basmalaActionsOf(MushafEditions.hafs),
+            // The app's bookmarks and the ayah arrived at are Hafs numbers:
+            // another reading numbers its ayahs its own way.
+            bookmarked: ownText ? bookmarked : const {},
+            selected: _highlightOn(
+              edition,
+              selection,
+              ownText ? highlighted : null,
+            ),
+            onAyahLongPress: _actionsOf(edition),
+            onAyahTap: tapOf(edition),
+            onBasmalaLongPress: _basmalaActionsOf(edition),
             selectedBasmala: _selectedBasmala,
             onFontScaleChanged: _saveFontScale,
             onTap: _onTap,
@@ -543,9 +563,9 @@ class _PagerBodyState extends ConsumerState<_PagerBody> {
             onBasmalaLongPress: _basmalaActionsOf(edition),
             selectedBasmala: _selectedBasmala,
             onTap: _onTap,
-            // Its page cannot be had: the app's own text (Hafs) may be read
-            // in its place, if the person asks.
-            onReadText: widget.text == null
+            // Its page cannot be had: its own typeset text may be read in
+            // its place, if the person asks.
+            onReadText: edition.text == null
                 ? null
                 : (offline) => ref
                       .read(printedFallbackProvider.notifier)
@@ -577,10 +597,10 @@ class _PagerBodyState extends ConsumerState<_PagerBody> {
                 PageElsewhereOptions(edition: edition, page: number),
             // Without its artwork the page still reads, as text, once the
             // text is read.
-            fallbackBuilder: widget.text == null
+            fallbackBuilder: hafsTexts == null
                 ? null
                 : (_) => MushafPageView(
-                    text: widget.text!,
+                    texts: hafsTexts,
                     page: number,
                     fontScale: 1,
                     frame: frame,

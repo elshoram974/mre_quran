@@ -68,12 +68,23 @@ class _DisplayOptions extends ConsumerWidget {
             duration: MediaQuery.disableAnimationsOf(context)
                 ? Duration.zero
                 : const Duration(milliseconds: 200),
+            // The reading is chosen in both modes: the typeset text is set in
+            // it too, and its text is in the app, so nothing to download.
             child: settings.readerMode == ReaderMode.printed
                 ? const Padding(
                     padding: EdgeInsetsDirectional.only(top: 16),
                     child: MushafEditionField(),
                   )
-                : _TextSize(settings: settings),
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Padding(
+                        padding: EdgeInsetsDirectional.only(top: 16),
+                        child: MushafEditionField(savedPages: false),
+                      ),
+                      _TextSize(settings: settings),
+                    ],
+                  ),
           ),
           // The typeset text opens as a book of two facing pages too
           // (resolveMushafSpread), so both readers choose it.

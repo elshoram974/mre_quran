@@ -500,7 +500,7 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('الصفحة تتأخر'), findsOneWidget);
-    await tester.tap(find.text('اقرأ النص المكتوب (رواية حفص)'));
+    await tester.tap(find.text('اقرأ النص المكتوب'));
     await tester.pump();
     // Only slow: reading the text is the person's own choice, not offline.
     expect(asked, [false]);
@@ -891,7 +891,7 @@ void main() {
       onReadText: asked.add,
     );
     await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(find.text('اقرأ النص المكتوب (رواية حفص)'));
+    await tester.tap(find.text('اقرأ النص المكتوب'));
     await tester.pump();
     expect(asked, [true]);
 
@@ -906,7 +906,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.textContaining('من الخادم'), findsOneWidget);
-    await tester.tap(find.text('اقرأ النص المكتوب (رواية حفص)'));
+    await tester.tap(find.text('اقرأ النص المكتوب'));
     await tester.pump();
     expect(asked, [true, false]);
   });

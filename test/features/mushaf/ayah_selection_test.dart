@@ -46,6 +46,12 @@ class _Counts implements AyahTexts {
 
   @override
   String? basmalaDisplay(int surah) => null;
+
+  @override
+  List<AyahRef> ayahsOn(int page) => const [];
+
+  @override
+  bool get marksQuarters => true;
 }
 
 void main() {

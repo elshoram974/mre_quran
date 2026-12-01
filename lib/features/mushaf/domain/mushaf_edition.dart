@@ -124,7 +124,7 @@ abstract final class MushafEditions {
     id: 'hafs-kfqc',
     names: {'ar': 'حفص عن عاصم', 'en': 'Hafs from Asim'},
     manifestSha256:
-        '4227cb0b4db308f34540c48d21a993ec8ba5d95921381c23595cde00ca11f308',
+        'd78c3b6779fbdd18fac9502c39877fed089fd1dcf2e1b0f0458d9da228864bcd',
     matchesAppText: true,
     // The name it had when it was the only edition, so a download begun
     // then is still found.
@@ -140,11 +140,11 @@ abstract final class MushafEditions {
     text: EditionText(
       asset: AppAssets.shubahText,
       sha256:
-          '5cd0a2e1ce5ed51e2e5638455a3b0d666acfc9d58cc1eb514f45dcac464ed00e',
+          'f7096ac52f59f063cb8e0dd84ac366e39df54893e06a991f3e6a1f428e33fc81',
       fontFamily: 'KfgqpcShubah',
     ),
     manifestSha256:
-        'b674b955f1b99c36f91e59a7fc94ad6cf6a094581634893afd22896104e16d9e',
+        '92061306f29f99cd303d3b802934aaa976de61622dc734f616fda4a7f9635f20',
   );
 
   /// Warsh from Nafi'.
@@ -157,11 +157,11 @@ abstract final class MushafEditions {
       hafsMapSha256:
           '75976296adf358e8171bbc7aeb4909b2a66f50cd4c2178ac58fd08fa96de33ea',
       sha256:
-          'cbeedd60925ef4a88bee92480a197aa8c22026d433ceaaf79005a37d1d2c5890',
+          '67a4c805228fcd8eb0388ffd48b414685e5c5c8ef995e12c421c72057955bb0f',
       fontFamily: 'KfgqpcWarsh',
     ),
     manifestSha256:
-        '3edb2c4b95531a6e2ff7bd0b5cb480a2ea1d1e7c80af4953c6fda00be478087e',
+        'c41fc869c27fb8a088dca2d343fd24f5f58fb2b794130bd0472a4a742f45cd9c',
   );
 
   /// Qalun from Nafi'.
@@ -176,11 +176,11 @@ abstract final class MushafEditions {
       hafsMapSha256:
           '75976296adf358e8171bbc7aeb4909b2a66f50cd4c2178ac58fd08fa96de33ea',
       sha256:
-          '86aba2d384f5e2f0927c81a70c8062af8765924243c9ae304e5c5642388d8fcd',
+          'd3096be3b415eb0b980fd290cd743040ef19e6d4eb7f7c2ee84e5966442e5cd3',
       fontFamily: 'KfgqpcQalon',
     ),
     manifestSha256:
-        '1446911299362641d488740efd3c5f6c6760287467c40b10e0d2a5ac379ca5b3',
+        'dd942b855a2f8ea5a6151f669a00c62356cf14441c2dab8c080cf3ea3935e05d',
   );
 
   /// Al-Duri from Abu Amr.
@@ -195,14 +195,14 @@ abstract final class MushafEditions {
       hafsMapSha256:
           'edab3a6bf280b9347580353480ea931e2edb99ac263abade53996716ea812997',
       sha256:
-          '9b5e13f4ee7a952f886baf6e1810ad32d4adb13138848da7a02ff9ea7bc08083',
+          '1bd4ed42efa964b3fd58251e37e93372050cb5a4d847dec33bba7c4185313f24',
       fontFamily: 'KfgqpcDouri',
       // Al-Mulk: 30 ayahs in the text, 31 on the pages (a known difference
       // in counting; see the quran-svg repository's qiraat_map notes).
       unmatchedSurahs: {67},
     ),
     manifestSha256:
-        '80dc188f04806129e21528f37c01506a8fe0ceb40a835f07bf4a651fb9314c44',
+        '6ba8c13e0b9350919262906d1ed08efe902e002d83207b601b801839ef081a8e',
   );
 
   /// All of them. The first is the default.

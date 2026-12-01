@@ -48,15 +48,15 @@ void main() {
         expect(manifest.pageCount, 604);
         expect(
           manifest.url(10, 'svg').toString(),
-          'https://raw.githubusercontent.com/elshoram974/quran-svg/'
-          'b4155f07e4aea087d2c458069acff9f7c7e749f6/mushafs/'
+          'https://raw.githubusercontent.com/elshoram974/mre_quran_mushaf/'
+          '7881bfba8a2e66268ff6b71c4b44d80482c2c51c/mushafs/'
           '${edition.id.replaceAll('-', '/')}/svg/010.svg',
         );
         expect(
           [for (final archive in manifest.archives) archive.url.toString()],
           [
             for (final kind in ['svg', 'json'])
-              'https://github.com/elshoram974/quran-svg/releases/download/'
+              'https://github.com/elshoram974/mre_quran_mushaf/releases/download/'
                   'v1.1.1/${edition.id}-$kind.zip',
           ],
         );
@@ -85,13 +85,13 @@ void main() {
       // The owner's fork, at the commit the artwork was checked against.
       expect(
         manifest.url(10, 'svg').toString(),
-        'https://raw.githubusercontent.com/elshoram974/quran-svg/'
-        'b4155f07e4aea087d2c458069acff9f7c7e749f6/mushafs/hafs/kfqc/svg/010.svg',
+        'https://raw.githubusercontent.com/elshoram974/mre_quran_mushaf/'
+        '7881bfba8a2e66268ff6b71c4b44d80482c2c51c/mushafs/hafs/kfqc/svg/010.svg',
       );
       expect(
         manifest.url(10, 'json').toString(),
-        'https://raw.githubusercontent.com/elshoram974/quran-svg/'
-        'b4155f07e4aea087d2c458069acff9f7c7e749f6/mushafs/hafs/kfqc/json/010.json',
+        'https://raw.githubusercontent.com/elshoram974/mre_quran_mushaf/'
+        '7881bfba8a2e66268ff6b71c4b44d80482c2c51c/mushafs/hafs/kfqc/json/010.json',
       );
       expect(
         manifest.entry(10).svgSha256,
@@ -107,7 +107,7 @@ void main() {
       );
       expect(
         manifest.archives.first.url.toString(),
-        'https://github.com/elshoram974/quran-svg/releases/download/v1.1.1/'
+        'https://github.com/elshoram974/mre_quran_mushaf/releases/download/v1.1.1/'
         'hafs-kfqc-svg.zip',
       );
       expect(manifest.downloadBytes, greaterThan(100 * 1000 * 1000));

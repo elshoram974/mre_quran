@@ -36,7 +36,7 @@ final editionTextsProvider = FutureProvider.family<AyahTexts?, MushafEdition>((
   final metadata = await ref.watch(quranMetadataProvider.future);
   final data = await rootBundle.load(info.asset);
   final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
-  final ayahs = await Isolate.run(() {
+  final parsed = await Isolate.run(() {
     if (sha256.convert(bytes).toString() != info.sha256) {
       throw StateError('${info.asset} does not match its checksum');
     }
@@ -44,7 +44,8 @@ final editionTextsProvider = FutureProvider.family<AyahTexts?, MushafEdition>((
   });
   return RiwayaAyahTexts(
     metadata: metadata,
-    ayahs: ayahs,
+    ayahs: parsed.ayahs,
+    basmala: parsed.basmala,
     fontFamily: info.fontFamily,
     unmatchedSurahs: info.unmatchedSurahs,
   );

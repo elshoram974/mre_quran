@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mre_quran/features/quran_text/application/ayah_texts_provider.dart';
+import 'package:mre_quran/features/quran_text/domain/ayah_texts.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/features/mushaf/application/reader_immersive_provider.dart';
@@ -60,7 +62,7 @@ void main() {
               body: ValueListenableBuilder<AyahRange?>(
                 valueListenable: selection,
                 builder: (_, selected, _) => MushafPageView(
-                  text: text,
+                  texts: HafsAyahTexts(text, fontFamily: appQuranFont(text)),
                   page: 42,
                   fontScale: 2,
                   onTap: () {},
@@ -110,7 +112,7 @@ void main() {
             localizationsDelegates: appLocalizationsDelegates,
             home: Scaffold(
               body: MushafPageView(
-                text: text,
+                texts: HafsAyahTexts(text, fontFamily: appQuranFont(text)),
                 page: page,
                 fontScale: 1,
                 onTap: () {},
@@ -220,7 +222,7 @@ void main() {
               localizationsDelegates: appLocalizationsDelegates,
               home: Scaffold(
                 body: MushafPageView(
-                  text: text,
+                  texts: HafsAyahTexts(text, fontFamily: appQuranFont(text)),
                   page: page,
                   fontScale: 1,
                   onTap: () {},

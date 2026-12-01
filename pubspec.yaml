@@ -128,13 +128,13 @@ flutter:
         - asset: assets/fonts/kfgqpc_hafs/uthmanic_hafs_v20.ttf
     - family: KfgqpcWarsh
       fonts:
-        - asset: assets/fonts/kfgqpc_riwayat/warsh.10.ttf
+        - asset: assets/fonts/kfgqpc_riwayat/uthmanic_warsh_v21.ttf
     - family: KfgqpcQalon
       fonts:
-        - asset: assets/fonts/kfgqpc_riwayat/qaloon.10.ttf
+        - asset: assets/fonts/kfgqpc_riwayat/uthmanic_qaloun_v21.ttf
     - family: KfgqpcDouri
       fonts:
-        - asset: assets/fonts/kfgqpc_riwayat/doori.9.ttf
+        - asset: assets/fonts/kfgqpc_riwayat/uthmanic_douri_v20.ttf
     - family: KfgqpcShubah
       fonts:
-        - asset: assets/fonts/kfgqpc_riwayat/shouba.8.ttf
+        - asset: assets/fonts/kfgqpc_riwayat/uthmanic_shuba_v20.ttf

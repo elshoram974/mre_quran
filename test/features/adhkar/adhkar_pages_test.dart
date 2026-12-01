@@ -12,6 +12,8 @@ import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
 import 'package:mre_quran/features/quran_text/application/quran_text_providers.dart';
+import 'package:mre_quran/features/adhkar/domain/adhkar_collection.dart';
+import 'package:mre_quran/features/adhkar/domain/dhikr.dart';
 import 'package:mre_quran/features/adhkar/domain/quran_passage.dart';
 import 'package:mre_quran/features/adhkar/domain/weekly_reminder.dart';
 import 'package:mre_quran/features/fasting/domain/sunnah_fasts.dart';
@@ -21,6 +23,7 @@ import 'package:mre_quran/app/router.dart';
 import 'package:mre_quran/features/adhkar/presentation/collection_card.dart';
 import 'package:mre_quran/features/adhkar/presentation/dhikr_card.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
+import 'package:mre_quran/features/settings/domain/app_settings.dart';
 import 'package:mre_quran/features/adhkar/presentation/favorite_button.dart';
 import 'package:mre_quran/features/adhkar/presentation/group_card.dart';
 import 'package:mre_quran/features/tools/presentation/tools_search_page.dart';
@@ -775,6 +778,49 @@ void main() {
       expect(find.text('من القرآن'), findsOneWidget);
       expect(find.textContaining('٢٥٥'), findsWidgets);
       expect(find.text('رواه النسائي'), findsOneWidget);
+    });
+
+    testWidgets('a surah\'s name between its rules wraps on a narrow phone '
+        'at the largest text sizes', (tester) async {
+      await pumpAdhkarApp(
+        tester,
+        catalog: const AdhkarCatalog(
+          [
+            AdhkarCollection(
+              id: 'quls',
+              titles: {'ar': 'المعوذات', 'en': 'The Quls'},
+              icon: AdhkarIcon.generic,
+              group: kDaily,
+              entries: [
+                Dhikr(
+                  order: 1,
+                  text: '',
+                  repeat: 3,
+                  repeatLabel: 'ثلاث مرات',
+                  source: 'رواه أبو داود',
+                  variant: 0,
+                  quran: QuranPassage(
+                    istiadha: false,
+                    spans: [
+                      AyahSpan(surah: 112, from: 1, to: 4),
+                      AyahSpan(surah: 113, from: 1, to: 5),
+                      AyahSpan(surah: 114, from: 1, to: 6),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+          groups: [kDaily],
+        ),
+        size: const Size(320, 640),
+        textScale: 2,
+        adhkarFontScale: AppSettings.maxReaderFontScale,
+      );
+      await tapVisible(tester, find.text('ابدأ'));
+      await tester.pumpAndSettle();
+      expect(find.text(Recitation.surahTitle('الإخلاص')), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 
