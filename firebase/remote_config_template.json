@@ -1,84 +1,84 @@
 {
   "parameterGroups": {
     "App_Update": {
-      "description": "Update rules per store, in build numbers (after + in pubspec version).",
+      "description": "متى يُطلب من المستخدم تحديث التطبيق، لكل متجر على حدة. عند كل نسخة جديدة: ارفع current_version للمتجر إلى رقم بنائها مع show_update: true. لا ترفع min_build إلا لسبب قوي.",
       "parameters": {
         "app_update_config": {
           "defaultValue": {
             "value": "{\"google\":{\"min_build\":0,\"current_version\":1,\"show_update\":false},\"apple\":{\"min_build\":0,\"current_version\":1,\"show_update\":false},\"huawei\":{\"min_build\":0,\"current_version\":1,\"show_update\":false}}"
           },
-          "description": "Per store: below min_build must update; below current_version (show_update) is offered.",
+          "description": "لكل متجر google وapple وhuawei: {\"min_build\":3,\"current_version\":5,\"show_update\":true}. الأرقام رقم البناء (بعد + في version). أقل من min_build: شاشة تحديث إجبارية تغلق التطبيق، لسبب قوي فقط. أقل من current_version مع show_update: رسالة تحديث مرة كل جلسة.",
           "valueType": "JSON"
         }
       }
     },
     "Store_Links": {
-      "description": "The app's page in each store; empty keeps the app's own.",
+      "description": "صفحة التطبيق في كل متجر: يفتحها زر التحديث وتُضاف إلى ما يُشارَك. اكتبها هنا عند إنشاء صفحات المتاجر، بلا حاجة لتحديث التطبيق.",
       "parameters": {
         "play_store_link": {
           "defaultValue": {
             "value": ""
           },
-          "description": "Google Play page; empty keeps the app's own.",
+          "description": "رابط صفحة التطبيق في Google Play، مثل https://play.google.com/store/apps/details?id=net.mrecode.mre_quran. يفتحه زر التحديث ويُضاف للمشاركة. فارغ = رابط AppConfig داخل التطبيق. يُقبل https وhttp فقط.",
           "valueType": "STRING"
         },
         "app_store_link": {
           "defaultValue": {
             "value": ""
           },
-          "description": "App Store page; empty keeps the app's own.",
+          "description": "رابط صفحة التطبيق في App Store، مثل https://apps.apple.com/app/id1234567890. يفتحه زر التحديث على iOS ويُضاف للمشاركة. فارغ = رابط AppConfig داخل التطبيق. يُقبل https وhttp فقط.",
           "valueType": "STRING"
         },
         "app_gallery_link": {
           "defaultValue": {
             "value": ""
           },
-          "description": "Huawei AppGallery page; empty keeps the app's own.",
+          "description": "رابط صفحة التطبيق في Huawei AppGallery، مثل https://appgallery.huawei.com/app/C123456789. يفتحه زر التحديث لمن ثبّت من AppGallery ويُضاف للمشاركة. فارغ = رابط AppConfig. https وhttp فقط.",
           "valueType": "STRING"
         }
       }
     },
     "Content": {
-      "description": "Where Mushaf pages are served from, and what is hidden from everyone.",
+      "description": "مكان تحميل صفحات المصحف، وما يُخفى عن الجميع من طبعات وميزات (لطلب من المجمع أو خطأ في محتوى) حتى يصل التحديث.",
       "parameters": {
         "mushaf_media_hosts": {
           "defaultValue": {
             "value": "{}"
           },
-          "description": "Per edition id: {\"base\": url, \"archives\": url}. {} keeps the bundled addresses.",
+          "description": "مكان آخر لصفحات طبعة وحزمها: {\"hafs-kfqc\":{\"base\":\"https://x.com/mushafs/hafs/kfqc\",\"archives\":\"https://x.com/releases/v1.1.1\"}}. base فيه مجلدا svg وjson، وarchives اختياري. كل ملف يُفحص ببصمته. {} = العناوين المضمّنة.",
           "valueType": "JSON"
         },
         "disabled_mushaf_editions": {
           "defaultValue": {
             "value": "[]"
           },
-          "description": "Edition ids hidden from everyone, e.g. [\"warsh-kfqc\"]. Hafs is never hidden.",
+          "description": "طبعات تُخفى عن الجميع حتى تُزال من هنا، مثل [\"warsh-kfqc\",\"qalon-kfqc\"]. المعرّفات: hafs-kfqc وwarsh-kfqc وqalon-kfqc وdouri-kfqc وshubah-kfqc. حفص لا يُخفى أبدًا، ومن اختار طبعة مخفية يقرأ حفصًا. [] = لا شيء مخفي.",
           "valueType": "JSON"
         },
         "disabled_features": {
           "defaultValue": {
             "value": "[]"
           },
-          "description": "Features hidden from everyone: \"tafsir\", \"asbab\".",
+          "description": "ميزات تُخفى عن الجميع حتى تُزال من هنا، مثل [\"tafsir\",\"asbab\"]. tafsir يخفي زر التفسير في قائمة الآية، وasbab يخفي أسباب النزول من الآية ومن معلومات السورة. [] = كل شيء ظاهر.",
           "valueType": "JSON"
         }
       }
     },
     "Legal": {
-      "description": "The privacy policy.",
+      "description": "سياسة الخصوصية.",
       "parameters": {
         "privacy_policy_url": {
           "defaultValue": {
             "value": "https://elshoram974.github.io/mre_quran_global/privacy/"
           },
-          "description": "The privacy policy address; empty keeps the app's own.",
+          "description": "رابط سياسة الخصوصية الذي تفتحه الإعدادات، مثل https://elshoram974.github.io/mre_quran_global/privacy/. فارغ = رابط AppConfig داخل التطبيق. يُقبل https وhttp فقط.",
           "valueType": "STRING"
         },
         "privacy_policy_version": {
           "defaultValue": {
             "value": "1"
           },
-          "description": "Kept for later: the app asks no one to agree yet.",
+          "description": "رقم نسخة سياسة الخصوصية، مثل 2. محفوظ للمستقبل: التطبيق لا يطلب الموافقة على السياسة الآن، فتغييره لا يفعل شيئًا حتى يُبنى ذلك.",
           "valueType": "NUMBER"
         }
       }

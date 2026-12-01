@@ -108,7 +108,7 @@ void main() {
     }
 
     // What the console accepts: a group's description up to 256 characters,
-    // a parameter's up to 100, a known type, and JSON that parses.
+    // a parameter's too, a known type, and JSON that parses.
     final groups = (template['parameterGroups']! as Map<String, Object?>).values
         .cast<Map<String, Object?>>();
     for (final group in groups) {
@@ -117,7 +117,7 @@ void main() {
     for (final MapEntry(:key, value: parameter) in parameters.entries) {
       expect(
         (parameter['description']! as String).length,
-        lessThanOrEqualTo(100),
+        lessThanOrEqualTo(256),
         reason: key,
       );
       expect(
