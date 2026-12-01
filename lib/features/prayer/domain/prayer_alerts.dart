@@ -342,17 +342,21 @@ abstract final class PrayerAlertPlan {
   static const int firstIqamaId = 7004000;
 
   /// The most days a plan covers. Each day takes one id of each kind per
-  /// prayer, so ids stay below the next kind's first.
+  /// prayer, and so does the day before the plan's first (see [compute]), so
+  /// ids stay below the next kind's first.
   static const int maxDays = 31;
 
   static int get _perDay => DailyPrayer.values.length;
 
+  /// How many ids of a kind a plan may take.
+  static int get _ids => (maxDays + 1) * _perDay;
+
   /// Whether [id] belongs to a prayer plan, of any kind.
   static bool owns(int id) =>
-      (id >= firstAfterId && id < firstAfterId + maxDays * _perDay) ||
-      (id >= firstAtTimeId && id < firstAtTimeId + maxDays * _perDay) ||
-      (id >= firstBeforeId && id < firstBeforeId + maxDays * _perDay) ||
-      (id >= firstIqamaId && id < firstIqamaId + maxDays * _perDay);
+      (id >= firstAfterId && id < firstAfterId + _ids) ||
+      (id >= firstAtTimeId && id < firstAtTimeId + _ids) ||
+      (id >= firstBeforeId && id < firstBeforeId + _ids) ||
+      (id >= firstIqamaId && id < firstIqamaId + _ids);
 
   /// The notifications after [now] at [place], by time, for [days] days.
   static List<PrayerAlert> compute({
@@ -365,14 +369,19 @@ abstract final class PrayerAlertPlan {
     final method = settings.method ?? PrayerMethod.forPlace(place);
     final tuning = settings.tuningAt(place);
     final alerts = <PrayerAlert>[];
-    for (var day = 0; day < days; day++) {
+    // Yesterday's prayers are looked at too: Isha far north in summer, or
+    // its iqama and adhkar, may come after midnight, and a plan made then
+    // would drop them.
+    for (var day = -1; day < days; day++) {
       final date = DateTime(now.year, now.month, now.day + day);
       final times = PrayerDay.compute(place, method, date, tuning: tuning);
       final dateKey =
           '${date.year}-${date.month.toString().padLeft(2, '0')}-'
           '${date.day.toString().padLeft(2, '0')}';
       for (final prayer in DailyPrayer.values) {
-        final slot = day * _perDay + prayer.index;
+        // Yesterday's take the ids after the month's, so the others keep
+        // theirs.
+        final slot = (day < 0 ? maxDays : day) * _perDay + prayer.index;
         String key(PrayerAlertKind kind) =>
             '${kind.name}:${prayer.name}:$dateKey';
         final start = times.of(prayer);

@@ -379,6 +379,35 @@ void main() {
       );
     });
 
+    test(
+      'a plan made after midnight keeps yesterday\'s Isha still to come',
+      () {
+        // London in June: the twilight never ends, and Isha comes after
+        // midnight.
+        final london = PrayerPlace(51.5074, -0.1278);
+        final method = PrayerMethod.forPlace(london);
+        final isha = PrayerDay.compute(
+          london,
+          method,
+          DateTime(2026, 6, 21),
+        ).isha;
+        expect(isha.day, 22, reason: 'Isha of 21 June falls on the 22nd');
+        final midnight = DateTime(isha.year, isha.month, isha.day);
+        final alerts = PrayerAlertPlan.compute(
+          place: london,
+          settings: const PrayerSettings(
+            alerts: {DailyPrayer.isha},
+            beforeReminder: false,
+          ),
+          now: midnight,
+        );
+        expect(alerts.first.at, isha);
+        expect(alerts.first.key, 'atTime:isha:2026-06-21');
+        expect(alerts.map((a) => a.id).toSet(), hasLength(alerts.length));
+        expect(alerts.every((a) => PrayerAlertPlan.owns(a.id)), isTrue);
+      },
+    );
+
     test('past prayers are dropped', () {
       final late = DateTime(2026, 10, 8, 23, 59);
       final alerts = plan(
