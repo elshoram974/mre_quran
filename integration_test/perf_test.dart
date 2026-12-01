@@ -12,7 +12,9 @@ import 'package:mre_quran/app/quran_app.dart';
 import 'package:mre_quran/core/hints/hints.dart';
 import 'package:mre_quran/core/search/search_query.dart';
 import 'package:mre_quran/core/widgets/app_select_field.dart';
+import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
 import 'package:mre_quran/features/quran_index/presentation/quran_index_page.dart';
+import 'package:mre_quran/features/quran_text/application/quran_text_providers.dart';
 import 'package:mre_quran/main.dart' as app;
 
 /// Frame-timing scenarios, one report per phase. Run with:
@@ -83,6 +85,34 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    // Runs [action], then draws every frame the app asks for, as a phone
+    // does, for 1.5 s: the route's transition and the keyboard included.
+    Future<void> live(Future<void> Function() action) async {
+      final policy = binding.framePolicy;
+      binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
+      await action();
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+      binding.framePolicy = policy;
+      await tester.pumpAndSettle();
+    }
+
+    // The Quran search opened over the Mushaf, as its toolbar opens it, with
+    // the real keyboard, left a moment, then closed outside the trace. With
+    // [first] the search index is dropped before, as at the first opening of
+    // a session, which builds it.
+    Future<void> openQuranSearch({required bool first}) async {
+      if (first) {
+        ProviderScope.containerOf(tester.element(find.byType(QuranApp)))
+          ..invalidate(ayahSearchIndexProvider)
+          ..invalidate(indexSearcherProvider);
+      }
+      await live(() async {
+        unawaited(router().push<void>(AppRoute.quranSearch.path));
+      });
+    }
+
+    Future<void> closeQuranSearch() => live(() async => router().pop());
+
     final phases = <String, Future<void> Function()>{
       'adhan_page': () => openPage(AppRoute.adhan, scroll: true),
       'tuning_page': () => openPage(AppRoute.prayerTuning, scroll: true),
@@ -132,6 +162,8 @@ void main() {
         await tester.tap(find.byIcon(Icons.close).last);
         await tester.pumpAndSettle();
       },
+      'quran_search_first': () => openQuranSearch(first: true),
+      'quran_search_open': () => openQuranSearch(first: false),
       // The Tools tab's search, typed a letter at a time as a person types,
       // then its results scrolled.
       'tools_search': () async {
@@ -162,12 +194,19 @@ void main() {
       final names = only.split(',').toSet();
       phases.removeWhere((name, _) => !names.contains(name));
     }
+    // Run after a phase, outside its trace: what puts the app back.
+    final after = <String, Future<void> Function()>{
+      'quran_search_first': closeQuranSearch,
+      'quran_search_open': closeQuranSearch,
+    };
     // First pass warms up shaders and caches; only the second is measured.
-    for (final phase in phases.values) {
-      await phase();
+    for (final entry in phases.entries) {
+      await entry.value();
+      await after[entry.key]?.call();
     }
     for (final entry in phases.entries) {
       await binding.traceAction(entry.value, reportKey: entry.key);
+      await after[entry.key]?.call();
     }
   });
 }

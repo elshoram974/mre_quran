@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mre_fields/mre_fields.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/search/focus_when_shown.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
@@ -35,7 +36,8 @@ class ToolsSearchPage extends ConsumerStatefulWidget {
   ConsumerState<ToolsSearchPage> createState() => _ToolsSearchPageState();
 }
 
-class _ToolsSearchPageState extends ConsumerState<ToolsSearchPage> {
+class _ToolsSearchPageState extends ConsumerState<ToolsSearchPage>
+    with FocusWhenShown {
   final TextEditingController _controller = TextEditingController();
 
   /// The last results shown, kept on screen while the next ones come.
@@ -78,7 +80,7 @@ class _ToolsSearchPageState extends ConsumerState<ToolsSearchPage> {
               ),
               child: MRETextField(
                 controller: _controller,
-                autofocus: true,
+                focusNode: searchFocus,
                 hintText: section?.searchHint(l10n) ?? l10n.toolsSearchHint,
                 prefixIcon: const Icon(Icons.search),
                 showClearButton: true,

@@ -5,6 +5,7 @@ import 'package:mre_fields/mre_fields.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
+import '../../../core/search/focus_when_shown.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_shimmer.dart';
@@ -25,6 +26,10 @@ import 'ayah_result_tile.dart';
 /// The page only sends what is typed to [quranSearchQueryProvider]; the
 /// search runs off the main isolate once typing pauses, and its results come
 /// from [quranSearchResultsProvider].
+///
+/// The page opens light: the prompt is drawn at once, while the search index
+/// is built off the main isolate, and the field takes the focus, raising the
+/// keyboard, once the page has come in ([FocusWhenShown]).
 class QuranSearchPage extends ConsumerStatefulWidget {
   const QuranSearchPage({super.key});
 
@@ -32,7 +37,8 @@ class QuranSearchPage extends ConsumerStatefulWidget {
   ConsumerState<QuranSearchPage> createState() => _QuranSearchPageState();
 }
 
-class _QuranSearchPageState extends ConsumerState<QuranSearchPage> {
+class _QuranSearchPageState extends ConsumerState<QuranSearchPage>
+    with FocusWhenShown {
   final TextEditingController _controller = TextEditingController();
 
   @override
@@ -65,7 +71,7 @@ class _QuranSearchPageState extends ConsumerState<QuranSearchPage> {
           ),
           child: MRETextField(
             controller: _controller,
-            autofocus: true,
+            focusNode: searchFocus,
             hintText: context.l10n.searchQuranHint,
             prefixIcon: const Icon(Icons.search),
             showClearButton: true,
@@ -80,17 +86,24 @@ class _QuranSearchPageState extends ConsumerState<QuranSearchPage> {
   }
 }
 
-/// The index's loading and error states, then the results.
+/// The prompt, the index's loading and error states, then the results.
+///
+/// The prompt needs no index, so it is drawn at once, while the index, first
+/// asked for here, is built; a query typed before it is ready waits under
+/// the skeleton.
 class _SearchBody extends ConsumerWidget {
   const _SearchBody();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final typed = ref.watch(
+      quranSearchQueryProvider.select((query) => query.trim().isNotEmpty),
+    );
     final search = ref.watch(quranSearchProvider);
     final results = ref.watch(quranSearchResultsProvider);
     return search.when(
-      loading: () => const _Skeleton(),
+      loading: () => typed ? const _Skeleton() : const _Prompt(),
       error: (_, _) => EmptyState(
         icon: Icons.error_outline,
         title: l10n.searchLoadError,
@@ -98,37 +111,45 @@ class _SearchBody extends ConsumerWidget {
         actionLabel: l10n.retry,
         onAction: () => ref.invalidate(quranTextDataProvider),
       ),
-      data: (data) => results.when(
-        // A new query keeps the last results on screen until its own
-        // arrive, a few milliseconds later.
-        skipLoadingOnReload: true,
-        loading: () => const SizedBox.shrink(),
-        error: (_, _) => EmptyState(
-          icon: Icons.error_outline,
-          title: l10n.searchLoadError,
-          message: '',
-          actionLabel: l10n.retry,
-          onAction: () => ref.invalidate(quranSearchResultsProvider),
-        ),
-        data: (results) => _Results(
-          outcome: results.outcome,
-          empty: results.query.trim().isEmpty,
-          text: data.ayahs.text,
-        ),
-      ),
+      data: (data) => !typed
+          ? const _Prompt()
+          : results.when(
+              // A new query keeps the last results on screen until its own
+              // arrive, a few milliseconds later.
+              skipLoadingOnReload: true,
+              loading: () => const SizedBox.shrink(),
+              error: (_, _) => EmptyState(
+                icon: Icons.error_outline,
+                title: l10n.searchLoadError,
+                message: '',
+                actionLabel: l10n.retry,
+                onAction: () => ref.invalidate(quranSearchResultsProvider),
+              ),
+              // The last query's results, or the prompt, until this one's come.
+              data: (results) => results.query.trim().isEmpty
+                  ? const _Prompt()
+                  : _Results(outcome: results.outcome, text: data.ayahs.text),
+            ),
     );
   }
 }
 
+/// What to search for: shown before anything is typed.
+class _Prompt extends StatelessWidget {
+  const _Prompt();
+
+  @override
+  Widget build(BuildContext context) => EmptyState(
+    icon: Icons.manage_search,
+    title: context.l10n.searchPromptTitle,
+    message: context.l10n.searchPromptBody,
+  );
+}
+
 class _Results extends ConsumerWidget {
-  const _Results({
-    required this.outcome,
-    required this.empty,
-    required this.text,
-  });
+  const _Results({required this.outcome, required this.text});
 
   final QuranSearchOutcome outcome;
-  final bool empty;
   final QuranText text;
 
   @override
@@ -136,13 +157,6 @@ class _Results extends ConsumerWidget {
     final l10n = context.l10n;
     final digits = ref.watch(digitsFormatterProvider);
     final padding = pagePadding(context);
-    if (empty) {
-      return EmptyState(
-        icon: Icons.manage_search,
-        title: l10n.searchPromptTitle,
-        message: l10n.searchPromptBody,
-      );
-    }
     if (outcome.isEmpty) {
       return EmptyState(
         icon: Icons.search_off,

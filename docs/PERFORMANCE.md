@@ -69,6 +69,13 @@ the app a reader gets, so never judge speed from them.
   indexes stay on the main isolate: with the real data, building the adhkar index takes about 3 ms and the guide's
   under 1 ms, and a search of every section under 1 ms (debug, on a Mac), so an isolate would cost more than it
   saves. The Quran text it reads is loaded at start-up, off the main isolate.
+- **Opening the Quran search** over the Mushaf raised the keyboard during the route's transition. While the keyboard
+  rises the window shrinks at every frame, and the Mushaf underneath, still drawn while the search comes in, was laid
+  out again each time. The field now takes the focus once the route has come in (`FocusWhenShown` in
+  `lib/core/search`), when the page underneath is no longer drawn. The page also showed the loading skeleton until the
+  search index was built, even with nothing typed; the prompt now shows at once, and the skeleton only under a query
+  typed before the index is ready. Two perf phases, `quran_search_first` (the index dropped first, as at a session's
+  first opening) and `quran_search_open`, open it with live frames and the keyboard. Not yet measured on a phone.
 - The Duas page rebuilds when the suggested collection changes, not at each 30-second tick of the clock. The Adhan
   page asks the platform for the voices' folder once, not once per file.
 
@@ -180,3 +187,5 @@ reported on a phone. Measure this phase on a physical phone before and after any
 - Never hand the notifications plugin many notices in a loop on Android; it is quadratic on the main thread.
 - A page watches a provider that changes often only through `select`, or in the widget that shows the change.
 - A search field searches once typing pauses (`SearchQuery`), never at every letter.
+- A search page over another page takes the focus once its route has come in (`FocusWhenShown`), never with
+  `autofocus`.

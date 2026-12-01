@@ -6,11 +6,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/core/search/search_query.dart';
+import 'package:mre_quran/core/theme/app_theme.dart';
+import 'package:mre_quran/core/widgets/app_shimmer.dart';
 import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
 import 'package:mre_quran/features/quran_index/domain/reader_destination.dart';
 import 'package:mre_quran/features/quran_text/application/quran_search_results.dart';
 import 'package:mre_quran/features/quran_text/application/quran_text_providers.dart';
+import 'package:mre_quran/features/quran_text/domain/quran_search.dart';
 import 'package:mre_quran/features/quran_text/presentation/quran_search_page.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
 import 'package:mre_quran/features/settings/domain/app_settings.dart';
@@ -31,12 +34,35 @@ Future<void> _type(WidgetTester tester, String text) async {
   await tester.pumpAndSettle();
 }
 
+final _sources = [
+  quranMetadataSourceProvider.overrideWithValue(FakeQuranMetadataSource()),
+  quranTextSourceProvider.overrideWithValue(FakeQuranTextSource()),
+];
+
+/// Builds the search over the real text. The search keys are built on
+/// another isolate, which runs in real time, so the search is built first and
+/// handed to the page's container: a future made in real time would not
+/// complete on the test's fake clock.
+Future<QuranSearch> _loadSearch(WidgetTester tester) async {
+  final loader = ProviderContainer(overrides: _sources);
+  addTearDown(loader.dispose);
+  return (await tester.runAsync(
+    () => loader.read(quranSearchProvider.future),
+  ))!;
+}
+
+/// Opens the search page. [index] stands for the search index, built when
+/// the page opens; by default it is ready. Unless [settle] is false, waits
+/// for the page to come in.
 Future<List<ReaderDestination?>> _pumpSearch(
   WidgetTester tester, {
   String locale = 'ar',
   double width = 390,
   double textScale = 1,
+  bool dark = false,
   SearchRunner runner = _inline,
+  Future<QuranSearch>? index,
+  bool settle = true,
 }) async {
   tester.view.physicalSize = Size(width, 844);
   tester.view.devicePixelRatio = 1;
@@ -61,21 +87,10 @@ Future<List<ReaderDestination?>> _pumpSearch(
       ),
     ],
   );
-  final sources = [
-    quranMetadataSourceProvider.overrideWithValue(FakeQuranMetadataSource()),
-    quranTextSourceProvider.overrideWithValue(FakeQuranTextSource()),
-  ];
-  // The search keys are built on another isolate, which runs in real time,
-  // so the search is built first and handed to the page's container: a
-  // future made in real time would not complete on the test's fake clock.
-  final loader = ProviderContainer(overrides: sources);
-  addTearDown(loader.dispose);
-  final search = (await tester.runAsync(
-    () => loader.read(quranSearchProvider.future),
-  ))!;
+  final search = index ?? Future.value(await _loadSearch(tester));
   final container = ProviderContainer(
     overrides: [
-      ...sources,
+      ..._sources,
       quranSearchProvider.overrideWith((ref) => search),
       searchRunnerProvider.overrideWithValue(runner),
       settingsRepositoryProvider.overrideWithValue(
@@ -90,6 +105,7 @@ Future<List<ReaderDestination?>> _pumpSearch(
       child: MediaQuery(
         data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
         child: MaterialApp.router(
+          theme: dark ? AppTheme.dark : AppTheme.light,
           locale: Locale(locale),
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: appLocalizationsDelegates,
@@ -100,15 +116,73 @@ Future<List<ReaderDestination?>> _pumpSearch(
   );
   await tester.pumpAndSettle();
   await tester.tap(find.text('open'));
-  await tester.pumpAndSettle();
+  if (settle) await tester.pumpAndSettle();
   return popped;
 }
+
+const String _prompt = 'ابحث عن سورة أو آية أو كلمات';
 
 void main() {
   testWidgets('shows a prompt before typing', (tester) async {
     await _pumpSearch(tester);
-    expect(find.text('ابحث عن سورة أو آية أو كلمات'), findsOneWidget);
+    expect(find.text(_prompt), findsOneWidget);
   });
+
+  testWidgets('draws the prompt at once while the index is being built', (
+    tester,
+  ) async {
+    final search = await _loadSearch(tester);
+    final index = Completer<QuranSearch>();
+    await _pumpSearch(tester, index: index.future);
+    // Nothing waits on the index, and nothing shimmers over the transition.
+    expect(find.text(_prompt), findsOneWidget);
+    expect(find.byType(AppShimmer), findsNothing);
+
+    // A query typed before the index is ready waits under the skeleton.
+    await tester.enterText(find.byType(TextField), 'الحمد لله');
+    await tester.pump(searchPause);
+    expect(find.byType(AppShimmer), findsOneWidget);
+    expect(find.text(_prompt), findsNothing);
+
+    index.complete(search);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('نتائج النص'), findsOneWidget);
+    expect(find.byType(AppShimmer), findsNothing);
+  });
+
+  testWidgets('the keyboard rises once the page has come in', (tester) async {
+    await _pumpSearch(tester, settle: false);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    // While the page underneath is still drawn, no keyboard.
+    expect(find.text(_prompt), findsOneWidget);
+    expect(tester.testTextInput.isVisible, isFalse);
+
+    await tester.pumpAndSettle();
+    final field = tester.widget<EditableText>(find.byType(EditableText));
+    expect(field.focusNode.hasFocus, isTrue);
+    expect(tester.testTextInput.isVisible, isTrue);
+  });
+
+  for (final (locale, width, dark, textScale, title) in [
+    ('ar', 390.0, false, 1.0, _prompt),
+    ('ar', 700.0, true, 2.0, _prompt),
+    ('en', 1000.0, true, 1.0, 'Find a surah, an ayah, or words'),
+    ('en', 320.0, false, 2.0, 'Find a surah, an ayah, or words'),
+  ]) {
+    testWidgets('the prompt fits: $locale, width $width, '
+        '${dark ? 'dark' : 'light'}, text x$textScale', (tester) async {
+      await _pumpSearch(
+        tester,
+        locale: locale,
+        width: width,
+        dark: dark,
+        textScale: textScale,
+      );
+      expect(find.text(title), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('a reference jumps to its ayah and returns its page', (
     tester,
@@ -173,7 +247,7 @@ void main() {
     // Clearing the field shows the prompt at once, without a search.
     await tester.enterText(find.byType(TextField), '');
     await tester.pump();
-    expect(find.text('ابحث عن سورة أو آية أو كلمات'), findsOneWidget);
+    expect(find.text(_prompt), findsOneWidget);
     expect(runs, 1);
   });
 
