@@ -64,6 +64,7 @@ Corners are never mixed on one surface. New shapes add a token first.
 | `AppSurfaceCard` | Opaque raised card; the only card for Quran text on every platform |
 | `AppHeroCard` | The one prominent gold panel at the top of a screen (next prayer, today's adhkar) |
 | `AppIconBadge` | Leading glyph on a tinted rounded square for rows, tiles, empty states |
+| `AppActionStrip` | The few actions used most, side by side in one card, each a badge over its label, equally tall; a set toggle has the solid badge (top of the ayah actions sheet) |
 | `AppSelectField` | Single choice picker; search above 5 options |
 | `AppSheet` | Draggable bottom sheet (glass on iOS); every sheet uses it |
 | `AppSwitchTile` | On/off row, platform switch with app colours |

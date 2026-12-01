@@ -9,6 +9,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/quran_colors.dart';
+import '../../../core/widgets/app_action_strip.dart';
+import '../../../core/widgets/app_directional_icon.dart';
+import '../../../core/widgets/app_group_card.dart';
+import '../../../core/widgets/app_icon_badge.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/app_surface_card.dart';
 import '../../bookmarks/application/bookmarks_provider.dart';
@@ -143,107 +147,141 @@ class _AyahActions extends ConsumerWidget {
     final messenger = ScaffoldMessenger.maybeOf(context);
     final selectMore = onSelectMore;
 
+    Future<void> copy() async {
+      await Clipboard.setData(
+        ClipboardData(
+          text: ayahShareText(context, text, AyahRange.single(target), digits),
+        ),
+      );
+      if (!context.mounted) return;
+      Navigator.of(context).pop();
+      messenger?.showSnackBar(AppSnackBar(l10n.ayahCopied));
+    }
+
+    // Closes this sheet and opens [next] from the root, where it outlives it.
+    void then(void Function(BuildContext root) next) {
+      final root = Navigator.of(context, rootNavigator: true);
+      Navigator.of(context).pop();
+      next(root.context);
+    }
+
+    Future<void> toggleBookmark() async {
+      // Captured now: the sheet (and its `ref`) is gone by the time the Undo
+      // action can be tapped.
+      final notifier = ref.read(bookmarksProvider.notifier);
+      await notifier.toggle(target);
+      if (!context.mounted) return;
+      Navigator.of(context).pop();
+      messenger?.showSnackBar(
+        AppSnackBar(
+          bookmarked ? l10n.bookmarkRemoved : l10n.bookmarkAdded,
+          action: SnackBarAction(
+            label: l10n.undo,
+            onPressed: () => notifier.toggle(target),
+          ),
+        ),
+      );
+    }
+
+    final edition = tafsir;
+    final rows = <Widget>[
+      // Both always offered: each sheet says when it has nothing recorded.
+      if (edition != null) ...[
+        _ActionRow(
+          icon: Icons.menu_book_outlined,
+          title: l10n.tafsirAction,
+          opens: true,
+          onTap: () => then((root) => showTafsir(root, edition, text, target)),
+        ),
+        _ActionRow(
+          icon: Icons.history_edu_outlined,
+          title: l10n.asbabAction,
+          opens: true,
+          onTap: () =>
+              then((root) => showAyahAsbab(root, edition, text, target)),
+        ),
+      ],
+      if (selectMore != null)
+        _ActionRow(
+          icon: Icons.playlist_add_check_rounded,
+          title: l10n.selectAyahs,
+          subtitle: l10n.selectionHint,
+          onTap: () {
+            Navigator.of(context).pop();
+            selectMore();
+          },
+        ),
+    ];
+
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(
-        8,
+        AppTokens.gutterCompact,
         0,
-        8,
+        AppTokens.gutterCompact,
         AppTokens.gutterCompact,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppTokens.spaceMedium,
         children: [
-          ListTile(
-            leading: const Icon(Icons.copy_outlined),
-            title: Text(l10n.copyAyah),
-            onTap: () async {
-              await Clipboard.setData(
-                ClipboardData(
-                  text: ayahShareText(
-                    context,
-                    text,
-                    AyahRange.single(target),
-                    digits,
-                  ),
-                ),
-              );
-              if (!context.mounted) return;
-              Navigator.of(context).pop();
-              messenger?.showSnackBar(AppSnackBar(l10n.ayahCopied));
-            },
-          ),
-          if (tafsir case final edition?)
-            ListTile(
-              leading: const Icon(Icons.menu_book_outlined),
-              title: Text(l10n.tafsirAction),
-              onTap: () {
-                final root = Navigator.of(context, rootNavigator: true);
-                Navigator.of(context).pop();
-                showTafsir(root.context, edition, text, target);
-              },
-            ),
-          // Always offered, as the tafsir is: the sheet says when none is
-          // recorded.
-          if (tafsir case final edition?)
-            ListTile(
-              leading: const Icon(Icons.history_edu_outlined),
-              title: Text(l10n.asbabAction),
-              onTap: () {
-                final root = Navigator.of(context, rootNavigator: true);
-                Navigator.of(context).pop();
-                showAyahAsbab(root.context, edition, text, target);
-              },
-            ),
-          ListTile(
-            leading: const Icon(Icons.share_outlined),
-            title: Text(l10n.shareAyah),
-            onTap: () {
-              final root = Navigator.of(context, rootNavigator: true);
-              Navigator.of(context).pop();
-              showAyahShare(root.context, text, AyahRange.single(target));
-            },
-          ),
-          if (selectMore != null)
-            ListTile(
-              leading: const Icon(Icons.playlist_add_check_rounded),
-              title: Text(l10n.selectAyahs),
-              subtitle: Text(l10n.selectionHint),
-              onTap: () {
-                Navigator.of(context).pop();
-                selectMore();
-              },
-            ),
-          if (bookmarks)
-            ListTile(
-              leading: Icon(
-                bookmarked
-                    ? Icons.bookmark_remove_outlined
-                    : Icons.bookmark_add_outlined,
+          AppActionStrip(
+            actions: [
+              AppStripAction(
+                icon: Icons.copy_outlined,
+                label: l10n.copyAyah,
+                onTap: copy,
               ),
-              title: Text(bookmarked ? l10n.removeBookmark : l10n.addBookmark),
-              onTap: () async {
-                // Captured now: the sheet (and its `ref`) is gone by the time
-                // the Undo action can be tapped.
-                final notifier = ref.read(bookmarksProvider.notifier);
-                await notifier.toggle(target);
-                if (!context.mounted) return;
-                Navigator.of(context).pop();
-                messenger?.showSnackBar(
-                  AppSnackBar(
-                    bookmarked ? l10n.bookmarkRemoved : l10n.bookmarkAdded,
-                    action: SnackBarAction(
-                      label: l10n.undo,
-                      onPressed: () => notifier.toggle(target),
-                    ),
-                  ),
-                );
-              },
-            ),
+              AppStripAction(
+                icon: Icons.share_outlined,
+                label: l10n.shareAyah,
+                onTap: () => then(
+                  (root) => showAyahShare(root, text, AyahRange.single(target)),
+                ),
+              ),
+              if (bookmarks)
+                AppStripAction(
+                  icon: bookmarked
+                      ? Icons.bookmark_rounded
+                      : Icons.bookmark_add_outlined,
+                  label: bookmarked ? l10n.removeBookmark : l10n.addBookmark,
+                  selected: bookmarked,
+                  onTap: toggleBookmark,
+                ),
+            ],
+          ),
+          if (rows.isNotEmpty) AppGroupCard(children: rows),
         ],
       ),
     );
   }
+}
+
+/// A row of the group under the quick actions: a badge, what it does, and an
+/// arrow when it [opens] another sheet.
+class _ActionRow extends StatelessWidget {
+  const _ActionRow({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+    this.subtitle,
+    this.opens = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final bool opens;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    leading: AppIconBadge(icon, size: AppIconBadgeSize.small),
+    title: Text(title),
+    subtitle: subtitle == null ? null : Text(subtitle!),
+    trailing: opens ? const AppForwardChevron() : null,
+    onTap: onTap,
+  );
 }
 
 /// One line that is longer than its room: after a pause it glides to its end,

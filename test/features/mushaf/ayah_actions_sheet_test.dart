@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
+import 'package:mre_quran/core/widgets/app_action_strip.dart';
+import 'package:mre_quran/core/widgets/app_group_card.dart';
 import 'package:mre_quran/core/widgets/app_surface_card.dart';
 import 'package:mre_quran/features/mushaf/presentation/ayah_actions_sheet.dart';
 import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
@@ -108,9 +110,38 @@ void main() {
     // Above the sheet, outside it.
     expect(
       tester.getRect(preview).bottom,
-      lessThan(tester.getRect(find.byType(ListTile).first).top),
+      lessThan(tester.getRect(find.byType(AppActionStrip)).top),
     );
     expect(find.textContaining('البقرة'), findsWidgets);
+  });
+
+  testWidgets('copy, share and bookmark come first, then the longer rows', (
+    tester,
+  ) async {
+    await open(tester, onSelectMore: () {});
+    final strip = find.byType(AppActionStrip);
+    for (final label in ['نسخ الآية', 'مشاركة', 'إضافة علامة']) {
+      expect(
+        find.descendant(of: strip, matching: find.text(label)),
+        findsOneWidget,
+      );
+    }
+    final group = find.byType(AppGroupCard);
+    for (final label in ['التفسير', 'سبب النزول', 'تحديد أكثر من آية']) {
+      expect(
+        find.descendant(of: group, matching: find.text(label)),
+        findsOneWidget,
+      );
+    }
+    expect(
+      tester.getRect(strip).bottom,
+      lessThanOrEqualTo(tester.getRect(group).top),
+    );
+    // Copy is at the start: on the right in Arabic.
+    expect(
+      tester.getCenter(find.text('نسخ الآية')).dx,
+      greaterThan(tester.getCenter(find.text('مشاركة')).dx),
+    );
   });
 
   testWidgets('choosing more ayahs closes the sheet and starts the choice', (
