@@ -25,6 +25,7 @@ import '../../../core/widgets/empty_state.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/exact_alarms_provider.dart';
 import '../application/prayer_provider.dart';
+import '../domain/eid.dart';
 import '../domain/prayer_alerts.dart';
 import '../domain/prayer_times.dart';
 import 'location_problem_notice.dart';
@@ -262,6 +263,22 @@ class _Content extends ConsumerWidget {
                           ),
                     muted: true,
                   ),
+                  // On an Eid, its prayer: about when it begins, once the sun
+                  // has risen.
+                  if (day != null)
+                    if (Eid.on(day.sunrise, shift: settings.hijriShift)
+                        case final eid?)
+                      _TimeRow(
+                        icon: eidIcon,
+                        name: l10n.eidPrayerName(eidName(l10n, eid)),
+                        time: l10n.eidPrayerAbout(
+                          formatPrayerTime(
+                            context,
+                            Eid.prayerTime(day),
+                            formatDisplayDigits,
+                          ),
+                        ),
+                      ),
                   for (final prayer in DailyPrayer.values.skip(1))
                     _TimeRow(
                       icon: prayerIcon(prayer),

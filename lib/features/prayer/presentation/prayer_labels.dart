@@ -105,3 +105,6 @@ IconData prayerIcon(DailyPrayer prayer) => switch (prayer) {
 
 /// The glyph for sunrise, which is listed with the prayers but is not one.
 const IconData sunriseIcon = Icons.wb_sunny_rounded;
+
+/// The icon of an Eid's prayer.
+const IconData eidIcon = Icons.celebration_rounded;

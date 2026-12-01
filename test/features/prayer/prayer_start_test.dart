@@ -45,7 +45,7 @@ void main() {
   late _SlowLocation location;
   late FakePrayerSoonPlatform soon;
 
-  ProviderContainer start() {
+  ProviderContainer start({DateTime? now}) {
     final c = ProviderContainer(
       overrides: [
         placeNameSourceProvider.overrideWithValue(names),
@@ -53,7 +53,7 @@ void main() {
         prayerSoonPlatformProvider.overrideWithValue(soon),
         locationSourceProvider.overrideWithValue(location),
         prayerRepositoryProvider.overrideWithValue(repository),
-        clockProvider.overrideWithValue(() => DateTime(2026, 10, 8, 3)),
+        clockProvider.overrideWithValue(() => now ?? DateTime(2026, 10, 8, 3)),
         settingsRepositoryProvider.overrideWithValue(
           MemorySettingsRepository(),
         ),
@@ -225,4 +225,28 @@ void main() {
       expect(after(8, 'العصر'), isNot(contains('سنة')));
     },
   );
+
+  test('on the eve and the morning of an Eid the notices say the takbeer '
+      'and when the Eid prayer is', () async {
+    repository.settings = PrayerSettings(
+      automaticLocation: false,
+      alerts: DailyPrayer.values.toSet(),
+      beforeReminder: false,
+      adhkarReminder: true,
+    );
+    // The day before Eid al-Fitr 1448 (Tuesday 9 March 2027).
+    final c = start(now: DateTime(2027, 3, 8, 3));
+    await c.read(prayerProvider.future);
+    await pumpEventQueue();
+    final notices = handedOver(scheduler, soon).values.toList();
+    String body(int day, String title) => notices
+        .firstWhere((n) => n.at.day == day && n.title.contains(title))
+        .body;
+    expect(body(8, 'صلاة المغرب'), contains('الليلة ليلة عيد الفطر'));
+    expect(body(8, 'صلاة العشاء'), isNot(contains('عيد')));
+    final eid = body(9, 'صلاة الفجر');
+    expect(eid, startsWith('اليوم عيد الفطر'));
+    expect(eid, contains('سنة الفجر'));
+    expect(body(8, 'صلاة الفجر'), isNot(contains('عيد')));
+  });
 }

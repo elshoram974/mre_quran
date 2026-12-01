@@ -304,7 +304,12 @@ class PrayerAlert {
     required this.prayer,
     required this.at,
     required this.key,
+    required this.day,
   });
+
+  /// The day of the prayer it belongs to, at midnight: Isha's alerts after
+  /// midnight belong to the day before.
+  final DateTime day;
 
   /// Stable notification id.
   final int id;
@@ -417,6 +422,7 @@ abstract final class PrayerAlertPlan {
               kind: PrayerAlertKind.beforePrayer,
               prayer: prayer,
               key: key(PrayerAlertKind.beforePrayer),
+              day: date,
               at: before,
             ),
           );
@@ -428,6 +434,7 @@ abstract final class PrayerAlertPlan {
               kind: PrayerAlertKind.atTime,
               prayer: prayer,
               key: key(PrayerAlertKind.atTime),
+              day: date,
               at: start,
             ),
           );
@@ -440,6 +447,7 @@ abstract final class PrayerAlertPlan {
               kind: PrayerAlertKind.iqama,
               prayer: prayer,
               key: key(PrayerAlertKind.iqama),
+              day: date,
               at: iqama,
             ),
           );
@@ -452,6 +460,7 @@ abstract final class PrayerAlertPlan {
               kind: PrayerAlertKind.afterPrayer,
               prayer: prayer,
               key: key(PrayerAlertKind.afterPrayer),
+              day: date,
               at: after,
             ),
           );

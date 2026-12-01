@@ -846,6 +846,39 @@ class AppLocalizationsEn extends AppLocalizations {
       'This is the last alert planned. Open the app to plan the coming days.';
 
   @override
+  String get eidFitr => 'Eid al-Fitr';
+
+  @override
+  String get eidAdha => 'Eid al-Adha';
+
+  @override
+  String eidPrayerName(String eid) {
+    return '$eid prayer';
+  }
+
+  @override
+  String eidPrayerAbout(String time) {
+    return 'About $time';
+  }
+
+  @override
+  String eidMorningBody(String eid, String time) {
+    return 'Today is $eid: the Eid prayer begins once the sun has risen, about $time, and mosques differ in its time. Saying the takbeer until the prayer is sunnah.';
+  }
+
+  @override
+  String get takbeerFitrEve =>
+      'Tonight is the eve of Eid al-Fitr: say the takbeer from sunset until the Eid prayer: «Allahu akbar, Allahu akbar, la ilaha illallah, wallahu akbar, Allahu akbar, wa lillahil-hamd».';
+
+  @override
+  String get takbeerAfterPrayer =>
+      'The takbeer after the prayer, from Fajr of the day of Arafah to Asr of the last day of Tashreeq: «Allahu akbar, Allahu akbar, la ilaha illallah, wallahu akbar, Allahu akbar, wa lillahil-hamd».';
+
+  @override
+  String get takbeerTenDays =>
+      'The ten days of Dhul-Hijjah, the best days of the year, have begun: say much takbeer, tahleel and tahmeed in them.';
+
+  @override
   String get prayerChannelName => 'Prayer time alerts';
 
   @override

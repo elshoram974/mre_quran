@@ -185,6 +185,29 @@ void main() {
     expect(find.textContaining('منتصف الليل بعد'), findsNothing);
   });
 
+  testWidgets('on an Eid its prayer shows after sunrise', (tester) async {
+    await pumpPrayerPage(
+      tester,
+      home: const Scaffold(body: PrayerTimesPage()),
+      place: _cairo,
+      // Eid al-Fitr 1448.
+      now: DateTime(2027, 3, 9, 5),
+    );
+    expect(find.text('صلاة عيد الفطر'), findsOneWidget);
+    expect(find.textContaining('نحو '), findsOneWidget);
+  });
+
+  testWidgets('on another day no Eid prayer shows', (tester) async {
+    await pumpPrayerPage(
+      tester,
+      home: const Scaffold(body: PrayerTimesPage()),
+      place: _cairo,
+      now: DateTime(2027, 3, 10, 5),
+    );
+    expect(find.textContaining('صلاة عيد'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   group('the place and what stops it', () {
     testWidgets('a named place shows its name, not its numbers', (
       tester,

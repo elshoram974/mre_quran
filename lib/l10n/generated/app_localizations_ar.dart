@@ -829,6 +829,39 @@ class AppLocalizationsAr extends AppLocalizations {
       'هذا آخر تنبيه مجدول. افتح التطبيق ليجدّد تنبيهات الأيام القادمة.';
 
   @override
+  String get eidFitr => 'عيد الفطر';
+
+  @override
+  String get eidAdha => 'عيد الأضحى';
+
+  @override
+  String eidPrayerName(String eid) {
+    return 'صلاة $eid';
+  }
+
+  @override
+  String eidPrayerAbout(String time) {
+    return 'نحو $time';
+  }
+
+  @override
+  String eidMorningBody(String eid, String time) {
+    return 'اليوم $eid: تبدأ صلاة العيد بعد ارتفاع الشمس، نحو $time، وتختلف المساجد في وقتها. ويُسنّ التكبير حتى الصلاة.';
+  }
+
+  @override
+  String get takbeerFitrEve =>
+      'الليلة ليلة عيد الفطر: يُسنّ التكبير من غروب الشمس حتى صلاة العيد: «الله أكبر الله أكبر، لا إله إلا الله، والله أكبر الله أكبر، ولله الحمد».';
+
+  @override
+  String get takbeerAfterPrayer =>
+      'التكبير بعد الصلاة من فجر يوم عرفة إلى عصر آخر أيام التشريق: «الله أكبر الله أكبر، لا إله إلا الله، والله أكبر الله أكبر، ولله الحمد».';
+
+  @override
+  String get takbeerTenDays =>
+      'دخلت عشر ذي الحجة، أفضل أيام الدنيا: أكثروا فيها من التكبير والتهليل والتحميد.';
+
+  @override
   String get prayerChannelName => 'تنبيهات وقت الصلاة';
 
   @override

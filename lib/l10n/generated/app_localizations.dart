@@ -1555,6 +1555,54 @@ abstract class AppLocalizations {
   /// **'This is the last alert planned. Open the app to plan the coming days.'**
   String get prayerRenewBody;
 
+  /// No description provided for @eidFitr.
+  ///
+  /// In en, this message translates to:
+  /// **'Eid al-Fitr'**
+  String get eidFitr;
+
+  /// No description provided for @eidAdha.
+  ///
+  /// In en, this message translates to:
+  /// **'Eid al-Adha'**
+  String get eidAdha;
+
+  /// No description provided for @eidPrayerName.
+  ///
+  /// In en, this message translates to:
+  /// **'{eid} prayer'**
+  String eidPrayerName(String eid);
+
+  /// No description provided for @eidPrayerAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About {time}'**
+  String eidPrayerAbout(String time);
+
+  /// No description provided for @eidMorningBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Today is {eid}: the Eid prayer begins once the sun has risen, about {time}, and mosques differ in its time. Saying the takbeer until the prayer is sunnah.'**
+  String eidMorningBody(String eid, String time);
+
+  /// No description provided for @takbeerFitrEve.
+  ///
+  /// In en, this message translates to:
+  /// **'Tonight is the eve of Eid al-Fitr: say the takbeer from sunset until the Eid prayer: «Allahu akbar, Allahu akbar, la ilaha illallah, wallahu akbar, Allahu akbar, wa lillahil-hamd».'**
+  String get takbeerFitrEve;
+
+  /// No description provided for @takbeerAfterPrayer.
+  ///
+  /// In en, this message translates to:
+  /// **'The takbeer after the prayer, from Fajr of the day of Arafah to Asr of the last day of Tashreeq: «Allahu akbar, Allahu akbar, la ilaha illallah, wallahu akbar, Allahu akbar, wa lillahil-hamd».'**
+  String get takbeerAfterPrayer;
+
+  /// No description provided for @takbeerTenDays.
+  ///
+  /// In en, this message translates to:
+  /// **'The ten days of Dhul-Hijjah, the best days of the year, have begun: say much takbeer, tahleel and tahmeed in them.'**
+  String get takbeerTenDays;
+
   /// No description provided for @prayerChannelName.
   ///
   /// In en, this message translates to:

@@ -22,6 +22,7 @@ import '../../settings/application/settings_provider.dart';
 import '../data/location_source.dart';
 import '../data/prayer_repository.dart';
 import '../data/prayer_soon_platform.dart';
+import '../domain/eid.dart';
 import '../domain/prayer_alerts.dart';
 import 'place_search_provider.dart';
 import '../domain/prayer_times.dart';
@@ -630,6 +631,7 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
   Future<bool> _scheduleAdhan(
     AppLocalizations l10n,
     Iterable<PrayerAlert> atTime,
+    String Function(PrayerAlert alert) bodyOf,
   ) async {
     final platform = ref.read(adhanPlatformProvider);
     try {
@@ -656,7 +658,7 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
             key: alert.key,
             at: alert.at,
             title: l10n.prayerAlertTitle(_alertName(l10n, alert)),
-            body: _atTimeBody(l10n, alert),
+            body: bodyOf(alert),
             fajr: alert.prayer == DailyPrayer.fajr,
             announce: _isJumuah(alert) ? 'jumuah' : alert.prayer.name,
           ),
@@ -780,11 +782,58 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
         now: ref.read(clockProvider)(),
         days: planDays,
       );
+      final number = ref.read(digitsFormatterProvider);
+      final digits = ref.read(displayDigitsFormatterProvider);
+      // The schedule may be made before the app's screens have loaded the
+      // language's dates.
+      await initializeDateFormatting(language);
+      String clock(DateTime at) => digits(DateFormat.jm(language).format(at));
+      final shift = settings.hijriShift;
+      final method = settings.method ?? PrayerMethod.forPlace(place);
+      final tuning = settings.tuningAt(place);
+
+      // What the notice at a prayer's time says: on an Eid's morning, when
+      // its prayer is; when Dhul-Hijjah's ten days begin, and on Eid al-Fitr's
+      // eve, the takbeer; the sunnah prayed before the prayer; else where
+      // tapping it leads.
+      String atTimeBody(PrayerAlert alert) {
+        final fajr = alert.prayer == DailyPrayer.fajr;
+        final eid = fajr ? Eid.on(alert.day, shift: shift) : null;
+        final lines = [
+          if (eid != null)
+            l10n.eidMorningBody(
+              eidName(l10n, eid),
+              clock(
+                Eid.prayerTime(
+                  PrayerDay.compute(place, method, alert.day, tuning: tuning),
+                ),
+              ),
+            ),
+          if (fajr && Takbeer.tenDaysBegin(alert.day, shift: shift))
+            l10n.takbeerTenDays,
+          if (alert.prayer == DailyPrayer.maghrib &&
+              Takbeer.fitrEve(alert.day, shift: shift))
+            l10n.takbeerFitrEve,
+          ?_sunnahBefore(l10n, alert),
+        ];
+        return lines.isEmpty ? l10n.prayerAlertBody : lines.join('\n');
+      }
+
+      // The adhkar after a prayer, with the takbeer said after it from
+      // Arafah to the days of Tashreeq, and the sunnah prayed after it.
+      String afterBody(PrayerAlert alert) => [
+        l10n.adhkarPrayerReminderBody(prayerName(l10n, alert.prayer)),
+        if (Takbeer.afterPrayer(alert.prayer, alert.day, shift: shift))
+          l10n.takbeerAfterPrayer,
+        ?_sunnahAfter(l10n, alert),
+      ].join('\n');
+
       // The adhan that plays by itself takes the at-time alerts when the phone
       // can; otherwise they stay normal notifications.
       final byAdhan = await _scheduleAdhan(
         l10n,
         alerts.where((alert) => alert.kind == PrayerAlertKind.atTime),
+        atTimeBody,
       );
       final notices = [
         for (final alert in alerts)
@@ -800,12 +849,6 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
           iosSounds &&
           (ref.read(adhanSettingsProvider).value?.playAdhan ?? true);
       final minutes = settings.beforeMinutes;
-      final number = ref.read(digitsFormatterProvider);
-      final digits = ref.read(displayDigitsFormatterProvider);
-      // The schedule may be made before the app's screens have loaded the
-      // language's dates.
-      await initializeDateFormatting(language);
-      String clock(DateTime at) => digits(DateFormat.jm(language).format(at));
       final android = defaultTargetPlatform == TargetPlatform.android;
       // On Android the reminder before a prayer counts down to the adhan in a
       // notification of its own, which the platform shows; elsewhere, and
@@ -861,7 +904,7 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
           ),
           PrayerAlertKind.atTime => (
             title: l10n.prayerAlertTitle(prayer),
-            body: _atTimeBody(l10n, alert),
+            body: atTimeBody(alert),
             channel: ReminderChannel.prayer,
             channelName: l10n.prayerChannelName,
             payload: ReminderPayload.prayerTimes,
@@ -876,10 +919,7 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
           ),
           PrayerAlertKind.afterPrayer => (
             title: l10n.adhkarPrayerReminderTitle,
-            body: [
-              l10n.adhkarPrayerReminderBody(prayerName(l10n, alert.prayer)),
-              ?_sunnahAfter(l10n, alert),
-            ].join('\n'),
+            body: afterBody(alert),
             channel: ReminderChannel.adhkar,
             channelName: l10n.adhkarReminderChannel,
             payload: ReminderPayload.forCollection(afterPrayerCollectionId),
@@ -995,17 +1035,15 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
   /// Whether [alert] is Dhuhr on a Friday: the Friday prayer.
   static bool _isJumuah(PrayerAlert alert) => alert.prayer.isJumuahOn(alert.at);
 
-  /// What the notice at [alert]'s time says: the sunnah prayed before it
-  /// (Fajr's two rak'ahs, Dhuhr's four), else where tapping it leads. The
-  /// Friday prayer has no set sunnah before it.
-  static String _atTimeBody(AppLocalizations l10n, PrayerAlert alert) =>
+  /// The sunnah prayed before [alert]'s prayer: Fajr's two rak'ahs, Dhuhr's
+  /// four. The Friday prayer has no set sunnah before it.
+  static String? _sunnahBefore(AppLocalizations l10n, PrayerAlert alert) =>
       switch (alert.prayer) {
         _ when _isJumuah(alert) => null,
         DailyPrayer.fajr => l10n.sunnahBeforeFajr,
         DailyPrayer.dhuhr => l10n.sunnahBeforeDhuhr,
         _ => null,
-      } ??
-      l10n.prayerAlertBody;
+      };
 
   /// The sunnah prayed after [alert]'s prayer, which the reminder of the
   /// adhkar after it carries: two rak'ahs after Dhuhr, Maghrib and Isha, and
@@ -1028,6 +1066,12 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
 /// The name of [prayer] on [day]: Dhuhr on a Friday is the Friday prayer.
 String prayerNameOn(AppLocalizations l10n, DailyPrayer prayer, DateTime day) =>
     prayer.isJumuahOn(day) ? l10n.prayerJumuah : prayerName(l10n, prayer);
+
+/// The localized name of [eid]: «عيد الفطر».
+String eidName(AppLocalizations l10n, Eid eid) => switch (eid) {
+  Eid.fitr => l10n.eidFitr,
+  Eid.adha => l10n.eidAdha,
+};
 
 /// The localized name of [prayer].
 String prayerName(AppLocalizations l10n, DailyPrayer prayer) =>
