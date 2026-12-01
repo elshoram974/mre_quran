@@ -666,8 +666,14 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
       if (!taken) await platform.cancelAll();
       return taken;
     } on Object catch (error) {
-      // Whatever went wrong, the alerts stay: as normal notifications.
+      // Whatever went wrong, the alerts stay: as normal notifications. An
+      // older plan the platform still holds goes, so they do not ring twice.
       AppLogger.debug('Adhan schedule failed: ${error.runtimeType}');
+      try {
+        await platform.cancelAll();
+      } on Object catch (error) {
+        AppLogger.debug('Adhan cancel failed: ${error.runtimeType}');
+      }
       return false;
     }
   }
@@ -764,6 +770,13 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
         await ref.read(adhanPlatformProvider).cancelAll();
         await ref.read(prayerSoonPlatformProvider).cancelAll();
         return;
+      }
+      // In the background the settings are still loading: the notices wait
+      // for them, so they come in the person's language and digits.
+      try {
+        await ref.read(settingsProvider.future);
+      } on Object catch (error) {
+        AppLogger.debug('Settings unread for the plan: ${error.runtimeType}');
       }
       final language = ref.read(settingsProvider).value?.localeCode ?? 'ar';
       final l10n = lookupAppLocalizations(Locale(language));
@@ -904,6 +917,9 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
           ],
         );
         if (taken) return;
+        // The plugin takes them instead: an older plan Android still holds
+        // goes, so they do not ring twice.
+        await ref.read(prayerSoonPlatformProvider).cancelAll();
       } else {
         await ref.read(prayerSoonPlatformProvider).cancelAll();
       }

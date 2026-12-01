@@ -9,6 +9,7 @@ import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
 import 'package:mre_quran/features/prayer/data/location_source.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
+import 'package:mre_quran/features/settings/domain/app_settings.dart';
 
 import 'helpers/adhan_fixtures.dart';
 import 'helpers/adhkar_fixtures.dart';
@@ -22,8 +23,10 @@ void main() {
   late FakeAdhanPlatform adhan;
   late FakePrayerSoonPlatform soon;
   late MemoryPrayerRepository repository;
+  late MemorySettingsRepository settings;
 
   setUp(() {
+    settings = MemorySettingsRepository();
     adhan = FakeAdhanPlatform();
     soon = FakePrayerSoonPlatform();
     repository = MemoryPrayerRepository();
@@ -35,7 +38,7 @@ void main() {
     reminderSchedulerProvider.overrideWithValue(FakeReminderScheduler()),
     prayerSoonPlatformProvider.overrideWithValue(soon),
     prayerRepositoryProvider.overrideWithValue(repository),
-    settingsRepositoryProvider.overrideWithValue(MemorySettingsRepository()),
+    settingsRepositoryProvider.overrideWithValue(settings),
     placeNameSourceProvider.overrideWithValue(FakePlaceNameSource()),
     clockProvider.overrideWithValue(() => _now),
     adhanPlatformProvider.overrideWithValue(adhan),
@@ -68,6 +71,19 @@ void main() {
       );
       // The place is the one saved: the background never reads another.
       expect(repository.place, _cairo);
+    });
+
+    test('speaks the saved language, though the settings load late', () async {
+      repository
+        ..place = _cairo
+        ..settings = repository.settings.copyWith(
+          alerts: DailyPrayer.values.toSet(),
+        );
+      settings.settings = const AppSettings(localeCode: 'en');
+
+      await replanWithSavedPlace(overrides());
+
+      expect(adhan.alarms.first.title, startsWith('Time for the'));
     });
 
     test('with no saved place, takes the alarms away', () async {
