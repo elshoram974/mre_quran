@@ -5,6 +5,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_icon_badge.dart';
 import '../../../core/widgets/app_segmented_control.dart';
+import '../../../core/widgets/app_late.dart';
 import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/app_surface_card.dart';
 import '../../../core/widgets/app_tag.dart';
@@ -295,8 +296,8 @@ class _OnlyAfterChip extends StatelessWidget {
   }
 }
 
-/// The words of a dhikr. A Quran dhikr shows a placeholder while the verified
-/// text loads, and a retry when it cannot.
+/// The words of a dhikr. A Quran dhikr shows a placeholder if the verified
+/// text is slow to load, and a retry when it cannot.
 class _DhikrWords extends ConsumerWidget {
   const _DhikrWords({
     required this.collection,
@@ -314,15 +315,19 @@ class _DhikrWords extends ConsumerWidget {
     return ref
         .watch(dhikrTextProvider(dhikr))
         .when(
-          loading: () => const AppShimmer(
-            child: Column(
-              children: [
-                SkeletonBox(height: 22),
-                SizedBox(height: AppTokens.spaceSnug),
-                SkeletonBox(height: 22),
-                SizedBox(height: AppTokens.spaceSnug),
-                SkeletonBox(height: 22),
-              ],
+          // The verified text is on the phone and comes in a moment; the
+          // placeholder only shows if it does not, so it never flashes.
+          loading: () => const AppLate(
+            child: AppShimmer(
+              child: Column(
+                children: [
+                  SkeletonBox(height: 22),
+                  SizedBox(height: AppTokens.spaceSnug),
+                  SkeletonBox(height: 22),
+                  SizedBox(height: AppTokens.spaceSnug),
+                  SkeletonBox(height: 22),
+                ],
+              ),
             ),
           ),
           error: (_, _) => TextButton.icon(

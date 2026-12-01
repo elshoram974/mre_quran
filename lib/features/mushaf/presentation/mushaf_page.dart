@@ -9,6 +9,7 @@ import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_late.dart';
 import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../bookmarks/application/bookmarks_provider.dart';
@@ -332,27 +333,32 @@ class _ReaderControlsLayer extends ConsumerWidget {
   }
 }
 
+/// The reader's placeholder before its first page. What it waits for is on
+/// the phone and usually comes in a moment, so it only shows after
+/// [AppTokens.loaderDelay]: a quick open never flashes it.
 class _ReaderSkeleton extends StatelessWidget {
   const _ReaderSkeleton();
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-    child: Padding(
-      padding: const EdgeInsets.all(20),
-      child: AppShimmer(
-        // A phone on its side is shorter than the placeholder; clip it rather
-        // than overflow.
-        child: SingleChildScrollView(
-          physics: const NeverScrollableScrollPhysics(),
-          child: Column(
-            children: [
-              const SkeletonBox(height: 48),
-              const SizedBox(height: 24),
-              for (var i = 0; i < 9; i++) ...[
-                const SkeletonBox(height: 22),
-                const SizedBox(height: 18),
+  Widget build(BuildContext context) => AppLate(
+    child: SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: AppShimmer(
+          // A phone on its side is shorter than the placeholder; clip it rather
+          // than overflow.
+          child: SingleChildScrollView(
+            physics: const NeverScrollableScrollPhysics(),
+            child: Column(
+              children: [
+                const SkeletonBox(height: 48),
+                const SizedBox(height: 24),
+                for (var i = 0; i < 9; i++) ...[
+                  const SkeletonBox(height: 22),
+                  const SizedBox(height: 18),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

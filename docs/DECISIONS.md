@@ -1240,9 +1240,9 @@
     saved pages below the header (nothing, all, or the juz and their runs, which depends on what is on the phone),
     and the results of a query typed while the search index is built. The tafsir and occasions sheets keep their
     spinner under their headings, now inside `AppLate`.
-  - **Left as they were:** the Mushaf reader's placeholder and a printed page's artwork placeholder (D-097: the page
-    on screen stays until the next can show; the reader's header and footer are being changed elsewhere), and the
-    shimmer over a dhikr's passage text in `dhikr_card.dart` (being changed elsewhere).
+  - **Kept, after a moment only (`AppLate`):** the Mushaf reader's placeholder before its first page, and the shimmer
+    over a dhikr's Quran passage in `dhikr_card.dart`; both wait on data on the phone, so a quick read shows neither.
+    A printed page's artwork placeholder already waited (D-097: the page on screen stays until the next can show).
   - `IndexSkeleton` and `PrayerGuideSkeleton` are removed.
 - **Why:** the owner's rule (2026-12-01): a page never waits blank or grey for its data. A skeleton guesses at a
   shape the page already knows, and flashes on loads too quick to need it.
