@@ -9,7 +9,6 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_section_header.dart';
-import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/app_tag.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../adhan/application/adhan_providers.dart';
@@ -60,6 +59,9 @@ class LicencesPage extends ConsumerWidget {
     final voices = catalogue.value ?? const [];
     return AppPageScaffold(
       title: l10n.licencesTitle,
+      // The page is drawn at once; the voices from the bundled catalogue
+      // join their section when it is read.
+      loading: catalogue.isLoading && !catalogue.hasValue,
       body: Builder(
         builder: (context) => SelectionArea(
           child: ListView(
@@ -104,12 +106,9 @@ class LicencesPage extends ConsumerWidget {
               ),
               _Section(
                 title: l10n.sourcesAudio,
-                // The voices come from the catalogue: while it is read, or
-                // when it cannot be, the card says so instead of leaving
-                // them out unseen.
-                status: catalogue.isLoading && !catalogue.hasValue
-                    ? const _CatalogueLoading()
-                    : catalogue.hasError && !catalogue.hasValue
+                // The voices come from the catalogue: when it cannot be
+                // read, the card says so instead of leaving them out unseen.
+                status: catalogue.hasError && !catalogue.hasValue
                     ? _CatalogueFailed(
                         onRetry: () => ref.invalidate(adhanCatalogProvider),
                       )
@@ -233,25 +232,6 @@ class _Section extends StatelessWidget {
       ],
     );
   }
-}
-
-/// The recordings' entries while the catalogue is read.
-class _CatalogueLoading extends StatelessWidget {
-  const _CatalogueLoading();
-
-  @override
-  Widget build(BuildContext context) => const AppShimmer(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SkeletonBox(width: 96, height: 24),
-        SizedBox(height: AppTokens.spaceSmall),
-        SkeletonBox(),
-        SizedBox(height: AppTokens.spaceTiny),
-        SkeletonBox(),
-      ],
-    ),
-  );
 }
 
 /// The catalogue could not be read: says so, with a retry.

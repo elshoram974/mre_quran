@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
+import 'package:mre_quran/core/theme/app_tokens.dart';
 import 'package:mre_quran/features/about/presentation/licences_page.dart';
 import 'package:mre_quran/features/adhan/application/adhan_providers.dart';
 import 'package:mre_quran/core/widgets/app_shimmer.dart';
@@ -45,8 +46,11 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          if (catalogue != null)
-            adhanCatalogSourceProvider.overrideWithValue(catalogue),
+          // The bundled catalogue, read at once: an asset read is real I/O,
+          // which a test's clock does not wait for.
+          adhanCatalogSourceProvider.overrideWithValue(
+            catalogue ?? (_Catalogue()..reading.complete(voices)),
+          ),
         ],
         child: MaterialApp(
           theme: theme ?? AppTheme.light,
@@ -69,7 +73,7 @@ void main() {
     }
   }
 
-  testWidgets('says the recordings are coming while their list is read', (
+  testWidgets('the page is drawn at once while the recordings are read', (
     tester,
   ) async {
     final source = _Catalogue();
@@ -79,10 +83,18 @@ void main() {
       catalogue: source,
       settle: false,
     );
-    expect(find.byType(AppShimmer), findsOneWidget);
+    // Every source the app knows is there at once; no skeleton.
+    expect(find.byType(AppShimmer), findsNothing);
+    expect(find.text('تعذّرت قراءة قائمة التسجيلات.'), findsNothing);
+    expect(find.textContaining(voices.first.sourceUrl), findsNothing);
+    final libraries = find.byIcon(Icons.description_outlined);
+    expect(libraries, findsOneWidget);
+    // A wait worth mentioning: the bar says so.
+    await tester.pump(AppTokens.loaderDelay);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
     source.reading.complete(voices);
     await tester.pumpAndSettle();
-    expect(find.byType(AppShimmer), findsNothing);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(find.textContaining(voices.first.sourceUrl), findsWidgets);
   });
 
