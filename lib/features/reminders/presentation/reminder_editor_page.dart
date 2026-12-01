@@ -10,12 +10,12 @@ import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/time/ticking_clock.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_confirm_sheet.dart';
+import '../../../core/widgets/app_inert.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_segmented_control.dart';
 import '../../../core/widgets/app_select_field.dart';
-import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/app_time_picker.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/custom_reminders_provider.dart';
@@ -42,23 +42,26 @@ class ReminderEditorPage extends ConsumerWidget {
       title: reminderId == null
           ? l10n.reminderNewTitle
           : l10n.reminderEditTitle,
-      body: reminders == null
-          ? Padding(
-              padding: pagePadding(context),
-              child: const AppShimmer(
-                child: Column(
-                  children: [SkeletonBox(height: 200), SizedBox(height: 12)],
-                ),
-              ),
-            )
-          : ContentContainer(
-              // The same form while the list under it changes.
-              child: _EditorForm(
-                key: ValueKey(reminderId),
-                initial: existing,
-                canAdd: reminders.length < CustomReminder.maxReminders,
-              ),
-            ),
+      // Drawn at once: the form is in place while the reminders are read,
+      // inert, and comes alive where it stands.
+      loading: reminders == null,
+      body: ContentContainer(
+        child: AppInert(
+          inert: reminders == null,
+          // The same form while the list under it changes; a reminder being
+          // changed starts it again once it is read, so it opens on it.
+          child: _EditorForm(
+            key: ValueKey((
+              reminderId,
+              reminderId != null && reminders != null,
+            )),
+            initial: existing,
+            canAdd:
+                reminders == null ||
+                reminders.length < CustomReminder.maxReminders,
+          ),
+        ),
+      ),
     );
   }
 }

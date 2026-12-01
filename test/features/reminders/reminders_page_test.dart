@@ -1,8 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mre_quran/app/router.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
+import 'package:mre_quran/core/theme/app_tokens.dart';
+import 'package:mre_quran/core/widgets/app_inert.dart';
 import 'package:mre_quran/core/widgets/app_group_card.dart';
 import 'package:mre_quran/core/widgets/app_section_header.dart';
+import 'package:mre_quran/core/widgets/app_shimmer.dart';
 import 'package:mre_quran/features/reminders/domain/custom_reminder.dart';
 
 import '../../helpers/adhkar_app.dart';
@@ -60,6 +66,62 @@ Future<void> _save(WidgetTester tester) async {
 }
 
 void main() {
+  group('while the reminders are read', () {
+    testWidgets('a new reminder\'s form is drawn at once, inert, and comes '
+        'alive', (tester) async {
+      final gate = Completer<void>();
+      final repository = MemoryCustomRemindersRepository()..hold = gate.future;
+      await pumpAdhkarApp(
+        tester,
+        at: AppRoute.reminderEditPath(null),
+        customReminders: repository,
+        hold: gate.future,
+      );
+      expect(find.byType(AppShimmer), findsNothing);
+      expect(find.text('تذكير جديد'), findsOneWidget);
+      expect(find.text('حفظ التذكير'), findsOneWidget);
+      final inert = find.byType(AppInert);
+      expect(tester.widget<AppInert>(inert).inert, isTrue);
+      final save = tester.getRect(find.text('حفظ التذكير'));
+      await tester.pump(AppTokens.loaderDelay);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(tester.widget<AppInert>(inert).inert, isFalse);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(tester.getRect(find.text('حفظ التذكير')), save);
+    });
+
+    testWidgets('a reminder being changed opens on it once read: English, '
+        'dark, large text', (tester) async {
+      final gate = Completer<void>();
+      final repository = MemoryCustomRemindersRepository()
+        ..reminders = [_saved(title: 'Medicine')]
+        ..hold = gate.future;
+      await pumpAdhkarApp(
+        tester,
+        at: AppRoute.reminderEditPath('a'),
+        customReminders: repository,
+        locale: 'en',
+        theme: AppTheme.dark,
+        textScale: 2,
+        hold: gate.future,
+      );
+      expect(find.byType(AppShimmer), findsNothing);
+      expect(find.text('Edit the reminder'), findsOneWidget);
+      expect(find.text('Medicine'), findsNothing);
+      expect(tester.widget<AppInert>(find.byType(AppInert)).inert, isTrue);
+      expect(tester.takeException(), isNull);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(tester.widget<AppInert>(find.byType(AppInert)).inert, isFalse);
+      expect(find.text('Medicine'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('the list', () {
     testWidgets('with none made, it says what to do and offers to add', (
       tester,
