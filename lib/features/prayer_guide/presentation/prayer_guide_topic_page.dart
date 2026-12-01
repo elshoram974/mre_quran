@@ -7,6 +7,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
+import '../../../core/widgets/app_reading_text.dart';
 import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../adhkar/application/adhkar_providers.dart';
@@ -68,17 +69,22 @@ class _Content extends StatelessWidget {
     final theme = Theme.of(context);
     final walk = guideWalk(topic);
     final next = this.next;
+    final bodyLarge = theme.textTheme.bodyLarge!;
     return ContentContainer(
+      // Short lines read more easily than a line across a wide window.
+      maxWidth: AppTokens.readingMaxWidth,
       child: ListView(
         padding: pagePadding(context),
         children: [
           // The guide is Arabic whatever the interface language is.
           Directionality(
             textDirection: TextDirection.rtl,
-            child: Text(
+            child: AppReadingText(
               topic.summary,
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+              // The lead: a size above the text it opens.
+              style: bodyLarge.copyWith(
+                fontSize: bodyLarge.fontSize! * AppTokens.readingLeadScale,
+                fontWeight: FontWeight.w500,
                 height: AppTokens.proseLineHeight,
               ),
             ),
@@ -91,14 +97,20 @@ class _Content extends StatelessWidget {
               child: Text(l10n.prayerGuideStepByStep),
             ),
           ],
+          const SizedBox(height: AppTokens.spaceSection),
           Directionality(
             textDirection: TextDirection.rtl,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final block in topic.blocks) ...[
-                  const SizedBox(height: AppTokens.spaceLarge),
-                  GuideBlockView(block: block),
+                for (var i = 0; i < topic.blocks.length; i++) ...[
+                  SizedBox(
+                    height: GuideBlockView.gapBefore(
+                      topic.blocks[i],
+                      i == 0 ? null : topic.blocks[i - 1],
+                    ),
+                  ),
+                  GuideBlockView(block: topic.blocks[i]),
                 ],
               ],
             ),
@@ -128,7 +140,7 @@ class _Content extends StatelessWidget {
 }
 
 /// The topic's evidence as one row saying how much there is; a tap unfolds
-/// the list, and each piece opens its words in [GuideEvidenceSheet]. Folded
+/// it in place, each piece read as a quotation ([GuideEvidenceView]). Folded
 /// first, so the evidence does not double the page for someone reading the
 /// text.
 class _EvidenceFold extends ConsumerStatefulWidget {
@@ -178,9 +190,9 @@ class _EvidenceFoldState extends ConsumerState<_EvidenceFold> {
                     for (final evidence in widget.evidence)
                       Padding(
                         padding: const EdgeInsetsDirectional.only(
-                          top: AppTokens.spaceSmall,
+                          top: AppTokens.spaceLarge,
                         ),
-                        child: GuideEvidenceTile(evidence: evidence),
+                        child: GuideEvidenceView(evidence: evidence),
                       ),
                   ],
                 )

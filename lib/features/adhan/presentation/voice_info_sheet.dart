@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_reading_text.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../domain/adhan_voice.dart';
 
@@ -25,31 +26,39 @@ class _Body extends StatelessWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final language = Localizations.localeOf(context).languageCode;
+    final body = theme.textTheme.bodyLarge?.copyWith(
+      height: AppTokens.proseLineHeight,
+    );
+    // Each line opens with what it is («النسبة:», «الترخيص:»), set apart in
+    // the accent colour as explanatory text is (AppReadingText); the address
+    // it comes from steps back.
     return Padding(
       padding: EdgeInsetsDirectional.fromSTEB(
         AppTokens.gutterCompact,
-        4,
+        AppTokens.spaceTiny,
         AppTokens.gutterCompact,
-        MediaQuery.paddingOf(context).bottom + 24,
+        MediaQuery.paddingOf(context).bottom + AppTokens.gutterWide,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(voice.title(language), style: theme.textTheme.titleLarge),
-          const SizedBox(height: 12),
-          SelectableText(
+          const SizedBox(height: AppTokens.spaceMedium),
+          AppReadingText(
             l10n.adhanCreditLine(voice.credit),
-            style: theme.textTheme.bodyLarge,
+            style: body,
+            selectable: true,
           ),
-          const SizedBox(height: 8),
-          SelectableText(
+          const SizedBox(height: AppTokens.spaceSmall),
+          AppReadingText(
             l10n.adhanLicenseLine(
               '${voice.license.name} · ${voice.license.url}',
             ),
-            style: theme.textTheme.bodyLarge,
+            style: body,
+            selectable: true,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppTokens.spaceMedium),
           // Web addresses read left to right in any language.
           Directionality(
             textDirection: TextDirection.ltr,

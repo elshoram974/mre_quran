@@ -7,7 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/quran_colors.dart';
+import '../../../core/text/reading_runs.dart';
 import '../../../core/widgets/app_notice.dart';
+import '../../../core/widgets/app_reading_text.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/app_surface_card.dart';
 import '../../adhkar/application/adhkar_font_scale_provider.dart';
@@ -107,7 +109,6 @@ class _TafsirSheetState extends ConsumerState<TafsirSheet> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final colors = QuranColors.of(context);
     final digits = ref.watch(digitsFormatterProvider);
     final tafsir = ref.watch(readingTafsirProvider((widget.edition, _ayah)));
     final place =
@@ -126,7 +127,7 @@ class _TafsirSheetState extends ConsumerState<TafsirSheet> {
               padding: const EdgeInsetsDirectional.fromSTEB(
                 AppTokens.gutterCompact,
                 0,
-                8,
+                AppTokens.spaceSmall,
                 AppTokens.spaceSmall,
               ),
               child: Row(
@@ -189,36 +190,8 @@ class _TafsirSheetState extends ConsumerState<TafsirSheet> {
                         AppTokens.gutterCompact,
                       ),
                       children: [
-                        // The ayah, whole, in the Mushaf's script.
-                        AppSurfaceCard(
-                          padding: const EdgeInsetsDirectional.all(14),
-                          child: Directionality(
-                            textDirection: TextDirection.rtl,
-                            child: Text.rich(
-                              TextSpan(
-                                children: [
-                                  TextSpan(text: widget.text.display(ayah)),
-                                  TextSpan(
-                                    text: switch (widget.text.mark(ayah)) {
-                                      final String mark => ' $mark',
-                                      null => ' ﴿${digits(ayah.ayah)}﴾',
-                                    },
-                                    style: TextStyle(color: colors.ayahNumber),
-                                  ),
-                                ],
-                              ),
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontFamily: widget.text.fontFamily,
-                                fontSize:
-                                    22 * ref.watch(adhkarFontScaleProvider),
-                                height: 1.9,
-                                color: colors.ink,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: AppTokens.spaceMedium),
+                        SheetAyahCard(text: widget.text, ayah: ayah),
+                        const SizedBox(height: AppTokens.spaceLarge),
                         switch (tafsir) {
                           // Said plainly when the source has nothing for it.
                           AsyncValue(:final value?)
@@ -238,23 +211,23 @@ class _TafsirSheetState extends ConsumerState<TafsirSheet> {
                                 if (value.length > 1 || entry.hafs != ayah)
                                   Padding(
                                     padding: const EdgeInsetsDirectional.only(
-                                      bottom: 4,
+                                      bottom: AppTokens.spaceSmall,
                                     ),
-                                    child: Text(
-                                      l10n.tafsirOfHafsAyah(
-                                        digits(entry.hafs.ayah),
+                                    child: Semantics(
+                                      header: true,
+                                      child: Text(
+                                        l10n.tafsirOfHafsAyah(
+                                          digits(entry.hafs.ayah),
+                                        ),
+                                        style: theme.textTheme.titleSmall
+                                            ?.copyWith(
+                                              color: theme.colorScheme.primary,
+                                            ),
                                       ),
-                                      style: theme.textTheme.labelLarge
-                                          ?.copyWith(
-                                            color: theme.colorScheme.primary,
-                                          ),
                                     ),
                                   ),
-                                _TafsirText(
-                                  tafsir: entry.tafsir,
-                                  quranFont: AppTokens.mushafFontFamily,
-                                ),
-                                const SizedBox(height: AppTokens.spaceSmall),
+                                _TafsirText(tafsir: entry.tafsir),
+                                const SizedBox(height: AppTokens.spaceMedium),
                               ],
                             ],
                           ),
@@ -262,7 +235,9 @@ class _TafsirSheetState extends ConsumerState<TafsirSheet> {
                             l10n.tafsirLoadError,
                           ),
                           _ => const Padding(
-                            padding: EdgeInsetsDirectional.all(24),
+                            padding: EdgeInsetsDirectional.all(
+                              AppTokens.gutterWide,
+                            ),
                             child: Center(child: CircularProgressIndicator()),
                           ),
                         },
@@ -286,7 +261,7 @@ class _TafsirSheetState extends ConsumerState<TafsirSheet> {
                 AppTokens.gutterCompact,
                 AppTokens.spaceSmall,
                 AppTokens.gutterCompact,
-                MediaQuery.paddingOf(context).bottom + 12,
+                MediaQuery.paddingOf(context).bottom + AppTokens.spaceMedium,
               ),
               child: OutlinedButton.icon(
                 onPressed: tafsir.value == null
@@ -308,42 +283,94 @@ class _TafsirSheetState extends ConsumerState<TafsirSheet> {
   }
 }
 
-/// The tafsir's words, right to left, with the Quran it quotes in the
-/// Mushaf's script and accent colour.
+/// An ayah, whole, in its reading's script and with its number, set apart
+/// above what explains it (its tafsir, its occasion of revelation). Quran
+/// text, so on an opaque card on every platform; at the size chosen for the
+/// adhkar, which two fingers change.
+class SheetAyahCard extends ConsumerWidget {
+  /// Creates the card of [ayah] of [text].
+  const SheetAyahCard({super.key, required this.text, required this.ayah});
+
+  /// The reading's text.
+  final AyahTexts text;
+
+  /// The ayah.
+  final AyahRef ayah;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = QuranColors.of(context);
+    final digits = ref.watch(digitsFormatterProvider);
+    return AppSurfaceCard(
+      padding: const EdgeInsetsDirectional.all(AppTokens.cardPadding),
+      child: Directionality(
+        textDirection: TextDirection.rtl,
+        child: Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(text: text.display(ayah)),
+              TextSpan(
+                text: switch (text.mark(ayah)) {
+                  final String mark => ' $mark',
+                  null => ' ﴿${digits(ayah.ayah)}﴾',
+                },
+                style: TextStyle(color: colors.ayahNumber),
+              ),
+            ],
+          ),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: text.fontFamily,
+            fontSize:
+                AppTokens.sheetAyahFontSize *
+                ref.watch(adhkarFontScaleProvider),
+            height: AppTokens.evidenceLineHeight,
+            color: colors.ink,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The tafsir's words, right to left, set as explanatory text is
+/// (`AppReadingText`): the Quran it quotes in the Mushaf's script and the
+/// accent colour, words it quotes «…» bold, the ayah's number «[256]» muted.
 class _TafsirText extends ConsumerWidget {
-  const _TafsirText({required this.tafsir, required this.quranFont});
+  const _TafsirText({required this.tafsir});
 
   final Tafsir tafsir;
-  final String quranFont;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final colors = QuranColors.of(context);
     // The size the person chose for the words they read, as in the adhkar.
     final size = ref.watch(adhkarFontScaleProvider);
     final base = theme.textTheme.bodyLarge;
     final body = base?.copyWith(
       fontSize: (base.fontSize ?? 16) * size,
-      height: 1.9,
+      height: AppTokens.evidenceLineHeight,
     );
     return Directionality(
       // The tafsir is Arabic in every app language.
       textDirection: TextDirection.rtl,
-      child: Text.rich(
-        TextSpan(
-          children: [
-            for (final part in tafsir.parts)
-              TextSpan(
-                text: part.text,
-                style: part.quran
-                    ? TextStyle(fontFamily: quranFont, color: colors.ayahNumber)
-                    : null,
-              ),
-          ],
+      child: AppReadingText.runs(
+        [
+          for (final part in tafsir.parts)
+            if (part.quran)
+              ReadingRun(part.text, ReadingMark.ayah)
+            else
+              // A tafsir opens with no term; it explains the ayah.
+              ...readingRuns(part.text, term: false),
+        ],
+        style: body,
+        // The Mushaf's own script sets the Quran apart already; its letters
+        // are drawn at their own weight, never thickened.
+        ayahStyle: const TextStyle(
+          fontFamily: AppTokens.mushafFontFamily,
+          fontWeight: FontWeight.normal,
         ),
         textAlign: TextAlign.justify,
-        style: body,
       ),
     );
   }

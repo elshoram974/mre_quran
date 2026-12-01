@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mre_fields/mre_fields.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/core/search/search_query.dart';
+import 'package:mre_quran/core/widgets/app_reading_blocks.dart';
 import 'package:mre_quran/core/widgets/app_search_button.dart';
 import 'package:mre_quran/features/prayer_guide/presentation/prayer_comparison_table.dart';
 import 'package:mre_quran/features/prayer_guide/presentation/prayer_guide_page.dart';
@@ -136,15 +137,24 @@ void main() {
       // The evidence is folded under one row that says how much there is.
       expect(find.text('أخرجه البخاري (1166).'), findsNothing);
       await _tap(tester, find.text('دليل واحد من القرآن والسنة'));
+      // Unfolded in place: the hadith's words quoted, its source under them.
       await _scrollTo(tester, find.text('أخرجه البخاري (1166).'));
-      await tester.tap(find.text('أخرجه البخاري (1166).'));
-      await tester.pumpAndSettle();
-      // The evidence sheet, as the adhkar's: source, the hadith, and what
-      // it shows.
-      expect(find.text('المصدر'), findsOneWidget);
-      expect(find.text('نص الحديث'), findsOneWidget);
-      expect(find.text('وجه الدلالة'), findsOneWidget);
-      expect(find.textContaining('أَسْتَخِيرُكَ'), findsOneWidget);
+      final quote = find.byType(AppReadingQuote);
+      expect(quote, findsOneWidget);
+      expect(
+        find.descendant(
+          of: quote,
+          matching: find.textContaining('أَسْتَخِيرُكَ'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: quote,
+          matching: find.text('أخرجه البخاري (1166).'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('Quran evidence is drawn from the verified text', (
@@ -155,10 +165,19 @@ void main() {
       await _tap(tester, find.text('الأدلة'));
       final quran = find.textContaining('النساء');
       await _scrollTo(tester, quran);
-      await tester.tap(quran.first);
-      await tester.pumpAndSettle();
-      expect(find.text('من القرآن'), findsOneWidget);
-      expect(find.textContaining('﴿'), findsOneWidget);
+      // The ayahs are quoted in place, whole, in the Quran's font.
+      final ayahs = find.descendant(
+        of: find.byType(AppReadingQuote),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is SelectableText && (widget.data ?? '').startsWith('﴿'),
+        ),
+      );
+      expect(ayahs, findsWidgets);
+      expect(
+        tester.widget<SelectableText>(ayahs.first).style?.fontFamily,
+        isNotEmpty,
+      );
     });
 
     testWidgets('a note on the schools is shown and large text fits', (

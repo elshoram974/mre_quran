@@ -17,7 +17,7 @@ enum ReadingMark {
   ayah,
 
   /// A reference between brackets made only of numbers, such as a hadith's
-  /// number «(1067)». Muted.
+  /// number «(1067)» or an ayah's «[٢٦]». Muted.
   reference,
 
   /// The term a paragraph opens with, before its colon («الشرط الأول:»). Bold,
@@ -57,21 +57,24 @@ class ReadingRun {
 /// - «…», "…" and ((…)) hold [ReadingMark.spoken] words; the marks themselves
 ///   stay plain. The hadith editions sometimes drop the last closing quote
 ///   where the text ends, so a straight quote left open runs to the end.
-/// - Brackets holding only numbers and separators are a
+/// - Brackets, round or square, holding only numbers and separators are a
 ///   [ReadingMark.reference].
 ///
 /// A narration with nothing quoted, such as one where a companion tells of a
 /// dua in his own words, has [spoken] (the dhikr taken from it) marked where it
 /// is found, ignoring tashkeel and the forms of alef and ya.
-List<ReadingRun> readingRuns(String text, {String? spoken}) {
+///
+/// With [term] false no opening term is looked for: for text that does not
+/// start a paragraph, such as the words after a quoted ayah.
+List<ReadingRun> readingRuns(String text, {String? spoken, bool term = true}) {
   final runs = <ReadingRun>[];
   var start = 0;
-  final term = _term.firstMatch(text);
-  if (term != null &&
-      term.end < text.length &&
-      term[1]!.trim().split(RegExp(r'\s+')).length <= 4) {
-    runs.add(ReadingRun(term[0]!, ReadingMark.term));
-    start = term.end;
+  final opening = term ? _term.firstMatch(text) : null;
+  if (opening != null &&
+      opening.end < text.length &&
+      opening[1]!.trim().split(RegExp(r'\s+')).length <= 4) {
+    runs.add(ReadingRun(opening[0]!, ReadingMark.term));
+    start = opening.end;
   }
   final body = _body(text, start);
   final quoted = body.any((run) => run.mark == ReadingMark.spoken);
@@ -138,8 +141,8 @@ List<ReadingRun> _body(String text, int from) {
       i += opens.$1.length;
       continue;
     }
-    if (char == '(') {
-      final end = text.indexOf(')', i);
+    if (char == '(' || char == '[') {
+      final end = text.indexOf(char == '(' ? ')' : ']', i);
       if (end > i + 1 && _reference.hasMatch(text.substring(i + 1, end))) {
         flush();
         runs.add(ReadingRun(text.substring(i, end + 1), ReadingMark.reference));

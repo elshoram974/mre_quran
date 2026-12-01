@@ -4,13 +4,16 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_group_card.dart';
 import '../../../core/widgets/app_icon_badge.dart';
-import '../../../core/widgets/app_notice.dart';
-import '../../../core/widgets/app_section_header.dart';
+import '../../../core/widgets/app_reading_blocks.dart';
+import '../../../core/widgets/app_reading_text.dart';
 import '../../settings/application/digits_provider.dart';
 import '../domain/prayer_guide.dart';
 
-/// One block of a topic's text, drawn by its kind. The guide's text is
-/// Arabic whatever the interface language is; the page sets the direction.
+/// One block of a topic's text, drawn by its kind, so the topic reads in
+/// layers: headings with an accent bar, prose set by [AppReadingText], steps on
+/// a numbered line, bullets with accent dots, facts as label and value, and
+/// notes on where the schools differ set apart. The guide's text is Arabic
+/// whatever the interface language is; the page sets the direction.
 class GuideBlockView extends StatelessWidget {
   /// Creates the view of [block].
   const GuideBlockView({super.key, required this.block});
@@ -18,33 +21,44 @@ class GuideBlockView extends StatelessWidget {
   /// What to draw.
   final GuideBlock block;
 
+  /// Room above [block] when it follows [previous] (null for the first), so
+  /// a heading opens a new layer and its text keeps close under it.
+  static double gapBefore(GuideBlock block, GuideBlock? previous) =>
+      switch ((block, previous)) {
+        (_, null) => 0,
+        (GuideHeading(), _) => AppTokens.spaceSection,
+        (_, GuideHeading()) => AppTokens.spaceMedium,
+        _ => AppTokens.spaceLarge,
+      };
+
   @override
   Widget build(BuildContext context) => switch (block) {
-    GuideParagraph(:final text) => _Prose(text),
-    GuideHeading(:final text) => Padding(
-      padding: const EdgeInsetsDirectional.only(top: AppTokens.spaceSmall),
-      child: AppSectionHeader(title: text),
-    ),
-    GuideNote(:final text) => AppNotice(text, icon: Icons.balance_outlined),
+    GuideParagraph(:final text) => AppReadingText(text),
+    GuideHeading(:final text) => AppReadingHeading(text),
+    GuideNote(:final text) => GuideNoteView(text),
     GuideSteps(:final items) => _Steps(items: items),
     GuideBullets(:final items) => _Bullets(items: items),
     GuideFacts(:final items) => _Facts(items: items),
   };
 }
 
-class _Prose extends StatelessWidget {
-  const _Prose(this.text);
+/// A note on where the schools differ, set apart from the text around it.
+class GuideNoteView extends StatelessWidget {
+  /// Creates the note reading [text].
+  const GuideNoteView(this.text, {super.key});
 
+  /// The words.
   final String text;
 
   @override
-  Widget build(BuildContext context) => Text(
-    text,
-    style: Theme.of(context).textTheme.bodyLarge
-        ?.copyWith(height: AppTokens.proseLineHeight),
+  Widget build(BuildContext context) => AppReadingCallout(
+    icon: Icons.balance_outlined,
+    child: AppReadingText(text),
   );
 }
 
+/// Numbered steps on a line: each number in an accent badge, joined to the
+/// next by a thin rule, so the order reads at a glance.
 class _Steps extends ConsumerWidget {
   const _Steps({required this.items});
 
@@ -53,22 +67,36 @@ class _Steps extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final digits = ref.watch(digitsFormatterProvider);
+    final rule = Theme.of(context).colorScheme.outlineVariant;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (var i = 0; i < items.length; i++)
-          Padding(
-            padding: EdgeInsetsDirectional.only(
-              top: i == 0 ? 0 : AppTokens.spaceMedium,
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AppIconBadge.text(digits(i + 1)),
-                const SizedBox(width: AppTokens.spaceMedium),
-                Expanded(child: _Prose(items[i])),
-              ],
-            ),
+          Stack(
+            children: [
+              Padding(
+                padding: EdgeInsetsDirectional.only(
+                  bottom: i == items.length - 1 ? 0 : AppTokens.spaceLarge,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AppIconBadge.text(digits(i + 1)),
+                    const SizedBox(width: AppTokens.spaceMedium),
+                    Expanded(child: AppReadingText(items[i])),
+                  ],
+                ),
+              ),
+              // The rule down to the next step's badge.
+              if (i < items.length - 1)
+                PositionedDirectional(
+                  start: (AppTokens.badgeSmall - AppTokens.spaceHairline) / 2,
+                  top: AppTokens.badgeSmall + AppTokens.spaceTiny,
+                  bottom: AppTokens.spaceTiny,
+                  width: AppTokens.spaceHairline,
+                  child: ExcludeSemantics(child: ColoredBox(color: rule)),
+                ),
+            ],
           ),
       ],
     );
@@ -81,37 +109,18 @@ class _Bullets extends StatelessWidget {
   final List<String> items;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final style = theme.textTheme.bodyLarge;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var i = 0; i < items.length; i++)
-          Padding(
-            padding: EdgeInsetsDirectional.only(
-              top: i == 0 ? 0 : AppTokens.spaceSmall,
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ExcludeSemantics(
-                  child: Text(
-                    '•',
-                    style: style?.copyWith(
-                      color: theme.colorScheme.primary,
-                      height: AppTokens.proseLineHeight,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppTokens.spaceSmall),
-                Expanded(child: _Prose(items[i])),
-              ],
-            ),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (var i = 0; i < items.length; i++)
+        Padding(
+          padding: EdgeInsetsDirectional.only(
+            top: i == 0 ? 0 : AppTokens.spaceMedium,
           ),
-      ],
-    );
-  }
+          child: AppReadingBullet(items[i]),
+        ),
+    ],
+  );
 }
 
 class _Facts extends StatelessWidget {
@@ -143,7 +152,7 @@ class _Facts extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: AppTokens.spaceTiny),
-                  Text(item.value, style: theme.textTheme.bodyLarge),
+                  AppReadingText(item.value),
                 ],
               ),
             ),

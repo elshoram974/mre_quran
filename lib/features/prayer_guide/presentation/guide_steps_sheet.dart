@@ -4,10 +4,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_icon_badge.dart';
-import '../../../core/widgets/app_notice.dart';
+import '../../../core/widgets/app_reading_text.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/guide_reading.dart';
+import 'guide_blocks.dart';
 
 /// Reads a topic's numbered steps one at a time, in a bottom sheet, as the
 /// adhkar's steps sheet reads a list: one step fills the sheet, with where the
@@ -183,7 +184,8 @@ class _StepsBodyState extends ConsumerState<_StepsBody> {
 }
 
 /// One step: its number, its words in a size easy to read at arm's length,
-/// and, under the last one, the topic's notes.
+/// set in layers like the page's text, and, under the last one, the topic's
+/// notes set apart as on the page.
 class _Step extends StatelessWidget {
   const _Step({required this.number, required this.text, required this.notes});
 
@@ -209,15 +211,17 @@ class _Step extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.spaceMedium),
-          Text(
+          AppReadingText(
             text,
+            // Regular weight, so the marked words stand out of it.
             style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w400,
               height: AppTokens.proseLineHeight,
             ),
           ),
           for (final note in notes) ...[
             const SizedBox(height: AppTokens.spaceLarge),
-            AppNotice(note, icon: Icons.balance_outlined),
+            GuideNoteView(note),
           ],
         ],
       ),

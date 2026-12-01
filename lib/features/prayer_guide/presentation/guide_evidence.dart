@@ -1,39 +1,80 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
-import '../../../core/widgets/app_sheet.dart';
-import '../../../core/widgets/app_tile_card.dart';
+import '../../../core/widgets/app_reading_blocks.dart';
+import '../../../core/widgets/app_reading_text.dart';
 import '../../quran_text/application/ayah_texts_provider.dart';
 import '../../quran_text/application/quran_text_providers.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/quran_evidence_text.dart';
 import '../domain/prayer_guide.dart';
 
-/// One piece of evidence as a row: where it is and what it shows. A tap opens
-/// [GuideEvidenceSheet] with its words.
-class GuideEvidenceTile extends ConsumerWidget {
-  /// Creates the row for [evidence].
-  const GuideEvidenceTile({super.key, required this.evidence});
+/// One piece of evidence, read in place: what it shows, then its words set
+/// apart as a quotation ([AppReadingQuote]), the ayahs drawn from the verified
+/// Quran text in the Quran's font, with where they are muted under them. A
+/// hadith given by its source alone shows the source under what it shows.
+///
+/// The evidence is Arabic whatever the interface language is.
+class GuideEvidenceView extends ConsumerWidget {
+  /// Creates the view of [evidence].
+  const GuideEvidenceView({super.key, required this.evidence});
 
   /// The evidence.
   final GuideEvidence evidence;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final title = switch (evidence) {
-      final QuranEvidence quran => _quranPlace(context, ref, quran),
-      HadithEvidence(:final source) => source,
+    final theme = Theme.of(context);
+    final quranText = ref.watch(quranTextProvider).value;
+    final (source, words, font) = switch (evidence) {
+      final QuranEvidence quran => (
+        _quranPlace(context, ref, quran),
+        quranText == null ? null : quranEvidenceWords(quran, quranText),
+        quranText == null ? '' : appQuranFont(quranText),
+      ),
+      HadithEvidence(:final source, :final text) => (
+        source,
+        text,
+        AppTokens.quranFontFamily,
+      ),
     };
-    return AppTileCard(
-      icon: switch (evidence) {
-        QuranEvidence() => Icons.menu_book_outlined,
-        HadithEvidence() => Icons.format_quote_outlined,
-      },
-      title: title,
-      subtitle: evidence.about,
-      onTap: () => GuideEvidenceSheet.show(context, evidence),
+    final wordsStyle = TextStyle(
+      fontFamily: font,
+      fontSize: AppTokens.evidenceFontSize,
+      height: AppTokens.evidenceLineHeight,
+      color: theme.colorScheme.onSurface,
+    );
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppReadingText(
+            evidence.about,
+            style: theme.textTheme.titleSmall?.copyWith(
+              height: AppTokens.proseLineHeight,
+            ),
+          ),
+          const SizedBox(height: AppTokens.spaceSmall),
+          if (words == null)
+            AppReadingText(
+              source,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            )
+          else
+            AppReadingQuote(
+              source: source,
+              // The ayahs are the Quran's own words, set whole in its font;
+              // a hadith's are set in layers like the rest of the text.
+              child: evidence is QuranEvidence
+                  ? SelectableText(words, style: wordsStyle)
+                  : AppReadingText(words, style: wordsStyle, selectable: true),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -54,88 +95,4 @@ String _quranPlace(BuildContext context, WidgetRef ref, QuranEvidence quran) {
     Localizations.localeOf(context).languageCode,
     digits,
   );
-}
-
-/// Shows one piece of evidence in full, as the adhkar's evidence sheet does:
-/// the ayahs drawn from the verified Quran text, or the hadith's source line
-/// and words, then what it shows.
-abstract final class GuideEvidenceSheet {
-  /// Opens the sheet for [evidence].
-  static Future<void> show(BuildContext context, GuideEvidence evidence) =>
-      AppSheet.show<void>(
-        context: context,
-        expandable: true,
-        builder: (context) => _EvidenceBody(evidence: evidence),
-      );
-}
-
-class _EvidenceBody extends ConsumerWidget {
-  const _EvidenceBody({required this.evidence});
-
-  final GuideEvidence evidence;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final quranText = ref.watch(quranTextProvider).value;
-    final sections = <(String, String, String)>[
-      ...switch (evidence) {
-        final QuranEvidence quran => [
-          (l10n.adhkarQuranLabel, _quranPlace(context, ref, quran), ''),
-          if (quranText != null)
-            ('', quranEvidenceWords(quran, quranText), appQuranFont(quranText)),
-        ],
-        HadithEvidence(:final source, :final text) => [
-          (l10n.adhkarSourceLabel, source, AppTokens.quranFontFamily),
-          if (text != null)
-            (l10n.adhkarHadithLabel, text, AppTokens.quranFontFamily),
-        ],
-      },
-      (l10n.prayerGuideEvidenceAbout, evidence.about, ''),
-    ];
-    return Padding(
-      padding: EdgeInsetsDirectional.fromSTEB(
-        AppTokens.gutterCompact,
-        AppTokens.spaceTiny,
-        AppTokens.gutterCompact,
-        MediaQuery.paddingOf(context).bottom + AppTokens.gutterWide,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(l10n.prayerGuideEvidence, style: theme.textTheme.titleLarge),
-          for (final (label, text, font) in sections) ...[
-            const SizedBox(height: AppTokens.spaceLarge),
-            if (label.isNotEmpty) ...[
-              Text(
-                label,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: theme.colorScheme.primary,
-                ),
-              ),
-              const SizedBox(height: AppTokens.tagGap),
-            ],
-            // The evidence is Arabic whatever the interface language is.
-            Directionality(
-              textDirection: TextDirection.rtl,
-              child: SelectableText(
-                text,
-                style: font.isEmpty
-                    ? theme.textTheme.bodyLarge?.copyWith(
-                        height: AppTokens.proseLineHeight,
-                      )
-                    : TextStyle(
-                        fontFamily: font,
-                        fontSize: AppTokens.evidenceFontSize,
-                        height: AppTokens.evidenceLineHeight,
-                        color: theme.colorScheme.onSurface,
-                      ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
 }

@@ -1639,12 +1639,6 @@ abstract class AppLocalizations {
   /// **'Evidence'**
   String get prayerGuideEvidence;
 
-  /// No description provided for @prayerGuideEvidenceAbout.
-  ///
-  /// In en, this message translates to:
-  /// **'What it shows'**
-  String get prayerGuideEvidenceAbout;
-
   /// No description provided for @prayerGuideRelated.
   ///
   /// In en, this message translates to:
@@ -2814,6 +2808,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Read the surah'**
   String get surahInfoOpen;
+
+  /// No description provided for @surahInfoInMushaf.
+  ///
+  /// In en, this message translates to:
+  /// **'In the Mushaf'**
+  String get surahInfoInMushaf;
+
+  /// No description provided for @surahInfoRevelationGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Its revelation'**
+  String get surahInfoRevelationGroup;
 
   /// No description provided for @surahInfoOrderNote.
   ///

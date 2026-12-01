@@ -105,6 +105,21 @@ abstract final class AppTokens {
   /// Widest a page's content column grows on a wide window.
   static const double contentMaxWidth = 960;
 
+  /// Widest a column of explanatory prose grows, so a line stays short
+  /// enough for the eye to find the next one.
+  static const double readingMaxWidth = 680;
+
+  /// The lead paragraph of an explanatory page (its summary), as a share of
+  /// the body text's size.
+  static const double readingLeadScale = 1.15;
+
+  /// The accent edge of a quotation and the marker of a heading in
+  /// explanatory text.
+  static const double readingEdge = 3;
+
+  /// The accent dot of a bulleted line in explanatory text.
+  static const double readingBullet = 6;
+
   /// Room above and below a page's scrolling content, beyond the system and
   /// bar insets.
   static const double pageEdge = 16;
@@ -158,9 +173,18 @@ abstract final class AppTokens {
   static const double surahTitleScale = 0.8;
 
   /// Size and line height of the evidence under a dhikr, before the
-  /// person's own text size is applied.
+  /// person's own text size is applied. The line height is also that of a
+  /// tafsir and of the occasions of revelation.
   static const double evidenceFontSize = 19;
   static const double evidenceLineHeight = 1.9;
+
+  /// Size of the ayah above its tafsir or its occasion of revelation, before
+  /// the person's own text size is applied.
+  static const double sheetAyahFontSize = 22;
+
+  /// What steps back in explanatory text (a chain of narrators, where a
+  /// hadith is found), as a share of the prose's size.
+  static const double readingAsideScale = 0.85;
 
   /// Line height of explanatory Arabic prose (the prayer guide), so the marks
   /// above and below the letters do not touch the next line.

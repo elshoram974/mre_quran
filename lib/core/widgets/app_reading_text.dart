@@ -18,7 +18,22 @@ class AppReadingText extends StatelessWidget {
     this.spoken,
     this.selectable = false,
     this.textAlign,
-  });
+    this.ayahStyle,
+  }) : _runs = null;
+
+  /// Sets [runs] already marked, for a source that marks some of its parts
+  /// itself, such as a tafsir whose quotes of the Quran come tagged: the rest
+  /// is marked with `readingRuns` first.
+  AppReadingText.runs(
+    List<ReadingRun> runs, {
+    super.key,
+    this.style,
+    this.selectable = false,
+    this.textAlign,
+    this.ayahStyle,
+  }) : text = runs.map((run) => run.text).join(),
+       spoken = null,
+       _runs = runs;
 
   /// The text.
   final String text;
@@ -36,6 +51,12 @@ class AppReadingText extends StatelessWidget {
   /// How the lines are aligned; the start when null.
   final TextAlign? textAlign;
 
+  /// Drawn over the Quran's own mark, for Quran set in a font of its own
+  /// (the Mushaf's script in a tafsir).
+  final TextStyle? ayahStyle;
+
+  final List<ReadingRun>? _runs;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -45,7 +66,7 @@ class AppReadingText extends StatelessWidget {
         theme.textTheme.bodyLarge?.copyWith(height: AppTokens.proseLineHeight);
     final span = TextSpan(
       children: [
-        for (final run in readingRuns(text, spoken: spoken))
+        for (final run in _runs ?? readingRuns(text, spoken: spoken))
           TextSpan(
             text: run.text,
             style: switch (run.mark) {
@@ -56,7 +77,7 @@ class AppReadingText extends StatelessWidget {
               ReadingMark.ayah => TextStyle(
                 color: scheme.primary,
                 fontWeight: FontWeight.w600,
-              ),
+              ).merge(ayahStyle),
               ReadingMark.term => TextStyle(
                 color: scheme.primary,
                 fontWeight: FontWeight.w700,

@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
-import '../../../core/theme/quran_colors.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../adhkar/application/adhkar_font_scale_provider.dart';
@@ -11,11 +10,14 @@ import '../../adhkar/presentation/adhkar_pinch.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../quran_text/application/asbab_provider.dart';
 import '../../../core/widgets/app_notice.dart';
-import '../../../core/widgets/app_surface_card.dart';
+import '../../../core/widgets/app_reading_blocks.dart';
+import '../../../core/widgets/app_reading_text.dart';
 import '../../quran_text/application/tafsir_provider.dart';
+import '../../quran_text/domain/asbab_layout.dart';
 import '../../quran_text/domain/ayah_range.dart';
 import '../../quran_text/domain/ayah_texts.dart';
 import '../domain/mushaf_edition.dart';
+import 'tafsir_sheet.dart';
 import '../../settings/application/digits_provider.dart';
 
 /// Opens the occasions of revelation of [ayahs] (Hafs numbering), under
@@ -98,15 +100,11 @@ class AsbabSheet extends ConsumerWidget {
                 children: [
                   for (final (index, passage)
                       in value.passages(ayahs).indexed) ...[
-                    if (index > 0) const Divider(height: 32),
-                    Text(
-                      _which(context, passage.ayahs, digits),
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: theme.colorScheme.primary,
-                      ),
-                    ),
-                    const SizedBox(height: AppTokens.spaceTiny),
-                    _AsbabText(passage.text),
+                    if (index > 0)
+                      const Divider(height: AppTokens.spaceSection),
+                    _PassageLabel(_which(context, passage.ayahs, digits)),
+                    const SizedBox(height: AppTokens.spaceSmall),
+                    _AsbabPassage(passage.text),
                   ],
                   const SizedBox(height: AppTokens.spaceMedium),
                   Text(
@@ -225,7 +223,6 @@ class _AyahAsbabSheetState extends ConsumerState<AyahAsbabSheet> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final colors = QuranColors.of(context);
     final digits = ref.watch(digitsFormatterProvider);
     final place =
         '${widget.text.metadata.surah(_ayah.surah).arabicName} · '
@@ -240,7 +237,7 @@ class _AyahAsbabSheetState extends ConsumerState<AyahAsbabSheet> {
               padding: const EdgeInsetsDirectional.fromSTEB(
                 AppTokens.gutterCompact,
                 0,
-                8,
+                AppTokens.spaceSmall,
                 AppTokens.spaceSmall,
               ),
               child: Row(
@@ -304,36 +301,8 @@ class _AyahAsbabSheetState extends ConsumerState<AyahAsbabSheet> {
                         AppTokens.gutterCompact,
                       ),
                       children: [
-                        // The ayah, whole, in the Mushaf's script.
-                        AppSurfaceCard(
-                          padding: const EdgeInsetsDirectional.all(14),
-                          child: Directionality(
-                            textDirection: TextDirection.rtl,
-                            child: Text.rich(
-                              TextSpan(
-                                children: [
-                                  TextSpan(text: widget.text.display(ayah)),
-                                  TextSpan(
-                                    text: switch (widget.text.mark(ayah)) {
-                                      final String mark => ' $mark',
-                                      null => ' ﴿${digits(ayah.ayah)}﴾',
-                                    },
-                                    style: TextStyle(color: colors.ayahNumber),
-                                  ),
-                                ],
-                              ),
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontFamily: widget.text.fontFamily,
-                                fontSize:
-                                    22 * ref.watch(adhkarFontScaleProvider),
-                                height: 1.9,
-                                color: colors.ink,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: AppTokens.spaceMedium),
+                        SheetAyahCard(text: widget.text, ayah: ayah),
+                        const SizedBox(height: AppTokens.spaceLarge),
                         switch ((asbab, hafs)) {
                           (AsyncValue(:final value?), final List<AyahRef> hafs)
                               when value.passages(hafs).isNotEmpty =>
@@ -342,25 +311,24 @@ class _AyahAsbabSheetState extends ConsumerState<AyahAsbabSheet> {
                               children: [
                                 for (final (i, passage)
                                     in value.passages(hafs).indexed) ...[
-                                  if (i > 0) const Divider(height: 32),
+                                  if (i > 0)
+                                    const Divider(
+                                      height: AppTokens.spaceSection,
+                                    ),
                                   if (passage.ayahs.length > 1)
                                     Padding(
                                       padding: const EdgeInsetsDirectional.only(
-                                        bottom: AppTokens.spaceTiny,
+                                        bottom: AppTokens.spaceSmall,
                                       ),
-                                      child: Text(
+                                      child: _PassageLabel(
                                         AsbabSheet._which(
                                           context,
                                           passage.ayahs,
                                           digits,
                                         ),
-                                        style: theme.textTheme.labelLarge
-                                            ?.copyWith(
-                                              color: theme.colorScheme.primary,
-                                            ),
                                       ),
                                     ),
-                                  _AsbabText(passage.text),
+                                  _AsbabPassage(passage.text),
                                 ],
                                 const SizedBox(height: AppTokens.spaceMedium),
                                 Text(
@@ -379,7 +347,9 @@ class _AyahAsbabSheetState extends ConsumerState<AyahAsbabSheet> {
                             error: true,
                           ),
                           _ => const Padding(
-                            padding: EdgeInsetsDirectional.all(24),
+                            padding: EdgeInsetsDirectional.all(
+                              AppTokens.gutterWide,
+                            ),
                             child: Center(child: CircularProgressIndicator()),
                           ),
                         },
@@ -396,46 +366,80 @@ class _AyahAsbabSheetState extends ConsumerState<AyahAsbabSheet> {
   }
 }
 
-/// A passage, the ayahs it quotes (inside ﴿ ﴾) in the colour of the ayahs.
-class _AsbabText extends ConsumerWidget {
-  const _AsbabText(this.text);
+/// Which ayahs a passage is about, heading it in the accent colour.
+class _PassageLabel extends StatelessWidget {
+  const _PassageLabel(this.text);
 
   final String text;
 
-  static final RegExp _quote = RegExp('﴿[^﴾]*﴾');
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      header: true,
+      child: Text(
+        text,
+        style: theme.textTheme.titleSmall?.copyWith(
+          color: theme.colorScheme.primary,
+        ),
+      ),
+    );
+  }
+}
+
+/// A passage, set in layers paragraph by paragraph (`asbabParagraphs`): a
+/// chain of narrators and a citation muted and smaller, the narration it
+/// leads to quoted, and every paragraph marked as explanatory text is
+/// (`AppReadingText`): the ayahs it quotes in the accent colour, quoted words
+/// bold, an ayah's number muted.
+class _AsbabPassage extends ConsumerWidget {
+  const _AsbabPassage(this.text);
+
+  final String text;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final colors = QuranColors.of(context);
     // The size the person chose for the words they read, as in the adhkar.
     final size = ref.watch(adhkarFontScaleProvider);
     final base = theme.textTheme.bodyLarge;
-    final spans = <TextSpan>[];
-    var at = 0;
-    for (final match in _quote.allMatches(text)) {
-      if (match.start > at) {
-        spans.add(TextSpan(text: text.substring(at, match.start)));
-      }
-      spans.add(
-        TextSpan(
-          text: match.group(0),
-          style: TextStyle(color: colors.ayahNumber),
-        ),
-      );
-      at = match.end;
-    }
-    if (at < text.length) spans.add(TextSpan(text: text.substring(at)));
+    final body = base?.copyWith(
+      fontSize: (base.fontSize ?? 16) * size,
+      height: AppTokens.evidenceLineHeight,
+    );
+    final aside = body?.copyWith(
+      fontSize: body.fontSize! * AppTokens.readingAsideScale,
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final paragraphs = asbabParagraphs(text);
     return Directionality(
       // The book is Arabic in every app language.
       textDirection: TextDirection.rtl,
-      child: Text.rich(
-        TextSpan(children: spans),
-        textAlign: TextAlign.justify,
-        style: base?.copyWith(
-          fontSize: (base.fontSize ?? 16) * size,
-          height: 1.9,
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (index, paragraph) in paragraphs.indexed) ...[
+            if (index > 0) const SizedBox(height: AppTokens.spaceMedium),
+            switch (paragraph.layer) {
+              AsbabLayer.chain || AsbabLayer.citation => AppReadingText(
+                paragraph.text,
+                style: aside,
+              ),
+              AsbabLayer.narration => AppReadingQuote(
+                child: AppReadingText(
+                  paragraph.text,
+                  style: body,
+                  textAlign: TextAlign.justify,
+                ),
+              ),
+              AsbabLayer.prose => AppReadingText(
+                paragraph.text,
+                style: body,
+                textAlign: TextAlign.justify,
+              ),
+            },
+          ],
+        ],
       ),
     );
   }

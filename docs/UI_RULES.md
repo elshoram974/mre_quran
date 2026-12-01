@@ -26,6 +26,14 @@ The single rule file for UI/UX. `AGENTS.md` points here. The design plan is in
 4. Switches: `AppSwitchTile`. Cards: `AppCard` (pass `onTap`, never wrap it in your own `InkWell`); a card holding Quran text: `AppSurfaceCard`; the top highlight of a screen: `AppHeroCard`; a leading icon: `AppIconBadge`; a card that is one row: `AppTileCard`; a card of rows: `AppGroupCard`; the few actions used most at the top of an actions sheet, side by side: `AppActionStrip` (the rest under it in an `AppGroupCard`, an arrow on a row that opens another sheet); headings between groups: `AppSectionHeader`; small labels: `AppTag`; a hint or error line: `AppNotice`; how much of something is had or done: `AppProgressRing` (painted once, filled the way the text runs); a loading placeholder: inside `AppLate`, so a wait under `AppTokens.loaderDelay` shows none. Text inputs: `MRETextField` / `MRETextFormField` from `mre_fields`.
 5. Do not restyle a field, button, or card per screen. Change the theme or the shared widget.
 
+## 2b. Explanatory text
+
+A page that explains (evidence, the prayer guide, a tafsir) reads in layers, so the eye finds what matters without reading every word (owner's request, 2026-12-01).
+
+1. Every piece of prose is `AppReadingText` over `readingRuns`: quoted words bold, ﴿ayah﴾ in the accent, an opening "term:" bold in the accent, a bare number reference muted. A new mark goes into those two files with a test, never into a screen.
+2. The layers come from `lib/core/widgets/app_reading_blocks.dart`: `AppReadingHeading` (accent bar, title style, more room above than below), `AppReadingBullet` (accent dot level with the first line), `AppReadingCallout` (an aside such as where the schools differ: tinted, accent icon), `AppReadingQuote` (quoted words on a tint with an accent edge at the start, the source muted under them; ayahs whole in the Quran font). A summary that opens a page is the lead, `AppTokens.readingLeadScale` above the body; a numbered list keeps its numbers in accent badges.
+3. A column of prose is at most `AppTokens.readingMaxWidth` wide. Calm still rules (`docs/UI_UX_PLAN.md` §11): no ornament beyond these, and supporting material stays folded.
+
 ## 3. Colour, shape, spacing
 
 1. Colours come only from `Theme.of(context).colorScheme` and `AppSurfaceStyle.of(context)`. Raw colour literals live only in `lib/core/theme/app_palette.dart`.

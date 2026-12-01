@@ -885,9 +885,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get prayerGuideEvidence => 'Evidence';
 
   @override
-  String get prayerGuideEvidenceAbout => 'What it shows';
-
-  @override
   String get prayerGuideRelated => 'Related adhkar and duas';
 
   @override
@@ -1586,6 +1583,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get surahInfoOpen => 'Read the surah';
+
+  @override
+  String get surahInfoInMushaf => 'In the Mushaf';
+
+  @override
+  String get surahInfoRevelationGroup => 'Its revelation';
 
   @override
   String get surahInfoOrderNote =>

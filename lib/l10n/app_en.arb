@@ -282,7 +282,6 @@
   "prayerGuideRowHint": "Tap a prayer to read about it.",
   "prayerGuideNotes": "Notes",
   "prayerGuideEvidence": "Evidence",
-  "prayerGuideEvidenceAbout": "What it shows",
   "prayerGuideRelated": "Related adhkar and duas",
   "prayerGuideLoadError": "Could not load the prayer guide. Try again.",
   "prayerGuideAbout": "Written for the app from the Quran and authentic hadith. Every topic lists its evidence and says where the schools of law differ. The explanations are in Arabic.",
@@ -523,6 +522,8 @@
   "surahInfoFirst": "The first of the Quran revealed",
   "surahInfoLast": "The last surah revealed whole",
   "surahInfoOpen": "Read the surah",
+  "surahInfoInMushaf": "In the Mushaf",
+  "surahInfoRevelationGroup": "Its revelation",
   "surahInfoOrderNote": "The order of revelation as Tanzil's quran-data file gives it; scholars differ on it, so read it as approximate.",
   "ayahCount": "{count, plural, =1{1 ayah} other{{formatted} ayahs}}",
   "@ayahCount": {

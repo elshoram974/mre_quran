@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/text/reading_runs.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_reading_blocks.dart';
 import '../../../core/widgets/app_reading_text.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../quran_text/application/quran_text_providers.dart';
@@ -44,21 +46,79 @@ class _EvidenceBody extends ConsumerWidget {
               .value;
     final theme = Theme.of(context);
     final size = ref.watch(adhkarFontScaleProvider);
+    final body = TextStyle(
+      fontFamily: AppTokens.quranFontFamily,
+      fontSize: AppTokens.evidenceFontSize * size,
+      height: AppTokens.evidenceLineHeight,
+      color: theme.colorScheme.onSurface,
+    );
+    final hadith = dhikr.hadithText;
+    // A source that only says where the dhikr is found («أخرجه مسلم (591).»)
+    // is the hadith's reference: it goes muted under it. One that quotes
+    // words itself is read as a section of its own.
+    final citation =
+        hadith != null &&
+        readingRuns(dhikr.source)
+            .every((run) => run.mark != ReadingMark.spoken);
+    Widget prose(String text, {String? spoken, TextStyle? style}) =>
+        AppReadingText(
+          text,
+          spoken: spoken,
+          selectable: true,
+          style: style ?? body,
+        );
     // Set in layers (AppReadingText): the words spoken in the source and the
     // hadith (the Prophet's ﷺ words, or the dua itself) bold, the narration
-    // plain, a bare number reference muted.
-    final sections = <(String, String, String?)>[
-      if (quran != null) (l10n.adhkarQuranLabel, quran, null),
-      (l10n.adhkarSourceLabel, dhikr.source, null),
-      if (dhikr.virtue != null) (l10n.adhkarVirtueLabel, dhikr.virtue!, null),
-      if (dhikr.hadithText != null)
+    // plain, a bare number reference muted; the hadith quoted, with where it
+    // is found under it.
+    final sections = <(String, Widget)>[
+      if (quran != null) (l10n.adhkarQuranLabel, prose(quran)),
+      if (!citation) (l10n.adhkarSourceLabel, prose(dhikr.source)),
+      if (dhikr.virtue case final virtue?)
+        (l10n.adhkarVirtueLabel, prose(virtue)),
+      if (hadith != null)
         (
           l10n.adhkarHadithLabel,
-          dhikr.hadithText!,
-          dhikr.quran == null ? dhikr.text : null,
+          AppReadingQuote(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                prose(hadith, spoken: dhikr.quran == null ? dhikr.text : null),
+                if (citation) ...[
+                  const SizedBox(height: AppTokens.spaceSmall),
+                  Semantics(
+                    label: l10n.adhkarSourceLabel,
+                    child: prose(
+                      dhikr.source,
+                      style: body.copyWith(
+                        fontSize: body.fontSize! * AppTokens.readingAsideScale,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ),
-      if (dhikr.vocabulary != null)
-        (l10n.adhkarVocabularyLabel, dhikr.vocabulary!, null),
+      // One meaning to a line, each opening with the word it explains.
+      if (dhikr.vocabulary case final vocabulary?)
+        (
+          l10n.adhkarVocabularyLabel,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (index, line)
+                  in vocabulary
+                      .split('\n')
+                      .where((line) => line.trim().isNotEmpty)
+                      .indexed) ...[
+                if (index > 0) const SizedBox(height: AppTokens.spaceSmall),
+                prose(line),
+              ],
+            ],
+          ),
+        ),
     ];
     return Padding(
       padding: EdgeInsetsDirectional.fromSTEB(
@@ -71,30 +131,20 @@ class _EvidenceBody extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(l10n.adhkarEvidence, style: theme.textTheme.titleLarge),
-          for (final (label, text, spoken) in sections) ...[
+          for (final (label, content) in sections) ...[
             const SizedBox(height: AppTokens.spaceLarge),
-            Text(
-              label,
-              style: theme.textTheme.titleSmall?.copyWith(
-                color: theme.colorScheme.primary,
-              ),
-            ),
-            const SizedBox(height: AppTokens.tagGap),
-            // The evidence is Arabic whatever the interface language is.
-            Directionality(
-              textDirection: TextDirection.rtl,
-              child: AppReadingText(
-                text,
-                spoken: spoken,
-                selectable: true,
-                style: TextStyle(
-                  fontFamily: AppTokens.quranFontFamily,
-                  fontSize: AppTokens.evidenceFontSize * size,
-                  height: AppTokens.evidenceLineHeight,
-                  color: theme.colorScheme.onSurface,
+            Semantics(
+              header: true,
+              child: Text(
+                label,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: theme.colorScheme.primary,
                 ),
               ),
             ),
+            const SizedBox(height: AppTokens.spaceSmall),
+            // The evidence is Arabic whatever the interface language is.
+            Directionality(textDirection: TextDirection.rtl, child: content),
           ],
         ],
       ),

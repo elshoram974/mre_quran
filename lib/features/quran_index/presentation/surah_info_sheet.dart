@@ -5,6 +5,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_directional_icon.dart';
 import '../../../core/widgets/app_group_card.dart';
+import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/app_tag.dart';
 import '../../mushaf/presentation/asbab_sheet.dart';
@@ -88,7 +89,12 @@ class SurahInfo extends ConsumerWidget {
 
     // The sheet scrolls its content itself.
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 16),
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppTokens.gutterCompact,
+        AppTokens.spaceTiny,
+        AppTokens.gutterCompact,
+        AppTokens.gutterCompact,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -113,8 +119,8 @@ class SurahInfo extends ConsumerWidget {
           const SizedBox(height: AppTokens.spaceMedium),
           Wrap(
             alignment: WrapAlignment.center,
-            spacing: 6,
-            runSpacing: 6,
+            spacing: AppTokens.tagGap,
+            runSpacing: AppTokens.tagGap,
             children: [
               RevelationTag(surah),
               AppTag(
@@ -123,20 +129,13 @@ class SurahInfo extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: AppTokens.spaceMedium),
+          // Two groups, each under its heading: where the surah stands in the
+          // Mushaf, and its revelation, with how far its order is known.
+          const SizedBox(height: AppTokens.spaceLarge),
+          AppSectionHeader(title: l10n.surahInfoInMushaf),
           AppGroupCard(
             children: [
               fact(l10n.surahInfoMushafOrder, digits(surah.number)),
-              fact(
-                l10n.surahInfoRevelationOrder,
-                digits(surah.revelationOrder),
-              ),
-              fact(
-                l10n.surahInfoPlace,
-                surah.revelation == Revelation.meccan
-                    ? l10n.revelationMeccan
-                    : l10n.revelationMedinan,
-              ),
               fact(l10n.surahInfoAyahs, digits(surah.ayahCount)),
               fact(
                 l10n.surahInfoPages,
@@ -145,9 +144,20 @@ class SurahInfo extends ConsumerWidget {
               fact(l10n.surahInfoJuz, _range(context, firstJuz, lastJuz)),
             ],
           ),
-          const SizedBox(height: AppTokens.spaceMedium),
+          const SizedBox(height: AppTokens.spaceLarge),
+          AppSectionHeader(title: l10n.surahInfoRevelationGroup),
           AppGroupCard(
             children: [
+              fact(
+                l10n.surahInfoPlace,
+                surah.revelation == Revelation.meccan
+                    ? l10n.revelationMeccan
+                    : l10n.revelationMedinan,
+              ),
+              fact(
+                l10n.surahInfoRevelationOrder,
+                digits(surah.revelationOrder),
+              ),
               if (before == null)
                 ListTile(title: Text(l10n.surahInfoFirst))
               else
@@ -158,9 +168,16 @@ class SurahInfo extends ConsumerWidget {
                 fact(l10n.surahInfoBefore, l10n.surahTitle(after.arabicName)),
             ],
           ),
+          const SizedBox(height: AppTokens.spaceSmall),
+          Text(
+            l10n.surahInfoOrderNote,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
           // The occasions of revelation of its ayahs that have one.
           if (withOccasions.isNotEmpty) ...[
-            const SizedBox(height: AppTokens.spaceMedium),
+            const SizedBox(height: AppTokens.spaceLarge),
             AppGroupCard(
               children: [
                 ListTile(
@@ -182,14 +199,7 @@ class SurahInfo extends ConsumerWidget {
               ],
             ),
           ],
-          const SizedBox(height: AppTokens.spaceSmall),
-          Text(
-            l10n.surahInfoOrderNote,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: AppTokens.spaceMedium),
+          const SizedBox(height: AppTokens.spaceLarge),
           FilledButton.icon(
             onPressed: () => Navigator.of(context).pop(true),
             icon: const Icon(Icons.menu_book_outlined),
