@@ -50,5 +50,20 @@ void main() {
       recent.hold(page(3), () => released.add('3'));
       expect(released, ['1 first', '2']);
     });
+
+    test('a hold dropped because its page is gone is never called', () {
+      final released = <String>[];
+      void gone() => released.add('gone');
+      final recent = RecentPages(capacity: 1)
+        ..hold(page(1), gone)
+        ..drop(page(1), gone)
+        ..hold(page(2), () => released.add('2'));
+      expect(released, isEmpty);
+      // Dropping another page's hold leaves the one held.
+      recent
+        ..drop(page(2), gone)
+        ..hold(page(3), () => released.add('3'));
+      expect(released, ['2']);
+    });
   });
 }

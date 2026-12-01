@@ -1205,3 +1205,10 @@
 - **Replaces** D-034's highlight and press of the basmala with the first ayah.
 - **Why:** the owner found the basmala lit with the first ayah wrong, and the revelation and count under the
   name out of place there (2026-12-01).
+
+## D-102: A tapped ayah flashes on the typeset page too
+
+- **Decision:** a tap on an ayah of the typeset page flashes it in the selection's colour, rising fast and fading,
+  as the printed page does (one curve for both, `touchFlashStrength`), then does what a tap on the page does. While
+  ayahs are being chosen, the tapped ayah flashes as the choice reaches it. Nothing flashes with animations off.
+- **Why:** the owner found the typeset page gave no sign of a touch where the printed page did (2026-12-01).

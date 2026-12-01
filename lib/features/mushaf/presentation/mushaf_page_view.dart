@@ -14,6 +14,7 @@ import '../../settings/domain/app_settings.dart';
 import '../../startup/presentation/reader_painted_mark.dart';
 import 'mushaf_page_frame.dart';
 import 'surah_banner.dart';
+import 'touch_flash.dart';
 
 /// One Mushaf page drawn like a printed copy: a banner at each surah opening,
 /// the basmala, and the ayahs with their markers, inside the reader's frame.
@@ -109,8 +110,18 @@ class MushafPageView extends StatefulWidget {
 /// Size of the basmala relative to the ayahs.
 const double _basmalaScale = 0.82;
 
-class _MushafPageViewState extends State<MushafPageView> {
+class _MushafPageViewState extends State<MushafPageView>
+    with SingleTickerProviderStateMixin {
   final Map<AyahRef, LongPressGestureRecognizer> _longPresses = {};
+
+  /// The flash of the ayah a tap touched, as the printed page flashes it.
+  late final AnimationController _flash = AnimationController(
+    vsync: this,
+    duration: AppTokens.motionTouchFlash,
+  )..addListener(() => setState(() {}));
+
+  /// The ayah [_flash] lights.
+  AyahRef? _flashed;
   final Map<AyahRef, TapGestureRecognizer> _taps = {};
   final ScrollController _scroll = ScrollController();
   final GlobalKey _selectedParagraph = GlobalKey();
@@ -178,6 +189,7 @@ class _MushafPageViewState extends State<MushafPageView> {
 
   @override
   void dispose() {
+    _flash.dispose();
     _scroll.dispose();
     for (final recognizer in [..._longPresses.values, ..._taps.values]) {
       recognizer.dispose();
@@ -192,7 +204,11 @@ class _MushafPageViewState extends State<MushafPageView> {
     if (widget.onAyahTap != null) {
       return _taps.putIfAbsent(
         ref,
-        () => TapGestureRecognizer()..onTap = () => widget.onAyahTap?.call(ref),
+        () => TapGestureRecognizer()
+          ..onTap = () {
+            _touch(ref);
+            widget.onAyahTap?.call(ref);
+          },
       );
     }
     if (widget.onAyahLongPress != null) {
@@ -204,6 +220,42 @@ class _MushafPageViewState extends State<MushafPageView> {
       );
     }
     return null;
+  }
+
+  /// Flashes [ref], the ayah a tap touched, unless animations are off.
+  void _touch(AyahRef ref) {
+    if (MediaQuery.disableAnimationsOf(context)) return;
+    _flashed = ref;
+    _flash.forward(from: 0);
+  }
+
+  /// The ayah whose words are under [position], on the screen: the one whose
+  /// press the words under it answer to. Null between the ayahs, or when no
+  /// ayah takes a press.
+  AyahRef? _ayahAt(Offset position) {
+    final result = HitTestResult();
+    WidgetsBinding.instance.hitTestInView(
+      result,
+      position,
+      View.of(context).viewId,
+    );
+    for (final entry in result.path) {
+      final target = entry.target;
+      final recognizer = target is TextSpan ? target.recognizer : null;
+      if (recognizer == null) continue;
+      for (final presses in [_longPresses, _taps]) {
+        for (final MapEntry(:key, :value) in presses.entries) {
+          if (identical(value, recognizer)) return key;
+        }
+      }
+    }
+    return null;
+  }
+
+  /// A tap on the page: the ayah under it flashes, then the page takes it.
+  void _onTapUp(TapUpDetails details) {
+    if (_ayahAt(details.globalPosition) case final ayah?) _touch(ayah);
+    widget.onTap();
   }
 
   /// [child], the basmala of [surah], held to open its actions when
@@ -257,6 +309,8 @@ class _MushafPageViewState extends State<MushafPageView> {
       }
       final highlight = widget.selected?.contains(ayah.ref) ?? false
           ? colors.highlight
+          : ayah.ref == _flashed
+          ? _flashColour(colors.highlight)
           : null;
       final recognizer = _recognizerFor(ayah.ref);
       final marked = widget.bookmarked.contains(ayah.ref);
@@ -315,6 +369,13 @@ class _MushafPageViewState extends State<MushafPageView> {
         .whereType<TextSelection>()
         .firstOrNull;
     return segments;
+  }
+
+  /// [highlight] as strong as the flash is now; null when it is out.
+  Color? _flashColour(Color highlight) {
+    final t = _flash.value;
+    if (t == 0 || t == 1) return null;
+    return highlight.withValues(alpha: highlight.a * touchFlashStrength(t));
   }
 
   /// [_fittedSize], worked out again only when its [_FitKey] changes.
@@ -569,15 +630,21 @@ class _MushafPageViewState extends State<MushafPageView> {
       },
     );
     final resize = widget.onFontScaleChanged;
+    // Taps on the page come here before its frame, to find the ayah touched.
+    final tappable = GestureDetector(
+      excludeFromSemantics: true,
+      onTapUp: _onTapUp,
+      child: page,
+    );
     final body = resize == null
-        ? page
+        ? tappable
         : PinchZoom(
             value: widget.fontScale,
             min: AppSettings.minReaderFontScale,
             max: AppSettings.maxReaderFontScale,
             onChanging: (scale) => setState(() => _pinched = scale),
             onChanged: resize,
-            child: page,
+            child: tappable,
           );
     if (!widget.framed) return body;
     return ReaderPaintedMark(

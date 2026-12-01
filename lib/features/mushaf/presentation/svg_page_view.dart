@@ -31,6 +31,7 @@ import '../domain/svg_page.dart';
 import 'mushaf_page_frame.dart';
 import 'mushaf_page_furniture.dart';
 import 'surah_banner.dart';
+import 'touch_flash.dart';
 
 /// One page of the printed Mushaf, drawn from its vector artwork almost
 /// from edge to edge, with nothing over it, inside the page's frame: the
@@ -1067,10 +1068,7 @@ class _TouchFlashState extends ConsumerState<_TouchFlash>
           if (t == 0 || t == 1 || region == null) {
             return const SizedBox.expand();
           }
-          // Up in the first quarter, then a slow fade.
-          final strength = t < 0.25
-              ? Curves.easeOut.transform(t / 0.25)
-              : 1 - Curves.easeIn.transform((t - 0.25) / 0.75);
+          final strength = touchFlashStrength(t);
           final color = colors.highlight.withValues(
             alpha: colors.highlight.a * strength,
           );

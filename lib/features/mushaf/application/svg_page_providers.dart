@@ -69,7 +69,24 @@ final svgPageProvider = FutureProvider.autoDispose
           .page(request.page, stretch: request.stretch / 1000);
       // Only a page that was prepared, by a build still current, is kept; a
       // failure is tried afresh.
-      if (ref.mounted) recent.hold(request, ref.keepAlive().close);
+      if (ref.mounted) {
+        final link = ref.keepAlive();
+        var current = true;
+        void release() {
+          if (current) link.close();
+        }
+
+        // Once this build is gone (the page made anew, or let go), its hold
+        // must do nothing. Riverpod disposes a provider by its name: the
+        // hold of a page already gone would let go of the page made since
+        // in its place, and close the hold of the view showing it, which
+        // then throws on every build ("a subscription that was closed").
+        ref.onDispose(() {
+          current = false;
+          recent.drop(request, release);
+        });
+        recent.hold(request, release);
+      }
       return picture;
     }, retry: (_, _) => null);
 
@@ -96,5 +113,11 @@ class RecentPages {
     while (_held.length > capacity) {
       _held.remove(_held.keys.first)!();
     }
+  }
+
+  /// Forgets the hold of [request] when it is still [release], without
+  /// calling it: the page it kept is already gone.
+  void drop(SvgPageRequest request, void Function() release) {
+    if (identical(_held[request], release)) _held.remove(request);
   }
 }

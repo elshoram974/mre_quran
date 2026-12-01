@@ -144,6 +144,42 @@ void main() {
     expect(pressed, [first]);
   });
 
+  testWidgets('a tap on an ayah flashes it, as on the printed page, and is '
+      'still a tap on the page; not with animations off', (tester) async {
+    var pageTaps = 0;
+    // The ayahs lit on the page: spans with a background.
+    int lit() {
+      var count = 0;
+      for (final text in tester.widgetList<RichText>(find.byType(RichText))) {
+        text.text.visitChildren((span) {
+          if (span is TextSpan && span.style?.backgroundColor != null) count++;
+          return true;
+        });
+      }
+      return count;
+    }
+
+    await pump(tester, onTap: () => pageTaps++, onAyahLongPress: (_) {});
+    expect(lit(), 0);
+    await tester.tapAt(firstAyah(tester));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(lit(), greaterThan(0));
+    expect(pageTaps, 1);
+    await tester.pumpAndSettle();
+    expect(lit(), 0);
+
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await tester.pump();
+    await tester.tapAt(firstAyah(tester));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(lit(), 0);
+    expect(pageTaps, 2);
+  });
+
   testWidgets('a basmala is held and highlighted on its own, never with its '
       'surah\'s first ayah', (tester) async {
     final ayahs = <AyahRef>[];
