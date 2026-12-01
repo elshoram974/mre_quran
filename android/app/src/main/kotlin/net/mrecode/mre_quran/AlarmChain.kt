@@ -122,17 +122,34 @@ internal class AlarmChain(
     }
 
     /**
-     * Whether the alarm that just fired is to be acted on: false for its
-     * twin (see [arm]) once the first of them has been taken, so a prayer is
-     * never announced twice. Takes the other one away.
+     * Whether [alarm], stored as [id], that just fired is to be acted on:
+     * false when an alarm of its key was acted on already. That is its twin
+     * (see [arm]) once the first of them was taken, which the system may hand
+     * over right after it, so the cancel below comes too late; or a plan made
+     * after it came, with its time moved later, so it is never announced
+     * twice. Takes the twin away, and when the plan armed this one again,
+     * arms the one after it so the chain goes on.
+     *
+     * The keys acted on are kept apart from the plan, through [arm] and
+     * [schedule], so neither forgets them. An alarm without a `key` (a plan
+     * stored before keys, or a test) is known by its id and moment.
      */
-    fun claim(context: Context, id: Int): Boolean {
+    fun claim(context: Context, id: Int, alarm: JSONObject): Boolean {
         val preferences = preferences(context)
-        if (preferences.getInt(HANDLED, -1) == id) return false
-        preferences.edit().putInt(HANDLED, id).apply()
         val manager = context.getSystemService(AlarmManager::class.java)
         manager.cancel(pending(context, id, backup = false))
         manager.cancel(pending(context, id, backup = true))
+        val key = alarm.optString("key").ifEmpty { "$id@${alarm.getLong("at")}" }
+        val handled = preferences.getString(HANDLED_KEYS, null)?.let { JSONArray(it) } ?: JSONArray()
+        for (index in 0 until handled.length()) {
+            if (handled.getString(index) != key) continue
+            if (preferences.getInt(ARMED, -1) == id) armAfter(context, alarm.getLong("at"))
+            return false
+        }
+        handled.put(key)
+        val kept = JSONArray()
+        for (index in maxOf(0, handled.length() - HANDLED_KEPT) until handled.length()) kept.put(handled.getString(index))
+        preferences.edit().putString(HANDLED_KEYS, kept.toString()).apply()
         return true
     }
 
@@ -184,7 +201,7 @@ internal class AlarmChain(
     private fun clear(context: Context) {
         cancelArmed(context)
         preferences(context).edit()
-            .remove(STORED).remove(ARMED).remove(ARMED_AT).remove(ARMED_ELAPSED).remove(HANDLED).remove(PASSED)
+            .remove(STORED).remove(ARMED).remove(ARMED_AT).remove(ARMED_ELAPSED).remove(LEGACY_HANDLED).remove(PASSED)
             .apply()
     }
 
@@ -224,7 +241,6 @@ internal class AlarmChain(
             .putInt(ARMED, id)
             .putLong(ARMED_AT, at)
             .putLong(ARMED_ELAPSED, SystemClock.elapsedRealtime() + (at - now))
-            .remove(HANDLED)
         // Armed again (the clock went back, or a restart): its time is to come.
         if (preferences.getInt(PASSED, 0) == id) editor.remove(PASSED)
         editor.apply()
@@ -264,8 +280,14 @@ internal class AlarmChain(
         /** The last armed alarm the clock was set forward past. */
         private const val PASSED = "passed"
 
-        /** The last alarm acted on, so its twin is not. */
-        private const val HANDLED = "handled"
+        /** The keys of the last alarms acted on, oldest first, so their twins and re-plans are not ([claim]). */
+        private const val HANDLED_KEYS = "handledKeys"
+
+        /** How many keys acted on are kept: two days of every notice of five prayers, and more. */
+        private const val HANDLED_KEPT = 64
+
+        /** The one alarm acted on, as it was kept before [HANDLED_KEYS]: cleared with the plan. */
+        private const val LEGACY_HANDLED = "handled"
         private const val PLANNED = "planned"
         private const val PLANNED_ZONE = "plannedZone"
 

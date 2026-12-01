@@ -9,6 +9,7 @@ class PrayerSoonAlarm {
   /// Creates a reminder with a countdown. [id] is stable for a prayer and day.
   const PrayerSoonAlarm({
     required this.id,
+    required this.key,
     required this.at,
     required this.adhan,
     required this.title,
@@ -26,6 +27,7 @@ class PrayerSoonAlarm {
   /// Creates a plain notice, not shown once [until] has passed.
   const PrayerSoonAlarm.plain({
     required this.id,
+    required this.key,
     required this.at,
     required DateTime until,
     required this.title,
@@ -43,6 +45,11 @@ class PrayerSoonAlarm {
 
   /// Identifies the reminder.
   final int id;
+
+  /// Names the notice for its prayer on its day (`PrayerAlert.key`): Android
+  /// shows a notice of a key once, so neither the twin of its alarm nor a
+  /// plan made after it came shows it again.
+  final String key;
 
   /// When the reminder appears.
   final DateTime at;
@@ -89,6 +96,7 @@ class PrayerSoonAlarm {
   /// The form the platform reads.
   Map<String, Object> toMap() => {
     'id': id,
+    'key': key,
     'at': at.millisecondsSinceEpoch,
     if (countdown)
       'adhan': adhan.millisecondsSinceEpoch

@@ -298,10 +298,18 @@ class PrayerAlert {
     required this.kind,
     required this.prayer,
     required this.at,
+    required this.key,
   });
 
   /// Stable notification id.
   final int id;
+
+  /// Names this alert for its prayer on its day, whatever its time:
+  /// `iqama:maghrib:2026-12-01`. Unlike [id], which counts days from the day
+  /// the plan was made, it stays the same from plan to plan, so the platform
+  /// shows each alert once: a twin of its alarm, or a plan made after it came
+  /// with its time moved later, does not show it again.
+  final String key;
 
   /// Why it is scheduled.
   final PrayerAlertKind kind;
@@ -353,14 +361,15 @@ abstract final class PrayerAlertPlan {
     final tuning = settings.tuningAt(place);
     final alerts = <PrayerAlert>[];
     for (var day = 0; day < days; day++) {
-      final times = PrayerDay.compute(
-        place,
-        method,
-        DateTime(now.year, now.month, now.day + day),
-        tuning: tuning,
-      );
+      final date = DateTime(now.year, now.month, now.day + day);
+      final times = PrayerDay.compute(place, method, date, tuning: tuning);
+      final dateKey =
+          '${date.year}-${date.month.toString().padLeft(2, '0')}-'
+          '${date.day.toString().padLeft(2, '0')}';
       for (final prayer in DailyPrayer.values) {
         final slot = day * _perDay + prayer.index;
+        String key(PrayerAlertKind kind) =>
+            '${kind.name}:${prayer.name}:$dateKey';
         final start = times.of(prayer);
         final alerting = settings.alerts.contains(prayer);
         final before = start.subtract(
@@ -372,6 +381,7 @@ abstract final class PrayerAlertPlan {
               id: firstBeforeId + slot,
               kind: PrayerAlertKind.beforePrayer,
               prayer: prayer,
+              key: key(PrayerAlertKind.beforePrayer),
               at: before,
             ),
           );
@@ -382,6 +392,7 @@ abstract final class PrayerAlertPlan {
               id: firstAtTimeId + slot,
               kind: PrayerAlertKind.atTime,
               prayer: prayer,
+              key: key(PrayerAlertKind.atTime),
               at: start,
             ),
           );
@@ -393,6 +404,7 @@ abstract final class PrayerAlertPlan {
               id: firstIqamaId + slot,
               kind: PrayerAlertKind.iqama,
               prayer: prayer,
+              key: key(PrayerAlertKind.iqama),
               at: iqama,
             ),
           );
@@ -404,6 +416,7 @@ abstract final class PrayerAlertPlan {
               id: firstAfterId + slot,
               kind: PrayerAlertKind.afterPrayer,
               prayer: prayer,
+              key: key(PrayerAlertKind.afterPrayer),
               at: after,
             ),
           );

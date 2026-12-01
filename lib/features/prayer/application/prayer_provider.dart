@@ -653,6 +653,7 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
         for (final alert in atTime)
           AdhanAlarm(
             id: alert.id,
+            key: alert.key,
             at: alert.at,
             title: l10n.prayerAlertTitle(_alertName(l10n, alert)),
             body: l10n.prayerAlertBody,
@@ -811,6 +812,7 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
         final channel = _soonChannel(alert);
         return PrayerSoonAlarm(
           id: alert.id,
+          key: alert.key,
           at: alert.at,
           adhan: adhan,
           title: l10n.prayerSoonTitle(_alertName(l10n, alert)),
@@ -929,6 +931,7 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
   static PrayerSoonAlarm _plainAlarm(PrayerAlert alert, _PlainNotice notice) =>
       PrayerSoonAlarm.plain(
         id: alert.id,
+        key: alert.key,
         at: alert.at,
         until: notice.until,
         title: notice.title,

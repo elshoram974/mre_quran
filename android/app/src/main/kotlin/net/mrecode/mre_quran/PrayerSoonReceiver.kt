@@ -26,17 +26,18 @@ class PrayerSoonReceiver : BroadcastReceiver() {
 
     private fun fire(context: Context, id: Int) {
         val chain = PrayerSoonScheduler.chain
-        // Its twin came first (see AlarmChain.arm).
-        if (!chain.claim(context, id)) return
         val (alarm, config) = chain.find(context, id) ?: return
         val at = alarm.getLong("at")
         val now = System.currentTimeMillis()
         // Early by more than the system's slack (the clock was moved back):
-        // armed again for its time.
+        // armed again for its time, and not yet claimed, so it then comes.
         if (now < at - EARLY_MILLIS) {
             chain.armAll(context)
             return
         }
+        // Its twin came first (see AlarmChain.arm), or it came before a plan
+        // moved its time later: it is shown once.
+        if (!chain.claim(context, id, alarm)) return
         val jumped = chain.clockJumped(context, id)
         // Arm the one after it before showing this one: after this one's
         // time, so a notice the system held back past the next one's still

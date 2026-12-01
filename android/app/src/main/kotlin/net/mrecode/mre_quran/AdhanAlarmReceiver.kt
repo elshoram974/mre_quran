@@ -25,18 +25,23 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
             JSONObject(own) to JSONObject(intent.getStringExtra(AdhanService.EXTRA_CONFIG) ?: "{}")
         } else {
             val chain = AdhanScheduler.chain
-            // Its twin came first (see AlarmChain.arm).
-            if (!chain.claim(context, id)) return
             val found = chain.find(context, id) ?: return
-            val jumped = chain.clockJumped(context, id)
-            // A real prayer: arm the one after it before playing.
             val at = found.first.getLong("at")
             val now = System.currentTimeMillis()
+            // Early (the clock was moved back): it is armed again, and not
+            // yet claimed, so it then plays.
+            if (now < at) {
+                chain.armAfter(context, now)
+                return
+            }
+            // Its twin came first (see AlarmChain.arm), or it played before a
+            // plan moved its time later: a prayer's adhan plays once.
+            if (!chain.claim(context, id, found.first)) return
+            val jumped = chain.clockJumped(context, id)
+            // A real prayer: arm the one after it before playing.
             chain.armAfter(context, now)
             Replan.afterAlarm(context)
             if (jumped) return
-            // Early (the clock was moved back): it is armed again.
-            if (now < at) return
             val late = now - at
             // Long past: a broadcast that outlived a clock change.
             if (late > NOTICE_WITHIN_MILLIS) return

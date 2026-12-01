@@ -12,12 +12,18 @@ class AdhanAlarm {
     required this.at,
     required this.title,
     required this.body,
+    this.key,
     this.fajr = false,
     this.announce,
   });
 
   /// Identifies the alarm.
   final int id;
+
+  /// Names the adhan for its prayer on its day (`PrayerAlert.key`): Android
+  /// plays the adhan of a key once, so neither the twin of its alarm nor a
+  /// plan made after it played plays it again. Null for a test.
+  final String? key;
 
   /// When the adhan starts.
   final DateTime at;
@@ -37,6 +43,7 @@ class AdhanAlarm {
 
   Map<String, Object> toMap() => {
     'id': id,
+    'key': ?key,
     'at': at.millisecondsSinceEpoch,
     'title': title,
     'body': body,

@@ -311,6 +311,41 @@ void main() {
       );
     });
 
+    test('an alert keeps its key from plan to plan, and from time to time, '
+        'though its id moves with the day the plan is made', () {
+      const before = PrayerSettings(
+        iqamaReminder: true,
+        iqamaMinutes: {DailyPrayer.maghrib: 10},
+      );
+      const after = PrayerSettings(
+        iqamaReminder: true,
+        iqamaMinutes: {DailyPrayer.maghrib: 20},
+      );
+      PrayerAlert maghrib(List<PrayerAlert> alerts, int day) =>
+          alerts.firstWhere(
+            (a) => a.prayer == DailyPrayer.maghrib && a.at.day == day,
+          );
+      final today = maghrib(plan(before), 8);
+      expect(today.key, 'iqama:maghrib:2026-10-08');
+      // The time moved later: the same iqama, so the same key.
+      final moved = maghrib(plan(after), 8);
+      expect(moved.at, today.at.add(const Duration(minutes: 10)));
+      expect(moved.key, today.key);
+      // Planned a day earlier: another id, the same key.
+      final earlier = maghrib(plan(before, now: DateTime(2026, 10, 7, 3)), 8);
+      expect(earlier.id, isNot(today.id));
+      expect(earlier.key, today.key);
+      // Every alert of a plan has a key of its own.
+      final all = plan(
+        PrayerSettings(
+          adhkarReminder: true,
+          iqamaReminder: true,
+          alerts: DailyPrayer.values.toSet(),
+        ),
+      );
+      expect(all.map((a) => a.key).toSet(), hasLength(all.length));
+    });
+
     test('past prayers are dropped', () {
       final late = DateTime(2026, 10, 8, 23, 59);
       final alerts = plan(
