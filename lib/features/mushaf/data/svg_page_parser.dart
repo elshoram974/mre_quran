@@ -38,7 +38,7 @@ abstract final class SvgPageParser {
     final byRegions = SvgPageLayout(viewBox: declared, regions: ayahs);
     // Only a cropped page needs its ink measured: its name and basmala lie
     // outside the ayah regions.
-    final layout = byRegions.content == declared
+    final layout = !byRegions.cropped
         ? byRegions
         : SvgPageLayout(
             viewBox: declared,
@@ -48,7 +48,7 @@ abstract final class SvgPageParser {
     final ink = _show(parts.ink, layout.content);
     final marks = _show(parts.marks, layout.content);
     // A cropped opening page is a small ornate block; it is never spread.
-    final lines = layout.content == layout.viewBox
+    final lines = !layout.cropped
         ? SvgLineSplitter.split(
             ink: ink,
             marks: marks,
@@ -63,7 +63,7 @@ abstract final class SvgPageParser {
       layout: layout,
       inkLines: lines?.ink,
       marksLines: lines?.marks,
-      titles: layout.content == layout.viewBox
+      titles: !layout.cropped
           ? titles(layout, lines?.lines ?? const [])
           : _openingTitle(layout, ink),
     );

@@ -176,8 +176,62 @@ void main() {
       expect(layout.regionOf(const AyahRef(114, 1)), isNull);
     });
 
-    test('a full page shows its whole view box', () {
-      expect(layoutOf('003', full).content, full);
+    test('a full page shows a box its size, centred on its text', () {
+      final layout = layoutOf('003', full);
+      final content = layout.content;
+      expect(layout.cropped, isFalse);
+      expect(pageBoxWidth(content), pageBoxWidth(full));
+      expect(content.top, full.top);
+      expect(content.bottom, full.bottom);
+      // The text runs from 0 to 337.75 across this page: its middle is the
+      // middle of what is shown.
+      expect((content.left + content.right) / 2, closeTo(337.75 / 2, 0.001));
+    });
+
+    test('a page whose text is set to one side is moved to stand it in the '
+        'middle', () {
+      // Warsh and Qalun set the text of alternate pages towards one side of
+      // the box, leaving the binding margin of the printed copy.
+      const leaning = (left: -6.0, top: 0.0, right: 339.0, bottom: 550.0);
+      final layout = SvgPageLayout(
+        viewBox: leaning,
+        regions: [
+          AyahRegion(
+            ref: const AyahRef(2, 30),
+            rings: [
+              [
+                (x: 7, y: 10),
+                (x: 339, y: 10),
+                (x: 339, y: 540),
+                (x: 7, y: 540),
+              ],
+            ],
+          ),
+        ],
+      );
+      final content = layout.content;
+      expect((content.left + content.right) / 2, closeTo(173, 0.001));
+      expect(pageBoxWidth(content), 345);
+    });
+
+    test('a page with odd regions is never moved far', () {
+      final layout = SvgPageLayout(
+        viewBox: full,
+        regions: [
+          AyahRegion(
+            ref: const AyahRef(2, 30),
+            rings: [
+              [
+                (x: 120, y: 0),
+                (x: 345, y: 0),
+                (x: 345, y: 550),
+                (x: 120, y: 550),
+              ],
+            ],
+          ),
+        ],
+      );
+      expect(layout.content.left, closeTo(345 * 0.05, 0.001));
     });
 
     test('an opening page keeps its surah\'s name and basmala, which lie in '
@@ -225,9 +279,11 @@ void main() {
       expect(page.page, 3);
       expect(page.layout.viewBox, full);
       expect(page.marks, contains('ayah-mark-ornament'));
-      // A full page keeps its whole box as the view box of both halves.
+      // A full page keeps a box its size, centred on its text, as the view
+      // box of both halves.
       for (final half in [page.ink, page.marks]) {
-        expect(SvgPageParser.viewBox(half), full);
+        expect(SvgPageParser.viewBox(half), page.layout.content);
+        expect(pageBoxWidth(SvgPageParser.viewBox(half)), 345);
       }
     });
 

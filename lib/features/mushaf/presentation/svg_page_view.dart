@@ -711,9 +711,10 @@ class _SvgArtwork extends StatelessWidget {
     for (final title in page.titles) {
       if (title.surah == ref.surah && title.box.top >= top) return null;
     }
-    final width = pageBoxWidth(layout.viewBox);
+    final width = pageBoxWidth(layout.content);
     final pitch = pageBoxHeight(layout.viewBox) / SvgPageLayout.printedLines;
-    final middle = layout.viewBox.left + width / 2;
+    // The middle of the text, which the page is centred on.
+    final middle = layout.content.left + width / 2;
     final half = width * _basmalaHalfWidth;
     return AyahRegion(
       ref: ref,
@@ -748,7 +749,7 @@ class _SvgArtwork extends StatelessWidget {
   }) {
     final layout = page.layout;
     // The opening pages are cropped to their ornate frames.
-    if (layout.content != layout.viewBox) return const [];
+    if (layout.cropped) return const [];
     final colors = QuranColors.of(context);
     final size = math.min(AppTokens.readerMarginMarkSize, margin * 0.8);
     // The right is the start where the page reads right to left, and the

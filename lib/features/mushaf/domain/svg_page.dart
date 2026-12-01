@@ -124,7 +124,7 @@ class SvgPageLayout {
   /// At-Tawbah has no basmala. The two opening pages are set apart in their
   /// own ornate frames, and get none here.
   List<({int surah, double top, double bottom})> get surahTitles {
-    if (content != viewBox) return const [];
+    if (cropped) return const [];
     final line = pageBoxHeight(viewBox) / printedLines;
     return [
       for (final region in regions)
@@ -141,14 +141,60 @@ class SvgPageLayout {
     ].where((title) => title.top >= viewBox.top - line / 4).toList();
   }
 
+  /// Whether the page is shown cropped to a small block of text: the two
+  /// opening pages, set apart in their ornate frames.
+  bool get cropped => _inkBlock.$2;
+
   /// The part of the page to fit on screen.
   ///
   /// Every page declares the same box, but the two opening pages fill about
   /// a fifth of it; fitting the declared box would show them tiny in a mostly
   /// empty page. Such a page is cropped to its ayah regions and its ink
   /// (the surah's name and basmala are in no region), plus a margin.
+  ///
+  /// Every other page keeps the declared box's size, moved sideways so that
+  /// its text stands in the middle: some readings set their text off the
+  /// middle of the box, by as much as a twentieth of its width on alternate
+  /// pages (the binding margin of the printed copy), which would show the
+  /// page leaning to one side. The text's sides are the sides of its ayah
+  /// regions, which run the full length of its lines.
   PageBox get content {
-    if (regions.isEmpty) return viewBox;
+    final (block, small) = _inkBlock;
+    if (block == null) return viewBox;
+    final (:left, :top, :right, :bottom) = block;
+    if (!small) {
+      final width = pageBoxWidth(viewBox);
+      final shift = ((left + right) / 2 - (viewBox.left + width / 2)).clamp(
+        -width * _mostCentring,
+        width * _mostCentring,
+      );
+      return (
+        left: viewBox.left + shift,
+        top: viewBox.top,
+        right: viewBox.right + shift,
+        bottom: viewBox.bottom,
+      );
+    }
+    final dx = (right - left) * _cropMargin;
+    final dy = (bottom - top) * _cropMargin;
+    return (
+      left: math.max(viewBox.left, left - dx),
+      top: math.max(viewBox.top, top - dy),
+      right: math.min(viewBox.right, right + dx),
+      bottom: math.min(viewBox.bottom, bottom + dy),
+    );
+  }
+
+  /// The furthest a page is moved to stand its text in the middle, as a
+  /// share of its width: more than any reading sets its text off (about
+  /// 0.02), less than would let a page with odd regions fly off.
+  static const double _mostCentring = 0.05;
+
+  /// The box around the ayah regions (and the [ink], when measured), and
+  /// whether it is small enough to crop to; no box when there are no
+  /// regions.
+  (PageBox?, bool) get _inkBlock {
+    if (regions.isEmpty) return (null, false);
     var left = double.infinity;
     var top = double.infinity;
     var right = double.negativeInfinity;
@@ -164,14 +210,9 @@ class SvgPageLayout {
     }
     final ink = (right - left) * (bottom - top);
     final declared = pageBoxWidth(viewBox) * pageBoxHeight(viewBox);
-    if (ink >= declared * _smallInkShare) return viewBox;
-    final dx = (right - left) * _cropMargin;
-    final dy = (bottom - top) * _cropMargin;
     return (
-      left: math.max(viewBox.left, left - dx),
-      top: math.max(viewBox.top, top - dy),
-      right: math.min(viewBox.right, right + dx),
-      bottom: math.min(viewBox.bottom, bottom + dy),
+      (left: left, top: top, right: right, bottom: bottom),
+      ink < declared * _smallInkShare,
     );
   }
 }

@@ -288,6 +288,13 @@ polygon paths are dropped from the drawn copy (their data comes from the JSON), 
 set to the visible part of the page. A one-off check over all 604 real pages confirmed: every path is
 kept exactly once, 6,236 ornaments match 6,236 ayah regions, each ayah lies on exactly one page, and
 only pages 1 and 2 need cropping (they fill about a fifth of their declared box).
+Every other page keeps its declared box's size, moved sideways so its text stands in the middle
+(`SvgPageLayout.content`): the text's sides are those of its ayah regions, which run the full length of
+its lines. Warsh and Qalun set the text of alternate pages towards one side of the box (the printed copy's
+binding margin, about 14 units of 345 on one side against 3 on the other), and Hafs, Shu'bah and Al-Duri
+lean by 1 to 4 units, which showed the page leaning on screen. The move is capped at a twentieth of the
+width. Measured on pages 10, 11, 300 and 301 of each reading (2026-12-01), the regions' middle is within
+half a unit of the ink's middle.
 
 **Format notes** (from the source's `docs/FORMAT.md`): a polygon is SVG path data with one `M … Z`
 subpath per printed line, except on pages 1–2, where it is a bare `x,y x,y …` point list; the opening
