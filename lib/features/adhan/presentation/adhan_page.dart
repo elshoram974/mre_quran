@@ -268,7 +268,7 @@ class _AlertSection extends ConsumerWidget {
           ),
         ],
         // Red and boxed too: battery saving can hold the adhan back.
-        const AdhanBatteryNotice(),
+        const AdhanBatteryNotice(autostartTip: true),
         const SizedBox(height: 12),
         AppTileCard(
           icon: Icons.notifications_active_outlined,

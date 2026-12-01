@@ -877,6 +877,8 @@
   "adhanExactNote": "Without exact alarms the adhan does not play: only a plain notification comes, and it may be a few minutes late.",
   "adhanBatteryNote": "Battery saving can stop the adhan or hold it back. Open the app's settings, then Battery, and choose Unrestricted (on some phones: No restrictions, or turn on Auto-start).",
   "adhanBatteryAction": "Open the app's settings",
+  "adhanAutostartNote": "On Huawei, Xiaomi, OPPO, vivo and similar phones, also let the app start by itself and run in the background, or the adhan and the alerts stop after the phone restarts until you open the app.",
+  "adhanAutostartAction": "Allow auto-start",
   "prayerSoonCountdownSwitch": "Count down to the adhan",
   "prayerSoonCountdownHint": "The reminder stays, with a large countdown of the time left to the second until the adhan, then goes by itself. Its Remove button takes it away at once.",
   "prayerSoonCountdownBody": "Left until the adhan · {time}",

@@ -82,6 +82,12 @@ final adhanBatteryUnrestrictedProvider = FutureProvider.autoDispose<bool>(
   (ref) => ref.watch(adhanPlatformProvider).batteryUnrestricted(),
 );
 
+/// Whether the phone's maker has a page where the app is allowed to start by
+/// itself, which those phones need for the alarms to survive a restart.
+final adhanAutostartProvider = FutureProvider<bool>(
+  (ref) => ref.watch(adhanPlatformProvider).hasAutostartSettings(),
+);
+
 /// The announcement recordings, one for each prayer and the Friday prayer,
 /// as `res/raw/announce_<name>`.
 const List<String> adhanAnnouncements = [

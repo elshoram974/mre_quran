@@ -2386,6 +2386,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adhanBatteryAction => 'فتح إعدادات التطبيق';
 
   @override
+  String get adhanAutostartNote =>
+      'في هواتف هواوي وشاومي وأوبو وفيفو وأمثالها: اسمح للتطبيق أيضًا بالتشغيل التلقائي وفي الخلفية، وإلا توقّف الأذان والتنبيهات بعد إعادة تشغيل الهاتف حتى تفتح التطبيق.';
+
+  @override
+  String get adhanAutostartAction => 'السماح بالتشغيل التلقائي';
+
+  @override
   String get prayerSoonCountdownSwitch => 'عدّ تنازلي حتى الأذان';
 
   @override

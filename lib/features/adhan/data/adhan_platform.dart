@@ -231,6 +231,15 @@ abstract interface class AdhanPlatform {
   /// chosen.
   Future<void> openAppSettings();
 
+  /// Whether the phone's maker has a page of its own where an app is allowed
+  /// to start by itself (Huawei's App launch, Xiaomi's Autostart). Without
+  /// it, those phones drop the alarms after a restart. False elsewhere.
+  Future<bool> hasAutostartSettings();
+
+  /// Opens the maker's page of [hasAutostartSettings], or else the app's page
+  /// in the system settings.
+  Future<void> openAutostartSettings();
+
   /// Starts the alert now, as at prayer time, so the person can see and hear
   /// it.
   Future<void> test(AdhanAlarm alarm, AdhanAlertConfig config);
@@ -346,6 +355,13 @@ class ChannelAdhanPlatform implements AdhanPlatform {
 
   @override
   Future<void> openAppSettings() => _call<void>('openAppSettings');
+
+  @override
+  Future<bool> hasAutostartSettings() async =>
+      await _call<bool>('hasAutostartSettings') ?? false;
+
+  @override
+  Future<void> openAutostartSettings() => _call<void>('openAutostartSettings');
 
   @override
   Future<void> test(AdhanAlarm alarm, AdhanAlertConfig config) =>

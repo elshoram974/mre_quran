@@ -4057,6 +4057,18 @@ abstract class AppLocalizations {
   /// **'Open the app\'s settings'**
   String get adhanBatteryAction;
 
+  /// No description provided for @adhanAutostartNote.
+  ///
+  /// In en, this message translates to:
+  /// **'On Huawei, Xiaomi, OPPO, vivo and similar phones, also let the app start by itself and run in the background, or the adhan and the alerts stop after the phone restarts until you open the app.'**
+  String get adhanAutostartNote;
+
+  /// No description provided for @adhanAutostartAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow auto-start'**
+  String get adhanAutostartAction;
+
   /// No description provided for @prayerSoonCountdownSwitch.
   ///
   /// In en, this message translates to:

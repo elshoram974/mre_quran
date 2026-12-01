@@ -49,6 +49,7 @@ Future<_Harness> _pump(
   bool supported = true,
   bool exact = true,
   bool unrestricted = true,
+  bool autostart = false,
   String locale = 'ar',
   Size size = const Size(390, 844),
   double textScale = 1,
@@ -67,7 +68,8 @@ Future<_Harness> _pump(
   final harness = _Harness(
     FakeAdhanPlatform(supported: supported)
       ..recordings = recordings
-      ..unrestricted = unrestricted,
+      ..unrestricted = unrestricted
+      ..autostart = autostart,
     MemoryAdhanRepository()
       ..settings = settings
       ..hold = hold,
@@ -417,6 +419,28 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
     expect(find.textContaining('توفير البطارية'), findsNothing);
+  });
+
+  testWidgets('on a phone with its maker\'s autostart page (Huawei, '
+      'Xiaomi…) the notice leads there too, and reminds of it quietly when '
+      'the battery is unrestricted', (tester) async {
+    final h = await _pump(tester, unrestricted: false, autostart: true);
+    expect(find.textContaining('التشغيل التلقائي'), findsWidgets);
+    await _reveal(tester, find.text('السماح بالتشغيل التلقائي'));
+    await tester.tap(find.text('السماح بالتشغيل التلقائي'));
+    await tester.pumpAndSettle();
+    expect(h.platform.autostartOpened, 1);
+
+    h.platform.unrestricted = true;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('توفير البطارية'), findsNothing);
+    await _reveal(tester, find.text('السماح بالتشغيل التلقائي'), up: true);
+    expect(find.text('السماح بالتشغيل التلقائي'), findsOneWidget);
+
+    await _pump(tester, autostart: false);
+    expect(find.text('السماح بالتشغيل التلقائي'), findsNothing);
   });
 
   testWidgets('no battery notice when the app is unrestricted, or the adhan '

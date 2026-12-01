@@ -48,6 +48,10 @@ internal class AdhanChannel(private val activity: Activity, messenger: BinaryMes
                 }
                 "batteryUnrestricted" -> result.success(batteryUnrestricted())
                 "openAppSettings" -> result.success(openAppSettings())
+                "hasAutostartSettings" -> result.success(AutostartSettings.find(context) != null)
+                "openAutostartSettings" -> result.success(
+                    AutostartSettings.find(context)?.let { start(it) } ?: openAppSettings(),
+                )
                 "test" -> {
                     val alarm = JSONObject(arguments!!["alarm"] as Map<*, *>)
                     val config = JSONObject(arguments["config"] as Map<*, *>)
@@ -92,6 +96,15 @@ internal class AdhanChannel(private val activity: Activity, messenger: BinaryMes
         val restricted = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
             context.getSystemService(ActivityManager::class.java).isBackgroundRestricted
         return unoptimised && !restricted
+    }
+
+    private fun start(intent: Intent): Boolean = try {
+        activity.startActivity(intent)
+        true
+    } catch (_: ActivityNotFoundException) {
+        openAppSettings()
+    } catch (_: SecurityException) {
+        openAppSettings()
     }
 
     /** Opens the app's own page in the system settings, where Battery is. */

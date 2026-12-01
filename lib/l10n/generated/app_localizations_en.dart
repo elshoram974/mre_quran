@@ -2395,6 +2395,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adhanBatteryAction => 'Open the app\'s settings';
 
   @override
+  String get adhanAutostartNote =>
+      'On Huawei, Xiaomi, OPPO, vivo and similar phones, also let the app start by itself and run in the background, or the adhan and the alerts stop after the phone restarts until you open the app.';
+
+  @override
+  String get adhanAutostartAction => 'Allow auto-start';
+
+  @override
   String get prayerSoonCountdownSwitch => 'Count down to the adhan';
 
   @override

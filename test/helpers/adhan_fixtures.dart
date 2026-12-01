@@ -217,6 +217,18 @@ class FakeAdhanPlatform implements AdhanPlatform {
   @override
   Future<void> openAppSettings() async => settingsOpened++;
 
+  /// Whether the fake phone's maker has an autostart page.
+  bool autostart = false;
+
+  /// How many times the autostart page was opened.
+  int autostartOpened = 0;
+
+  @override
+  Future<bool> hasAutostartSettings() async => autostart;
+
+  @override
+  Future<void> openAutostartSettings() async => autostartOpened++;
+
   @override
   Future<void> test(AdhanAlarm alarm, AdhanAlertConfig config) async {
     tests.add(alarm);
