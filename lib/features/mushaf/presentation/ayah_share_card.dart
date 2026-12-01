@@ -98,14 +98,11 @@ class AyahShareCard extends StatelessWidget {
               for (final run in runs) ...[
                 if (run != first) const SizedBox(height: 10),
                 SizedBox(
-                  // Room for the name and, under it, the surah's count.
-                  height: 64,
+                  height: 56,
                   child: SurahBanner(
                     surah: text.metadata.surah(run.surah),
-                    // The reading's own count and script.
-                    ayahCount: text.ayahCount(run.surah),
+                    // The reading's own script.
                     fontFamily: text.fontFamily,
-                    number: digits,
                     style: frame,
                     ink: colors.ink,
                     paper: colors.paper,

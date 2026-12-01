@@ -98,6 +98,14 @@ class MushafPageLabel extends StatelessWidget {
               // The page runs right to left in every language, but its words
               // are the app's: read that way, "¾ Hizb 60" keeps its order.
               textDirection: WidgetsLocalizations.of(context).textDirection,
+              // One line box for every label, whatever its size, so the
+              // smaller words sit on the surah's name's baseline.
+              strutStyle: const StrutStyle(
+                fontSize: AppTokens.readerTitleSize,
+                height: AppTokens.readerLabelLineHeight,
+                leadingDistribution: TextLeadingDistribution.even,
+                forceStrutHeight: true,
+              ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -218,7 +226,13 @@ class MushafPageHeader extends StatelessWidget {
                 if (item.marked)
                   TextSpan(
                     text: '$rubElHizb ',
-                    style: TextStyle(color: colors.ayahNumber),
+                    // The app's font draws the sign too small to read: it is
+                    // the Mushaf's own ornament, so it takes the Quran font.
+                    style: TextStyle(
+                      fontFamily: AppTokens.quranFontFamily,
+                      fontSize: AppTokens.readerTitleSize,
+                      color: colors.ayahNumber,
+                    ),
                   ),
                 TextSpan(text: item.wording(wording)),
               ],

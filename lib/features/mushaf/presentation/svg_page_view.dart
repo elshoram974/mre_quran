@@ -144,7 +144,6 @@ class SvgPageView extends StatelessWidget {
         builder: (context, slow, restart, heal) => LayoutBuilder(
           builder: (context, constraints) => _SvgBody(
             metadata: metadata,
-            number: digits ?? (value) => formatDigits(value, arabic: true),
             request: (
               page: page,
               stretch: _stretchFor(constraints.biggest, fillWidth: fillWidth),
@@ -322,7 +321,6 @@ class _SlowGateState extends State<_SlowGate> {
 class _SvgBody extends ConsumerWidget {
   const _SvgBody({
     required this.metadata,
-    required this.number,
     required this.request,
     required this.label,
     required this.onTap,
@@ -342,7 +340,6 @@ class _SvgBody extends ConsumerWidget {
   });
 
   final QuranMetadata metadata;
-  final String Function(int) number;
   final SvgPageRequest request;
   final String label;
   final VoidCallback onTap;
@@ -414,7 +411,6 @@ class _SvgBody extends ConsumerWidget {
       AsyncValue(:final value?) => _SvgArtwork(
         key: const ValueKey('artwork'),
         metadata: metadata,
-        number: number,
         page: value,
         frame: frame,
         label: label,
@@ -611,7 +607,6 @@ class _SvgArtwork extends StatelessWidget {
   const _SvgArtwork({
     super.key,
     required this.metadata,
-    required this.number,
     required this.page,
     required this.frame,
     required this.label,
@@ -625,7 +620,6 @@ class _SvgArtwork extends StatelessWidget {
   });
 
   final QuranMetadata metadata;
-  final String Function(int) number;
   final SvgPagePicture page;
   final SurahFrameStyle frame;
   final String label;
@@ -834,7 +828,6 @@ class _SvgArtwork extends StatelessWidget {
       height: height * scale,
       child: SurahBanner(
         surah: metadata.surah(title.surah),
-        number: number,
         style: frame,
         showTitle: false,
         // The plaque is centred; the name may sit a little off the page's

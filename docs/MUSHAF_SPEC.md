@@ -23,7 +23,7 @@ permission or data source).
 | 604 pages, the same page breaks; every page starts at the start of an ayah | **done** (page starts from Tanzil metadata; tested) |
 | 15 lines per page (pages 1 and 2 are decorated and shorter), the same line breaks | **done** in the printed reader (page images); **partial** in the typeset reader (page breaks only) |
 | Uthman Taha's calligraphy (KFGQPC fonts or page images) | **partial**: printed reader shows page images rendered from the KFGQPC fonts (licence not declared, owner handling permission); typeset reader uses Amiri Quran |
-| Surah headings and the basmala | **done** (drawn heading with name, order, ayah count, Meccan or Medinan) |
+| Surah headings and the basmala | **done** (drawn frame with the surah's name only; where it was revealed and its ayah count stay in the index and the surah's card) |
 | Ayah-end markers with the ayah number | **done** |
 | A surah's last line centred, the lines above it justified; an ayah's number never opens a line | **done** in the typeset reader (its last line is set over the paragraph's, centred; a non-breaking space keeps each number, and each ۞, with its words; tested at 360, 430 and 780 wide); the printed reader draws the pages' own lines, each page centred on its text |
 | Waqf (pause) signs | **done** (kept in the text) |

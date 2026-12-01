@@ -112,7 +112,6 @@ void main() {
                   height: 56,
                   child: SurahBanner(
                     surah: metadata.surah(36),
-                    number: (n) => '$n',
                     style: style,
                     showTitle: showTitle,
                     nameWidth: showTitle ? 0 : 90,

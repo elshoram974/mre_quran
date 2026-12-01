@@ -7,8 +7,7 @@ import '../../settings/domain/app_settings.dart';
 import 'mushaf_ornaments.dart';
 
 /// The frame of a surah's opening (see [SurahFramePainter]), with the
-/// surah's name in its plaque and, under the name, where it was revealed
-/// and how many ayahs it has.
+/// surah's name in its plaque.
 ///
 /// It fills the box it is given. The printed pages draw the surah's name in
 /// their own calligraphy; there the frame goes under it with [showTitle]
@@ -19,7 +18,6 @@ class SurahBanner extends StatelessWidget {
   const SurahBanner({
     super.key,
     required this.surah,
-    required this.number,
     this.style = SurahFrameStyle.cartouche,
     this.showTitle = true,
     this.nameWidth = 0,
@@ -27,15 +25,11 @@ class SurahBanner extends StatelessWidget {
     this.band,
     this.stroke,
     this.ink,
-    this.ayahCount,
     this.fontFamily,
   });
 
   /// The surah.
   final Surah surah;
-
-  /// Formats a number in the reader's digits.
-  final String Function(int) number;
 
   /// Which frame to draw.
   final SurahFrameStyle style;
@@ -54,38 +48,29 @@ class SurahBanner extends StatelessWidget {
   final Color? stroke;
   final Color? ink;
 
-  /// How many ayahs the reading shown counts in the surah; the app's own
-  /// (Hafs) count when null. Readings count some surahs differently.
-  final int? ayahCount;
-
   /// The font the name is written in: the reading's own script, so a
   /// picture of its ayahs is all in one hand. The app's Quran font when
   /// null.
   final String? fontFamily;
 
+  /// The name's size before it is fitted to the plaque.
+  static const double _nameSize = 22;
+
+  /// How far the name is lifted, as a share of its size, so its ink, not
+  /// its line, sits in the middle of the plaque. The Quran fonts reserve
+  /// room above the letters for stacked marks, which a surah's name does
+  /// not use, so the letters sit below their line's middle: Amiri Quran
+  /// more than the King Fahd Complex scripts. Measured on the drawn ink of
+  /// the names (`surah_banner_test.dart`).
+  static double _lift(String family) =>
+      family == AppTokens.quranFontFamily ? 0.36 : 0.18;
+
   @override
   Widget build(BuildContext context) {
+    final family = fontFamily ?? AppTokens.quranFontFamily;
     final scheme = Theme.of(context).colorScheme;
-    final l10n = context.l10n;
     final writing = ink ?? scheme.onSurface;
     final lines = stroke ?? scheme.primary.withValues(alpha: 0.8);
-    // Line heights leave room for the Quran font's deep descenders, so the
-    // caption never runs into the name above it.
-    TextStyle quran(
-      double size, {
-      required double height,
-      double? opacity,
-      String family = AppTokens.quranFontFamily,
-    }) => TextStyle(
-      fontFamily: family,
-      fontSize: size,
-      height: height,
-      color: opacity == null ? writing : writing.withValues(alpha: opacity),
-    );
-    final count = ayahCount ?? surah.ayahCount;
-    final revelation = surah.revelation == Revelation.meccan
-        ? l10n.revelationMeccan
-        : l10n.revelationMedinan;
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = constraints.biggest;
@@ -107,27 +92,21 @@ class SurahBanner extends StatelessWidget {
                     height: name.height,
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            l10n.surahTitle(surah.arabicName),
-                            textScaler: TextScaler.noScaling,
-                            // The caption stays in the app's font: the
-                            // Mushaf fonts draw digits as ayah medallions.
-                            style: quran(
-                              22,
-                              height: 1.6,
-                              family: fontFamily ?? AppTokens.quranFontFamily,
-                            ),
+                      // Moved after layout, so the fit is unchanged.
+                      child: Transform.translate(
+                        offset: Offset(0, -_lift(family) * _nameSize),
+                        child: Text(
+                          context.l10n.surahTitle(surah.arabicName),
+                          textScaler: TextScaler.noScaling,
+                          // Line height leaves room for the Quran font's
+                          // deep descenders.
+                          style: TextStyle(
+                            fontFamily: family,
+                            fontSize: _nameSize,
+                            height: 1.6,
+                            color: writing,
                           ),
-                          Text(
-                            '$revelation · '
-                            '${l10n.selectionCount(count, number(count))}',
-                            textScaler: TextScaler.noScaling,
-                            style: quran(11, height: 1.3, opacity: 0.75),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                   ),

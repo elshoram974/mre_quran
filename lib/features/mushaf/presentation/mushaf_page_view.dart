@@ -507,11 +507,7 @@ class _MushafPageViewState extends State<MushafPageView> {
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       child: SizedBox(
                         height: MushafPageView._bannerExtent - 16,
-                        child: SurahBanner(
-                          surah: surah,
-                          number: _n,
-                          style: widget.frame,
-                        ),
+                        child: SurahBanner(surah: surah, style: widget.frame),
                       ),
                     ),
                     _Basmala(:final text, :final highlighted) => Padding(
