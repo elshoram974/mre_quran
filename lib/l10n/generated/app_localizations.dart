@@ -844,7 +844,7 @@ abstract class AppLocalizations {
   /// No description provided for @creditsRiwayat.
   ///
   /// In en, this message translates to:
-  /// **'Texts and fonts of the readings of Warsh, Qalun, Al-Duri and Shu\'bah: King Fahd Glorious Quran Printing Complex (developer page https://qurancomplex.gov.sa/quran-dev/), version 2.1 for Warsh and Qalun and 2.0 for Al-Duri and Shu\'bah. Bundled unchanged and checked by checksum. The Complex offers them for digital use with credit; all rights remain with it.'**
+  /// **'Texts and fonts of the readings of Warsh, Qalun, Al-Duri and Shu\'bah: King Fahd Glorious Quran Printing Complex (its developer files, https://qurancomplex.gov.sa), version 2.1 for Warsh and Qalun and 2.0 for Al-Duri and Shu\'bah. Bundled unchanged and checked by checksum. The Complex offers them for digital use with credit; all rights remain with it.'**
   String get creditsRiwayat;
 
   /// No description provided for @sourcesDesign.

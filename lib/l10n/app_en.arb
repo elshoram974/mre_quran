@@ -128,7 +128,7 @@
   "creditsAudioDuaShaarawy": "The dua after the adhan by Sheikh Muhammad Metwalli Al-Shaarawy (downloaded when chosen): archive.org (Sheikh Al-Shaarawy's duas, first file).",
   "creditsAudioIntro": "The recordings come from the Internet Archive (archive.org) and the abodehq/Athan-MP3 repository on GitHub, cleaned (silence removed, loudness evened) without changing the recitation.",
   "creditsAudioFailed": "The list of recordings could not be read.",
-  "creditsRiwayat": "Texts and fonts of the readings of Warsh, Qalun, Al-Duri and Shu'bah: King Fahd Glorious Quran Printing Complex (developer page https://qurancomplex.gov.sa/quran-dev/), version 2.1 for Warsh and Qalun and 2.0 for Al-Duri and Shu'bah. Bundled unchanged and checked by checksum. The Complex offers them for digital use with credit; all rights remain with it.",
+  "creditsRiwayat": "Texts and fonts of the readings of Warsh, Qalun, Al-Duri and Shu'bah: King Fahd Glorious Quran Printing Complex (its developer files, https://qurancomplex.gov.sa), version 2.1 for Warsh and Qalun and 2.0 for Al-Duri and Shu'bah. Bundled unchanged and checked by checksum. The Complex offers them for digital use with credit; all rights remain with it.",
   "sourcesDesign": "Fonts and icons",
   "sourcesPrayer": "Prayer times and the Qibla",
   "sourcesAudio": "Adhan and dua recordings",

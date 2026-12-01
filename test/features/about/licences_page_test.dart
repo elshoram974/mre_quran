@@ -127,7 +127,7 @@ void main() {
       'tanzil.net',
       'qurancomplex.gov.sa',
       'quran.ws',
-      'qurancomplex.gov.sa/quran-dev',
+      'ملفات المطوّرين',
       'Seen-Arabic',
       'hadith-api',
       'adhan',
