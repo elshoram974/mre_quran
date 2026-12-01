@@ -1279,3 +1279,18 @@
   alarm clock before AlarmKit, they come as Time Sensitive notices, the nearest 6 only, as the prayer alerts take
   most of iOS's 64.
 - **Why:** the owner asked for an alarm page by the prayers (2026-12-01), ringing like a real alarm.
+
+## D-106: The alerts are planned again in the background on both platforms
+
+- **Decision:** someone who relies on the adhan and never opens the app keeps every alert. One Dart entry point,
+  `backgroundReplan` (`lib/background_replan.dart`), plans the prayer alerts, the prayer alarms and the fasting
+  reminders with the saved place; each step on its own, so one failing stops none of the others.
+  - **Android:** a persisted job runs once a day (`Replan.ensureDaily`, within six hours). It arms the next alarm of
+    every chain again natively, and plans through Dart when the last plan is a day old, retried with back-off when
+    it fails. The one-shot re-plans (plan running low, restart, update, time zone, clock) stay.
+  - **iOS:** a background refresh (`BGAppRefreshTask` `net.mrecode.mreQuran.replan`, `UIBackgroundModes` `fetch`)
+    is asked for every six hours at the soonest and each time the app goes to the background. It runs the same Dart
+    in a headless engine within iOS's 30 seconds. iOS decides when, and may never run it for an app the person swiped
+    away, with Background App Refresh off or in Low Power Mode, so the notice to open the app after the last planned
+    alert stays.
+- **Why:** the owner asked that the alerts never depend on the app being opened (2026-12-01).

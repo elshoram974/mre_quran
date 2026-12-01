@@ -21,6 +21,12 @@ import 'package:mre_quran/features/prayer/application/prayer_alarms_provider.dar
 
 import 'helpers/prayer_alarm_fixtures.dart';
 
+import 'package:mre_quran/features/fasting/application/fasting_reminders_provider.dart';
+import 'package:mre_quran/features/fasting/domain/sunnah_fasts.dart';
+import 'package:mre_quran/features/prayer/data/prayer_alarms_repository.dart';
+
+import 'helpers/memory_fasting_repository.dart';
+
 final _cairo = PrayerPlace(30.0444, 31.2357);
 final _now = DateTime(2026, 10, 8, 3);
 
@@ -31,8 +37,10 @@ void main() {
   late MemorySettingsRepository settings;
   late MemoryPrayerAlarmsRepository alarms;
   late FakePrayerAlarmPlatform alarmClock;
+  late FakeReminderScheduler scheduler;
 
   setUp(() {
+    scheduler = FakeReminderScheduler();
     alarms = MemoryPrayerAlarmsRepository();
     alarmClock = FakePrayerAlarmPlatform();
     settings = MemorySettingsRepository();
@@ -43,10 +51,11 @@ void main() {
 
   // What the app sets up in `main` and the background entry point does
   // natively; the location is what replanWithSavedPlace brings itself.
-  List<Override> overrides() => [
-    prayerAlarmsRepositoryProvider.overrideWithValue(alarms),
+  List<Override> overrides({PrayerAlarmsRepository? alarmsStore}) => [
+    prayerAlarmsRepositoryProvider.overrideWithValue(alarmsStore ?? alarms),
     prayerAlarmPlatformProvider.overrideWithValue(alarmClock),
-    reminderSchedulerProvider.overrideWithValue(FakeReminderScheduler()),
+    reminderSchedulerProvider.overrideWithValue(scheduler),
+    fastingRepositoryProvider.overrideWithValue(MemoryFastingRepository()),
     prayerSoonPlatformProvider.overrideWithValue(soon),
     prayerRepositoryProvider.overrideWithValue(repository),
     settingsRepositoryProvider.overrideWithValue(settings),
@@ -110,6 +119,17 @@ void main() {
       );
     });
 
+    test('plans the fasting reminders again too, and one step failing '
+        'stops none of the others', () async {
+      repository.place = _cairo;
+      alarms.alarms = [const PrayerAlarm(id: 'a', anchor: AlarmAnchor.fajr)];
+
+      // The prayer alarms' store cannot be read.
+      await replanWithSavedPlace(overrides(alarmsStore: _BrokenAlarms()));
+
+      expect(scheduler.once.keys.any(FastingPlan.owns), isTrue);
+    });
+
     test('with no saved place, takes the alarms away', () async {
       repository.settings = repository.settings.copyWith(
         alerts: DailyPrayer.values.toSet(),
@@ -130,4 +150,13 @@ void main() {
       expect(await source.problem(), LocationProblem.none);
     });
   });
+}
+
+/// A store of the prayer alarms that cannot be read.
+class _BrokenAlarms implements PrayerAlarmsRepository {
+  @override
+  Future<List<PrayerAlarm>> load() => Future.error(StateError('unreadable'));
+
+  @override
+  Future<void> save(List<PrayerAlarm> alarms) async {}
 }

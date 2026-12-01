@@ -9,16 +9,19 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'core/diagnostics/app_logger.dart';
 import 'core/notifications/reminder_scheduler.dart';
 import 'core/notifications/reminder_scheduler_provider.dart';
+import 'features/fasting/application/fasting_reminders_provider.dart';
 import 'features/prayer/application/prayer_alarms_provider.dart';
 import 'features/prayer/application/prayer_provider.dart';
 import 'features/prayer/data/location_source.dart';
 import 'features/prayer/data/prayer_soon_platform.dart';
 import 'features/prayer/domain/prayer_times.dart';
 
-/// Where Android's background re-plan (`ReplanJobService.kt`) starts the
-/// app's Dart code, with no screen: when the month's plan runs low, after a
-/// restart in another time zone, or once the zone has changed, so the adhan
-/// and the prayer notices go on without the app being opened.
+/// Where the background re-plan starts the app's Dart code, with no screen,
+/// so the adhan, the prayer notices, the prayer alarms and the fasting
+/// reminders go on without the app being opened: on Android
+/// (`ReplanJobService.kt`) once a day, when the month's plan runs low, after a
+/// restart or once the time zone has changed; on iOS (`BackgroundReplan` in
+/// `AppDelegate.swift`) at the background refreshes iOS allows.
 ///
 /// It sets up only what planning needs (the notifications plugin and the
 /// native schedulers' channels), plans with [replanWithSavedPlace], and tells
@@ -54,9 +57,28 @@ Future<void> replanWithSavedPlace(List<Override> overrides) async {
       locationSourceProvider.overrideWithValue(const SavedPlaceOnly()),
     ],
   );
+  // Each on its own: one that fails does not stop the others.
+  Future<void> step(String name, Future<void> Function() plan) async {
+    try {
+      await plan();
+    } on Object catch (error) {
+      AppLogger.debug('Background $name not planned: ${error.runtimeType}');
+    }
+  }
+
   try {
-    await container.read(prayerProvider.notifier).reschedule();
-    await container.read(prayerAlarmsProvider.notifier).reschedule();
+    await step(
+      'prayers',
+      () => container.read(prayerProvider.notifier).reschedule(),
+    );
+    await step(
+      'alarms',
+      () => container.read(prayerAlarmsProvider.notifier).reschedule(),
+    );
+    await step(
+      'fasts',
+      () => container.read(fastingRemindersProvider.notifier).reschedule(),
+    );
   } finally {
     container.dispose();
   }

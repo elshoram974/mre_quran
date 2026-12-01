@@ -1,3 +1,4 @@
+import BackgroundTasks
 import CoreMotion
 import Flutter
 import GoogleMaps
@@ -21,6 +22,8 @@ import os
     // Download progress and adhkar reminder notifications. The permission is
     // asked for when a download starts or a reminder is turned on, not here.
     UNUserNotificationCenter.current().delegate = self as UNUserNotificationCenterDelegate
+    // Registered before launching ends, as iOS requires.
+    BackgroundReplan.register()
     let result = super.application(application, didFinishLaunchingWithOptions: launchOptions)
     return result
   }
@@ -145,6 +148,88 @@ import os
       name: "net.mrecode.mre_quran/screen_turns",
       binaryMessenger: engineBridge.applicationRegistrar.messenger()
     ).setStreamHandler(ScreenTurnsStream())
+  }
+}
+
+/// Plans the prayer alerts again while the app is not opened: iOS keeps few
+/// notifications (a week of prayer times at most), and someone who relies on
+/// the adhan may never open the app again. iOS runs this background refresh
+/// when it sees fit, often once a day or more for an app in use, rarely or
+/// never for one the person swiped away or that Low Power Mode holds back;
+/// the notice to open the app (`PrayerAlertPlan.renewId`) stays the last
+/// safeguard.
+///
+/// It starts the app's Dart code without a screen, at `backgroundReplan` in
+/// `lib/background_replan.dart` (the same code Android's re-plan runs), which
+/// plans with the saved place and says when it is done.
+enum BackgroundReplan {
+  static let identifier = "net.mrecode.mreQuran.replan"
+  private static let channel = "net.mrecode.mre_quran/background_replan"
+
+  /// What iOS allows a refresh, about 30 seconds; the plan takes a few.
+  private static let limit: TimeInterval = 25
+
+  /// How long after a refresh, at the soonest, the next one is asked for.
+  private static let every: TimeInterval = 6 * 60 * 60
+
+  private static var engine: FlutterEngine?
+  private static var task: BGTask?
+  private static var background: NSObjectProtocol?
+
+  /// Tells iOS what to run, and asks for the next run each time the app
+  /// goes to the background.
+  static func register() {
+    BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: .main) { task in
+      run(task)
+    }
+    background = NotificationCenter.default.addObserver(
+      forName: UIScene.didEnterBackgroundNotification, object: nil, queue: .main
+    ) { _ in schedule() }
+    schedule()
+  }
+
+  /// Asks iOS for the next run; a newer request replaces an older one.
+  static func schedule() {
+    let request = BGAppRefreshTaskRequest(identifier: identifier)
+    request.earliestBeginDate = Date(timeIntervalSinceNow: every)
+    do {
+      try BGTaskScheduler.shared.submit(request)
+    } catch {
+      // Background refresh is off for the app, or in the simulator: the
+      // alerts last until the app is opened.
+    }
+  }
+
+  private static func run(_ task: BGTask) {
+    finish(success: false)
+    schedule()
+    self.task = task
+    task.expirationHandler = { DispatchQueue.main.async { finish(success: false) } }
+    let engine = FlutterEngine(name: "background_replan", project: nil, allowHeadlessExecution: true)
+    FlutterMethodChannel(name: channel, binaryMessenger: engine.binaryMessenger)
+      .setMethodCallHandler { call, result in
+        result(nil)
+        if call.method == "done" { DispatchQueue.main.async { finish(success: true) } }
+      }
+    guard engine.run(
+      withEntrypoint: "backgroundReplan",
+      libraryURI: "package:mre_quran/background_replan.dart"
+    ) else {
+      finish(success: false)
+      return
+    }
+    GeneratedPluginRegistrant.register(with: engine)
+    self.engine = engine
+    DispatchQueue.main.asyncAfter(deadline: .now() + limit) { [weak task] in
+      if let task, self.task === task { finish(success: false) }
+    }
+  }
+
+  private static func finish(success: Bool) {
+    engine?.destroyContext()
+    engine = nil
+    task?.setTaskCompleted(success: success)
+    task = nil
   }
 }
 

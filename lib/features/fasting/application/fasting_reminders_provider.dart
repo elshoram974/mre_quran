@@ -64,6 +64,10 @@ class FastingRemindersNotifier extends AsyncNotifier<FastingSettings> {
     return settings;
   }
 
+  /// Plans the reminders again from the saved choices: in the background
+  /// re-plan, as iOS keeps only the nearest few.
+  Future<void> reschedule() async => _schedule(await future);
+
   /// Turns the reminder of [fast] on or off. Turning it on asks for the
   /// notification permission first, so call it from the person's tap.
   Future<ReminderToggleResult> setFast(SunnahFast fast, bool on) async {
