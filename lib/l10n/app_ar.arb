@@ -103,10 +103,22 @@
   "widgetDhikrDescription": "قائمة أذكار مقترحة وتقدمك فيها؛ اضغط لفتحها.",
   "hintOfflineTitle": "المصحف يحتاج الإنترنت أول مرة فقط",
   "hintOfflineBody": "كل صفحة تفتحها تُحفظ على هاتفك، وتفتح بعد ذلك دون إنترنت. يمكنك أيضًا تنزيل المصحف كله مرة واحدة ({size} م.ب)، أو قراءته كنص لا يحتاج إنترنت أبدًا.",
-  "@hintOfflineBody": {"placeholders": {"size": {"type": "String"}}},
+  "@hintOfflineBody": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "hintGotIt": "حسنًا، فهمت",
   "hintOfflineAction": "نزّل مصحف {name} كاملًا",
-  "@hintOfflineAction": {"placeholders": {"name": {"type": "String"}}},
+  "@hintOfflineAction": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "creditsPublicUse": "منشور للاستخدام العام",
   "licencesTitle": "التراخيص والمصادر",
   "licencesTileHint": "من أين جاء كل نص وصفحة وصوت وخط، وبأي ترخيص",
@@ -119,7 +131,22 @@
   "creditsBrandFont": "شعار «made by MRECode» على شاشة البدء: مرسوم بخطَّي Marcellus (براين بونيسلافسكي، Astigmatic) وCormorant Garamond المائل (مشروع Cormorant)، كلاهما برخصة SIL المفتوحة للخطوط 1.1، من Google Fonts.",
   "creditsPrayer": "تُحسب المواقيت على جهازك بمكتبة adhan (رخصة MIT)، والتاريخ الهجري بمكتبة hijri (رخصة BSD). البحث عن المدن بخدمة نظام جهازك، والخريطة من Google Maps. لا يُرسل موقعك إلى أي خادم لنا.",
   "creditsMagneticModel": "الشمال الحقيقي في بوصلة القبلة من النموذج المغناطيسي العالمي 2025 (World Magnetic Model)، من إعداد المراكز الوطنية للمعلومات البيئية التابعة لـ NOAA الأمريكية وهيئة المسح الجيولوجي البريطانية، https://www.ncei.noaa.gov/products/world-magnetic-model. معاملاته مضمَّنة كما نُشرت ويُتحقق منها بالبصمة. وهي من مواد حكومة الولايات المتحدة، ملك عام لا تخضع لحماية حقوق النشر.",
-  "@creditsAudioVoice": {"placeholders": {"title": {"type": "String"}, "credit": {"type": "String"}, "source": {"type": "String"}, "license": {"type": "String"}}},
+  "@creditsAudioVoice": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "credit": {
+        "type": "String"
+      },
+      "source": {
+        "type": "String"
+      },
+      "license": {
+        "type": "String"
+      }
+    }
+  },
   "creditsAudioVoice": "{title}: {credit}. المصدر: {source}. الترخيص: {license}.",
   "creditsAudioDuaMishary": "الدعاء بعد الأذان بصوت الشيخ مشاري العفاسي: من تسجيل الأذان نفسه على archive.org.",
   "creditsAudioDuaShaarawy": "الدعاء بعد الأذان بصوت الشيخ محمد متولي الشعراوي (يُنزَّل عند اختياره): archive.org (أدعية الشيخ الشعراوي، الملف الأول).",
@@ -192,11 +219,38 @@
   "prayerNext": "الصلاة القادمة",
   "prayerTimeLeft": "متبقٍ",
   "prayerSunriseIn": "الشروق بعد {left} ({time})، وبه ينتهي وقت الفجر",
-  "@prayerSunriseIn": {"placeholders": {"left": {"type": "String"}, "time": {"type": "String"}}},
+  "@prayerSunriseIn": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "prayerMidnightIn": "منتصف الليل بعد {left} ({time})",
-  "@prayerMidnightIn": {"placeholders": {"left": {"type": "String"}, "time": {"type": "String"}}},
+  "@prayerMidnightIn": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "prayerLastThirdIn": "الثلث الأخير من الليل بعد {left} ({time})",
-  "@prayerLastThirdIn": {"placeholders": {"left": {"type": "String"}, "time": {"type": "String"}}},
+  "@prayerLastThirdIn": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "prayerIn": "بعد {duration}",
   "prayerDuration": "{hours} س {minutes} د",
   "prayerDurationMinutes": "{minutes} د",
@@ -228,17 +282,44 @@
   "locationBlockedAction": "فتح الإعدادات",
   "locationNoFixMessage": "لم يستطع هاتفك تحديد مكانك الآن. حاول مرة أخرى في مكان مكشوف أو قرب نافذة، أو اختر مكانك من الخريطة.",
   "prayerPlaceLine": "الإحداثيات: {latitude}، {longitude}",
-  "@prayerPlaceLine": {"placeholders": {"latitude": {"type": "String"}, "longitude": {"type": "String"}}},
+  "@prayerPlaceLine": {
+    "placeholders": {
+      "latitude": {
+        "type": "String"
+      },
+      "longitude": {
+        "type": "String"
+      }
+    }
+  },
   "prayerEstimatedNotice": "لا تشرق الشمس ولا تغرب في مكانك اليوم، فتُحسب هذه المواقيت على خط العرض {latitude} مع خط طولك.",
-  "@prayerEstimatedNotice": {"placeholders": {"latitude": {"type": "String"}}},
+  "@prayerEstimatedNotice": {
+    "placeholders": {
+      "latitude": {
+        "type": "String"
+      }
+    }
+  },
   "prayerMethodAuto": "تلقائي حسب مكانك",
   "prayerMethodAutoWith": "تلقائي: {method}",
   "prayerAlertsAll": "تنبيه للصلوات الخمس",
   "prayerAlertsHint": "إشعار عند دخول الوقت. إذا فعّلت إعدادات الأذان فسيُشغَّل الأذان تلقائيًا، وإلا فبصوت إشعارات هاتفك.",
   "prayerAlertOnFor": "تنبيه {prayer} مفعّل",
-  "@prayerAlertOnFor": {"placeholders": {"prayer": {"type": "String"}}},
+  "@prayerAlertOnFor": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
   "prayerAlertOffFor": "تنبيه {prayer} متوقف",
-  "@prayerAlertOffFor": {"placeholders": {"prayer": {"type": "String"}}},
+  "@prayerAlertOffFor": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
   "prayerExactNote": "قد يؤخّر أندرويد التنبيه بضع دقائق ما لم يُسمح بالمنبّهات الدقيقة.",
   "prayerExactAllow": "السماح بالتوقيت الدقيق",
   "prayerAlertTitle": "حان وقت صلاة {prayer}",
@@ -254,11 +335,32 @@
   "eidFitr": "عيد الفطر",
   "eidAdha": "عيد الأضحى",
   "eidPrayerName": "صلاة {eid}",
-  "@eidPrayerName": {"placeholders": {"eid": {"type": "String"}}},
+  "@eidPrayerName": {
+    "placeholders": {
+      "eid": {
+        "type": "String"
+      }
+    }
+  },
   "eidPrayerAbout": "نحو {time}",
-  "@eidPrayerAbout": {"placeholders": {"time": {"type": "String"}}},
+  "@eidPrayerAbout": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "eidMorningBody": "اليوم {eid}: تبدأ صلاة العيد بعد ارتفاع الشمس، نحو {time}، وتختلف المساجد في وقتها. ويُسنّ التكبير حتى الصلاة.",
-  "@eidMorningBody": {"placeholders": {"eid": {"type": "String"}, "time": {"type": "String"}}},
+  "@eidMorningBody": {
+    "placeholders": {
+      "eid": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "takbeerFitrEve": "الليلة ليلة عيد الفطر: يُسنّ التكبير من غروب الشمس حتى صلاة العيد: «الله أكبر الله أكبر، لا إله إلا الله، والله أكبر الله أكبر، ولله الحمد».",
   "takbeerAfterPrayer": "التكبير بعد الصلاة من فجر يوم عرفة إلى عصر آخر أيام التشريق: «الله أكبر الله أكبر، لا إله إلا الله، والله أكبر الله أكبر، ولله الحمد».",
   "takbeerTenDays": "دخلت عشر ذي الحجة، أفضل أيام الدنيا: أكثروا فيها من التكبير والتهليل والتحميد.",
@@ -276,9 +378,21 @@
   "alarmAfterOption": "بعدها",
   "alarmLengthLabel": "كم قبلها أو بعدها؟",
   "alarmHoursLine": "الساعات: {number}",
-  "@alarmHoursLine": {"placeholders": {"number": {"type": "String"}}},
+  "@alarmHoursLine": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
   "alarmMinutesLine": "الدقائق: {number}",
-  "@alarmMinutesLine": {"placeholders": {"number": {"type": "String"}}},
+  "@alarmMinutesLine": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
   "alarmLess": "أقل",
   "alarmMore": "أكثر",
   "alarmDaysLabel": "الأيام",
@@ -291,9 +405,21 @@
   "alarmDeleteYes": "حذف",
   "alarmKeep": "إبقاء",
   "alarmNextRing": "يرن بعد ذلك {when}",
-  "@alarmNextRing": {"placeholders": {"when": {"type": "String"}}},
+  "@alarmNextRing": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
   "alarmLimit": "بلغت أقصى عدد من المنبهات ({count}).",
-  "@alarmLimit": {"placeholders": {"count": {"type": "String"}}},
+  "@alarmLimit": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "alarmPermissionDenied": "لم يُسمح بالإشعارات، فحُفظ المنبه متوقفًا.",
   "alarmNoPlace": "اختر مكانك من صفحة المواقيت أولًا، لتُحسب أوقات المنبهات.",
   "alarmJumuahOnly": "يرن يوم الجمعة فقط.",
@@ -301,16 +427,58 @@
   "alarmOff": "متوقف",
   "alarmAnchorEid": "صلاة العيد",
   "alarmBefore": "قبل {prayer} بـ {length}",
-  "@alarmBefore": {"placeholders": {"prayer": {"type": "String"}, "length": {"type": "String"}}},
+  "@alarmBefore": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      },
+      "length": {
+        "type": "String"
+      }
+    }
+  },
   "alarmAfter": "بعد {prayer} بـ {length}",
-  "@alarmAfter": {"placeholders": {"prayer": {"type": "String"}, "length": {"type": "String"}}},
+  "@alarmAfter": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      },
+      "length": {
+        "type": "String"
+      }
+    }
+  },
   "alarmAt": "عند {prayer}",
-  "@alarmAt": {"placeholders": {"prayer": {"type": "String"}}},
+  "@alarmAt": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
   "alarmAnd": " و",
   "hoursCount": "{count, plural, =1{ساعة} =2{ساعتين} few{{number} ساعات} other{{number} ساعة}}",
-  "@hoursCount": {"placeholders": {"count": {"type": "int"}, "number": {"type": "String"}}},
+  "@hoursCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
   "alarmRingBody": "{prayer} {time}",
-  "@alarmRingBody": {"placeholders": {"prayer": {"type": "String"}, "time": {"type": "String"}}},
+  "@alarmRingBody": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "alarmStop": "إيقاف",
   "alarmSnooze": "غفوة ١٠ دقائق",
   "alarmChannelName": "منبهات الصلاة",
@@ -338,7 +506,16 @@
   "prayerGuideOptional": "غير مؤكدة",
   "prayerGuideNone": "لا شيء",
   "prayerGuideCountOr": "{first} أو {second}",
-  "@prayerGuideCountOr": {"placeholders": {"first": {"type": "String"}, "second": {"type": "String"}}},
+  "@prayerGuideCountOr": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
   "prayerGuideRowHint": "اضغط على صلاة لقراءة تفاصيلها.",
   "prayerGuideNotes": "ملاحظات",
   "prayerGuideEvidence": "الأدلة",
@@ -349,32 +526,101 @@
   "prayerGuideStepByStep": "ابدأ خطوة بخطوة",
   "prayerGuideNextTopic": "الموضوع التالي",
   "prayerGuideEvidenceCount": "{count, plural, =1{دليل واحد من القرآن والسنة} =2{دليلان من القرآن والسنة} few{{formatted} أدلة من القرآن والسنة} many{{formatted} دليلًا من القرآن والسنة} other{{formatted} دليل من القرآن والسنة}}",
-  "@prayerGuideEvidenceCount": {"placeholders": {"count": {"type": "int"}, "formatted": {"type": "String"}}},
+  "@prayerGuideEvidenceCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "formatted": {
+        "type": "String"
+      }
+    }
+  },
   "prayerSoonTitle": "اقتربت صلاة {prayer}",
-  "@prayerSoonTitle": {"placeholders": {"prayer": {"type": "String"}}},
+  "@prayerSoonTitle": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
   "prayerSoonBody": "{count, plural, =1{باقي دقيقة على الأذان} =2{باقي دقيقتان على الأذان} few{باقي {number} دقائق على الأذان} other{باقي {number} دقيقة على الأذان}}",
-  "@prayerSoonBody": {"placeholders": {"count": {"type": "int"}, "number": {"type": "String"}}},
+  "@prayerSoonBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
   "prayerSoonChannelNamed": "تذكير قبل الصلاة · {prayer}",
-  "@prayerSoonChannelNamed": {"placeholders": {"prayer": {"type": "String"}}},
+  "@prayerSoonChannelNamed": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
   "prayerSoonSwitch": "تذكير قبل الصلاة",
   "prayerSoonHint": "إشعار قبل الأذان بوقت تختاره، للصلوات التي فعّلت تنبيهها.",
   "prayerSoonMinutes": "قبل الأذان بـ",
   "minutesCount": "{count, plural, =1{دقيقة} =2{دقيقتين} few{{number} دقائق} other{{number} دقيقة}}",
-  "@minutesCount": {"placeholders": {"count": {"type": "int"}, "number": {"type": "String"}}},
+  "@minutesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
   "qiblaTitle": "القبلة",
   "shortcutPrayer": "مواقيت الصلاة والأذان",
   "shortcutAdhkar": "الأذكار والأدعية",
   "shortcutReader": "متابعة القراءة",
   "qiblaTileSubtitle": "بوصلة تشير إلى الكعبة",
   "qiblaDirectionLine": "القبلة: {degrees}° · {direction}",
-  "@qiblaDirectionLine": {"placeholders": {"degrees": {"type": "String"}, "direction": {"type": "String"}}},
+  "@qiblaDirectionLine": {
+    "placeholders": {
+      "degrees": {
+        "type": "String"
+      },
+      "direction": {
+        "type": "String"
+      }
+    }
+  },
   "qiblaSemantics": "بوصلة القبلة. القبلة على {degrees} درجة من الشمال، ناحية {direction}.",
-  "@qiblaSemantics": {"placeholders": {"degrees": {"type": "String"}, "direction": {"type": "String"}}},
+  "@qiblaSemantics": {
+    "placeholders": {
+      "degrees": {
+        "type": "String"
+      },
+      "direction": {
+        "type": "String"
+      }
+    }
+  },
   "qiblaAligned": "أنت تواجه القبلة",
   "qiblaTurnRight": "در يمينًا {degrees}°",
-  "@qiblaTurnRight": {"placeholders": {"degrees": {"type": "String"}}},
+  "@qiblaTurnRight": {
+    "placeholders": {
+      "degrees": {
+        "type": "String"
+      }
+    }
+  },
   "qiblaTurnLeft": "در يسارًا {degrees}°",
-  "@qiblaTurnLeft": {"placeholders": {"degrees": {"type": "String"}}},
+  "@qiblaTurnLeft": {
+    "placeholders": {
+      "degrees": {
+        "type": "String"
+      }
+    }
+  },
   "qiblaHintFlat": "أمسك الهاتف أفقيًا وبعيدًا عن المعادن والسماعات والأغطية المغناطيسية.",
   "qiblaLevel": "الهاتف مستوٍ. أبقِه بعيدًا عن المعادن والسماعات والأغطية المغناطيسية.",
   "qiblaHoldFlat": "أمسك الهاتف أفقيًا لتأكيد الاتجاه",
@@ -386,7 +632,13 @@
   "adhanSuggestionBody": "اضبط موقعك والصلوات التي تريد التنبيه لها، واختر صوت الأذان المناسب لك.",
   "adhanSuggestionAction": "إعداد مواقيت الصلاة",
   "qiblaNoSensor": "لا يوجد في هذا الجهاز حساس بوصلة. تُظهر البوصلة زاوية القبلة من الشمال الحقيقي: حدّد الشمال بالشمس أو من خريطة ثم در بهذه الزاوية. وعلى البوصلة المغناطيسية تقع القبلة عند {degrees}°.",
-  "@qiblaNoSensor": {"placeholders": {"degrees": {"type": "String"}}},
+  "@qiblaNoSensor": {
+    "placeholders": {
+      "degrees": {
+        "type": "String"
+      }
+    }
+  },
   "qiblaPlaceNote": "تُحسب على هاتفك من موقعك التقريبي، ولا يُرسل شيء إلى أي جهة.",
   "compassNorth": "الشمال",
   "compassNorthEast": "الشمال الشرقي",
@@ -413,7 +665,19 @@
   "hijriMonth11": "ذو القعدة",
   "hijriMonth12": "ذو الحجة",
   "hijriDateLine": "{day} {month} {year} هـ",
-  "@hijriDateLine": {"placeholders": {"day": {"type": "String"}, "month": {"type": "String"}, "year": {"type": "String"}}},
+  "@hijriDateLine": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
   "prayerWidgetEmpty": "افتح مصحفي لتحديث مواقيت الصلاة",
   "adhanTitle": "الأذان",
   "adhanLoadError": "تعذّر تحميل إعدادات الأذان.",
@@ -432,9 +696,21 @@
   "adhanDuaShaarawy": "بصوت الشيخ محمد متولي الشعراوي",
   "adhanDuaMishary": "بصوت الشيخ مشاري العفاسي",
   "adhanDuaToDownload": "يُنزَّل عند اختياره ({size})",
-  "@adhanDuaToDownload": {"placeholders": {"size": {"type": "String"}}},
+  "@adhanDuaToDownload": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "adhanDuaOnPhone": "على الهاتف ({size})",
-  "@adhanDuaOnPhone": {"placeholders": {"size": {"type": "String"}}},
+  "@adhanDuaOnPhone": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "adhanFajrVoices": "أذان الفجر",
   "adhanFajrVoicesHint": "لصلاة الفجر أذانها الخاص، وفيه «الصلاة خير من النوم».",
   "adhanTest": "جرّب التنبيه الآن",
@@ -448,23 +724,59 @@
   "adhanPreviewFailed": "تعذّر تشغيل الاستماع. تحقق من الاتصال، أو نزّل الصوت لتسمعه من هاتفك.",
   "adhanStopListening": "إيقاف الاستماع",
   "adhanDownload": "تنزيل ({size})",
-  "@adhanDownload": {"placeholders": {"size": {"type": "String"}}},
+  "@adhanDownload": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "adhanDownloading": "جارٍ التنزيل {percent}",
-  "@adhanDownloading": {"placeholders": {"percent": {"type": "String"}}},
+  "@adhanDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
   "adhanCancel": "إلغاء",
   "adhanDelete": "حذف التنزيل",
   "adhanUse": "استخدام هذا الصوت",
   "adhanInUse": "قيد الاستخدام",
   "adhanBuiltIn": "مدمج",
   "adhanSizeMb": "{size} م.ب",
-  "@adhanSizeMb": {"placeholders": {"size": {"type": "String"}}},
+  "@adhanSizeMb": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "adhanInfo": "المصدر والترخيص",
   "adhanCreditLine": "النسبة: {credit}",
-  "@adhanCreditLine": {"placeholders": {"credit": {"type": "String"}}},
+  "@adhanCreditLine": {
+    "placeholders": {
+      "credit": {
+        "type": "String"
+      }
+    }
+  },
   "adhanLicenseLine": "الترخيص: {license}",
-  "@adhanLicenseLine": {"placeholders": {"license": {"type": "String"}}},
+  "@adhanLicenseLine": {
+    "placeholders": {
+      "license": {
+        "type": "String"
+      }
+    }
+  },
   "adhanSourceLine": "المصدر: {source}",
-  "@adhanSourceLine": {"placeholders": {"source": {"type": "String"}}},
+  "@adhanSourceLine": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
   "adhanDownloadNetwork": "تعذّر التنزيل. تحقق من الاتصال وأعد المحاولة.",
   "adhanDownloadIntegrity": "الملف ليس هو المتوقع فلم يُحفظ.",
   "adhanDownloadBusy": "الخادم مشغول الآن. أعد المحاولة بعد دقائق.",
@@ -473,7 +785,13 @@
   "adhanCustomChoose": "اختيار ملف",
   "adhanCustomReplace": "اختيار ملف آخر",
   "adhanCustomTooLarge": "الملف كبير جدًا. اختر ملفًا أقل من {size} م.ب.",
-  "@adhanCustomTooLarge": {"placeholders": {"size": {"type": "String"}}},
+  "@adhanCustomTooLarge": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "adhanUnsupported": "على iPhone لا يسمح النظام لأي تطبيق بتشغيل صوت طويل من تلقاء نفسه. لذلك يرنّ مع إشعار وقت الصلاة أول ٣٠ ثانية من الأذان (وأذان الفجر في الفجر)، ويصل الإشعار حتى في وضع التركيز.",
   "adhanLicenseNote": "لا تتوفر هنا تسجيلات لمؤذنين مشهورين لأن أيًّا منها ليس مرخَّصًا للاستخدام الحر. كل صوت هنا مشارَك بالترخيص المذكور.",
   "adhanStopAction": "إيقاف الأذان",
@@ -541,12 +859,33 @@
   "revelationMedinan": "مدنية",
   "indexYouAreHere": "أنت هنا",
   "revelationOrderTag": "ترتيب النزول {order}",
-  "@revelationOrderTag": {"placeholders": {"order": {"type": "String"}}},
+  "@revelationOrderTag": {
+    "placeholders": {
+      "order": {
+        "type": "String"
+      }
+    }
+  },
   "surahInfo": "عن سورة {surah}",
-  "@surahInfo": {"placeholders": {"surah": {"type": "String"}}},
+  "@surahInfo": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      }
+    }
+  },
   "indexFilterAll": "الكل",
   "indexFilterCount": "{label} {count}",
-  "@indexFilterCount": {"placeholders": {"label": {"type": "String"}, "count": {"type": "String"}}},
+  "@indexFilterCount": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "indexSortRevelation": "حسب النزول",
   "surahInfoMushafOrder": "ترتيبها في المصحف",
   "surahInfoRevelationOrder": "ترتيبها في النزول",
@@ -555,7 +894,16 @@
   "surahInfoPages": "الصفحات",
   "surahInfoJuz": "الجزء",
   "surahInfoRange": "{from} – {to}",
-  "@surahInfoRange": {"placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
+  "@surahInfoRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "surahInfoAfter": "نزلت بعد",
   "surahInfoBefore": "ونزلت بعدها",
   "surahInfoFirst": "أول ما نزل من القرآن",
@@ -591,7 +939,13 @@
   "textSizeAdhkar": "حجم خط الأذكار والتفسير وصفة الصلاة",
   "textSizeHint": "يمكنك أيضًا تغييره بإصبعين على النص.",
   "textSizePercent": "{percent}٪",
-  "@textSizePercent": {"placeholders": {"percent": {"type": "String"}}},
+  "@textSizePercent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
   "readerLoadError": "تعذّر تحميل المصحف.",
   "creditsQuranFont": "خط القرآن: أميري قرآن، تصميم خالد حسني وسباستيان كوش، رخصة SIL المفتوحة للخطوط 1.1، https://github.com/aliftype/amiri.",
   "creditsMushafScript": "نص المصحف وخطه والتفسير الميسر: مجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة (خط النص العثماني لرواية حفص، الإصدار 2.0، وبيانات التفسير الميسر، الإصدار 3)، https://qurancomplex.gov.sa. الملفات مضمّنة كما هي دون تعديل، ويُتحقق منها بالبصمة. يتيحها المجمع للاستخدام الرقمي مع ذكر المصدر، وجميع الحقوق محفوظة له.",
@@ -612,19 +966,61 @@
   "asbabNone": "لا يوجد لدينا سبب نزول مسجَّل لهذه الآية.",
   "tafsirNone": "لا يوجد لدينا تفسير مسجَّل لهذه الآية.",
   "asbabAyah": "الآية {ayah}",
-  "@asbabAyah": {"placeholders": {"ayah": {"type": "String"}}},
+  "@asbabAyah": {
+    "placeholders": {
+      "ayah": {
+        "type": "String"
+      }
+    }
+  },
   "asbabAyahRange": "الآيات {from}–{to}",
-  "@asbabAyahRange": {"placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
+  "@asbabAyahRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "asbabAyahList": "الآيات {ayahs}",
-  "@asbabAyahList": {"placeholders": {"ayahs": {"type": "String"}}},
+  "@asbabAyahList": {
+    "placeholders": {
+      "ayahs": {
+        "type": "String"
+      }
+    }
+  },
   "asbabSource": "من كتاب «أسباب نزول القرآن» للإمام الواحدي، عن الموسوعة القرآنية (quranpedia.net)، نسخة {version}.",
-  "@asbabSource": {"placeholders": {"version": {"type": "String"}}},
+  "@asbabSource": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "surahAsbab": "أسباب النزول",
   "surahAsbabCount": "{count, plural, =1{لآية واحدة منها} =2{لآيتين منها} few{لـ{formatted} آيات منها} other{لـ{formatted} آية منها}}",
-  "@surahAsbabCount": {"placeholders": {"count": {"type": "int"}, "formatted": {"type": "String"}}},
+  "@surahAsbabCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "formatted": {
+        "type": "String"
+      }
+    }
+  },
   "creditsAsbab": "أسباب النزول: كتاب «أسباب نزول القرآن» للإمام أبي الحسن الواحدي (ت 468هـ)، من بيانات الموسوعة القرآنية (quranpedia.net، نسخة 2026-08-10)، برخصة بياناتها: الاستعمال مجاني داخل التطبيقات. النص كما هو، حُذف منه التنسيق فقط، ويُتحقق منه بالبصمة.",
   "tafsirOfHafsAyah": "تفسير الآية {number} بترقيم حفص",
-  "@tafsirOfHafsAyah": {"placeholders": {"number": {"type": "String"}}},
+  "@tafsirOfHafsAyah": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
   "tafsirCredit": "التفسير الميسر لنخبة من أساتذة التفسير، من بيانات مجمع الملك فهد لطباعة المصحف الشريف (الإصدار 3). النص كما هو دون تعديل.",
   "tafsirCopy": "نسخ التفسير",
   "tafsirCopied": "تم نسخ التفسير",
@@ -641,38 +1037,108 @@
   "ayahsCopied": "تم النسخ",
   "shareFailed": "تعذّرت المشاركة",
   "shareGetApp": "حمّل تطبيق {app}:",
-  "@shareGetApp": {"placeholders": {"app": {"type": "String"}}},
+  "@shareGetApp": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
   "shareAppMessage": "أنصحك بتطبيق {app}: المصحف والأذكار ومواقيت الصلاة في مكان واحد.",
-  "@shareAppMessage": {"placeholders": {"app": {"type": "String"}}},
+  "@shareAppMessage": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
   "shareApp": "شارك التطبيق",
   "shareAppHint": "أرسل رابط التطبيق لمن تحب",
   "shareLimit": "حتى {count} آية في المرة الواحدة",
-  "@shareLimit": {"placeholders": {"count": {"type": "String"}}},
+  "@shareLimit": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "shareFrom": "من",
   "shareTo": "إلى",
   "shareSurah": "السورة",
   "shareAyahField": "الآية",
   "sharePicture": "صورة {index} من {count}",
-  "@sharePicture": {"placeholders": {"index": {"type": "String"}, "count": {"type": "String"}}},
+  "@sharePicture": {
+    "placeholders": {
+      "index": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "sharePicturesField": "عدد الصور",
   "sharePicturesFewer": "صورة أقل",
   "sharePicturesMore": "صورة أكثر",
   "sharePicturesAuto": "تلقائي",
   "surahAyah": "{surah} {ayah}",
-  "@surahAyah": {"placeholders": {"surah": {"type": "String"}, "ayah": {"type": "String"}}},
+  "@surahAyah": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "ayah": {
+        "type": "String"
+      }
+    }
+  },
   "selectAyahs": "تحديد أكثر من آية",
   "selectionHint": "اضغط على آخر آية تريدها، ولو في صفحة أخرى",
   "selectionCount": "{count, plural, =1{آية واحدة} =2{آيتان} few{{number} آيات} other{{number} آية}}",
-  "@selectionCount": {"placeholders": {"count": {"type": "int"}, "number": {"type": "String"}}},
+  "@selectionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
   "cancelSelection": "إلغاء التحديد",
   "selectionLimitReached": "هذا أقصى عدد في المرة الواحدة: {count} آية",
-  "@selectionLimitReached": {"placeholders": {"count": {"type": "String"}}},
+  "@selectionLimitReached": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "ayahRange": "{first}–{last}",
-  "@ayahRange": {"placeholders": {"first": {"type": "String"}, "last": {"type": "String"}}},
-  "pageRange": "صفحة {first}–{last}",
-  "@pageRange": {"placeholders": {"first": {"type": "String"}, "last": {"type": "String"}}},
+  "@ayahRange": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
   "ayahShareReference": "[{surah}: {ayahs} · {page}]",
-  "@ayahShareReference": {"placeholders": {"surah": {"type": "String"}, "ayahs": {"type": "String"}, "page": {"type": "String"}}},
+  "@ayahShareReference": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "ayahs": {
+        "type": "String"
+      },
+      "page": {
+        "type": "String"
+      }
+    }
+  },
   "previousAyah": "الآية السابقة",
   "nextAyah": "الآية التالية",
   "addBookmark": "إضافة علامة",
@@ -714,7 +1180,13 @@
   "offlineMushaf": "المصحف دون اتصال",
   "offlineMushafIntro": "نزّل صفحات المصحف المطبوع لتقرأه بلا إنترنت. يستمر التحميل حتى لو أغلقت التطبيق، ويُتحقق من كل صفحة قبل عرضها.",
   "packNotDownloaded": "غير محمّل · نحو {size} ميجابايت",
-  "@packNotDownloaded": {"placeholders": {"size": {"type": "String"}}},
+  "@packNotDownloaded": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "packStateError": "تعذّرت قراءة حالة التحميل",
   "mushafEdition": "الرواية",
   "editionLimitedNote": "العلامات والبحث على رواية حفص. وفي الروايات الأخرى تُنسخ الآية وتُشارك ويُقرأ تفسيرها.",
@@ -722,32 +1194,86 @@
   "offlinePickHint": "اضغط على رواية لتقرأ بها. تعمل دون تحميل ما دام الإنترنت متاحًا.",
   "packChecking": "جارٍ التحقق مما على الجهاز…",
   "packDownloading": "جارٍ التحميل · {percent}٪",
-  "@packDownloading": {"placeholders": {"percent": {"type": "String"}}},
+  "@packDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
   "packPartial": "تحميل جزئي · {percent}٪",
-  "@packPartial": {"placeholders": {"percent": {"type": "String"}}},
+  "@packPartial": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
   "packReady": "جاهز دون اتصال",
   "packDownload": "تحميل",
   "packResume": "متابعة",
   "packCancel": "إلغاء",
   "packDelete": "حذف",
   "packDownloadTitle": "تحميل {name}؟",
-  "@packDownloadTitle": {"placeholders": {"name": {"type": "String"}}},
+  "@packDownloadTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "packDownloadBody": "يستهلك نحو {size} ميجابايت من البيانات والتخزين. يكمل التحميل في الخلفية حتى بعد إغلاق التطبيق.",
-  "@packDownloadBody": {"placeholders": {"size": {"type": "String"}}},
+  "@packDownloadBody": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "packStartError": "تعذّر بدء التحميل. تحقق من الاتصال وحاول مرة أخرى.",
   "packNotifyRunningTitle": "جارٍ تحميل {name}",
-  "@packNotifyRunningTitle": {"placeholders": {"name": {"type": "String"}}},
+  "@packNotifyRunningTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "packNotifyCompleteTitle": "تم تحميل {name}",
-  "@packNotifyCompleteTitle": {"placeholders": {"name": {"type": "String"}}},
+  "@packNotifyCompleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "packNotifyCompleteBody": "يعمل الآن دون اتصال.",
   "packNotifyErrorTitle": "تعذّر إكمال {name}",
-  "@packNotifyErrorTitle": {"placeholders": {"name": {"type": "String"}}},
+  "@packNotifyErrorTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "packNotifyErrorBody": "افتح الإعدادات لمتابعة التحميل.",
   "packNotifyPausedTitle": "توقّف تحميل {name} مؤقتًا",
-  "@packNotifyPausedTitle": {"placeholders": {"name": {"type": "String"}}},
+  "@packNotifyPausedTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "packNotifyPausedBody": "اضغط «متابعة» لإكماله.",
   "packInstallingProgress": "جارٍ تجهيز الصفحات والتحقق منها · {percent}٪",
-  "@packInstallingProgress": {"placeholders": {"percent": {"type": "String"}}},
+  "@packInstallingProgress": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
   "nextSurah": "السورة التالية",
   "goToPage": "الانتقال إلى صفحة",
   "goToPageAction": "انتقال",
@@ -759,39 +1285,132 @@
   "scrubberOpen": "تصفّح الصفحات",
   "scrubberClose": "إغلاق شريط الصفحات",
   "scrubberPlace": "{surah} · {juz}",
-  "@scrubberPlace": {"placeholders": {"surah": {"type": "String"}, "juz": {"type": "String"}}},
+  "@scrubberPlace": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "juz": {
+        "type": "String"
+      }
+    }
+  },
   "pageOfTotal": "صفحة {page} من {total}",
-  "@pageOfTotal": {"placeholders": {"page": {"type": "String"}, "total": {"type": "String"}}},
+  "@pageOfTotal": {
+    "placeholders": {
+      "page": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "bookmarkPage": "إضافة علامة للصفحة",
   "removePageBookmark": "إزالة علامة الصفحة",
   "packStorageInfo": "تُحفظ المصاحف المحمّلة في مساحة التطبيق الخاصة وليست في الذاكرة المؤقتة، فلا يمسحها تنظيف الذاكرة المؤقتة. ولا تدخل في النسخ الاحتياطي، وتُزال عند حذفها من هنا أو عند حذف التطبيق.",
   "packOnDevice": "على الجهاز: {size} ميجابايت",
-  "@packOnDevice": {"placeholders": {"size": {"type": "String"}}},
+  "@packOnDevice": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "savedPagesOf": "{count, plural, =0{لا صفحات منها على هاتفك بعد} =1{صفحة واحدة من {total} على هاتفك} =2{صفحتان من {total} على هاتفك} few{{formatted} صفحات من {total} على هاتفك} many{{formatted} صفحة من {total} على هاتفك} other{{formatted} صفحة من {total} على هاتفك}}",
-  "@savedPagesOf": {"placeholders": {"count": {"type": "int"}, "formatted": {"type": "String"}, "total": {"type": "String"}}},
+  "@savedPagesOf": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "formatted": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "savedPagesWhole": "كاملة على هاتفك",
   "savedPagesWholeNote": "كل صفحاتها على هاتفك، فتُقرأ كلها بلا إنترنت.",
   "savedPagesSize": "{size} ميجابايت",
-  "@savedPagesSize": {"placeholders": {"size": {"type": "String"}}},
+  "@savedPagesSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "savedPagesManage": "إدارة التنزيل",
   "savedPagesError": "تعذّرت معرفة الصفحات المحفوظة على هاتفك.",
   "savedPagesNoneTitle": "لا شيء من رواية {reading} على هاتفك بعد",
-  "@savedPagesNoneTitle": {"placeholders": {"reading": {"type": "String"}}},
+  "@savedPagesNoneTitle": {
+    "placeholders": {
+      "reading": {
+        "type": "String"
+      }
+    }
+  },
   "savedPagesNoneBody": "كل صفحة تفتحها تُحفظ على هاتفك لتقرأها بعد ذلك بلا إنترنت. ويمكنك أيضًا تنزيل الرواية كلها مرة واحدة.",
   "savedPagesDownloadRest": "نزّل باقي الرواية",
   "savedPagesByJuz": "حسب الأجزاء",
   "savedJuzLabel": "الجزء {juz}، المحفوظ منه {saved} من {total}",
-  "@savedJuzLabel": {"placeholders": {"juz": {"type": "String"}, "saved": {"type": "String"}, "total": {"type": "String"}}},
+  "@savedJuzLabel": {
+    "placeholders": {
+      "juz": {
+        "type": "String"
+      },
+      "saved": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "savedPagesRuns": "الصفحات المحفوظة",
   "pageRange": "الصفحات {first}–{last}",
-  "@pageRange": {"placeholders": {"first": {"type": "String"}, "last": {"type": "String"}}},
+  "@pageRange": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
   "savedRunCount": "{count, plural, =1{صفحة واحدة} =2{صفحتان} few{{formatted} صفحات} many{{formatted} صفحة} other{{formatted} صفحة}}",
-  "@savedRunCount": {"placeholders": {"count": {"type": "int"}, "formatted": {"type": "String"}}},
+  "@savedRunCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "formatted": {
+        "type": "String"
+      }
+    }
+  },
   "savedHere": "أنت هنا",
   "packDeleteWarnTitle": "حذف {name} من هذا الجهاز؟",
-  "@packDeleteWarnTitle": {"placeholders": {"name": {"type": "String"}}},
+  "@packDeleteWarnTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "packDeleteWarnBody": "سيُحذف {pages} ملف ({size} ميجابايت) نهائيًا. لن يعمل المصحف المطبوع دون إنترنت حتى تحمّله من جديد.",
-  "@packDeleteWarnBody": {"placeholders": {"pages": {"type": "String"}, "size": {"type": "String"}}},
+  "@packDeleteWarnBody": {
+    "placeholders": {
+      "pages": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "packDeleteAck": "أفهم ذلك وأريد الحذف",
   "packDeletePermanently": "حذف نهائي",
   "printedFallbackNotice": "تعذّر تحميل الصفحة المطبوعة، فيُعرض نصها.",
@@ -806,14 +1425,26 @@
   "prayerSoonCountdownSwitch": "عدّ تنازلي حتى الأذان",
   "prayerSoonCountdownHint": "يبقى التذكير ظاهرًا وفيه عدّاد كبير للوقت الباقي بالثواني حتى الأذان، ثم يختفي وحده. وزر «إزالة» فيه يُخفيه فورًا.",
   "prayerSoonCountdownBody": "باقي على الأذان · الساعة {time}",
-  "@prayerSoonCountdownBody": {"placeholders": {"time": {"type": "String"}}},
+  "@prayerSoonCountdownBody": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "prayerSoonDismiss": "إزالة",
   "fastingChannelName": "صيام السنة",
   "fastingReminderTitle": "صيام سنة غدًا",
   "fastingMonday": "غدًا الاثنين، ومن السنة صيامه.",
   "fastingThursday": "غدًا الخميس، ومن السنة صيامه.",
   "fastingWhiteDay": "غدًا اليوم {day} من الشهر الهجري، وهو من الأيام البيض التي يُسنّ صيامها.",
-  "@fastingWhiteDay": {"placeholders": {"day": {"type": "String"}}},
+  "@fastingWhiteDay": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
   "fastingArafah": "غدًا يوم عرفة، ويُسنّ صيامه لغير الحاج.",
   "fastingTasua": "غدًا تاسوعاء، التاسع من محرم، ويُسنّ صيامه مع عاشوراء.",
   "fastingAshura": "غدًا عاشوراء، العاشر من محرم، ويُسنّ صيامه.",
@@ -823,29 +1454,77 @@
   "fastingMondayThursday": "الاثنين والخميس",
   "fastingWhiteDays": "الأيام البيض",
   "fastingWhiteDaysHint": "{first} و{second} و{third} من كل شهر هجري",
-  "@fastingWhiteDaysHint": {"placeholders": {"first": {"type": "String"}, "second": {"type": "String"}, "third": {"type": "String"}}},
+  "@fastingWhiteDaysHint": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      },
+      "third": {
+        "type": "String"
+      }
+    }
+  },
   "fastingArafahSwitch": "يوم عرفة",
   "fastingAshuraSwitch": "تاسوعاء وعاشوراء",
   "fastingShawwalSwitch": "ست من شوال",
   "fastingNext": "القادم: {date}",
-  "@fastingNext": {"placeholders": {"date": {"type": "String"}}},
+  "@fastingNext": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "notificationSettings": "الإعدادات",
   "printedTextInstead": "يُعرض مصحف {reading} الآن نصًّا مكتوبًا، وتعود صفحاته المطبوعة حين يعود الإنترنت.",
-  "@printedTextInstead": {"placeholders": {"reading": {"type": "String"}}},
+  "@printedTextInstead": {
+    "placeholders": {
+      "reading": {
+        "type": "String"
+      }
+    }
+  },
   "printedBackSaved": "صفحات المصحف المطبوع كلها على هاتفك الآن، فعاد العرض إليه، بإنترنت أو بدونه.",
   "printedReadText": "اقرأ النص المكتوب",
   "printedSlowNotice": "الصفحة المطبوعة تتأخر، فيُعرض نصها حتى تصل.",
   "printedPageSlowTitle": "الصفحة تتأخر",
   "printedPageSlow": "ما زالت في الطريق. انتظر قليلًا، أو حاول مرة أخرى.",
   "printedSavedIn": "هذه الصفحة محفوظة برواية {reading}، اعرضها",
-  "@printedSavedIn": {"placeholders": {"reading": {"type": "String"}}},
+  "@printedSavedIn": {
+    "placeholders": {
+      "reading": {
+        "type": "String"
+      }
+    }
+  },
   "printedNearestSaved": "اذهب إلى أقرب صفحة محفوظة (صفحة {page})",
-  "@printedNearestSaved": {"placeholders": {"page": {"type": "String"}}},
+  "@printedNearestSaved": {
+    "placeholders": {
+      "page": {
+        "type": "String"
+      }
+    }
+  },
   "printedAllSaved": "اعرض الصفحات المحفوظة",
   "printedShownIn": "تُعرض الآن رواية {reading}، وهذه الصفحة منها محفوظة على هاتفك.",
-  "@printedShownIn": {"placeholders": {"reading": {"type": "String"}}},
+  "@printedShownIn": {
+    "placeholders": {
+      "reading": {
+        "type": "String"
+      }
+    }
+  },
   "printedPageSavedIn": "وهذه الصفحة محفوظة برواية {reading}.",
-  "@printedPageSavedIn": {"placeholders": {"reading": {"type": "String"}}},
+  "@printedPageSavedIn": {
+    "placeholders": {
+      "reading": {
+        "type": "String"
+      }
+    }
+  },
   "printedShowSaved": "اعرضها",
   "prayerTuningTitle": "ضبط المواقيت",
   "prayerTuningTileSubtitle": "تقديم أو تأخير كل صلاة، والتوقيت الصيفي، والارتفاع، والتاريخ الهجري",
@@ -853,9 +1532,21 @@
   "prayerTuningOffsetsHint": "دقائق تُضاف إلى وقت كل صلاة أو تُنقص منه، وتتبعها التنبيهات والأذان والأدوات. الصفر هو الوقت المحسوب.",
   "prayerTuningAsCalculated": "كما هو محسوب",
   "prayerTuningEarlier": "تقديم {minutes}",
-  "@prayerTuningEarlier": {"placeholders": {"minutes": {"type": "String"}}},
+  "@prayerTuningEarlier": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
   "prayerTuningLater": "تأخير {minutes}",
-  "@prayerTuningLater": {"placeholders": {"minutes": {"type": "String"}}},
+  "@prayerTuningLater": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
   "prayerTuningEarlierButton": "تقديم دقيقة",
   "prayerTuningLaterButton": "تأخير دقيقة",
   "prayerTuningResetAll": "إعادة كل الصلوات للوقت المحسوب",
@@ -871,27 +1562,78 @@
   "prayerTuningElevationHint": "يؤثر على الشروق والمغرب فقط: كلما علوت رأيت الشمس تشرق أبكر وتغيب أبعد. إن كنت ساكنًا في دور عالٍ فاكتب ارتفاعك بنفسك.",
   "prayerTuningElevationField": "الارتفاع بالمتر",
   "prayerTuningElevationDevice": "من GPS الهاتف: {metres}",
-  "@prayerTuningElevationDevice": {"placeholders": {"metres": {"type": "String"}}},
+  "@prayerTuningElevationDevice": {
+    "placeholders": {
+      "metres": {
+        "type": "String"
+      }
+    }
+  },
   "prayerTuningElevationNone": "لم يعطِ الهاتف ارتفاعًا، فالحساب عند مستوى سطح البحر.",
   "prayerTuningElevationManual": "ارتفاع كتبته أنت: {metres}",
-  "@prayerTuningElevationManual": {"placeholders": {"metres": {"type": "String"}}},
+  "@prayerTuningElevationManual": {
+    "placeholders": {
+      "metres": {
+        "type": "String"
+      }
+    }
+  },
   "prayerTuningElevationUseDevice": "استخدم قراءة الهاتف",
   "prayerTuningElevationSave": "حفظ",
   "prayerTuningElevationInvalid": "اكتب رقمًا من {min} إلى {max}",
-  "@prayerTuningElevationInvalid": {"placeholders": {"min": {"type": "String"}, "max": {"type": "String"}}},
+  "@prayerTuningElevationInvalid": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
   "prayerTuningElevationEffect": "الشروق أبكر والمغرب أبعد بنحو {minutes}.",
-  "@prayerTuningElevationEffect": {"placeholders": {"minutes": {"type": "String"}}},
+  "@prayerTuningElevationEffect": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
   "metersCount": "{number} م",
-  "@metersCount": {"placeholders": {"number": {"type": "String"}}},
+  "@metersCount": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
   "prayerTuningHijriTitle": "تعديل التاريخ الهجري",
   "prayerTuningHijriHint": "التقويم المحسوب قد يختلف يومًا أو يومين عن رؤية الهلال في بلدك. التعديل يغيّر التاريخ المعروض وتذكيرات الصيام.",
   "prayerTuningHijriToday": "اليوم: {date}",
-  "@prayerTuningHijriToday": {"placeholders": {"date": {"type": "String"}}},
+  "@prayerTuningHijriToday": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "prayerTuningHijriNone": "كما في التقويم",
   "prayerTuningHijriForward": "{count, plural, =1{يوم للأمام} =2{يومان للأمام} other{{count} أيام للأمام}}",
-  "@prayerTuningHijriForward": {"placeholders": {"count": {"type": "int"}}},
+  "@prayerTuningHijriForward": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "prayerTuningHijriBack": "{count, plural, =1{يوم للخلف} =2{يومان للخلف} other{{count} أيام للخلف}}",
-  "@prayerTuningHijriBack": {"placeholders": {"count": {"type": "int"}}},
+  "@prayerTuningHijriBack": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "prayerTuningHijriBackButton": "يوم للخلف",
   "prayerTuningHijriForwardButton": "يوم للأمام",
   "prayerTuningNeedsPlace": "اختر مكانك أولًا من صفحة مواقيت الصلاة، فالضبط يكون على مواقيت مكانك.",
@@ -902,15 +1644,42 @@
   "myRemindersEmpty": "لم تضف تذكيرًا بعد. أضف أول تذكير: دواء، أو ورد، أو موعد، أو صلة رحم.",
   "reminderAdd": "إضافة تذكير",
   "reminderLimit": "وصلت إلى الحد الأقصى ({count} تذكيرًا). احذف تذكيرًا لتضيف غيره.",
-  "@reminderLimit": {"placeholders": {"count": {"type": "String"}}},
+  "@reminderLimit": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "remindersAdhkarSection": "الأذكار اليومية",
   "reminderEveryDay": "كل يوم",
   "reminderWeeklyOn": "كل {days}",
-  "@reminderWeeklyOn": {"placeholders": {"days": {"type": "String"}}},
+  "@reminderWeeklyOn": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
   "reminderMonthlyOn": "يوم {day} من كل شهر",
-  "@reminderMonthlyOn": {"placeholders": {"day": {"type": "String"}}},
+  "@reminderMonthlyOn": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
   "reminderSummary": "{when} · {times}",
-  "@reminderSummary": {"placeholders": {"when": {"type": "String"}, "times": {"type": "String"}}},
+  "@reminderSummary": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "times": {
+        "type": "String"
+      }
+    }
+  },
   "reminderNewTitle": "تذكير جديد",
   "reminderEditTitle": "تعديل التذكير",
   "reminderTitleField": "عنوان التذكير",
@@ -923,29 +1692,65 @@
   "reminderDaysLabel": "في أي الأيام؟",
   "reminderMonthDayLabel": "في أي يوم من الشهر؟",
   "reminderMonthDayHint": "الأيام حتى {max} فقط، لأن كل الشهور فيها هذه الأيام.",
-  "@reminderMonthDayHint": {"placeholders": {"max": {"type": "String"}}},
+  "@reminderMonthDayHint": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
   "reminderTimesLabel": "في أي وقت؟",
   "reminderTimesHint": "يمكنك إضافة أكثر من وقت في اليوم الواحد.",
   "reminderAddTime": "إضافة وقت",
   "reminderRemoveTime": "حذف هذا الوقت",
   "reminderTimesLimit": "الحد الأقصى {count} أوقات في اليوم.",
-  "@reminderTimesLimit": {"placeholders": {"count": {"type": "String"}}},
+  "@reminderTimesLimit": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "reminderFirstAt": "أول تذكير: {when}",
-  "@reminderFirstAt": {"placeholders": {"when": {"type": "String"}}},
+  "@reminderFirstAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
   "reminderSave": "حفظ التذكير",
   "reminderDelete": "حذف التذكير",
   "reminderDeleteConfirm": "تحذف تذكير «{title}»؟",
-  "@reminderDeleteConfirm": {"placeholders": {"title": {"type": "String"}}},
+  "@reminderDeleteConfirm": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "reminderDeleteYes": "نعم، احذفه",
   "reminderProblemTitle": "اكتب عنوانًا للتذكير.",
   "reminderProblemTime": "أضف وقتًا واحدًا على الأقل.",
   "reminderProblemDay": "اختر يومًا واحدًا على الأقل.",
   "reminderProblemMoments": "أوقات كثيرة في أيام كثيرة. قلّل منها (الحد {count} مرة في الأسبوع أو الشهر).",
-  "@reminderProblemMoments": {"placeholders": {"count": {"type": "String"}}},
+  "@reminderProblemMoments": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "reminderOff": "متوقف",
   "reminderKeep": "لا، أبقِه",
   "iqamaTitle": "إقامة صلاة {prayer}",
-  "@iqamaTitle": {"placeholders": {"prayer": {"type": "String"}}},
+  "@iqamaTitle": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
   "iqamaBody": "قد قامت الصلاة، قد قامت الصلاة",
   "iqamaChannelName": "إقامة الصلاة",
   "iqamaPageTitle": "الإقامة",
@@ -958,9 +1763,21 @@
   "iqamaTimesTitle": "كم بعد الأذان؟",
   "iqamaTimesHint": "شغّل إقامة كل صلاة أو أوقفها بمفردها. المعتاد أطول بعد الفجر وأقصر بعد المغرب؛ اضبط كل صلاة على ما تقام به في مسجدك.",
   "iqamaAfterLine": "بعد الأذان بـ {minutes}",
-  "@iqamaAfterLine": {"placeholders": {"minutes": {"type": "String"}}},
+  "@iqamaAfterLine": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
   "iqamaAt": "الإقامة {time}",
-  "@iqamaAt": {"placeholders": {"time": {"type": "String"}}},
+  "@iqamaAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "iqamaEarlierButton": "تقليل دقيقة",
   "iqamaLaterButton": "زيادة دقيقة",
   "iqamaPrayerOff": "متوقفة لهذه الصلاة",
@@ -969,28 +1786,97 @@
   "prayerSoonSoundSwitch": "صوت التذكير",
   "prayerSoonSoundHint": "أوقفه ليأتي التذكير صامتًا.",
   "prayerTuningSummaryPlace": "هذه مواقيت {place}، محسوبة بطريقة {method}.",
-  "@prayerTuningSummaryPlace": {"placeholders": {"place": {"type": "String"}, "method": {"type": "String"}}},
+  "@prayerTuningSummaryPlace": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      }
+    }
+  },
   "prayerTuningSummaryNone": "لم تغيّر شيئًا: المواقيت كما حُسبت. غيّر هنا ما يخالف الواقع في مسجدك أو بلدك.",
   "prayerTuningSummaryChanged": "ما غيّرته عن الحساب:",
   "prayerTuningChipOffset": "{prayer}: {change}",
-  "@prayerTuningChipOffset": {"placeholders": {"prayer": {"type": "String"}, "change": {"type": "String"}}},
+  "@prayerTuningChipOffset": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      },
+      "change": {
+        "type": "String"
+      }
+    }
+  },
   "prayerTuningChipDaylight": "التوقيت: {value}",
-  "@prayerTuningChipDaylight": {"placeholders": {"value": {"type": "String"}}},
+  "@prayerTuningChipDaylight": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "prayerTuningChipElevation": "الارتفاع: {metres}",
-  "@prayerTuningChipElevation": {"placeholders": {"metres": {"type": "String"}}},
+  "@prayerTuningChipElevation": {
+    "placeholders": {
+      "metres": {
+        "type": "String"
+      }
+    }
+  },
   "prayerTuningChipHijri": "الهجري: {shift}",
-  "@prayerTuningChipHijri": {"placeholders": {"shift": {"type": "String"}}},
+  "@prayerTuningChipHijri": {
+    "placeholders": {
+      "shift": {
+        "type": "String"
+      }
+    }
+  },
   "prayerTuningCalculated": "المحسوب {time}",
-  "@prayerTuningCalculated": {"placeholders": {"time": {"type": "String"}}},
+  "@prayerTuningCalculated": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "prayerTuningElevationUsed": "الارتفاع المستخدم في الحساب: {metres}",
-  "@prayerTuningElevationUsed": {"placeholders": {"metres": {"type": "String"}}},
+  "@prayerTuningElevationUsed": {
+    "placeholders": {
+      "metres": {
+        "type": "String"
+      }
+    }
+  },
   "creditsAudioIqama": "صوت تنبيه الإقامة، عبارة «قد قامت الصلاة» مرتين: من إقامة صلاة العشاء بصوت الشيخ ماجد عباس في الحرم المكي، من تسجيل على archive.org (https://archive.org/details/IqamaMakkahIsha3111434SheikhMajedAbbas). قُصّ المقطع وضُبط صوته دون تغيير القراءة.",
   "creditsAudioNear": "صوت تذكير «اقتربت صلاة …»: مقاطع من نسخة على archive.org (https://archive.org/details/20260909_20260909_2244، «تنبيه قبل الصلاة») لا يُعرف صاحبها. قُصّت وضُبط صوتها.",
   "iqamaCardLabel": "الإقامة",
   "iqamaIn": "بعد {time}",
-  "@iqamaIn": {"placeholders": {"time": {"type": "String"}}},
+  "@iqamaIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "iqamaCardWhen": "الإقامة {time}",
-  "@iqamaCardWhen": {"placeholders": {"time": {"type": "String"}}},
+  "@iqamaCardWhen": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "iqamaCardSubtitle": "{prayer} · الإقامة بعد {left}",
-  "@iqamaCardSubtitle": {"placeholders": {"prayer": {"type": "String"}, "left": {"type": "String"}}}
+  "@iqamaCardSubtitle": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      },
+      "left": {
+        "type": "String"
+      }
+    }
+  }
 }
