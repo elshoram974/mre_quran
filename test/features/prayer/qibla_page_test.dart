@@ -12,6 +12,7 @@ import 'package:mre_quran/core/haptics/haptics.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/core/theme/app_tokens.dart';
 import 'package:mre_quran/core/time/ticking_clock.dart';
+import 'package:mre_quran/core/widgets/app_inert.dart';
 import 'package:mre_quran/core/widgets/app_notice.dart';
 import 'package:mre_quran/core/widgets/app_shimmer.dart';
 import 'package:mre_quran/features/mushaf/application/reader_orientation_provider.dart';
@@ -191,14 +192,19 @@ Future<void> _pump(
 
 /// The page's own guard over its content: what it holds is dimmed and deaf
 /// to touches while the page is inert.
-IgnorePointer _guard(WidgetTester tester) => tester.widget<IgnorePointer>(
-  find.byWidgetPredicate(
-    (widget) => widget is IgnorePointer && widget.child is AnimatedOpacity,
-  ),
-);
+AppInert _guard(WidgetTester tester) =>
+    tester.widget<AppInert>(find.byType(AppInert));
 
-double _dimming(WidgetTester tester) =>
-    (_guard(tester).child! as AnimatedOpacity).opacity;
+double _dimming(WidgetTester tester) => tester
+    .widget<AnimatedOpacity>(
+      find
+          .descendant(
+            of: find.byType(AppInert),
+            matching: find.byType(AnimatedOpacity),
+          )
+          .first,
+    )
+    .opacity;
 
 QiblaCompass _compass(WidgetTester tester) =>
     tester.widget<QiblaCompass>(find.byType(QiblaCompass));
@@ -396,7 +402,7 @@ void main() {
       expect(_compass(tester).heading, isNull);
       expect(find.textContaining('أمسك الهاتف أفقيًا'), findsOneWidget);
       expect(find.textContaining('رقم 8'), findsOneWidget);
-      expect(_guard(tester).ignoring, isTrue);
+      expect(_guard(tester).inert, isTrue);
       expect(_dimming(tester), AppTokens.inertOpacity);
       // Nothing untrue is said: no bearing yet, in words or to a screen
       // reader.
@@ -415,7 +421,7 @@ void main() {
       expect(_compass(tester).qibla, closeTo(cairoQibla, 0.001));
       expect(find.textContaining('الجنوب الشرقي'), findsWidgets);
       expect(find.bySemanticsLabel(RegExp('بوصلة القبلة')), findsOneWidget);
-      expect(_guard(tester).ignoring, isFalse);
+      expect(_guard(tester).inert, isFalse);
       expect(_dimming(tester), 1);
       handle.dispose();
     });

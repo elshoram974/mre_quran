@@ -10,6 +10,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/layout/orientation_hold.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_inert.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -154,58 +155,52 @@ class _Compass extends ConsumerWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final dial = math.min(constraints.maxWidth, 360.0);
-        return IgnorePointer(
-          ignoring: inert,
-          child: AnimatedOpacity(
-            opacity: inert ? AppTokens.inertOpacity : 1,
-            duration: MediaQuery.disableAnimationsOf(context)
-                ? Duration.zero
-                : AppTokens.motionMedium,
-            child: ListView(
-              padding: pagePadding(context),
-              children: [
-                _DirectionLine(line),
-                const SizedBox(height: 16),
-                Center(
-                  child: SizedBox.square(
-                    dimension: dial,
-                    child: _Dial(
-                      qibla: qibla,
-                      trusted: trusted,
-                      letters: [
-                        l10n.compassLetterNorth,
-                        l10n.compassLetterEast,
-                        l10n.compassLetterSouth,
-                        l10n.compassLetterWest,
-                      ],
-                      semanticLabel: semanticLabel,
-                    ),
+        return AppInert(
+          inert: inert,
+          child: ListView(
+            padding: pagePadding(context),
+            children: [
+              _DirectionLine(line),
+              const SizedBox(height: 16),
+              Center(
+                child: SizedBox.square(
+                  dimension: dial,
+                  child: _Dial(
+                    qibla: qibla,
+                    trusted: trusted,
+                    letters: [
+                      l10n.compassLetterNorth,
+                      l10n.compassLetterEast,
+                      l10n.compassLetterSouth,
+                      l10n.compassLetterWest,
+                    ],
+                    semanticLabel: semanticLabel,
                   ),
                 ),
-                const SizedBox(height: 16),
-                if (!noSensor) _TurnLine(qibla: qibla, trusted: trusted),
-                const SizedBox(height: 16),
-                if (zone == CompassZone.blackout) ...[
-                  AppNotice(l10n.qiblaZoneBlackout, important: true),
-                  const SizedBox(height: 8),
-                ] else if (zone == CompassZone.caution) ...[
-                  AppNotice(
-                    l10n.qiblaZoneCaution,
-                    icon: Icons.warning_amber_rounded,
-                  ),
-                  const SizedBox(height: 8),
-                ],
-                if (noSensorNote != null)
-                  AppNotice(noSensorNote)
-                else ...[
-                  _FlatHint(live: !inert),
-                  const SizedBox(height: 8),
-                  AppNotice(l10n.qiblaHintCalibrate, icon: Icons.gesture),
-                ],
+              ),
+              const SizedBox(height: 16),
+              if (!noSensor) _TurnLine(qibla: qibla, trusted: trusted),
+              const SizedBox(height: 16),
+              if (zone == CompassZone.blackout) ...[
+                AppNotice(l10n.qiblaZoneBlackout, important: true),
                 const SizedBox(height: 8),
-                AppNotice(l10n.qiblaPlaceNote, icon: Icons.lock_outline),
+              ] else if (zone == CompassZone.caution) ...[
+                AppNotice(
+                  l10n.qiblaZoneCaution,
+                  icon: Icons.warning_amber_rounded,
+                ),
+                const SizedBox(height: 8),
               ],
-            ),
+              if (noSensorNote != null)
+                AppNotice(noSensorNote)
+              else ...[
+                _FlatHint(live: !inert),
+                const SizedBox(height: 8),
+                AppNotice(l10n.qiblaHintCalibrate, icon: Icons.gesture),
+              ],
+              const SizedBox(height: 8),
+              AppNotice(l10n.qiblaPlaceNote, icon: Icons.lock_outline),
+            ],
           ),
         );
       },
