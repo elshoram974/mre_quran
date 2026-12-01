@@ -643,6 +643,13 @@
   `printedEditionProvider`) are made anew, as a new start would, and the view built afresh: twice at most in five
   seconds, then an error whose *Retry* does the same. The error is reported whole, not fatal, and printed with its
   stack outside release builds.
+- **Its cause (found 2026-12-01):** `RecentPages` kept a page's `keepAlive` release after that page's provider was
+  made anew or let go (a change of mode or reading, a retry). Called later (the page held again, or pushed out of
+  the list), the stale release queued the dead provider for disposal, and Riverpod (3.4.3, 3.5.0 alike) disposes a
+  provider by its name, so it disposed the live page made since in its place and closed the view's hold on it.
+  Seen on an iPhone simulator going from text to printed and turning pages. A hold now does nothing once its
+  build is gone, and is dropped from the list then (`svgPageProvider`, `RecentPages.drop`); the recovery stays as
+  a guard.
 - **Elsewhere:** under a page that cannot be had offline, the readings that have that page on the phone are offered,
   each opening it (`PrintedFallback.openReading`); when none has it, the nearest page this reading has. Turned to
   text offline (Hafs), the message names a reading that has the page and its short *Show it* opens it.
