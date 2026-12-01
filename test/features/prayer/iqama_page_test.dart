@@ -1,7 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
+import 'package:mre_quran/core/theme/app_tokens.dart';
+import 'package:mre_quran/core/widgets/app_inert.dart';
+import 'package:mre_quran/core/widgets/app_shimmer.dart';
 import 'package:mre_quran/core/widgets/app_hero_card.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_alerts.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
@@ -21,6 +26,7 @@ Future<PrayerPageHarness> _pump(
   double textScale = 1,
   ThemeData? theme,
   Widget? home,
+  Future<void>? hold,
 }) => pumpPrayerPage(
   tester,
   home: home ?? const IqamaPage(),
@@ -30,6 +36,7 @@ Future<PrayerPageHarness> _pump(
   size: size,
   textScale: textScale,
   theme: theme,
+  hold: hold,
 );
 
 Iterable<int> _iqamas(PrayerPageHarness h) => [
@@ -47,6 +54,46 @@ void main() {
     // Nothing to set until it is on.
     expect(find.text('كم بعد الأذان؟'), findsNothing);
     expect(find.byTooltip('زيادة دقيقة'), findsNothing);
+  });
+
+  group('while the choices are read', () {
+    // Tall enough for the switch to be on screen at large text.
+    for (final (name, locale, theme, scale, switchTitle) in [
+      ('Arabic', 'ar', null, 1.0, 'تنبيه الإقامة'),
+      ('English, dark, large text', 'en', AppTheme.dark, 2.0, 'Iqama notice'),
+    ]) {
+      testWidgets('the page is drawn at once, inert, and comes alive: $name', (
+        tester,
+      ) async {
+        final gate = Completer<void>();
+        final harness = await _pump(
+          tester,
+          locale: locale,
+          theme: theme,
+          textScale: scale,
+          size: const Size(390, 1600),
+          hold: gate.future,
+        );
+        // The real page, not a skeleton: dimmed and deaf to touches.
+        expect(find.byType(AppShimmer), findsNothing);
+        expect(find.text(switchTitle), findsOneWidget);
+        final inert = find.byType(AppInert);
+        expect(tester.widget<AppInert>(inert).inert, isTrue);
+        final row = tester.getRect(find.text(switchTitle));
+        await tester.tap(find.text(switchTitle), warnIfMissed: false);
+        await tester.pump(AppTokens.loaderDelay);
+        expect(find.byType(LinearProgressIndicator), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        gate.complete();
+        await tester.pumpAndSettle();
+        expect(tester.widget<AppInert>(inert).inert, isFalse);
+        expect(find.byType(LinearProgressIndicator), findsNothing);
+        expect(tester.getRect(find.text(switchTitle)), row);
+        // The tap while it waited changed nothing.
+        expect(harness.repository.settings.iqamaReminder, isFalse);
+      });
+    }
   });
 
   testWidgets('turning it on shows each prayer\'s iqama and schedules it', (

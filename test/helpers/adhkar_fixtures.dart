@@ -357,8 +357,14 @@ class MemoryPrayerRepository implements PrayerRepository {
   PrayerSettings settings = const PrayerSettings();
   PrayerPlace? place;
 
+  /// When set, the settings are read only once it completes.
+  Future<void>? hold;
+
   @override
-  Future<PrayerSettings> loadSettings() async => settings;
+  Future<PrayerSettings> loadSettings() async {
+    await hold;
+    return settings;
+  }
 
   @override
   Future<void> saveSettings(PrayerSettings value) async => settings = value;

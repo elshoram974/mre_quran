@@ -5,10 +5,10 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_group_card.dart';
+import '../../../core/widgets/app_inert.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_section_header.dart';
-import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/app_stepper.dart';
 import '../../../core/widgets/app_switch_tile.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -41,91 +41,93 @@ class _IqamaPageState extends ConsumerState<IqamaPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final state = ref.watch(prayerProvider);
+    final data = state.value;
+    // Drawn at once: until the settings are read, the page is built from the
+    // defaults, inert, and comes alive where it stands.
+    final inert = data == null;
+    final settings = data?.settings ?? const PrayerSettings();
+    final notifier = ref.read(prayerProvider.notifier);
     return AppPageScaffold(
       title: l10n.iqamaPageTitle,
+      loading: inert && !state.hasError,
       body: Builder(
         builder: (context) {
           final padding = pagePadding(context);
-          if (state.hasError) {
-            return EmptyState(
-              icon: Icons.error_outline,
-              title: l10n.prayerLoadError,
-              message: l10n.prayerLoadErrorBody,
-              actionLabel: l10n.retry,
-              onAction: () => ref.invalidate(prayerProvider),
-            );
-          }
-          final data = state.value;
-          if (data == null) {
-            return Padding(
-              padding: padding,
-              child: const AppShimmer(
-                child: Column(
-                  children: [
-                    SkeletonBox(height: 120),
-                    SizedBox(height: 12),
-                    SkeletonBox(height: 260),
-                  ],
-                ),
-              ),
-            );
-          }
-          final settings = data.settings;
-          final notifier = ref.read(prayerProvider.notifier);
-          return ContentContainer(
-            child: ListView(
-              padding: padding,
-              children: [
-                AppNotice(l10n.iqamaIntro, icon: Icons.info_outline),
-                const SizedBox(height: 12),
-                // Red and boxed, first: without them the switch promises what
-                // cannot happen.
-                if (_result == PrayerResult.notificationsDenied) ...[
-                  AppNotice(l10n.adhkarPermissionDenied, important: true),
-                  const SizedBox(height: 12),
-                ],
-                if (_result == PrayerResult.locationDenied) ...[
-                  AppNotice(l10n.adhkarLocationDenied, error: true),
-                  const SizedBox(height: 12),
-                ],
-                AppGroupCard(
-                  children: [
-                    AppSwitchTile(
-                      value: settings.iqamaReminder,
-                      onChanged: _toggle,
-                      title: l10n.iqamaSwitch,
-                      subtitle: l10n.iqamaSwitchHint,
-                      icon: Icons.record_voice_over_outlined,
-                    ),
-                    if (settings.iqamaReminder)
-                      AppSwitchTile(
-                        value: settings.iqamaSound,
-                        onChanged: notifier.setIqamaSound,
-                        title: l10n.iqamaSoundSwitch,
-                        subtitle: l10n.iqamaSoundHint,
-                        icon: Icons.volume_up_outlined,
+          return AnimatedSwitcher(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : AppTokens.motionMedium,
+            child: state.hasError
+                ? EmptyState(
+                    key: const ValueKey(#error),
+                    icon: Icons.error_outline,
+                    title: l10n.prayerLoadError,
+                    message: l10n.prayerLoadErrorBody,
+                    actionLabel: l10n.retry,
+                    onAction: () => ref.invalidate(prayerProvider),
+                  )
+                : ContentContainer(
+                    key: const ValueKey(#page),
+                    child: AppInert(
+                      inert: inert,
+                      child: ListView(
+                        padding: padding,
+                        children: [
+                          AppNotice(l10n.iqamaIntro, icon: Icons.info_outline),
+                          const SizedBox(height: 12),
+                          // Red and boxed, first: without them the switch
+                          // promises what cannot happen.
+                          if (_result == PrayerResult.notificationsDenied) ...[
+                            AppNotice(
+                              l10n.adhkarPermissionDenied,
+                              important: true,
+                            ),
+                            const SizedBox(height: 12),
+                          ],
+                          if (_result == PrayerResult.locationDenied) ...[
+                            AppNotice(l10n.adhkarLocationDenied, error: true),
+                            const SizedBox(height: 12),
+                          ],
+                          AppGroupCard(
+                            children: [
+                              AppSwitchTile(
+                                value: settings.iqamaReminder,
+                                onChanged: _toggle,
+                                title: l10n.iqamaSwitch,
+                                subtitle: l10n.iqamaSwitchHint,
+                                icon: Icons.record_voice_over_outlined,
+                              ),
+                              if (settings.iqamaReminder)
+                                AppSwitchTile(
+                                  value: settings.iqamaSound,
+                                  onChanged: notifier.setIqamaSound,
+                                  title: l10n.iqamaSoundSwitch,
+                                  subtitle: l10n.iqamaSoundHint,
+                                  icon: Icons.volume_up_outlined,
+                                ),
+                            ],
+                          ),
+                          if (settings.iqamaReminder) ...[
+                            const SizedBox(height: 24),
+                            AppSectionHeader(
+                              title: l10n.iqamaTimesTitle,
+                              subtitle: l10n.iqamaTimesHint,
+                            ),
+                            _TimesCard(settings: settings),
+                            if (settings.iqamaMinutes.isNotEmpty)
+                              Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: TextButton.icon(
+                                  onPressed: notifier.resetIqamaMinutes,
+                                  icon: const Icon(Icons.restart_alt),
+                                  label: Text(l10n.iqamaResetAll),
+                                ),
+                              ),
+                          ],
+                        ],
                       ),
-                  ],
-                ),
-                if (settings.iqamaReminder) ...[
-                  const SizedBox(height: 24),
-                  AppSectionHeader(
-                    title: l10n.iqamaTimesTitle,
-                    subtitle: l10n.iqamaTimesHint,
+                    ),
                   ),
-                  _TimesCard(settings: settings),
-                  if (settings.iqamaMinutes.isNotEmpty)
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: TextButton.icon(
-                        onPressed: notifier.resetIqamaMinutes,
-                        icon: const Icon(Icons.restart_alt),
-                        label: Text(l10n.iqamaResetAll),
-                      ),
-                    ),
-                ],
-              ],
-            ),
           );
         },
       ),

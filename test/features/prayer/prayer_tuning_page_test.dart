@@ -1,9 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler_provider.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
+import 'package:mre_quran/core/theme/app_tokens.dart';
+import 'package:mre_quran/core/widgets/app_inert.dart';
+import 'package:mre_quran/core/widgets/app_shimmer.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_alerts.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
@@ -31,6 +36,7 @@ Future<MemoryPrayerRepository> _pumpTuning(
   double textScale = 1,
   ThemeData? theme,
   Widget? home,
+  Future<void>? hold,
 }) async => (await pumpPrayerPage(
   tester,
   home: home,
@@ -40,6 +46,7 @@ Future<MemoryPrayerRepository> _pumpTuning(
   size: size,
   textScale: textScale,
   theme: theme,
+  hold: hold,
 )).repository;
 
 /// What the height field holds.
@@ -334,6 +341,76 @@ void main() {
       expect(button.onPressed, isNull);
       expect(find.textContaining('اليوم: '), findsOneWidget);
     });
+  });
+
+  group('while the choices are read', () {
+    for (final (name, locale, theme, scale, size, heading) in [
+      ('Arabic', 'ar', null, 1.0, const Size(390, 844), 'تقديم وتأخير الصلوات'),
+      (
+        'English, dark, large text',
+        'en',
+        AppTheme.dark,
+        2.0,
+        const Size(390, 1600),
+        'Move the prayers',
+      ),
+      (
+        'expanded',
+        'ar',
+        null,
+        1.0,
+        const Size(1100, 800),
+        'تقديم وتأخير الصلوات',
+      ),
+    ]) {
+      testWidgets('the page is drawn at once, inert, and comes alive: $name', (
+        tester,
+      ) async {
+        final gate = Completer<void>();
+        final repository = await _pumpTuning(
+          tester,
+          locale: locale,
+          theme: theme,
+          textScale: scale,
+          size: size,
+          hold: gate.future,
+        );
+        // The real page, not a skeleton: its sections in place, with nothing
+        // said of the place or its times yet, dimmed and deaf to touches.
+        expect(find.byType(AppShimmer), findsNothing);
+        expect(find.text(heading), findsOneWidget);
+        expect(
+          find.byTooltip(locale == 'ar' ? 'تأخير دقيقة' : 'One minute later'),
+          findsWidgets,
+        );
+        expect(find.textContaining('القاهرة'), findsNothing);
+        final inert = find.byType(AppInert);
+        expect(tester.widget<AppInert>(inert).inert, isTrue);
+        await tester.tap(
+          find
+              .byTooltip(locale == 'ar' ? 'تأخير دقيقة' : 'One minute later')
+              .first,
+          warnIfMissed: false,
+        );
+        await tester.pump(AppTokens.loaderDelay);
+        expect(find.byType(LinearProgressIndicator), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        gate.complete();
+        await tester.pumpAndSettle();
+        expect(tester.widget<AppInert>(inert).inert, isFalse);
+        expect(find.byType(LinearProgressIndicator), findsNothing);
+        // The summary now says what the times are of.
+        expect(
+          find.textContaining(
+            locale == 'ar' ? 'هذه مواقيت' : 'These are the times of',
+          ),
+          findsOneWidget,
+        );
+        // The tap while it waited moved nothing.
+        expect(repository.settings.offsets, isEmpty);
+      });
+    }
   });
 
   testWidgets('without a place, it asks for one first', (tester) async {

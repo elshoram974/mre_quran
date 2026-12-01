@@ -46,7 +46,8 @@ class PrayerPageHarness {
 /// Pumps [home] (the tuning page unless given) over fake stores at [now] (nine
 /// in the morning of 8 October 2026 unless given), with the pages that lead from the prayer times
 /// routed too. With [use24Hour] the phone is set to the 24-hour clock; without
-/// [exact] it does not allow exact alarms.
+/// [exact] it does not allow exact alarms. With [hold] the saved choices
+/// are read only once it completes, and the page is pumped once, unsettled.
 Future<PrayerPageHarness> pumpPrayerPage(
   WidgetTester tester, {
   Widget? home,
@@ -60,6 +61,7 @@ Future<PrayerPageHarness> pumpPrayerPage(
   DateTime? now,
   bool use24Hour = false,
   bool exact = true,
+  Future<void>? hold,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -68,7 +70,8 @@ Future<PrayerPageHarness> pumpPrayerPage(
   final harness = PrayerPageHarness(
     repository: MemoryPrayerRepository()
       ..place = place ?? PrayerPlace(30.04, 31.24)
-      ..settings = settings,
+      ..settings = settings
+      ..hold = hold,
     scheduler: FakeReminderScheduler(allow: allowNotifications)
       ..exactAllowed = exact,
     soon: FakePrayerSoonPlatform(),
@@ -119,7 +122,11 @@ Future<PrayerPageHarness> pumpPrayerPage(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  if (hold != null) {
+    await tester.pump();
+  } else {
+    await tester.pumpAndSettle();
+  }
   return harness;
 }
 

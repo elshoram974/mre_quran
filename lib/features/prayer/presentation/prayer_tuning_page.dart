@@ -5,14 +5,15 @@ import 'package:mre_fields/mre_fields.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/time/ticking_clock.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_group_card.dart';
+import '../../../core/widgets/app_inert.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_segmented_control.dart';
-import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/app_stepper.dart';
 import '../../../core/widgets/app_tag.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -37,60 +38,64 @@ class PrayerTuningPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final state = ref.watch(prayerProvider);
-    return AppPageScaffold(
-      title: l10n.prayerTuningTitle,
-      body: Builder(
-        builder: (context) {
-          final padding = pagePadding(context);
-          if (state.hasError) {
-            return EmptyState(
-              icon: Icons.error_outline,
-              title: l10n.prayerLoadError,
-              message: l10n.prayerLoadErrorBody,
-              actionLabel: l10n.retry,
-              onAction: () => ref.invalidate(prayerProvider),
-            );
-          }
-          final data = state.value;
-          if (data == null) {
-            return Padding(
-              padding: padding,
-              child: const AppShimmer(
-                child: Column(
-                  children: [
-                    SkeletonBox(height: 280),
-                    SizedBox(height: 12),
-                    SkeletonBox(height: 120),
-                  ],
-                ),
-              ),
-            );
-          }
-          if (data.place == null) {
-            return ContentContainer(
-              child: ListView(
-                padding: padding,
-                children: [AppNotice(l10n.prayerTuningNeedsPlace)],
-              ),
-            );
-          }
-          return ContentContainer(
+    final data = state.value;
+    // Drawn at once: until the choices and the place are read, the page is
+    // built from the defaults with nothing said of the place, inert, and it
+    // comes alive where it stands.
+    final inert = data == null;
+    final Widget body;
+    if (state.hasError) {
+      body = EmptyState(
+        key: const ValueKey(#error),
+        icon: Icons.error_outline,
+        title: l10n.prayerLoadError,
+        message: l10n.prayerLoadErrorBody,
+        actionLabel: l10n.retry,
+        onAction: () => ref.invalidate(prayerProvider),
+      );
+    } else if (data != null && data.place == null) {
+      body = Builder(
+        key: const ValueKey(#noPlace),
+        builder: (context) => ContentContainer(
+          child: ListView(
+            padding: pagePadding(context),
+            children: [AppNotice(l10n.prayerTuningNeedsPlace)],
+          ),
+        ),
+      );
+    } else {
+      final settings = data?.settings ?? const PrayerSettings();
+      body = Builder(
+        key: const ValueKey(#page),
+        builder: (context) => ContentContainer(
+          child: AppInert(
+            inert: inert,
             child: ListView(
-              padding: padding,
+              padding: pagePadding(context),
               children: [
                 _SummaryCard(state: data),
                 const SizedBox(height: 24),
                 _OffsetsSection(state: data),
                 const SizedBox(height: 24),
-                _DaylightSection(settings: data.settings),
+                _DaylightSection(settings: settings),
                 const SizedBox(height: 24),
                 _ElevationSection(state: data),
                 const SizedBox(height: 24),
-                _HijriSection(shift: data.settings.hijriShift),
+                _HijriSection(shift: settings.hijriShift),
               ],
             ),
-          );
-        },
+          ),
+        ),
+      );
+    }
+    return AppPageScaffold(
+      title: l10n.prayerTuningTitle,
+      loading: inert && !state.hasError,
+      body: AnimatedSwitcher(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : AppTokens.motionMedium,
+        child: body,
       ),
     );
   }
@@ -101,12 +106,27 @@ class PrayerTuningPage extends ConsumerWidget {
 class _SummaryCard extends ConsumerWidget {
   const _SummaryCard({required this.state});
 
-  final PrayerState state;
+  /// The choices and the place; null while they are read, when the card
+  /// keeps its lines and says nothing.
+  final PrayerState? state;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final state = this.state;
+    if (state == null) {
+      return AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('', style: theme.textTheme.titleSmall),
+            const SizedBox(height: 8),
+            Text('', style: theme.textTheme.bodyMedium),
+          ],
+        ),
+      );
+    }
     final digits = ref.watch(digitsFormatterProvider);
     final displayDigits = ref.watch(displayDigitsFormatterProvider);
     final place = state.place!;
@@ -184,22 +204,27 @@ class _SummaryCard extends ConsumerWidget {
 class _OffsetsSection extends ConsumerWidget {
   const _OffsetsSection({required this.state});
 
-  final PrayerState state;
+  /// The choices and the place; null while they are read, when the rows
+  /// show no times.
+  final PrayerState? state;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final day = ref.watch(prayerDayProvider);
     final digits = ref.watch(digitsFormatterProvider);
     final displayDigits = ref.watch(displayDigitsFormatterProvider);
     final notifier = ref.read(prayerProvider.notifier);
-    final offsets = state.settings.offsets;
+    final state = this.state;
+    final day = state == null ? null : ref.watch(prayerDayProvider);
+    final offsets = state?.settings.offsets ?? const <DailyPrayer, int>{};
     // The times as calculated, to say what they were before the changes.
-    final plain = PrayerDay.compute(
-      state.place!,
-      state.method!,
-      ref.watch(clockProvider)(),
-    );
+    final plain = state == null
+        ? null
+        : PrayerDay.compute(
+            state.place!,
+            state.method!,
+            ref.watch(clockProvider)(),
+          );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -216,7 +241,10 @@ class _OffsetsSection extends ConsumerWidget {
                     ? null
                     : formatPrayerTime(context, day.of(prayer), displayDigits),
                 // Said only when the time is not the calculated one.
-                calculated: day == null || day.of(prayer) == plain.of(prayer)
+                calculated:
+                    day == null ||
+                        plain == null ||
+                        day.of(prayer) == plain.of(prayer)
                     ? null
                     : l10n.prayerTuningCalculated(
                         formatPrayerTime(
@@ -333,7 +361,8 @@ class _DaylightSection extends ConsumerWidget {
 class _ElevationSection extends StatelessWidget {
   const _ElevationSection({required this.state});
 
-  final PrayerState state;
+  /// The choices and the place; null while they are read.
+  final PrayerState? state;
 
   @override
   Widget build(BuildContext context) {
@@ -354,7 +383,9 @@ class _ElevationSection extends StatelessWidget {
 class _ElevationCard extends ConsumerStatefulWidget {
   const _ElevationCard({required this.state});
 
-  final PrayerState state;
+  /// The choices and the place; null while they are read, when the card
+  /// says nothing of the height.
+  final PrayerState? state;
 
   @override
   ConsumerState<_ElevationCard> createState() => _ElevationCardState();
@@ -363,13 +394,14 @@ class _ElevationCard extends ConsumerStatefulWidget {
 class _ElevationCardState extends ConsumerState<_ElevationCard> {
   late final TextEditingController _controller;
 
-  PrayerSettings get _settings => widget.state.settings;
-  PrayerPlace get _place => widget.state.place!;
+  PrayerSettings get _settings =>
+      widget.state?.settings ?? const PrayerSettings();
+  PrayerPlace? get _place => widget.state?.place;
 
   /// The height saved now, which the field shows: the person's own, else the
   /// phone's latest reading; null when there is neither.
-  static int? _savedOf(PrayerState state) =>
-      state.settings.elevation ?? state.place?.altitude?.round();
+  static int? _savedOf(PrayerState? state) =>
+      state?.settings.elevation ?? state?.place?.altitude?.round();
 
   /// The metres in the field, or null when it is empty or not a height.
   static int? _draftOf(String text) => PrayerTuning.parseElevation(
@@ -416,25 +448,27 @@ class _ElevationCardState extends ConsumerState<_ElevationCard> {
     final digits = ref.watch(digitsFormatterProvider);
     final displayDigits = ref.watch(displayDigitsFormatterProvider);
     String metres(int value) => l10n.metersCount(digits(value));
-    final source = _settings.elevation != null
+    final place = _place;
+    final state = widget.state;
+    final source = state == null
+        ? ''
+        : _settings.elevation != null
         ? l10n.prayerTuningElevationManual(metres(_settings.elevation!))
-        : _place.altitude != null
-        ? l10n.prayerTuningElevationDevice(metres(_place.altitude!.round()))
+        : place?.altitude != null
+        ? l10n.prayerTuningElevationDevice(metres(place!.altitude!.round()))
         : l10n.prayerTuningElevationNone;
-    final used = widget.state.tuning.elevation;
-    final saved = _savedOf(widget.state);
-    final shift = PrayerElevation.shift(
-      _place,
-      ref.watch(clockProvider)(),
-      used,
-    );
+    final used = state?.tuning.elevation;
+    final saved = _savedOf(state);
+    final shift = place == null || used == null
+        ? null
+        : PrayerElevation.shift(place, ref.watch(clockProvider)(), used);
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // The value in use first, then where it comes from.
           Text(
-            l10n.prayerTuningElevationUsed(metres(used)),
+            used == null ? '' : l10n.prayerTuningElevationUsed(metres(used)),
             style: theme.textTheme.titleMedium,
           ),
           const SizedBox(height: 4),
@@ -501,7 +535,7 @@ class _ElevationCardState extends ConsumerState<_ElevationCard> {
               );
             },
           ),
-          if (shift.sunset > 0) ...[
+          if (shift != null && shift.sunset > 0) ...[
             const SizedBox(height: 8),
             AppNotice(
               l10n.prayerTuningElevationEffect(
