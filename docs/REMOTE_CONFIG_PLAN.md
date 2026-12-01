@@ -1,0 +1,97 @@
+# خطة Firebase Remote Config قبل أول رفع
+
+لصاحب المشروع. ما يجب أن يكون في أول نسخة تُرفع إلى المتاجر، لأن النسخة المنشورة لا تقرأ مفتاحًا لم تكن تعرفه.
+مفتاح يُضاف لاحقًا لا يصل إلى من ثبّت النسخة الأولى ولم يحدّث. لذلك نسخة 1.0 يجب أن تعرف كيف تطلب التحديث،
+وإلا لا يمكن إجبار أحد عليه أبدًا.
+
+المرجع: تطبيق MRE CashBook (`../ledger`)، ولوحة التحكم (`../ledger_dashboard`) التي تعرض ما وصل للجهاز من
+Remote Config. آخر مراجعة: 2026-12-01. الإشعارات خارج هذه الخطة.
+
+## 1. ما في CashBook وكيف يعمل
+
+| الملف | ماذا يفعل |
+|---|---|
+| `ledger/lib/core/services/remote_config_service.dart` | قيم افتراضية داخل التطبيق لكل مفتاح (`setDefaults`)، ثم مستمع `onConfigUpdated` قبل أول جلب، ثم تفعيل ما في الذاكرة، ثم `fetchAndActivate`. الجلب كل ساعة في الإصدار، وفورًا في التطوير. مهلة 10 ثوانٍ |
+| `ledger/lib/core/services/app_distribution.dart` | يعرف المتجر الذي ثبّت التطبيق (Play، AppGallery، App Store) من حزمة المثبِّت (`com.android.vending`، `com.huawei.appmarket`)، وإن لم يوجد مثبِّت فمن الشركة المصنعة. هاتف HONOR يقول إنه HUAWEI وعليه خدمات Google، لذلك المثبِّت يُقدَّم |
+| `ledger/lib/core/models/platform_update_config.dart` | لكل متجر: `min_build` (أقل منه = تحديث إجباري)، `current_version` (أقل منه مع `show_update` = تحديث اختياري) |
+| `ledger/lib/core/widgets/global_guard.dart` | فوق كل الشاشات: الصيانة، ثم إعادة الموافقة على سياسة الخصوصية، ثم التحديث الإجباري (شاشة كاملة)، ثم الاختياري (ورقة تُغلق، وتظهر في الجلسة التالية) |
+| `ledger_dashboard/lib/features/remote_config/domain/config_group.dart` | المجموعات كما في Firebase console: `App_Update`، `App_Status`، `Store_Links`، `Legal_and_Support`… |
+
+قيمة CashBook الحالية للتوضيح:
+
+```json
+{"google":{"min_build":11,"current_version":11,"show_update":true},
+ "apple":{"min_build":1,"current_version":13,"show_update":true},
+ "huawei":{"min_build":1,"current_version":11,"show_update":true}}
+```
+
+الأرقام هي **رقم البناء** (ما بعد `+` في `version` بـ `pubspec.yaml`)، وكل متجر له أرقامه، لأن نسخة هواوي ونسخة
+Play لا تُرفعان معًا دائمًا.
+
+## 2. ما ننقله إلى «مصحفي» من الآن
+
+المشروع على Firebase: `mre-golden-quran-2026` (Crashlytics مفعّل فيه). يضاف `firebase_remote_config`.
+
+### أ) التحديث (الأهم)
+
+| المفتاح | النوع | القيمة الافتراضية داخل التطبيق |
+|---|---|---|
+| `app_update_config` | JSON | `{"google":{"min_build":0,"current_version":0,"show_update":false},"apple":{…نفسه},"huawei":{…نفسه}}` |
+
+- القيمة الافتراضية لا تطلب أي تحديث. لا يُحجب أحد إن لم يصل Remote Config (التطبيق يعمل بلا إنترنت).
+- نفس منطق `AppDistribution` لمعرفة المتجر، فأجهزة هواوي التي ثبّتت من AppGallery تقرأ `huawei`.
+- **التحديث الإجباري لا يحجب القرآن كاملًا** في تطبيق مصحف إلا لسبب قوي (خطأ في النص مثلًا). استعمل
+  `min_build` نادرًا، والتحديث الاختياري هو العادي.
+- زر «تحديث» يفتح صفحة المتجر الصحيح. على Android من Play يمكن لاحقًا استخدام In-App Update، لكن رابط المتجر
+  يكفي ويعمل في المتاجر الثلاثة.
+- رقم البناء: يبدأ من 1 ويزيد مع كل رفع ولا يُعاد استخدامه. يُقرأ من `appVersionProvider`، ولا يُكتب في الكود.
+
+### ب) روابط المتاجر
+
+`play_store_link`، `app_store_link`، `app_gallery_link`. الآن فارغة في `AppConfig`، لأن صفحات المتاجر لم تُنشأ.
+لو لم تكن Remote Config، فالنسخة الأولى لن تعرف أبدًا إلى أين ترسل المستخدم ليحدّث. الافتراضي داخل التطبيق
+يبقى في `lib/core/config/app_config.dart` (قاعدة `AGENTS.md`)، وRemote Config يغطّي عليه فقط.
+
+### ج) عنوان تنزيل الصفحات والحزم
+
+| المفتاح | لماذا |
+|---|---|
+| `mushaf_media_hosts` (JSON: لكل طبعة قائمة عناوين بالترتيب) | عنوان الصفحات الآن مكتوب داخل الـ manifests المضمّنة (`raw.githubusercontent.com/elshoram974/quran-svg/…`). لو حُذف الفورك أو قيّد GitHub التحميل، تتوقف الصفحات عند كل من لم يحدّث. كل ملف يُفحص ببصمته SHA-256، فتغيير المضيف آمن تمامًا: ملف خاطئ يُرفض أيًا كان مصدره |
+
+الافتراضي: العنوان الحالي نفسه. يمكن لاحقًا إضافة `mre_quran_global` أو مرآة أخرى بلا تحديث للتطبيق.
+
+### د) إيقاف محتوى عن بُعد
+
+| المفتاح | لماذا |
+|---|---|
+| `disabled_mushaf_editions` (قائمة معرّفات، مثل `["warsh-kfqc"]`) | لو طلب المجمع إزالة طبعة، أو اكتُشف خطأ في رواية، تُخفى فورًا عند الجميع حتى يصل التحديث. الافتراضي `[]` |
+| `disabled_features` (قائمة، مثل `["tafsir","asbab"]`) | نفس الفكرة للتفسير وأسباب النزول وأي محتوى آخر بترخيص. الافتراضي `[]` |
+
+هذا بديل `maintenance_mode` في CashBook. حجب التطبيق كله لا يناسب مصحفًا يعمل بلا إنترنت؛ إخفاء الجزء
+المعني يكفي.
+
+### هـ) سياسة الخصوصية
+
+| المفتاح | لماذا |
+|---|---|
+| `privacy_policy_url` | الافتراضي `AppConfig.privacyPolicy`. لو تغيّر مكان الاستضافة |
+| `privacy_policy_version` | للمستقبل. التطبيق بلا حسابات ولا يطلب موافقة الآن، فلا يُستخدم لإعادة الموافقة حتى يُقرَّر ذلك |
+
+### و) ما لا نأخذه من CashBook
+
+- `maintenance_mode` (انظر د).
+- ملف لكل جهاز في Firestore كالذي تقرأه لوحة التحكم (من يستخدم التطبيق، أي إصدار، أي بلد). هذا تحليلات،
+  و`AGENTS.md` يمنع التحليلات. نسبة كل إصدار تُعرف تقريبًا من Crashlytics ومن لوحات المتاجر. أي لوحة تحكم
+  لمصحفي لاحقًا تكون قارئة لـ Remote Config فقط (كقسم Config في لوحة CashBook)، إلا إن تغيّر القرار.
+
+## 3. ملاحظات التنفيذ
+
+- مجموعات في Firebase console بالأسماء نفسها: `App_Update`، `Store_Links`، `Content`، `Legal`.
+- كل مفتاح له قيمة افتراضية داخل التطبيق، وأي JSON لا يُقرأ يرجع للافتراضي ولا يوقف التطبيق.
+- الحالة في provider من Riverpod، والقراءة مرة عند البدء دون تأخير أول إطار (`docs/PERFORMANCE.md`)، ثم المستمع
+  الفوري `onConfigUpdated`.
+- إعلانات المتاجر: Remote Config يرسل معرّف تثبيت Firebase. راجع `docs/STORE_COMPLIANCE.md` (Data safety وApp
+  Privacy) عند إضافته.
+- قرار جديد في `docs/DECISIONS.md` عند التنفيذ.
+- اختبار قبل الرفع: نسخة ببناء 1، ثم رفع `min_build` و`current_version` في console إلى 2، والتأكد من الشاشة
+  والورقة على Play وAppGallery وiOS، ثم إرجاع القيم.

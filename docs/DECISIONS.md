@@ -1244,5 +1244,10 @@
     over a dhikr's Quran passage in `dhikr_card.dart`; both wait on data on the phone, so a quick read shows neither.
     A printed page's artwork placeholder already waited (D-097: the page on screen stays until the next can show).
   - `IndexSkeleton` and `PrayerGuideSkeleton` are removed.
+  - **Nothing inert goes unsaid (owner, 2026-12-01):** whatever is inert also says it is loading, after
+    `AppTokens.loaderDelay`. The prayer times tab, which has no bar of its own, says it in the shell's bar
+    (`AppBarLoading`, shared with `AppPageScaffold`); the Quran index in the reader's sheet shows a spinner where its
+    lists will be; the reminders page is inert, with the bar's loader, until the reminders kept are read, so no switch
+    acts on defaults that are not the person's.
 - **Why:** the owner's rule (2026-12-01): a page never waits blank or grey for its data. A skeleton guesses at a
   shape the page already knows, and flashes on loads too quick to need it.
