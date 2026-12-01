@@ -8,9 +8,7 @@ import '../../../app/router.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
-import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
-import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/keep_screen_awake.dart';
 import '../application/adhkar_providers.dart';
@@ -39,6 +37,9 @@ class AdhkarSessionPage extends ConsumerWidget {
     return KeepScreenAwake(
       child: AppPageScaffold(
         title: collection?.title(language) ?? l10n.toolsAdhkar,
+        // The bundled list comes in a moment: until then the page shows no
+        // placeholder, and the bar says it is loading.
+        loading: catalog.isLoading && !catalog.hasValue,
         body: Builder(
           builder: (context) {
             if (catalog.hasError || (catalog.hasValue && collection == null)) {
@@ -50,32 +51,13 @@ class AdhkarSessionPage extends ConsumerWidget {
                 onAction: () => ref.invalidate(adhkarCatalogProvider),
               );
             }
-            if (collection == null) return const _Skeleton();
+            if (collection == null) return const SizedBox.shrink();
             return ContentContainer(child: _Session(collection: collection));
           },
         ),
       ),
     );
   }
-}
-
-class _Skeleton extends StatelessWidget {
-  const _Skeleton();
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: pagePadding(context),
-    child: AppShimmer(
-      child: Column(
-        children: [
-          for (var i = 0; i < 3; i++) ...[
-            const SkeletonBox(height: 200, radius: AppTokens.radiusCard),
-            const SizedBox(height: 12),
-          ],
-        ],
-      ),
-    ),
-  );
 }
 
 class _Session extends ConsumerStatefulWidget {

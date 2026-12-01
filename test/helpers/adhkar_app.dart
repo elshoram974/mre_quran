@@ -42,7 +42,9 @@ import 'memory_settings_repository.dart';
 /// says otherwise. With [prayerDay] the prayer times are known. With
 /// [at] (a page under the tab, such as [AppRoute.toolsAdhkar]) that
 /// page opens over the tab. Without [searchPrayerGuide] the tab's search
-/// looks through the adhkar and the duas only.
+/// looks through the adhkar and the duas only. With [hold] the bundled adhkar
+/// and prayer guide are read only once it completes, and the page is pumped
+/// once, unsettled.
 Future<FakeReminderScheduler> pumpAdhkarApp(
   WidgetTester tester, {
   String at = '/tools',
@@ -61,6 +63,7 @@ Future<FakeReminderScheduler> pumpAdhkarApp(
   PrayerDay? prayerDay,
   DateTime? now,
   bool searchPrayerGuide = true,
+  Future<void>? hold,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -103,8 +106,10 @@ Future<FakeReminderScheduler> pumpAdhkarApp(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        adhkarSourceProvider.overrideWithValue(FakeAdhkarSource(catalog)),
-        prayerGuideSourceProvider.overrideWithValue(FakePrayerGuideSource()),
+        adhkarSourceProvider.overrideWithValue(FakeAdhkarSource(catalog, hold)),
+        prayerGuideSourceProvider.overrideWithValue(
+          FakePrayerGuideSource(hold),
+        ),
         adhkarProgressRepositoryProvider.overrideWithValue(
           MemoryAdhkarProgressRepository(),
         ),
@@ -173,7 +178,11 @@ Future<FakeReminderScheduler> pumpAdhkarApp(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  if (hold != null) {
+    await tester.pump();
+  } else {
+    await tester.pumpAndSettle();
+  }
   return scheduler;
 }
 

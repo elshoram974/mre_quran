@@ -132,13 +132,19 @@ AdhkarCatalog fixtureCatalogWithDuas() {
 
 /// Serves [fixtureCatalog] without touching assets.
 class FakeAdhkarSource extends AdhkarSource {
-  FakeAdhkarSource([AdhkarCatalog? catalog])
+  FakeAdhkarSource([AdhkarCatalog? catalog, this.hold])
     : _catalog = catalog ?? fixtureCatalog();
 
   final AdhkarCatalog _catalog;
 
+  /// When set, the lists are read only once it completes.
+  final Future<void>? hold;
+
   @override
-  Future<AdhkarCatalog> load() async => _catalog;
+  Future<AdhkarCatalog> load() async {
+    await hold;
+    return _catalog;
+  }
 }
 
 class MemoryAdhkarProgressRepository implements AdhkarProgressRepository {

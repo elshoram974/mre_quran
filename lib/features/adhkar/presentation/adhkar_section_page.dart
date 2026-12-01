@@ -9,7 +9,6 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_search_button.dart';
 import '../../../core/widgets/app_section_header.dart';
-import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/app_tile_grid.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../prayer/presentation/prayer_times_card.dart';
@@ -31,49 +30,40 @@ class AdhkarSectionPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final catalog = ref.watch(adhkarCatalogProvider);
+    // Drawn at once: the search, the next prayer and the heading need nothing
+    // from the bundled catalogue; its groups fill in under them when read.
     return AppPageScaffold(
       title: section.title(l10n),
-      body: ref
-          .watch(adhkarCatalogProvider)
-          .when(
-            loading: () => const _Skeleton(),
-            error: (_, _) => EmptyState(
-              icon: Icons.error_outline,
-              title: l10n.adhkarLoadError,
-              message: '',
-              actionLabel: l10n.retry,
-              onAction: () => ref.invalidate(adhkarCatalogProvider),
-            ),
-            data: (catalog) => _Content(catalog: catalog, section: section),
-          ),
+      loading: catalog.isLoading && !catalog.hasValue,
+      body: AnimatedSwitcher(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : AppTokens.motionMedium,
+        child: catalog.hasError && !catalog.hasValue
+            ? EmptyState(
+                key: const ValueKey(#error),
+                icon: Icons.error_outline,
+                title: l10n.adhkarLoadError,
+                message: '',
+                actionLabel: l10n.retry,
+                onAction: () => ref.invalidate(adhkarCatalogProvider),
+              )
+            : _Content(
+                key: const ValueKey(#page),
+                catalog: catalog.value,
+                section: section,
+              ),
+      ),
     );
   }
 }
 
-class _Skeleton extends StatelessWidget {
-  const _Skeleton();
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: pagePadding(context),
-    child: const AppShimmer(
-      child: Column(
-        children: [
-          SkeletonBox(height: AppTokens.minTarget + AppTokens.spaceTiny),
-          SizedBox(height: AppTokens.spaceLarge),
-          SkeletonBox(height: 120, radius: AppTokens.radiusCard),
-          SizedBox(height: AppTokens.spaceMedium),
-          SkeletonBox(height: 120, radius: AppTokens.radiusCard),
-        ],
-      ),
-    ),
-  );
-}
-
 class _Content extends StatelessWidget {
-  const _Content({required this.catalog, required this.section});
+  const _Content({super.key, required this.catalog, required this.section});
 
-  final AdhkarCatalog catalog;
+  /// The lists, or null while they are read.
+  final AdhkarCatalog? catalog;
   final AdhkarSection section;
 
   @override
@@ -100,12 +90,13 @@ class _Content extends StatelessWidget {
           AppTileGrid(
             columns: AppTileGrid.tiles,
             children: [
-              for (final group in catalog.groupsIn(section))
-                GroupCard(
-                  key: ValueKey(group.id),
-                  group: group,
-                  count: catalog.collectionsIn(group).length,
-                ),
+              if (catalog case final catalog?)
+                for (final group in catalog.groupsIn(section))
+                  GroupCard(
+                    key: ValueKey(group.id),
+                    group: group,
+                    count: catalog.collectionsIn(group).length,
+                  ),
             ],
           ),
         ],

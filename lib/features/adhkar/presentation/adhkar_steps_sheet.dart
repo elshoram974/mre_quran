@@ -7,7 +7,6 @@ import 'package:go_router/go_router.dart';
 import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
-import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/app_directional_icon.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -200,21 +199,12 @@ class _StepsBodyState extends ConsumerState<_StepsBody> {
         ),
       );
     }
+    // The bundled list comes in a moment, and is all but always read before
+    // the sheet opens: until then it shows no placeholder.
     if (collection == null) {
       return SingleChildScrollView(
         controller: widget.scroll,
-        child: const Padding(
-          padding: EdgeInsets.all(AppTokens.gutterCompact),
-          child: AppShimmer(
-            child: Column(
-              children: [
-                SkeletonBox(height: 28, width: 160),
-                SizedBox(height: 16),
-                SkeletonBox(height: 220, radius: AppTokens.radiusCard),
-              ],
-            ),
-          ),
-        ),
+        child: const SizedBox.shrink(),
       );
     }
     final index = (_index ??= _start(

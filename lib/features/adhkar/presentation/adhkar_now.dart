@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_section_header.dart';
-import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/app_tile_grid.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../application/adhkar_providers.dart';
@@ -27,15 +26,10 @@ class AdhkarNow extends ConsumerWidget {
     return ref
         .watch(adhkarCatalogProvider)
         .when(
-          loading: () => const AppShimmer(
-            child: Column(
-              children: [
-                SkeletonBox(height: 168, radius: AppTokens.radiusCard),
-                SizedBox(height: AppTokens.spaceMedium),
-                SkeletonBox(height: AppTokens.minTarget),
-              ],
-            ),
-          ),
+          // The bundled lists come in a moment; the block sits under the
+          // tab's sections, so it shows nothing until then and moves
+          // nothing when it comes.
+          loading: () => const SizedBox.shrink(),
           error: (_, _) => EmptyState(
             icon: Icons.error_outline,
             title: l10n.adhkarLoadError,

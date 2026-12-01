@@ -3,9 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
-import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
-import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../application/adhkar_providers.dart';
 import 'collection_card.dart';
@@ -26,6 +24,9 @@ class AdhkarGroupPage extends ConsumerWidget {
     final group = catalog.value?.groupById(groupId);
     return AppPageScaffold(
       title: group?.title(language) ?? l10n.toolsAdhkar,
+      // The bundled lists come in a moment: until then the page shows no
+      // placeholder, and the bar says it is loading.
+      loading: catalog.isLoading && !catalog.hasValue,
       body: Builder(
         builder: (context) {
           if (catalog.hasError || (catalog.hasValue && group == null)) {
@@ -37,20 +38,7 @@ class AdhkarGroupPage extends ConsumerWidget {
               onAction: () => ref.invalidate(adhkarCatalogProvider),
             );
           }
-          if (group == null) {
-            return Padding(
-              padding: pagePadding(context),
-              child: const AppShimmer(
-                child: Column(
-                  children: [
-                    SkeletonBox(height: 84, radius: AppTokens.radiusCard),
-                    SizedBox(height: 12),
-                    SkeletonBox(height: 84, radius: AppTokens.radiusCard),
-                  ],
-                ),
-              ),
-            );
-          }
+          if (group == null) return const SizedBox.shrink();
           final collections = catalog.value!.collectionsIn(group);
           return ContentContainer(
             child: ListView.separated(
