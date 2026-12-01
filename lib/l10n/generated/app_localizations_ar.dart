@@ -802,6 +802,26 @@ class AppLocalizationsAr extends AppLocalizations {
   String get prayerAlertBody => 'اضغط لعرض مواقيت الصلاة.';
 
   @override
+  String get sunnahBeforeFajr =>
+      'سنة الفجر: ركعتان قبل الفريضة، وهما «خير من الدنيا وما فيها».';
+
+  @override
+  String get sunnahBeforeDhuhr => 'سنة الظهر القبلية: أربع ركعات قبل الفريضة.';
+
+  @override
+  String get sunnahAfterDhuhr => 'سنة الظهر البعدية: ركعتان بعد الفريضة.';
+
+  @override
+  String get sunnahAfterMaghrib => 'سنة المغرب البعدية: ركعتان بعد الفريضة.';
+
+  @override
+  String get sunnahAfterIsha => 'سنة العشاء البعدية: ركعتان بعد الفريضة.';
+
+  @override
+  String get sunnahAfterJumuah =>
+      'سنة الجمعة البعدية: أربع ركعات في المسجد، أو ركعتان في البيت.';
+
+  @override
   String get prayerChannelName => 'تنبيهات وقت الصلاة';
 
   @override

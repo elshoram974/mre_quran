@@ -1507,6 +1507,42 @@ abstract class AppLocalizations {
   /// **'Tap to see the prayer times.'**
   String get prayerAlertBody;
 
+  /// No description provided for @sunnahBeforeFajr.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunnah of Fajr: two rak\'ahs before the obligatory prayer, «better than the world and all it holds».'**
+  String get sunnahBeforeFajr;
+
+  /// No description provided for @sunnahBeforeDhuhr.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunnah before Dhuhr: four rak\'ahs before the obligatory prayer.'**
+  String get sunnahBeforeDhuhr;
+
+  /// No description provided for @sunnahAfterDhuhr.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunnah after Dhuhr: two rak\'ahs after the obligatory prayer.'**
+  String get sunnahAfterDhuhr;
+
+  /// No description provided for @sunnahAfterMaghrib.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunnah after Maghrib: two rak\'ahs after the obligatory prayer.'**
+  String get sunnahAfterMaghrib;
+
+  /// No description provided for @sunnahAfterIsha.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunnah after Isha: two rak\'ahs after the obligatory prayer.'**
+  String get sunnahAfterIsha;
+
+  /// No description provided for @sunnahAfterJumuah.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunnah after Jumu\'ah: four rak\'ahs in the mosque, or two at home.'**
+  String get sunnahAfterJumuah;
+
   /// No description provided for @prayerChannelName.
   ///
   /// In en, this message translates to:

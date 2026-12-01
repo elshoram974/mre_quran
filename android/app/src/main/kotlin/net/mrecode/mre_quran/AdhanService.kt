@@ -47,6 +47,12 @@ class AdhanService : Service() {
             main.post { finish() }
         }
     }
+    /**
+     * The prayer whose adhan plays, and its config: when the adhan ends, or is
+     * stopped, its notice stays in its place without sound, saying it is
+     * time and what sunnah comes before the prayer.
+     */
+    private var calling: Pair<JSONObject, JSONObject>? = null
     private val steps = ArrayDeque<() -> MediaPlayer?>()
     private val main = Handler(Looper.getMainLooper())
 
@@ -72,6 +78,8 @@ class AdhanService : Service() {
                 .notify(id, notice(this, alarm, config, ongoing = false, id = id))
             return START_NOT_STICKY
         }
+        // A test (id 0) leaves nothing behind.
+        calling = if (alarm.optInt("id") > 0) alarm to config else null
         play(AdhanAudio.steps(this, alarm, config))
         if (config.optBoolean("stopWhenFlipped", true)) {
             flip = FlipDetector(this) { finish() }.also { it.start() }
@@ -169,8 +177,15 @@ class AdhanService : Service() {
 
     private fun finish() {
         if (playing?.get() === this) playing = null
+        val called = calling
+        calling = null
         release()
         stopForeground(STOP_FOREGROUND_REMOVE)
+        called?.let { (alarm, config) ->
+            val id = alarm.getInt("id")
+            getSystemService(NotificationManager::class.java)
+                .notify(id, notice(this, alarm, config, ongoing = false, id = id, silent = true))
+        }
         stopSelf()
     }
 
@@ -223,7 +238,14 @@ class AdhanService : Service() {
          * has nothing to stop. [id] is the notice's own, so a tap on an older
          * notice opens what that one points at, not the newest's.
          */
-        fun notice(context: Context, alarm: JSONObject, config: JSONObject, ongoing: Boolean, id: Int = NOTICE_ID): Notification {
+        fun notice(
+            context: Context,
+            alarm: JSONObject,
+            config: JSONObject,
+            ongoing: Boolean,
+            id: Int = NOTICE_ID,
+            silent: Boolean = false,
+        ): Notification {
             val manager = context.getSystemService(NotificationManager::class.java)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 // Sound is the player's, not the channel's.
@@ -256,6 +278,9 @@ class AdhanService : Service() {
                 .setSmallIcon(R.drawable.ic_stat_mre)
                 .setContentTitle(alarm.optString("title"))
                 .setContentText(alarm.optString("body"))
+                // The sunnah before the prayer reads whole when it is opened.
+                .setStyle(NotificationCompat.BigTextStyle().bigText(alarm.optString("body")))
+                .setSilent(silent)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)

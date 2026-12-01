@@ -187,4 +187,42 @@ void main() {
     );
     expect(handedOver(scheduler, soon), isNotEmpty);
   });
+
+  test(
+    'the notices name the sunnah: before Fajr and Dhuhr at their time, '
+    'after Dhuhr, Maghrib, Isha and the Friday prayer with the adhkar',
+    () async {
+      repository.settings = PrayerSettings(
+        automaticLocation: false,
+        alerts: DailyPrayer.values.toSet(),
+        beforeReminder: false,
+        adhkarReminder: true,
+      );
+      final c = start();
+      await c.read(prayerProvider.future);
+      await pumpEventQueue();
+      final notices = handedOver(scheduler, soon).values.toList();
+      // Thursday 8 October 2026, and the Friday after it.
+      Iterable<String> on(int day, String title) => [
+        for (final notice in notices)
+          if (notice.at.day == day && notice.title.contains(title)) notice.body,
+      ];
+      expect(on(8, 'صلاة الفجر'), [contains('سنة الفجر: ركعتان')]);
+      expect(on(8, 'صلاة الظهر'), [contains('سنة الظهر القبلية: أربع')]);
+      expect(on(8, 'صلاة العصر'), ['اضغط لعرض مواقيت الصلاة.']);
+      // The Friday prayer has no set sunnah before it.
+      expect(on(9, 'صلاة الجمعة'), ['اضغط لعرض مواقيت الصلاة.']);
+      String after(int day, String prayer) => notices
+          .firstWhere(
+            (n) => n.at.day == day && n.body.startsWith('بعد صلاة $prayer'),
+          )
+          .body;
+      expect(after(8, 'الظهر'), contains('سنة الظهر البعدية: ركعتان'));
+      expect(after(8, 'المغرب'), contains('سنة المغرب البعدية: ركعتان'));
+      expect(after(8, 'العشاء'), contains('سنة العشاء البعدية: ركعتان'));
+      expect(after(9, 'الظهر'), contains('سنة الجمعة البعدية: أربع'));
+      expect(after(8, 'الفجر'), isNot(contains('سنة')));
+      expect(after(8, 'العصر'), isNot(contains('سنة')));
+    },
+  );
 }

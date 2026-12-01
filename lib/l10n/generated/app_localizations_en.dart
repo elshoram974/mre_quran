@@ -815,6 +815,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get prayerAlertBody => 'Tap to see the prayer times.';
 
   @override
+  String get sunnahBeforeFajr =>
+      'Sunnah of Fajr: two rak\'ahs before the obligatory prayer, «better than the world and all it holds».';
+
+  @override
+  String get sunnahBeforeDhuhr =>
+      'Sunnah before Dhuhr: four rak\'ahs before the obligatory prayer.';
+
+  @override
+  String get sunnahAfterDhuhr =>
+      'Sunnah after Dhuhr: two rak\'ahs after the obligatory prayer.';
+
+  @override
+  String get sunnahAfterMaghrib =>
+      'Sunnah after Maghrib: two rak\'ahs after the obligatory prayer.';
+
+  @override
+  String get sunnahAfterIsha =>
+      'Sunnah after Isha: two rak\'ahs after the obligatory prayer.';
+
+  @override
+  String get sunnahAfterJumuah =>
+      'Sunnah after Jumu\'ah: four rak\'ahs in the mosque, or two at home.';
+
+  @override
   String get prayerChannelName => 'Prayer time alerts';
 
   @override

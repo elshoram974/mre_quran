@@ -656,7 +656,7 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
             key: alert.key,
             at: alert.at,
             title: l10n.prayerAlertTitle(_alertName(l10n, alert)),
-            body: l10n.prayerAlertBody,
+            body: _atTimeBody(l10n, alert),
             fajr: alert.prayer == DailyPrayer.fajr,
             announce: _isJumuah(alert) ? 'jumuah' : alert.prayer.name,
           ),
@@ -854,7 +854,7 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
           ),
           PrayerAlertKind.atTime => (
             title: l10n.prayerAlertTitle(prayer),
-            body: l10n.prayerAlertBody,
+            body: _atTimeBody(l10n, alert),
             channel: ReminderChannel.prayer,
             channelName: l10n.prayerChannelName,
             payload: ReminderPayload.prayerTimes,
@@ -869,7 +869,10 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
           ),
           PrayerAlertKind.afterPrayer => (
             title: l10n.adhkarPrayerReminderTitle,
-            body: l10n.adhkarPrayerReminderBody(prayerName(l10n, alert.prayer)),
+            body: [
+              l10n.adhkarPrayerReminderBody(prayerName(l10n, alert.prayer)),
+              ?_sunnahAfter(l10n, alert),
+            ].join('\n'),
             channel: ReminderChannel.adhkar,
             channelName: l10n.adhkarReminderChannel,
             payload: ReminderPayload.forCollection(afterPrayerCollectionId),
@@ -963,6 +966,31 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
 
   /// Whether [alert] is Dhuhr on a Friday: the Friday prayer.
   static bool _isJumuah(PrayerAlert alert) => alert.prayer.isJumuahOn(alert.at);
+
+  /// What the notice at [alert]'s time says: the sunnah prayed before it
+  /// (Fajr's two rak'ahs, Dhuhr's four), else where tapping it leads. The
+  /// Friday prayer has no set sunnah before it.
+  static String _atTimeBody(AppLocalizations l10n, PrayerAlert alert) =>
+      switch (alert.prayer) {
+        _ when _isJumuah(alert) => null,
+        DailyPrayer.fajr => l10n.sunnahBeforeFajr,
+        DailyPrayer.dhuhr => l10n.sunnahBeforeDhuhr,
+        _ => null,
+      } ??
+      l10n.prayerAlertBody;
+
+  /// The sunnah prayed after [alert]'s prayer, which the reminder of the
+  /// adhkar after it carries: two rak'ahs after Dhuhr, Maghrib and Isha, and
+  /// after the Friday prayer four (or two at home). None after Fajr or Asr,
+  /// when voluntary prayer is not prayed.
+  static String? _sunnahAfter(AppLocalizations l10n, PrayerAlert alert) =>
+      switch (alert.prayer) {
+        _ when _isJumuah(alert) => l10n.sunnahAfterJumuah,
+        DailyPrayer.dhuhr => l10n.sunnahAfterDhuhr,
+        DailyPrayer.maghrib => l10n.sunnahAfterMaghrib,
+        DailyPrayer.isha => l10n.sunnahAfterIsha,
+        DailyPrayer.fajr || DailyPrayer.asr => null,
+      };
 
   /// The prayer's name as an alert says it: the Friday prayer by its own.
   static String _alertName(AppLocalizations l10n, PrayerAlert alert) =>
