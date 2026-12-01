@@ -27,6 +27,7 @@ class PrivacySettingsPage extends ConsumerWidget {
     final notifier = ref.read(settingsProvider.notifier);
     return AppPageScaffold(
       title: l10n.privacy,
+      loading: settingsLoading(ref),
       body: SettingsBody(
         builder: (context, settings) => ListView(
           padding: pagePadding(context),

@@ -37,6 +37,7 @@ class ViewSettingsPage extends ConsumerWidget {
     final hapticsSupported = ref.watch(hapticsSupportedProvider).value ?? true;
     return AppPageScaffold(
       title: l10n.displayOptions,
+      loading: settingsLoading(ref),
       body: SettingsBody(
         builder: (context, settings) => ListView(
           padding: pagePadding(context),

@@ -9,7 +9,10 @@ import 'package:mre_quran/app/router.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/l10n/generated/app_localizations.dart';
 import 'package:mre_quran/core/haptics/haptics.dart';
+import 'package:mre_quran/core/theme/app_tokens.dart';
+import 'package:mre_quran/core/widgets/app_inert.dart';
 import 'package:mre_quran/core/widgets/app_shimmer.dart';
+import 'package:mre_quran/core/widgets/app_switch_tile.dart';
 import 'package:mre_quran/features/bookmarks/application/bookmarks_provider.dart';
 import 'package:mre_quran/features/mushaf/application/reading_position_provider.dart';
 import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
@@ -86,7 +89,9 @@ void main() {
     return repository;
   }
 
-  testWidgets('settings shows a skeleton while loading', (tester) async {
+  testWidgets('settings are drawn at once, inert, while they are read', (
+    tester,
+  ) async {
     final repository = _SlowSettingsRepository();
     await tester.pumpWidget(
       ProviderScope(
@@ -98,10 +103,21 @@ void main() {
         ),
       ),
     );
-    expect(find.byType(AppShimmer), findsOneWidget);
+    // The real page, not a skeleton: its rows in place, dimmed and deaf.
+    expect(find.byType(AppShimmer), findsNothing);
     expect(find.byType(CircularProgressIndicator), findsNothing);
-    repository.completer.complete(const AppSettings());
-    await tester.pumpWidget(const SizedBox.shrink());
+    expect(find.byType(AppSwitchTile), findsWidgets);
+    expect(tester.widget<AppInert>(find.byType(AppInert)).inert, isTrue);
+    final row = tester.getRect(find.byType(AppSwitchTile).first);
+    await tester.pump(AppTokens.loaderDelay);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+
+    repository.completer.complete(const AppSettings(hapticsEnabled: false));
+    await tester.pumpAndSettle();
+    expect(tester.widget<AppInert>(find.byType(AppInert)).inert, isFalse);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    // Alive where it stood.
+    expect(tester.getRect(find.byType(AppSwitchTile).first), row);
   });
 
   testWidgets(
