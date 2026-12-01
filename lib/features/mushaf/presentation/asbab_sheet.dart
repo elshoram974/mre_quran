@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_late.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../settings/application/reading_font_scale_provider.dart';
@@ -122,7 +123,11 @@ class AsbabSheet extends ConsumerWidget {
                 actionLabel: l10n.retry,
                 onAction: () => ref.invalidate(asbabProvider),
               ),
-              _ => const Center(child: CircularProgressIndicator()),
+              // The passages' shape is not known before they come; a quick
+              // read shows no loader at all.
+              _ => const AppLate(
+                child: Center(child: CircularProgressIndicator()),
+              ),
             },
           ),
         ],
@@ -346,11 +351,13 @@ class _AyahAsbabSheetState extends ConsumerState<AyahAsbabSheet> {
                             l10n.readerLoadError,
                             error: true,
                           ),
-                          _ => const Padding(
-                            padding: EdgeInsetsDirectional.all(
-                              AppTokens.gutterWide,
+                          _ => const AppLate(
+                            child: Padding(
+                              padding: EdgeInsetsDirectional.all(
+                                AppTokens.gutterWide,
+                              ),
+                              child: Center(child: CircularProgressIndicator()),
                             ),
-                            child: Center(child: CircularProgressIndicator()),
                           ),
                         },
                       ],

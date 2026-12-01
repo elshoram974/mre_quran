@@ -8,6 +8,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/quran_colors.dart';
 import '../../../core/text/reading_runs.dart';
+import '../../../core/widgets/app_late.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_reading_text.dart';
 import '../../../core/widgets/app_sheet.dart';
@@ -234,11 +235,13 @@ class _TafsirSheetState extends ConsumerState<TafsirSheet> {
                           AsyncValue(hasError: true) => Text(
                             l10n.tafsirLoadError,
                           ),
-                          _ => const Padding(
-                            padding: EdgeInsetsDirectional.all(
-                              AppTokens.gutterWide,
+                          _ => const AppLate(
+                            child: Padding(
+                              padding: EdgeInsetsDirectional.all(
+                                AppTokens.gutterWide,
+                              ),
+                              child: Center(child: CircularProgressIndicator()),
                             ),
-                            child: Center(child: CircularProgressIndicator()),
                           ),
                         },
                         const SizedBox(height: AppTokens.spaceMedium),
