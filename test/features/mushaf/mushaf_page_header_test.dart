@@ -33,13 +33,17 @@ Future<void> _pump(
   ThemeData? theme,
   List<String>? taps,
 }) async {
-  MushafHeaderItem item(List<String> wordings, {bool marked = false}) =>
-      MushafHeaderItem(
-        wordings: wordings,
-        tooltip: wordings.first,
-        onPressed: () => taps?.add(wordings.first),
-        marked: marked,
-      );
+  MushafHeaderItem item(
+    List<String> wordings, {
+    bool marked = false,
+    bool primary = false,
+  }) => MushafHeaderItem(
+    wordings: wordings,
+    tooltip: wordings.first,
+    onPressed: () => taps?.add(wordings.first),
+    marked: marked,
+    primary: primary,
+  );
   await tester.pumpWidget(
     MaterialApp(
       theme: theme ?? AppTheme.light,
@@ -53,7 +57,7 @@ Future<void> _pump(
               child: SizedBox(
                 width: width,
                 child: MushafPageHeader(
-                  surah: item([_surah, _name]),
+                  surah: item([_surah, _name], primary: true),
                   hizb: item([_hizb, _shortHizb], marked: marked),
                   juz: item([_juz]),
                 ),
@@ -231,6 +235,29 @@ void main() {
     expect(taps, [_surah, _hizb, _juz]);
   });
 
+  testWidgets('the surah\'s name leads in full ink and a size larger; the '
+      'hizb and the juz are softer', (tester) async {
+    await _pump(tester, width: 700);
+    final colors =
+        AppTheme.light.extension<QuranColors>() ??
+        QuranColors.from(AppTheme.light.colorScheme);
+    TextStyle styleOf(String wording) =>
+        ((tester.widget<RichText>(_words(wording)).text as TextSpan)
+                    .children!
+                    .single
+                as TextSpan)
+            .style!;
+    expect(styleOf(_surah).color, colors.ink);
+    expect(styleOf(_surah).fontSize, AppTokens.readerTitleSize);
+    for (final soft in [_hizb, _juz]) {
+      expect(styleOf(soft).fontSize, AppTokens.readerLabelSize);
+      expect(
+        styleOf(soft).color,
+        colors.ink.withValues(alpha: AppTokens.readerSecondaryOpacity),
+      );
+    }
+  });
+
   testWidgets('the words are the page\'s ink and the sign of a quarter\'s '
       'start its accent, in the dark theme', (tester) async {
     await _pump(tester, width: 700, theme: AppTheme.dark);
@@ -240,7 +267,10 @@ void main() {
     // Text.rich wraps the label's words in the default style.
     final outer = tester.widget<RichText>(_words(_hizb)).text as TextSpan;
     final words = outer.children!.single as TextSpan;
-    expect(words.style?.color, colors.ink);
+    expect(
+      words.style?.color,
+      colors.ink.withValues(alpha: AppTokens.readerSecondaryOpacity),
+    );
     final sign = words.children!.first as TextSpan;
     expect(sign.text, contains(rubElHizb));
     expect(sign.style?.color, colors.ayahNumber);

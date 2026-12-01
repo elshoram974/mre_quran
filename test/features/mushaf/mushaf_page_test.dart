@@ -237,12 +237,14 @@ void main() {
           tester.getRect(find.byWidget(word.widget)),
       ]..sort((a, b) => a.left.compareTo(b.left));
       final bounds = tester.getRect(row);
+      // Within a rounding error of a pixel's millionth.
+      const slack = 1e-6;
       for (final rect in rects) {
-        expect(rect.left, greaterThanOrEqualTo(bounds.left));
-        expect(rect.right, lessThanOrEqualTo(bounds.right));
+        expect(rect.left, greaterThanOrEqualTo(bounds.left - slack));
+        expect(rect.right, lessThanOrEqualTo(bounds.right + slack));
       }
       for (var i = 1; i < rects.length; i++) {
-        expect(rects[i].left, greaterThanOrEqualTo(rects[i - 1].right));
+        expect(rects[i].left, greaterThanOrEqualTo(rects[i - 1].right - slack));
       }
       return rects;
     }
@@ -477,13 +479,26 @@ void main() {
         tester.element(find.byType(MushafPageHeader).hitTestable()),
       );
       expect(colors.paper, AppTheme.dark.colorScheme.surface);
-      for (final label in ['الجزء ١', 'نصف الحزب ٢', '١٧']) {
+      // The surah's name and the page number at full strength, the hizb
+      // and the juz softer.
+      final soft = colors.ink.withValues(
+        alpha: AppTokens.readerSecondaryOpacity,
+      );
+      for (final (label, ink) in [
+        ('سورة البقرة', colors.ink),
+        ('الجزء ١', soft),
+        ('نصف الحزب ٢', soft),
+        ('١٧', colors.ink),
+      ]) {
         final words = find.descendant(
           of: _word(label).hitTestable(),
           matching: find.byType(Text),
         );
         final span = tester.widget<Text>(words).textSpan!;
-        expect(span.style?.color, colors.ink, reason: label);
+        final style = span is TextSpan && span.style?.color == null
+            ? (span.children!.last as TextSpan).style
+            : span.style;
+        expect(style?.color, ink, reason: label);
         final material = tester.widget<Material>(
           find.ancestor(of: words, matching: find.byType(Material)).first,
         );

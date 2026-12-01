@@ -7,6 +7,8 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/quran_colors.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../settings/application/digits_provider.dart';
+import '../../settings/application/settings_provider.dart';
+import '../../settings/domain/app_settings.dart';
 import '../application/reader_immersive_provider.dart';
 import 'hizb_label.dart';
 import 'mushaf_page_furniture.dart';
@@ -83,6 +85,7 @@ class ReaderPageLabels extends ConsumerWidget {
           child: MushafPageHeader(
             surah: MushafHeaderItem(
               wordings: [l10n.surahTitle(name), name],
+              primary: true,
               tooltip: l10n.quranIndex,
               onPressed: index(IndexOpening.surah),
             ),
@@ -107,6 +110,12 @@ class ReaderPageLabels extends ConsumerWidget {
         const Spacer(),
         _Aside(
           child: MushafPageFooter(
+            plaque: ref.watch(
+              settingsProvider.select(
+                (settings) =>
+                    settings.value?.surahFrame ?? SurahFrameStyle.cartouche,
+              ),
+            ),
             // Fixed sides: back to the right, onward to the left.
             back: page > 1 && !(spread && page.isEven)
                 ? arrow(

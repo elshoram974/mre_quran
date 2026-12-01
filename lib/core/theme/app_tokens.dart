@@ -212,6 +212,18 @@ abstract final class AppTokens {
   /// person's text size, which they follow up to 1.3 times.
   static const double readerLabelSize = 15;
 
+  /// Size of the surah's name in a Mushaf page's header: a step above the
+  /// hizb and the juz beside it, so the name is what the eye finds first.
+  static const double readerTitleSize = 17;
+
+  /// How strongly the hizb, the juz and the arrows around a Mushaf page are
+  /// inked, against the surah's name and the page number at full strength.
+  static const double readerSecondaryOpacity = 0.72;
+
+  /// Height of the plaque around a Mushaf page's number, as a share of the
+  /// footer's height.
+  static const double readerPlaqueShare = 0.7;
+
   /// Line height of those words: the Quran font's tall letters need room.
   static const double readerLabelLineHeight = 1.5;
 

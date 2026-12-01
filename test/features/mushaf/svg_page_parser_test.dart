@@ -196,8 +196,8 @@ void main() {
       final layout = SvgPageLayout(
         viewBox: leaning,
         regions: [
-          AyahRegion(
-            ref: const AyahRef(2, 30),
+          const AyahRegion(
+            ref: AyahRef(2, 30),
             rings: [
               [
                 (x: 7, y: 10),
@@ -218,8 +218,8 @@ void main() {
       final layout = SvgPageLayout(
         viewBox: full,
         regions: [
-          AyahRegion(
-            ref: const AyahRef(2, 30),
+          const AyahRegion(
+            ref: AyahRef(2, 30),
             rings: [
               [
                 (x: 120, y: 0),

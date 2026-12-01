@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/quran_colors.dart';
+import '../../settings/domain/app_settings.dart';
+import 'mushaf_ornaments.dart';
 import 'reader_header_layout.dart';
 
 /// What a Mushaf page carries around its text, as a printed copy does: a
@@ -117,6 +119,7 @@ class MushafHeaderItem {
     required this.tooltip,
     required this.onPressed,
     this.marked = false,
+    this.primary = false,
   }) : assert(wordings.length > 0);
 
   /// The wordings, longest first.
@@ -131,6 +134,11 @@ class MushafHeaderItem {
   /// Whether the sign of a quarter's start (۞) goes before the words, in
   /// the accent: on the hizb of a page on which a quarter begins.
   final bool marked;
+
+  /// Whether this is the word the eye looks for first, the surah's name:
+  /// written a step larger, at the ink's full strength. The others are
+  /// written softer.
+  final bool primary;
 
   /// Wording [index], or the shortest when there are fewer.
   String wording(int index) => wordings[index.clamp(0, wordings.length - 1)];
@@ -193,7 +201,15 @@ class MushafPageHeader extends StatelessWidget {
                   final scaler = MediaQuery.textScalerOf(context);
                   InlineSpan span(MushafHeaderItem item, int wording) =>
                       TextSpan(
-                        style: style,
+                        style: item.primary
+                            ? style.copyWith(
+                                fontSize: AppTokens.readerTitleSize,
+                              )
+                            : style.copyWith(
+                                color: colors.ink.withValues(
+                                  alpha: AppTokens.readerSecondaryOpacity,
+                                ),
+                              ),
                         children: [
                           if (item.marked)
                             TextSpan(
@@ -268,20 +284,25 @@ class MushafPageHeader extends StatelessWidget {
 }
 
 /// The footer of a Mushaf page, under a thin rule: the page number in the
-/// middle, with a step to the previous page on its right and to the next on
-/// its left. The Mushaf turns right to left in every language, so the sides
+/// middle, in a small plaque of the person's surah frame style, with a step
+/// to the previous page on its right and to the next on its left. The Mushaf turns right to left in every language, so the sides
 /// never swap.
 class MushafPageFooter extends StatelessWidget {
   /// Creates the footer.
   const MushafPageFooter({
     super.key,
     required this.number,
+    this.plaque = SurahFrameStyle.cartouche,
     this.back,
     this.onward,
   });
 
   /// The page number.
   final Widget number;
+
+  /// The shape of the plaque the number stands in: the one that frames the
+  /// surahs' names, so the page's ornaments match.
+  final SurahFrameStyle plaque;
 
   /// The step back, at the right; room kept for it when null.
   final Widget? back;
@@ -309,7 +330,9 @@ class MushafPageFooter extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   back ?? const SizedBox(width: AppTokens.minTarget),
-                  Flexible(child: number),
+                  Flexible(
+                    child: _Plaque(style: plaque, child: number),
+                  ),
                   onward ?? const SizedBox(width: AppTokens.minTarget),
                 ],
               ),
@@ -319,6 +342,45 @@ class MushafPageFooter extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// [child] standing in a plaque of [style], whose ends are kept clear of it.
+class _Plaque extends StatelessWidget {
+  const _Plaque({required this.style, required this.child});
+
+  final SurahFrameStyle style;
+  final Widget child;
+
+  /// The plaque's height.
+  static const double _height =
+      AppTokens.readerFooterExtent * AppTokens.readerPlaqueShare;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = QuranColors.of(context);
+    return CustomPaint(
+      painter: PagePlaquePainter(
+        style: style,
+        height: _height,
+        // Filled as the ayah numbers' medallions are, so it reads as one of
+        // the page's ornaments.
+        paper: colors.ayahNumberFill,
+        stroke: colors.ayahNumber,
+      ),
+      child: Padding(
+        // The plaque's ends come to a point or a curve; the number keeps
+        // inside them.
+        padding: const EdgeInsetsDirectional.symmetric(
+          horizontal: _height * 0.4,
+        ),
+        child: ConstrainedBox(
+          // A short number still gets a plaque of a plaque's proportions.
+          constraints: const BoxConstraints(minWidth: _height * 1.6),
+          child: Center(widthFactor: 1, child: child),
+        ),
+      ),
+    );
+  }
 }
 
 /// The thin rule between a Mushaf page's text and its header or footer, in
