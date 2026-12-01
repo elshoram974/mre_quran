@@ -33,7 +33,7 @@ final pageElsewhereProvider = FutureProvider.autoDispose
       // listens to any more may be gone by the time a wait ends.
       final own = ref.read(svgPageStoreProvider(asked.edition));
       final others = {
-        for (final edition in MushafEditions.all)
+        for (final edition in ref.read(availableEditionsProvider))
           if (edition != asked.edition)
             edition: ref.read(svgPageStoreProvider(edition)),
       };

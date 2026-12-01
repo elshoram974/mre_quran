@@ -1294,3 +1294,19 @@
     away, with Background App Refresh off or in Low Power Mode, so the notice to open the app after the last planned
     alert stays.
 - **Why:** the owner asked that the alerts never depend on the app being opened (2026-12-01).
+
+## D-107: Firebase Remote Config from the first release
+
+- **Decision:** the app reads Firebase Remote Config (`lib/core/remote_config/`) for: the update rules of each store
+  (`app_update_config`: a full screen below `min_build`, a sheet once a session below `current_version` with
+  `show_update`), the store links, the hosts of each Mushaf edition's pages (`mushaf_media_hosts`, every file still
+  checked by its SHA-256), editions and features hidden from everyone (`disabled_mushaf_editions`, Hafs never;
+  `disabled_features`: `tafsir`, `asbab`), and the privacy policy's address. It is read as the app starts, never awaited, and
+  so it never delays the launch; every value has an in-app default that asks for nothing, and an unreadable value falls
+  back to it. The store is the installer's (`com.huawei.appmarket` is AppGallery; other Android installs are
+  Play; iOS is the App Store). The console template is `firebase/remote_config_template.json`, and a test keeps it
+  in step with the keys the app reads. No maintenance switch: a Mushaf that works offline is never shut as a
+  whole. No device records in Firestore: that would be analytics.
+- **Why:** a released build reads only the keys it knew, so the first release must know how to ask for an update
+  and where the stores and the pages are (`docs/REMOTE_CONFIG_PLAN.md`, owner's request, 2026-12-01).
+

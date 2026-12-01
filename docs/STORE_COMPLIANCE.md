@@ -26,6 +26,10 @@ the store sees no location foreground service.
   installation ID). Collected: Yes. Shared: No (Google processes it as a service provider). Processed
   ephemerally: No. Required: No (the person can turn it off). Purpose: App functionality / Analytics of
   crashes only. Encrypted in transit: Yes. Deletion: reports expire after 90 days.
+- **Remote Config (Firebase):** to read the update rules, the store links and the content switches, the app
+  sends its Firebase installation ID, the app's version and the platform. Declare it under "Device or other
+  IDs" (already declared for Crashlytics), purpose App functionality. Collected: Yes. Shared: No. Required: Yes
+  (it cannot be turned off; nothing is read about the person). See `docs/REMOTE_CONFIG_PLAN.md`.
 - **No analytics, no ads, no accounts.**
 - **Downloads** (`background_downloader`): its `UIDTJobService` (user-initiated data transfer) and the
   `FOREGROUND_SERVICE` permission come from the Mushaf pack downloads. Play may ask for a foreground-service
@@ -37,7 +41,11 @@ the store sees no location foreground service.
 - **Motion:** the `NSMotionUsageDescription` text is in `ios/Runner/Info.plist`. Nothing from the sensors is collected, so nothing is declared for it.
 - **Crash data (Crashlytics):** "Crash Data" and "Other Diagnostic Data", used for App Functionality, not
   linked to the person, not used for tracking.
-- **Notifications:** local only. No push, no `UIBackgroundModes`.
+- **Notifications:** local only. No push. `UIBackgroundModes` holds `fetch` only, for the background refresh
+  that plans the alerts again (D-106).
+- **Remote Config (Firebase):** sends the Firebase installation ID to read the app's settings from afar. Not
+  linked to the person, not used for tracking; review whether App Store Connect asks for "Device ID" under App
+  Functionality.
 - **Privacy manifest:** the plugins used ship their own `PrivacyInfo.xcprivacy`. Before the first App Store
   upload, add an app-level manifest in Xcode if the build report asks for one (this needs the Xcode project, so
   it is not done from the command line).

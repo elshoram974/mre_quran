@@ -58,6 +58,30 @@ class SvgManifest {
   static String fileName(int page, String extension) =>
       '${page.toString().padLeft(3, '0')}.$extension';
 
+  /// The same files served from [base] instead, and the archives from the
+  /// folder [archives] by their names when it is given. Every file is still
+  /// checked against its SHA-256, so another host cannot change a page.
+  SvgManifest servedFrom(Uri base, {Uri? archives}) => SvgManifest(
+    edition: edition,
+    base: base,
+    packedBytes: packedBytes,
+    archives: [
+      for (final archive in this.archives)
+        archives == null
+            ? archive
+            : (
+                name: archive.name,
+                url: Uri.parse(
+                  '${archives.toString().replaceFirst(RegExp(r'/$'), '')}'
+                  '/${archive.name}',
+                ),
+                sha256: archive.sha256,
+                bytes: archive.bytes,
+              ),
+    ],
+    pages: pages,
+  );
+
   /// Address of a file of [page]: `svg/NNN.svg` or `json/NNN.json` under
   /// [base].
   Uri url(int page, String extension) => base.replace(

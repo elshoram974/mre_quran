@@ -80,7 +80,7 @@ class _OfflinePacksSectionState extends ConsumerState<OfflinePacksSection> {
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
-        for (final edition in MushafEditions.all) ...[
+        for (final edition in ref.watch(availableEditionsProvider)) ...[
           const SizedBox(height: 12),
           PackTile(edition: edition),
         ],

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/haptics/haptics.dart';
 import '../core/l10n/l10n.dart';
 import '../core/theme/app_theme.dart';
+import '../features/app_update/presentation/update_gate.dart';
 import '../features/adhan/application/adhan_providers.dart';
 import '../features/adhan/presentation/adhan_suggestion_scope.dart';
 import '../features/startup/application/startup_providers.dart';
@@ -116,10 +117,12 @@ class QuranApp extends ConsumerWidget {
         reduce: look.reduceMotion,
         child: _SystemBars(
           child: LaunchGate(
-            child: AdhanSuggestionScope(
-              child: AppShortcutsScope(
-                child: AdhkarWidgetSyncScope(
-                  child: PrayerWidgetSyncScope(child: child!),
+            child: UpdateGate(
+              child: AdhanSuggestionScope(
+                child: AppShortcutsScope(
+                  child: AdhkarWidgetSyncScope(
+                    child: PrayerWidgetSyncScope(child: child!),
+                  ),
                 ),
               ),
             ),

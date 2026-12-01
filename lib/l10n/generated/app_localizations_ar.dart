@@ -1023,6 +1023,25 @@ class AppLocalizationsAr extends AppLocalizations {
   String get alarmChannelName => 'منبهات الصلاة';
 
   @override
+  String get updateRequiredTitle => 'تحديث مطلوب';
+
+  @override
+  String get updateRequiredBody =>
+      'هذه النسخة من التطبيق لم تعد مدعومة. حدّثه من المتجر لتكمل.';
+
+  @override
+  String get updateAvailableTitle => 'تحديث جديد';
+
+  @override
+  String get updateAvailableBody => 'نسخة أحدث من التطبيق متاحة في المتجر.';
+
+  @override
+  String get updateNow => 'تحديث';
+
+  @override
+  String get updateLater => 'لاحقًا';
+
+  @override
   String get prayerChannelName => 'تنبيهات وقت الصلاة';
 
   @override

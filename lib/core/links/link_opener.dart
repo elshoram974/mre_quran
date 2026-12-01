@@ -6,6 +6,7 @@ import '../config/app_config.dart';
 import '../diagnostics/app_logger.dart';
 import '../l10n/l10n.dart';
 import '../widgets/app_snack_bar.dart';
+import '../remote_config/remote_values_provider.dart';
 
 /// Opens an address outside the app, in the browser.
 abstract interface class LinkOpener {
@@ -42,9 +43,12 @@ Future<void> openLinkOrSay(BuildContext context, WidgetRef ref, Uri uri) async {
   if (!opened) messenger?.showSnackBar(AppSnackBar(failed));
 }
 
-/// The privacy policy's address, or null while none is set
-/// ([AppConfig.privacyPolicy]). Tests override it.
+/// The privacy policy's address: the one Remote Config sent, else
+/// [AppConfig.privacyPolicy]; null while none is set. Tests override it.
 final privacyPolicyProvider = Provider<Uri?>((ref) {
-  const address = AppConfig.privacyPolicy;
+  final remote = ref.watch(
+    remoteValuesProvider.select((values) => values.privacyPolicyUrl),
+  );
+  final address = remote.isNotEmpty ? remote : AppConfig.privacyPolicy;
   return address.isEmpty ? null : Uri.parse(address);
 });

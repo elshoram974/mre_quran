@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../remote_config/remote_values.dart';
+import '../remote_config/remote_values_provider.dart';
 import 'app_config.dart';
 
 /// The app's page in one store, to put in what is shared.
@@ -40,7 +42,24 @@ class StoreLink {
   int get hashCode => Object.hash(store, url);
 }
 
-/// The stores the app can be shared with, from [AppConfig]. Tests override it.
-final storeLinksProvider = Provider<List<StoreLink>>(
-  (ref) => StoreLink.available(AppConfig.stores),
-);
+/// The app's page in [store]: the address Remote Config sent ([values]),
+/// else [AppConfig]'s, which is empty until the app is in that store.
+String storeUrlOf(AppStore store, RemoteValues values) =>
+    values.storeLinks[store] ??
+    switch (store) {
+      AppStore.google => AppConfig.googlePlayUrl,
+      AppStore.apple => AppConfig.appStoreUrl,
+      AppStore.huawei => AppConfig.appGalleryUrl,
+    };
+
+/// The stores the app can be shared with, in [AppConfig.stores]'s order,
+/// with the addresses Remote Config sent over the app's own. Tests override
+/// it.
+final storeLinksProvider = Provider<List<StoreLink>>((ref) {
+  final values = ref.watch(remoteValuesProvider);
+  const stores = [AppStore.google, AppStore.apple, AppStore.huawei];
+  return StoreLink.available([
+    for (final (index, (:store, url: _)) in AppConfig.stores.indexed)
+      (store: store, url: storeUrlOf(stores[index], values)),
+  ]);
+});

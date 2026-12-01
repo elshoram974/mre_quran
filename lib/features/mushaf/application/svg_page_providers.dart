@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../../core/remote_config/remote_values_provider.dart';
 import '../../settings/application/settings_provider.dart';
 import '../../settings/domain/app_settings.dart';
 import '../data/svg_manifest_parser.dart';
@@ -10,21 +11,51 @@ import '../data/watched_page_store.dart';
 import '../domain/svg_manifest.dart';
 import '../domain/svg_page.dart';
 
-/// The reading whose printed pages the reader shows.
-final printedEditionProvider = Provider<MushafEdition>(
-  (ref) => ref.watch(
+/// The editions offered: every one, less those Remote Config hid from
+/// everyone (`disabled_mushaf_editions`). Hafs is never hidden: it is the
+/// app's own text.
+final availableEditionsProvider = Provider<List<MushafEdition>>((ref) {
+  final hidden = ref.watch(
+    remoteValuesProvider.select((values) => values.disabledEditions),
+  );
+  return [
+    for (final edition in MushafEditions.all)
+      if (edition == MushafEditions.hafs || !hidden.contains(edition.id))
+        edition,
+  ];
+});
+
+/// The reading whose printed pages the reader shows: the one chosen, or
+/// Hafs while the one chosen is hidden from afar. The choice is kept, and
+/// comes back once the edition does.
+final printedEditionProvider = Provider<MushafEdition>((ref) {
+  final chosen = ref.watch(
     settingsProvider.select(
       (settings) => settings.value?.mushafEdition ?? MushafEditions.hafs,
     ),
-  ),
-);
+  );
+  return ref.watch(availableEditionsProvider).contains(chosen)
+      ? chosen
+      : MushafEditions.hafs;
+});
 
-/// The bundled list of an edition's page files and their checksums.
-final svgManifestProvider = FutureProvider.family<SvgManifest, MushafEdition>(
-  (ref, edition) async => SvgManifestParser.parse(
+/// The list of an edition's page files and their checksums: the bundled
+/// one, served from the host Remote Config names for it
+/// (`mushaf_media_hosts`) when it names one.
+final svgManifestProvider = FutureProvider.family<SvgManifest, MushafEdition>((
+  ref,
+  edition,
+) async {
+  final host = ref.watch(
+    remoteValuesProvider.select((values) => values.mediaHosts[edition.id]),
+  );
+  final manifest = SvgManifestParser.parse(
     await rootBundle.loadString(edition.manifestAsset),
-  ),
-);
+  );
+  return host == null
+      ? manifest
+      : manifest.servedFrom(host.base, archives: host.archives);
+});
 
 /// Provides the page file store of an edition. Tests override it.
 ///

@@ -1039,6 +1039,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alarmChannelName => 'Prayer alarms';
 
   @override
+  String get updateRequiredTitle => 'Update required';
+
+  @override
+  String get updateRequiredBody =>
+      'This version of the app is no longer supported. Update it from the store to go on.';
+
+  @override
+  String get updateAvailableTitle => 'A new update';
+
+  @override
+  String get updateAvailableBody =>
+      'A newer version of the app is in the store.';
+
+  @override
+  String get updateNow => 'Update';
+
+  @override
+  String get updateLater => 'Later';
+
+  @override
   String get prayerChannelName => 'Prayer time alerts';
 
   @override

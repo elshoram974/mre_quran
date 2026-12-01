@@ -25,6 +25,8 @@ import 'ayah_share_format.dart';
 import 'ayah_share_sheet.dart';
 import 'asbab_sheet.dart';
 import 'tafsir_sheet.dart';
+import '../../../core/remote_config/remote_values.dart';
+import '../../../core/remote_config/remote_values_provider.dart';
 
 /// Opens the actions for [target]: copy with its reference, read its tafsir
 /// (the reading [tafsir] it is from; none when null), share, choose more ayahs with it when
@@ -184,22 +186,27 @@ class _AyahActions extends ConsumerWidget {
     }
 
     final edition = tafsir;
+    // Either may be hidden from afar (`disabled_features`).
+    final remote = ref.watch(remoteValuesProvider);
     final rows = <Widget>[
       // Both always offered: each sheet says when it has nothing recorded.
       if (edition != null) ...[
-        _ActionRow(
-          icon: Icons.menu_book_outlined,
-          title: l10n.tafsirAction,
-          opens: true,
-          onTap: () => then((root) => showTafsir(root, edition, text, target)),
-        ),
-        _ActionRow(
-          icon: Icons.history_edu_outlined,
-          title: l10n.asbabAction,
-          opens: true,
-          onTap: () =>
-              then((root) => showAyahAsbab(root, edition, text, target)),
-        ),
+        if (remote.allows(RemoteFeature.tafsir))
+          _ActionRow(
+            icon: Icons.menu_book_outlined,
+            title: l10n.tafsirAction,
+            opens: true,
+            onTap: () =>
+                then((root) => showTafsir(root, edition, text, target)),
+          ),
+        if (remote.allows(RemoteFeature.asbab))
+          _ActionRow(
+            icon: Icons.history_edu_outlined,
+            title: l10n.asbabAction,
+            opens: true,
+            onTap: () =>
+                then((root) => showAyahAsbab(root, edition, text, target)),
+          ),
       ],
       if (selectMore != null)
         _ActionRow(

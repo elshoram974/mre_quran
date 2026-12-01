@@ -28,6 +28,8 @@ import 'features/startup/data/startup_trace.dart';
 import 'features/startup/data/last_tab_repository.dart';
 import 'features/startup/domain/launch_stall.dart';
 import 'core/notifications/reminder_scheduler_provider.dart';
+import 'core/remote_config/firebase_remote_config_source.dart';
+import 'core/remote_config/remote_values_provider.dart';
 import 'l10n/generated/app_localizations.dart';
 
 // Android's background re-plan starts here; only code reached from `main`
@@ -150,6 +152,13 @@ Future<void> _start(Stopwatch sinceMain) async {
       child: ProviderScope(
         overrides: [
           crashReporterProvider.overrideWithValue(crashReporter),
+          // Never awaited: the app's own values until it answers, and
+          // for good when Firebase did not start.
+          remoteConfigSourceProvider.overrideWithValue(
+            firebase == null
+                ? const NoRemoteConfigSource()
+                : FirebaseRemoteConfigSource(),
+          ),
           reminderSchedulerProvider.overrideWithValue(reminderScheduler),
           prayerSoonPlatformProvider.overrideWithValue(
             const ChannelPrayerSoonPlatform(),

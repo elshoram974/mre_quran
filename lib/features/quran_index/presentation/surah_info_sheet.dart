@@ -12,6 +12,8 @@ import '../../mushaf/presentation/asbab_sheet.dart';
 import '../../quran_text/application/asbab_provider.dart';
 import '../domain/quran_metadata.dart';
 import 'index_tiles.dart';
+import '../../../core/remote_config/remote_values.dart';
+import '../../../core/remote_config/remote_values_provider.dart';
 
 /// Shows what there is to know about [surah]: where it was revealed, how many
 /// ayahs, its place in the Mushaf and in the order of revelation, the surahs
@@ -165,7 +167,12 @@ class SurahInfo extends ConsumerWidget {
             ),
           ),
           // The occasions of revelation of its ayahs that have one.
-          if (withOccasions.isNotEmpty) ...[
+          if (withOccasions.isNotEmpty &&
+              ref.watch(
+                remoteValuesProvider.select(
+                  (values) => values.allows(RemoteFeature.asbab),
+                ),
+              )) ...[
             const SizedBox(height: AppTokens.spaceLarge),
             AppGroupCard(
               children: [

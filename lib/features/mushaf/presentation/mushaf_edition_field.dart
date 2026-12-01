@@ -10,6 +10,7 @@ import '../../../core/widgets/app_select_field.dart';
 import '../../settings/application/settings_provider.dart';
 import '../../settings/domain/app_settings.dart';
 import 'saved_pages_summary.dart';
+import '../application/svg_page_providers.dart';
 
 /// Chooses the reading the reader shows, printed or typeset, and says what a
 /// reading other than the app's own text cannot do.
@@ -30,7 +31,9 @@ class MushafEditionField extends ConsumerWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final settings = ref.watch(settingsProvider).value ?? const AppSettings();
-    final edition = settings.mushafEdition;
+    // The one shown: the one chosen, unless it is hidden from afar.
+    final edition = ref.watch(printedEditionProvider);
+    final editions = ref.watch(availableEditionsProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -38,7 +41,7 @@ class MushafEditionField extends ConsumerWidget {
           label: l10n.mushafEdition,
           value: edition,
           options: [
-            for (final option in MushafEditions.all)
+            for (final option in editions)
               AppSelectOption(
                 value: option,
                 label: option.name(l10n.localeName),
