@@ -16,10 +16,10 @@ import '../../../core/time/ticking_clock.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_hero_card.dart';
 import '../../../core/widgets/app_icon_badge.dart';
+import '../../../core/widgets/app_inert.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_select_field.dart';
-import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/app_switch_tile.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../settings/application/digits_provider.dart';
@@ -140,45 +140,45 @@ class _PrayerTimesPageState extends ConsumerState<PrayerTimesPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final state = ref.watch(prayerProvider);
+    final data = state.value;
     // A tab: the shell draws the bar and the navigation around it.
-    return Builder(
-      builder: (context) {
-        final padding = pagePadding(context);
-        // A rebuild (a language change, say) keeps the times on screen.
-        return state.when(
-          skipLoadingOnReload: true,
-          loading: () => Padding(
-            padding: padding,
-            child: const AppShimmer(
-              child: Column(
-                children: [
-                  SkeletonBox(height: 120, radius: AppTokens.radiusCard),
-                  SizedBox(height: 12),
-                  SkeletonBox(height: 280, radius: AppTokens.radiusCard),
-                ],
-              ),
-            ),
-          ),
-          error: (_, _) => EmptyState(
-            icon: Icons.error_outline,
-            title: l10n.prayerLoadError,
-            message: l10n.prayerLoadErrorBody,
-            actionLabel: l10n.retry,
-            onAction: () => ref.invalidate(prayerProvider),
-          ),
-          data: (data) => ContentContainer(
-            child: data.place == null
-                ? PrayerNoPlace(
-                    denied: _result == PrayerResult.locationDenied,
-                    onLocate: () =>
-                        _run(ref.read(prayerProvider.notifier).locate),
-                    onChooseMap: () =>
-                        context.push(AppRoute.prayerLocationPicker.path),
-                  )
-                : _Content(state: data, result: _result, onRun: _run),
-          ),
-        );
-      },
+    final Widget body;
+    if (state.hasError) {
+      body = EmptyState(
+        key: const ValueKey(#error),
+        icon: Icons.error_outline,
+        title: l10n.prayerLoadError,
+        message: l10n.prayerLoadErrorBody,
+        actionLabel: l10n.retry,
+        onAction: () => ref.invalidate(prayerProvider),
+      );
+    } else if (data != null && data.place == null) {
+      body = ContentContainer(
+        key: const ValueKey(#noPlace),
+        child: PrayerNoPlace(
+          denied: _result == PrayerResult.locationDenied,
+          onLocate: () => _run(ref.read(prayerProvider.notifier).locate),
+          onChooseMap: () => context.push(AppRoute.prayerLocationPicker.path),
+        ),
+      );
+    } else {
+      // Drawn at once: until the choices and the place are read, the five
+      // prayers and everything around them are in place with no times,
+      // inert, and they come alive where they stand. A rebuild (a language
+      // change, say) keeps the times on screen.
+      body = ContentContainer(
+        key: const ValueKey(#times),
+        child: AppInert(
+          inert: data == null,
+          child: _Content(state: data, result: _result, onRun: _run),
+        ),
+      );
+    }
+    return AnimatedSwitcher(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : AppTokens.motionMedium,
+      child: body,
     );
   }
 }
@@ -190,7 +190,9 @@ class _Content extends ConsumerWidget {
     required this.onRun,
   });
 
-  final PrayerState state;
+  /// The choices and the place; null while they are read, when the page is
+  /// drawn with no times and nothing said of the place.
+  final PrayerState? state;
   final PrayerResult result;
   final Future<void> Function(Future<PrayerResult> Function(), {bool enabling})
   onRun;
@@ -204,9 +206,10 @@ class _Content extends ConsumerWidget {
     final next = ref.watch(nextPrayerProvider);
     final iqama = ref.watch(iqamaWaitProvider);
     final notifier = ref.read(prayerProvider.notifier);
-    final settings = state.settings;
-    final method = state.method!;
-    final place = state.place!;
+    final state = this.state;
+    final settings = state?.settings ?? const PrayerSettings();
+    final method = state?.method;
+    final place = state?.place;
     final exact = ref.watch(exactAlarmsAllowedProvider).value ?? true;
     // Kept while the page is open: the battery notice below scrolls out of
     // view, and without this the system was asked again each time it came
@@ -223,9 +226,9 @@ class _Content extends ConsumerWidget {
             _IqamaCard(wait: iqama),
             const SizedBox(height: 12),
           ],
-          if (next != null) _NextCard(next: next),
+          if (next != null || state == null) _NextCard(next: next),
           const SizedBox(height: 12),
-          if (day != null)
+          if (day != null || state == null)
             AppCard(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Column(
@@ -233,11 +236,13 @@ class _Content extends ConsumerWidget {
                   _TimeRow(
                     icon: prayerIcon(DailyPrayer.fajr),
                     name: l10n.prayerFajr,
-                    time: formatPrayerTime(
-                      context,
-                      day.fajr,
-                      formatDisplayDigits,
-                    ),
+                    time: day == null
+                        ? ''
+                        : formatPrayerTime(
+                            context,
+                            day.fajr,
+                            formatDisplayDigits,
+                          ),
                     alert: settings.alerts.contains(DailyPrayer.fajr),
                     highlighted: next?.prayer == DailyPrayer.fajr,
                     onAlert: (on) => onRun(
@@ -248,22 +253,28 @@ class _Content extends ConsumerWidget {
                   _TimeRow(
                     icon: sunriseIcon,
                     name: l10n.prayerSunrise,
-                    time: formatPrayerTime(
-                      context,
-                      day.sunrise,
-                      formatDisplayDigits,
-                    ),
+                    time: day == null
+                        ? ''
+                        : formatPrayerTime(
+                            context,
+                            day.sunrise,
+                            formatDisplayDigits,
+                          ),
                     muted: true,
                   ),
                   for (final prayer in DailyPrayer.values.skip(1))
                     _TimeRow(
                       icon: prayerIcon(prayer),
-                      name: prayerNameOn(l10n, prayer, day.of(prayer)),
-                      time: formatPrayerTime(
-                        context,
-                        day.of(prayer),
-                        formatDisplayDigits,
-                      ),
+                      name: day == null
+                          ? prayerName(l10n, prayer)
+                          : prayerNameOn(l10n, prayer, day.of(prayer)),
+                      time: day == null
+                          ? ''
+                          : formatPrayerTime(
+                              context,
+                              day.of(prayer),
+                              formatDisplayDigits,
+                            ),
                       alert: settings.alerts.contains(prayer),
                       highlighted: next?.prayer == prayer,
                       onAlert: (on) => onRun(
@@ -422,9 +433,11 @@ class _Content extends ConsumerWidget {
               AppSelectOption(
                 value: _auto,
                 label: l10n.prayerMethodAuto,
-                subtitle: l10n.prayerMethodAutoWith(
-                  prayerMethodLabel(l10n, PrayerMethod.forPlace(place)),
-                ),
+                subtitle: place == null
+                    ? null
+                    : l10n.prayerMethodAutoWith(
+                        prayerMethodLabel(l10n, PrayerMethod.forPlace(place)),
+                      ),
               ),
               for (final item in PrayerMethod.values)
                 AppSelectOption(
@@ -439,7 +452,9 @@ class _Content extends ConsumerWidget {
           Padding(
             padding: const EdgeInsetsDirectional.symmetric(horizontal: 4),
             child: Text(
-              settings.method == null
+              method == null
+                  ? ''
+                  : settings.method == null
                   ? l10n.prayerMethodAutoWith(prayerMethodLabel(l10n, method))
                   : prayerMethodLabel(l10n, method),
               style: theme.textTheme.bodySmall?.copyWith(
@@ -458,7 +473,9 @@ class _Content extends ConsumerWidget {
               Text(
                 // What the place is called, once it is known; the numbers
                 // only until then.
-                place.name != null
+                place == null
+                    ? ''
+                    : place.name != null
                     ? l10n.prayerPlaceNamed(place.name!)
                     : l10n.prayerPlaceLine(
                         formatPrayerCoordinate(
@@ -523,7 +540,9 @@ class _LocateButton extends ConsumerWidget {
 class _NextCard extends ConsumerWidget {
   const _NextCard({required this.next});
 
-  final NextPrayer next;
+  /// The next prayer; null while it is not known, when the card keeps its
+  /// lines and says only what it is.
+  final NextPrayer? next;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -533,13 +552,14 @@ class _NextCard extends ConsumerWidget {
     final formatDisplayDigits = ref.watch(displayDigitsFormatterProvider);
     final marks = ref.watch(dayMarksProvider);
     final scale = MediaQuery.textScalerOf(context).scale(1);
+    final next = this.next;
     final what = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
             AppIconBadge(
-              prayerIcon(next.prayer),
+              next == null ? Icons.mosque_outlined : prayerIcon(next.prayer),
               size: AppIconBadgeSize.small,
               emphasized: true,
             ),
@@ -549,12 +569,14 @@ class _NextCard extends ConsumerWidget {
         ),
         const SizedBox(height: AppTokens.spaceMedium),
         Text(
-          prayerNameOn(l10n, next.prayer, next.at),
+          next == null ? '' : prayerNameOn(l10n, next.prayer, next.at),
           style: text.headlineMedium,
         ),
         const SizedBox(height: 2),
         Text(
-          formatPrayerTime(context, next.at, formatDisplayDigits),
+          next == null
+              ? ''
+              : formatPrayerTime(context, next.at, formatDisplayDigits),
           style: text.bodyMedium,
         ),
       ],
@@ -565,12 +587,18 @@ class _NextCard extends ConsumerWidget {
           ? CrossAxisAlignment.start
           : CrossAxisAlignment.end,
       children: [
-        _Countdown(
-          to: next.at,
-          digits: digits,
-          format: (clock) => clock,
-          style: text.displaySmall?.copyWith(fontWeight: FontWeight.w700),
-        ),
+        if (next == null)
+          Text(
+            '',
+            style: text.displaySmall?.copyWith(fontWeight: FontWeight.w700),
+          )
+        else
+          _Countdown(
+            to: next.at,
+            digits: digits,
+            format: (clock) => clock,
+            style: text.displaySmall?.copyWith(fontWeight: FontWeight.w700),
+          ),
         Text(l10n.prayerTimeLeft, style: text.labelMedium),
       ],
     );

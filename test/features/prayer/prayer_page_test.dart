@@ -9,6 +9,8 @@ import 'package:mre_quran/app/router.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler_provider.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
+import 'package:mre_quran/core/widgets/app_inert.dart';
+import 'package:mre_quran/core/widgets/app_shimmer.dart';
 import 'package:mre_quran/core/time/ticking_clock.dart';
 import 'package:mre_quran/features/adhan/application/adhan_providers.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
@@ -86,6 +88,7 @@ Future<_Harness> _pump(
   ThemeData? theme,
   Widget? home,
   HintsRepository? hints,
+  Future<void>? hold,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -95,7 +98,9 @@ Future<_Harness> _pump(
     scheduler: scheduler ?? FakeReminderScheduler(),
     soon: FakePrayerSoonPlatform(),
     location: location ?? FakeLocationSource(requestResult: _cairo),
-    repository: MemoryPrayerRepository()..place = place,
+    repository: MemoryPrayerRepository()
+      ..place = place
+      ..hold = hold,
   );
   final router = GoRouter(
     routes: [
@@ -143,7 +148,11 @@ Future<_Harness> _pump(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  if (hold != null) {
+    await tester.pump();
+  } else {
+    await tester.pumpAndSettle();
+  }
   return harness;
 }
 
@@ -307,6 +316,72 @@ void main() {
     expect(find.text('تعذّر تحميل مواقيت الصلاة.'), findsOneWidget);
     expect(find.textContaining('الأذكار'), findsNothing);
     expect(find.text('إعادة المحاولة'), findsOneWidget);
+  });
+
+  group('while the choices and the place are read', () {
+    for (final (name, locale, theme, scale, size, next, fajr) in [
+      (
+        'Arabic',
+        'ar',
+        null,
+        1.0,
+        const Size(390, 844),
+        'الصلاة القادمة',
+        'الفجر',
+      ),
+      (
+        'English, dark, large text',
+        'en',
+        AppTheme.dark,
+        2.0,
+        const Size(390, 1600),
+        'Next prayer',
+        'Fajr',
+      ),
+      (
+        'expanded',
+        'ar',
+        null,
+        1.0,
+        const Size(1100, 800),
+        'الصلاة القادمة',
+        'الفجر',
+      ),
+    ]) {
+      testWidgets('the five prayers are drawn at once, inert, and come alive: '
+          '$name', (tester) async {
+        final gate = Completer<void>();
+        final harness = await _pump(
+          tester,
+          place: _cairo,
+          locale: locale,
+          theme: theme,
+          textScale: scale,
+          size: size,
+          hold: gate.future,
+        );
+        // The real page, not a skeleton: the next prayer's card and the
+        // prayers by name, with no times yet, dimmed and deaf to touches.
+        expect(find.byType(AppShimmer), findsNothing);
+        expect(find.text(next), findsOneWidget);
+        expect(find.text(fajr), findsOneWidget);
+        expect(find.textContaining(RegExp('[0-9٠-٩]')), findsNothing);
+        final inert = find.byType(AppInert);
+        expect(tester.widget<AppInert>(inert).inert, isTrue);
+        final card = tester.getRect(find.text(next));
+        await tester.tap(find.byType(IconButton).first, warnIfMissed: false);
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+
+        gate.complete();
+        await tester.pumpAndSettle();
+        expect(tester.widget<AppInert>(inert).inert, isFalse);
+        expect(tester.getRect(find.text(next)), card);
+        expect(find.textContaining(RegExp('[0-9٠-٩]')), findsWidgets);
+        // The tap while it waited turned no alert on.
+        expect(harness.repository.settings.alerts, isEmpty);
+      });
+    }
   });
 
   group('without a place', () {
