@@ -2856,6 +2856,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get iqamaPrayerOff => 'Off for this prayer';
 
   @override
+  String get iqamaNoneOnFriday =>
+      'Today is Friday: no iqama notice, as the sermon follows the adhan';
+
+  @override
   String get iqamaResetAll => 'Put every prayer back to the usual';
 
   @override

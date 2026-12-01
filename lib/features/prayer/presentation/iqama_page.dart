@@ -168,6 +168,8 @@ class _TimesCard extends ConsumerWidget {
                         ? l10n.iqamaPrayerOff
                         : adhan == null
                         ? null
+                        : prayer.isJumuahOn(adhan)
+                        ? l10n.iqamaNoneOnFriday
                         : l10n.iqamaAt(
                             formatPrayerTime(
                               context,

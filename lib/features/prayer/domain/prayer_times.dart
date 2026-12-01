@@ -20,7 +20,11 @@ enum DailyPrayer {
   maghrib,
 
   /// Night prayer.
-  isha,
+  isha;
+
+  /// Whether this is the Friday prayer on [day]: Dhuhr on a Friday.
+  bool isJumuahOn(DateTime day) =>
+      this == dhuhr && day.weekday == DateTime.friday;
 }
 
 /// A place rounded to four decimal degrees, about eleven metres of latitude.

@@ -346,6 +346,39 @@ void main() {
       expect(all.map((a) => a.key).toSet(), hasLength(all.length));
     });
 
+    test('the Friday prayer has no iqama; Dhuhr on other days has', () {
+      const settings = PrayerSettings(iqamaReminder: true);
+      final dhuhr = plan(settings).where(
+        (a) => a.kind == PrayerAlertKind.iqama && a.prayer == DailyPrayer.dhuhr,
+      );
+      // A week from Thursday 8 October 2026: six Dhuhrs, no Friday.
+      expect(dhuhr, hasLength(6));
+      expect(dhuhr.any((a) => a.at.weekday == DateTime.friday), isFalse);
+      expect(
+        plan(settings).where(
+          (a) =>
+              a.kind == PrayerAlertKind.iqama &&
+              a.at.weekday == DateTime.friday,
+        ),
+        hasLength(4),
+      );
+      // Between Friday's adhan and the minutes after it, no iqama waits.
+      final friday = PrayerDay.compute(
+        _cairo,
+        PrayerMethod.egyptian,
+        DateTime(2026, 10, 9),
+      );
+      expect(
+        IqamaClock.waiting(
+          place: _cairo,
+          method: PrayerMethod.egyptian,
+          settings: settings,
+          now: friday.dhuhr.add(const Duration(minutes: 2)),
+        ),
+        isNull,
+      );
+    });
+
     test('past prayers are dropped', () {
       final late = DateTime(2026, 10, 8, 23, 59);
       final alerts = plan(

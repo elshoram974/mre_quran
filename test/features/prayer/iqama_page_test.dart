@@ -319,10 +319,11 @@ void main() {
       expect(find.text('الظهر'), findsWidgets);
     });
 
-    testWidgets('names the Friday prayer as it is', (tester) async {
+    testWidgets('counts down to no iqama on Friday: the sermon follows the '
+        'adhan', (tester) async {
       await prayerPage(tester, friday.dhuhr.add(const Duration(minutes: 2)));
-      // Fifteen minutes after the adhan, two gone.
-      expect(find.text('بعد ١٣:٠٠'), findsOneWidget);
+      // Fifteen minutes after the adhan on another day, two gone.
+      expect(find.text('بعد ١٣:٠٠'), findsNothing);
       expect(find.text('الجمعة'), findsWidgets);
     });
 

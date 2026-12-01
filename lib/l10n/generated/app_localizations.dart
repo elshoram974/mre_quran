@@ -4789,6 +4789,12 @@ abstract class AppLocalizations {
   /// **'Off for this prayer'**
   String get iqamaPrayerOff;
 
+  /// No description provided for @iqamaNoneOnFriday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today is Friday: no iqama notice, as the sermon follows the adhan'**
+  String get iqamaNoneOnFriday;
+
   /// No description provided for @iqamaResetAll.
   ///
   /// In en, this message translates to:

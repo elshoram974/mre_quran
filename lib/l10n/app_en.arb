@@ -1030,6 +1030,7 @@
   "iqamaEarlierButton": "One minute less",
   "iqamaLaterButton": "One minute more",
   "iqamaPrayerOff": "Off for this prayer",
+  "iqamaNoneOnFriday": "Today is Friday: no iqama notice, as the sermon follows the adhan",
   "iqamaResetAll": "Put every prayer back to the usual",
   "prayerSoonSoundSwitch": "Reminder sound",
   "prayerSoonSoundHint": "Turn it off for a silent reminder.",

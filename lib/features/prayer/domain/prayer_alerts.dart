@@ -167,6 +167,11 @@ class PrayerSettings {
   bool iqamaFor(DailyPrayer prayer) =>
       iqamaReminder && !iqamaOff.contains(prayer);
 
+  /// Whether [prayer] on [day] has its iqama's notice: as [iqamaFor], except
+  /// the Friday prayer, whose adhan the sermon follows, not an iqama.
+  bool iqamaOn(DailyPrayer prayer, DateTime day) =>
+      iqamaFor(prayer) && !prayer.isJumuahOn(day);
+
   /// Minutes after [prayer]'s adhan the iqama comes.
   int iqamaAfter(DailyPrayer prayer) =>
       iqamaMinutes[prayer] ?? defaultIqamaMinutes[prayer]!;
@@ -398,7 +403,7 @@ abstract final class PrayerAlertPlan {
           );
         }
         final iqama = start.add(Duration(minutes: settings.iqamaAfter(prayer)));
-        if (settings.iqamaFor(prayer) && iqama.isAfter(now)) {
+        if (settings.iqamaOn(prayer, date) && iqama.isAfter(now)) {
           alerts.add(
             PrayerAlert(
               id: firstIqamaId + slot,
@@ -476,14 +481,10 @@ abstract final class IqamaClock {
     if (!settings.iqamaReminder) return null;
     final tuning = settings.tuningAt(place);
     for (final offset in const [-1, 0]) {
-      final times = PrayerDay.compute(
-        place,
-        method,
-        DateTime(now.year, now.month, now.day + offset),
-        tuning: tuning,
-      );
+      final date = DateTime(now.year, now.month, now.day + offset);
+      final times = PrayerDay.compute(place, method, date, tuning: tuning);
       for (final prayer in DailyPrayer.values) {
-        if (!settings.iqamaFor(prayer)) continue;
+        if (!settings.iqamaOn(prayer, date)) continue;
         final adhan = times.of(prayer);
         final at = adhan.add(Duration(minutes: settings.iqamaAfter(prayer)));
         if (!now.isBefore(adhan) && now.isBefore(at)) {

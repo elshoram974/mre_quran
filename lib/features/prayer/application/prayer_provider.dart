@@ -962,8 +962,7 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
         };
 
   /// Whether [alert] is Dhuhr on a Friday: the Friday prayer.
-  static bool _isJumuah(PrayerAlert alert) =>
-      alert.prayer == DailyPrayer.dhuhr && alert.at.weekday == DateTime.friday;
+  static bool _isJumuah(PrayerAlert alert) => alert.prayer.isJumuahOn(alert.at);
 
   /// The prayer's name as an alert says it: the Friday prayer by its own.
   static String _alertName(AppLocalizations l10n, PrayerAlert alert) =>
@@ -972,9 +971,7 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
 
 /// The name of [prayer] on [day]: Dhuhr on a Friday is the Friday prayer.
 String prayerNameOn(AppLocalizations l10n, DailyPrayer prayer, DateTime day) =>
-    prayer == DailyPrayer.dhuhr && day.weekday == DateTime.friday
-    ? l10n.prayerJumuah
-    : prayerName(l10n, prayer);
+    prayer.isJumuahOn(day) ? l10n.prayerJumuah : prayerName(l10n, prayer);
 
 /// The localized name of [prayer].
 String prayerName(AppLocalizations l10n, DailyPrayer prayer) =>

@@ -2845,6 +2845,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get iqamaPrayerOff => 'متوقفة لهذه الصلاة';
 
   @override
+  String get iqamaNoneOnFriday =>
+      'اليوم جمعة: لا تنبيه إقامة، فبعد الأذان الخطبة';
+
+  @override
   String get iqamaResetAll => 'إعادة المعتاد لكل الصلوات';
 
   @override

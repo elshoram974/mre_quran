@@ -885,6 +885,7 @@
   "iqamaEarlierButton": "تقليل دقيقة",
   "iqamaLaterButton": "زيادة دقيقة",
   "iqamaPrayerOff": "متوقفة لهذه الصلاة",
+  "iqamaNoneOnFriday": "اليوم جمعة: لا تنبيه إقامة، فبعد الأذان الخطبة",
   "iqamaResetAll": "إعادة المعتاد لكل الصلوات",
   "prayerSoonSoundSwitch": "صوت التذكير",
   "prayerSoonSoundHint": "أوقفه ليأتي التذكير صامتًا.",
