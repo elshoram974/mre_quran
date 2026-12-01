@@ -44,7 +44,8 @@ void main() {
         'الصلوات الخمس في جدول',
       ),
     ]) {
-      testWidgets('its search and table are there at once, its topics when '
+      testWidgets('its search and table are there at once, its start and '
+          'topics when '
           'read: $name', (tester) async {
         final gate = Completer<void>();
         await pumpPrayerGuide(
@@ -59,7 +60,7 @@ void main() {
         expect(find.text(search), findsOneWidget);
         expect(find.text(table), findsOneWidget);
         expect(find.text('صلاة الفجر'), findsNothing);
-        final at = tester.getRect(find.text(table));
+        final at = tester.getRect(find.text(search));
         await tester.pump(AppTokens.loaderDelay);
         expect(find.byType(LinearProgressIndicator), findsOneWidget);
         expect(tester.takeException(), isNull);
@@ -68,7 +69,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(LinearProgressIndicator), findsNothing);
         expect(find.text('صلاة الفجر'), findsOneWidget);
-        expect(tester.getRect(find.text(table)), at);
+        expect(tester.getRect(find.text(search)), at);
         expect(tester.takeException(), isNull);
       });
     }

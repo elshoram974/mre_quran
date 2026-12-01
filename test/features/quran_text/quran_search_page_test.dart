@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/core/search/search_query.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
+import 'package:mre_quran/core/theme/app_tokens.dart';
 import 'package:mre_quran/core/widgets/app_shimmer.dart';
 import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
@@ -138,9 +139,12 @@ void main() {
     expect(find.text(_prompt), findsOneWidget);
     expect(find.byType(AppShimmer), findsNothing);
 
-    // A query typed before the index is ready waits under the skeleton.
+    // A query typed before the index is ready waits under the skeleton,
+    // only after a moment: a quick build shows no loader at all.
     await tester.enterText(find.byType(TextField), 'الحمد لله');
     await tester.pump(searchPause);
+    expect(find.byType(AppShimmer), findsNothing);
+    await tester.pump(AppTokens.loaderDelay);
     expect(find.byType(AppShimmer), findsOneWidget);
     expect(find.text(_prompt), findsNothing);
 

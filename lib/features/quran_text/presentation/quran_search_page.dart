@@ -52,11 +52,6 @@ class _QuranSearchPageState extends ConsumerState<QuranSearchPage>
   Widget build(BuildContext context) {
     return AppPageScaffold(
       title: context.l10n.searchQuran,
-      // The field is live at once; the bar says the index is still being
-      // built.
-      loading: ref.watch(
-        quranSearchProvider.select((search) => search.isLoading),
-      ),
       body: ContentContainer(
         child: Builder(builder: (context) => _body(context)),
       ),
