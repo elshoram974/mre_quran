@@ -1686,7 +1686,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get textSizeMushaf => 'حجم خط المصحف';
 
   @override
-  String get textSizeAdhkar => 'حجم خط الأذكار والدليل والتفسير';
+  String get textSizeAdhkar => 'حجم خط الأذكار والتفسير وصفة الصلاة';
 
   @override
   String get textSizeHint => 'يمكنك أيضًا تغييره بإصبعين على النص.';

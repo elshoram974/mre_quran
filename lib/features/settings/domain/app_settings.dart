@@ -77,8 +77,10 @@ class AppSettings {
   /// [minReaderFontScale] and [maxReaderFontScale].
   final double readerFontScale;
 
-  /// Size of the words of the adhkar relative to the default, between the
-  /// same bounds as [readerFontScale].
+  /// Size of the words the person reads relative to the default: the adhkar
+  /// and the pages that explain something (evidence, tafsir, occasions of
+  /// revelation, the prayer guide). Between the same bounds as
+  /// [readerFontScale].
   final double adhkarFontScale;
 
   /// Whether Mushaf pages bend and turn like paper or slide. Automatic until

@@ -80,7 +80,7 @@ A page that explains (evidence, the prayer guide, a tafsir) reads in layers, so 
 1. Whatever the app says in passing or asks is the app's: a snack bar is `AppSnackBar` (never `SnackBar`), a question is `AppConfirmSheet` and a hint is `showAppHint`, both signed with `AppBrand` (the mark and the name). Dialogs, pickers and menus take the theme's paper, edge and corners (`AppTheme`), never a screen's own.
 2. A notice the person must not miss is `AppNotice(important: true)`: red, boxed, with its action inside.
 3. Anything shared ends with the app's name and its store links (`appShareFooter`), each from `AppConfig.stores`; a store with no address is left out, and with none there is no footer.
-4. Text size is changed only where there is text to read (the adhkar and the typeset Mushaf), by a slider in the view settings or two fingers on the text, never by scaling the app.
+4. Text size is changed only where there is text to read (the typeset Mushaf; the adhkar and the pages that explain something, such as the evidence, a tafsir, the occasions of revelation and the prayer guide, which share one size), by a slider in the view settings or two fingers on the text, never by scaling the app.
 
 ## 8. Before finishing UI work
 

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_reading_blocks.dart';
+import '../../../core/widgets/app_reading_scale.dart';
 import '../../../core/widgets/app_reading_text.dart';
 import '../../quran_text/application/ayah_texts_provider.dart';
 import '../../quran_text/application/quran_text_providers.dart';
@@ -69,8 +70,12 @@ class GuideEvidenceView extends ConsumerWidget {
               source: source,
               // The ayahs are the Quran's own words, set whole in its font;
               // a hadith's are set in layers like the rest of the text.
+              // Both at the size the person chose for what they read.
               child: evidence is QuranEvidence
-                  ? SelectableText(words, style: wordsStyle)
+                  ? SelectableText(
+                      words,
+                      style: AppReadingScale.apply(context, wordsStyle),
+                    )
                   : AppReadingText(words, style: wordsStyle, selectable: true),
             ),
         ],

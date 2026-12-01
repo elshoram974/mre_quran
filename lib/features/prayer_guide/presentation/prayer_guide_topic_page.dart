@@ -13,6 +13,7 @@ import '../../../core/widgets/app_tile_card.dart';
 import '../../adhkar/application/adhkar_providers.dart';
 import '../../adhkar/presentation/adhkar_steps_sheet.dart';
 import '../../settings/application/digits_provider.dart';
+import '../../settings/presentation/reading_text_pinch.dart';
 import '../application/guide_reading.dart';
 import '../application/prayer_guide_providers.dart';
 import '../domain/prayer_guide.dart';
@@ -73,67 +74,75 @@ class _Content extends StatelessWidget {
     return ContentContainer(
       // Short lines read more easily than a line across a wide window.
       maxWidth: AppTokens.readingMaxWidth,
-      child: ListView(
-        padding: pagePadding(context),
-        children: [
-          // The guide is Arabic whatever the interface language is.
-          Directionality(
-            textDirection: TextDirection.rtl,
-            child: AppReadingText(
-              topic.summary,
-              // The lead: a size above the text it opens.
-              style: bodyLarge.copyWith(
-                fontSize: bodyLarge.fontSize! * AppTokens.readingLeadScale,
-                fontWeight: FontWeight.w500,
-                height: AppTokens.proseLineHeight,
+      // Two fingers change the size of the guide's words, as in the adhkar
+      // and by the same setting; the tiles and buttons stay as they are.
+      child: ReadingTextPinch(
+        scalesReadingText: true,
+        child: ListView(
+          padding: pagePadding(context),
+          children: [
+            // The guide is Arabic whatever the interface language is.
+            Directionality(
+              textDirection: TextDirection.rtl,
+              child: AppReadingText(
+                topic.summary,
+                // The lead: a size above the text it opens.
+                style: bodyLarge.copyWith(
+                  fontSize: bodyLarge.fontSize! * AppTokens.readingLeadScale,
+                  fontWeight: FontWeight.w500,
+                  height: AppTokens.proseLineHeight,
+                ),
               ),
             ),
-          ),
-          if (walk != null) ...[
-            const SizedBox(height: AppTokens.spaceLarge),
-            FilledButton(
-              onPressed: () =>
-                  GuideStepsSheet.show(context, title: topic.title, walk: walk),
-              child: Text(l10n.prayerGuideStepByStep),
-            ),
-          ],
-          const SizedBox(height: AppTokens.spaceSection),
-          Directionality(
-            textDirection: TextDirection.rtl,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var i = 0; i < topic.blocks.length; i++) ...[
-                  SizedBox(
-                    height: GuideBlockView.gapBefore(
-                      topic.blocks[i],
-                      i == 0 ? null : topic.blocks[i - 1],
-                    ),
-                  ),
-                  GuideBlockView(block: topic.blocks[i]),
-                ],
-              ],
-            ),
-          ),
-          if (topic.adhkar.isNotEmpty) _RelatedAdhkar(ids: topic.adhkar),
-          const SizedBox(height: AppTokens.spaceSection),
-          _EvidenceFold(
-            key: ValueKey('evidence:${topic.id}'),
-            evidence: topic.evidence,
-          ),
-          if (next != null) ...[
+            if (walk != null) ...[
+              const SizedBox(height: AppTokens.spaceLarge),
+              FilledButton(
+                onPressed: () => GuideStepsSheet.show(
+                  context,
+                  title: topic.title,
+                  walk: walk,
+                ),
+                child: Text(l10n.prayerGuideStepByStep),
+              ),
+            ],
             const SizedBox(height: AppTokens.spaceSection),
-            AppTileCard(
-              key: const ValueKey('nextTopic'),
-              title: l10n.prayerGuideNextTopic,
-              subtitle: next.title,
-              // In place of this topic, so back returns to the guide.
-              onTap: () => context.pushReplacement(
-                AppRoute.prayerGuideTopicPath(next.id),
+            Directionality(
+              textDirection: TextDirection.rtl,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < topic.blocks.length; i++) ...[
+                    SizedBox(
+                      height: GuideBlockView.gapBefore(
+                        topic.blocks[i],
+                        i == 0 ? null : topic.blocks[i - 1],
+                      ),
+                    ),
+                    GuideBlockView(block: topic.blocks[i]),
+                  ],
+                ],
               ),
             ),
+            if (topic.adhkar.isNotEmpty) _RelatedAdhkar(ids: topic.adhkar),
+            const SizedBox(height: AppTokens.spaceSection),
+            _EvidenceFold(
+              key: ValueKey('evidence:${topic.id}'),
+              evidence: topic.evidence,
+            ),
+            if (next != null) ...[
+              const SizedBox(height: AppTokens.spaceSection),
+              AppTileCard(
+                key: const ValueKey('nextTopic'),
+                title: l10n.prayerGuideNextTopic,
+                subtitle: next.title,
+                // In place of this topic, so back returns to the guide.
+                onTap: () => context.pushReplacement(
+                  AppRoute.prayerGuideTopicPath(next.id),
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

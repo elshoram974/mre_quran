@@ -208,6 +208,7 @@ void main() {
       expect(find.textContaining('من GPS الهاتف: ٤٠ م'), findsOneWidget);
 
       await tester.enterText(find.byType(EditableText), '٣٠٠');
+      await tester.pump();
       await tester.tap(find.text('حفظ'));
       await tester.pumpAndSettle();
       expect(repository.settings.elevation, 300);
@@ -263,6 +264,7 @@ void main() {
       expect(find.text('اكتب رقمًا من ٠ إلى ٩٠٠٠'), findsNothing);
 
       await tester.enterText(find.byType(EditableText), '٦٠');
+      await tester.pump();
       await tester.tap(find.text('حفظ'));
       await tester.pumpAndSettle();
       expect(repository.settings.elevation, 60);

@@ -30,6 +30,7 @@ Future<void> _pump(
   TextDirection direction = TextDirection.rtl,
   double textScale = 1,
   bool marked = true,
+  bool hizb = true,
   ThemeData? theme,
   List<String>? taps,
 }) async {
@@ -58,7 +59,7 @@ Future<void> _pump(
                 width: width,
                 child: MushafPageHeader(
                   surah: item([_surah, _name], primary: true),
-                  hizb: item([_hizb, _shortHizb], marked: marked),
+                  hizb: hizb ? item([_hizb, _shortHizb], marked: marked) : null,
                   juz: item([_juz]),
                 ),
               ),
@@ -100,7 +101,7 @@ Future<double> _snug(WidgetTester tester, _Plan plan) async {
   for (final wording in words) {
     if (_widths.containsKey(wording)) continue;
     // Each wording shows in some row; find one that shows it whole.
-    for (final width in [900.0, 330.0, 300.0, 260.0, 230.0, 200.0]) {
+    for (var width = 1200.0; width >= 200; width -= 20) {
       await _pump(tester, width: width);
       if (_label(wording).evaluate().isEmpty || _cut(tester, wording)) {
         continue;
@@ -123,7 +124,7 @@ void main() {
   for (final direction in TextDirection.values) {
     testWidgets('with room, the surah leads, the juz ends the row and the '
         'hizb sits in the middle, in $direction', (tester) async {
-      await _pump(tester, width: 700, direction: direction);
+      await _pump(tester, width: 1200, direction: direction);
       expect(_shown(tester), _full);
       final row = tester.getRect(find.byType(MushafPageHeader));
       final surah = tester.getRect(_label(_surah));
@@ -228,15 +229,15 @@ void main() {
 
   testWidgets('a tap on each word does what it says', (tester) async {
     final taps = <String>[];
-    await _pump(tester, width: 390, taps: taps);
+    await _pump(tester, width: 1200, taps: taps);
     for (final wording in [_surah, _hizb, _juz]) {
       await tester.tap(_label(wording));
     }
     expect(taps, [_surah, _hizb, _juz]);
   });
 
-  testWidgets('the surah\'s name leads in full ink and a size larger; the '
-      'hizb and the juz are softer', (tester) async {
+  testWidgets('the surah\'s name leads in the accent and a size larger; the '
+      'hizb and the juz are in a softer ink', (tester) async {
     await _pump(tester, width: 700);
     final colors =
         AppTheme.light.extension<QuranColors>() ??
@@ -247,8 +248,10 @@ void main() {
                     .single
                 as TextSpan)
             .style!;
-    expect(styleOf(_surah).color, colors.ink);
+    expect(styleOf(_surah).color, colors.ayahNumber);
     expect(styleOf(_surah).fontSize, AppTokens.readerTitleSize);
+    // The app's font, not the Quran's: the page's words stay the page's.
+    expect(styleOf(_surah).fontFamily, isNot(AppTokens.quranFontFamily));
     for (final soft in [_hizb, _juz]) {
       expect(styleOf(soft).fontSize, AppTokens.readerLabelSize);
       expect(
@@ -284,5 +287,12 @@ void main() {
       tester.widget<RichText>(_words(_hizb)).text.toPlainText(),
       isNot(contains(rubElHizb)),
     );
+  });
+
+  testWidgets('a page where no quarter begins names only the surah and the '
+      'juz', (tester) async {
+    await _pump(tester, width: 1200, hizb: false);
+    expect(_shown(tester), (_surah, null, _juz));
+    expect(find.byType(MushafPageLabel), findsNWidgets(2));
   });
 }

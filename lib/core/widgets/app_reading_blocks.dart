@@ -36,7 +36,10 @@ class AppReadingHeading extends StatelessWidget {
             Expanded(
               child: Text(
                 text,
-                style: AppReadingScale.apply(context, theme.textTheme.titleLarge),
+                style: AppReadingScale.apply(
+                  context,
+                  theme.textTheme.titleLarge,
+                ),
               ),
             ),
           ],
@@ -67,9 +70,8 @@ class AppReadingBullet extends StatelessWidget {
     // The height of the first line, at the size the words are set
     // (AppReadingScale), so the dot sits level with it.
     final line =
-        MediaQuery.textScalerOf(
-          context,
-        ).scale((base.fontSize ?? 16) * AppReadingScale.of(context)) *
+        MediaQuery.textScalerOf(context)
+            .scale((base.fontSize ?? 16) * AppReadingScale.of(context)) *
         (base.height ?? 1);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,

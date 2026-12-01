@@ -38,12 +38,14 @@ AdhkarCatalog _adhkar() {
 }
 
 /// Pumps the prayer section of the Tools tab with the app's own routes under
-/// it: the guide's search, its table, and its topics.
+/// it: the guide's search, its table, and its topics. [readingFontScale] is
+/// the size kept for the words the person reads.
 Future<void> pumpPrayerGuide(
   WidgetTester tester, {
   String locale = 'ar',
   Size size = const Size(390, 844),
   double textScale = 1,
+  double readingFontScale = 1,
   ThemeData? theme,
 }) async {
   tester.view.physicalSize = size;
@@ -71,7 +73,10 @@ Future<void> pumpPrayerGuide(
         ),
         quranTextSourceProvider.overrideWithValue(FakeQuranTextSource()),
         settingsRepositoryProvider.overrideWithValue(
-          MemorySettingsRepository(),
+          MemorySettingsRepository()
+            ..settings = MemorySettingsRepository().settings.copyWith(
+              adhkarFontScale: readingFontScale,
+            ),
         ),
       ],
       child: MaterialApp.router(

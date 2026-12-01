@@ -14,17 +14,21 @@ import '../../settings/domain/app_settings.dart';
 import '../application/mushaf_packs.dart';
 import '../application/reading_position_provider.dart';
 import '../application/svg_page_providers.dart';
+import '../data/svg_page_store.dart';
 import 'offline_packs_section.dart';
 
 /// Says, firmly, that the printed Mushaf needs the internet, the first time
-/// in a run of the app that the reader opens a page that is not on the
-/// device while the whole Mushaf is not downloaded; and offers to download
-/// the reading being read. "Don't remind me again" turns it off. It draws
-/// nothing itself.
+/// in a run of the app that the page the reader is on cannot be downloaded
+/// because there is no network, while the whole Mushaf is not on the
+/// device; and offers to download the reading being read. "Don't remind me
+/// again" turns it off. It draws nothing itself.
 ///
-/// It waits for that page to come down: offline, the reader turns the
-/// Mushaf to text and says why (see `PrintedFallback`), and an offer to
-/// download would only add to it.
+/// It tries the same download the page itself waits on, and speaks only
+/// when that download cannot reach the server: a page that comes down
+/// proves the internet is there, and a server that answers with an error
+/// is not a missing connection. A reading whose text is the app's own
+/// (Hafs) is left to `PrintedFallback`, which turns the Mushaf to text
+/// offline and says why; the sheet would only add to it.
 class OfflineMushafHint extends ConsumerStatefulWidget {
   /// Creates the watcher.
   const OfflineMushafHint({super.key});
@@ -49,21 +53,22 @@ class _OfflineMushafHintState extends ConsumerState<OfflineMushafHint> {
     try {
       final hints = await ref.read(hintsProvider.future);
       if (!hints.allows(AppHint.offlineMushaf)) return;
-      final printed =
-          ref.read(settingsProvider).value?.readerMode != ReaderMode.text;
-      if (!printed) return;
+      // The settings as saved, not the defaults while they load: those would
+      // name a reading the person may not read.
+      final settings = await ref.read(settingsProvider.future);
+      if (settings.readerMode == ReaderMode.text) return;
       final edition = ref.read(printedEditionProvider);
+      if (edition.matchesAppText) return;
       final pack = await ref.read(mushafPackProvider(edition).future);
       if (pack.complete || pack.active || pack.installing) return;
       final store = ref.read(svgPageStoreProvider(edition));
       if (await store.isOnDevice(page)) return;
-      // The same download the page itself is waiting on.
-      await store.fetch(page);
-      if (ref.read(settingsProvider).value?.readerMode == ReaderMode.text) {
-        return;
-      }
+      if (!await _offline(store, page)) return;
       final manifest = await ref.read(svgManifestProvider(edition).future);
       if (!_readerVisible || !mounted) return;
+      // The person has turned on meanwhile: the page that failed is not the
+      // one in front of them.
+      if (ref.read(readingPositionProvider).value != page) return;
       final l10n = context.l10n;
       final digits = ref.read(digitsFormatterProvider);
       final megabytes = (manifest.downloadBytes / (1024 * 1024)).ceil();
@@ -75,9 +80,6 @@ class _OfflineMushafHintState extends ConsumerState<OfflineMushafHint> {
         title: l10n.hintOfflineTitle,
         body: l10n.hintOfflineBody(digits(megabytes)),
         action: l10n.hintOfflineAction(edition.name(l10n.localeName)),
-        // Hafs has its text in the app, which needs no internet at all.
-        secondaryAction: null,
-        onSecondary: _showAsText,
         dismissLabel: l10n.hintGotIt,
       );
       if (!download || !mounted) return;
@@ -96,9 +98,20 @@ class _OfflineMushafHintState extends ConsumerState<OfflineMushafHint> {
     }
   }
 
-  /// Switches the reader to typeset text, which is in the app.
-  void _showAsText() =>
-      ref.read(settingsProvider.notifier).chooseReaderMode(ReaderMode.text);
+  /// Whether [page] cannot be downloaded because the server cannot be
+  /// reached (see [isUnreachable]). It is the same download the page itself
+  /// waits on. A page that comes down answers false; any other failure (the
+  /// server answering with an error, a file failing its checksum) is thrown,
+  /// so the hint is not shown for it.
+  static Future<bool> _offline(SvgPageStore store, int page) async {
+    try {
+      await store.fetch(page);
+      return false;
+    } on Object catch (error) {
+      if (isUnreachable(error)) return true;
+      rethrow;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

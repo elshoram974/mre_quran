@@ -2968,7 +2968,7 @@ abstract class AppLocalizations {
   /// No description provided for @textSizeAdhkar.
   ///
   /// In en, this message translates to:
-  /// **'Adhkar, evidence and tafsir text size'**
+  /// **'Adhkar, tafsir and prayer guide text size'**
   String get textSizeAdhkar;
 
   /// No description provided for @textSizeHint.

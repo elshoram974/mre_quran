@@ -8,7 +8,6 @@ import 'package:mre_fields/mre_fields.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/features/mushaf/application/reader_immersive_provider.dart';
 import 'package:mre_quran/features/mushaf/application/reading_position_provider.dart';
-import 'package:mre_quran/features/mushaf/presentation/mushaf_ornaments.dart';
 import 'package:mre_quran/features/mushaf/presentation/mushaf_page_furniture.dart';
 import 'package:mre_quran/features/mushaf/presentation/reader_page_labels.dart';
 import 'package:mre_quran/features/quran_index/data/quran_metadata_parser.dart';
@@ -141,15 +140,15 @@ void main() {
     expect(juz().hitTestable(), findsWidgets);
   });
 
-  testWidgets('the page number stands in a plaque of the chosen surah frame, '
-      'and the surah\'s name leads the header', (tester) async {
-    final settings = MemorySettingsRepository()
-      ..settings = const AppSettings(
-        readerMode: ReaderMode.text,
-        surahFrame: SurahFrameStyle.arch,
-      );
+  testWidgets('the page number stands bare at the footer\'s centre, and '
+      'the surah\'s name leads the header', (tester) async {
     final container = ProviderContainer(
-      overrides: [settingsRepositoryProvider.overrideWithValue(settings)],
+      overrides: [
+        settingsRepositoryProvider.overrideWithValue(
+          MemorySettingsRepository()
+            ..settings = const AppSettings(readerMode: ReaderMode.text),
+        ),
+      ],
     );
     addTearDown(container.dispose);
     await container.read(settingsProvider.future);
@@ -164,27 +163,62 @@ void main() {
         ),
       ),
     );
-    final footer = tester.widget<MushafPageFooter>(
-      find.byType(MushafPageFooter),
-    );
-    expect(footer.plaque, SurahFrameStyle.arch);
-    final plaque = find.descendant(
-      of: find.byType(MushafPageFooter),
+    final footer = find.byType(MushafPageFooter);
+    final number = find.descendant(
+      of: footer,
       matching: find.byWidgetPredicate(
-        (widget) =>
-            widget is CustomPaint && widget.painter is PagePlaquePainter,
+        (widget) => widget is MushafPageLabel && widget.label == '١٠',
       ),
     );
-    expect(plaque, findsOneWidget);
     expect(
-      (tester.widget<CustomPaint>(plaque).painter! as PagePlaquePainter).style,
-      SurahFrameStyle.arch,
+      tester.getCenter(number).dx,
+      closeTo(tester.getCenter(footer).dx, 0.5),
     );
     final header = tester.widget<MushafPageHeader>(
       find.byType(MushafPageHeader),
     );
     expect(header.surah.primary, isTrue);
-    expect(header.hizb.primary, isFalse);
     expect(header.juz.primary, isFalse);
+  });
+
+  testWidgets('the hizb is told only on a page where a quarter begins', (
+    tester,
+  ) async {
+    Future<MushafHeaderItem?> hizbOf(int page) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            settingsRepositoryProvider.overrideWithValue(
+              MemorySettingsRepository(),
+            ),
+          ],
+          child: MaterialApp(
+            locale: const Locale('ar'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: appLocalizationsDelegates,
+            home: Scaffold(
+              body: ReaderPageLabels(
+                key: ValueKey(page),
+                metadata: metadata,
+                page: page,
+              ),
+            ),
+          ),
+        ),
+      );
+      return tester
+          .widget<MushafPageHeader>(find.byType(MushafPageHeader))
+          .hizb;
+    }
+
+    for (var page = 2; page <= 30; page++) {
+      final begins =
+          metadata.quarterOfPage(page - 1).rub !=
+          metadata.quarterOfPage(page).rub;
+      final hizb = await hizbOf(page);
+      expect(hizb != null, begins, reason: 'page $page');
+      if (hizb != null) expect(hizb.marked, isTrue);
+    }
+    expect(await hizbOf(1), isNotNull);
   });
 }

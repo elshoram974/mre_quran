@@ -633,7 +633,7 @@
   "displayOptions": "Display",
   "textSize": "Text size",
   "textSizeMushaf": "Mushaf text size",
-  "textSizeAdhkar": "Adhkar, evidence and tafsir text size",
+  "textSizeAdhkar": "Adhkar, tafsir and prayer guide text size",
   "textSizeHint": "You can also change it with two fingers on the text.",
   "textSizePercent": "{percent}%",
   "@textSizePercent": {"placeholders": {"percent": {"type": "String"}}},

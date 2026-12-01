@@ -669,10 +669,12 @@ void main() {
         final room = body(tester);
         final header = tester.getRect(find.byType(MushafPageHeader));
         final footer = tester.getRect(find.byType(MushafPageFooter));
-        // Page 3: Al-Baqarah, in the first hizb of the first juz.
-        for (final wording in ['سورة البقرة', 'الحزب ١', 'الجزء ١', '٣']) {
+        // Page 3: Al-Baqarah, in the first juz. No quarter begins on it,
+        // so the hizb is not told.
+        for (final wording in ['سورة البقرة', 'الجزء ١', '٣']) {
           expect(word(wording).hitTestable(), findsOneWidget, reason: wording);
         }
+        expect(word('الحزب ١'), findsNothing);
         expect(header.bottom, lessThanOrEqualTo(room.top + 0.01));
         expect(footer.top, greaterThanOrEqualTo(room.bottom - 0.01));
         // The artwork stays in the room left to it; a page taller than the
@@ -706,10 +708,10 @@ void main() {
       );
       final header = tester.getRect(find.byType(MushafPageHeader));
       final surah = tester.getRect(word('سورة البقرة'));
-      final hizb = tester.getRect(word('الحزب ١'));
-      // Between the surah (right) and the hizb (middle).
+      final juz = tester.getRect(word('الجزء ١'));
+      // Between the surah (right) and the juz (left).
       await tester.tapAt(
-        Offset((surah.left + hizb.right) / 2, header.center.dy),
+        Offset((surah.left + juz.right) / 2, header.center.dy),
       );
       expect(taps, 1);
     });

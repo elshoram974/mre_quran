@@ -1697,7 +1697,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get textSizeMushaf => 'Mushaf text size';
 
   @override
-  String get textSizeAdhkar => 'Adhkar, evidence and tafsir text size';
+  String get textSizeAdhkar => 'Adhkar, tafsir and prayer guide text size';
 
   @override
   String get textSizeHint =>

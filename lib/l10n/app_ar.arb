@@ -511,7 +511,7 @@
   "displayOptions": "العرض",
   "textSize": "حجم الخط",
   "textSizeMushaf": "حجم خط المصحف",
-  "textSizeAdhkar": "حجم خط الأذكار والدليل والتفسير",
+  "textSizeAdhkar": "حجم خط الأذكار والتفسير وصفة الصلاة",
   "textSizeHint": "يمكنك أيضًا تغييره بإصبعين على النص.",
   "textSizePercent": "{percent}٪",
   "@textSizePercent": {"placeholders": {"percent": {"type": "String"}}},

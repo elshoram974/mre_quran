@@ -7,6 +7,7 @@ import '../../../core/widgets/app_icon_badge.dart';
 import '../../../core/widgets/app_reading_text.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../settings/application/digits_provider.dart';
+import '../../settings/presentation/reading_text_pinch.dart';
 import '../application/guide_reading.dart';
 import 'guide_blocks.dart';
 
@@ -23,8 +24,11 @@ abstract final class GuideStepsSheet {
     required GuideWalk walk,
   }) => AppSheet.showFilling<void>(
     context: context,
-    builder: (_, scroll) =>
-        _StepsBody(title: title, walk: walk, scroll: scroll),
+    // Two fingers change the size of the steps' words, as on the page.
+    builder: (_, scroll) => ReadingTextPinch(
+      scalesReadingText: true,
+      child: _StepsBody(title: title, walk: walk, scroll: scroll),
+    ),
   );
 }
 

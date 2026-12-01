@@ -336,7 +336,8 @@ class _DhikrWords extends ConsumerWidget {
               fontFamily: words.fontFamily,
               // The size the person pinched the adhkar to.
               fontSize:
-                  AppTokens.adhkarFontSize * ref.watch(readingFontScaleProvider),
+                  AppTokens.adhkarFontSize *
+                  ref.watch(readingFontScaleProvider),
               height: AppTokens.adhkarLineHeight,
               color: scheme.onSurface.withValues(alpha: done ? 0.7 : 1),
             );

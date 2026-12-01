@@ -24,7 +24,8 @@ abstract final class EvidenceSheet {
         expandable: true,
         // The evidence is adhkar text too: two fingers resize it as they
         // resize the adhkar.
-        builder: (context) => ReadingTextPinch(child: _EvidenceBody(dhikr: dhikr)),
+        builder: (context) =>
+            ReadingTextPinch(child: _EvidenceBody(dhikr: dhikr)),
       );
 }
 

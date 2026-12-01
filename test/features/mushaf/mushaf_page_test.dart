@@ -259,18 +259,29 @@ void main() {
         // Half of hizb 2 begins at the very top of page 17.
         (17, 'الجزء ١', 'نصف الحزب ٢'),
         (42, 'الجزء ٣', 'الحزب ٥'),
-        (604, 'الجزء ٣٠', 'ثلاثة أرباع الحزب ٦٠'),
       ]) {
-        await labels(tester, page);
+        // The test font's letters are wide squares: smaller text gives the
+        // row the room a phone's Arabic font has.
+        await labels(tester, page, textScale: 0.7);
         expect(_word(juz).hitTestable(), findsOneWidget, reason: '$page');
         expect(_word(hizb).hitTestable(), findsOneWidget, reason: '$page');
         expect(tester.takeException(), isNull, reason: '$page');
       }
+      // On a page where no quarter begins, the hizb is not told.
+      await labels(tester, 604, textScale: 0.7);
+      expect(_word('الجزء ٣٠').hitTestable(), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(MushafPageHeader).hitTestable(),
+          matching: find.byType(MushafPageLabel),
+        ),
+        findsNWidgets(2),
+      );
     });
 
     testWidgets('in Arabic the surah leads from the right, the juz ends the '
         'row on the left, and the hizb is in the middle', (tester) async {
-      await labels(tester, 17);
+      await labels(tester, 17, textScale: 0.7);
       double at(Finder finder) => tester.getCenter(finder.hitTestable()).dx;
       final row = chips(tester, 'نصف الحزب ٢');
       // From the left: the juz, the hizb, the surah, written whole.
@@ -472,23 +483,23 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('in the dark theme the words take the page\'s ink, on no '
-        'pill', (tester) async {
-      await labels(tester, 17, theme: AppTheme.dark);
+    testWidgets('in the dark theme the words take the accent and the '
+        'page\'s ink, on no pill', (tester) async {
+      await labels(tester, 17, theme: AppTheme.dark, textScale: 0.7);
       final colors = QuranColors.of(
         tester.element(find.byType(MushafPageHeader).hitTestable()),
       );
       expect(colors.paper, AppTheme.dark.colorScheme.surface);
-      // The surah's name and the page number at full strength, the hizb
-      // and the juz softer.
+      // The surah's name and the page number in the accent, the hizb and
+      // the juz in a softer ink.
       final soft = colors.ink.withValues(
         alpha: AppTokens.readerSecondaryOpacity,
       );
       for (final (label, ink) in [
-        ('سورة البقرة', colors.ink),
+        ('سورة البقرة', colors.ayahNumber),
         ('الجزء ١', soft),
         ('نصف الحزب ٢', soft),
-        ('١٧', colors.ink),
+        ('١٧', colors.ayahNumber),
       ]) {
         final words = find.descendant(
           of: _word(label).hitTestable(),
