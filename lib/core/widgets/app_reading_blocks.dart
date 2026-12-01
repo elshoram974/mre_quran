@@ -163,7 +163,9 @@ class AppReadingQuote extends StatelessWidget {
 }
 
 /// The tinted surface of an aside or a quotation, with an accent [edge] at
-/// the start for a quotation.
+/// the start for a quotation. A sheet's own surface is `surfaceContainerLow`
+/// too, so a hairline outline keeps the box apart there; a higher tint would
+/// fail the accent's contrast in the sepia palette.
 class _ReadingBox extends StatelessWidget {
   const _ReadingBox({
     required this.padding,
@@ -178,22 +180,30 @@ class _ReadingBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppTokens.radiusField),
-      child: ColoredBox(
-        color: scheme.surfaceContainerLow,
-        child: Stack(
-          children: [
-            Padding(padding: padding, child: child),
-            if (edge)
-              PositionedDirectional(
-                start: 0,
-                top: 0,
-                bottom: 0,
-                width: AppTokens.readingEdge,
-                child: ColoredBox(color: scheme.primary),
-              ),
-          ],
+    final radius = BorderRadius.circular(AppTokens.radiusField);
+    return DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: ColoredBox(
+          color: scheme.surfaceContainerLow,
+          child: Stack(
+            children: [
+              Padding(padding: padding, child: child),
+              if (edge)
+                PositionedDirectional(
+                  start: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: AppTokens.readingEdge,
+                  child: ColoredBox(color: scheme.primary),
+                ),
+            ],
+          ),
         ),
       ),
     );
