@@ -1133,3 +1133,36 @@
   printed. Under another reading's unavailable page (D-060), the nearest saved page and the list are always offered.
 - **Why:** the owner asked to reach the downloaded pages and to see what each reading has. Pages are already chosen
   in the go-to-page sheet, so the reader's bars stay as they are.
+
+## D-097: The dua for the deceased follows the owner's sheet, with general duas marked; duas for another person have a feminine form
+
+- **Decision:** a list «دعاء للمتوفى» (variant 170 in `tool/adhkar_spec.json`) gives, in the order of a printed sheet
+  the owner shared, each line of it as its own entry. A line found in a hadith is cut from it with its evidence: Muslim
+  963, Ibn Majah 1499, and Abu Hurayra's own words in Malik's Muwatta 536 (marked as his). The asking for
+  steadfastness cites Abu Dawud 3221, which orders it, and says its words are a general dua. Every other line is
+  typed and its evidence line reads «دعاء عام، ليس من لفظ حديث.» with, where it applies, the ayah its wording is
+  taken from. Two lines of the sheet are left out: «نتوسل بك إليك ونقسم بك عليك» and the closing request to read
+  Al-Fatiha. A dua said for another person (the deceased, the sick, one who sneezed, a newly-wed, a traveller, one who
+  did a kindness) has the words for a woman, made by the build tools from the verified words by swapping listed whole
+  words (`feminine` in the spec and in `tool/hisn_config.json`), shipped as `content_feminine`. The card offers
+  «مذكّر | مؤنّث» on such a dua only; the choice lasts while the app is open and every such dua follows it.
+  Ruqyah gets its own group, «الرقية الشرعية», with Al-Fatiha, Ayat al-Kursi, the end of Al-Baqarah, the three Quls,
+  and the Prophet's ﷺ ruqyahs (Bukhari 5675 and 5745, Muslim 2185, 2186 and 2202).
+- **Why:** the owner asked for the sheet's duas in its order, and chose to keep the lines that have no hadith, marked
+  as general duas, over leaving them out (which D-016's rule of showing nothing without evidence would have done).
+  The feminine words are grammar, not new religious text, and the masculine words stay exactly as the source gives
+  them.
+- **Must not ship** before a qualified scholar has read the general duas and every feminine form (the build lists
+  them as `note:` lines).
+
+## D-097: The page on screen comes first, and stays until the next one can show
+
+- **Decision:** the pages on screen download first, with at most 3 others at once, and a download's limit runs from
+  when its files are asked for, not while it waits its turn. The connect timeout is 20 s. Switching between text and
+  printed, or between readings, keeps the page shown until the new one has something to show, then cross-fades
+  (at once with animations off); the skeleton shows only when there is nothing to show. A failed page wins over the
+  last reading's artwork. A 3 px line at the reader's top shows how much of the pages on screen has come
+  (indeterminate without sizes), never for background prefetching.
+- **Why:** the owner saw a shimmer on every switch, and "no internet" while online. The second was the emulator's DNS,
+  stuck after the host changed networks (cold-boot it after a network change), but the page on screen also waited
+  behind prefetches and an 8 s connect timeout failed on slow networks.
