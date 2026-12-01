@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/router.dart';
+import '../../../core/search/search_query.dart';
 import '../../adhkar/application/adhkar_providers.dart';
 import '../../adhkar/domain/adhkar_collection.dart';
 import '../../adhkar/domain/adhkar_search.dart';
@@ -26,6 +27,11 @@ final toolsSearchSourcesProvider = Provider<List<ToolsSearchSource>>(
       ),
   ],
 );
+
+/// What the search of the Tools tab looks for, per section searched (null
+/// for the tab's own search): the text typed, once typing pauses.
+final toolsSearchQueryProvider = NotifierProvider.autoDispose
+    .family<SearchQuery, String, ToolsSection?>((_) => SearchQuery());
 
 /// A search of the Tools tab: what was typed, the language of the titles, and
 /// the one section to look in, or null for all of them.

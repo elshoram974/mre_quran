@@ -52,7 +52,10 @@ class _ToolsSearchPageState extends ConsumerState<ToolsSearchPage> {
     final l10n = context.l10n;
     final section = widget.section;
     final padding = pagePadding(context);
-    final text = _controller.text;
+    // What was typed, once typing pauses: the page rebuilds, and searches,
+    // once per pause instead of at every letter.
+    final query = toolsSearchQueryProvider(section);
+    final text = ref.watch(query);
     final results = ref.watch(
       toolsSearchProvider((
         text: text,
@@ -80,7 +83,8 @@ class _ToolsSearchPageState extends ConsumerState<ToolsSearchPage> {
                 prefixIcon: const Icon(Icons.search),
                 showClearButton: true,
                 textInputAction: TextInputAction.search,
-                onChanged: (_) => setState(() {}),
+                onChanged: ref.read(query.notifier).type,
+                onFieldSubmitted: ref.read(query.notifier).submit,
               ),
             ),
             Expanded(
@@ -137,10 +141,24 @@ class _Results extends StatelessWidget {
 
   final EdgeInsetsDirectional padding;
 
+  /// The row of a group's heading, in place of a result's index.
+  static const int _header = -1;
+
+  /// The row of the space after a group.
+  static const int _gap = -2;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return ListView(
+    // One row per line of the list, so only the rows on screen are built.
+    final rows = <(ToolsSearchGroup, int)>[
+      for (final group in groups) ...[
+        if (labelled) (group, _header),
+        for (var at = 0; at < group.hits.length; at++) (group, at),
+        if (labelled) (group, _gap),
+      ],
+    ];
+    return ListView.builder(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: EdgeInsetsDirectional.fromSTEB(
         padding.start,
@@ -148,18 +166,19 @@ class _Results extends StatelessWidget {
         padding.end,
         padding.bottom,
       ),
-      children: [
-        for (final group in groups) ...[
-          if (labelled) AppSectionHeader(title: group.section.label(l10n)),
-          for (final hit in group.hits)
-            _HitTile(
-              hit: hit,
-              section: group.section,
-              label: labelled ? group.section.label(l10n) : null,
-            ),
-          if (labelled) const SizedBox(height: AppTokens.spaceMedium),
-        ],
-      ],
+      itemCount: rows.length,
+      itemBuilder: (context, index) {
+        final (group, at) = rows[index];
+        return switch (at) {
+          _header => AppSectionHeader(title: group.section.label(l10n)),
+          _gap => const SizedBox(height: AppTokens.spaceMedium),
+          _ => _HitTile(
+            hit: group.hits[at],
+            section: group.section,
+            label: labelled ? group.section.label(l10n) : null,
+          ),
+        };
+      },
     );
   }
 }

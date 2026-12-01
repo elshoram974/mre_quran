@@ -10,6 +10,7 @@ import 'package:mre_quran/app/router.dart';
 import 'package:mre_quran/app/shell/expanding_nav_bar.dart';
 import 'package:mre_quran/app/quran_app.dart';
 import 'package:mre_quran/core/hints/hints.dart';
+import 'package:mre_quran/core/search/search_query.dart';
 import 'package:mre_quran/core/widgets/app_select_field.dart';
 import 'package:mre_quran/features/quran_index/presentation/quran_index_page.dart';
 import 'package:mre_quran/main.dart' as app;
@@ -129,6 +130,28 @@ void main() {
       },
       'index_close': () async {
         await tester.tap(find.byIcon(Icons.close).last);
+        await tester.pumpAndSettle();
+      },
+      // The Tools tab's search, typed a letter at a time as a person types,
+      // then its results scrolled.
+      'tools_search': () async {
+        unawaited(router().push<void>(AppRoute.toolsSearch.path));
+        await tester.pumpAndSettle();
+        final field = find.byType(TextField).last;
+        var typed = '';
+        for (final letter in 'سبحان الله'.split('')) {
+          typed += letter;
+          await tester.enterText(field, typed);
+          await tester.pump();
+          await Future<void>.delayed(const Duration(milliseconds: 120));
+        }
+        // The search runs once typing pauses.
+        await Future<void>.delayed(searchPause);
+        await tester.pumpAndSettle();
+        final list = find.byType(Scrollable).last;
+        await tester.fling(list, const Offset(0, -2500), 4000);
+        await tester.pumpAndSettle();
+        router().pop();
         await tester.pumpAndSettle();
       },
     };

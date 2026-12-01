@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_fields/mre_fields.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
+import 'package:mre_quran/core/search/search_query.dart';
 import 'package:mre_quran/core/widgets/app_search_button.dart';
 import 'package:mre_quran/features/prayer_guide/presentation/prayer_comparison_table.dart';
 import 'package:mre_quran/features/prayer_guide/presentation/prayer_guide_page.dart';
@@ -33,6 +34,7 @@ Future<void> _search(WidgetTester tester, String query) async {
     await tester.pumpAndSettle();
   }
   await tester.enterText(find.byType(MRETextField), query);
+  await tester.pump(searchPause);
   await tester.pumpAndSettle();
 }
 

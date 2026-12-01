@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/core/theme/app_tokens.dart';
+import 'package:mre_quran/core/search/search_query.dart';
 import 'package:mre_quran/core/widgets/app_search_button.dart';
 import 'package:mre_quran/core/widgets/app_section_header.dart';
 import 'package:mre_quran/core/widgets/app_tag.dart';
@@ -482,6 +483,8 @@ void main() {
       );
 
       await tester.enterText(find.byType(TextField), 'النوم');
+
+      await tester.pump(searchPause);
       await tester.pumpAndSettle();
       await tester.tap(find.text('أذكار النوم').first);
       await tester.pumpAndSettle();
@@ -494,6 +497,7 @@ void main() {
       await tester.tap(find.byType(InkWell).first);
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'ززززز');
+      await tester.pump(searchPause);
       await tester.pumpAndSettle();
       expect(find.text('لا توجد نتائج'), findsOneWidget);
     });
@@ -503,6 +507,7 @@ void main() {
       await tester.tap(find.byType(InkWell).first);
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'ذكر 2');
+      await tester.pump(searchPause);
       await tester.pumpAndSettle();
       await tester.tap(find.textContaining('ذكر 2').last);
       await tester.pumpAndSettle();
@@ -523,6 +528,7 @@ void main() {
       await tester.pumpAndSettle();
       // In all three names.
       await tester.enterText(find.byType(TextField), 'ال');
+      await tester.pump(searchPause);
       await tester.pumpAndSettle();
       final adhkar = find.widgetWithText(AppSectionHeader, 'الأذكار');
       final duas = find.widgetWithText(AppSectionHeader, 'الأدعية');
@@ -561,6 +567,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(ToolsSearchPage), findsOneWidget);
         await tester.enterText(find.byType(TextField), 'ال');
+        await tester.pump(searchPause);
         await tester.pumpAndSettle();
         expect(find.text(mine), findsOneWidget);
         expect(find.text(other), findsNothing);

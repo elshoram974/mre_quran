@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
+import 'package:mre_quran/core/search/search_query.dart';
 import 'package:mre_quran/core/widgets/app_search_button.dart';
+import 'package:mre_quran/core/widgets/app_section_header.dart';
 import 'package:mre_quran/core/widgets/app_tag.dart';
 import 'package:mre_quran/features/adhkar/presentation/adhkar_section_page.dart';
 import 'package:mre_quran/features/prayer_guide/presentation/prayer_guide_page.dart';
@@ -133,6 +135,49 @@ void main() {
     }
   });
 
+  testWidgets('Arabic RTL: the search waits for typing to pause, then groups '
+      'the results under their sections; clearing shows the prompt at once', (
+    tester,
+  ) async {
+    await pumpAdhkarApp(
+      tester,
+      catalog: fixtureCatalogWithDuas(),
+      searchPrayerGuide: false,
+    );
+    await tester.tap(find.byType(AppSearchButton));
+    await tester.pumpAndSettle();
+    const prompt = 'اكتب اسمًا، أو كلمات من ذكر أو دعاء أو من شرح الصلاة.';
+    final field = find.byType(TextField);
+    await tester.enterText(field, 'ا');
+    await tester.pump(searchPause ~/ 2);
+    await tester.enterText(field, 'ال');
+    await tester.pump(searchPause ~/ 2);
+    // Still typing: nothing searched yet.
+    expect(find.byType(AppSectionHeader), findsNothing);
+    expect(find.text(prompt), findsOneWidget);
+    await tester.pump(searchPause ~/ 2);
+    await tester.pumpAndSettle();
+    final adhkar = find.widgetWithText(AppSectionHeader, 'الأذكار');
+    final duas = find.widgetWithText(AppSectionHeader, 'الأدعية');
+    expect(Directionality.of(tester.element(adhkar)), TextDirection.rtl);
+    // The adhkar first, as on the tab, each list under its own section.
+    expect(tester.getTopLeft(adhkar).dy, lessThan(tester.getTopLeft(duas).dy));
+    for (final title in ['أذكار الصباح', 'أذكار المساء']) {
+      final top = tester.getTopLeft(find.text(title)).dy;
+      expect(top, greaterThan(tester.getTopLeft(adhkar).dy), reason: title);
+      expect(top, lessThan(tester.getTopLeft(duas).dy), reason: title);
+    }
+    expect(
+      tester.getTopLeft(find.text('دعاء الركوب')).dy,
+      greaterThan(tester.getTopLeft(duas).dy),
+    );
+    await tester.enterText(field, '');
+    await tester.pump();
+    expect(find.byType(AppSectionHeader), findsNothing);
+    expect(find.text(prompt), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the search lays out in English, in the dark, with large text', (
     tester,
   ) async {
@@ -148,6 +193,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ToolsSearchPage), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'ing');
+    await tester.pump(searchPause);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     // "Morning adhkar", "Evening adhkar", "Riding": English titles, each

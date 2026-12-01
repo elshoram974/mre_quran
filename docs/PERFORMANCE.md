@@ -62,6 +62,13 @@ the app a reader gets, so never judge speed from them.
   isolate of its own instead of on the main one.
 - **The Qibla page** rebuilt its whole list at each compass reading, many times a second; now only the dial does,
   and the line under it when its whole degree changes.
+- **The Tools tab's search** searched every section and laid out its new results at every letter typed, and the
+  page rebuilt around the field each time. It now searches once typing pauses for 200 ms (`SearchQuery` in
+  `lib/core/search`, shared with the Quran search; a cleared field shows the prompt at once), and its results are a
+  `ListView.builder`, so a search of a single letter (about 220 results) no longer makes a widget for each. The
+  indexes stay on the main isolate: with the real data, building the adhkar index takes about 3 ms and the guide's
+  under 1 ms, and a search of every section under 1 ms (debug, on a Mac), so an isolate would cost more than it
+  saves. The Quran text it reads is loaded at start-up, off the main isolate.
 - The Duas page rebuilds when the suggested collection changes, not at each 30-second tick of the clock. The Adhan
   page asks the platform for the voices' folder once, not once per file.
 
@@ -156,6 +163,13 @@ flung down and back (`--dart-define=PHASES=adhan_page,tuning_page,reminders_page
 all inside the emulator's translated OpenGL (`RenderPassGLES::EncodeCommandsInReactor`), whose log was full of GL
 errors: it does not stand for a phone. Measure scrolling on a physical device.
 
+The Tools tab's search was measured typing «سبحان الله» a letter every 120 ms (`--dart-define=PHASES=tools_search`,
+before and after its change). In a debug widget test with the real adhkar and the Quran font, each letter cost 27 to 76 ms
+(475 ms for the phrase) before, and 2 to 7 ms after, with one 22 ms frame when the results come. In profile mode on
+an API 29 arm64 emulator, the UI thread spent under 1 ms a letter both before and after, and raster time (about 17
+and 23 ms a frame, mostly the emulator's GL) did not change with the search; the emulator does not show the jank
+reported on a phone. Measure this phase on a physical phone before and after any further change to the search.
+
 ## Rules
 
 - Do not await independent work one after another before `runApp`. Run it in parallel.
@@ -165,3 +179,4 @@ errors: it does not stand for a phone. Measure scrolling on a physical device.
 - Re-run the perf scenario after changing the shell, the index, sheets, or start-up.
 - Never hand the notifications plugin many notices in a loop on Android; it is quadratic on the main thread.
 - A page watches a provider that changes often only through `select`, or in the widget that shows the change.
+- A search field searches once typing pauses (`SearchQuery`), never at every letter.

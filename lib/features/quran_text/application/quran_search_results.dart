@@ -3,6 +3,7 @@ import 'dart:isolate';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/search/search_query.dart';
 import '../domain/quran_search.dart';
 import 'quran_text_providers.dart';
 
@@ -14,42 +15,10 @@ typedef SearchRunner = Future<R> Function<R>(FutureOr<R> Function() work);
 /// isolate, override it to run the search in place.
 final searchRunnerProvider = Provider<SearchRunner>((ref) => Isolate.run);
 
-/// How long typing must pause before the text is searched.
-const Duration searchPause = Duration(milliseconds: 200);
-
 /// The text being searched: what was typed, once typing pauses for
-/// [searchPause]. An empty field and a submitted query take effect at once.
+/// `searchPause`. An empty field and a submitted query take effect at once.
 final quranSearchQueryProvider =
-    NotifierProvider.autoDispose<QuranSearchQuery, String>(
-      QuranSearchQuery.new,
-    );
-
-/// Holds the query of the search page, waiting for typing to pause.
-class QuranSearchQuery extends Notifier<String> {
-  Timer? _pause;
-
-  @override
-  String build() {
-    ref.onDispose(() => _pause?.cancel());
-    return '';
-  }
-
-  /// Takes the field's [text] as typed: searched once typing pauses.
-  void type(String text) {
-    _pause?.cancel();
-    if (text.trim().isEmpty) {
-      state = '';
-    } else {
-      _pause = Timer(searchPause, () => state = text);
-    }
-  }
-
-  /// Takes [text] as submitted from the keyboard: searched at once.
-  void submit(String text) {
-    _pause?.cancel();
-    state = text;
-  }
-}
+    NotifierProvider.autoDispose<SearchQuery, String>(SearchQuery.new);
 
 /// A search and the query it answers.
 typedef QuranSearchResults = ({String query, QuranSearchOutcome outcome});
