@@ -7,6 +7,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/search/focus_when_shown.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_late.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -51,6 +52,11 @@ class _QuranSearchPageState extends ConsumerState<QuranSearchPage>
   Widget build(BuildContext context) {
     return AppPageScaffold(
       title: context.l10n.searchQuran,
+      // The field is live at once; the bar says the index is still being
+      // built.
+      loading: ref.watch(
+        quranSearchProvider.select((search) => search.isLoading),
+      ),
       body: ContentContainer(
         child: Builder(builder: (context) => _body(context)),
       ),
@@ -90,7 +96,8 @@ class _QuranSearchPageState extends ConsumerState<QuranSearchPage>
 ///
 /// The prompt needs no index, so it is drawn at once, while the index, first
 /// asked for here, is built; a query typed before it is ready waits under
-/// the skeleton.
+/// the shared shimmer, whose rows cannot be told before they come, and only
+/// after [AppTokens.loaderDelay].
 class _SearchBody extends ConsumerWidget {
   const _SearchBody();
 
@@ -103,7 +110,8 @@ class _SearchBody extends ConsumerWidget {
     final search = ref.watch(quranSearchProvider);
     final results = ref.watch(quranSearchResultsProvider);
     return search.when(
-      loading: () => typed ? const _Skeleton() : const _Prompt(),
+      loading: () =>
+          typed ? const AppLate(child: _Skeleton()) : const _Prompt(),
       error: (_, _) => EmptyState(
         icon: Icons.error_outline,
         title: l10n.searchLoadError,
@@ -301,6 +309,7 @@ class _Header extends StatelessWidget {
   );
 }
 
+/// The results' shape while the index is built for a query already typed.
 class _Skeleton extends StatelessWidget {
   const _Skeleton();
 
