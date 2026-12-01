@@ -6,6 +6,9 @@ import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_directional_icon.dart';
+import '../../../core/widgets/app_group_card.dart';
+import '../../../core/widgets/app_hero_card.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_search_button.dart';
@@ -14,13 +17,14 @@ import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../../core/widgets/app_tile_grid.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../application/guide_reading.dart';
 import '../application/prayer_guide_providers.dart';
 import '../domain/prayer_guide.dart';
-import 'guide_blocks.dart';
 
-/// The prayer section of the Tools tab: its own search, the table of the
-/// five prayers, and the guide's sections with their topics. A topic opens on
-/// a page of its own.
+/// The prayer section of the Tools tab: its own search, where to start (the
+/// prayer step by step), the table of the five prayers, and the guide's
+/// sections as plain lists of topic titles. A topic opens on a page of its
+/// own, where its summary and details are.
 class PrayerGuidePage extends ConsumerWidget {
   /// Creates the page.
   const PrayerGuidePage({super.key});
@@ -60,35 +64,110 @@ class _Content extends StatelessWidget {
             onTap: () => context.push(AppRoute.toolsPrayerSearch.path),
           ),
           const SizedBox(height: AppTokens.spaceMedium),
+          if (guide.topicById(prayerGuideStartTopicId) case final start?) ...[
+            _StartHere(topic: start),
+            const SizedBox(height: AppTokens.spaceMedium),
+          ],
           AppTileCard(
             icon: Icons.table_chart_outlined,
             title: l10n.prayerGuideCompare,
             subtitle: l10n.prayerGuideCompareHint,
             onTap: () => context.push(AppRoute.prayerGuideCompare.path),
           ),
-          for (final section in guide.sections) ...[
-            const SizedBox(height: AppTokens.spaceSection),
-            AppSectionHeader(title: section.title, subtitle: section.summary),
-            AppTileGrid(
-              children: [
-                for (final topic in section.topics)
-                  AppTileCard(
-                    key: ValueKey(topic.id),
-                    icon: guideIconData(section.icon),
-                    title: topic.title,
-                    subtitle: topic.summary,
-                    onTap: () =>
-                        context.push(AppRoute.prayerGuideTopicPath(topic.id)),
-                  ),
-              ],
-            ),
-          ],
+          const SizedBox(height: AppTokens.spaceSection),
+          // One column on a phone, two side by side wider.
+          AppTileGrid(
+            columns: AppTileGrid.cards,
+            children: [
+              for (final section in guide.sections)
+                _SectionList(key: ValueKey(section.id), section: section),
+            ],
+          ),
           const SizedBox(height: AppTokens.spaceLarge),
           AppNotice(l10n.prayerGuideAbout),
         ],
       ),
     );
   }
+}
+
+/// The one prominent card of the page: the topic a beginner starts with.
+class _StartHere extends StatelessWidget {
+  const _StartHere({required this.topic});
+
+  final GuideTopic topic;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    // One node for the whole card: its tap and every line of it.
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: AppHeroCard(
+          onTap: () => context.push(AppRoute.prayerGuideTopicPath(topic.id)),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.l10n.prayerGuideStartHere,
+                      style: theme.textTheme.labelLarge,
+                    ),
+                    const SizedBox(height: AppTokens.spaceTiny),
+                    // The guide is Arabic whatever the interface language is.
+                    Text(
+                      topic.title,
+                      textDirection: TextDirection.rtl,
+                      style: theme.textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: AppTokens.spaceTiny),
+                    Text(
+                      topic.summary,
+                      textDirection: TextDirection.rtl,
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppTokens.spaceSmall),
+              const AppForwardChevron(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A section: its title, then its topics as plain rows in one card, each
+/// only its title, so the list reads like a table of contents.
+class _SectionList extends StatelessWidget {
+  const _SectionList({super.key, required this.section});
+
+  final GuideSection section;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      AppSectionHeader(title: section.title),
+      AppGroupCard(
+        children: [
+          for (final topic in section.topics)
+            ListTile(
+              key: ValueKey(topic.id),
+              title: Text(topic.title),
+              trailing: const AppForwardChevron(),
+              onTap: () =>
+                  context.push(AppRoute.prayerGuideTopicPath(topic.id)),
+            ),
+        ],
+      ),
+    ],
+  );
 }
 
 /// The guide's first load: rows shaped like its tiles.
@@ -104,7 +183,7 @@ class PrayerGuideSkeleton extends StatelessWidget {
         children: [
           SkeletonBox(height: 52),
           SizedBox(height: AppTokens.spaceMedium),
-          SkeletonBox(height: 84, radius: AppTokens.radiusCard),
+          SkeletonBox(height: 120, radius: AppTokens.radiusCard),
           SizedBox(height: AppTokens.spaceMedium),
           SkeletonBox(height: 84, radius: AppTokens.radiusCard),
         ],

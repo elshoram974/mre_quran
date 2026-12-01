@@ -1166,3 +1166,16 @@
   them.
 - **Must not ship** before a qualified scholar has read the general duas and every feminine form (the build lists
   them as `note:` lines).
+
+## D-099: The prayer guide shows one thing to do at a time
+
+- **Decision:** the prayer guide's page opens with one card, «ابدأ من هنا», to the prayer step by step, then the table
+  of the five prayers, then each section as a list of topic titles in one card (no summary, no icon on each row, no
+  line under the section's heading; two sections side by side from medium width). A topic with a list of at least
+  four steps offers «ابدأ خطوة بخطوة» under its summary: a sheet with one step at a time, «الخطوة ٣ من ١٤» and a bar
+  above it, Previous and Next under the thumb, a swipe as well, and the topic's notes under the last step. A topic's
+  evidence is folded into one row that says how much there is and unfolds in place. The last row of a topic is the
+  next topic, which takes its place, so back returns to the guide. The guide's text and sources are unchanged.
+- **Why:** the owner found the prayer pages complicated for someone easily distracted: 26 tiles with two-line
+  summaries and the same icon, no first step, the evidence (up to 18 cards) doubling a topic, 14 steps in one column,
+  and no way on from a topic but back to the list.

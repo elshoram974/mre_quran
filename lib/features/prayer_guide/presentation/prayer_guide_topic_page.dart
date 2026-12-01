@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
@@ -9,14 +11,20 @@ import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../adhkar/application/adhkar_providers.dart';
 import '../../adhkar/presentation/adhkar_steps_sheet.dart';
+import '../../settings/application/digits_provider.dart';
+import '../application/guide_reading.dart';
 import '../application/prayer_guide_providers.dart';
 import '../domain/prayer_guide.dart';
 import 'guide_blocks.dart';
 import 'guide_evidence.dart';
+import 'guide_steps_sheet.dart';
 import 'prayer_guide_page.dart';
 
-/// One topic of the guide: its text, the adhkar that go with it, and its
-/// evidence.
+/// One topic of the guide: its text, the adhkar that go with it, its
+/// evidence folded under one row, and the way on to the next topic.
+///
+/// A topic with a long list of steps offers them one at a time first
+/// ([GuideStepsSheet]), so the person has one thing to do on arrival.
 class PrayerGuideTopicPage extends ConsumerWidget {
   /// Creates the page of the topic with [topicId].
   const PrayerGuideTopicPage({super.key, required this.topicId});
@@ -33,7 +41,10 @@ class PrayerGuideTopicPage extends ConsumerWidget {
       title: topic?.title ?? l10n.toolsPrayer,
       // What is shown stays while the guide reloads.
       body: topic != null
-          ? _Content(topic: topic)
+          ? _Content(
+              topic: topic,
+              next: topicAfter(guide.requireValue, topicId),
+            )
           : guide.isLoading
           ? const PrayerGuideSkeleton()
           : PrayerGuideLoadError(
@@ -44,14 +55,19 @@ class PrayerGuideTopicPage extends ConsumerWidget {
 }
 
 class _Content extends StatelessWidget {
-  const _Content({required this.topic});
+  const _Content({required this.topic, required this.next});
 
   final GuideTopic topic;
+
+  /// The topic after this one in the guide, if any.
+  final GuideTopic? next;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final walk = guideWalk(topic);
+    final next = this.next;
     return ContentContainer(
       child: ListView(
         padding: pagePadding(context),
@@ -59,16 +75,27 @@ class _Content extends StatelessWidget {
           // The guide is Arabic whatever the interface language is.
           Directionality(
             textDirection: TextDirection.rtl,
+            child: Text(
+              topic.summary,
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                height: AppTokens.proseLineHeight,
+              ),
+            ),
+          ),
+          if (walk != null) ...[
+            const SizedBox(height: AppTokens.spaceLarge),
+            FilledButton(
+              onPressed: () =>
+                  GuideStepsSheet.show(context, title: topic.title, walk: walk),
+              child: Text(l10n.prayerGuideStepByStep),
+            ),
+          ],
+          Directionality(
+            textDirection: TextDirection.rtl,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  topic.summary,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                    height: AppTokens.proseLineHeight,
-                  ),
-                ),
                 for (final block in topic.blocks) ...[
                   const SizedBox(height: AppTokens.spaceLarge),
                   GuideBlockView(block: block),
@@ -78,16 +105,88 @@ class _Content extends StatelessWidget {
           ),
           if (topic.adhkar.isNotEmpty) _RelatedAdhkar(ids: topic.adhkar),
           const SizedBox(height: AppTokens.spaceSection),
-          AppSectionHeader(title: l10n.prayerGuideEvidence),
-          for (final evidence in topic.evidence)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(
-                bottom: AppTokens.spaceSmall,
+          _EvidenceFold(
+            key: ValueKey('evidence:${topic.id}'),
+            evidence: topic.evidence,
+          ),
+          if (next != null) ...[
+            const SizedBox(height: AppTokens.spaceSection),
+            AppTileCard(
+              key: const ValueKey('nextTopic'),
+              title: l10n.prayerGuideNextTopic,
+              subtitle: next.title,
+              // In place of this topic, so back returns to the guide.
+              onTap: () => context.pushReplacement(
+                AppRoute.prayerGuideTopicPath(next.id),
               ),
-              child: GuideEvidenceTile(evidence: evidence),
             ),
+          ],
         ],
       ),
+    );
+  }
+}
+
+/// The topic's evidence as one row saying how much there is; a tap unfolds
+/// the list, and each piece opens its words in [GuideEvidenceSheet]. Folded
+/// first, so the evidence does not double the page for someone reading the
+/// text.
+class _EvidenceFold extends ConsumerStatefulWidget {
+  const _EvidenceFold({super.key, required this.evidence});
+
+  final List<GuideEvidence> evidence;
+
+  @override
+  ConsumerState<_EvidenceFold> createState() => _EvidenceFoldState();
+}
+
+class _EvidenceFoldState extends ConsumerState<_EvidenceFold> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final digits = ref.watch(digitsFormatterProvider);
+    final still = MediaQuery.disableAnimationsOf(context);
+    final duration = still ? Duration.zero : AppTokens.motionMedium;
+    final count = widget.evidence.length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          expanded: _open,
+          child: AppTileCard(
+            icon: Icons.menu_book_outlined,
+            title: l10n.prayerGuideEvidence,
+            subtitle: l10n.prayerGuideEvidenceCount(count, digits(count)),
+            trailing: AnimatedRotation(
+              turns: _open ? 0.5 : 0,
+              duration: duration,
+              child: const Icon(Icons.expand_more),
+            ),
+            onTap: () => setState(() => _open = !_open),
+          ),
+        ),
+        AnimatedSize(
+          duration: duration,
+          curve: Curves.easeOutCubic,
+          alignment: AlignmentDirectional.topCenter,
+          child: _open
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final evidence in widget.evidence)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          top: AppTokens.spaceSmall,
+                        ),
+                        child: GuideEvidenceTile(evidence: evidence),
+                      ),
+                  ],
+                )
+              : const SizedBox(width: double.infinity),
+        ),
+      ],
     );
   }
 }

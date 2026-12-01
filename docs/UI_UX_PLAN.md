@@ -89,7 +89,8 @@ work under ~150 ms.
 | Shell | App bar, tab bar / rail | done |
 | Settings | Theme, language, launch behaviour (last tab / Mushaf), motion, digits, crash reports, About | done |
 | Bookmarks | Empty state; list later | placeholder |
-| Tools (أدوات) | Search through every section; the sections as a grid (prayer guide, adhkar, duas); what the adhkar offer now (resume or suggested, quick access, favourites); reminders | done; the prayer guide is a placeholder until its content lands |
+| Tools (أدوات) | Search through every section; the sections as a grid (prayer guide, adhkar, duas); what the adhkar offer now (resume or suggested, quick access, favourites); reminders | done |
+| Prayer guide | Search; «ابدأ من هنا» to the prayer step by step; the table of the five prayers; sections as lists of titles; a topic: summary, «ابدأ خطوة بخطوة», text, related adhkar, evidence folded, next topic (§11) | done; awaits a scholar's review (D-095) |
 | Adhkar, Duas | Each section its own search and groups (split by the group's `section`), counter per dhikr, evidence sheet, daily reminders, prayer-window lists | done; more duas follow `docs/ADHKAR_SOURCES.md` |
 | Reader | Mushaf pages (provisional font and line breaks), index via the menu, search, display options, last position | provisional; exact lines wait for layout data |
 | Credits | Attribution and licences | basic |
@@ -108,3 +109,17 @@ work under ~150 ms.
 
 - Setting "On launch": **last tab** (default) or **Mushaf**. The last tab is stored apart from settings and resolved before the first frame.
 - The Mushaf tab reopens at the last page read. That position belongs to the reader feature and arrives with it.
+
+## 11. Calm pages: one thing to do at a time
+
+For someone easily distracted (the prayer guide, D-099, is the model):
+
+- **One primary path per screen.** One `AppHeroCard` says where to start; everything else is quieter.
+- **Titles in lists, details on the next level.** A list of topics is titles in an `AppGroupCard`, no summary, no
+  icon repeated on every row, no line under a section heading; the summary waits on the topic's page.
+- **Long sequences one step at a time.** Four or more numbered steps get a sheet like `AdhkarSteps`: one step, where
+  the person is ("Step 3 of 14") with a bar, Previous / Next under the thumb, a swipe too, and the closing notes under
+  the last step. The full list stays on the page for reading.
+- **Supporting material folded.** Evidence and references are one row that says how much there is and unfolds in
+  place (no motion with `MediaQuery.disableAnimations`).
+- **A way on.** A page in a sequence ends with the next one, replacing it, so back still returns to the list.

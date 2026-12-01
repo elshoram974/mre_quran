@@ -1663,6 +1663,30 @@ abstract class AppLocalizations {
   /// **'Written for the app from the Quran and authentic hadith. Every topic lists its evidence and says where the schools of law differ. The explanations are in Arabic.'**
   String get prayerGuideAbout;
 
+  /// No description provided for @prayerGuideStartHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Start here'**
+  String get prayerGuideStartHere;
+
+  /// No description provided for @prayerGuideStepByStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Go step by step'**
+  String get prayerGuideStepByStep;
+
+  /// No description provided for @prayerGuideNextTopic.
+  ///
+  /// In en, this message translates to:
+  /// **'Next topic'**
+  String get prayerGuideNextTopic;
+
+  /// No description provided for @prayerGuideEvidenceCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 source from the Quran and Sunnah} other{{formatted} sources from the Quran and Sunnah}}'**
+  String prayerGuideEvidenceCount(int count, String formatted);
+
   /// No description provided for @prayerSoonTitle.
   ///
   /// In en, this message translates to:

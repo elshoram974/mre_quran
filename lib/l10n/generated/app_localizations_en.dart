@@ -899,6 +899,26 @@ class AppLocalizationsEn extends AppLocalizations {
       'Written for the app from the Quran and authentic hadith. Every topic lists its evidence and says where the schools of law differ. The explanations are in Arabic.';
 
   @override
+  String get prayerGuideStartHere => 'Start here';
+
+  @override
+  String get prayerGuideStepByStep => 'Go step by step';
+
+  @override
+  String get prayerGuideNextTopic => 'Next topic';
+
+  @override
+  String prayerGuideEvidenceCount(int count, String formatted) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$formatted sources from the Quran and Sunnah',
+      one: '1 source from the Quran and Sunnah',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String prayerSoonTitle(String prayer) {
     return '$prayer is near';
   }

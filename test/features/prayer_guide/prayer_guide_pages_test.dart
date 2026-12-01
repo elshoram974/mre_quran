@@ -133,6 +133,9 @@ void main() {
       expect(find.byType(PrayerGuideTopicPage), findsOneWidget);
       await _scrollTo(tester, find.text('أذكار وأدعية متصلة'));
       expect(find.text(kIstikharaList), findsOneWidget);
+      // The evidence is folded under one row that says how much there is.
+      expect(find.text('أخرجه البخاري (1166).'), findsNothing);
+      await _tap(tester, find.text('دليل واحد من القرآن والسنة'));
       await _scrollTo(tester, find.text('أخرجه البخاري (1166).'));
       await tester.tap(find.text('أخرجه البخاري (1166).'));
       await tester.pumpAndSettle();
@@ -149,6 +152,7 @@ void main() {
     ) async {
       await pumpPrayerGuide(tester);
       await _tap(tester, find.text('فرض الصلوات الخمس ومكانتها'));
+      await _tap(tester, find.text('الأدلة'));
       final quran = find.textContaining('النساء');
       await _scrollTo(tester, quran);
       await tester.tap(quran.first);

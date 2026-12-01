@@ -9,16 +9,6 @@ import '../../../core/widgets/app_section_header.dart';
 import '../../settings/application/digits_provider.dart';
 import '../domain/prayer_guide.dart';
 
-/// The icon of a guide section.
-IconData guideIconData(GuideIcon icon) => switch (icon) {
-  GuideIcon.mosque => Icons.mosque_outlined,
-  GuideIcon.steps => Icons.format_list_numbered,
-  GuideIcon.sunnah => Icons.add_circle_outline,
-  GuideIcon.night => Icons.nights_stay_outlined,
-  GuideIcon.eid => Icons.celebration_outlined,
-  GuideIcon.special => Icons.healing_outlined,
-};
-
 /// One block of a topic's text, drawn by its kind. The guide's text is
 /// Arabic whatever the interface language is; the page sets the direction.
 class GuideBlockView extends StatelessWidget {

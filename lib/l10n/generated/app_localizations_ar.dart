@@ -885,6 +885,29 @@ class AppLocalizationsAr extends AppLocalizations {
       'كُتب هذا الدليل للتطبيق من القرآن الكريم والأحاديث الصحيحة، ومع كل موضوع أدلته، وبيان ما اختلفت فيه المذاهب.';
 
   @override
+  String get prayerGuideStartHere => 'ابدأ من هنا';
+
+  @override
+  String get prayerGuideStepByStep => 'ابدأ خطوة بخطوة';
+
+  @override
+  String get prayerGuideNextTopic => 'الموضوع التالي';
+
+  @override
+  String prayerGuideEvidenceCount(int count, String formatted) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$formatted دليل من القرآن والسنة',
+      many: '$formatted دليلًا من القرآن والسنة',
+      few: '$formatted أدلة من القرآن والسنة',
+      two: 'دليلان من القرآن والسنة',
+      one: 'دليل واحد من القرآن والسنة',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String prayerSoonTitle(String prayer) {
     return 'اقتربت صلاة $prayer';
   }
