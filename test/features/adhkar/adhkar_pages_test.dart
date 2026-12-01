@@ -945,7 +945,8 @@ void main() {
     testWidgets('turning one on asks permission and schedules it', (
       tester,
     ) async {
-      final scheduler = await pumpAdhkarApp(tester);
+      // No weekly reminder, so what is scheduled is this one alone.
+      final scheduler = await pumpAdhkarApp(tester, weeklyReminders: const []);
       await tester.tap(find.text('التذكيرات'));
       await tester.pumpAndSettle();
       await tester.tap(find.byType(Switch).first);
@@ -958,7 +959,11 @@ void main() {
     });
 
     testWidgets('says why when notifications are not allowed', (tester) async {
-      final scheduler = await pumpAdhkarApp(tester, allowNotifications: false);
+      final scheduler = await pumpAdhkarApp(
+        tester,
+        allowNotifications: false,
+        weeklyReminders: const [],
+      );
       await tester.tap(find.text('التذكيرات'));
       await tester.pumpAndSettle();
       await tester.tap(find.byType(Switch).first);

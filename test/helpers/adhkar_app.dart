@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -70,6 +71,9 @@ Future<FakeReminderScheduler> pumpAdhkarApp(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
+  // The bundle keeps the weekly reminders it read as a future of the test
+  // that read them, which no later test runs; each test reads them afresh.
+  rootBundle.evict(weeklyRemindersAsset);
   final scheduler = FakeReminderScheduler(allow: allowNotifications);
   final router = GoRouter(
     initialLocation: at,

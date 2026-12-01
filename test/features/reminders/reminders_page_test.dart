@@ -197,9 +197,11 @@ void main() {
     ) async {
       final repository = MemoryCustomRemindersRepository()
         ..reminders = [_saved()];
+      // No weekly reminder, so what is scheduled is this one alone.
       final scheduler = await pumpAdhkarApp(
         tester,
         customReminders: repository,
+        weeklyReminders: const [],
       );
       await _openPage(tester);
       await tester.pumpAndSettle();
@@ -221,9 +223,11 @@ void main() {
       tester,
     ) async {
       final repository = MemoryCustomRemindersRepository();
+      // No weekly reminder, so what is scheduled is this one alone.
       final scheduler = await pumpAdhkarApp(
         tester,
         customReminders: repository,
+        weeklyReminders: const [],
       );
       await _openPage(tester);
       await _tapAdd(tester);
@@ -258,9 +262,11 @@ void main() {
       tester,
     ) async {
       final repository = MemoryCustomRemindersRepository();
+      // No weekly reminder, so what is scheduled is this one alone.
       final scheduler = await pumpAdhkarApp(
         tester,
         customReminders: repository,
+        weeklyReminders: const [],
       );
       await _openPage(tester);
       await _tapAdd(tester);
@@ -288,9 +294,11 @@ void main() {
 
     testWidgets('monthly comes on the day chosen', (tester) async {
       final repository = MemoryCustomRemindersRepository();
+      // No weekly reminder, so what is scheduled is this one alone.
       final scheduler = await pumpAdhkarApp(
         tester,
         customReminders: repository,
+        weeklyReminders: const [],
       );
       await _openPage(tester);
       await _tapAdd(tester);
@@ -312,6 +320,8 @@ void main() {
         tester,
         customReminders: repository,
         allowNotifications: false,
+        // No weekly reminder, so what is scheduled is this one alone.
+        weeklyReminders: const [],
       );
       await _openPage(tester);
       await _tapAdd(tester);
@@ -332,9 +342,11 @@ void main() {
         ..reminders = [
           _saved(times: const [480, 1260]),
         ];
+      // No weekly reminder, so what is scheduled is this one alone.
       final scheduler = await pumpAdhkarApp(
         tester,
         customReminders: repository,
+        weeklyReminders: const [],
       );
       await _openPage(tester);
       await tester.tap(find.text('الدواء'));
@@ -372,9 +384,11 @@ void main() {
     ) async {
       final repository = MemoryCustomRemindersRepository()
         ..reminders = [_saved()];
+      // No weekly reminder, so what is scheduled is this one alone.
       final scheduler = await pumpAdhkarApp(
         tester,
         customReminders: repository,
+        weeklyReminders: const [],
       );
       await _openPage(tester);
       await tester.tap(find.text('الدواء'));
