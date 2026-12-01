@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'core/diagnostics/app_logger.dart';
 import 'core/notifications/reminder_scheduler.dart';
 import 'core/notifications/reminder_scheduler_provider.dart';
+import 'features/prayer/application/prayer_alarms_provider.dart';
 import 'features/prayer/application/prayer_provider.dart';
 import 'features/prayer/data/location_source.dart';
 import 'features/prayer/data/prayer_soon_platform.dart';
@@ -55,6 +56,7 @@ Future<void> replanWithSavedPlace(List<Override> overrides) async {
   );
   try {
     await container.read(prayerProvider.notifier).reschedule();
+    await container.read(prayerAlarmsProvider.notifier).reschedule();
   } finally {
     container.dispose();
   }

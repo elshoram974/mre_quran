@@ -345,6 +345,13 @@ class _Content extends ConsumerWidget {
             onTap: () => context.push(AppRoute.iqama.path),
           ),
           const SizedBox(height: 12),
+          AppTileCard(
+            icon: Icons.alarm,
+            title: l10n.alarmsTitle,
+            subtitle: l10n.alarmsTileSubtitle,
+            onTap: () => context.push(AppRoute.prayerAlarms.path),
+          ),
+          const SizedBox(height: 12),
           AppCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

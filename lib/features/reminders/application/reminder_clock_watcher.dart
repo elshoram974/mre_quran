@@ -10,6 +10,7 @@ import '../../../core/time/ticking_clock.dart';
 import '../../adhkar/application/reminders_provider.dart';
 import '../../adhkar/application/weekly_reminders_provider.dart';
 import '../../fasting/application/fasting_reminders_provider.dart';
+import '../../prayer/application/prayer_alarms_provider.dart';
 import '../../prayer/application/prayer_provider.dart';
 import 'custom_reminders_provider.dart';
 
@@ -125,6 +126,7 @@ class ReminderClockWatcher extends Notifier<ClockReading?> {
   Future<void> _planPrayers() async {
     try {
       await ref.read(prayerProvider.notifier).reschedule();
+      await ref.read(prayerAlarmsProvider.notifier).reschedule();
     } on Object catch (error) {
       AppLogger.debug('Prayer plan not renewed: ${error.runtimeType}');
     }

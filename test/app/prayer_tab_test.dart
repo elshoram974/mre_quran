@@ -28,6 +28,10 @@ import '../helpers/memory_last_tab_repository.dart';
 import '../helpers/memory_reading_position_repository.dart';
 import '../helpers/memory_settings_repository.dart';
 
+import 'package:mre_quran/features/prayer/application/prayer_alarms_provider.dart';
+
+import '../helpers/prayer_alarm_fixtures.dart';
+
 Future<ProviderContainer> _pump(
   WidgetTester tester, {
   Size size = const Size(390, 844),
@@ -55,6 +59,10 @@ Future<ProviderContainer> _pump(
       bookmarksRepositoryProvider.overrideWithValue(
         MemoryBookmarksRepository(),
       ),
+      prayerAlarmsRepositoryProvider.overrideWithValue(
+        MemoryPrayerAlarmsRepository(),
+      ),
+      prayerAlarmPlatformProvider.overrideWithValue(FakePrayerAlarmPlatform()),
       prayerRepositoryProvider.overrideWithValue(
         MemoryPrayerRepository()
           ..place = place

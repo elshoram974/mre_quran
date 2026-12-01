@@ -23,6 +23,7 @@ import '../features/mushaf/presentation/mushaf_page.dart';
 import '../features/adhan/presentation/adhan_page.dart';
 import '../features/prayer/presentation/prayer_times_page.dart';
 import '../features/prayer/presentation/iqama_page.dart';
+import '../features/prayer/presentation/prayer_alarms_page.dart';
 import '../features/prayer/presentation/prayer_location_picker_page.dart';
 import '../features/prayer/presentation/prayer_tuning_page.dart';
 import '../features/reminders/presentation/reminder_editor_page.dart';
@@ -147,6 +148,22 @@ final routerProvider = Provider<GoRouter>((ref) {
             context,
             state,
             ReminderEditorPage(reminderId: id == 'new' ? null : id),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoute.prayerAlarms.path,
+        pageBuilder: (context, state) =>
+            _page(context, state, const PrayerAlarmsPage()),
+      ),
+      GoRoute(
+        path: AppRoute.prayerAlarmEdit.path,
+        pageBuilder: (context, state) {
+          final id = state.pathParameters['id'];
+          return _page(
+            context,
+            state,
+            PrayerAlarmEditorPage(alarmId: id == 'new' ? null : id),
           );
         },
       ),
@@ -397,6 +414,8 @@ enum AppRoute {
   adhan('/adhan'),
   prayerTuning('/prayer-tuning'),
   iqama('/iqama'),
+  prayerAlarms('/prayer-alarms'),
+  prayerAlarmEdit('/prayer-alarms/:id'),
   reminders('/reminders'),
   reminderEdit('/reminders/:id');
 
@@ -418,6 +437,10 @@ enum AppRoute {
 
   /// Path of the form for the reminder [id], or for a new one when null.
   static String reminderEditPath(String? id) => '/reminders/${id ?? 'new'}';
+
+  /// Path of the form for the prayer alarm [id], or for a new one when null.
+  static String prayerAlarmEditPath(String? id) =>
+      '/prayer-alarms/${id ?? 'new'}';
 
   /// Path of the prayer guide's topic [id].
   static String prayerGuideTopicPath(String id) =>

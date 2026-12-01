@@ -13,6 +13,7 @@ import '../features/startup/application/startup_providers.dart';
 import '../features/startup/presentation/launch_gate.dart';
 import '../features/adhkar/presentation/adhkar_widget_sync_scope.dart';
 import '../features/fasting/application/fasting_reminders_provider.dart';
+import '../features/prayer/application/prayer_alarms_provider.dart';
 import '../features/prayer/application/prayer_provider.dart';
 import '../features/prayer/presentation/prayer_widget_sync_scope.dart';
 import '../features/reminders/application/custom_reminders_provider.dart';
@@ -64,6 +65,7 @@ class QuranApp extends ConsumerWidget {
       ..listen(prayerProvider, (_, _) {})
       ..listen(fastingRemindersProvider, (_, _) {})
       ..listen(customRemindersProvider, (_, _) {})
+      ..listen(prayerAlarmsProvider, (_, _) {})
       ..listen(reminderClockWatcherProvider, (_, _) {})
       ..listen(reminderTapsProvider, (_, next) {
         final tap = next.value;

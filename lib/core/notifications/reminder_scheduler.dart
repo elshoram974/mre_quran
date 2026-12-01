@@ -46,7 +46,12 @@ enum ReminderChannel {
   custom('custom_reminders'),
 
   /// The notice at the iqama, a set time after the adhan, with its phrase.
-  iqama('prayer_iqama', 'iqama_phrase');
+  iqama('prayer_iqama', 'iqama_phrase'),
+
+  /// An alarm the person set before or after a prayer, where the phone
+  /// cannot ring it as an alarm clock (iOS): a notice that cuts through
+  /// Focus.
+  alarm('prayer_alarm');
 
   const ReminderChannel(this.id, [this.sound]);
 
@@ -490,7 +495,9 @@ class LocalReminderScheduler implements ReminderScheduler {
   }) async {
     await _ensureZone();
     final urgent =
-        channel == ReminderChannel.prayer || channel == ReminderChannel.iqama;
+        channel == ReminderChannel.prayer ||
+        channel == ReminderChannel.iqama ||
+        channel == ReminderChannel.alarm;
     final prayer = urgent || channel.isPrayerSoon;
     await _plugin.zonedSchedule(
       id: id,

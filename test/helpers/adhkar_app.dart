@@ -39,6 +39,10 @@ import 'memory_custom_reminders_repository.dart';
 import 'memory_fasting_repository.dart';
 import 'memory_settings_repository.dart';
 
+import 'package:mre_quran/features/prayer/application/prayer_alarms_provider.dart';
+
+import 'prayer_alarm_fixtures.dart';
+
 /// Pumps the Tools tab with fake stores, at 09:00 on a fixed day unless [now]
 /// says otherwise. With [prayerDay] the prayer times are known. With
 /// [at] (a page under the tab, such as [AppRoute.toolsAdhkar]) that
@@ -128,6 +132,12 @@ Future<FakeReminderScheduler> pumpAdhkarApp(
           MemoryRemindersRepository(),
         ),
         // The fasting reminders are off unless a test is about them.
+        prayerAlarmsRepositoryProvider.overrideWithValue(
+          MemoryPrayerAlarmsRepository(),
+        ),
+        prayerAlarmPlatformProvider.overrideWithValue(
+          FakePrayerAlarmPlatform(),
+        ),
         fastingRepositoryProvider.overrideWithValue(
           fasting ??
               (MemoryFastingRepository()

@@ -9,10 +9,13 @@ import 'package:mre_quran/core/notifications/reminder_scheduler_provider.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/core/time/ticking_clock.dart';
 import 'package:mre_quran/features/adhan/application/adhan_providers.dart';
+import 'package:mre_quran/features/prayer/application/prayer_alarms_provider.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
+import 'package:mre_quran/features/prayer/domain/prayer_alarm.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_alerts.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
 import 'package:mre_quran/features/prayer/presentation/iqama_page.dart';
+import 'package:mre_quran/features/prayer/presentation/prayer_alarms_page.dart';
 import 'package:mre_quran/features/prayer/presentation/prayer_tuning_page.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
 import 'package:mre_quran/features/settings/domain/app_settings.dart';
@@ -21,6 +24,7 @@ import 'package:mre_quran/l10n/generated/app_localizations.dart';
 import 'adhkar_fixtures.dart';
 import 'memory_settings_repository.dart';
 import 'no_hints_repository.dart';
+import 'prayer_alarm_fixtures.dart';
 import 'prayer_soon_fixtures.dart';
 import 'adhan_fixtures.dart';
 
@@ -31,7 +35,15 @@ class PrayerPageHarness {
     required this.repository,
     required this.scheduler,
     required this.soon,
+    required this.alarms,
+    required this.alarmClock,
   });
+
+  /// The saved prayer alarms.
+  final MemoryPrayerAlarmsRepository alarms;
+
+  /// The rings handed to Android's alarm clock.
+  final FakePrayerAlarmPlatform alarmClock;
 
   /// The saved prayer choices and place.
   final MemoryPrayerRepository repository;
@@ -62,6 +74,7 @@ Future<PrayerPageHarness> pumpPrayerPage(
   bool use24Hour = false,
   bool exact = true,
   Future<void>? hold,
+  List<PrayerAlarm> alarms = const [],
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -75,6 +88,8 @@ Future<PrayerPageHarness> pumpPrayerPage(
     scheduler: FakeReminderScheduler(allow: allowNotifications)
       ..exactAllowed = exact,
     soon: FakePrayerSoonPlatform(),
+    alarms: MemoryPrayerAlarmsRepository()..alarms = [...alarms],
+    alarmClock: FakePrayerAlarmPlatform(),
   );
   final router = GoRouter(
     routes: [
@@ -84,6 +99,17 @@ Future<PrayerPageHarness> pumpPrayerPage(
         builder: (_, _) => const PrayerTuningPage(),
       ),
       GoRoute(path: AppRoute.iqama.path, builder: (_, _) => const IqamaPage()),
+      GoRoute(
+        path: AppRoute.prayerAlarms.path,
+        builder: (_, _) => const PrayerAlarmsPage(),
+      ),
+      GoRoute(
+        path: AppRoute.prayerAlarmEdit.path,
+        builder: (_, state) {
+          final id = state.pathParameters['id'];
+          return PrayerAlarmEditorPage(alarmId: id == 'new' ? null : id);
+        },
+      ),
     ],
   );
   addTearDown(router.dispose);
@@ -100,6 +126,8 @@ Future<PrayerPageHarness> pumpPrayerPage(
         ),
         locationSourceProvider.overrideWithValue(FakeLocationSource()),
         prayerRepositoryProvider.overrideWithValue(harness.repository),
+        prayerAlarmsRepositoryProvider.overrideWithValue(harness.alarms),
+        prayerAlarmPlatformProvider.overrideWithValue(harness.alarmClock),
         clockProvider.overrideWithValue(() => now ?? DateTime(2026, 10, 8, 9)),
         settingsRepositoryProvider.overrideWithValue(
           MemorySettingsRepository()

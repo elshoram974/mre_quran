@@ -862,6 +862,167 @@ class AppLocalizationsAr extends AppLocalizations {
       'دخلت عشر ذي الحجة، أفضل أيام الدنيا: أكثروا فيها من التكبير والتهليل والتحميد.';
 
   @override
+  String get alarmsTitle => 'منبهات الصلاة';
+
+  @override
+  String get alarmsTileSubtitle =>
+      'منبه يرن قبل أي صلاة أو بعدها بالوقت الذي تختاره';
+
+  @override
+  String get alarmsIntro =>
+      'يرن المنبه كمنبه الساعة قبل الصلاة أو بعدها بما تختاره من ساعات ودقائق، ويتبع مواقيت مكانك كل يوم، فإن تغيّر الوقت تغيّر معه.';
+
+  @override
+  String get alarmsIosNote =>
+      'في آيفون يأتي المنبه تنبيهًا بصوت يتخطى وضع التركيز، ولا يرن كمنبه الساعة.';
+
+  @override
+  String get alarmsEmpty => 'لا منبهات بعد';
+
+  @override
+  String get alarmsEmptyHint =>
+      'أضف منبهًا يوقظك قبل الفجر، أو يذكّرك بعد العشاء.';
+
+  @override
+  String get alarmAdd => 'إضافة منبه';
+
+  @override
+  String get alarmNewTitle => 'منبه جديد';
+
+  @override
+  String get alarmEditTitle => 'تعديل المنبه';
+
+  @override
+  String get alarmPrayerField => 'الصلاة';
+
+  @override
+  String get alarmBeforeOption => 'قبلها';
+
+  @override
+  String get alarmAfterOption => 'بعدها';
+
+  @override
+  String get alarmLengthLabel => 'كم قبلها أو بعدها؟';
+
+  @override
+  String alarmHoursLine(String number) {
+    return 'الساعات: $number';
+  }
+
+  @override
+  String alarmMinutesLine(String number) {
+    return 'الدقائق: $number';
+  }
+
+  @override
+  String get alarmLess => 'أقل';
+
+  @override
+  String get alarmMore => 'أكثر';
+
+  @override
+  String get alarmDaysLabel => 'الأيام';
+
+  @override
+  String get alarmDaysHint => 'دون اختيار يرن كل يوم.';
+
+  @override
+  String get alarmEveryDay => 'كل يوم';
+
+  @override
+  String get alarmLabelField => 'اسم المنبه (اختياري)';
+
+  @override
+  String get alarmSave => 'حفظ المنبه';
+
+  @override
+  String get alarmDelete => 'حذف المنبه';
+
+  @override
+  String get alarmDeleteConfirm => 'يُحذف هذا المنبه ولا يرن بعد.';
+
+  @override
+  String get alarmDeleteYes => 'حذف';
+
+  @override
+  String get alarmKeep => 'إبقاء';
+
+  @override
+  String alarmNextRing(String when) {
+    return 'يرن بعد ذلك $when';
+  }
+
+  @override
+  String alarmLimit(String count) {
+    return 'بلغت أقصى عدد من المنبهات ($count).';
+  }
+
+  @override
+  String get alarmPermissionDenied =>
+      'لم يُسمح بالإشعارات، فحُفظ المنبه متوقفًا.';
+
+  @override
+  String get alarmNoPlace =>
+      'اختر مكانك من صفحة المواقيت أولًا، لتُحسب أوقات المنبهات.';
+
+  @override
+  String get alarmJumuahOnly => 'يرن يوم الجمعة فقط.';
+
+  @override
+  String get alarmEidOnly => 'يرن في يومي العيد فقط.';
+
+  @override
+  String get alarmOff => 'متوقف';
+
+  @override
+  String get alarmAnchorEid => 'صلاة العيد';
+
+  @override
+  String alarmBefore(String prayer, String length) {
+    return 'قبل $prayer بـ $length';
+  }
+
+  @override
+  String alarmAfter(String prayer, String length) {
+    return 'بعد $prayer بـ $length';
+  }
+
+  @override
+  String alarmAt(String prayer) {
+    return 'عند $prayer';
+  }
+
+  @override
+  String get alarmAnd => ' و';
+
+  @override
+  String hoursCount(int count, String number) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$number ساعة',
+      few: '$number ساعات',
+      two: 'ساعتين',
+      one: 'ساعة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String alarmRingBody(String prayer, String time) {
+    return '$prayer $time';
+  }
+
+  @override
+  String get alarmStop => 'إيقاف';
+
+  @override
+  String get alarmSnooze => 'غفوة ١٠ دقائق';
+
+  @override
+  String get alarmChannelName => 'منبهات الصلاة';
+
+  @override
   String get prayerChannelName => 'تنبيهات وقت الصلاة';
 
   @override

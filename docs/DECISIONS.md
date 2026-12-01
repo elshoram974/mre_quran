@@ -1266,3 +1266,16 @@
   publishes no word-per-line data.
 - **Permission:** one request only, to the Complex (written approval of its fonts and its digital certificate for
   the app); recordings published for public use get none (`docs/LICENCES_AND_REVIEW.md`).
+
+## D-105: Prayer alarms ring as an alarm clock on Android, as a notice on iOS
+
+- **Decision:** the person sets up to 10 alarms, each a number of hours and minutes before or after a prayer
+  (sunrise, the Friday prayer on Fridays and the Eid prayer on the Eids too), on chosen weekdays or every day. They
+  follow the prayer times as they move. On Android they are kept as their own `AlarmChain` armed with
+  `setAlarmClock`, and ring like the clock app: the phone's alarm sound on the alarm volume, looped, with vibration,
+  and a screen over the lock screen with Stop and Snooze (10 minutes). They stop by themselves after 5 minutes and
+  leave a silent notice. The app declares `USE_FULL_SCREEN_INTENT` for that screen; where Android 14 or later does
+  not grant it, the alarm still rings, with a heads-up notice instead of the screen. On iOS, which lets no app ring an
+  alarm clock before AlarmKit, they come as Time Sensitive notices, the nearest 6 only, as the prayer alerts take
+  most of iOS's 64.
+- **Why:** the owner asked for an alarm page by the prayers (2026-12-01), ringing like a real alarm.

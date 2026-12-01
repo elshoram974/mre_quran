@@ -21,6 +21,10 @@ import '../../helpers/memory_custom_reminders_repository.dart';
 import '../../helpers/memory_fasting_repository.dart';
 import '../../helpers/memory_settings_repository.dart';
 
+import 'package:mre_quran/features/prayer/application/prayer_alarms_provider.dart';
+
+import '../../helpers/prayer_alarm_fixtures.dart';
+
 /// Counts the prayer plans asked for, and plans nothing.
 class _CountingPrayerNotifier extends PrayerNotifier {
   int plans = 0;
@@ -47,6 +51,12 @@ void main() {
     zone = 'Africa/Cairo';
     container = ProviderContainer(
       overrides: [
+        prayerAlarmsRepositoryProvider.overrideWithValue(
+          MemoryPrayerAlarmsRepository(),
+        ),
+        prayerAlarmPlatformProvider.overrideWithValue(
+          FakePrayerAlarmPlatform(),
+        ),
         reminderSchedulerProvider.overrideWithValue(scheduler),
         clockProvider.overrideWithValue(() => clock),
         deviceTimeZoneProvider.overrideWithValue(() async {

@@ -93,7 +93,7 @@ internal object Replan {
     fun plannedSince(context: Context, requested: Long): Boolean =
         chains().maxOf { it.plannedAt(context) } >= requested
 
-    private fun chains() = listOf(AdhanScheduler.chain, PrayerSoonScheduler.chain)
+    private fun chains() = listOf(AdhanScheduler.chain, PrayerSoonScheduler.chain, PrayerAlarmScheduler.chain)
 
     /** Whether there is a plan at all: someone with every alert off needs none. */
     private fun planned(context: Context) = chains().any { it.planEnd(context) != null }

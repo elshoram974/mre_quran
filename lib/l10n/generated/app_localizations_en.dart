@@ -879,6 +879,166 @@ class AppLocalizationsEn extends AppLocalizations {
       'The ten days of Dhul-Hijjah, the best days of the year, have begun: say much takbeer, tahleel and tahmeed in them.';
 
   @override
+  String get alarmsTitle => 'Prayer alarms';
+
+  @override
+  String get alarmsTileSubtitle =>
+      'An alarm before or after any prayer, as long as you choose';
+
+  @override
+  String get alarmsIntro =>
+      'The alarm rings like an alarm clock, the hours and minutes you choose before or after the prayer, and follows your place\'s prayer times every day: when the time moves, it moves too.';
+
+  @override
+  String get alarmsIosNote =>
+      'On iPhone the alarm comes as a notice with sound that gets through Focus; it does not ring like an alarm clock.';
+
+  @override
+  String get alarmsEmpty => 'No alarms yet';
+
+  @override
+  String get alarmsEmptyHint =>
+      'Add one to wake you before Fajr, or to remind you after Isha.';
+
+  @override
+  String get alarmAdd => 'Add an alarm';
+
+  @override
+  String get alarmNewTitle => 'New alarm';
+
+  @override
+  String get alarmEditTitle => 'Edit alarm';
+
+  @override
+  String get alarmPrayerField => 'Prayer';
+
+  @override
+  String get alarmBeforeOption => 'Before';
+
+  @override
+  String get alarmAfterOption => 'After';
+
+  @override
+  String get alarmLengthLabel => 'How long before or after?';
+
+  @override
+  String alarmHoursLine(String number) {
+    return 'Hours: $number';
+  }
+
+  @override
+  String alarmMinutesLine(String number) {
+    return 'Minutes: $number';
+  }
+
+  @override
+  String get alarmLess => 'Less';
+
+  @override
+  String get alarmMore => 'More';
+
+  @override
+  String get alarmDaysLabel => 'Days';
+
+  @override
+  String get alarmDaysHint => 'With none chosen it rings every day.';
+
+  @override
+  String get alarmEveryDay => 'Every day';
+
+  @override
+  String get alarmLabelField => 'Alarm name (optional)';
+
+  @override
+  String get alarmSave => 'Save alarm';
+
+  @override
+  String get alarmDelete => 'Delete alarm';
+
+  @override
+  String get alarmDeleteConfirm =>
+      'This alarm is deleted and won\'t ring again.';
+
+  @override
+  String get alarmDeleteYes => 'Delete';
+
+  @override
+  String get alarmKeep => 'Keep';
+
+  @override
+  String alarmNextRing(String when) {
+    return 'Next rings $when';
+  }
+
+  @override
+  String alarmLimit(String count) {
+    return 'You have the most alarms allowed ($count).';
+  }
+
+  @override
+  String get alarmPermissionDenied =>
+      'Notifications aren\'t allowed, so the alarm was saved off.';
+
+  @override
+  String get alarmNoPlace =>
+      'Choose your place on the prayer times page first, so the alarms\' times can be worked out.';
+
+  @override
+  String get alarmJumuahOnly => 'Rings on Fridays only.';
+
+  @override
+  String get alarmEidOnly => 'Rings on the two Eids only.';
+
+  @override
+  String get alarmOff => 'Off';
+
+  @override
+  String get alarmAnchorEid => 'Eid prayer';
+
+  @override
+  String alarmBefore(String prayer, String length) {
+    return '$length before $prayer';
+  }
+
+  @override
+  String alarmAfter(String prayer, String length) {
+    return '$length after $prayer';
+  }
+
+  @override
+  String alarmAt(String prayer) {
+    return 'At $prayer';
+  }
+
+  @override
+  String get alarmAnd => ' and ';
+
+  @override
+  String hoursCount(int count, String number) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$number hours',
+      one: '1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String alarmRingBody(String prayer, String time) {
+    return '$prayer $time';
+  }
+
+  @override
+  String get alarmStop => 'Stop';
+
+  @override
+  String get alarmSnooze => 'Snooze 10 min';
+
+  @override
+  String get alarmChannelName => 'Prayer alarms';
+
+  @override
   String get prayerChannelName => 'Prayer time alerts';
 
   @override

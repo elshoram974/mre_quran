@@ -7,6 +7,7 @@ import 'package:mre_quran/features/adhan/application/adhan_providers.dart';
 import 'package:mre_quran/features/prayer/application/place_search_provider.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
 import 'package:mre_quran/features/prayer/data/location_source.dart';
+import 'package:mre_quran/features/prayer/domain/prayer_alarm.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
 import 'package:mre_quran/features/settings/domain/app_settings.dart';
@@ -16,6 +17,10 @@ import 'helpers/adhkar_fixtures.dart';
 import 'helpers/memory_settings_repository.dart';
 import 'helpers/prayer_soon_fixtures.dart';
 
+import 'package:mre_quran/features/prayer/application/prayer_alarms_provider.dart';
+
+import 'helpers/prayer_alarm_fixtures.dart';
+
 final _cairo = PrayerPlace(30.0444, 31.2357);
 final _now = DateTime(2026, 10, 8, 3);
 
@@ -24,8 +29,12 @@ void main() {
   late FakePrayerSoonPlatform soon;
   late MemoryPrayerRepository repository;
   late MemorySettingsRepository settings;
+  late MemoryPrayerAlarmsRepository alarms;
+  late FakePrayerAlarmPlatform alarmClock;
 
   setUp(() {
+    alarms = MemoryPrayerAlarmsRepository();
+    alarmClock = FakePrayerAlarmPlatform();
     settings = MemorySettingsRepository();
     adhan = FakeAdhanPlatform();
     soon = FakePrayerSoonPlatform();
@@ -35,6 +44,8 @@ void main() {
   // What the app sets up in `main` and the background entry point does
   // natively; the location is what replanWithSavedPlace brings itself.
   List<Override> overrides() => [
+    prayerAlarmsRepositoryProvider.overrideWithValue(alarms),
+    prayerAlarmPlatformProvider.overrideWithValue(alarmClock),
     reminderSchedulerProvider.overrideWithValue(FakeReminderScheduler()),
     prayerSoonPlatformProvider.overrideWithValue(soon),
     prayerRepositoryProvider.overrideWithValue(repository),
@@ -84,6 +95,19 @@ void main() {
       await replanWithSavedPlace(overrides());
 
       expect(adhan.alarms.first.title, startsWith('Time for the'));
+    });
+
+    test('sets the prayer alarms again too, by the saved place', () async {
+      repository.place = _cairo;
+      alarms.alarms = [const PrayerAlarm(id: 'a', anchor: AlarmAnchor.fajr)];
+
+      await replanWithSavedPlace(overrides());
+
+      expect(alarmClock.rings, isNotEmpty);
+      expect(
+        alarmClock.rings.last.at.isAfter(_now.add(const Duration(days: 25))),
+        isTrue,
+      );
     });
 
     test('with no saved place, takes the alarms away', () async {

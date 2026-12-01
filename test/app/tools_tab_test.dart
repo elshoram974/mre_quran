@@ -32,6 +32,10 @@ import '../helpers/memory_last_tab_repository.dart';
 import '../helpers/memory_reading_position_repository.dart';
 import '../helpers/memory_settings_repository.dart';
 
+import 'package:mre_quran/features/prayer/application/prayer_alarms_provider.dart';
+
+import '../helpers/prayer_alarm_fixtures.dart';
+
 /// The whole app, opened at [start], with fake stores.
 Future<ProviderContainer> _pump(
   WidgetTester tester,
@@ -67,6 +71,10 @@ Future<ProviderContainer> _pump(
       adhkarFavoritesRepositoryProvider.overrideWithValue(
         MemoryFavoritesRepository(),
       ),
+      prayerAlarmsRepositoryProvider.overrideWithValue(
+        MemoryPrayerAlarmsRepository(),
+      ),
+      prayerAlarmPlatformProvider.overrideWithValue(FakePrayerAlarmPlatform()),
       prayerRepositoryProvider.overrideWithValue(MemoryPrayerRepository()),
       locationSourceProvider.overrideWithValue(FakeLocationSource()),
       reminderSchedulerProvider.overrideWithValue(FakeReminderScheduler()),

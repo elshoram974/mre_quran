@@ -16,9 +16,28 @@ import org.json.JSONObject
 internal object SchedulingChannels {
     const val ADHAN = "net.mrecode.mre_quran/adhan"
     private const val PRAYER_SOON = "net.mrecode.mre_quran/prayer_soon"
+    private const val PRAYER_ALARM = "net.mrecode.mre_quran/prayer_alarm"
 
-    /** Registers the notices' channel on [messenger]. */
+    /** Registers the notices' and the prayer alarms' channels on [messenger]. */
     fun register(context: Context, messenger: BinaryMessenger) {
+        MethodChannel(messenger, PRAYER_ALARM).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "schedule" -> {
+                    val arguments = call.arguments as Map<*, *>
+                    PrayerAlarmScheduler.schedule(
+                        context,
+                        JSONArray(arguments["alarms"] as List<*>),
+                        JSONObject(arguments["config"] as Map<*, *>),
+                    )
+                    result.success(null)
+                }
+                "cancelAll" -> {
+                    PrayerAlarmScheduler.cancelAll(context)
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
         MethodChannel(messenger, PRAYER_SOON).setMethodCallHandler { call, result ->
             when (call.method) {
                 "schedule" -> {

@@ -1603,6 +1603,264 @@ abstract class AppLocalizations {
   /// **'The ten days of Dhul-Hijjah, the best days of the year, have begun: say much takbeer, tahleel and tahmeed in them.'**
   String get takbeerTenDays;
 
+  /// No description provided for @alarmsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer alarms'**
+  String get alarmsTitle;
+
+  /// No description provided for @alarmsTileSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'An alarm before or after any prayer, as long as you choose'**
+  String get alarmsTileSubtitle;
+
+  /// No description provided for @alarmsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'The alarm rings like an alarm clock, the hours and minutes you choose before or after the prayer, and follows your place\'s prayer times every day: when the time moves, it moves too.'**
+  String get alarmsIntro;
+
+  /// No description provided for @alarmsIosNote.
+  ///
+  /// In en, this message translates to:
+  /// **'On iPhone the alarm comes as a notice with sound that gets through Focus; it does not ring like an alarm clock.'**
+  String get alarmsIosNote;
+
+  /// No description provided for @alarmsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No alarms yet'**
+  String get alarmsEmpty;
+
+  /// No description provided for @alarmsEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add one to wake you before Fajr, or to remind you after Isha.'**
+  String get alarmsEmptyHint;
+
+  /// No description provided for @alarmAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an alarm'**
+  String get alarmAdd;
+
+  /// No description provided for @alarmNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New alarm'**
+  String get alarmNewTitle;
+
+  /// No description provided for @alarmEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit alarm'**
+  String get alarmEditTitle;
+
+  /// No description provided for @alarmPrayerField.
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer'**
+  String get alarmPrayerField;
+
+  /// No description provided for @alarmBeforeOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Before'**
+  String get alarmBeforeOption;
+
+  /// No description provided for @alarmAfterOption.
+  ///
+  /// In en, this message translates to:
+  /// **'After'**
+  String get alarmAfterOption;
+
+  /// No description provided for @alarmLengthLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'How long before or after?'**
+  String get alarmLengthLabel;
+
+  /// No description provided for @alarmHoursLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Hours: {number}'**
+  String alarmHoursLine(String number);
+
+  /// No description provided for @alarmMinutesLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Minutes: {number}'**
+  String alarmMinutesLine(String number);
+
+  /// No description provided for @alarmLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Less'**
+  String get alarmLess;
+
+  /// No description provided for @alarmMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get alarmMore;
+
+  /// No description provided for @alarmDaysLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Days'**
+  String get alarmDaysLabel;
+
+  /// No description provided for @alarmDaysHint.
+  ///
+  /// In en, this message translates to:
+  /// **'With none chosen it rings every day.'**
+  String get alarmDaysHint;
+
+  /// No description provided for @alarmEveryDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get alarmEveryDay;
+
+  /// No description provided for @alarmLabelField.
+  ///
+  /// In en, this message translates to:
+  /// **'Alarm name (optional)'**
+  String get alarmLabelField;
+
+  /// No description provided for @alarmSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save alarm'**
+  String get alarmSave;
+
+  /// No description provided for @alarmDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete alarm'**
+  String get alarmDelete;
+
+  /// No description provided for @alarmDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'This alarm is deleted and won\'t ring again.'**
+  String get alarmDeleteConfirm;
+
+  /// No description provided for @alarmDeleteYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get alarmDeleteYes;
+
+  /// No description provided for @alarmKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep'**
+  String get alarmKeep;
+
+  /// No description provided for @alarmNextRing.
+  ///
+  /// In en, this message translates to:
+  /// **'Next rings {when}'**
+  String alarmNextRing(String when);
+
+  /// No description provided for @alarmLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You have the most alarms allowed ({count}).'**
+  String alarmLimit(String count);
+
+  /// No description provided for @alarmPermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications aren\'t allowed, so the alarm was saved off.'**
+  String get alarmPermissionDenied;
+
+  /// No description provided for @alarmNoPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your place on the prayer times page first, so the alarms\' times can be worked out.'**
+  String get alarmNoPlace;
+
+  /// No description provided for @alarmJumuahOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Rings on Fridays only.'**
+  String get alarmJumuahOnly;
+
+  /// No description provided for @alarmEidOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Rings on the two Eids only.'**
+  String get alarmEidOnly;
+
+  /// No description provided for @alarmOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get alarmOff;
+
+  /// No description provided for @alarmAnchorEid.
+  ///
+  /// In en, this message translates to:
+  /// **'Eid prayer'**
+  String get alarmAnchorEid;
+
+  /// No description provided for @alarmBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'{length} before {prayer}'**
+  String alarmBefore(String prayer, String length);
+
+  /// No description provided for @alarmAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'{length} after {prayer}'**
+  String alarmAfter(String prayer, String length);
+
+  /// No description provided for @alarmAt.
+  ///
+  /// In en, this message translates to:
+  /// **'At {prayer}'**
+  String alarmAt(String prayer);
+
+  /// No description provided for @alarmAnd.
+  ///
+  /// In en, this message translates to:
+  /// **' and '**
+  String get alarmAnd;
+
+  /// No description provided for @hoursCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour} other{{number} hours}}'**
+  String hoursCount(int count, String number);
+
+  /// No description provided for @alarmRingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{prayer} {time}'**
+  String alarmRingBody(String prayer, String time);
+
+  /// No description provided for @alarmStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get alarmStop;
+
+  /// No description provided for @alarmSnooze.
+  ///
+  /// In en, this message translates to:
+  /// **'Snooze 10 min'**
+  String get alarmSnooze;
+
+  /// No description provided for @alarmChannelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer alarms'**
+  String get alarmChannelName;
+
   /// No description provided for @prayerChannelName.
   ///
   /// In en, this message translates to:
