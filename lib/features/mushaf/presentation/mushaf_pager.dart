@@ -29,6 +29,7 @@ import '../../startup/application/startup_providers.dart';
 import '../../quran_text/application/ayah_texts_provider.dart';
 import 'ayah_actions_sheet.dart';
 import 'ayah_share_format.dart';
+import 'basmala_actions_sheet.dart';
 import 'flip/book_flip.dart';
 import 'mushaf_page_view.dart';
 import 'page_elsewhere_options.dart';
@@ -173,6 +174,9 @@ class _PagerBody extends ConsumerStatefulWidget {
 
 class _PagerBodyState extends ConsumerState<_PagerBody> {
   AyahRef? _selected;
+
+  /// The surah whose basmala's actions are open.
+  int? _selectedBasmala;
   int? _prefetched;
 
   /// The page shown at the last build, and whether the reader last turned
@@ -312,6 +316,16 @@ class _PagerBodyState extends ConsumerState<_PagerBody> {
     );
     if (mounted) setState(() => _selected = null);
   }
+
+  /// What a long press on the basmala opening a surah, on a page of
+  /// [edition], does: open its own actions, the basmala alone highlighted.
+  ValueChanged<int> _basmalaActionsOf(MushafEdition edition) => (surah) async {
+    final texts = ref.read(editionTextsProvider(edition)).value;
+    if (texts == null || texts.basmalaCopy(surah) == null) return;
+    setState(() => _selectedBasmala = surah);
+    await showBasmalaActions(context, texts, surah);
+    if (mounted) setState(() => _selectedBasmala = null);
+  };
 
   /// Takes the ayahs being chosen to [ayah], on a page of [edition].
   void _extend(MushafEdition edition, AyahRef ayah) {
@@ -506,6 +520,8 @@ class _PagerBodyState extends ConsumerState<_PagerBody> {
             // The typeset text and its stand-in are always Hafs.
             onAyahLongPress: _actionsOf(MushafEditions.hafs),
             onAyahTap: tapOf(MushafEditions.hafs),
+            onBasmalaLongPress: _basmalaActionsOf(MushafEditions.hafs),
+            selectedBasmala: _selectedBasmala,
             onFontScaleChanged: _saveFontScale,
             onTap: _onTap,
             spread: spread,
@@ -524,6 +540,8 @@ class _PagerBodyState extends ConsumerState<_PagerBody> {
             selected: _highlightOn(edition, selection, null),
             onAyahLongPress: hasText ? _actionsOf(edition) : null,
             onAyahTap: tapOf(edition),
+            onBasmalaLongPress: _basmalaActionsOf(edition),
+            selectedBasmala: _selectedBasmala,
             onTap: _onTap,
             // Its page cannot be had: the app's own text (Hafs) may be read
             // in its place, if the person asks.
@@ -550,6 +568,8 @@ class _PagerBodyState extends ConsumerState<_PagerBody> {
             // The typeset text and its stand-in are always Hafs.
             onAyahLongPress: _actionsOf(MushafEditions.hafs),
             onAyahTap: tapOf(MushafEditions.hafs),
+            onBasmalaLongPress: _basmalaActionsOf(MushafEditions.hafs),
+            selectedBasmala: _selectedBasmala,
             onTap: _onTap,
             // Offline, the whole Mushaf turns to text, and says so.
             onOffline: () => _printedOffline(number),
@@ -574,6 +594,8 @@ class _PagerBodyState extends ConsumerState<_PagerBody> {
                     // The typeset text and its stand-in are always Hafs.
                     onAyahLongPress: _actionsOf(MushafEditions.hafs),
                     onAyahTap: tapOf(MushafEditions.hafs),
+                    onBasmalaLongPress: _basmalaActionsOf(MushafEditions.hafs),
+                    selectedBasmala: _selectedBasmala,
                     onTap: _onTap,
                     framed: false,
                     spread: spread,

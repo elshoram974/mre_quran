@@ -1751,6 +1751,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get copyAyah => 'نسخ الآية';
 
   @override
+  String basmalaOfSurah(String name) {
+    return 'بسملة سورة $name';
+  }
+
+  @override
   String get tafsirAction => 'التفسير';
 
   @override

@@ -32,9 +32,11 @@ class MushafPageView extends StatefulWidget {
     this.digits = _defaultDigits,
     this.onAyahLongPress,
     this.onAyahTap,
+    this.onBasmalaLongPress,
     this.onFontScaleChanged,
     this.bookmarked = const {},
     this.selected,
+    this.selectedBasmala,
     this.framed = true,
     this.spread = false,
     this.frame = SurahFrameStyle.cartouche,
@@ -69,6 +71,10 @@ class MushafPageView extends StatefulWidget {
   /// [onAyahLongPress] is not called.
   final ValueChanged<AyahRef>? onAyahTap;
 
+  /// Called with the surah whose basmala was pressed and held. A basmala
+  /// is not part of the ayah under it: it is chosen on its own.
+  final ValueChanged<int>? onBasmalaLongPress;
+
   /// Called with the new text size after a two-finger pinch. Null turns
   /// pinching off.
   final ValueChanged<double>? onFontScaleChanged;
@@ -79,6 +85,10 @@ class MushafPageView extends StatefulWidget {
   /// The ayahs highlighted on the page: the one whose actions are open, or
   /// the ones chosen to share.
   final AyahRange? selected;
+
+  /// The surah whose basmala is highlighted: the one whose actions are
+  /// open.
+  final int? selectedBasmala;
 
   /// Whether to draw the page's own frame and labels. Off when the page is
   /// shown inside another frame, as the stand-in of a printed page.
@@ -196,6 +206,15 @@ class _MushafPageViewState extends State<MushafPageView> {
     return null;
   }
 
+  /// [child], the basmala of [surah], held to open its actions when
+  /// [MushafPageView.onBasmalaLongPress] is set. While ayahs are being
+  /// chosen it takes no press: it is not one of them.
+  Widget _basmala(int surah, Widget child) {
+    final press = widget.onBasmalaLongPress;
+    if (press == null || widget.onAyahTap != null) return child;
+    return GestureDetector(onLongPress: () => press(surah), child: child);
+  }
+
   /// The reader's font: the Mushaf's own when the text holds its script.
   String get _fontFamily => text.hasMushafScript
       ? AppTokens.mushafFontFamily
@@ -226,11 +245,12 @@ class _MushafPageViewState extends State<MushafPageView> {
         flush();
         segments.add(_Banner(metadata.surah(ayah.ref.surah)));
         if (text.hasBasmala(ayah.ref.surah)) {
-          // Chosen with the ayah it opens.
+          // Chosen on its own, never with the ayah it opens.
           segments.add(
             _Basmala(
               text.mushafBasmala,
-              highlighted: widget.selected?.contains(ayah.ref) ?? false,
+              surah: ayah.ref.surah,
+              highlighted: widget.selectedBasmala == ayah.ref.surah,
             ),
           );
         }
@@ -510,21 +530,25 @@ class _MushafPageViewState extends State<MushafPageView> {
                         child: SurahBanner(surah: surah, style: widget.frame),
                       ),
                     ),
-                    _Basmala(:final text, :final highlighted) => Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: Text(
-                        text,
-                        textAlign: TextAlign.center,
-                        textScaler: TextScaler.noScaling,
-                        // Smaller than the ayahs, as printed.
-                        style: quran.copyWith(
-                          fontSize: quran.fontSize! * _basmalaScale,
-                          backgroundColor: highlighted
-                              ? colors.highlight
-                              : null,
+                    _Basmala(:final text, :final surah, :final highlighted) =>
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: _basmala(
+                          surah,
+                          Text(
+                            text,
+                            textAlign: TextAlign.center,
+                            textScaler: TextScaler.noScaling,
+                            // Smaller than the ayahs, as printed.
+                            style: quran.copyWith(
+                              fontSize: quran.fontSize! * _basmalaScale,
+                              backgroundColor: highlighted
+                                  ? colors.highlight
+                                  : null,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
                     _Paragraph(
                       :final spans,
                       :final selected,
@@ -632,10 +656,13 @@ class _Banner extends _Segment {
 }
 
 class _Basmala extends _Segment {
-  const _Basmala(this.text, {this.highlighted = false});
+  const _Basmala(this.text, {required this.surah, this.highlighted = false});
   final String text;
 
-  /// Whether its surah's first ayah is chosen.
+  /// The surah it opens.
+  final int surah;
+
+  /// Whether it is chosen.
   final bool highlighted;
 }
 

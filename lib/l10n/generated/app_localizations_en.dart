@@ -1763,6 +1763,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get copyAyah => 'Copy ayah';
 
   @override
+  String basmalaOfSurah(String name) {
+    return 'Basmala of Surah $name';
+  }
+
+  @override
   String get tafsirAction => 'Tafsir';
 
   @override

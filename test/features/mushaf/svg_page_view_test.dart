@@ -68,6 +68,7 @@ void main() {
     VoidCallback? onTap,
     ValueChanged<AyahRef>? onAyahLongPress,
     ValueChanged<AyahRef>? onAyahTap,
+    ValueChanged<int>? onBasmalaLongPress,
     WidgetBuilder? fallbackBuilder,
     Duration fallbackAfter = const Duration(seconds: 30),
     Size size = const Size(390, 844),
@@ -100,6 +101,7 @@ void main() {
               onTap: onTap ?? () {},
               onAyahLongPress: onAyahLongPress,
               onAyahTap: onAyahTap,
+              onBasmalaLongPress: onBasmalaLongPress,
               selected: selected,
               bookmarked: bookmarked,
               fallbackBuilder: fallbackBuilder,
@@ -628,6 +630,56 @@ void main() {
         Offset(sheet.center.dx, sheet.top + sheet.height * 98 / 550),
       );
       expect(picked, [const AyahRef(2, 7), const AyahRef(2, 6)]);
+    });
+
+    testWidgets('a surah\'s basmala is held on its own, never as its first '
+        'ayah, and takes no press while ayahs are being chosen', (
+      tester,
+    ) async {
+      // Al-Imran opens on the upper line; its basmala is the line above.
+      const json =
+          '[{"surahNumber": 3, "ayahNumber": 1, '
+          '"polygon": "M 0 80 L 345 80 L 345 117 L 0 117 Z"}, '
+          '{"surahNumber": 3, "ayahNumber": 2, '
+          '"polygon": "M 0 117 L 345 117 L 345 154 L 0 154 Z"}, '
+          '{"surahNumber": 3, "ayahNumber": 3, '
+          '"polygon": "M 0 154 L 345 154 L 345 550 L 0 550 Z"}]';
+      SvgPagePicture opening(SvgPageRequest request) => SvgPageCompiler.compile(
+        SvgPageParser.page(request.page, svg: spreadSvg(), json: json),
+        stretch: request.stretch / 1000,
+      );
+      final ayahs = <AyahRef>[];
+      final basmalas = <int>[];
+      await pump(
+        tester,
+        load: (request) async => opening(request),
+        fillWidth: true,
+        onAyahLongPress: ayahs.add,
+        onBasmalaLongPress: basmalas.add,
+      );
+      var sheet = tester.getRect(find.byType(SvgPicture).first);
+      // The basmala's line runs from about 43 to 80 of the page's 550.
+      await tester.longPressAt(
+        Offset(sheet.center.dx, sheet.top + sheet.height * 62 / 550),
+      );
+      await tester.longPressAt(
+        Offset(sheet.center.dx, sheet.top + sheet.height * 98 / 550),
+      );
+      expect(basmalas, [3]);
+      expect(ayahs, [const AyahRef(3, 1)]);
+
+      await pump(
+        tester,
+        load: (request) async => opening(request),
+        fillWidth: true,
+        onAyahTap: ayahs.add,
+        onBasmalaLongPress: basmalas.add,
+      );
+      sheet = tester.getRect(find.byType(SvgPicture).first);
+      await tester.longPressAt(
+        Offset(sheet.center.dx, sheet.top + sheet.height * 62 / 550),
+      );
+      expect(basmalas, [3]);
     });
 
     testWidgets('a screen shorter than the page scrolls it, unspread', (

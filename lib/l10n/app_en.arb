@@ -663,6 +663,15 @@
   "scrubberPlaceHizb": "{surah} · {juz} · {hizb}",
   "@scrubberPlaceHizb": {"description": "The line under the page number in the page scrubber: the page's surah, juz and hizb, each already worded.", "placeholders": {"surah": {"type": "String"}, "juz": {"type": "String"}, "hizb": {"type": "String"}}},
   "copyAyah": "Copy ayah",
+  "basmalaOfSurah": "Basmala of Surah {name}",
+  "@basmalaOfSurah": {
+    "description": "Under a basmala held on a Mushaf page: the surah it opens.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "tafsirAction": "Tafsir",
   "tafsirTitle": "Al-Tafsir Al-Muyassar",
   "asbabAction": "Occasion of revelation",

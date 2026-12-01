@@ -8,6 +8,7 @@ import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/features/mushaf/presentation/mushaf_page_view.dart';
 import 'package:mre_quran/features/quran_index/data/quran_metadata_parser.dart';
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
+import 'package:mre_quran/features/quran_text/domain/ayah_range.dart';
 import 'package:mre_quran/features/quran_text/domain/quran_text.dart';
 import 'package:mre_quran/l10n/generated/app_localizations.dart';
 
@@ -42,6 +43,9 @@ void main() {
     VoidCallback? onTap,
     ValueChanged<AyahRef>? onAyahTap,
     ValueChanged<AyahRef>? onAyahLongPress,
+    ValueChanged<int>? onBasmalaLongPress,
+    AyahRange? selected,
+    int? selectedBasmala,
     ValueNotifier<bool>? choosing,
   }) async {
     tester.view.physicalSize = size;
@@ -65,6 +69,9 @@ void main() {
                 onTap: onTap ?? () {},
                 onAyahTap: on ? onAyahTap : null,
                 onAyahLongPress: onAyahLongPress,
+                onBasmalaLongPress: onBasmalaLongPress,
+                selected: selected,
+                selectedBasmala: selectedBasmala,
               ),
             ),
           ),
@@ -135,6 +142,31 @@ void main() {
     await tester.longPressAt(firstAyah(tester));
     await tester.pump();
     expect(pressed, [first]);
+  });
+
+  testWidgets('a basmala is held and highlighted on its own, never with its '
+      'surah\'s first ayah', (tester) async {
+    final ayahs = <AyahRef>[];
+    final basmalas = <int>[];
+    Color? highlight() => tester
+        .widget<Text>(find.text(text.mushafBasmala))
+        .style
+        ?.backgroundColor;
+
+    await pump(
+      tester,
+      onAyahLongPress: ayahs.add,
+      onBasmalaLongPress: basmalas.add,
+      selected: const AyahRange.single(first),
+    );
+    expect(highlight(), isNull);
+    await tester.longPress(find.text(text.mushafBasmala));
+    await tester.pump();
+    expect(basmalas, [2]);
+    expect(ayahs, isEmpty);
+
+    await pump(tester, selectedBasmala: 2);
+    expect(highlight(), isNotNull);
   });
 
   testWidgets('choosing starting and ending changes what a press does', (

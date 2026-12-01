@@ -314,6 +314,7 @@
   the basmala's line above the ayah, also tappable; on the typeset page, the basmala line), and copying or
   sharing from a first ayah puts the basmala on its own line before it. Not for Al-Fatiha (its basmala is
   its first ayah), At-Tawbah, or a reading whose text has no separate basmala (the Complex's other readings).
+- **Replaced in part** by D-101: the basmala is no longer highlighted or pressed with its first ayah.
 
 ## D-035: Adhan downloads come from where each recording was found, until the media repository exists
 
@@ -1191,3 +1192,16 @@
 - **Why:** the owner found the number off centre in its plaque and the rule unsightly, and asked for the hizb only
   where a new one begins, as the printed Mushaf marks it, with the labels told apart from the page by padding, font
   and colour (2026-12-01).
+
+## D-101: A basmala is chosen on its own, and a surah's frame holds only its name
+
+- **Decision:** a surah's basmala is not part of its first ayah on the page. Choosing the first ayah highlights
+  the ayah alone; holding the basmala (on the printed and the typeset page) highlights the basmala alone and opens
+  its own sheet: copy and share, nothing an ayah has (tafsir, occasions, bookmark, choosing more). While ayahs are
+  being chosen, the basmala takes no press. Copying or sharing from a first ayah still puts the basmala before it
+  (D-034). The frame over a surah's opening, on the pages and on shared pictures, shows only the surah's name,
+  centred in it by its ink, not its line: no longer where it was revealed or how many ayahs it has, which stay
+  in the index and the surah's sheet.
+- **Replaces** D-034's highlight and press of the basmala with the first ayah.
+- **Why:** the owner found the basmala lit with the first ayah wrong, and the revelation and count under the
+  name out of place there (2026-12-01).

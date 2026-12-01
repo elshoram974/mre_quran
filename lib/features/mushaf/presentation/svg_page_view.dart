@@ -50,8 +50,10 @@ class SvgPageView extends StatelessWidget {
     required this.onTap,
     this.onAyahLongPress,
     this.onAyahTap,
+    this.onBasmalaLongPress,
     this.bookmarked = const {},
     this.selected,
+    this.selectedBasmala,
     this.fillWidth = false,
     this.spread = false,
     this.digits,
@@ -111,11 +113,18 @@ class SvgPageView extends StatelessWidget {
   /// A tap outside every ayah still calls [onTap].
   final ValueChanged<AyahRef>? onAyahTap;
 
+  /// Called with the surah whose basmala was pressed and held. A basmala
+  /// is not part of the ayah under it: it is chosen on its own.
+  final ValueChanged<int>? onBasmalaLongPress;
+
   /// Ayahs the reader bookmarked, tinted lightly.
   final Set<AyahRef> bookmarked;
 
   /// The ayahs to highlight.
   final AyahRange? selected;
+
+  /// The surah whose basmala is highlighted.
+  final int? selectedBasmala;
 
   /// Whether this is the single-page reader: it uses the available width and
   /// lets a tall page scroll vertically instead of shrinking it.
@@ -154,8 +163,10 @@ class SvgPageView extends StatelessWidget {
             onTap: onTap,
             onAyahLongPress: onAyahLongPress,
             onAyahTap: onAyahTap,
+            onBasmalaLongPress: onBasmalaLongPress,
             bookmarked: bookmarked,
             selected: selected,
+            selectedBasmala: selectedBasmala,
             fillWidth: fillWidth,
             quarterMarks: quarterMarks,
             fallbackBuilder: fallbackBuilder,
@@ -326,8 +337,10 @@ class _SvgBody extends ConsumerWidget {
     required this.onTap,
     required this.onAyahLongPress,
     required this.onAyahTap,
+    required this.onBasmalaLongPress,
     required this.bookmarked,
     required this.selected,
+    required this.selectedBasmala,
     required this.fillWidth,
     required this.quarterMarks,
     required this.fallbackBuilder,
@@ -345,8 +358,10 @@ class _SvgBody extends ConsumerWidget {
   final VoidCallback onTap;
   final ValueChanged<AyahRef>? onAyahLongPress;
   final ValueChanged<AyahRef>? onAyahTap;
+  final ValueChanged<int>? onBasmalaLongPress;
   final Set<AyahRef> bookmarked;
   final AyahRange? selected;
+  final int? selectedBasmala;
   final bool fillWidth;
   final bool quarterMarks;
   final WidgetBuilder? fallbackBuilder;
@@ -417,8 +432,10 @@ class _SvgBody extends ConsumerWidget {
         onTap: onTap,
         onAyahLongPress: onAyahLongPress,
         onAyahTap: onAyahTap,
+        onBasmalaLongPress: onBasmalaLongPress,
         bookmarked: bookmarked,
         selected: selected,
+        selectedBasmala: selectedBasmala,
         fillWidth: fillWidth,
         quarterMarks: quarterMarks,
       ),
@@ -613,8 +630,10 @@ class _SvgArtwork extends StatelessWidget {
     required this.onTap,
     required this.onAyahLongPress,
     required this.onAyahTap,
+    required this.onBasmalaLongPress,
     required this.bookmarked,
     required this.selected,
+    required this.selectedBasmala,
     required this.fillWidth,
     required this.quarterMarks,
   });
@@ -626,8 +645,10 @@ class _SvgArtwork extends StatelessWidget {
   final VoidCallback onTap;
   final ValueChanged<AyahRef>? onAyahLongPress;
   final ValueChanged<AyahRef>? onAyahTap;
+  final ValueChanged<int>? onBasmalaLongPress;
   final Set<AyahRef> bookmarked;
   final AyahRange? selected;
+  final int? selectedBasmala;
   final bool fillWidth;
   final bool quarterMarks;
 
@@ -693,7 +714,7 @@ class _SvgArtwork extends StatelessWidget {
 
   /// The line of the basmala that opens the surah of [region], when it is
   /// the surah's first ayah: a surah's basmala belongs to no ayah region,
-  /// yet it is chosen, highlighted and tapped with its first ayah. Al-Fatiha
+  /// and is chosen and highlighted on its own, never with that ayah. Al-Fatiha
   /// (whose basmala is its first ayah) and At-Tawbah (which has none) have
   /// none, nor a reading that counts the basmala into the first ayah's
   /// region already (its name then lies inside that region).
@@ -869,10 +890,17 @@ class _SvgArtwork extends StatelessWidget {
       final x = content.left + position.dx / scale;
       // Spreading moves a line as far as stretching the page would.
       final y = content.top + position.dy / scale / stretch;
-      if (layout.ayahAt(x, y) case final ayah?) return ayah;
-      // A basmala belongs to the ayah it opens.
+      return layout.ayahAt(x, y);
+    }
+
+    // The surah whose basmala lies under [position]: no ayah's.
+    int? basmalaAt(Offset position) {
+      final x = content.left + position.dx / scale;
+      final y = content.top + position.dy / scale / stretch;
       for (final region in layout.regions) {
-        if (_basmalaOf(region)?.contains(x, y) ?? false) return region.ref;
+        if (_basmalaOf(region)?.contains(x, y) ?? false) {
+          return region.ref.surah;
+        }
       }
       return null;
     }
@@ -894,6 +922,9 @@ class _SvgArtwork extends StatelessWidget {
     );
     final longPress = onAyahLongPress;
     final ayahTap = onAyahTap;
+    // While ayahs are being chosen a basmala takes no press: it is not one
+    // of them.
+    final basmalaPress = ayahTap == null ? onBasmalaLongPress : null;
     // A screen reader's double tap shows or hides the bars, as a tap on the
     // page does. The gestures below find the ayah under the finger; given
     // no finger, they would pick the ayah in the middle of the page, so
@@ -917,12 +948,15 @@ class _SvgArtwork extends StatelessWidget {
               onTap();
             }
           },
-          onLongPressStart: longPress == null
+          onLongPressStart: longPress == null && basmalaPress == null
               ? null
               : (details) {
-                  final ayah = ayahAt(details.localPosition);
-                  if (ayah == null) return;
-                  longPress(ayah);
+                  final position = details.localPosition;
+                  if (ayahAt(position) case final ayah?) {
+                    longPress?.call(ayah);
+                  } else if (basmalaAt(position) case final surah?) {
+                    basmalaPress?.call(surah);
+                  }
                 },
           child: child,
         ),
@@ -944,11 +978,12 @@ class _SvgArtwork extends StatelessWidget {
                           ),
                       if (selected case final range?)
                         for (final region in layout.regions)
-                          if (range.contains(region.ref)) ...[
+                          if (range.contains(region.ref))
                             (region: region, color: colors.highlight),
-                            if (_basmalaOf(region) case final basmala?)
-                              (region: basmala, color: colors.highlight),
-                          ],
+                      for (final region in layout.regions)
+                        if (region.ref.surah == selectedBasmala)
+                          if (_basmalaOf(region) case final basmala?)
+                            (region: basmala, color: colors.highlight),
                     ],
                   ),
                 ),
@@ -957,7 +992,6 @@ class _SvgArtwork extends StatelessWidget {
               Positioned.fill(
                 child: _TouchFlash(
                   layout: layout,
-                  basmalaOf: _basmalaOf,
                   scale: scale,
                   stretch: stretch,
                   origin: (x: content.left, y: content.top),
@@ -984,14 +1018,12 @@ class _SvgArtwork extends StatelessWidget {
 class _TouchFlash extends ConsumerStatefulWidget {
   const _TouchFlash({
     required this.layout,
-    required this.basmalaOf,
     required this.scale,
     required this.stretch,
     required this.origin,
   });
 
   final SvgPageLayout layout;
-  final AyahRegion? Function(AyahRegion region) basmalaOf;
   final double scale;
   final double stretch;
   final PagePoint origin;
@@ -1006,7 +1038,7 @@ class _TouchFlashState extends ConsumerState<_TouchFlash>
     vsync: this,
     duration: AppTokens.motionTouchFlash,
   );
-  List<AyahRegion> _regions = const [];
+  AyahRegion? _region;
 
   @override
   void dispose() {
@@ -1021,7 +1053,7 @@ class _TouchFlashState extends ConsumerState<_TouchFlash>
       final region = widget.layout.regionOf(touch.ayah);
       if (region == null) return;
       setState(() {
-        _regions = [region, ?widget.basmalaOf(region)];
+        _region = region;
       });
       unawaited(_flash.forward(from: 0));
     });
@@ -1031,7 +1063,8 @@ class _TouchFlashState extends ConsumerState<_TouchFlash>
         animation: _flash,
         builder: (context, _) {
           final t = _flash.value;
-          if (t == 0 || t == 1 || _regions.isEmpty) {
+          final region = _region;
+          if (t == 0 || t == 1 || region == null) {
             return const SizedBox.expand();
           }
           // Up in the first quarter, then a slow fade.
@@ -1046,9 +1079,7 @@ class _TouchFlashState extends ConsumerState<_TouchFlash>
               scale: widget.scale,
               stretch: widget.stretch,
               origin: widget.origin,
-              washes: [
-                for (final region in _regions) (region: region, color: color),
-              ],
+              washes: [(region: region, color: color)],
             ),
           );
         },

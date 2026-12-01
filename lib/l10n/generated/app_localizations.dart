@@ -3055,6 +3055,12 @@ abstract class AppLocalizations {
   /// **'Copy ayah'**
   String get copyAyah;
 
+  /// Under a basmala held on a Mushaf page: the surah it opens.
+  ///
+  /// In en, this message translates to:
+  /// **'Basmala of Surah {name}'**
+  String basmalaOfSurah(String name);
+
   /// No description provided for @tafsirAction.
   ///
   /// In en, this message translates to:

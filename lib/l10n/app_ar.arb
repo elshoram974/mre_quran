@@ -527,6 +527,7 @@
   "hizbThreeQuartersShort": "¾ الحزب {number}",
   "scrubberPlaceHizb": "{surah} · {juz} · {hizb}",
   "copyAyah": "نسخ الآية",
+  "basmalaOfSurah": "بسملة سورة {name}",
   "tafsirAction": "التفسير",
   "tafsirTitle": "التفسير الميسر",
   "asbabAction": "سبب النزول",
