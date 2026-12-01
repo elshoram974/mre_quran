@@ -53,6 +53,24 @@ void main() {
     expect(_marked(runs, ReadingMark.term), isEmpty);
   });
 
+  test('a square bracket of numbers is a reference too; of words, not', () {
+    const text = 'قوله تعالى: ﴿الم﴾. [١-٢]. عن [أبي] إسحاق';
+    final runs = readingRuns(text);
+    expect(_marked(runs, ReadingMark.reference), '[١-٢]');
+    expect(_joined(runs), text);
+    expect(
+      _marked(readingRuns('[256] لا إكراه في الدين'), ReadingMark.reference),
+      '[256]',
+    );
+  });
+
+  test('no opening term is looked for when asked not to', () {
+    const text = 'أي: لا إكراه';
+    expect(_marked(readingRuns(text, term: false), ReadingMark.term), isEmpty);
+    expect(_joined(readingRuns(text, term: false)), text);
+    expect(_marked(readingRuns(text), ReadingMark.term), 'أي: ');
+  });
+
   test('a short opening term before a colon is set apart', () {
     final runs = readingRuns('الشرط الأول: دخول الوقت.');
     expect(runs.first, const ReadingRun('الشرط الأول: ', ReadingMark.term));

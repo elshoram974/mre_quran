@@ -2,7 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
+import 'package:mre_quran/core/theme/app_theme.dart';
+import 'package:mre_quran/core/widgets/app_reading_blocks.dart';
 import 'package:mre_quran/features/bookmarks/application/bookmarks_provider.dart';
+import 'package:mre_quran/features/mushaf/presentation/asbab_sheet.dart';
 import 'package:mre_quran/features/mushaf/presentation/ayah_actions_sheet.dart';
 import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
@@ -20,23 +23,74 @@ final _asbab = Asbab(
   version: '2026-08-10',
   texts: const [
     'قال ابن عباس: نزلت ﴿ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ﴾ في سبب معروف.',
+    // As the book lays a passage out: the ayah it is about, a chain of
+    // narrators, the narration it leads to, and where else it is found.
+    'قوله تعالى: ﴿الۤمۤ * ذَلِكَ ٱلْكِتَابُ﴾. [١-٢].\n\n'
+        'أخبرنا أبو عثمان، حدَّثنا شِبْل، عن مجاهد قال:\n\n'
+        'أربع آيات من أول هذه السورة نزلت في المؤمنين.\n\n'
+        'رواه مسلم عن أبي بكر بن أبي شيبة.',
   ],
   index: {
     const AyahRef(112, 1): [0],
+    const AyahRef(2, 1): [1],
+    const AyahRef(2, 2): [1],
   },
 );
 
-Future<void> _open(WidgetTester tester, AyahRef ayah) async {
-  final container = ProviderContainer(
-    overrides: [
-      quranMetadataSourceProvider.overrideWithValue(FakeQuranMetadataSource()),
-      quranTextSourceProvider.overrideWithValue(FakeQuranTextSource()),
-      bookmarksRepositoryProvider.overrideWithValue(
-        MemoryBookmarksRepository(),
+ProviderContainer _container() => ProviderContainer(
+  overrides: [
+    quranMetadataSourceProvider.overrideWithValue(FakeQuranMetadataSource()),
+    quranTextSourceProvider.overrideWithValue(FakeQuranTextSource()),
+    bookmarksRepositoryProvider.overrideWithValue(MemoryBookmarksRepository()),
+    asbabProvider.overrideWith((ref) async => _asbab),
+  ],
+);
+
+/// Shows a surah's occasions in [locale] and [theme], [width] wide, with text
+/// scaled by [textScale].
+Future<void> _pumpSurahAsbab(
+  WidgetTester tester, {
+  Locale locale = const Locale('ar'),
+  ThemeData? theme,
+  double width = 390,
+  double textScale = 1,
+}) async {
+  tester.view.physicalSize = Size(width, 900);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final container = _container();
+  addTearDown(container.dispose);
+  await container.read(asbabProvider.future);
+  final scroll = ScrollController();
+  addTearDown(scroll.dispose);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(
+        theme: theme ?? AppTheme.light,
+        locale: locale,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: appLocalizationsDelegates,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: AsbabSheet(
+            ayahs: const [AyahRef(2, 1), AyahRef(2, 2)],
+            place: 'البقرة',
+            scroll: scroll,
+          ),
+        ),
       ),
-      asbabProvider.overrideWith((ref) async => _asbab),
-    ],
+    ),
   );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _open(WidgetTester tester, AyahRef ayah) async {
+  final container = _container();
   addTearDown(container.dispose);
   final text = await container.read(quranTextProvider.future);
   await container.read(quranMetadataProvider.future);
@@ -131,5 +185,78 @@ void main() {
     final held = position().pixels;
     await tester.pump(const Duration(seconds: 5));
     expect(position().pixels, held);
+  });
+
+  group('a passage is laid out in layers', () {
+    testWidgets('the narration is quoted, the chain and the citation muted', (
+      tester,
+    ) async {
+      await _pumpSurahAsbab(tester);
+      final quote = find.byType(AppReadingQuote);
+      expect(quote, findsOneWidget);
+      expect(
+        find.descendant(
+          of: quote,
+          matching: find.textContaining('أربع آيات من أول', findRichText: true),
+        ),
+        findsOneWidget,
+      );
+      final scheme = AppTheme.light.colorScheme;
+      TextStyle styleOf(String words) => tester
+          .widget<RichText>(find.textContaining(words, findRichText: true))
+          .text
+          .style!;
+      final narration = styleOf('أربع آيات من أول');
+      final chain = styleOf('أخبرنا أبو عثمان');
+      expect(chain.color, scheme.onSurfaceVariant);
+      expect(chain.fontSize, lessThan(narration.fontSize!));
+      expect(styleOf('رواه مسلم').color, scheme.onSurfaceVariant);
+      // Every word of the source is there, in order.
+      expect(
+        find.textContaining('قوله تعالى: ﴿الۤمۤ', findRichText: true),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    for (final (name, locale, theme, width, scale) in [
+      ('English, compact', const Locale('en'), AppTheme.light, 390.0, 1.0),
+      ('Arabic, dark, medium', const Locale('ar'), AppTheme.dark, 700.0, 1.0),
+      (
+        'Arabic, text at 2, compact',
+        const Locale('ar'),
+        AppTheme.light,
+        390.0,
+        2.0,
+      ),
+      (
+        'English, dark, text at 2, expanded',
+        const Locale('en'),
+        AppTheme.dark,
+        1000.0,
+        2.0,
+      ),
+    ]) {
+      testWidgets('lays out without error: $name', (tester) async {
+        await _pumpSurahAsbab(
+          tester,
+          locale: locale,
+          theme: theme,
+          width: width,
+          textScale: scale,
+        );
+        expect(find.byType(AppReadingQuote), findsOneWidget);
+        // The book is Arabic in every app language.
+        expect(
+          Directionality.of(
+            tester.element(
+              find.textContaining('أربع آيات', findRichText: true),
+            ),
+          ),
+          TextDirection.rtl,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 }

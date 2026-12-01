@@ -123,3 +123,18 @@ For someone easily distracted (the prayer guide, D-099, is the model):
 - **Supporting material folded.** Evidence and references are one row that says how much there is and unfolds in
   place (no motion with `MediaQuery.disableAnimations`).
 - **A way on.** A page in a sequence ends with the next one, replacing it, so back still returns to the list.
+
+### Explanatory text
+
+Any page or sheet that explains (evidence, tafsir, occasions of revelation, the prayer guide) is set in layers, never
+as one grey block, and never changes a word of its source:
+
+- **Prose through the kit.** Every paragraph is `AppReadingText` over `readingRuns`: quoted or spoken words bold, the
+  Quran ﴿…﴾ in the accent colour, an opening "term:" bold in the accent, a bare number reference, «(1067)» or «[٢٦]»,
+  muted. A source that tags its own Quran (the tafsir) passes its runs with `AppReadingText.runs`.
+- **The source's own structure, laid out.** The ayah being explained stands above in its script on an
+  `AppSurfaceCard`; a narration is quoted (`AppReadingQuote`); what carries or cites it (a chain of narrators,
+  «أخرجه مسلم (591).») is muted and smaller (`AppTokens.readingAsideScale`) next to it; a group or a passage gets an
+  accent label, announced as a heading.
+- **Calm.** Spacing tokens between layers, no ornament for its own sake, and the text keeps following the size the
+  person chose (the adhkar size and two fingers in the sheets).

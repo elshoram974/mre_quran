@@ -76,17 +76,6 @@ class SurahInfo extends ConsumerWidget {
     final after = _revealed(surah.revelationOrder + 1);
     final english = Localizations.localeOf(context).languageCode == 'en';
 
-    Widget fact(String label, String value) => ListTile(
-      title: Text(label),
-      trailing: Text(
-        value,
-        style: theme.textTheme.titleSmall?.copyWith(
-          color: scheme.primary,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-
     // The sheet scrolls its content itself.
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(
@@ -135,37 +124,37 @@ class SurahInfo extends ConsumerWidget {
           AppSectionHeader(title: l10n.surahInfoInMushaf),
           AppGroupCard(
             children: [
-              fact(l10n.surahInfoMushafOrder, digits(surah.number)),
-              fact(l10n.surahInfoAyahs, digits(surah.ayahCount)),
-              fact(
+              _Fact(l10n.surahInfoMushafOrder, digits(surah.number)),
+              _Fact(l10n.surahInfoAyahs, digits(surah.ayahCount)),
+              _Fact(
                 l10n.surahInfoPages,
                 _range(context, surah.startPage, endPage),
               ),
-              fact(l10n.surahInfoJuz, _range(context, firstJuz, lastJuz)),
+              _Fact(l10n.surahInfoJuz, _range(context, firstJuz, lastJuz)),
             ],
           ),
           const SizedBox(height: AppTokens.spaceLarge),
           AppSectionHeader(title: l10n.surahInfoRevelationGroup),
           AppGroupCard(
             children: [
-              fact(
+              _Fact(
                 l10n.surahInfoPlace,
                 surah.revelation == Revelation.meccan
                     ? l10n.revelationMeccan
                     : l10n.revelationMedinan,
               ),
-              fact(
+              _Fact(
                 l10n.surahInfoRevelationOrder,
                 digits(surah.revelationOrder),
               ),
               if (before == null)
                 ListTile(title: Text(l10n.surahInfoFirst))
               else
-                fact(l10n.surahInfoAfter, l10n.surahTitle(before.arabicName)),
+                _Fact(l10n.surahInfoAfter, l10n.surahTitle(before.arabicName)),
               if (after == null)
                 ListTile(title: Text(l10n.surahInfoLast))
               else
-                fact(l10n.surahInfoBefore, l10n.surahTitle(after.arabicName)),
+                _Fact(l10n.surahInfoBefore, l10n.surahTitle(after.arabicName)),
             ],
           ),
           const SizedBox(height: AppTokens.spaceSmall),
@@ -206,6 +195,47 @@ class SurahInfo extends ConsumerWidget {
             label: Text(l10n.surahInfoOpen),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// One fact of the surah: what it is at the start, its value at the end in
+/// the accent colour. Both wrap, so large text never pushes the value out.
+class _Fact extends StatelessWidget {
+  const _Fact(this.label, this.value);
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return MergeSemantics(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppTokens.minTarget),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: AppTokens.cardPadding,
+            vertical: AppTokens.spaceMedium,
+          ),
+          child: Row(
+            children: [
+              Expanded(child: Text(label, style: theme.textTheme.bodyLarge)),
+              const SizedBox(width: AppTokens.spaceMedium),
+              Flexible(
+                child: Text(
+                  value,
+                  textAlign: TextAlign.end,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: theme.colorScheme.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -94,9 +94,10 @@ void main() {
     await openList(tester, id: 'mayyit');
     await tester.tap(find.text('الدليل').first);
     await tester.pumpAndSettle();
+    // The hadith, quoted; where it is found is muted under it.
     final hadith = tester
         .widgetList<SelectableText>(find.byType(SelectableText))
-        .last
+        .firstWhere((text) => text.textSpan!.toPlainText().startsWith('عن عوف'))
         .textSpan!;
     final runs = [
       for (final span in hadith.children!.cast<TextSpan>())

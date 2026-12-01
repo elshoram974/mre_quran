@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
+import 'package:mre_quran/core/theme/app_tokens.dart';
 import 'package:mre_quran/features/mushaf/presentation/ayah_actions_sheet.dart';
 import 'package:mre_quran/features/mushaf/presentation/tafsir_sheet.dart';
 import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
@@ -368,5 +369,112 @@ void main() {
       );
       expect(tester.takeException(), isNull);
     });
+  });
+
+  group('the tafsir is set in layers', () {
+    Future<void> open(
+      WidgetTester tester, {
+      Locale locale = const Locale('ar'),
+      ThemeData? theme,
+      double width = 390,
+      double textScale = 1,
+    }) async {
+      tester.view.physicalSize = Size(width, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final container = _container();
+      addTearDown(container.dispose);
+      final text = await tester.runAsync(
+        () => container.read(quranTextProvider.future),
+      ) as QuranText;
+      await tester.runAsync(
+        () => container.read(
+          readingTafsirProvider((MushafEditions.hafs, const AyahRef(1, 1)))
+              .future,
+        ),
+      );
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: theme ?? AppTheme.light,
+            locale: locale,
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: appLocalizationsDelegates,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(textScale)),
+              child: child!,
+            ),
+            home: Scaffold(
+              body: TafsirSheet(
+                edition: MushafEditions.hafs,
+                text: HafsAyahTexts(text, fontFamily: 'KfgqpcHafs'),
+                initial: const AyahRef(1, 1),
+                scroll: scroll,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    /// The style of the tafsir's first run that starts with [words].
+    TextStyle? styleOf(WidgetTester tester, String words) {
+      final rich = tester.widget<RichText>(
+        find.textContaining('[1]', findRichText: true),
+      );
+      TextStyle? found;
+      rich.text.visitChildren((span) {
+        if (span is TextSpan && (span.text?.startsWith(words) ?? false)) {
+          found = span.style;
+        }
+        return found == null;
+      });
+      return found;
+    }
+
+    // The source opens each quote of the Quran with the Mushaf font's own
+    // ornate bracket.
+    const quote = '\uFD61';
+
+    testWidgets('the Quran it quotes in the Mushaf\'s script and the accent, '
+        'the ayah\'s number muted', (tester) async {
+      await open(tester);
+      final scheme = AppTheme.light.colorScheme;
+      final quran = styleOf(tester, quote)!;
+      expect(quran.fontFamily, AppTokens.mushafFontFamily);
+      expect(quran.color, scheme.primary);
+      expect(styleOf(tester, '[1]')!.color, scheme.onSurfaceVariant);
+      expect(tester.takeException(), isNull);
+    });
+
+    for (final (name, locale, theme, width, scale) in [
+      ('Arabic, dark, medium', const Locale('ar'), AppTheme.dark, 700.0, 1.0),
+      ('English, compact', const Locale('en'), AppTheme.light, 390.0, 1.0),
+      (
+        'Arabic, text at 2, compact',
+        const Locale('ar'),
+        AppTheme.light,
+        390.0,
+        2.0,
+      ),
+    ]) {
+      testWidgets('lays out without error: $name', (tester) async {
+        await open(
+          tester,
+          locale: locale,
+          theme: theme,
+          width: width,
+          textScale: scale,
+        );
+        expect(find.byType(SheetAyahCard), findsOneWidget);
+        expect(styleOf(tester, quote)!.color, theme.colorScheme.primary);
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 }
