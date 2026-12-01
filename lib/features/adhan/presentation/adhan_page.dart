@@ -4,12 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/notifications/reminder_scheduler_provider.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_group_card.dart';
+import '../../../core/widgets/app_inert.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_snack_bar.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_section_header.dart';
-import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/app_switch_tile.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -50,8 +51,16 @@ class AdhanPage extends ConsumerWidget {
         (state) => (hasError: state.hasError, voices: state.value?.voices),
       ),
     );
+    final error = settings.hasError || voices.hasError;
+    // Drawn at once: until the choices and the voices are read, the page is
+    // built from the defaults with no voices listed, inert, and it comes
+    // alive where it stands.
+    final inert = settings.value == null || voices.voices == null;
+    final current = settings.value ?? const AdhanSettings();
+    final list = voices.voices ?? const <AdhanVoice>[];
     return AppPageScaffold(
       title: l10n.adhanTitle,
+      loading: inert && !error && supported.value != false,
       body: Builder(
         builder: (context) {
           final padding = pagePadding(context);
@@ -75,84 +84,77 @@ class AdhanPage extends ConsumerWidget {
               ),
             );
           }
-          final error = settings.hasError || voices.hasError;
-          if (error) {
-            return EmptyState(
-              icon: Icons.error_outline,
-              title: l10n.adhanLoadError,
-              message: l10n.prayerLoadErrorBody,
-              actionLabel: l10n.retry,
-              onAction: () {
-                ref
-                  ..invalidate(adhanSettingsProvider)
-                  ..invalidate(adhanCatalogProvider)
-                  ..invalidate(adhanVoicesProvider);
-              },
-            );
-          }
-          final current = settings.value;
-          final list = voices.voices;
-          if (current == null || list == null) {
-            return Padding(
-              padding: padding,
-              child: const AppShimmer(
-                child: Column(
-                  children: [
-                    SkeletonBox(height: 160),
-                    SizedBox(height: 12),
-                    SkeletonBox(height: 140),
-                  ],
-                ),
-              ),
-            );
-          }
-          return ContentContainer(
-            child: ListView(
-              padding: padding,
-              children: [
-                AppSectionHeader(title: l10n.adhanSectionAlert),
-                _AlertSection(settings: current),
-                const SizedBox(height: 24),
-                AppSectionHeader(
-                  title: l10n.adhanVoices,
-                  subtitle: l10n.adhanVoicesHint,
-                ),
-                for (final voice in list)
-                  if (voice.kind == AdhanKind.regular) ...[
-                    _VoiceTile(
-                      voice: voice,
-                      chosen: voice.id == current.voiceId,
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                Consumer(
-                  builder: (context, ref, _) => CustomVoiceCard(
-                    settings: current,
-                    listening: ref.watch(
-                      adhanVoicesProvider.select(
-                        (state) =>
-                            state.value?.listening == AdhanVoice.customId,
+          return AnimatedSwitcher(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : AppTokens.motionMedium,
+            child: error
+                ? EmptyState(
+                    key: const ValueKey(#error),
+                    icon: Icons.error_outline,
+                    title: l10n.adhanLoadError,
+                    message: l10n.prayerLoadErrorBody,
+                    actionLabel: l10n.retry,
+                    onAction: () {
+                      ref
+                        ..invalidate(adhanSettingsProvider)
+                        ..invalidate(adhanCatalogProvider)
+                        ..invalidate(adhanVoicesProvider);
+                    },
+                  )
+                : ContentContainer(
+                    key: const ValueKey(#page),
+                    child: AppInert(
+                      inert: inert,
+                      child: ListView(
+                        padding: padding,
+                        children: [
+                          AppSectionHeader(title: l10n.adhanSectionAlert),
+                          _AlertSection(settings: current),
+                          const SizedBox(height: 24),
+                          AppSectionHeader(
+                            title: l10n.adhanVoices,
+                            subtitle: l10n.adhanVoicesHint,
+                          ),
+                          for (final voice in list)
+                            if (voice.kind == AdhanKind.regular) ...[
+                              _VoiceTile(
+                                voice: voice,
+                                chosen: voice.id == current.voiceId,
+                              ),
+                              const SizedBox(height: 12),
+                            ],
+                          Consumer(
+                            builder: (context, ref, _) => CustomVoiceCard(
+                              settings: current,
+                              listening: ref.watch(
+                                adhanVoicesProvider.select(
+                                  (state) =>
+                                      state.value?.listening ==
+                                      AdhanVoice.customId,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          AppSectionHeader(
+                            title: l10n.adhanFajrVoices,
+                            subtitle: l10n.adhanFajrVoicesHint,
+                          ),
+                          for (final voice in list)
+                            if (voice.isFajr) ...[
+                              _VoiceTile(
+                                voice: voice,
+                                chosen: voice.id == current.fajrVoiceId,
+                              ),
+                              const SizedBox(height: 12),
+                            ],
+                          const SizedBox(height: 16),
+                          AppNotice(l10n.adhanLicenseNote),
+                        ],
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 24),
-                AppSectionHeader(
-                  title: l10n.adhanFajrVoices,
-                  subtitle: l10n.adhanFajrVoicesHint,
-                ),
-                for (final voice in list)
-                  if (voice.isFajr) ...[
-                    _VoiceTile(
-                      voice: voice,
-                      chosen: voice.id == current.fajrVoiceId,
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                const SizedBox(height: 16),
-                AppNotice(l10n.adhanLicenseNote),
-              ],
-            ),
           );
         },
       ),

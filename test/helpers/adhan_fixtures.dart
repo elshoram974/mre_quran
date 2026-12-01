@@ -145,8 +145,14 @@ class FakeAdhanCatalog implements AdhanCatalogSource {
 class MemoryAdhanRepository implements AdhanRepository {
   AdhanSettings settings = const AdhanSettings();
 
+  /// When set, the choices are read only once it completes.
+  Future<void>? hold;
+
   @override
-  Future<AdhanSettings> load() async => settings;
+  Future<AdhanSettings> load() async {
+    await hold;
+    return settings;
+  }
 
   @override
   Future<void> save(AdhanSettings value) async => settings = value;

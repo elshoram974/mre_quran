@@ -6,6 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler_provider.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
+import 'package:mre_quran/core/theme/app_tokens.dart';
+import 'package:mre_quran/core/widgets/app_inert.dart';
+import 'package:mre_quran/core/widgets/app_shimmer.dart';
 import 'package:mre_quran/core/widgets/app_card.dart';
 import 'package:mre_quran/features/adhan/application/adhan_providers.dart';
 import 'package:mre_quran/features/adhan/data/ios_adhan_sounds.dart';
@@ -55,6 +58,7 @@ Future<_Harness> _pump(
   bool hints = false,
   bool placed = false,
   AdhanSettings settings = const AdhanSettings(),
+  Future<void>? hold,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -64,7 +68,9 @@ Future<_Harness> _pump(
     FakeAdhanPlatform(supported: supported)
       ..recordings = recordings
       ..unrestricted = unrestricted,
-    MemoryAdhanRepository()..settings = settings,
+    MemoryAdhanRepository()
+      ..settings = settings
+      ..hold = hold,
     FakeVoiceStore(saved: saved),
     FakeReminderScheduler()..exactAllowed = exact,
   );
@@ -101,7 +107,11 @@ Future<_Harness> _pump(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  if (hold != null) {
+    await tester.pump();
+  } else {
+    await tester.pumpAndSettle();
+  }
   return harness;
 }
 
@@ -470,6 +480,69 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  group('while the choices are read', () {
+    for (final (name, locale, theme, scale, size, play) in [
+      (
+        'Arabic',
+        'ar',
+        null,
+        1.0,
+        const Size(390, 844),
+        'تشغيل الأذان وقت الصلاة',
+      ),
+      (
+        'English, dark, large text',
+        'en',
+        AppTheme.dark,
+        2.0,
+        const Size(390, 1600),
+        'Play the adhan at prayer time',
+      ),
+      (
+        'expanded',
+        'ar',
+        null,
+        1.0,
+        const Size(1100, 800),
+        'تشغيل الأذان وقت الصلاة',
+      ),
+    ]) {
+      testWidgets('the page is drawn at once, inert, and comes alive: $name', (
+        tester,
+      ) async {
+        final gate = Completer<void>();
+        final harness = await _pump(
+          tester,
+          locale: locale,
+          theme: theme,
+          textScale: scale,
+          size: size,
+          settings: const AdhanSettings(playAdhan: false),
+          hold: gate.future,
+        );
+        // The real page, not a skeleton: its switches in place, dimmed and
+        // deaf to touches, and the bar says it is loading.
+        expect(find.byType(AppShimmer), findsNothing);
+        expect(find.text(play), findsOneWidget);
+        final inert = find.byType(AppInert);
+        expect(tester.widget<AppInert>(inert).inert, isTrue);
+        final row = tester.getRect(find.text(play));
+        await tester.tap(find.text(play), warnIfMissed: false);
+        await tester.pump(AppTokens.loaderDelay);
+        expect(find.byType(LinearProgressIndicator), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        gate.complete();
+        await tester.pumpAndSettle();
+        expect(tester.widget<AppInert>(inert).inert, isFalse);
+        expect(find.byType(LinearProgressIndicator), findsNothing);
+        expect(tester.getRect(find.text(play)), row);
+        // The tap while it waited changed nothing.
+        expect(harness.adhan.settings.playAdhan, isFalse);
+      });
+    }
+  });
 
   testWidgets('English LTR in dark mode', (tester) async {
     await _pump(
