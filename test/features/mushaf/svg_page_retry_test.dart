@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mre_quran/core/hints/hints.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/features/bookmarks/application/bookmarks_provider.dart';
 import 'package:mre_quran/features/mushaf/application/reading_position_provider.dart';
@@ -21,6 +22,7 @@ import '../../helpers/fake_quran_text_source.dart';
 import '../../helpers/memory_bookmarks_repository.dart';
 import '../../helpers/memory_reading_position_repository.dart';
 import '../../helpers/memory_settings_repository.dart';
+import '../../helpers/no_hints_repository.dart';
 import '../../helpers/svg_page_fixtures.dart';
 
 void main() {
@@ -49,6 +51,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          // The offline hint would cover the page these tests read.
+          hintsRepositoryProvider.overrideWithValue(NoHintsRepository()),
           quranMetadataSourceProvider.overrideWithValue(
             FakeQuranMetadataSource(),
           ),
@@ -92,6 +96,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          // The offline hint would cover the page these tests read.
+          hintsRepositoryProvider.overrideWithValue(NoHintsRepository()),
           quranMetadataSourceProvider.overrideWithValue(
             FakeQuranMetadataSource(),
           ),

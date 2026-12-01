@@ -5,10 +5,19 @@ import 'package:flutter/services.dart';
 /// measured and drawn as on a phone; with [mushafScript], the King Fahd
 /// Complex script too.
 ///
+/// With [uiFont], an Arabic font also stands in for the app's own font
+/// (Roboto, in a test), so words set in it, such as the header and footer
+/// around a Mushaf page, are measured near a phone's widths, not as the test
+/// font's wide squares.
+///
 /// Call it from `setUpAll`.
-Future<void> loadQuranFonts({bool mushafScript = false}) async {
+Future<void> loadQuranFonts({
+  bool mushafScript = false,
+  bool uiFont = false,
+}) async {
   for (final (family, asset) in [
     ('AmiriQuran', 'assets/fonts/amiri_quran/AmiriQuran-Regular.ttf'),
+    if (uiFont) ('Roboto', 'assets/fonts/amiri_quran/AmiriQuran-Regular.ttf'),
     if (mushafScript)
       ('KfgqpcHafs', 'assets/fonts/kfgqpc_hafs/uthmanic_hafs_v20.ttf'),
   ]) {

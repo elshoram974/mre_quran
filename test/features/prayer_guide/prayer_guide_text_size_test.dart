@@ -106,7 +106,7 @@ void main() {
       await _scrollTo(tester, next);
       expect(tileSize(), tile);
       expect(MediaQuery.textScalerOf(tester.element(page)).scale(10), 10);
-      await tester.drag(find.byType(Scrollable).last, const Offset(0, 20000));
+      await tester.drag(find.byType(ListView).first, const Offset(0, 20000));
       await tester.pumpAndSettle();
       expect(_readingSize(tester, _summary), closeTo(lead * 1.4, lead * 0.03));
 
@@ -138,31 +138,33 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    for (final (name, locale, theme) in [
-      ('Arabic RTL, light', 'ar', AppTheme.light),
-      ('English, dark', 'en', AppTheme.dark),
+    for (final (name, locale, theme, stepByStep) in [
+      ('Arabic RTL, light', 'ar', AppTheme.light, 'ابدأ خطوة بخطوة'),
+      ('English, dark', 'en', AppTheme.dark, 'Go step by step'),
     ]) {
+      Future<void> pump(WidgetTester tester) => pumpPrayerGuide(
+        tester,
+        locale: locale,
+        theme: theme,
+        textScale: 2,
+        readingFontScale: 1.6,
+      );
+
       testWidgets('$name: the largest size with large text lays out a whole '
-          'topic and its steps', (tester) async {
-        await pumpPrayerGuide(
-          tester,
-          locale: locale,
-          theme: theme,
-          textScale: 2,
-          readingFontScale: 1.6,
-        );
-        await _tap(tester, find.byType(AppHeroCard));
-        expect(tester.takeException(), isNull);
+          'topic and its evidence', (tester) async {
+        await pump(tester);
+        await _tap(tester, find.text('صلاة الفجر'));
         await _tap(tester, find.byIcon(Icons.expand_more));
-        await tester.drag(
-          find.byType(Scrollable).last,
-          const Offset(0, -20000),
-        );
+        await tester.drag(find.byType(ListView).first, const Offset(0, -20000));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        await tester.drag(find.byType(Scrollable).last, const Offset(0, 20000));
-        await tester.pumpAndSettle();
-        await _tap(tester, find.byType(FilledButton).first);
+      });
+
+      testWidgets('$name: the largest size with large text lays out the '
+          'steps one at a time', (tester) async {
+        await pump(tester);
+        await _tap(tester, find.byType(AppHeroCard));
+        await _tap(tester, find.text(stepByStep));
         expect(find.byType(PageView), findsOneWidget);
         expect(tester.takeException(), isNull);
       });

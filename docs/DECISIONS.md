@@ -1179,3 +1179,15 @@
 - **Why:** the owner found the prayer pages complicated for someone easily distracted: 26 tiles with two-line
   summaries and the same icon, no first step, the evidence (up to 18 cards) doubling a topic, 14 steps in one column,
   and no way on from a topic but back to the list.
+
+## D-100: A Mushaf page's header and footer are set apart by room and type, and tell the hizb only where it changes
+
+- **Decision:** the header and footer around a Mushaf page (D-093) lose the accent rule and the plaque around the page
+  number. Only the room around them and their type set them off the text: the app's own font (never the Quran's), the
+  surah's name and the page number a step larger in the accent of the ayah numbers, the juz, the hizb and the arrows
+  in a softer ink. The page number stands at the footer's centre. The hizb is told only on a page where a quarter of
+  it begins (with ۞); other pages carry the surah and the juz alone.
+- **Replaces** D-093's rule, its plaque, its Amiri Quran labels and its hizb on every page.
+- **Why:** the owner found the number off centre in its plaque and the rule unsightly, and asked for the hizb only
+  where a new one begins, as the printed Mushaf marks it, with the labels told apart from the page by padding, font
+  and colour (2026-12-01).

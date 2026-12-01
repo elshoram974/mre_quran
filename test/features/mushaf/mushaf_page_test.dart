@@ -112,7 +112,7 @@ Future<(ProviderContainer, MemoryReadingPositionRepository)> _pump(
 void main() {
   // The words around a page are set in the bundled Quran font: measured as
   // on a phone.
-  setUpAll(loadQuranFonts);
+  setUpAll(() => loadQuranFonts(uiFont: true));
 
   testWidgets('opens at page 1 with the floating bars showing', (tester) async {
     await _pump(tester);
@@ -260,19 +260,20 @@ void main() {
         (17, 'الجزء ١', 'نصف الحزب ٢'),
         (42, 'الجزء ٣', 'الحزب ٥'),
       ]) {
-        // The test font's letters are wide squares: smaller text gives the
-        // row the room a phone's Arabic font has.
-        await labels(tester, page, textScale: 0.7);
+        await labels(tester, page);
         expect(_word(juz).hitTestable(), findsOneWidget, reason: '$page');
         expect(_word(hizb).hitTestable(), findsOneWidget, reason: '$page');
         expect(tester.takeException(), isNull, reason: '$page');
       }
       // On a page where no quarter begins, the hizb is not told.
-      await labels(tester, 604, textScale: 0.7);
+      await labels(tester, 604);
       expect(_word('الجزء ٣٠').hitTestable(), findsOneWidget);
       expect(
         find.descendant(
-          of: find.byType(MushafPageHeader).hitTestable(),
+          of: find.ancestor(
+            of: _word('الجزء ٣٠').hitTestable(),
+            matching: find.byType(MushafPageHeader),
+          ),
           matching: find.byType(MushafPageLabel),
         ),
         findsNWidgets(2),
@@ -281,7 +282,7 @@ void main() {
 
     testWidgets('in Arabic the surah leads from the right, the juz ends the '
         'row on the left, and the hizb is in the middle', (tester) async {
-      await labels(tester, 17, textScale: 0.7);
+      await labels(tester, 17);
       double at(Finder finder) => tester.getCenter(finder.hitTestable()).dx;
       final row = chips(tester, 'نصف الحزب ٢');
       // From the left: the juz, the hizb, the surah, written whole.
@@ -317,7 +318,7 @@ void main() {
       for (final (page, hizb) in const [
         (5, '¼ Hizb ١'),
         (11, 'Hizb ٢'),
-        (604, '¾ Hizb ٦٠'),
+        (599, '¾ Hizb ٦٠'),
       ]) {
         await labels(tester, page, locale: 'en');
         expect(_word(hizb).hitTestable(), findsOneWidget, reason: '$page');
@@ -384,7 +385,8 @@ void main() {
 
     testWidgets('the longest labels stay on the page, at every phone width '
         'and text size, in both languages', (tester) async {
-      // Page 603: the last quarter of the last hizb, in the thirtieth juz.
+      // Page 599: the last quarter of the last hizb begins on it, in the
+      // thirtieth juz.
       for (final width in [320.0, 360.0, 390.0]) {
         for (final textScale in [1.0, 2.0]) {
           for (final (locale, juz) in const [
@@ -393,7 +395,7 @@ void main() {
           ]) {
             await labels(
               tester,
-              603,
+              599,
               locale: locale,
               width: width,
               textScale: textScale,
@@ -456,7 +458,8 @@ void main() {
       tester,
     ) async {
       // Pages 21 and 22 face each other, and the third hizb, with the second
-      // juz, begins on page 22.
+      // juz, begins on page 22. No quarter begins on page 21, so it tells
+      // no hizb.
       await labels(tester, 21, width: 1194, height: 834);
       Finder on(int page, String label) => find.descendant(
         of: find.byWidgetPredicate(
@@ -470,7 +473,8 @@ void main() {
       final left = tester.getRect(
         find.byKey(const ValueKey<int>(22)).hitTestable(),
       );
-      for (final label in ['الجزء ١', 'ثلاثة أرباع الحزب ٢']) {
+      expect(on(21, 'ثلاثة أرباع الحزب ٢'), findsNothing);
+      for (final label in ['الجزء ١']) {
         final chip = tester.getRect(on(21, label));
         expect(chip.left, greaterThanOrEqualTo(right.left), reason: label);
         expect(chip.right, lessThanOrEqualTo(right.right), reason: label);
@@ -485,7 +489,7 @@ void main() {
 
     testWidgets('in the dark theme the words take the accent and the '
         'page\'s ink, on no pill', (tester) async {
-      await labels(tester, 17, theme: AppTheme.dark, textScale: 0.7);
+      await labels(tester, 17, theme: AppTheme.dark);
       final colors = QuranColors.of(
         tester.element(find.byType(MushafPageHeader).hitTestable()),
       );
