@@ -1134,7 +1134,19 @@
 - **Why:** the owner asked to reach the downloaded pages and to see what each reading has. Pages are already chosen
   in the go-to-page sheet, so the reader's bars stay as they are.
 
-## D-097: The dua for the deceased follows the owner's sheet, with general duas marked; duas for another person have a feminine form
+## D-097: The page on screen comes first, and stays until the next one can show
+
+- **Decision:** the pages on screen download first, with at most 3 others at once, and a download's limit runs from
+  when its files are asked for, not while it waits its turn. The connect timeout is 20 s. Switching between text and
+  printed, or between readings, keeps the page shown until the new one has something to show, then cross-fades
+  (at once with animations off); the skeleton shows only when there is nothing to show. A failed page wins over the
+  last reading's artwork. A 3 px line at the reader's top shows how much of the pages on screen has come
+  (indeterminate without sizes), never for background prefetching.
+- **Why:** the owner saw a shimmer on every switch, and "no internet" while online. The second was the emulator's DNS,
+  stuck after the host changed networks (cold-boot it after a network change), but the page on screen also waited
+  behind prefetches and an 8 s connect timeout failed on slow networks.
+
+## D-098: The dua for the deceased follows the owner's sheet, with general duas marked; duas for another person have a feminine form
 
 - **Decision:** a list «دعاء للمتوفى» (variant 170 in `tool/adhkar_spec.json`) gives, in the order of a printed sheet
   the owner shared, each line of it as its own entry. A line found in a hadith is cut from it with its evidence: Muslim
@@ -1154,15 +1166,3 @@
   them.
 - **Must not ship** before a qualified scholar has read the general duas and every feminine form (the build lists
   them as `note:` lines).
-
-## D-097: The page on screen comes first, and stays until the next one can show
-
-- **Decision:** the pages on screen download first, with at most 3 others at once, and a download's limit runs from
-  when its files are asked for, not while it waits its turn. The connect timeout is 20 s. Switching between text and
-  printed, or between readings, keeps the page shown until the new one has something to show, then cross-fades
-  (at once with animations off); the skeleton shows only when there is nothing to show. A failed page wins over the
-  last reading's artwork. A 3 px line at the reader's top shows how much of the pages on screen has come
-  (indeterminate without sizes), never for background prefetching.
-- **Why:** the owner saw a shimmer on every switch, and "no internet" while online. The second was the emulator's DNS,
-  stuck after the host changed networks (cold-boot it after a network change), but the page on screen also waited
-  behind prefetches and an 8 s connect timeout failed on slow networks.
