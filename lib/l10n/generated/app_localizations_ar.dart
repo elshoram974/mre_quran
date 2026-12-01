@@ -1389,6 +1389,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adhkarVirtueLabel => 'الفضل';
 
   @override
+  String get adhkarForMan => 'مذكّر';
+
+  @override
+  String get adhkarForWoman => 'مؤنّث';
+
+  @override
   String get adhkarHadithLabel => 'نص الحديث';
 
   @override

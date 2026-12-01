@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/features/adhkar/data/adhkar_parser.dart';
 import 'package:mre_quran/features/adhkar/data/adhkar_source.dart';
 import 'package:mre_quran/features/adhkar/domain/adhkar_collection.dart';
+import 'package:mre_quran/features/adhkar/domain/dhikr.dart';
 import 'package:mre_quran/features/adhkar/domain/quran_passage.dart';
 import 'package:mre_quran/features/adhkar/presentation/quick_access_row.dart';
 import 'package:mre_quran/features/quran_index/data/quran_metadata_parser.dart';
@@ -78,6 +79,97 @@ void main() {
       );
     });
 
+    test('the dua for the deceased keeps the order of the sheet, each line '
+        'with its evidence or marked as a general dua', () async {
+      final catalog = await AdhkarSource(bundle: _DiskBundle()).load();
+      final collection = catalog.byId('deceased_dua')!;
+      expect(collection.group.id, 'janaza');
+      expect(collection.title('ar'), 'دعاء للمتوفى');
+      final entries = collection.entries;
+      expect(entries, hasLength(16));
+      expect(entries[0].source, contains('مسلم (963)'));
+      expect(entries[0].text, startsWith('أَبْدِلْهُ دَارًا'));
+      expect(entries[3].source, contains('مالك في الموطأ (536)'));
+      expect(entries[12].source, contains('ابن ماجه (1499)'));
+      expect(entries[14].source, contains('مالك في الموطأ (536)'));
+      expect(entries[15].source, contains('أبو داود (3221)'));
+      const general = 'دعاء عام، ليس من لفظ حديث.';
+      for (final i in [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 13]) {
+        expect(entries[i].source, startsWith(general), reason: '$i');
+        expect(entries[i].hadithText, isNull, reason: '$i');
+      }
+      // The lines with no basis that the sheet had are not there.
+      for (final entry in entries) {
+        expect(entry.text, isNot(contains('نُقْسِمُ')));
+        expect(entry.hasFeminine, isTrue, reason: entry.text);
+      }
+      expect(
+        entries[12].textFor(DuaAddressee.woman),
+        contains('فُلاَنَةَ بِنْتَ فُلاَنٍ'),
+      );
+      // The grave stays masculine: only the deceased's words change.
+      expect(
+        entries[8].textFor(DuaAddressee.woman),
+        allOf(contains('قَبْرَهَا'), contains('تَجْعَلْهُ')),
+      );
+    });
+
+    test(
+      'ruqyah has its own group, the Quran first, then the sunnah',
+      () async {
+        final catalog = await AdhkarSource(bundle: _DiskBundle()).load();
+        final ruqya = catalog.byId('ruqya')!;
+        expect(ruqya.group.id, 'ruqya');
+        expect(ruqya.group.section, AdhkarSection.duas);
+        expect(ruqya.title('ar'), 'الرقية الشرعية');
+        final spans = [
+          for (final entry in ruqya.entries)
+            if (entry.quran case final quran?) quran.spans.first,
+        ];
+        expect(spans.take(3), const [
+          AyahSpan(surah: 1, from: 1, to: 7),
+          AyahSpan(surah: 2, from: 255, to: 255),
+          AyahSpan(surah: 2, from: 285, to: 286),
+        ]);
+        for (final source in [
+          'مسلم (2185)',
+          'البخاري (5745)',
+          'مسلم (2202)',
+          'البخاري (5675)',
+        ]) {
+          expect(
+            ruqya.entries.any((entry) => entry.source.contains(source)),
+            isTrue,
+            reason: source,
+          );
+        }
+        expect(
+          ruqya.entries.firstWhere((e) => e.source.contains('2202')).repeat,
+          7,
+        );
+      },
+    );
+
+    test('every dua with words for a woman differs from the words for a man, '
+        'and the funeral prayer has them', () async {
+      final catalog = await AdhkarSource(bundle: _DiskBundle()).load();
+      final feminine = [
+        for (final collection in catalog.collections)
+          for (final entry in collection.entries)
+            if (entry.hasFeminine) entry,
+      ];
+      expect(feminine.length, greaterThan(25));
+      for (final entry in feminine) {
+        expect(entry.feminineText, isNot(entry.text));
+        expect(entry.quran, isNull);
+      }
+      final funeral = catalog.byId('hisn_55')!.entries.first;
+      expect(
+        funeral.textFor(DuaAddressee.woman),
+        allOf(contains('وَاعْفُ عَنْهَا'), isNot(contains('عَنْهُ'))),
+      );
+    });
+
     test(
       'loads, verifies, and splits the shared file into collections',
       () async {
@@ -142,6 +234,7 @@ void main() {
       expect(ids(AdhkarSection.duas), [
         'quran',
         'duas',
+        'ruqya',
         'worry',
         'janaza',
         'weather',
@@ -247,6 +340,25 @@ void main() {
   });
 
   group('AdhkarParser', () {
+    test(
+      'reads the words for a woman and rejects ones that change nothing',
+      () {
+        final entry = {..._entry(), 'content_feminine': 'ذكرى'};
+        expect(
+          AdhkarParser.parseEntries(jsonEncode([entry])).single.feminineText,
+          'ذكرى',
+        );
+        expect(
+          () => AdhkarParser.parseEntries(
+            jsonEncode([
+              {..._entry(), 'content_feminine': 'ذكر'},
+            ]),
+          ),
+          throwsA(isA<AdhkarDataException>()),
+        );
+      },
+    );
+
     test('rejects an entry without evidence', () {
       expect(
         () => AdhkarParser.parseEntries(jsonEncode([_entry(source: '')])),

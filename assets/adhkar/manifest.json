@@ -36,6 +36,15 @@
       "section": "duas"
     },
     {
+      "id": "ruqya",
+      "title": {
+        "ar": "الرقية الشرعية",
+        "en": "Ruqyah"
+      },
+      "icon": "worry",
+      "section": "duas"
+    },
+    {
       "id": "home",
       "title": {
         "ar": "البيت واللباس والطعام",
@@ -139,7 +148,7 @@
       "group": "daily",
       "icon": "sleep",
       "file": "curated.ar.json",
-      "sha256": "c6979eed50e2bc5642fa86a253894a3be2c81d2db65ff04da35cefb8e9d44916",
+      "sha256": "20296029ffedbdb888179b5e70ffcc8f4252e0ba7433e8efeeeb236f231e8912",
       "variants": [
         20
       ],
@@ -154,7 +163,7 @@
       "group": "daily",
       "icon": "wake",
       "file": "curated.ar.json",
-      "sha256": "c6979eed50e2bc5642fa86a253894a3be2c81d2db65ff04da35cefb8e9d44916",
+      "sha256": "20296029ffedbdb888179b5e70ffcc8f4252e0ba7433e8efeeeb236f231e8912",
       "variants": [
         30
       ]
@@ -168,7 +177,7 @@
       "group": "prayer",
       "icon": "prayer",
       "file": "curated.ar.json",
-      "sha256": "c6979eed50e2bc5642fa86a253894a3be2c81d2db65ff04da35cefb8e9d44916",
+      "sha256": "20296029ffedbdb888179b5e70ffcc8f4252e0ba7433e8efeeeb236f231e8912",
       "variants": [
         10
       ],
@@ -183,7 +192,7 @@
       "group": "quran",
       "icon": "virtue",
       "file": "curated.ar.json",
-      "sha256": "c6979eed50e2bc5642fa86a253894a3be2c81d2db65ff04da35cefb8e9d44916",
+      "sha256": "20296029ffedbdb888179b5e70ffcc8f4252e0ba7433e8efeeeb236f231e8912",
       "variants": [
         40
       ]
@@ -197,7 +206,7 @@
       "group": "duas",
       "icon": "generic",
       "file": "curated.ar.json",
-      "sha256": "c6979eed50e2bc5642fa86a253894a3be2c81d2db65ff04da35cefb8e9d44916",
+      "sha256": "20296029ffedbdb888179b5e70ffcc8f4252e0ba7433e8efeeeb236f231e8912",
       "variants": [
         60
       ]
@@ -205,13 +214,13 @@
     {
       "id": "ruqya",
       "title": {
-        "ar": "الرقية والاستشفاء",
-        "en": "Ruqyah and healing"
+        "ar": "الرقية الشرعية",
+        "en": "Ruqyah: healing with the Quran and the Sunnah"
       },
-      "group": "worry",
+      "group": "ruqya",
       "icon": "worry",
       "file": "curated.ar.json",
-      "sha256": "c6979eed50e2bc5642fa86a253894a3be2c81d2db65ff04da35cefb8e9d44916",
+      "sha256": "20296029ffedbdb888179b5e70ffcc8f4252e0ba7433e8efeeeb236f231e8912",
       "variants": [
         70
       ]
@@ -225,7 +234,7 @@
       "group": "home",
       "icon": "home",
       "file": "curated.ar.json",
-      "sha256": "c6979eed50e2bc5642fa86a253894a3be2c81d2db65ff04da35cefb8e9d44916",
+      "sha256": "20296029ffedbdb888179b5e70ffcc8f4252e0ba7433e8efeeeb236f231e8912",
       "variants": [
         80
       ]
@@ -239,7 +248,7 @@
       "group": "weather",
       "icon": "weather",
       "file": "curated.ar.json",
-      "sha256": "c6979eed50e2bc5642fa86a253894a3be2c81d2db65ff04da35cefb8e9d44916",
+      "sha256": "20296029ffedbdb888179b5e70ffcc8f4252e0ba7433e8efeeeb236f231e8912",
       "variants": [
         90
       ]
@@ -253,7 +262,7 @@
       "group": "home",
       "icon": "home",
       "file": "curated.ar.json",
-      "sha256": "c6979eed50e2bc5642fa86a253894a3be2c81d2db65ff04da35cefb8e9d44916",
+      "sha256": "20296029ffedbdb888179b5e70ffcc8f4252e0ba7433e8efeeeb236f231e8912",
       "variants": [
         100
       ]
@@ -267,7 +276,7 @@
       "group": "travel",
       "icon": "travel",
       "file": "curated.ar.json",
-      "sha256": "c6979eed50e2bc5642fa86a253894a3be2c81d2db65ff04da35cefb8e9d44916",
+      "sha256": "20296029ffedbdb888179b5e70ffcc8f4252e0ba7433e8efeeeb236f231e8912",
       "variants": [
         110
       ]
@@ -281,7 +290,7 @@
       "group": "worry",
       "icon": "worry",
       "file": "curated.ar.json",
-      "sha256": "c6979eed50e2bc5642fa86a253894a3be2c81d2db65ff04da35cefb8e9d44916",
+      "sha256": "20296029ffedbdb888179b5e70ffcc8f4252e0ba7433e8efeeeb236f231e8912",
       "variants": [
         120
       ]
@@ -295,7 +304,7 @@
       "group": "prayer",
       "icon": "prayer",
       "file": "curated.ar.json",
-      "sha256": "c6979eed50e2bc5642fa86a253894a3be2c81d2db65ff04da35cefb8e9d44916",
+      "sha256": "20296029ffedbdb888179b5e70ffcc8f4252e0ba7433e8efeeeb236f231e8912",
       "variants": [
         130
       ]
@@ -309,7 +318,7 @@
       "group": "social",
       "icon": "social",
       "file": "curated.ar.json",
-      "sha256": "c6979eed50e2bc5642fa86a253894a3be2c81d2db65ff04da35cefb8e9d44916",
+      "sha256": "20296029ffedbdb888179b5e70ffcc8f4252e0ba7433e8efeeeb236f231e8912",
       "variants": [
         140
       ]
@@ -323,10 +332,24 @@
       "group": "virtue",
       "icon": "virtue",
       "file": "curated.ar.json",
-      "sha256": "c6979eed50e2bc5642fa86a253894a3be2c81d2db65ff04da35cefb8e9d44916",
+      "sha256": "20296029ffedbdb888179b5e70ffcc8f4252e0ba7433e8efeeeb236f231e8912",
       "variants": [
         150
       ]
+    },
+    {
+      "id": "deceased_dua",
+      "title": {
+        "ar": "دعاء للمتوفى",
+        "en": "Dua for the deceased"
+      },
+      "group": "janaza",
+      "icon": "janaza",
+      "file": "curated.ar.json",
+      "variants": [
+        170
+      ],
+      "sha256": "20296029ffedbdb888179b5e70ffcc8f4252e0ba7433e8efeeeb236f231e8912"
     },
     {
       "id": "deceased_believers_duas",
@@ -340,7 +363,7 @@
       "variants": [
         160
       ],
-      "sha256": "c6979eed50e2bc5642fa86a253894a3be2c81d2db65ff04da35cefb8e9d44916"
+      "sha256": "20296029ffedbdb888179b5e70ffcc8f4252e0ba7433e8efeeeb236f231e8912"
     }
   ],
   "includes": [

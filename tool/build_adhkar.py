@@ -13,6 +13,15 @@ and checked against a recorded SHA-256. Nothing religious is typed here:
   edition's data, so a number that does not exist, or a phrase that is not in
   the hadith, stops the build.
 
+Two kinds of entry are typed, and both are listed on every build:
+
+* a general dua ("general": true), said for the deceased in the words of
+  people of knowledge and not in the words of a hadith. Its evidence line says
+  so;
+* the words said for a woman ("feminine": pairs of words), made from the
+  verified words by swapping whole words, so a pair that no longer matches
+  stops the build.
+
 Usage:
     python3 tool/build_adhkar.py --cache DIR          # write the file
     python3 tool/build_adhkar.py --cache DIR --check  # fail if it is stale
@@ -25,6 +34,7 @@ import hashlib
 import json
 import re
 import sys
+import unicodedata
 import urllib.request
 from pathlib import Path
 
@@ -46,6 +56,7 @@ COLLECTIONS = {
     "nasai": "النسائي",
     "tirmidhi": "الترمذي",
     "ibnmajah": "ابن ماجه",
+    "malik": "مالك في الموطأ",
 }
 GRADES = {
     "Sahih": "صحيح",
@@ -80,6 +91,39 @@ def folded_with_map(text):
             letters.append(ch)
             index.append(i)
     return "".join(letters), index
+
+
+GENERAL_SOURCE = "دعاء عام، ليس من لفظ حديث."
+# A mark that belongs to a letter: a pair must not start or end inside a word.
+WORD_CHAR = r"[\w\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]"
+
+
+def feminine_form(text, pairs, what):
+    """[text] said for a woman: each pair's first words, standing as whole
+    words, swapped for its second. A pair whose words are not there stops the
+    build."""
+    out = text
+    for old, new in pairs:
+        # The editions write a letter's marks in either order (shadda then
+        # kasra, or kasra then shadda). Matching is done in the canonical
+        # order, which only reorders marks, so the places found are the same
+        # in the text itself and its own marks are kept.
+        canonical = unicodedata.normalize("NFC", out)
+        if len(canonical) != len(out):
+            raise SystemExit(f"{what}: the words have composable letters")
+        pattern = re.compile(
+            f"(?<!{WORD_CHAR})"
+            + re.escape(unicodedata.normalize("NFC", old))
+            + f"(?!{WORD_CHAR})"
+        )
+        spans = [match.span() for match in pattern.finditer(canonical)]
+        if not spans:
+            raise SystemExit(f"{what}: {old!r} is not in the words")
+        for start, end in reversed(spans):
+            out = out[:start] + new + out[end:]
+    if out == text:
+        raise SystemExit(f"{what}: the feminine words are the same")
+    return out
 
 
 def clean(text):
@@ -206,6 +250,8 @@ def entry_for(editions, spec, item, order):
             raise SystemExit(f"{item['id']}: no ayah range")
     elif "text" in item:
         text = item["text"]
+        if item.get("general") and "literal" not in text:
+            raise SystemExit(f"{item['id']}: a general dua is typed as a literal")
         if "literal" in text:
             out["content"] = text["literal"]
         else:
@@ -220,6 +266,16 @@ def entry_for(editions, spec, item, order):
         hadith = editions.hadith(check["from"])
         if fold(check["phrase"]) not in fold(hadith["text"]):
             raise SystemExit(f"{item['id']}: {check['phrase']!r} not in {check['from']}")
+    if "feminine" in item:
+        out["content_feminine"] = feminine_form(
+            out["content"], item["feminine"], item["id"]
+        )
+    if item.get("general"):
+        if refs:
+            raise SystemExit(f"{item['id']}: a general dua cites no hadith")
+        note = item.get("note", "")
+        out["source"] = GENERAL_SOURCE + (" " + note if note else "")
+        return out
     if not refs and "quran" not in item:
         raise SystemExit(f"{item['id']}: no evidence")
     if refs:
@@ -243,6 +299,10 @@ def build(cache):
         entries.append(entry_for(editions, spec, item, order))
         if item.get("verified"):
             print(f"note: {item['id']} is {item['verified']}", file=sys.stderr)
+        if item.get("general"):
+            print(f"note: {item['id']} is a general dua, not a hadith's words", file=sys.stderr)
+        if "feminine" in item:
+            print(f"note: {item['id']} has typed feminine words", file=sys.stderr)
     return json.dumps(entries, ensure_ascii=False, indent=2) + "\n"
 
 

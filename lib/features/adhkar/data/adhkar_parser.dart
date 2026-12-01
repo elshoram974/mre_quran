@@ -222,6 +222,10 @@ abstract final class AdhkarParser {
     }
     final quran = _quran(json['quran'], order);
     final text = quran == null ? _string(json, 'content') : '';
+    final feminine = _optional(json['content_feminine']);
+    if (feminine != null && (quran != null || feminine == text)) {
+      throw AdhkarDataException('Entry $order has bad feminine words');
+    }
     final source = _string(json, 'source');
     return Dhikr(
       order: order,
@@ -231,6 +235,7 @@ abstract final class AdhkarParser {
       source: source,
       variant: variant,
       label: _optional(json['label']),
+      feminineText: feminine,
       virtue: _optional(json['fadl']),
       hadithText: _optional(json['hadith_text']),
       vocabulary: _optional(json['explanation_of_hadith_vocabulary']),

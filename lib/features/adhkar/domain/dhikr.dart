@@ -2,6 +2,17 @@ import 'package:meta/meta.dart';
 
 import 'quran_passage.dart';
 
+/// Whom a dua said for another person is said for: a man or a woman. A dua
+/// with no words for a woman ([Dhikr.feminineText] null) reads the same for
+/// both.
+enum DuaAddressee {
+  /// A man: the words as the evidence gives them.
+  man,
+
+  /// A woman: the words with their pronouns and verbs made feminine.
+  woman,
+}
+
 /// One dhikr or dua with the number of times to say it and its evidence.
 @immutable
 class Dhikr {
@@ -14,6 +25,7 @@ class Dhikr {
     required this.source,
     required this.variant,
     this.label,
+    this.feminineText,
     this.virtue,
     this.hadithText,
     this.vocabulary,
@@ -27,6 +39,20 @@ class Dhikr {
   /// The words to say, with tashkeel, exactly as in the source file. Empty
   /// for a [quran] dhikr, whose words come from the Quran text.
   final String text;
+
+  /// The words said for a woman, for a dua said for another person (the
+  /// deceased, the sick, one who sneezed). Made by the build tool from [text]
+  /// by swapping listed words; null when the dua is the same for both.
+  final String? feminineText;
+
+  /// Whether the dua has words for a woman as well as a man.
+  bool get hasFeminine => feminineText != null;
+
+  /// The words to say for [addressee].
+  String textFor(DuaAddressee addressee) => switch (addressee) {
+    DuaAddressee.woman => feminineText ?? text,
+    DuaAddressee.man => text,
+  };
 
   /// How many times to say it. At least 1.
   final int repeat;

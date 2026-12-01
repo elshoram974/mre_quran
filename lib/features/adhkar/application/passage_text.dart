@@ -7,6 +7,7 @@ import '../../quran_text/application/quran_text_providers.dart';
 import '../../quran_text/domain/quran_text.dart';
 import '../domain/dhikr.dart';
 import '../domain/quran_passage.dart';
+import 'dua_addressee_provider.dart';
 
 /// The words of a Quran dhikr, read from the verified Quran text, in the script
 /// the reader shows ([QuranText.mushaf]).
@@ -64,15 +65,19 @@ String describePassage(
 /// The words of a dhikr and the font that draws them.
 typedef DhikrWords = ({String text, String fontFamily});
 
-/// The words to show for a dhikr: its own text, or the passage it recites once
-/// the Quran text has loaded, which is drawn in the Quran's own font.
+/// The words to show for a dhikr: its own text (for a woman when it is said
+/// for one, `duaAddresseeProvider`), or the passage it recites once the Quran
+/// text has loaded, which is drawn in the Quran's own font.
 final dhikrTextProvider = Provider.family<AsyncValue<DhikrWords>, Dhikr>((
   ref,
   dhikr,
 ) {
   final passage = dhikr.quran;
   if (passage == null) {
-    return AsyncData((text: dhikr.text, fontFamily: AppTokens.quranFontFamily));
+    final text = dhikr.hasFeminine
+        ? dhikr.textFor(ref.watch(duaAddresseeProvider))
+        : dhikr.text;
+    return AsyncData((text: text, fontFamily: AppTokens.quranFontFamily));
   }
   return ref
       .watch(quranTextProvider)

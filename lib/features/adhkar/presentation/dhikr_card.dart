@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_icon_badge.dart';
+import '../../../core/widgets/app_segmented_control.dart';
 import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/app_surface_card.dart';
 import '../../../core/widgets/app_tag.dart';
@@ -11,6 +12,7 @@ import '../../quran_text/application/quran_text_providers.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/adhkar_font_scale_provider.dart';
 import '../application/adhkar_providers.dart';
+import '../application/dua_addressee_provider.dart';
 import '../application/passage_text.dart';
 import '../domain/adhkar_collection.dart';
 import '../../prayer/application/prayer_provider.dart';
@@ -132,6 +134,10 @@ class DhikrCard extends ConsumerWidget {
               ),
               const SizedBox(height: AppTokens.spaceSmall),
             ],
+            if (dhikr.hasFeminine) ...[
+              const _AddresseeChoice(),
+              const SizedBox(height: AppTokens.spaceSmall),
+            ],
             _DhikrWords(collection: collection, dhikr: dhikr, done: done),
             if (showCounter) ...[
               const SizedBox(height: AppTokens.cardPadding),
@@ -156,6 +162,25 @@ extension AdhkarTextSize on TextStyle {
   /// This style with its size multiplied by [factor].
   TextStyle scaledBy(double factor) =>
       copyWith(fontSize: (fontSize ?? 14) * factor);
+}
+
+/// Masculine or feminine, for a dua said for another person: the words change
+/// at once, and every such dua follows the same choice.
+class _AddresseeChoice extends ConsumerWidget {
+  const _AddresseeChoice();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    return AppSegmentedControl<DuaAddressee>(
+      segments: {
+        DuaAddressee.man: l10n.adhkarForMan,
+        DuaAddressee.woman: l10n.adhkarForWoman,
+      },
+      value: ref.watch(duaAddresseeProvider),
+      onChanged: ref.read(duaAddresseeProvider.notifier).choose,
+    );
+  }
 }
 
 /// "After Fajr and Maghrib only": for a dhikr said after some prayers only.

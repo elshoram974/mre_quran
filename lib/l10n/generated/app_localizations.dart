@@ -2497,6 +2497,18 @@ abstract class AppLocalizations {
   /// **'Virtue'**
   String get adhkarVirtueLabel;
 
+  /// Choice above a dua said for another person (the deceased, the sick): say it for a man.
+  ///
+  /// In en, this message translates to:
+  /// **'Masculine'**
+  String get adhkarForMan;
+
+  /// Choice above a dua said for another person: say it for a woman, with feminine pronouns.
+  ///
+  /// In en, this message translates to:
+  /// **'Feminine'**
+  String get adhkarForWoman;
+
   /// No description provided for @adhkarHadithLabel.
   ///
   /// In en, this message translates to:

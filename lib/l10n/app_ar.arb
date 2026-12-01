@@ -428,6 +428,8 @@
   "adhkarSourceLabel": "المصدر",
   "adhkarQuranLabel": "من القرآن",
   "adhkarVirtueLabel": "الفضل",
+  "adhkarForMan": "مذكّر",
+  "adhkarForWoman": "مؤنّث",
   "adhkarHadithLabel": "نص الحديث",
   "adhkarVocabularyLabel": "معاني الكلمات",
   "adhkarCompleteTitle": "تقبّل الله منك",

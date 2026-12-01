@@ -1407,6 +1407,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adhkarVirtueLabel => 'Virtue';
 
   @override
+  String get adhkarForMan => 'Masculine';
+
+  @override
+  String get adhkarForWoman => 'Feminine';
+
+  @override
   String get adhkarHadithLabel => 'The hadith';
 
   @override

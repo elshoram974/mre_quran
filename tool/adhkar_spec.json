@@ -6,7 +6,8 @@
     "ara-ibnmajah": "b406e6be81588ab0ec1ddbed32f5fd95bbcdda242c460d88331e82eb5c2bc0aa",
     "ara-muslim": "194073b24090c5368e4d14a3f55c9e0ef144c7437bd7e5aa83aa4d2bc54a8ea0",
     "ara-nasai": "c705983c19bb089c87cd6531aff609bd94d862183ed0859115b0ff991826a956",
-    "ara-tirmidhi": "408028cd56329ed78edbe3ad443beb96b58e16c3e5bd49f9bc7b0eac77c8820f"
+    "ara-tirmidhi": "408028cd56329ed78edbe3ad443beb96b58e16c3e5bd49f9bc7b0eac77c8820f",
+    "ara-malik": "088b1f354e110211da006d47e37dd8f8837368f318ed683271f0fdb0f09a3ab5"
   },
   "countLabels": {
     "1": "مَرَّةٌ وَاحِدَةٌ",
@@ -1428,46 +1429,6 @@
       ]
     },
     {
-      "id": "ruqya-athhib",
-      "variant": 70,
-      "order": 3,
-      "count": 1,
-      "text": {
-        "from": {
-          "edition": "ara-bukhari",
-          "number": "5675"
-        },
-        "start": "أذهب الباس رب الناس",
-        "end": "لا يغادر سقما"
-      },
-      "evidence": [
-        {
-          "edition": "ara-bukhari",
-          "number": "5675"
-        }
-      ]
-    },
-    {
-      "id": "ruqya-bismillah",
-      "variant": 70,
-      "order": 4,
-      "count": 1,
-      "text": {
-        "from": {
-          "edition": "ara-muslim",
-          "number": "2186"
-        },
-        "start": "باسم الله أرقيك من كل شيء يؤذيك",
-        "end": "الله يشفيك باسم الله أرقيك"
-      },
-      "evidence": [
-        {
-          "edition": "ara-muslim",
-          "number": "2186"
-        }
-      ]
-    },
-    {
       "id": "ruqya-fatiha",
       "variant": 70,
       "order": 1,
@@ -1495,6 +1456,72 @@
             "number": "5736"
           },
           "phrase": "يقرأ بأم القرآن"
+        }
+      ]
+    },
+    {
+      "id": "ruqya-kursi",
+      "variant": 70,
+      "order": 6,
+      "count": 1,
+      "quran": {
+        "istiadha": false,
+        "ranges": [
+          {
+            "surah": 2,
+            "from": 255,
+            "to": 255
+          }
+        ]
+      },
+      "evidence": [
+        {
+          "edition": "ara-bukhari",
+          "number": "5010"
+        }
+      ],
+      "mustContain": [
+        {
+          "from": {
+            "edition": "ara-bukhari",
+            "number": "5010"
+          },
+          "phrase": "آية الكرسي"
+        }
+      ]
+    },
+    {
+      "id": "ruqya-baqara-end",
+      "variant": 70,
+      "order": 7,
+      "count": 1,
+      "quran": {
+        "istiadha": false,
+        "ranges": [
+          {
+            "surah": 2,
+            "from": 285,
+            "to": 286
+          }
+        ]
+      },
+      "evidence": [
+        {
+          "edition": "ara-bukhari",
+          "number": "5009"
+        },
+        {
+          "edition": "ara-muslim",
+          "number": "807.01"
+        }
+      ],
+      "mustContain": [
+        {
+          "from": {
+            "edition": "ara-bukhari",
+            "number": "5009"
+          },
+          "phrase": "كفتاه"
         }
       ]
     },
@@ -1538,6 +1565,142 @@
           "phrase": "قل هو الله أحد"
         }
       ]
+    },
+    {
+      "id": "ruqya-athhib",
+      "variant": 70,
+      "order": 3,
+      "count": 1,
+      "text": {
+        "from": {
+          "edition": "ara-bukhari",
+          "number": "5675"
+        },
+        "start": "أذهب الباس رب الناس",
+        "end": "لا يغادر سقما"
+      },
+      "evidence": [
+        {
+          "edition": "ara-bukhari",
+          "number": "5675"
+        }
+      ]
+    },
+    {
+      "id": "ruqya-bismillah",
+      "variant": 70,
+      "order": 4,
+      "count": 1,
+      "text": {
+        "from": {
+          "edition": "ara-muslim",
+          "number": "2186"
+        },
+        "start": "باسم الله أرقيك من كل شيء يؤذيك",
+        "end": "الله يشفيك باسم الله أرقيك"
+      },
+      "evidence": [
+        {
+          "edition": "ara-muslim",
+          "number": "2186"
+        }
+      ],
+      "feminine": [
+        [
+          "أَرْقِيكَ",
+          "أَرْقِيكِ"
+        ],
+        [
+          "يُؤْذِيكَ",
+          "يُؤْذِيكِ"
+        ],
+        [
+          "يَشْفِيكَ",
+          "يَشْفِيكِ"
+        ]
+      ]
+    },
+    {
+      "id": "ruqya-yubrik",
+      "variant": 70,
+      "order": 8,
+      "count": 1,
+      "text": {
+        "from": {
+          "edition": "ara-muslim",
+          "number": "2185"
+        },
+        "start": "باسم الله يبريك",
+        "end": "ذي عين"
+      },
+      "evidence": [
+        {
+          "edition": "ara-muslim",
+          "number": "2185"
+        }
+      ],
+      "label": "رقية جبريل عليه السلام للنبي ﷺ",
+      "feminine": [
+        [
+          "يُبْرِيكَ",
+          "يُبْرِيكِ"
+        ],
+        [
+          "يَشْفِيكَ",
+          "يَشْفِيكِ"
+        ]
+      ]
+    },
+    {
+      "id": "ruqya-turba",
+      "variant": 70,
+      "order": 9,
+      "count": 1,
+      "text": {
+        "from": {
+          "edition": "ara-bukhari",
+          "number": "5745"
+        },
+        "start": "بسم الله تربة أرضنا",
+        "end": "بإذن ربنا"
+      },
+      "evidence": [
+        {
+          "edition": "ara-bukhari",
+          "number": "5745"
+        }
+      ],
+      "label": "رقية النبي ﷺ للمريض"
+    },
+    {
+      "id": "ruqya-pain",
+      "variant": 70,
+      "order": 10,
+      "count": 7,
+      "text": {
+        "from": {
+          "edition": "ara-muslim",
+          "number": "2202"
+        },
+        "start": "أعوذ بالله وقدرته",
+        "end": "وأحاذر"
+      },
+      "evidence": [
+        {
+          "edition": "ara-muslim",
+          "number": "2202"
+        }
+      ],
+      "mustContain": [
+        {
+          "from": {
+            "edition": "ara-muslim",
+            "number": "2202"
+          },
+          "phrase": "ضع يدك على الذي تألم من جسدك وقل باسم الله ثلاثا"
+        }
+      ],
+      "label": "يضع يده على موضع الألم، ويقول: بسم الله ثلاثًا، ثم"
     },
     {
       "id": "dua-huda",
@@ -1714,12 +1877,18 @@
       "order": 13,
       "count": 1,
       "text": {
-        "from": {"edition": "ara-muslim", "number": "2716.01"},
+        "from": {
+          "edition": "ara-muslim",
+          "number": "2716.01"
+        },
         "start": "اللهم إني أعوذ بك من شر ما عملت",
         "end": "ما لم أعمل"
       },
       "evidence": [
-        {"edition": "ara-muslim", "number": "2716.01"}
+        {
+          "edition": "ara-muslim",
+          "number": "2716.01"
+        }
       ]
     },
     {
@@ -2133,7 +2302,13 @@
           "number": "2739"
         }
       ],
-      "label": "ويقول له أخوه"
+      "label": "ويقول له أخوه",
+      "feminine": [
+        [
+          "يَرْحَمُكَ",
+          "يَرْحَمُكِ"
+        ]
+      ]
     },
     {
       "id": "sneeze-yahdikum",
@@ -2288,6 +2463,436 @@
         }
       ],
       "label": "كنز من كنوز الجنة"
+    },
+    {
+      "id": "mayyit-ibdal",
+      "variant": 170,
+      "order": 1,
+      "count": 1,
+      "text": {
+        "from": {
+          "edition": "ara-muslim",
+          "number": "963.02"
+        },
+        "start": "أبدله دارا",
+        "end": "عذاب النار"
+      },
+      "evidence": [
+        {
+          "edition": "ara-muslim",
+          "number": "963.02"
+        }
+      ],
+      "label": "من دعاء النبي ﷺ في صلاة الجنازة",
+      "feminine": [
+        [
+          "أَبْدِلْهُ",
+          "أَبْدِلْهَا"
+        ],
+        [
+          "دَارِهِ",
+          "دَارِهَا"
+        ],
+        [
+          "أَهْلِهِ",
+          "أَهْلِهَا"
+        ],
+        [
+          "زَوْجِهِ",
+          "زَوْجِهَا"
+        ],
+        [
+          "وَأَدْخِلْهُ",
+          "وَأَدْخِلْهَا"
+        ],
+        [
+          "وَأَعِذْهُ",
+          "وَأَعِذْهَا"
+        ]
+      ]
+    },
+    {
+      "id": "mayyit-aamilhu",
+      "variant": 170,
+      "order": 2,
+      "count": 1,
+      "general": true,
+      "text": {
+        "literal": "اللَّهُمَّ عَامِلْهُ بِمَا أَنْتَ أَهْلُهُ، وَلَا تُعَامِلْهُ بِمَا هُوَ أَهْلُهُ"
+      },
+      "feminine": [
+        [
+          "عَامِلْهُ",
+          "عَامِلْهَا"
+        ],
+        [
+          "تُعَامِلْهُ",
+          "تُعَامِلْهَا"
+        ],
+        [
+          "هُوَ",
+          "هِيَ"
+        ]
+      ]
+    },
+    {
+      "id": "mayyit-ijzihi",
+      "variant": 170,
+      "order": 3,
+      "count": 1,
+      "general": true,
+      "text": {
+        "literal": "اللَّهُمَّ اجْزِهِ عَنِ الْإِحْسَانِ إِحْسَانًا، وَعَنِ الْإِسَاءَةِ عَفْوًا وَغُفْرَانًا"
+      },
+      "feminine": [
+        [
+          "اجْزِهِ",
+          "اجْزِهَا"
+        ]
+      ]
+    },
+    {
+      "id": "mayyit-muhsin",
+      "variant": 170,
+      "order": 4,
+      "count": 1,
+      "text": {
+        "from": {
+          "edition": "ara-malik",
+          "number": "536"
+        },
+        "start": "اللهم إن كان محسنا",
+        "end": "عن سيئاته"
+      },
+      "evidence": [
+        {
+          "edition": "ara-malik",
+          "number": "536"
+        }
+      ],
+      "note": "من قول أبي هريرة رضي الله عنه في صلاة الجنازة.",
+      "verified": "Abu Hurayra's own words (mawquf); the edition carries no grading",
+      "feminine": [
+        [
+          "كَانَ مُحْسِنًا",
+          "كَانَتْ مُحْسِنَةً"
+        ],
+        [
+          "إِحْسَانِهِ",
+          "إِحْسَانِهَا"
+        ],
+        [
+          "كَانَ مُسِيئًا",
+          "كَانَتْ مُسِيئَةً"
+        ],
+        [
+          "سَيِّئَاتِهِ",
+          "سَيِّئَاتِهَا"
+        ]
+      ]
+    },
+    {
+      "id": "mayyit-bila-hisab",
+      "variant": 170,
+      "order": 5,
+      "count": 1,
+      "general": true,
+      "text": {
+        "literal": "اللَّهُمَّ أَدْخِلْهُ الْجَنَّةَ مِنْ غَيْرِ مُنَاقَشَةِ حِسَابٍ، وَلَا سَابِقَةِ عَذَابٍ"
+      },
+      "feminine": [
+        [
+          "أَدْخِلْهُ",
+          "أَدْخِلْهَا"
+        ]
+      ]
+    },
+    {
+      "id": "mayyit-aanishu",
+      "variant": 170,
+      "order": 6,
+      "count": 1,
+      "general": true,
+      "text": {
+        "literal": "اللَّهُمَّ آنِسْهُ فِي وَحْدَتِهِ، وَفِي وَحْشَتِهِ، وَفِي غُرْبَتِهِ"
+      },
+      "feminine": [
+        [
+          "آنِسْهُ",
+          "آنِسْهَا"
+        ],
+        [
+          "وَحْدَتِهِ",
+          "وَحْدَتِهَا"
+        ],
+        [
+          "وَحْشَتِهِ",
+          "وَحْشَتِهَا"
+        ],
+        [
+          "غُرْبَتِهِ",
+          "غُرْبَتِهَا"
+        ]
+      ]
+    },
+    {
+      "id": "mayyit-munzal",
+      "variant": 170,
+      "order": 7,
+      "count": 1,
+      "general": true,
+      "text": {
+        "literal": "اللَّهُمَّ أَنْزِلْهُ مُنْزَلًا مُبَارَكًا، وَأَنْتَ خَيْرُ الْمُنْزِلِينَ"
+      },
+      "feminine": [
+        [
+          "أَنْزِلْهُ",
+          "أَنْزِلْهَا"
+        ]
+      ],
+      "note": "وألفاظه من دعاء نوح عليه السلام في سورة المؤمنون، الآية 29."
+    },
+    {
+      "id": "mayyit-manazil",
+      "variant": 170,
+      "order": 8,
+      "count": 1,
+      "general": true,
+      "text": {
+        "literal": "اللَّهُمَّ أَنْزِلْهُ مَنَازِلَ الصِّدِّيقِينَ وَالشُّهَدَاءِ وَالصَّالِحِينَ، وَحَسُنَ أُولَئِكَ رَفِيقًا"
+      },
+      "feminine": [
+        [
+          "أَنْزِلْهُ",
+          "أَنْزِلْهَا"
+        ]
+      ],
+      "note": "وألفاظه من سورة النساء، الآية 69."
+    },
+    {
+      "id": "mayyit-rawda",
+      "variant": 170,
+      "order": 9,
+      "count": 1,
+      "general": true,
+      "text": {
+        "literal": "اللَّهُمَّ اجْعَلْ قَبْرَهُ رَوْضَةً مِنْ رِيَاضِ الْجَنَّةِ، وَلَا تَجْعَلْهُ حُفْرَةً مِنْ حُفَرِ النَّارِ"
+      },
+      "feminine": [
+        [
+          "قَبْرَهُ",
+          "قَبْرَهَا"
+        ]
+      ]
+    },
+    {
+      "id": "mayyit-ifsah",
+      "variant": 170,
+      "order": 10,
+      "count": 1,
+      "general": true,
+      "text": {
+        "literal": "اللَّهُمَّ افْسَحْ لَهُ فِي قَبْرِهِ مَدَّ بَصَرِهِ، وَافْرُشْ قَبْرَهُ مِنْ فِرَاشِ الْجَنَّةِ"
+      },
+      "feminine": [
+        [
+          "لَهُ",
+          "لَهَا"
+        ],
+        [
+          "قَبْرِهِ",
+          "قَبْرِهَا"
+        ],
+        [
+          "بَصَرِهِ",
+          "بَصَرِهَا"
+        ],
+        [
+          "قَبْرَهُ",
+          "قَبْرَهَا"
+        ]
+      ],
+      "note": "وفي دعاء النبي ﷺ لأبي سلمة: «وافسح له في قبره ونور له فيه»، أخرجه مسلم (920)."
+    },
+    {
+      "id": "mayyit-aidhhu",
+      "variant": 170,
+      "order": 11,
+      "count": 1,
+      "general": true,
+      "text": {
+        "literal": "اللَّهُمَّ أَعِذْهُ مِنْ عَذَابِ الْقَبْرِ، وَجَافِ الْأَرْضَ عَنْ جَنْبَيْهِ"
+      },
+      "feminine": [
+        [
+          "أَعِذْهُ",
+          "أَعِذْهَا"
+        ],
+        [
+          "جَنْبَيْهِ",
+          "جَنْبَيْهَا"
+        ]
+      ]
+    },
+    {
+      "id": "mayyit-imla",
+      "variant": 170,
+      "order": 12,
+      "count": 1,
+      "general": true,
+      "text": {
+        "literal": "اللَّهُمَّ امْلَأْ قَبْرَهُ بِالرِّضَا، وَالنُّورِ، وَالْفُسْحَةِ، وَالسُّرُورِ"
+      },
+      "feminine": [
+        [
+          "قَبْرَهُ",
+          "قَبْرَهَا"
+        ]
+      ]
+    },
+    {
+      "id": "mayyit-dhimma",
+      "variant": 170,
+      "order": 13,
+      "count": 1,
+      "text": {
+        "from": {
+          "edition": "ara-ibnmajah",
+          "number": "1499"
+        },
+        "start": "اللهم إن فلان بن فلان",
+        "end": "الغفور الرحيم"
+      },
+      "evidence": [
+        {
+          "edition": "ara-ibnmajah",
+          "number": "1499"
+        }
+      ],
+      "label": "من دعاء النبي ﷺ في صلاة الجنازة، ويُذكر اسم الميت مكان «فلان»",
+      "feminine": [
+        [
+          "فُلاَنَ بْنَ فُلاَنٍ",
+          "فُلاَنَةَ بِنْتَ فُلاَنٍ"
+        ],
+        [
+          "فَقِهِ",
+          "فَقِهَا"
+        ],
+        [
+          "لَهُ",
+          "لَهَا"
+        ],
+        [
+          "وَارْحَمْهُ",
+          "وَارْحَمْهَا"
+        ]
+      ]
+    },
+    {
+      "id": "mayyit-kharaja",
+      "variant": 170,
+      "order": 14,
+      "count": 1,
+      "general": true,
+      "text": {
+        "literal": "اللَّهُمَّ إِنَّهُ عَبْدُكَ وَابْنُ عَبْدِكَ، خَرَجَ مِنَ الدُّنْيَا وَسَعَتِهَا، وَمَحْبُوبِهَا وَأَحِبَّائِهِ فِيهَا، إِلَى ظُلْمَةِ الْقَبْرِ وَمَا هُوَ لَاقِيهِ"
+      },
+      "feminine": [
+        [
+          "إِنَّهُ عَبْدُكَ",
+          "إِنَّهَا أَمَتُكَ"
+        ],
+        [
+          "وَابْنُ",
+          "وَبِنْتُ"
+        ],
+        [
+          "خَرَجَ",
+          "خَرَجَتْ"
+        ],
+        [
+          "وَأَحِبَّائِهِ",
+          "وَأَحِبَّائِهَا"
+        ],
+        [
+          "هُوَ لَاقِيهِ",
+          "هِيَ لَاقِيَتُهُ"
+        ]
+      ],
+      "note": "ونحوه في دعاء ذكره الإمام الشافعي، نقله النووي في الأذكار."
+    },
+    {
+      "id": "mayyit-yashhad",
+      "variant": 170,
+      "order": 15,
+      "count": 1,
+      "text": {
+        "from": {
+          "edition": "ara-malik",
+          "number": "536"
+        },
+        "start": "اللهم إنه عبدك",
+        "end": "وأنت أعلم به"
+      },
+      "evidence": [
+        {
+          "edition": "ara-malik",
+          "number": "536"
+        }
+      ],
+      "note": "من قول أبي هريرة رضي الله عنه في صلاة الجنازة.",
+      "verified": "Abu Hurayra's own words (mawquf); the edition carries no grading",
+      "feminine": [
+        [
+          "إِنَّهُ عَبْدُكَ وَابْنُ عَبْدِكَ وَابْنُ أَمَتِكَ كَانَ يَشْهَدُ",
+          "إِنَّهَا أَمَتُكَ وَبِنْتُ عَبْدِكَ وَبِنْتُ أَمَتِكَ كَانَتْ تَشْهَدُ"
+        ],
+        [
+          "أَعْلَمُ بِهِ",
+          "أَعْلَمُ بِهَا"
+        ]
+      ]
+    },
+    {
+      "id": "mayyit-tathbit",
+      "variant": 170,
+      "order": 16,
+      "count": 1,
+      "text": {
+        "literal": "اللَّهُمَّ ارْحَمْهُ وَلَا تُعَذِّبْهُ، وَثَبِّتْهُ عِنْدَ السُّؤَالِ"
+      },
+      "evidence": [
+        {
+          "edition": "ara-abudawud",
+          "number": "3221"
+        }
+      ],
+      "mustContain": [
+        {
+          "from": {
+            "edition": "ara-abudawud",
+            "number": "3221"
+          },
+          "phrase": "وسلوا له التثبيت فإنه الآن يسأل"
+        }
+      ],
+      "note": "وفي الحديث الأمر بسؤال التثبيت للميت، أما اللفظ فدعاء عام.",
+      "verified": "narration; the hadith orders asking for steadfastness, the words are a general dua",
+      "feminine": [
+        [
+          "ارْحَمْهُ",
+          "ارْحَمْهَا"
+        ],
+        [
+          "تُعَذِّبْهُ",
+          "تُعَذِّبْهَا"
+        ],
+        [
+          "وَثَبِّتْهُ",
+          "وَثَبِّتْهَا"
+        ]
+      ]
     },
     {
       "id": "janaza-abu-salama",

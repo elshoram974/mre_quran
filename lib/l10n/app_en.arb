@@ -456,6 +456,14 @@
   "adhkarSourceLabel": "Source",
   "adhkarQuranLabel": "From the Quran",
   "adhkarVirtueLabel": "Virtue",
+  "adhkarForMan": "Masculine",
+  "adhkarForWoman": "Feminine",
+  "@adhkarForMan": {
+    "description": "Choice above a dua said for another person (the deceased, the sick): say it for a man."
+  },
+  "@adhkarForWoman": {
+    "description": "Choice above a dua said for another person: say it for a woman, with feminine pronouns."
+  },
   "adhkarHadithLabel": "The hadith",
   "adhkarVocabularyLabel": "Word meanings",
   "adhkarCompleteTitle": "May Allah accept from you",

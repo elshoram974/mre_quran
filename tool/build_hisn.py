@@ -16,6 +16,8 @@ https://github.com/fawazahmed0/hadith-api (The Unlicense), and then:
   Al-Albani in the data; a hadith he weakened is never used.
 
 A dua with no such hadith is left out, and the build lists what was left out.
+A dua said for another person may have the words said for a woman ("feminine"
+in tool/hisn_config.json, by entry order), made as build_adhkar.py makes them.
 Chapters that have a hand-checked version (tool/adhkar_spec.json) are skipped.
 
 Usage (from the repository root):
@@ -248,6 +250,15 @@ def build(cache, hisn_path):
                 "variants": [number],
             }
         )
+    by_order = {entry["order"]: entry for entry in entries}
+    for order, pairs in config.get("feminine", {}).items():
+        entry = by_order.get(int(order))
+        if entry is None:
+            raise SystemExit(f"feminine: there is no entry {order}")
+        entry["content_feminine"] = base.feminine_form(
+            entry["content"], pairs, f"entry {order}"
+        )
+        print(f"note: entry {order} has typed feminine words", file=sys.stderr)
     entries_json = json.dumps(entries, ensure_ascii=False, indent=2) + "\n"
     digest = hashlib.sha256(entries_json.encode()).hexdigest()
     for collection in collections:
