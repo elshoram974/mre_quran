@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
+import 'package:mre_quran/core/theme/app_tokens.dart';
+import 'package:mre_quran/core/widgets/app_shimmer.dart';
 import 'package:mre_quran/features/bookmarks/application/bookmarks_provider.dart';
 import 'package:mre_quran/features/bookmarks/domain/bookmark.dart';
 import 'package:mre_quran/features/bookmarks/presentation/bookmarks_list.dart';
@@ -105,6 +109,43 @@ void main() {
       expect(Bookmark.tryFromJson('nope'), isNull);
       expect(Bookmark.tryFromJson({'s': 'x'}), isNull);
     });
+  });
+
+  testWidgets('the bookmarks, whose number is not known before they are '
+      'read, wait under the shimmer only after a moment', (tester) async {
+    final gate = Completer<void>();
+    final repo = MemoryBookmarksRepository()
+      ..items = [
+        Bookmark(ref: const AyahRef(1, 1), createdAt: DateTime.utc(2026, 1)),
+      ]
+      ..hold = gate.future;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          bookmarksRepositoryProvider.overrideWithValue(repo),
+          quranMetadataSourceProvider.overrideWithValue(
+            FakeQuranMetadataSource(),
+          ),
+          quranTextSourceProvider.overrideWithValue(FakeQuranTextSource()),
+        ],
+        child: MaterialApp(
+          locale: const Locale('ar'),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: BookmarksList(onOpen: (_) {})),
+        ),
+      ),
+    );
+    await tester.pump();
+    // A quick read shows no loader at all.
+    expect(find.byType(AppShimmer), findsNothing);
+    await tester.pump(AppTokens.loaderDelay);
+    expect(find.byType(AppShimmer), findsOneWidget);
+
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(AppShimmer), findsNothing);
+    expect(find.textContaining('الفاتحة'), findsWidgets);
   });
 
   testWidgets('copy puts the ayah and its reference on the clipboard', (

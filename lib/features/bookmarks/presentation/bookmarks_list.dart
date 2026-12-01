@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_late.dart';
 import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/app_snack_bar.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -65,16 +66,21 @@ class BookmarksList extends ConsumerWidget {
       );
     }
     if (items == null || quran == null) {
-      return Padding(
-        padding: padding,
-        child: AppShimmer(
-          child: Column(
-            children: [
-              for (var i = 0; i < 3; i++) ...[
-                const SkeletonBox(height: 110),
-                const SizedBox(height: 6),
+      // How many bookmarks there are, and how long each ayah is, cannot be
+      // told before they are read: the one part of the index that waits
+      // under the shared shimmer, and only after a moment.
+      return AppLate(
+        child: Padding(
+          padding: padding,
+          child: AppShimmer(
+            child: Column(
+              children: [
+                for (var i = 0; i < 3; i++) ...[
+                  const SkeletonBox(height: 110),
+                  const SizedBox(height: 6),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       );
