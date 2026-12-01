@@ -41,12 +41,13 @@ void main() {
     expect(result, isNot(contains(text.uthmani(const AyahRef(2, 255)))));
   });
 
-  test('a mid-surah ayah is wrapped and has no basmala', () {
+  test('a mid-surah ayah has no basmala and no brackets', () {
     final result = composePassage(_passage([(2, 255, 255)]), text);
-    // An ayah from inside a surah: the isti'adha, then the ayah.
+    // An ayah from inside a surah: the isti'adha, then the ayah, as in the
+    // Mushaf: no quotation brackets around a recitation.
     expect(result.startsWith(Recitation.istiadha), isTrue);
-    expect(result.endsWith('﴾'), isTrue);
-    expect(result, contains('\n﴿'));
+    expect(result, contains('\n${text.mushaf(const AyahRef(2, 255))}'));
+    expect(result, isNot(contains('﴿')));
     expect(result, isNot(contains(text.mushafBasmala)));
     expect(result, contains(text.mushaf(const AyahRef(2, 255))));
   });
@@ -94,11 +95,70 @@ void main() {
     );
   });
 
-  test('a range of ayahs is joined inside one pair of brackets', () {
-    final result = composePassage(_passage([(2, 285, 286)]), text);
-    expect('﴿'.allMatches(result), hasLength(1));
-    expect(result, contains(text.mushaf(const AyahRef(2, 285))));
-    expect(result, contains(text.mushaf(const AyahRef(2, 286))));
+  test('a range of ayahs is one run, each ayah numbered', () {
+    final parts = passageParts(_passage([(2, 285, 286)]), text);
+    final ayahs = parts.whereType<PassageAyahs>().single.ayahs;
+    expect(ayahs.map((ayah) => ayah.ref), const [
+      AyahRef(2, 285),
+      AyahRef(2, 286),
+    ]);
+    expect(ayahs.first.words, text.mushaf(const AyahRef(2, 285)));
+    expect(parts.whereType<PassageSurahTitle>(), isEmpty);
+  });
+
+  test('several surahs in one dhikr each come under their own name', () {
+    final parts = passageParts(
+      _passage([(112, 1, 4), (113, 1, 5), (114, 1, 6)]),
+      text,
+    );
+    expect(
+      [
+        for (final part in parts)
+          switch (part) {
+            PassageFormula() => 'formula',
+            PassageSurahTitle(:final surah) => 'title $surah',
+            PassageAyahs(:final ayahs) => 'ayahs ${ayahs.length}',
+          },
+      ],
+      [
+        'title 112',
+        'formula',
+        'ayahs 4',
+        'title 113',
+        'formula',
+        'ayahs 5',
+        'title 114',
+        'formula',
+        'ayahs 6',
+      ],
+    );
+    expect(
+      parts.whereType<PassageSurahTitle>().first.title,
+      'سورة ${text.metadata.surah(112).arabicName}',
+    );
+  });
+
+  test('without the Mushaf script the number sits in the end-of-ayah sign', () {
+    final refs = [
+      for (final (index, surah) in text.metadata.surahs.indexed)
+        for (var ayah = 1; ayah <= surah.ayahCount; ayah++)
+          AyahRef(index + 1, ayah),
+    ];
+    final plain = QuranText(
+      metadata: text.metadata,
+      uthmani: [for (final ref in refs) text.uthmani(ref)],
+      clean: [for (final ref in refs) text.clean(ref)],
+      basmala: text.basmala,
+      prefixed: [for (final _ in refs) false],
+    );
+    expect(plain.hasMushafScript, isFalse);
+    expect(ayahMark(plain, const AyahRef(113, 5)), '\u06DD٥');
+    expect(ayahMark(plain, const AyahRef(2, 255)), '\u06DD٢٥٥');
+    // With the Mushaf script, the font's own ornament.
+    expect(
+      ayahMark(text, const AyahRef(113, 1)),
+      text.mark(const AyahRef(113, 1)),
+    );
   });
 
   test('each ayah ends with its own number, tied to its last word', () {
@@ -112,11 +172,11 @@ void main() {
       );
     }
     // The last ayah's number closes the passage.
-    expect(result, endsWith('${text.mark(const AyahRef(113, 5))}﴾'));
+    expect(result, endsWith(text.mark(const AyahRef(113, 5))!));
     // 2:286, whose number the source writes as two glyphs, is one number.
     expect(
       composePassage(_passage([(2, 286, 286)]), text),
-      contains('\u00A0٢٨٦﴾'),
+      endsWith('\u00A0٢٨٦'),
     );
   });
 

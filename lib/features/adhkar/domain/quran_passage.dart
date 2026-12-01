@@ -50,4 +50,8 @@ abstract final class Recitation {
   /// The isti'adha said before reciting the Quran.
   static const String istiadha =
       'أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ';
+
+  /// The heading of a surah by its Arabic [name]: "سورة الإخلاص". Arabic
+  /// whatever the interface language, like the ayahs it heads.
+  static String surahTitle(String name) => 'سورة $name';
 }

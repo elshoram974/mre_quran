@@ -87,6 +87,7 @@ class AdhkarManifest {
     required this.groups,
     required this.specs,
     required this.includes,
+    this.recitations = const {},
   });
 
   /// Groups declared here, in display order.
@@ -97,6 +98,11 @@ class AdhkarManifest {
 
   /// Other manifest files (in the same folder) whose collections follow.
   final List<String> includes;
+
+  /// Entries of a file whose source types Quran ayahs, keyed by file name and
+  /// entry order, with the ayahs they recite. The app shows those ayahs from
+  /// the verified Quran text, numbered as the Mushaf numbers them.
+  final Map<(String, int), QuranPassage> recitations;
 }
 
 /// Reads the manifest and the entry files. Pure Dart so it can run off the
@@ -134,7 +140,24 @@ abstract final class AdhkarParser {
     if (groups.map((group) => group.id).toSet().length != groups.length) {
       throw const AdhkarDataException('Duplicate group id');
     }
+    final recitations = <(String, int), QuranPassage>{};
+    if (root['recitations'] case final List<Object?> list) {
+      for (final item in list) {
+        final json = _map(item, 'recitation');
+        final file = _string(json, 'file');
+        final order = json['order'];
+        if (order is! int) {
+          throw AdhkarDataException('Recitation in $file needs an order');
+        }
+        final quran = _quran(json['quran'], order);
+        if (quran == null) {
+          throw AdhkarDataException('Recitation $order in $file has no ayahs');
+        }
+        recitations[(file, order)] = quran;
+      }
+    }
     return AdhkarManifest(
+      recitations: recitations,
       groups: groups,
       specs: specs,
       includes: [

@@ -117,8 +117,17 @@ Added to `tool/adhkar_spec.json` (variants 40, 60, 70), so they go through the s
   and next. When a dhikr's count is done the next step comes by itself; when the last is done the sheet says so and offers
   the next list. "Show as a list" opens the whole list as a page.
 - A tapped notification opens the same sheet over the Tools tab.
-- **Layout of Quran text:** the isti'adha and the basmala each sit on their own line, with the ayahs between ﴿ ﴾ below
-  (`layoutAdhkarText`, for the dataset's text, and `composePassage`, for passages). Only line breaks are added.
+- **Layout of Quran text:** a Quran dhikr is laid out as the Mushaf lays it out (`passageParts`): the isti'adha and
+  the basmala each centred on a line of their own; the ayahs stretched to the full line with no quotation brackets,
+  each ending in its number in the accent colour (the Mushaf font's ornament, or the end-of-ayah sign U+06DD before
+  the number without the Mushaf script); and when one dhikr recites several surahs (Al-Ikhlas, Al-Falaq and An-Nas),
+  each under «سورة …» between two thin rules, so they read as the separate surahs they are, counted as one dhikr.
+  The dataset's own text with Quran in it is still laid out by `layoutAdhkarText`.
+- **The ayahs of the morning and evening dataset:** it types Ayat al-Kursi, the end of Al-Baqarah, and the three Quls
+  with commas between the ayahs and no numbers. `recitations` in `manifest.json` names the ayahs each of those
+  entries (2 to 6) recites, and the app shows them from the verified Tanzil text instead; the file itself stays
+  unmodified. A test proves each mapping: the dataset's letters equal the verified ayahs' letters, apart from the alef
+  and hamza seats the two spellings write differently.
 - **"After Maghrib only":** an entry may carry `"when": ["maghrib"]` (any of `fajr`, `dhuhr`, `asr`, `maghrib`, `isha`). The
   card shows "After Maghrib only". In `tool/adhkar_spec.json` the same field is written on the entry. The first such entry
   is "لا إله إلا الله وحده… ×10" after Maghrib (Tirmidhi 3534, Albani: hasan sahih). The Fajr version of that dhikr (Tirmidhi

@@ -1,5 +1,77 @@
 {
   "schema": 1,
+  "recitations": [
+    {
+      "file": "morning_evening.ar.json",
+      "order": 2,
+      "quran": {
+        "istiadha": true,
+        "ranges": [
+          {
+            "surah": 2,
+            "from": 255,
+            "to": 255
+          }
+        ]
+      }
+    },
+    {
+      "file": "morning_evening.ar.json",
+      "order": 3,
+      "quran": {
+        "istiadha": true,
+        "ranges": [
+          {
+            "surah": 2,
+            "from": 285,
+            "to": 286
+          }
+        ]
+      }
+    },
+    {
+      "file": "morning_evening.ar.json",
+      "order": 4,
+      "quran": {
+        "istiadha": false,
+        "ranges": [
+          {
+            "surah": 112,
+            "from": 1,
+            "to": 4
+          }
+        ]
+      }
+    },
+    {
+      "file": "morning_evening.ar.json",
+      "order": 5,
+      "quran": {
+        "istiadha": false,
+        "ranges": [
+          {
+            "surah": 113,
+            "from": 1,
+            "to": 5
+          }
+        ]
+      }
+    },
+    {
+      "file": "morning_evening.ar.json",
+      "order": 6,
+      "quran": {
+        "istiadha": false,
+        "ranges": [
+          {
+            "surah": 114,
+            "from": 1,
+            "to": 6
+          }
+        ]
+      }
+    }
+  ],
   "groups": [
     {
       "id": "daily",

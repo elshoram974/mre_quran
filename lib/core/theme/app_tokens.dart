@@ -153,6 +153,10 @@ abstract final class AppTokens {
   static const double adhkarFontSize = 24;
   static const double adhkarLineHeight = 2;
 
+  /// A surah's name heading its ayahs in a dhikr that recites several surahs,
+  /// as a share of the words' size.
+  static const double surahTitleScale = 0.8;
+
   /// Size and line height of the evidence under a dhikr, before the
   /// person's own text size is applied.
   static const double evidenceFontSize = 19;

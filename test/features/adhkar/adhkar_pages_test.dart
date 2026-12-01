@@ -746,7 +746,16 @@ void main() {
         find.textContaining(quran.mushaf(const AyahRef(2, 255))),
       );
       expect(ayah.textAlign, TextAlign.justify);
-      expect(ayah.data, startsWith('﴿'));
+      // As in the Mushaf: no quotation brackets, and the ayah ends in its
+      // number in the accent colour.
+      final spans = ayah.textSpan! as TextSpan;
+      expect(spans.toPlainText(), isNot(contains('﴿')));
+      final mark = spans.children!.last as TextSpan;
+      expect(mark.text, endsWith(quran.mark(const AyahRef(2, 255))!));
+      expect(
+        mark.style?.color,
+        Theme.of(tester.element(find.byType(DhikrCard))).colorScheme.primary,
+      );
       // The Quran in the Quran's own font, not the font of the duas.
       expect(ayah.style?.fontFamily, AppTokens.mushafFontFamily);
       expect(formula.style?.fontFamily, AppTokens.mushafFontFamily);

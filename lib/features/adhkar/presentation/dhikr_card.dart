@@ -183,6 +183,95 @@ class _AddresseeChoice extends ConsumerWidget {
   }
 }
 
+/// The Quran a dhikr recites, laid out as the Mushaf lays it out: the
+/// isti'adha and the basmala each centred on a line of their own, the ayahs
+/// stretched to the full line, each ending in its numbered ornament in the
+/// accent colour; and when it recites several surahs, each under its own name
+/// between two rules, so they read as the separate surahs they are.
+class _Recitation extends StatelessWidget {
+  const _Recitation({required this.parts, required this.style});
+
+  final List<PassagePart> parts;
+
+  /// The style of the words, at the size the person chose.
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final mark = style.copyWith(color: scheme.primary);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (index, part) in parts.indexed)
+          switch (part) {
+            PassageFormula(:final text) => Text(
+              text,
+              textAlign: TextAlign.center,
+              style: style,
+            ),
+            PassageSurahTitle(:final title) => Padding(
+              padding: EdgeInsetsDirectional.only(
+                top: index == 0 ? 0 : AppTokens.spaceLarge,
+                bottom: AppTokens.spaceSmall,
+              ),
+              child: _SurahTitle(title: title, style: style),
+            ),
+            PassageAyahs(:final ayahs) => Text.rich(
+              TextSpan(
+                children: [
+                  for (final (i, ayah) in ayahs.indexed) ...[
+                    TextSpan(text: ayah.words),
+                    // The number is tied to the last word, never alone at
+                    // the start of a line.
+                    TextSpan(text: '\u00A0${ayah.mark}', style: mark),
+                    if (i < ayahs.length - 1) const TextSpan(text: ' '),
+                  ],
+                ],
+              ),
+              textAlign: TextAlign.justify,
+              style: style,
+            ),
+          },
+      ],
+    );
+  }
+}
+
+/// "سورة الإخلاص" between two thin rules, heading a surah's ayahs.
+class _SurahTitle extends StatelessWidget {
+  const _SurahTitle({required this.title, required this.style});
+
+  final String title;
+
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        Expanded(child: Divider(color: scheme.outlineVariant)),
+        Padding(
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: AppTokens.spaceSnug,
+          ),
+          child: Text(
+            title,
+            style: style.copyWith(
+              color: scheme.primary,
+              fontSize:
+                  (style.fontSize ?? AppTokens.adhkarFontSize) *
+                  AppTokens.surahTitleScale,
+            ),
+          ),
+        ),
+        Expanded(child: Divider(color: scheme.outlineVariant)),
+      ],
+    );
+  }
+}
+
 /// "After Fajr and Maghrib only": for a dhikr said after some prayers only.
 class _OnlyAfterChip extends StatelessWidget {
   const _OnlyAfterChip({required this.prayers});
@@ -251,27 +340,16 @@ class _DhikrWords extends ConsumerWidget {
               height: AppTokens.adhkarLineHeight,
               color: scheme.onSurface.withValues(alpha: done ? 0.7 : 1),
             );
-            final laidOut = layoutAdhkarText(words.text);
+            final passage = words.passage;
             return Directionality(
               textDirection: TextDirection.rtl,
-              child: dhikr.quran == null
-                  ? Text(laidOut, textAlign: TextAlign.center, style: style)
-                  // The Quran is laid out as the Mushaf's text is: its ayahs
-                  // stretched to the full line, the isti'adha and the basmala
-                  // each centred on a line of their own.
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (final line in laidOut.split('\n'))
-                          Text(
-                            line,
-                            textAlign: line.startsWith('﴿')
-                                ? TextAlign.justify
-                                : TextAlign.center,
-                            style: style,
-                          ),
-                      ],
-                    ),
+              child: passage == null
+                  ? Text(
+                      layoutAdhkarText(words.text),
+                      textAlign: TextAlign.center,
+                      style: style,
+                    )
+                  : _Recitation(parts: passage, style: style),
             );
           },
         );

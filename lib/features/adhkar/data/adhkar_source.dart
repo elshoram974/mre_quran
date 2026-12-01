@@ -27,7 +27,9 @@ class AdhkarIntegrityException implements Exception {
 ///
 /// Add or change content by editing `assets/adhkar/` only; see
 /// `docs/ADHKAR_SOURCES.md`. The morning and evening file is the unmodified
-/// `ar.json` of Seen-Arabic/Morning-And-Evening-Adhkar-DB (MIT).
+/// `ar.json` of Seen-Arabic/Morning-And-Evening-Adhkar-DB (MIT); the ayahs it
+/// types are shown from the verified Quran text instead, as the manifest's
+/// `recitations` say.
 class AdhkarSource {
   /// Creates a source reading from [bundle], the root bundle by default.
   AdhkarSource({AssetBundle? bundle}) : _bundle = bundle ?? rootBundle;
@@ -48,11 +50,13 @@ class AdhkarSource {
       await _bundle.loadString(manifestAsset),
     );
     final specs = [...main.specs];
+    final recitations = {...main.recitations};
     for (final include in main.includes) {
       final extra = AdhkarParser.parseManifest(
         await _bundle.loadString('$folder/$include'),
       );
       specs.addAll(extra.specs);
+      recitations.addAll(extra.recitations);
     }
     final ids = specs.map((spec) => spec.id).toSet();
     if (ids.length != specs.length) {
@@ -74,7 +78,13 @@ class AdhkarSource {
       );
       final actual = sha256.convert(bytes).toString();
       if (actual != spec.sha256) throw AdhkarIntegrityException(asset, actual);
-      parsed[spec.file] = AdhkarParser.parseEntries(utf8.decode(bytes));
+      parsed[spec.file] = [
+        for (final entry in AdhkarParser.parseEntries(utf8.decode(bytes)))
+          switch (recitations[(spec.file, entry.order)]) {
+            final passage? => entry.reciting(passage),
+            null => entry,
+          },
+      ];
     }
     final collections = [
       for (final spec in specs)

@@ -100,6 +100,24 @@ class Dhikr {
   /// The ayahs to recite, for a dhikr that is a passage of the Quran.
   final QuranPassage? quran;
 
+  /// This dhikr reciting [passage] from the verified Quran text in place of
+  /// the words its source typed (a dataset that writes the ayahs without their
+  /// numbers). Everything else is kept.
+  Dhikr reciting(QuranPassage passage) => Dhikr(
+    order: order,
+    text: '',
+    repeat: repeat,
+    repeatLabel: repeatLabel,
+    source: source,
+    variant: variant,
+    label: label,
+    virtue: virtue,
+    hadithText: hadithText,
+    vocabulary: vocabulary,
+    quran: passage,
+    onlyAfter: onlyAfter,
+  );
+
   /// Explanation of difficult words in [hadithText], if the source has it.
   final String? vocabulary;
 }
