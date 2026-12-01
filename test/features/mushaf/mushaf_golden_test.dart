@@ -167,12 +167,14 @@ void main() {
           .toList();
       var centred = 0;
       for (final last in lasts) {
-        final box = tester.getRect(find.byWidget(last));
-        final stack = tester.getRect(
-          find
-              .ancestor(of: find.byWidget(last), matching: find.byType(Stack))
-              .first,
+        // The basmala is centred too, but stands alone.
+        final stacks = find.ancestor(
+          of: find.byWidget(last),
+          matching: find.byType(Stack),
         );
+        if (stacks.evaluate().isEmpty) continue;
+        final box = tester.getRect(find.byWidget(last));
+        final stack = tester.getRect(stacks.first);
         final painter = TextPainter(
           text: last.text,
           textAlign: TextAlign.center,

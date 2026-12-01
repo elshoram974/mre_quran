@@ -25,6 +25,7 @@ permission or data source).
 | Uthman Taha's calligraphy (KFGQPC fonts or page images) | **partial**: printed reader shows page images rendered from the KFGQPC fonts (licence not declared, owner handling permission); typeset reader uses Amiri Quran |
 | Surah headings and the basmala | **done** (drawn heading with name, order, ayah count, Meccan or Medinan) |
 | Ayah-end markers with the ayah number | **done** |
+| A surah's last line centred, the lines above it justified; an ayah's number never opens a line | **done** in the typeset reader (its last line is set over the paragraph's, centred; a non-breaking space keeps each number, and each ۞, with its words; tested at 360, 430 and 780 wide); the printed reader draws the pages' own lines, each page centred on its text |
 | Waqf (pause) signs | **done** (kept in the text) |
 | Sajdah signs at the 15 sajdah places | **done** (in the text; tested) |
 | Rub' al-hizb sign (۞) at each quarter, hizb and juz shown at the top of the page | **done** (240 quarters from the metadata; each juz starts a hizb, tested) |

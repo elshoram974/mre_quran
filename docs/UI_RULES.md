@@ -37,7 +37,7 @@ The single rule file for UI/UX. `AGENTS.md` points here. The design plan is in
 ## 4. Layout
 
 1. Use window size classes: compact `<600`, medium `600–839`, expanded `>=840`. Branch on constraints, never device names.
-2. Compact and medium use the bottom tab bar; expanded uses the floating rail (`ExpandingNavRail`) and a constrained content column. Chrome that comes and goes over the Mushaf floats over it and never resizes the page.
+2. Compact and medium use the bottom tab bar; expanded uses the floating rail (`ExpandingNavRail`) and a constrained content column. A short window (under 480 high, a phone on its side) uses the rail at any width: a bar at its foot, under the reader's controls, would cover half the page (`ShellNavigation.bottomBarIn`, owner's report, 2026-12-01). Chrome that comes and goes over the Mushaf floats over it and never resizes the page; the reader's own floating bars start past the rail (`ChromeSideRoom`), so no control lies under it.
 3. Use directional APIs only (`EdgeInsetsDirectional`, `AlignmentDirectional`, `TextAlign.start`/`end`).
 
 ## 5. Loading and state
