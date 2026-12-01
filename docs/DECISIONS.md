@@ -1219,3 +1219,30 @@
   as the printed page does (one curve for both, `touchFlashStrength`), then does what a tap on the page does. While
   ayahs are being chosen, the tapped ayah flashes as the choice reaches it. Nothing flashes with animations off.
 - **Why:** the owner found the typeset page gave no sign of a touch where the printed page did (2026-12-01).
+
+## D-103: Pages are drawn first; the shimmer only where nothing about the layout is known
+
+- **Decision:** every page is drawn at once (`docs/UI_RULES.md` §5 rules 4 and 9). What is known shows at once;
+  what needs the data is in place but inert through the shared `AppInert` (dimmed to `AppTokens.inertOpacity`, deaf
+  to touches and the keyboard, silent to screen readers), and comes alive where it stands; the bar says the page is
+  loading through `AppPageScaffold(loading: true)`; empty and error cross-fade in. The Qibla page, where this began,
+  uses `AppInert` too.
+  - **Drawn first, inert, from the defaults:** the prayer times tab (the next prayer's card and the prayers by name,
+    no times), the iqama, tuning and adhan pages, the reminder form (a reminder being changed opens on it once read),
+    the view and privacy settings (`SettingsBody`), the Quran index's tabs and search field, and the saved pages'
+    header (the reading's name and ring).
+  - **Drawn first, no placeholder:** the licences (the catalogue's voices join their section), an adhkar or duas
+    section (search, next prayer and heading; the groups fill in), an adhkar group, list and steps sheet, what the
+    adhkar offer now on the Tools tab, the prayer guide (search, the table's tile and the note; the «ابدأ من هنا» card and the sections fill in), its table
+    and its topics, and the Quran search's prompt while the index is built. Each reads bundled data that comes in
+    well under `AppTokens.loaderDelay`.
+  - **Kept a shimmer, on that part only and inside `AppLate`:** the bookmarks (their number is the person's), the
+    saved pages below the header (nothing, all, or the juz and their runs, which depends on what is on the phone),
+    and the results of a query typed while the search index is built. The tafsir and occasions sheets keep their
+    spinner under their headings, now inside `AppLate`.
+  - **Left as they were:** the Mushaf reader's placeholder and a printed page's artwork placeholder (D-097: the page
+    on screen stays until the next can show; the reader's header and footer are being changed elsewhere), and the
+    shimmer over a dhikr's passage text in `dhikr_card.dart` (being changed elsewhere).
+  - `IndexSkeleton` and `PrayerGuideSkeleton` are removed.
+- **Why:** the owner's rule (2026-12-01): a page never waits blank or grey for its data. A skeleton guesses at a
+  shape the page already knows, and flashes on loads too quick to need it.

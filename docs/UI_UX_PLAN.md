@@ -69,7 +69,8 @@ Corners are never mixed on one surface. New shapes add a token first.
 | `AppSheet` | Draggable bottom sheet (glass on iOS); every sheet uses it |
 | `AppSwitchTile` | On/off row, platform switch with app colours |
 | `EmptyState` | Empty and error blocks with a retry action |
-| `AppShimmer` *(to build)* | Skeleton loading, matches final layout |
+| `AppInert` | A page, or a part of one, drawn before its data: in place, dimmed to `AppTokens.inertOpacity`, deaf to touches and the keyboard, silent to screen readers; it comes alive where it stands |
+| `AppShimmer` | The last resort: skeleton loading for only the part of a page whose shape cannot be told before its data (a list of unknown rows), always inside `AppLate` |
 | `AppProgressRing` | How much of something is had or done (a reading on the phone), with an icon in its middle |
 | `AppLate` | Shows a loading placeholder only after `AppTokens.loaderDelay` |
 | `MRETextField` (`mre_fields`) | Every text input |
@@ -78,9 +79,16 @@ Before writing a widget, look here. A pattern used twice becomes a component.
 
 ## 7. States
 
-Every async screen has four states: loading (shimmer), data, empty, error with
-retry. Small user actions are optimistic with rollback. Never flash a loader for
-work under ~150 ms.
+Every async screen has four states: loading, data, empty, error with retry.
+Loading is the real page drawn first (`docs/UI_RULES.md` §5 rules 4 and 9,
+`docs/DECISIONS.md` D-103): what is known (bundled data, the last value kept,
+what the previous page passed on, the titles, headings and controls) shows at
+once; what needs the data is in place but inert (`AppInert`); the bar says it is
+loading (`AppPageScaffold(loading: true)`); empty and error cross-fade in. The
+shared shimmer covers only the part whose shape cannot be told before the data
+(the bookmarks, the saved pages' juz, a query's results while the search index
+is built, a printed page's artwork). Small user actions are optimistic with
+rollback. Never flash a loader for work under ~150 ms.
 
 ## 8. Screens
 
@@ -97,7 +105,7 @@ work under ~150 ms.
 
 ## 9. Roadmap
 
-1. **Now:** shared shimmer; skeleton, empty, and error states for every screen.
+1. **Now:** every page drawn first; empty and error states for every screen.
 2. **Reader data (needs your approval):** verified Tanzil Uthmani text and the
    KFGQPC fonts plus page map, each with source, licence, SHA-256, and attribution.
    Nothing is downloaded or bundled before you approve the sources.
