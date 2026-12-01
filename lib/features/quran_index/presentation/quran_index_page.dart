@@ -6,6 +6,7 @@ import 'package:mre_fields/mre_fields.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/widgets/app_inert.dart';
+import '../../../core/widgets/app_late.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_segmented_control.dart';
 import '../../../core/widgets/app_sheet.dart';
@@ -145,7 +146,13 @@ class _QuranIndexPageState extends ConsumerState<QuranIndexPage>
         ),
       );
     } else if (data == null) {
-      lists = const SizedBox.shrink();
+      // A page's bar says it is loading; the reader's sheet has no bar, so
+      // its empty lists do, after a moment only.
+      lists = widget.sheetScroll == null
+          ? const SizedBox.shrink()
+          : const AppLate(
+              child: Center(child: CircularProgressIndicator.adaptive()),
+            );
     } else {
       lists = TabBarView(
         controller: _tabs,

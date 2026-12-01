@@ -11,6 +11,7 @@ import '../core/theme/app_platform.dart';
 import '../core/widgets/app_confirm_sheet.dart';
 import '../core/widgets/keep_screen_awake.dart';
 import '../features/mushaf/application/reader_immersive_provider.dart';
+import '../features/prayer/application/prayer_provider.dart';
 import '../features/startup/application/startup_providers.dart';
 import 'router.dart';
 import 'shell/glass_shell.dart';
@@ -30,6 +31,11 @@ class AppShell extends ConsumerWidget {
       final index = navigationShell.currentIndex;
       final reader = AppRoute.tabs[index] == AppRoute.reader;
       final immersive = reader && ref.watch(readerImmersiveProvider);
+      // The prayer times tab is drawn inert until its choices and place are
+      // read; the shell's bar says it is loading meanwhile.
+      final loading =
+          AppRoute.tabs[index] == AppRoute.prayerTimes &&
+          ref.watch(prayerProvider.select((s) => !s.hasValue && !s.hasError));
       final shell = context.isCupertino
           ? GlassShell(
               bottomBar: bottomBar,
@@ -37,6 +43,7 @@ class AppShell extends ConsumerWidget {
               index: index,
               onSelected: (index) => _goBranch(ref, index),
               showAppBar: !reader,
+              loading: loading,
               showNavigation: !immersive,
               overContent: reader,
               child: navigationShell,
@@ -47,6 +54,7 @@ class AppShell extends ConsumerWidget {
               index: index,
               onSelected: (index) => _goBranch(ref, index),
               showAppBar: !reader,
+              loading: loading,
               showNavigation: !immersive,
               overContent: reader,
               child: navigationShell,

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/layout/adaptive_layout.dart';
 import '../../core/theme/app_tokens.dart';
+import '../../core/widgets/app_page_scaffold.dart';
 import 'expanding_nav_bar.dart';
 import 'expanding_nav_rail.dart';
 import 'shell_destination.dart';
@@ -17,6 +18,7 @@ class MaterialShell extends StatelessWidget {
     required this.onSelected,
     required this.child,
     this.showAppBar = true,
+    this.loading = false,
     this.showNavigation = true,
     this.overContent = false,
   });
@@ -39,6 +41,10 @@ class MaterialShell extends StatelessWidget {
 
   /// Whether the shell draws its own app bar. The Mushaf tab draws its own.
   final bool showAppBar;
+
+  /// Whether the tab is drawn inert while its data loads; the bar then says
+  /// so with [AppBarLoading].
+  final bool loading;
 
   /// Whether the tab bar or rail is shown. False in immersive reading.
   final bool showNavigation;
@@ -67,7 +73,11 @@ class MaterialShell extends StatelessWidget {
       // over it, such as the search.
       resizeToAvoidBottomInset: !overContent,
       appBar: showAppBar
-          ? AppBar(title: Text(destinations[index].label))
+          ? AppBar(
+              title: Text(destinations[index].label),
+              // Stacked behind the toolbar, so the title does not move.
+              flexibleSpace: loading ? const AppBarLoading() : null,
+            )
           : null,
       body: bottomBar
           ? ContentContainer(maxWidth: _contentWidth, child: child)

@@ -12,6 +12,7 @@ import 'package:mre_quran/core/widgets/app_shimmer.dart';
 import 'package:mre_quran/features/reminders/domain/custom_reminder.dart';
 
 import '../../helpers/adhkar_app.dart';
+import '../../helpers/adhkar_fixtures.dart';
 import '../../helpers/memory_custom_reminders_repository.dart';
 import '../../helpers/memory_fasting_repository.dart';
 
@@ -118,6 +119,35 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.widget<AppInert>(find.byType(AppInert)).inert, isFalse);
       expect(find.text('Medicine'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('while the reminders kept are read', () {
+    testWidgets('the reminders page is drawn at once, inert, with the bar\'s '
+        'loader, and comes alive', (tester) async {
+      final gate = Completer<void>();
+      await pumpAdhkarApp(
+        tester,
+        at: AppRoute.reminders.path,
+        reminders: MemoryRemindersRepository()..hold = gate.future,
+      );
+      final inert = find.byType(AppInert);
+      expect(tester.widget<AppInert>(inert).inert, isTrue);
+      expect(find.byType(AppShimmer), findsNothing);
+      await tester.pump(AppTokens.loaderDelay);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      final add = tester.getRect(find.text('إضافة تذكير'));
+      // A tap while it waits opens nothing.
+      await tester.tap(find.text('إضافة تذكير'), warnIfMissed: false);
+      await tester.pump();
+      expect(find.text('تذكير جديد'), findsNothing);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(tester.widget<AppInert>(inert).inert, isFalse);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(tester.getRect(find.text('إضافة تذكير')), add);
       expect(tester.takeException(), isNull);
     });
   });

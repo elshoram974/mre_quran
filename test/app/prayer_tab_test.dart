@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/app/quran_app.dart';
 import 'package:mre_quran/app/router.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler_provider.dart';
+import 'package:mre_quran/core/theme/app_tokens.dart';
+import 'package:mre_quran/core/widgets/app_inert.dart';
 import 'package:mre_quran/features/adhan/application/adhan_providers.dart';
 import 'package:mre_quran/features/mushaf/application/reading_position_provider.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
@@ -30,6 +34,7 @@ Future<ProviderContainer> _pump(
   String locale = 'ar',
   String start = '/reader',
   PrayerPlace? place,
+  Future<void>? hold,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -51,7 +56,9 @@ Future<ProviderContainer> _pump(
         MemoryBookmarksRepository(),
       ),
       prayerRepositoryProvider.overrideWithValue(
-        MemoryPrayerRepository()..place = place,
+        MemoryPrayerRepository()
+          ..place = place
+          ..hold = hold,
       ),
       locationSourceProvider.overrideWithValue(FakeLocationSource()),
       reminderSchedulerProvider.overrideWithValue(FakeReminderScheduler()),
@@ -62,7 +69,14 @@ Future<ProviderContainer> _pump(
   await tester.pumpWidget(
     UncontrolledProviderScope(container: container, child: const QuranApp()),
   );
-  await tester.pumpAndSettle();
+  // While the prayer choices are held, the bar's loader moves on and on, so
+  // the app is pumped past its delay instead of settled.
+  if (hold == null) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+    await tester.pump(AppTokens.loaderDelay);
+  }
   return container;
 }
 
@@ -123,4 +137,38 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('the shell\'s bar says the Adhan tab is loading while it is '
+      'inert, and stops when it comes alive', (tester) async {
+    final gate = Completer<void>();
+    await _pump(
+      tester,
+      start: AppRoute.prayerTimes.path,
+      place: PrayerPlace(30.04, 31.24),
+      hold: gate.future,
+    );
+    expect(tester.widget<AppInert>(find.byType(AppInert)).inert, isTrue);
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byType(LinearProgressIndicator),
+      ),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsLabel('جارٍ التحميل…'), findsOneWidget);
+
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(tester.widget<AppInert>(find.byType(AppInert)).inert, isFalse);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('no other tab\'s bar shows the loader', (tester) async {
+    final gate = Completer<void>();
+    await _pump(tester, start: AppRoute.settings.path, hold: gate.future);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    gate.complete();
+    await tester.pumpAndSettle();
+  });
 }

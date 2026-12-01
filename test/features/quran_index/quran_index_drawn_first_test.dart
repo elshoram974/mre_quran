@@ -40,6 +40,7 @@ Future<_SlowMetadata> _pump(
   ThemeData? theme,
   double textScale = 1,
   double width = 390,
+  ScrollController? sheetScroll,
 }) async {
   tester.view.physicalSize = Size(width, 844);
   tester.view.devicePixelRatio = 1;
@@ -68,7 +69,9 @@ Future<_SlowMetadata> _pump(
               .copyWith(textScaler: TextScaler.linear(textScale)),
           child: child!,
         ),
-        home: const QuranIndexPage(),
+        home: sheetScroll == null
+            ? const QuranIndexPage()
+            : Scaffold(body: QuranIndexPage(sheetScroll: sheetScroll)),
       ),
     ),
   );
@@ -125,4 +128,23 @@ void main() {
       expect(_header(tester).inert, isFalse);
     });
   }
+
+  testWidgets('in the reader\'s sheet, which has no bar, the empty lists say '
+      'they are loading after a moment, and the lists replace it', (
+    tester,
+  ) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    final metadata = await _pump(tester, sheetScroll: scroll);
+    expect(_header(tester).inert, isTrue);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    await tester.pump(AppTokens.loaderDelay);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+    metadata.gate.complete();
+    await tester.pumpAndSettle();
+    expect(_header(tester).inert, isFalse);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

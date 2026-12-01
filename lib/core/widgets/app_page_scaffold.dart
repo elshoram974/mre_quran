@@ -45,7 +45,7 @@ class AppPageScaffold extends StatelessWidget {
           title: Text(title),
           // Stacked behind the toolbar and outside its layout, so the title
           // stays where it is when the line comes and goes.
-          flexibleSpace: loading ? const _BarLoading() : null,
+          flexibleSpace: loading ? const AppBarLoading() : null,
         ),
         body: body,
       );
@@ -63,7 +63,7 @@ class AppPageScaffold extends StatelessWidget {
           ),
           // The glass bar centres its title on its whole width, so a spinner
           // in the trailing slot does not move it either.
-          actions: loading ? const [_BarLoading()] : null,
+          actions: loading ? const [AppBarLoading()] : null,
         ),
         body: GlassInsetBody(compact: false, hasAppBar: true, child: body),
       ),
@@ -74,15 +74,19 @@ class AppPageScaffold extends StatelessWidget {
 /// The bar's sign that the page is loading: Material's thin line along the
 /// bar's bottom edge, or the glass kit's spinner where iOS puts a bar button.
 /// It waits [AppTokens.loaderDelay] before showing, so a quick load shows no
-/// loader at all, and it takes the same room shown or not.
-class _BarLoading extends StatefulWidget {
-  const _BarLoading();
+/// loader at all, and it takes the same room shown or not. Put it in
+/// `AppBar.flexibleSpace` on Android and in `GlassAppBar.actions` on iOS.
+/// Every page and tab drawn inert before its data shows it
+/// (`docs/UI_RULES.md`, section 5, rule 9).
+class AppBarLoading extends StatefulWidget {
+  /// Creates the loader.
+  const AppBarLoading({super.key});
 
   @override
-  State<_BarLoading> createState() => _BarLoadingState();
+  State<AppBarLoading> createState() => _AppBarLoadingState();
 }
 
-class _BarLoadingState extends State<_BarLoading> {
+class _AppBarLoadingState extends State<AppBarLoading> {
   late final Timer _delay;
   bool _shown = false;
 

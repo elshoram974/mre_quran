@@ -11,6 +11,7 @@ import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/notifications/reminder_scheduler_provider.dart';
 import '../../../core/widgets/app_directional_icon.dart';
 import '../../../core/widgets/app_group_card.dart';
+import '../../../core/widgets/app_inert.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_section_header.dart';
@@ -149,6 +150,13 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
     final language = Localizations.localeOf(context).languageCode;
     final locale = Localizations.localeOf(context).toString();
     final catalog = ref.watch(adhkarCatalogProvider).value;
+    // Drawn at once from the defaults, inert until the reminders kept are
+    // read, so no switch acts on a state that is not the person's.
+    final waiting = [
+      ref.watch(remindersProvider),
+      ref.watch(weeklyRemindersProvider),
+      ref.watch(prayerProvider),
+    ].any((state) => !state.hasValue && !state.hasError);
     final settings =
         ref.watch(remindersProvider).value ?? const <String, ReminderSetting>{};
     final digits = ref.watch(digitsFormatterProvider);
@@ -176,136 +184,140 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
 
     return AppPageScaffold(
       title: l10n.adhkarReminders,
+      loading: waiting,
       body: ContentContainer(
-        child: ListView(
-          padding: pagePadding(context),
-          children: [
-            // Red and boxed, first: reminders that are on cannot reach the
-            // person without it.
-            if (_notice == _Notice.notifications) ...[
-              AppNotice(l10n.adhkarPermissionDenied, important: true),
-              const SizedBox(height: 12),
-            ],
-            MyRemindersSection(
-              onAdd: () => _edit(null),
-              onEdit: (reminder) => _edit(reminder.id),
-              onPermissionDenied: _denied,
-            ),
-            if (collections.isNotEmpty) ...[
-              const SizedBox(height: 24),
-              AppSectionHeader(title: l10n.remindersAdhkarSection),
-              AppGroupCard(
-                children: [
-                  for (final collection in collections) ...[
-                    AppSwitchTile(
-                      value: settings[collection.id]!.enabled,
-                      onChanged: (value) => _toggle(collection, value),
-                      title: collection.title(language),
-                      subtitle: formatReminderTime(
-                        context,
-                        settings[collection.id]!.minutes,
-                        displayDigits,
-                      ),
-                      icon: Icons.notifications_outlined,
-                    ),
-                    if (settings[collection.id]!.enabled)
-                      timeRow(
-                        settings[collection.id]!.minutes,
-                        (picked) => ref
-                            .read(remindersProvider.notifier)
-                            .setTime(collection, picked),
-                      ),
-                  ],
-                ],
+        child: AppInert(
+          inert: waiting,
+          child: ListView(
+            padding: pagePadding(context),
+            children: [
+              // Red and boxed, first: reminders that are on cannot reach the
+              // person without it.
+              if (_notice == _Notice.notifications) ...[
+                AppNotice(l10n.adhkarPermissionDenied, important: true),
+                const SizedBox(height: 12),
+              ],
+              MyRemindersSection(
+                onAdd: () => _edit(null),
+                onEdit: (reminder) => _edit(reminder.id),
+                onPermissionDenied: _denied,
               ),
-            ],
-            if (weekly.isNotEmpty) ...[
-              const SizedBox(height: 24),
-              AppSectionHeader(title: l10n.weeklyReminders),
-              AppGroupCard(
-                children: [
-                  for (final reminder in weekly)
-                    if (weeklySettings[reminder.id] case final setting?) ...[
+              if (collections.isNotEmpty) ...[
+                const SizedBox(height: 24),
+                AppSectionHeader(title: l10n.remindersAdhkarSection),
+                AppGroupCard(
+                  children: [
+                    for (final collection in collections) ...[
                       AppSwitchTile(
-                        value: setting.enabled,
-                        onChanged: (value) => _toggleWeekly(reminder, value),
-                        title: reminder.title(language),
-                        subtitle: l10n.weeklyReminderWhen(
-                          DateFormat.EEEE(locale)
-                              .format(DateTime(2024, 1, reminder.weekday)),
-                          formatReminderTime(
-                            context,
-                            setting.minutes,
-                            displayDigits,
-                          ),
+                        value: settings[collection.id]!.enabled,
+                        onChanged: (value) => _toggle(collection, value),
+                        title: collection.title(language),
+                        subtitle: formatReminderTime(
+                          context,
+                          settings[collection.id]!.minutes,
+                          displayDigits,
                         ),
-                        icon: Icons.event_repeat_outlined,
+                        icon: Icons.notifications_outlined,
                       ),
-                      if (setting.enabled)
+                      if (settings[collection.id]!.enabled)
                         timeRow(
-                          setting.minutes,
+                          settings[collection.id]!.minutes,
                           (picked) => ref
-                              .read(weeklyRemindersProvider.notifier)
-                              .setTime(reminder, picked),
+                              .read(remindersProvider.notifier)
+                              .setTime(collection, picked),
                         ),
                     ],
-                ],
-              ),
-            ],
-            const SizedBox(height: 24),
-            FastingRemindersSection(
-              formatTime: (minutes) =>
-                  formatReminderTime(context, minutes, displayDigits),
-              onPermissionDenied: _denied,
-            ),
-            const SizedBox(height: 24),
-            AppSectionHeader(title: l10n.adhkarPrayerSection),
-            AppGroupCard(
-              children: [
-                AppSwitchTile(
-                  value: prayer.settings.adhkarReminder,
-                  onChanged: _togglePrayer,
-                  title: l10n.adhkarPrayerSwitch,
-                  subtitle: l10n.adhkarPrayerSwitchHint,
-                  icon: Icons.mosque_outlined,
-                ),
-                if (prayer.settings.adhkarReminder)
-                  Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(
-                      16,
-                      8,
-                      16,
-                      12,
-                    ),
-                    child: AppSelectField<int>(
-                      label: l10n.adhkarPrayerAfter,
-                      value: prayer.settings.afterMinutes,
-                      options: [
-                        for (final minutes in PrayerSettings.choices)
-                          AppSelectOption(
-                            value: minutes,
-                            label: l10n.adhkarPrayerMinutes(digits(minutes)),
-                          ),
-                      ],
-                      onChanged: (value) => ref
-                          .read(prayerProvider.notifier)
-                          .setAfterMinutes(value),
-                    ),
-                  ),
-                ListTile(
-                  leading: const Icon(Icons.access_time_rounded),
-                  title: Text(l10n.prayerTimesTitle),
-                  trailing: const AppForwardChevron(),
-                  onTap: () => context.go(AppRoute.prayerTimes.path),
+                  ],
                 ),
               ],
-            ),
-            if (_notice == _Notice.location)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: AppNotice(l10n.adhkarLocationDenied, error: true),
+              if (weekly.isNotEmpty) ...[
+                const SizedBox(height: 24),
+                AppSectionHeader(title: l10n.weeklyReminders),
+                AppGroupCard(
+                  children: [
+                    for (final reminder in weekly)
+                      if (weeklySettings[reminder.id] case final setting?) ...[
+                        AppSwitchTile(
+                          value: setting.enabled,
+                          onChanged: (value) => _toggleWeekly(reminder, value),
+                          title: reminder.title(language),
+                          subtitle: l10n.weeklyReminderWhen(
+                            DateFormat.EEEE(locale)
+                                .format(DateTime(2024, 1, reminder.weekday)),
+                            formatReminderTime(
+                              context,
+                              setting.minutes,
+                              displayDigits,
+                            ),
+                          ),
+                          icon: Icons.event_repeat_outlined,
+                        ),
+                        if (setting.enabled)
+                          timeRow(
+                            setting.minutes,
+                            (picked) => ref
+                                .read(weeklyRemindersProvider.notifier)
+                                .setTime(reminder, picked),
+                          ),
+                      ],
+                  ],
+                ),
+              ],
+              const SizedBox(height: 24),
+              FastingRemindersSection(
+                formatTime: (minutes) =>
+                    formatReminderTime(context, minutes, displayDigits),
+                onPermissionDenied: _denied,
               ),
-          ],
+              const SizedBox(height: 24),
+              AppSectionHeader(title: l10n.adhkarPrayerSection),
+              AppGroupCard(
+                children: [
+                  AppSwitchTile(
+                    value: prayer.settings.adhkarReminder,
+                    onChanged: _togglePrayer,
+                    title: l10n.adhkarPrayerSwitch,
+                    subtitle: l10n.adhkarPrayerSwitchHint,
+                    icon: Icons.mosque_outlined,
+                  ),
+                  if (prayer.settings.adhkarReminder)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        16,
+                        8,
+                        16,
+                        12,
+                      ),
+                      child: AppSelectField<int>(
+                        label: l10n.adhkarPrayerAfter,
+                        value: prayer.settings.afterMinutes,
+                        options: [
+                          for (final minutes in PrayerSettings.choices)
+                            AppSelectOption(
+                              value: minutes,
+                              label: l10n.adhkarPrayerMinutes(digits(minutes)),
+                            ),
+                        ],
+                        onChanged: (value) => ref
+                            .read(prayerProvider.notifier)
+                            .setAfterMinutes(value),
+                      ),
+                    ),
+                  ListTile(
+                    leading: const Icon(Icons.access_time_rounded),
+                    title: Text(l10n.prayerTimesTitle),
+                    trailing: const AppForwardChevron(),
+                    onTap: () => context.go(AppRoute.prayerTimes.path),
+                  ),
+                ],
+              ),
+              if (_notice == _Notice.location)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: AppNotice(l10n.adhkarLocationDenied, error: true),
+                ),
+            ],
+          ),
         ),
       ),
     );

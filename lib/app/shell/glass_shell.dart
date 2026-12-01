@@ -20,6 +20,7 @@ class GlassShell extends StatelessWidget {
     required this.onSelected,
     required this.child,
     this.showAppBar = true,
+    this.loading = false,
     this.showNavigation = true,
     this.overContent = false,
   });
@@ -42,6 +43,10 @@ class GlassShell extends StatelessWidget {
 
   /// Whether the shell draws its own app bar. The Mushaf tab draws its own.
   final bool showAppBar;
+
+  /// Whether the tab is drawn inert while its data loads; the bar then says
+  /// so with [AppBarLoading].
+  final bool loading;
 
   /// Whether the tab bar or rail is shown. False in immersive reading.
   final bool showNavigation;
@@ -68,7 +73,10 @@ class GlassShell extends StatelessWidget {
         // MaterialShell).
         resizeToAvoidBottomInset: !overContent,
         appBar: showAppBar
-            ? GlassAppBar(title: Text(destinations[index].label))
+            ? GlassAppBar(
+                title: Text(destinations[index].label),
+                actions: loading ? const [AppBarLoading()] : null,
+              )
             : null,
         bottomBar: bottomBar
             ? _CenteredBar(

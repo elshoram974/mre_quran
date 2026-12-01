@@ -60,6 +60,7 @@ Future<FakeReminderScheduler> pumpAdhkarApp(
   List<WeeklyReminder>? weeklyReminders,
   MemoryFastingRepository? fasting,
   MemoryCustomRemindersRepository? customReminders,
+  MemoryRemindersRepository? reminders,
   PrayerDay? prayerDay,
   DateTime? now,
   bool searchPrayerGuide = true,
@@ -114,7 +115,7 @@ Future<FakeReminderScheduler> pumpAdhkarApp(
           MemoryAdhkarProgressRepository(),
         ),
         remindersRepositoryProvider.overrideWithValue(
-          MemoryRemindersRepository(),
+          reminders ?? MemoryRemindersRepository(),
         ),
         customRemindersRepositoryProvider.overrideWithValue(
           customReminders ?? MemoryCustomRemindersRepository(),

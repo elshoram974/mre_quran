@@ -166,8 +166,14 @@ class MemoryRemindersRepository implements RemindersRepository {
   Map<String, ReminderSetting> saved = {};
   bool fail = false;
 
+  /// When set, the reminders are read only once it completes.
+  Future<void>? hold;
+
   @override
-  Future<Map<String, ReminderSetting>> load() async => saved;
+  Future<Map<String, ReminderSetting>> load() async {
+    await hold;
+    return saved;
+  }
 
   @override
   Future<void> save(Map<String, ReminderSetting> settings) async {
