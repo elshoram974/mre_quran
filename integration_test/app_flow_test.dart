@@ -159,9 +159,9 @@ void main() {
       await settings((s) => s.copyWith(readerMode: ReaderMode.printed));
       expect(page(), 440);
 
-      // Settings lists the offline download of every reading, with its state.
-      // The tab bar hides with the reader's bars; go there as a tab does.
-      GoRouter.of(tester.element(book)).go(AppRoute.settings.path);
+      // The offline page lists the download of every reading, with its
+      // state. The tab bar hides with the reader's bars; go there directly.
+      GoRouter.of(tester.element(book)).go(AppRoute.settingsOffline.path);
       await run(const Duration(seconds: 2));
       await tester.scrollUntilVisible(
         find.byWidgetPredicate(

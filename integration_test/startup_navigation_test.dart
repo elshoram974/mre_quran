@@ -182,7 +182,7 @@ void main() {
       final original = await widgets.appearance();
       try {
         final navy = original != WidgetAppearance.navy;
-        await tester.tap(find.text('ألوان الويدجت'));
+        await tester.tap(find.text('ألوان الأدوات'));
         await run();
         await tester.tap(find.text(navy ? 'كحلي' : 'أخضر'));
         await run();
