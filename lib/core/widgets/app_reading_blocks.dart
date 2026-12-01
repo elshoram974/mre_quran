@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_tokens.dart';
+import 'app_reading_scale.dart';
 import 'app_reading_text.dart';
 
 /// A heading inside explanatory text: a short accent bar at its start and the
@@ -32,7 +33,12 @@ class AppReadingHeading extends StatelessWidget {
               ),
             ),
             const SizedBox(width: AppTokens.spaceSmall),
-            Expanded(child: Text(text, style: theme.textTheme.titleLarge)),
+            Expanded(
+              child: Text(
+                text,
+                style: AppReadingScale.apply(context, theme.textTheme.titleLarge),
+              ),
+            ),
           ],
         ),
       ),
@@ -58,9 +64,12 @@ class AppReadingBullet extends StatelessWidget {
     final base =
         style ??
         theme.textTheme.bodyLarge!.copyWith(height: AppTokens.proseLineHeight);
-    // The height of the first line, so the dot sits level with it.
+    // The height of the first line, at the size the words are set
+    // (AppReadingScale), so the dot sits level with it.
     final line =
-        MediaQuery.textScalerOf(context).scale(base.fontSize ?? 16) *
+        MediaQuery.textScalerOf(
+          context,
+        ).scale((base.fontSize ?? 16) * AppReadingScale.of(context)) *
         (base.height ?? 1);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,

@@ -10,10 +10,10 @@ import '../../../core/widgets/app_reading_text.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../quran_text/application/quran_text_providers.dart';
 import '../../settings/application/digits_provider.dart';
-import '../application/adhkar_font_scale_provider.dart';
+import '../../settings/application/reading_font_scale_provider.dart';
 import '../application/passage_text.dart';
 import '../domain/dhikr.dart';
-import 'adhkar_pinch.dart';
+import '../../settings/presentation/reading_text_pinch.dart';
 
 /// Shows the evidence behind a dhikr: its source, virtue, and hadith.
 abstract final class EvidenceSheet {
@@ -24,7 +24,7 @@ abstract final class EvidenceSheet {
         expandable: true,
         // The evidence is adhkar text too: two fingers resize it as they
         // resize the adhkar.
-        builder: (context) => AdhkarPinch(child: _EvidenceBody(dhikr: dhikr)),
+        builder: (context) => ReadingTextPinch(child: _EvidenceBody(dhikr: dhikr)),
       );
 }
 
@@ -45,7 +45,7 @@ class _EvidenceBody extends ConsumerWidget {
               .whenData((text) => describePassage(passage, text, digits))
               .value;
     final theme = Theme.of(context);
-    final size = ref.watch(adhkarFontScaleProvider);
+    final size = ref.watch(readingFontScaleProvider);
     final body = TextStyle(
       fontFamily: AppTokens.quranFontFamily,
       fontSize: AppTokens.evidenceFontSize * size,

@@ -476,67 +476,6 @@ class SurahFramePainter extends CustomPainter {
       old.nameWidth != nameWidth;
 }
 
-/// A small plaque of the person's [SurahFrameStyle], centred in its box at
-/// [height]: the page's number stands in it, as the surah's name stands in
-/// its frame.
-class PagePlaquePainter extends CustomPainter {
-  /// Creates the painter.
-  const PagePlaquePainter({
-    required this.style,
-    required this.height,
-    required this.paper,
-    required this.stroke,
-  });
-
-  /// Which plaque to draw.
-  final SurahFrameStyle style;
-
-  /// The plaque's height; it takes the box's whole width.
-  final double height;
-
-  /// Inside of the plaque.
-  final Color paper;
-
-  /// Its outline.
-  final Color stroke;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final plaque = Rect.fromCenter(
-      center: size.center(Offset.zero),
-      width: size.width,
-      height: math.min(height, size.height),
-    );
-    final h = plaque.height;
-    canvas
-      ..drawPath(
-        SurahFramePainter.plaqueOutline(plaque, style),
-        Paint()..color = paper,
-      )
-      ..drawPath(
-        SurahFramePainter.plaqueOutline(plaque, style),
-        Paint()
-          ..color = stroke
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = math.max(1, h * 0.045),
-      )
-      ..drawPath(
-        SurahFramePainter.plaqueOutline(plaque.deflate(h * 0.12), style),
-        Paint()
-          ..color = stroke.withValues(alpha: stroke.a * 0.55)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = math.max(0.6, h * 0.022),
-      );
-  }
-
-  @override
-  bool shouldRepaint(PagePlaquePainter old) =>
-      old.style != style ||
-      old.height != height ||
-      old.paper != paper ||
-      old.stroke != stroke;
-}
-
 /// The paints of one frame.
 typedef _Ink = ({Paint line, Paint thin, Paint solid, Paint paper, Paint band});
 

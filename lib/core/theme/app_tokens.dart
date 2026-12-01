@@ -229,39 +229,31 @@ abstract final class AppTokens {
   static const double floatingBarGap = 12;
 
   /// Room above a Mushaf page for its header (surah, hizb, juz): a touch
-  /// target's height, with the rule along its foot.
+  /// target's height. The room around it, not a rule, sets it off the text.
   static const double readerHeaderExtent = 48;
 
   /// Room below a Mushaf page for its footer: the page number.
   static const double readerFooterExtent = 44;
 
-  /// Size of the words a Mushaf page carries around its text (the surah,
-  /// the hizb, the juz, the page number), in the Quran font, before the
-  /// person's text size, which they follow up to 1.3 times.
-  static const double readerLabelSize = 15;
+  /// Size of the words a Mushaf page carries around its text (the hizb, the
+  /// juz), in the app's font, before the person's text size, which they
+  /// follow up to 1.3 times.
+  static const double readerLabelSize = 13;
 
-  /// Size of the surah's name in a Mushaf page's header: a step above the
-  /// hizb and the juz beside it, so the name is what the eye finds first.
-  static const double readerTitleSize = 17;
+  /// Size of the surah's name and the page number around a Mushaf page: a
+  /// step above the hizb and the juz, so they are what the eye finds first.
+  static const double readerTitleSize = 15;
 
   /// How strongly the hizb, the juz and the arrows around a Mushaf page are
-  /// inked, against the surah's name and the page number at full strength.
+  /// inked, against the surah's name and the page number in the accent.
   static const double readerSecondaryOpacity = 0.72;
 
-  /// Height of the plaque around a Mushaf page's number, as a share of the
-  /// footer's height.
-  static const double readerPlaqueShare = 0.7;
-
-  /// Line height of those words: the Quran font's tall letters need room.
-  static const double readerLabelLineHeight = 1.5;
+  /// Line height of those words, with the leading shared evenly, so they
+  /// sit in the middle of their row.
+  static const double readerLabelLineHeight = 1.3;
 
   /// Size of the arrows beside a Mushaf page's number.
   static const double readerLabelIcon = 22;
-
-  /// Thickness of the rule that sets a Mushaf page's header and footer off
-  /// its text, and side of the diamond at each of its ends.
-  static const double readerRule = 0.8;
-  static const double readerRuleDiamond = 5;
 
   /// The least a single printed page a little taller than its room is made,
   /// as a share of its width, so it fits without scrolling. A page that

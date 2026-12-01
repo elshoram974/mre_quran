@@ -722,12 +722,6 @@ abstract class AppLocalizations {
   /// **'Every page you open is saved on your phone, and opens later without the internet. You can also download the whole Mushaf once ({size} MB), or read it as text, which never needs the internet.'**
   String hintOfflineBody(String size);
 
-  /// No description provided for @hintOfflineText.
-  ///
-  /// In en, this message translates to:
-  /// **'Read as text, no internet needed'**
-  String get hintOfflineText;
-
   /// No description provided for @hintGotIt.
   ///
   /// In en, this message translates to:

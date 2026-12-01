@@ -230,15 +230,16 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
     });
     final settings = await _repository.loadSettings();
     final place = await _repository.loadPlace();
-    if (settings.needsSchedule) {
-      // The saved place shows at once: a fix can take the phone up to 15
-      // seconds, and the page waited for it with a skeleton. A place the
-      // device gives is read again afterwards, and the alerts planned then.
-      unawaited(
-        settings.automaticLocation
-            ? _refreshPlace(place)
-            : _schedule(settings, place),
-      );
+    // The saved place shows at once: a fix can take the phone up to 15
+    // seconds, and the page waited for it with a skeleton. A place the device
+    // gives is read again afterwards, and the alerts planned then. It is read
+    // on every start once there is a place, alerts or not, so its height
+    // follows the phone and is not kept from the first fix for ever.
+    if (settings.automaticLocation &&
+        (place != null || settings.needsSchedule)) {
+      unawaited(_refreshPlace(place));
+    } else if (settings.needsSchedule) {
+      unawaited(_schedule(settings, place));
     }
     if (place != null) _nameLater(place);
     return PrayerState(settings: settings, place: place);
@@ -253,6 +254,12 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
   /// plans the alerts for whichever place it is then. A fix within
   /// [_samePlaceKm] of [saved] keeps the saved place and its name, with the
   /// phone's latest height; a place chosen meanwhile is left alone.
+  ///
+  /// The phone's height is always kept with the place, so the tuning page
+  /// shows the latest one. A height the person typed still wins over it (it
+  /// may be a high floor the GPS cannot know) until they go back to the
+  /// phone's reading, or until the place moves on by more than
+  /// [_sameHeightKm], as [_apply] does for a place they set.
   Future<void> _refreshPlace(PrayerPlace? saved) async {
     final fresh = await _location.quiet();
     // The build has given its state by now; it is what is compared.
@@ -270,7 +277,13 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
           : fresh;
       if (next != saved || next.altitude != saved?.altitude) {
         place = next;
-        state = AsyncData(PrayerState(settings: current.settings, place: next));
+        var settings = current.settings;
+        final moved = saved != null && saved.distanceKm(next) > _sameHeightKm;
+        if (moved && settings.elevation != null) {
+          settings = settings.copyWith(automaticElevation: true);
+          unawaited(_repository.saveSettings(settings));
+        }
+        state = AsyncData(PrayerState(settings: settings, place: next));
         unawaited(_repository.savePlace(next));
         _nameLater(next);
       }

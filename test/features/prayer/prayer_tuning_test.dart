@@ -92,6 +92,18 @@ void main() {
       expect(shift.sunset, inInclusiveRange(1, 2));
       expect(shift.sunrise, -shift.sunset);
     });
+
+    test('a typed height is read as whole metres in range', () {
+      expect(PrayerTuning.parseElevation('12'), 12);
+      expect(PrayerTuning.parseElevation(' 12.0 '), 12);
+      expect(PrayerTuning.parseElevation('0'), 0);
+      expect(PrayerTuning.parseElevation('${PrayerTuning.maxElevation}'), 9000);
+      expect(PrayerTuning.parseElevation(''), isNull);
+      expect(PrayerTuning.parseElevation('12.5'), isNull);
+      expect(PrayerTuning.parseElevation('-1'), isNull);
+      expect(PrayerTuning.parseElevation('9001'), isNull);
+      expect(PrayerTuning.parseElevation('abc'), isNull);
+    });
   });
 
   group('summer time', () {

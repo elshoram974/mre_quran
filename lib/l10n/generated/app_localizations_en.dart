@@ -353,9 +353,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get hintOfflineText => 'Read as text, no internet needed';
-
-  @override
   String get hintGotIt => 'OK, got it';
 
   @override

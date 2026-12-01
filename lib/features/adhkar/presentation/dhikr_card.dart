@@ -10,7 +10,7 @@ import '../../../core/widgets/app_surface_card.dart';
 import '../../../core/widgets/app_tag.dart';
 import '../../quran_text/application/quran_text_providers.dart';
 import '../../settings/application/digits_provider.dart';
-import '../application/adhkar_font_scale_provider.dart';
+import '../../settings/application/reading_font_scale_provider.dart';
 import '../application/adhkar_providers.dart';
 import '../application/dua_addressee_provider.dart';
 import '../application/passage_text.dart';
@@ -68,7 +68,7 @@ class DhikrCard extends ConsumerWidget {
     final count = ref.watch(dhikrCountProvider((collection, dhikr)));
     final done = count >= dhikr.repeat;
     // The size the person chose for the adhkar's text.
-    final size = ref.watch(adhkarFontScaleProvider);
+    final size = ref.watch(readingFontScaleProvider);
 
     // Opaque on every platform: the words may be Quran text, never on glass.
     return RepaintBoundary(
@@ -336,7 +336,7 @@ class _DhikrWords extends ConsumerWidget {
               fontFamily: words.fontFamily,
               // The size the person pinched the adhkar to.
               fontSize:
-                  AppTokens.adhkarFontSize * ref.watch(adhkarFontScaleProvider),
+                  AppTokens.adhkarFontSize * ref.watch(readingFontScaleProvider),
               height: AppTokens.adhkarLineHeight,
               color: scheme.onSurface.withValues(alpha: done ? 0.7 : 1),
             );

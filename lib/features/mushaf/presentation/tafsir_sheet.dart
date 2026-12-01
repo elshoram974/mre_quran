@@ -12,8 +12,8 @@ import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_reading_text.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/app_surface_card.dart';
-import '../../adhkar/application/adhkar_font_scale_provider.dart';
-import '../../adhkar/presentation/adhkar_pinch.dart';
+import '../../settings/application/reading_font_scale_provider.dart';
+import '../../settings/presentation/reading_text_pinch.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../quran_text/application/tafsir_provider.dart';
 import '../../quran_text/domain/ayah_range.dart';
@@ -118,7 +118,7 @@ class _TafsirSheetState extends ConsumerState<TafsirSheet> {
     final messenger = ScaffoldMessenger.maybeOf(context);
     // Two fingers change the size of the words, as in the adhkar, and by the
     // same setting: the tafsir is read the way the adhkar are.
-    return AdhkarPinch(
+    return ReadingTextPinch(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -323,7 +323,7 @@ class SheetAyahCard extends ConsumerWidget {
             fontFamily: text.fontFamily,
             fontSize:
                 AppTokens.sheetAyahFontSize *
-                ref.watch(adhkarFontScaleProvider),
+                ref.watch(readingFontScaleProvider),
             height: AppTokens.evidenceLineHeight,
             color: colors.ink,
           ),
@@ -345,7 +345,7 @@ class _TafsirText extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     // The size the person chose for the words they read, as in the adhkar.
-    final size = ref.watch(adhkarFontScaleProvider);
+    final size = ref.watch(readingFontScaleProvider);
     final base = theme.textTheme.bodyLarge;
     final body = base?.copyWith(
       fontSize: (base.fontSize ?? 16) * size,

@@ -7,16 +7,14 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/quran_colors.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../settings/application/digits_provider.dart';
-import '../../settings/application/settings_provider.dart';
-import '../../settings/domain/app_settings.dart';
 import '../application/reader_immersive_provider.dart';
 import 'hizb_label.dart';
 import 'mushaf_page_furniture.dart';
 import 'reader_navigation.dart';
 
-/// What a printed Mushaf prints on its own page, on every page: the surah,
-/// the hizb and the juz above the text, and the page number below it, with
-/// a step to the pages either side. They are part of the page, so they turn
+/// What a printed Mushaf prints on its own page: the surah and the juz
+/// above the text, with the hizb between them where a quarter of it begins,
+/// and the page number below it, with a step to the pages either side. They are part of the page, so they turn
 /// with it and show on the sheet while it turns, and they stay while the
 /// page is read. While the floating bars show they would lie under them, so
 /// they step aside.
@@ -46,12 +44,13 @@ class ReaderPageLabels extends ConsumerWidget {
     final l10n = context.l10n;
     final language = Localizations.localeOf(context).languageCode;
     final digits = ref.watch(digitsFormatterProvider);
-    final style = mushafLabelStyle(QuranColors.of(context));
+    final colors = QuranColors.of(context);
     final surah = metadata.surahAtPage(page);
     final juz = metadata.juzOfPage(page);
     final quarter = metadata.quarterOfPage(page);
     // A quarter begins on this page when the page is named by another
-    // quarter than the page before.
+    // quarter than the page before. Only then is the hizb told, as a
+    // printed Mushaf marks it where it changes.
     final begins =
         page == 1 || metadata.quarterOfPage(page - 1).rub != quarter.rub;
 
@@ -91,15 +90,17 @@ class ReaderPageLabels extends ConsumerWidget {
             ),
             // Worded as the margin of the Mushaf marks it: the hizb, then a
             // quarter, half and three quarters of it.
-            hizb: MushafHeaderItem(
-              wordings: [
-                hizbQuarterLabel(l10n, quarter, digits),
-                hizbQuarterLabel(l10n, quarter, digits, short: true),
-              ],
-              tooltip: l10n.quranIndex,
-              onPressed: index(IndexOpening.hizb),
-              marked: begins,
-            ),
+            hizb: begins
+                ? MushafHeaderItem(
+                    wordings: [
+                      hizbQuarterLabel(l10n, quarter, digits),
+                      hizbQuarterLabel(l10n, quarter, digits, short: true),
+                    ],
+                    tooltip: l10n.quranIndex,
+                    onPressed: index(IndexOpening.hizb),
+                    marked: true,
+                  )
+                : null,
             juz: MushafHeaderItem(
               wordings: [l10n.juzTitle(digits(juz.number))],
               tooltip: l10n.quranIndex,
@@ -110,12 +111,6 @@ class ReaderPageLabels extends ConsumerWidget {
         const Spacer(),
         _Aside(
           child: MushafPageFooter(
-            plaque: ref.watch(
-              settingsProvider.select(
-                (settings) =>
-                    settings.value?.surahFrame ?? SurahFrameStyle.cartouche,
-              ),
-            ),
             // Fixed sides: back to the right, onward to the left.
             back: page > 1 && !(spread && page.isEven)
                 ? arrow(
@@ -125,7 +120,10 @@ class ReaderPageLabels extends ConsumerWidget {
                   )
                 : null,
             number: MushafPageLabel(
-              text: TextSpan(text: digits(page), style: style),
+              text: TextSpan(
+                text: digits(page),
+                style: mushafTitleStyle(context, colors),
+              ),
               label: digits(page),
               tooltip: l10n.goToPage,
               onPressed: goToPage,

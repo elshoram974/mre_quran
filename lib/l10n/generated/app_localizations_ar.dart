@@ -347,9 +347,6 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get hintOfflineText => 'اقرأ كنصّ بدون إنترنت';
-
-  @override
   String get hintGotIt => 'حسنًا، فهمت';
 
   @override

@@ -105,7 +105,6 @@
   "hintOfflineTitle": "The Mushaf needs the internet, just the first time",
   "hintOfflineBody": "Every page you open is saved on your phone, and opens later without the internet. You can also download the whole Mushaf once ({size} MB), or read it as text, which never needs the internet.",
   "@hintOfflineBody": {"placeholders": {"size": {"type": "String"}}},
-  "hintOfflineText": "Read as text, no internet needed",
   "hintGotIt": "OK, got it",
   "hintOfflineAction": "Download the whole {name} Mushaf",
   "@hintOfflineAction": {"placeholders": {"name": {"type": "String"}}},

@@ -42,6 +42,15 @@ Future<MemoryPrayerRepository> _pumpTuning(
   theme: theme,
 )).repository;
 
+/// What the height field holds.
+String _fieldText(WidgetTester tester) =>
+    tester.widget<EditableText>(find.byType(EditableText)).controller.text;
+
+/// Whether the height's save button can be pressed.
+bool _saveEnabled(WidgetTester tester) => tester
+    .widget<FilledButton>(find.widgetWithText(FilledButton, 'حفظ'))
+    .enabled;
+
 void main() {
   group('the summary at the top', () {
     testWidgets('says what the times are of, and that nothing is changed', (
@@ -211,6 +220,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(repository.settings.elevation, isNull);
       expect(find.textContaining('من GPS الهاتف: ٤٠ م'), findsOneWidget);
+      // The field follows back to the phone's reading.
+      expect(_fieldText(tester), '٤٠');
     });
 
     testWidgets('a number out of range is refused with the range', (
@@ -220,10 +231,76 @@ void main() {
       await revealOnPage(tester, find.text('الارتفاع عن سطح البحر'));
       await revealOnPage(tester, find.text('حفظ'));
       await tester.enterText(find.byType(EditableText), '99999');
-      await tester.tap(find.text('حفظ'));
       await tester.pumpAndSettle();
       expect(find.text('اكتب رقمًا من ٠ إلى ٩٠٠٠'), findsOneWidget);
+      expect(_saveEnabled(tester), isFalse);
+      await tester.tap(find.text('حفظ'));
+      await tester.pumpAndSettle();
       expect(repository.settings.elevation, isNull);
+    });
+
+    testWidgets('save is off while the field holds the saved height', (
+      tester,
+    ) async {
+      final repository = await _pumpTuning(
+        tester,
+        place: PrayerPlace(30.04, 31.24, altitude: 40),
+      );
+      await revealOnPage(tester, find.text('حفظ'));
+      expect(_fieldText(tester), '٤٠');
+      expect(_saveEnabled(tester), isFalse);
+
+      await tester.enterText(find.byType(EditableText), '41');
+      await tester.pump();
+      expect(_saveEnabled(tester), isTrue);
+      // The same number in other digits is the same height.
+      await tester.enterText(find.byType(EditableText), '40');
+      await tester.pump();
+      expect(_saveEnabled(tester), isFalse);
+      await tester.enterText(find.byType(EditableText), '');
+      await tester.pump();
+      expect(_saveEnabled(tester), isFalse);
+      expect(find.text('اكتب رقمًا من ٠ إلى ٩٠٠٠'), findsNothing);
+
+      await tester.enterText(find.byType(EditableText), '٦٠');
+      await tester.tap(find.text('حفظ'));
+      await tester.pumpAndSettle();
+      expect(repository.settings.elevation, 60);
+      expect(_saveEnabled(tester), isFalse);
+    });
+
+    testWidgets('a new reading from the phone is written into the field', (
+      tester,
+    ) async {
+      final repository = await _pumpTuning(
+        tester,
+        place: PrayerPlace(30.04, 31.24, altitude: 40),
+      );
+      await revealOnPage(tester, find.text('حفظ'));
+      final notifier = ProviderScope.containerOf(
+        tester.element(find.byType(PrayerTuningPage)),
+      ).read(prayerProvider.notifier);
+
+      await notifier.setPlace(
+        PrayerPlace(30.04, 31.24, altitude: 55),
+        automaticLocation: true,
+      );
+      await tester.pumpAndSettle();
+      expect(_fieldText(tester), '٥٥');
+      expect(find.textContaining('من GPS الهاتف: ٥٥ م'), findsOneWidget);
+      expect(repository.place!.altitude, 55);
+      expect(repository.settings.elevation, isNull);
+      expect(_saveEnabled(tester), isFalse);
+
+      // A number being typed is not taken away from the person.
+      await tester.enterText(find.byType(EditableText), '300');
+      await notifier.setPlace(
+        PrayerPlace(30.04, 31.24, altitude: 70),
+        automaticLocation: true,
+      );
+      await tester.pumpAndSettle();
+      expect(_fieldText(tester), '300');
+      expect(_saveEnabled(tester), isTrue);
     });
 
     testWidgets('with no reading from the phone, it says so', (tester) async {

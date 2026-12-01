@@ -76,7 +76,7 @@ class _OfflineMushafHintState extends ConsumerState<OfflineMushafHint> {
         body: l10n.hintOfflineBody(digits(megabytes)),
         action: l10n.hintOfflineAction(edition.name(l10n.localeName)),
         // Hafs has its text in the app, which needs no internet at all.
-        secondaryAction: edition.matchesAppText ? l10n.hintOfflineText : null,
+        secondaryAction: null,
         onSecondary: _showAsText,
         dismissLabel: l10n.hintGotIt,
       );

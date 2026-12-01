@@ -16,7 +16,7 @@ import '../../settings/application/digits_provider.dart';
 import '../application/adhkar_providers.dart';
 import '../application/dhikr_counter.dart';
 import '../domain/adhkar_collection.dart';
-import 'adhkar_pinch.dart';
+import '../../settings/presentation/reading_text_pinch.dart';
 import 'adhkar_complete_card.dart';
 import 'adhkar_progress_strip.dart';
 import 'dhikr_card.dart';
@@ -342,7 +342,7 @@ class _StepsBodyState extends ConsumerState<_StepsBody> {
             // The words scroll in the room that is left; the counter below
             // stays where the thumb is, however long the dhikr.
             Expanded(
-              child: AdhkarPinch(
+              child: ReadingTextPinch(
                 child: PageView.builder(
                   controller: pages,
                   itemCount: collection.entries.length,

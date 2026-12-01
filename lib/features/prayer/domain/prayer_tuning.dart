@@ -73,6 +73,18 @@ class PrayerTuning {
   /// The highest place the app corrects for, in metres.
   static const int maxElevation = 9000;
 
+  /// The whole metres written in [text] (Western digits), or null when it is
+  /// empty, not a whole number, or outside 0 to [maxElevation]. "12" and
+  /// "12.0" are the same height.
+  static int? parseElevation(String text) {
+    final value = num.tryParse(text.trim());
+    if (value == null || !value.isFinite || value != value.roundToDouble()) {
+      return null;
+    }
+    final metres = value.round();
+    return metres < 0 || metres > maxElevation ? null : metres;
+  }
+
   /// Minutes added to a prayer's time (negative to bring it forward).
   final Map<DailyPrayer, int> offsets;
 

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../text/reading_runs.dart';
 import '../theme/app_tokens.dart';
+import 'app_reading_scale.dart';
 
 /// Explanatory text set in layers (`readingRuns`), the one way every page that
 /// explains something sets its prose: the evidence of a dhikr, the prayer
@@ -61,9 +62,14 @@ class AppReadingText extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final base =
-        style ??
-        theme.textTheme.bodyLarge?.copyWith(height: AppTokens.proseLineHeight);
+    // At the size the person chose for what they read (AppReadingScale).
+    final base = AppReadingScale.apply(
+      context,
+      style ??
+          theme.textTheme.bodyLarge?.copyWith(
+            height: AppTokens.proseLineHeight,
+          ),
+    );
     final span = TextSpan(
       children: [
         for (final run in _runs ?? readingRuns(text, spoken: spoken))

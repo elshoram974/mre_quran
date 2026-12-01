@@ -112,6 +112,58 @@ void main() {
     },
   );
 
+  test('with no alerts the fix is still read, and its height kept', () async {
+    repository.settings = const PrayerSettings();
+    final c = start();
+    await c.read(prayerProvider.future);
+    expect(location.quietReads, 1);
+    location.fix.complete(PrayerPlace(30.0444, 31.2357, altitude: 55));
+    await pumpEventQueue();
+    expect(c.read(prayerProvider).value!.place!.altitude, 55);
+    expect(c.read(prayerProvider).value!.tuning.elevation, 55);
+    expect(repository.place!.altitude, 55);
+    expect(handedOver(scheduler, soon), isEmpty);
+  });
+
+  test('with no place and no alerts nothing is read', () async {
+    repository
+      ..settings = const PrayerSettings()
+      ..place = null;
+    final c = start();
+    await c.read(prayerProvider.future);
+    expect(location.quietReads, 0);
+  });
+
+  test('a typed height stays over a fix nearby', () async {
+    repository.settings = const PrayerSettings(
+      alerts: {DailyPrayer.dhuhr},
+      elevation: 120,
+    );
+    final c = start();
+    await c.read(prayerProvider.future);
+    location.fix.complete(PrayerPlace(30.0470, 31.2370, altitude: 40));
+    await pumpEventQueue();
+    final state = c.read(prayerProvider).value!;
+    expect(state.place!.altitude, 40);
+    expect(state.settings.elevation, 120);
+    expect(state.tuning.elevation, 120);
+  });
+
+  test('a typed height is dropped when a fix is far away', () async {
+    repository.settings = const PrayerSettings(
+      alerts: {DailyPrayer.dhuhr},
+      elevation: 120,
+    );
+    final c = start();
+    await c.read(prayerProvider.future);
+    location.fix.complete(PrayerPlace(24.71, 46.68, altitude: 610));
+    await pumpEventQueue();
+    final state = c.read(prayerProvider).value!;
+    expect(state.settings.elevation, isNull);
+    expect(state.tuning.elevation, 610);
+    expect(repository.settings.elevation, isNull);
+  });
+
   test('a place chosen while the fix is read is not replaced', () async {
     final c = start();
     await c.read(prayerProvider.future);

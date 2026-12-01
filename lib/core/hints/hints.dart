@@ -19,8 +19,9 @@ enum AppHint {
   /// After the adhan was tried: put the prayer times on the home screen.
   tryWidgets,
 
-  /// When a page of the printed Mushaf is not on the device yet: the Mushaf
-  /// needs the internet, except for the pages already opened.
+  /// When a page of the printed Mushaf is not on the device yet and cannot
+  /// be downloaded for want of a network: the Mushaf needs the internet,
+  /// except for the pages already opened.
   offlineMushaf,
 }
 

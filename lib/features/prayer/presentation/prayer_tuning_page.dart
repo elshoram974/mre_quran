@@ -330,16 +330,14 @@ class _DaylightSection extends ConsumerWidget {
 }
 
 /// The height above sea level: the phone's reading, or the person's own.
-class _ElevationSection extends ConsumerWidget {
+class _ElevationSection extends StatelessWidget {
   const _ElevationSection({required this.state});
 
   final PrayerState state;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final place = state.place!;
-    final settings = state.settings;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -347,19 +345,14 @@ class _ElevationSection extends ConsumerWidget {
           title: l10n.prayerTuningElevationTitle,
           subtitle: l10n.prayerTuningElevationHint,
         ),
-        // New when the height or the phone's reading changes, so the field
-        // shows the one now in use.
-        _ElevationCard(
-          key: ValueKey((settings.elevation, place.altitude)),
-          state: state,
-        ),
+        _ElevationCard(state: state),
       ],
     );
   }
 }
 
 class _ElevationCard extends ConsumerStatefulWidget {
-  const _ElevationCard({super.key, required this.state});
+  const _ElevationCard({required this.state});
 
   final PrayerState state;
 
@@ -369,18 +362,39 @@ class _ElevationCard extends ConsumerStatefulWidget {
 
 class _ElevationCardState extends ConsumerState<_ElevationCard> {
   late final TextEditingController _controller;
-  bool _invalid = false;
 
   PrayerSettings get _settings => widget.state.settings;
   PrayerPlace get _place => widget.state.place!;
 
+  /// The height saved now, which the field shows: the person's own, else the
+  /// phone's latest reading; null when there is neither.
+  static int? _savedOf(PrayerState state) =>
+      state.settings.elevation ?? state.place?.altitude?.round();
+
+  /// The metres in the field, or null when it is empty or not a height.
+  static int? _draftOf(String text) => PrayerTuning.parseElevation(
+    formatDisplayDigits(text.trim(), arabic: false),
+  );
+
+  String _textOf(int? metres) =>
+      metres == null ? '' : ref.read(digitsFormatterProvider)(metres);
+
   @override
   void initState() {
     super.initState();
-    final shown = _settings.elevation ?? _place.altitude?.round();
-    _controller = TextEditingController(
-      text: shown == null ? '' : ref.read(digitsFormatterProvider)(shown),
-    );
+    _controller = TextEditingController(text: _textOf(_savedOf(widget.state)));
+  }
+
+  @override
+  void didUpdateWidget(covariant _ElevationCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final before = _savedOf(oldWidget.state);
+    final now = _savedOf(widget.state);
+    // A new saved height (a fresh GPS reading, or the person's own) is written
+    // into the field, unless they are typing another number there.
+    if (now != before && _draftOf(_controller.text) == before) {
+      _controller.text = _textOf(now);
+    }
   }
 
   @override
@@ -390,18 +404,8 @@ class _ElevationCardState extends ConsumerState<_ElevationCard> {
   }
 
   void _save() {
-    final text = formatDisplayDigits(_controller.text.trim(), arabic: false);
-    // Nothing typed means the phone's reading.
-    if (text.isEmpty) {
-      ref.read(prayerProvider.notifier).setElevation(null);
-      return;
-    }
-    final metres = int.tryParse(text);
-    if (metres == null || metres < 0 || metres > PrayerTuning.maxElevation) {
-      setState(() => _invalid = true);
-      return;
-    }
-    setState(() => _invalid = false);
+    final metres = _draftOf(_controller.text);
+    if (metres == null || metres == _savedOf(widget.state)) return;
     ref.read(prayerProvider.notifier).setElevation(metres);
   }
 
@@ -418,6 +422,7 @@ class _ElevationCardState extends ConsumerState<_ElevationCard> {
         ? l10n.prayerTuningElevationDevice(metres(_place.altitude!.round()))
         : l10n.prayerTuningElevationNone;
     final used = widget.state.tuning.elevation;
+    final saved = _savedOf(widget.state);
     final shift = PrayerElevation.shift(
       _place,
       ref.watch(clockProvider)(),
@@ -451,32 +456,50 @@ class _ElevationCardState extends ConsumerState<_ElevationCard> {
             ],
             onFieldSubmitted: (_) => _save(),
           ),
-          if (_invalid) ...[
-            const SizedBox(height: 8),
-            AppNotice(
-              l10n.prayerTuningElevationInvalid(
-                displayDigits('0'),
-                displayDigits('${PrayerTuning.maxElevation}'),
-              ),
-              error: true,
-            ),
-          ],
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              FilledButton(
-                onPressed: _save,
-                child: Text(l10n.prayerTuningElevationSave),
-              ),
-              if (_settings.elevation != null)
-                TextButton(
-                  onPressed: () =>
-                      ref.read(prayerProvider.notifier).setElevation(null),
-                  child: Text(l10n.prayerTuningElevationUseDevice),
-                ),
-            ],
+          // Only this part follows the typing.
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _controller,
+            builder: (context, value, _) {
+              final draft = _draftOf(value.text);
+              final invalid = draft == null && value.text.trim().isNotEmpty;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (invalid) ...[
+                    const SizedBox(height: 8),
+                    AppNotice(
+                      l10n.prayerTuningElevationInvalid(
+                        displayDigits('0'),
+                        displayDigits('${PrayerTuning.maxElevation}'),
+                      ),
+                      error: true,
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      // Nothing to save while the field holds the saved
+                      // height, or no height at all.
+                      FilledButton(
+                        onPressed: draft == null || draft == saved
+                            ? null
+                            : _save,
+                        child: Text(l10n.prayerTuningElevationSave),
+                      ),
+                      if (_settings.elevation != null)
+                        TextButton(
+                          onPressed: () => ref
+                              .read(prayerProvider.notifier)
+                              .setElevation(null),
+                          child: Text(l10n.prayerTuningElevationUseDevice),
+                        ),
+                    ],
+                  ),
+                ],
+              );
+            },
           ),
           if (shift.sunset > 0) ...[
             const SizedBox(height: 8),

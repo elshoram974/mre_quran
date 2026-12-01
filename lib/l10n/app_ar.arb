@@ -104,7 +104,6 @@
   "hintOfflineTitle": "المصحف يحتاج الإنترنت أول مرة فقط",
   "hintOfflineBody": "كل صفحة تفتحها تُحفظ على هاتفك، وتفتح بعد ذلك دون إنترنت. يمكنك أيضًا تنزيل المصحف كله مرة واحدة ({size} م.ب)، أو قراءته كنص لا يحتاج إنترنت أبدًا.",
   "@hintOfflineBody": {"placeholders": {"size": {"type": "String"}}},
-  "hintOfflineText": "اقرأ كنصّ بدون إنترنت",
   "hintGotIt": "حسنًا، فهمت",
   "hintOfflineAction": "نزّل مصحف {name} كاملًا",
   "@hintOfflineAction": {"placeholders": {"name": {"type": "String"}}},
