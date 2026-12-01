@@ -666,14 +666,8 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
       if (!taken) await platform.cancelAll();
       return taken;
     } on Object catch (error) {
-      // Whatever went wrong, the alerts stay: as normal notifications. An
-      // older plan the platform still holds goes, so they do not ring twice.
+      // Whatever went wrong, the alerts stay: as normal notifications.
       AppLogger.debug('Adhan schedule failed: ${error.runtimeType}');
-      try {
-        await platform.cancelAll();
-      } on Object catch (error) {
-        AppLogger.debug('Adhan cancel failed: ${error.runtimeType}');
-      }
       return false;
     }
   }
