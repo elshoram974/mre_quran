@@ -1,68 +1,66 @@
 {
-  "conditions": [],
-  "parameters": {},
   "parameterGroups": {
     "App_Update": {
-      "description": "What each store asks of the installs it updates. Build numbers are the number after + in version in pubspec.yaml.",
+      "description": "Update rules per store, in build numbers (after + in pubspec version).",
       "parameters": {
         "app_update_config": {
           "defaultValue": {
             "value": "{\"google\":{\"min_build\":0,\"current_version\":1,\"show_update\":false},\"apple\":{\"min_build\":0,\"current_version\":1,\"show_update\":false},\"huawei\":{\"min_build\":0,\"current_version\":1,\"show_update\":false}}"
           },
-          "valueType": "JSON",
-          "description": "Per store (google, apple, huawei): min_build = builds below it must update (a full screen; for a strong reason only, such as a fault in the Quran text); current_version + show_update = builds below it are offered the update once a session."
+          "description": "Per store: below min_build must update; below current_version (show_update) is offered.",
+          "valueType": "JSON"
         }
       }
     },
     "Store_Links": {
-      "description": "The app's page in each store; empty keeps the app's own (AppConfig).",
+      "description": "The app's page in each store; empty keeps the app's own.",
       "parameters": {
         "play_store_link": {
           "defaultValue": {
-            "useInAppDefault": true
+            "value": ""
           },
-          "valueType": "STRING",
-          "description": "Google Play page, https://play.google.com/store/apps/details?id=…"
+          "description": "Google Play page; empty keeps the app's own.",
+          "valueType": "STRING"
         },
         "app_store_link": {
           "defaultValue": {
-            "useInAppDefault": true
+            "value": ""
           },
-          "valueType": "STRING",
-          "description": "App Store page, https://apps.apple.com/app/id…"
+          "description": "App Store page; empty keeps the app's own.",
+          "valueType": "STRING"
         },
         "app_gallery_link": {
           "defaultValue": {
-            "useInAppDefault": true
+            "value": ""
           },
-          "valueType": "STRING",
-          "description": "Huawei AppGallery page, https://appgallery.huawei.com/app/C…"
+          "description": "Huawei AppGallery page; empty keeps the app's own.",
+          "valueType": "STRING"
         }
       }
     },
     "Content": {
-      "description": "Where the Mushaf pages are served from, and what is hidden from everyone.",
+      "description": "Where Mushaf pages are served from, and what is hidden from everyone.",
       "parameters": {
         "mushaf_media_hosts": {
           "defaultValue": {
             "value": "{}"
           },
-          "valueType": "JSON",
-          "description": "Per edition id (hafs-kfqc, warsh-kfqc, qalon-kfqc, douri-kfqc, shubah-kfqc): {\"base\": \"https://…/mushafs/hafs/kfqc\", \"archives\": \"https://…/releases/download/v1.1.1\"}. Every file is checked by its SHA-256, so a wrong host is refused. {} keeps the bundled addresses."
+          "description": "Per edition id: {\"base\": url, \"archives\": url}. {} keeps the bundled addresses.",
+          "valueType": "JSON"
         },
         "disabled_mushaf_editions": {
           "defaultValue": {
             "value": "[]"
           },
-          "valueType": "JSON",
-          "description": "Edition ids hidden from everyone, e.g. [\"warsh-kfqc\"]. hafs-kfqc is never hidden. Whoever chose a hidden one reads Hafs until it comes back."
+          "description": "Edition ids hidden from everyone, e.g. [\"warsh-kfqc\"]. Hafs is never hidden.",
+          "valueType": "JSON"
         },
         "disabled_features": {
           "defaultValue": {
             "value": "[]"
           },
-          "valueType": "JSON",
-          "description": "Features hidden from everyone: \"tafsir\", \"asbab\". e.g. [\"asbab\"]."
+          "description": "Features hidden from everyone: \"tafsir\", \"asbab\".",
+          "valueType": "JSON"
         }
       }
     },
@@ -73,15 +71,15 @@
           "defaultValue": {
             "value": "https://elshoram974.github.io/mre_quran_global/privacy/"
           },
-          "valueType": "STRING",
-          "description": "The privacy policy address. Empty keeps the app's own."
+          "description": "The privacy policy address; empty keeps the app's own.",
+          "valueType": "STRING"
         },
         "privacy_policy_version": {
           "defaultValue": {
             "value": "1"
           },
-          "valueType": "NUMBER",
-          "description": "For later: the app asks no one to agree to the policy yet."
+          "description": "Kept for later: the app asks no one to agree yet.",
+          "valueType": "NUMBER"
         }
       }
     }

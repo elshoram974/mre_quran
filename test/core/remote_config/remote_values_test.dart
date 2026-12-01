@@ -107,6 +107,30 @@ void main() {
           : given['value']! as String;
     }
 
+    // What the console accepts: a group's description up to 256 characters,
+    // a parameter's up to 100, a known type, and JSON that parses.
+    final groups = (template['parameterGroups']! as Map<String, Object?>).values
+        .cast<Map<String, Object?>>();
+    for (final group in groups) {
+      expect((group['description']! as String).length, lessThanOrEqualTo(256));
+    }
+    for (final MapEntry(:key, value: parameter) in parameters.entries) {
+      expect(
+        (parameter['description']! as String).length,
+        lessThanOrEqualTo(100),
+        reason: key,
+      );
+      expect(
+        ['STRING', 'NUMBER', 'BOOLEAN', 'JSON'],
+        contains(parameter['valueType']),
+        reason: key,
+      );
+      if (parameter['valueType'] == 'JSON') {
+        expect(() => jsonDecode(value(key)), returnsNormally, reason: key);
+      }
+    }
+    expect(template.keys, ['parameterGroups']);
+
     final values = RemoteValues.read(value);
     for (final store in AppStore.values) {
       expect(values.ruleOf(store).needOf(1), UpdateNeed.none);
