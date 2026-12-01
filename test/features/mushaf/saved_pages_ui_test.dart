@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +8,9 @@ import 'package:go_router/go_router.dart';
 import 'package:mre_quran/app/router.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
+import 'package:mre_quran/core/theme/app_tokens.dart';
+import 'package:mre_quran/core/widgets/app_inert.dart';
+import 'package:mre_quran/core/widgets/app_shimmer.dart';
 import 'package:mre_quran/features/mushaf/application/mushaf_packs.dart';
 import 'package:mre_quran/features/mushaf/application/reading_position_provider.dart';
 import 'package:mre_quran/features/mushaf/application/saved_pages_provider.dart';
@@ -31,13 +35,17 @@ import '../../helpers/svg_page_fixtures.dart';
 /// A record of what is on the phone that the test sets, or that cannot be
 /// read while [broken] says so.
 class _FixedSavedPages extends SavedPagesNotifier {
-  _FixedSavedPages(super.edition, this._saved, this._broken);
+  _FixedSavedPages(super.edition, this._saved, this._broken, this._hold);
 
   final SavedPages Function() _saved;
   final bool Function() _broken;
 
+  /// When it gives a future, the pages are counted only once it completes.
+  final Future<void>? Function() _hold;
+
   @override
   Future<SavedPages> build() async {
+    await _hold();
     if (_broken()) throw const FileSystemException('unreadable');
     return _saved();
   }
@@ -53,6 +61,7 @@ void main() {
   late FakePackDownloader downloader;
   late Map<MushafEdition, SavedPages> saved;
   var broken = false;
+  Future<void>? hold;
 
   /// Juz 1 whole (pages 1–21), three pages of juz 3, and page 300.
   SavedPages partial() => SavedPages(
@@ -77,6 +86,7 @@ void main() {
     };
     saved[MushafEditions.hafs] = partial();
     broken = false;
+    hold = null;
   });
   tearDown(() => root.deleteSync(recursive: true));
 
@@ -87,6 +97,7 @@ void main() {
     double textScale = 1,
     Size size = const Size(390, 844),
     Widget Function(BuildContext context)? home,
+    bool settle = true,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = size;
@@ -150,6 +161,7 @@ void main() {
                 edition,
                 () => saved[edition]!,
                 () => broken,
+                () => hold,
               ),
             ),
         ],
@@ -167,7 +179,11 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    if (settle) {
+      await tester.pumpAndSettle();
+    } else {
+      await tester.pump();
+    }
   }
 
   ProviderContainer containerOf(WidgetTester tester) =>
@@ -320,6 +336,39 @@ void main() {
       );
       expect(find.text('كاملة على هاتفك'), findsOneWidget);
       expect(find.text('حسب الأجزاء'), findsNothing);
+    });
+
+    testWidgets('while the pages are counted, the reading\'s name is there, '
+        'inert, and only the rest waits under the shimmer', (tester) async {
+      final gate = Completer<void>();
+      hold = gate.future;
+      await pump(
+        tester,
+        settle: false,
+        home: (_) => SingleChildScrollView(
+          child: SavedPagesPanel(
+            edition: MushafEditions.hafs,
+            page: 100,
+            onGo: (_) {},
+          ),
+        ),
+      );
+      await tester.pump();
+      final name = find.text(MushafEditions.hafs.name('ar'));
+      expect(name, findsOneWidget);
+      expect(tester.widget<AppInert>(find.byType(AppInert)).inert, isTrue);
+      // A quick count shows no loader at all.
+      expect(find.byType(AppShimmer), findsNothing);
+      final at = tester.getRect(name);
+      await tester.pump(AppTokens.loaderDelay);
+      expect(find.byType(AppShimmer), findsOneWidget);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(AppShimmer), findsNothing);
+      expect(tester.widget<AppInert>(find.byType(AppInert)).inert, isFalse);
+      expect(tester.getRect(name), at);
+      expect(find.text('الصفحات 1–21'), findsOneWidget);
     });
 
     testWidgets('a record that cannot be read says so, and tries again', (

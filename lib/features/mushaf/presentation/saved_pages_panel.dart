@@ -5,6 +5,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_directional_icon.dart';
 import '../../../core/widgets/app_group_card.dart';
+import '../../../core/widgets/app_inert.dart';
 import '../../../core/widgets/app_late.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_section_header.dart';
@@ -60,13 +61,26 @@ class SavedPagesPanel extends ConsumerWidget {
           onRetry: () => ref.invalidate(savedPagesProvider(edition)),
         );
       }
-      return const AppLate(child: _Loading());
+      // Drawn at once: the reading's name and ring are known, inert until
+      // its pages are counted. What follows depends on what is saved, so it
+      // alone waits under the shared shimmer, and only after a moment.
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppInert(inert: true, child: _Header(edition: edition, saved: null)),
+          const SizedBox(height: AppTokens.spaceMedium),
+          const AppLate(child: _Loading()),
+        ],
+      );
     }
     final nearest = saved.contains(page) ? null : saved.nearest(page);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Header(edition: edition, saved: saved),
+        AppInert(
+          inert: false,
+          child: _Header(edition: edition, saved: saved),
+        ),
         const SizedBox(height: AppTokens.spaceMedium),
         if (saved.isEmpty)
           _Empty(edition: edition)
@@ -98,13 +112,17 @@ class _Header extends ConsumerWidget {
   const _Header({required this.edition, required this.saved});
 
   final MushafEdition edition;
-  final SavedPages saved;
+
+  /// What is on the phone; null while it is counted, when the line under the
+  /// name says nothing yet.
+  final SavedPages? saved;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final digits = ref.watch(digitsFormatterProvider);
+    final saved = this.saved;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -121,7 +139,9 @@ class _Header extends ConsumerWidget {
                     style: theme.textTheme.titleMedium,
                   ),
                   Text(
-                    savedPagesText(l10n, digits, saved, withSize: true),
+                    saved == null
+                        ? ''
+                        : savedPagesText(l10n, digits, saved, withSize: true),
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -131,7 +151,7 @@ class _Header extends ConsumerWidget {
             ),
           ],
         ),
-        if (!saved.isEmpty && !saved.complete)
+        if (saved != null && !saved.isEmpty && !saved.complete)
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: _DownloadAction(
@@ -321,8 +341,8 @@ class _Failed extends StatelessWidget {
   );
 }
 
-/// The panel's shape while what is on the phone is read: the header and a
-/// few rows of juz.
+/// The part of the panel whose shape waits on what is on the phone, while
+/// it is counted: a few rows of juz.
 class _Loading extends StatelessWidget {
   const _Loading();
 
@@ -331,17 +351,6 @@ class _Loading extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            SkeletonBox(
-              width: AppTokens.badgeMedium,
-              height: AppTokens.badgeMedium,
-            ),
-            SizedBox(width: AppTokens.spaceMedium),
-            Expanded(child: SkeletonBox(height: AppTokens.badgeMedium)),
-          ],
-        ),
-        SizedBox(height: AppTokens.spaceLarge),
         SkeletonBox(height: AppTokens.minTarget),
         SizedBox(height: AppTokens.spaceSmall),
         SkeletonBox(height: AppTokens.minTarget),
