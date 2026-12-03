@@ -40,3 +40,13 @@ String mosqueFacilityName(AppLocalizations l10n, MosqueFacility facility) =>
       MosqueFacility.parking => l10n.mosqueFacilityParking,
       MosqueFacility.friday => l10n.mosqueFacilityFriday,
     };
+
+/// The glyph of [facility].
+IconData mosqueFacilityIcon(MosqueFacility facility) => switch (facility) {
+  MosqueFacility.wudu => Icons.water_drop_outlined,
+  MosqueFacility.toilets => Icons.wc_outlined,
+  MosqueFacility.womenArea => Icons.woman_outlined,
+  MosqueFacility.wheelchair => Icons.accessible_outlined,
+  MosqueFacility.parking => Icons.local_parking_outlined,
+  MosqueFacility.friday => Icons.event_available_outlined,
+};

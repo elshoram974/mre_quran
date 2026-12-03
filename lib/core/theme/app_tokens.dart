@@ -67,6 +67,12 @@ abstract final class AppTokens {
   /// all in place, and plainly not live yet.
   static const double inertOpacity = 0.5;
 
+  /// How tall the strip of a place's photos is.
+  static const double photoStripHeight = 180;
+
+  /// How opaque the strip crediting a map's makers is over the map.
+  static const double mapCreditOpacity = 0.85;
+
   /// How long a wait lasts before a bar says the page is loading. A shorter
   /// one shows no loader at all.
   static const Duration loaderDelay = Duration(milliseconds: 150);

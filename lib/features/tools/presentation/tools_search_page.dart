@@ -10,7 +10,7 @@ import '../../../core/search/focus_when_shown.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
-import '../../../core/widgets/app_section_header.dart';
+import '../../../core/widgets/app_fold_header.dart';
 import '../../../core/widgets/app_tag.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../adhkar/application/adhkar_providers.dart';
@@ -130,7 +130,7 @@ class _ToolsSearchPageState extends ConsumerState<ToolsSearchPage>
   }
 }
 
-class _Results extends StatelessWidget {
+class _Results extends ConsumerWidget {
   const _Results({
     required this.groups,
     required this.labelled,
@@ -151,13 +151,18 @@ class _Results extends StatelessWidget {
   static const int _gap = -2;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final folded = labelled
+        ? ref.watch(toolsSearchFoldedProvider)
+        : const <ToolsSection>{};
     // One row per line of the list, so only the rows on screen are built.
+    // A folded section keeps only its heading.
     final rows = <(ToolsSearchGroup, int)>[
       for (final group in groups) ...[
         if (labelled) (group, _header),
-        for (var at = 0; at < group.hits.length; at++) (group, at),
+        if (!folded.contains(group.section))
+          for (var at = 0; at < group.hits.length; at++) (group, at),
         if (labelled) (group, _gap),
       ],
     ];
@@ -173,8 +178,16 @@ class _Results extends StatelessWidget {
       itemBuilder: (context, index) {
         final (group, at) = rows[index];
         return switch (at) {
-          _header => AppSectionHeader(title: group.section.label(l10n)),
-          _gap => const SizedBox(height: AppTokens.spaceMedium),
+          _header => AppFoldHeader(
+            key: ValueKey(('toolsSearchGroup', group.section)),
+            title: group.section.label(l10n),
+            count: context.formatNumber(group.hits.length),
+            open: !folded.contains(group.section),
+            onToggle: () => ref
+                .read(toolsSearchFoldedProvider.notifier)
+                .toggle(group.section),
+          ),
+          _gap => const SizedBox(height: AppTokens.spaceSmall),
           _ => _HitTile(
             hit: group.hits[at],
             section: group.section,

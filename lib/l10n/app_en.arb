@@ -2345,10 +2345,10 @@
   },
   "mosqueWalk": "Walking directions",
   "mosqueDrive": "Driving directions",
-  "mosqueOnMap": "Show on the map",
+  "mosqueOnMap": "Open in a maps app",
   "mosqueAddTitle": "Add a missing mosque",
   "mosqueAddTileSubtitle": "A mosque near you isn't listed? Send it to OpenStreetMap's map",
-  "mosqueAddHint": "Move the map until the pin is on the mosque, and write its name. It goes as a public note, without your name, to OpenStreetMap's volunteers, who add it to the map; it shows here once they have.",
+  "mosqueAddHint": "What you send goes as a public note, without your name, to OpenStreetMap's volunteers, who add it to the map; it shows here once they have.",
   "mosqueAddNameHint": "The mosque's name",
   "mosqueAddSend": "Send",
   "mosqueAddSent": "Sent, thank you. The mosque shows here once the volunteers add it.",
@@ -2371,7 +2371,7 @@
     }
   },
   "mosqueDetailsAdd": "Add details about this mosque",
-  "mosqueDetailsHint": "Check the pin is on the mosque, and tick what it has. The details go as a public note, without your name, to OpenStreetMap's volunteers, who add them to the map; they show here once they have.",
+  "mosqueDetailsHint": "The details go as a public note, without your name, to OpenStreetMap's volunteers, who add them to the map; they show here once they have.",
   "mosqueNoDetails": "The map has no details about it yet. If you know it, add them.",
   "mosqueFacilityMissing": "{facility}: no",
   "@mosqueFacilityMissing": {
@@ -2396,5 +2396,19 @@
   "mosqueFacilityWomen": "Women's prayer area",
   "mosqueFacilityWheelchair": "Wheelchair access",
   "mosqueFacilityParking": "Parking",
-  "mosqueFacilityFriday": "Friday prayer"
+  "mosqueFacilityFriday": "Friday prayer",
+  "mosqueAddPinHint": "Move the map until the pin is on the mosque",
+  "mosqueAddNameLabel": "The mosque's name",
+  "mosqueCommentLabel": "A word for the volunteers",
+  "mosqueAbout": "About the mosque",
+  "mosquePhoto": "A photo of {name}",
+  "@mosquePhoto": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mosquePhotoCommons": "Photo from Wikimedia Commons: its author and licence",
+  "mosquePhotoPanoramax": "Photo from Panoramax: its author and licence"
 }

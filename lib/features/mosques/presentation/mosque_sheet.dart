@@ -6,8 +6,12 @@ import '../../../app/router.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/links/link_opener.dart';
+import '../../../core/links/map_links.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/app_tag.dart';
+import '../application/mosque_providers.dart';
 import '../../settings/application/digits_provider.dart';
 import '../domain/mosque.dart';
 import 'mosque_labels.dart';
@@ -31,6 +35,8 @@ class MosqueSheet extends ConsumerWidget {
     required NearbyMosques nearby,
   }) => AppSheet.show<void>(
     context: context,
+    expandable: true,
+    initialSize: 0.75,
     builder: (context) => MosqueSheet(mosque: mosque, nearby: nearby),
   );
 
@@ -39,8 +45,14 @@ class MosqueSheet extends ConsumerWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final address = mosque.address;
+    final name = mosqueName(context, mosque);
     final distance = mosqueDistance(context, ref, nearby.metresTo(mosque));
     void open(Uri uri) => openLinkOrSay(context, ref, uri);
+    Uri way({required bool driving}) => AppConfig.directions(
+      mosque.latitude,
+      mosque.longitude,
+      driving: driving,
+    );
     return Padding(
       padding: EdgeInsetsDirectional.fromSTEB(
         AppTokens.gutterCompact,
@@ -52,13 +64,21 @@ class MosqueSheet extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(mosqueName(context, mosque), style: theme.textTheme.titleLarge),
-          const SizedBox(height: AppTokens.spaceSmall),
-          Text(
-            l10n.mosqueAway(distance),
-            style: theme.textTheme.bodyLarge?.copyWith(
-              color: theme.colorScheme.primary,
-            ),
+          if (mosque.mayHavePhoto) ...[
+            _Photos(mosque: mosque),
+            const SizedBox(height: AppTokens.spaceMedium),
+          ],
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: Text(name, style: theme.textTheme.titleLarge)),
+              const SizedBox(width: AppTokens.spaceSmall),
+              AppTag(
+                l10n.mosqueAway(distance),
+                icon: Icons.near_me_outlined,
+                tone: AppTagTone.primary,
+              ),
+            ],
           ),
           if (address != null) ...[
             const SizedBox(height: AppTokens.spaceTiny),
@@ -69,47 +89,191 @@ class MosqueSheet extends ConsumerWidget {
               ),
             ),
           ],
-          const SizedBox(height: AppTokens.spaceMedium),
-          _Details(mosque: mosque, open: open),
           const SizedBox(height: AppTokens.spaceLarge),
-          FilledButton.icon(
-            onPressed: () => open(
-              AppConfig.directions(
-                mosque.latitude,
-                mosque.longitude,
-                driving: false,
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: () => open(way(driving: false)),
+                  icon: const Icon(Icons.directions_walk),
+                  label: Text(l10n.mosqueWalk, textAlign: TextAlign.center),
+                ),
               ),
-            ),
-            icon: const Icon(Icons.directions_walk),
-            label: Text(l10n.mosqueWalk),
-          ),
-          const SizedBox(height: AppTokens.spaceSmall),
-          FilledButton.tonalIcon(
-            onPressed: () => open(
-              AppConfig.directions(
-                mosque.latitude,
-                mosque.longitude,
-                driving: true,
+              const SizedBox(width: AppTokens.spaceSmall),
+              Expanded(
+                child: FilledButton.tonalIcon(
+                  onPressed: () => open(way(driving: true)),
+                  icon: const Icon(Icons.directions_car_outlined),
+                  label: Text(l10n.mosqueDrive, textAlign: TextAlign.center),
+                ),
               ),
-            ),
-            icon: const Icon(Icons.directions_car_outlined),
-            label: Text(l10n.mosqueDrive),
+            ],
           ),
           const SizedBox(height: AppTokens.spaceSmall),
           OutlinedButton.icon(
-            onPressed: () =>
-                open(AppConfig.mapAt(mosque.latitude, mosque.longitude)),
+            onPressed: () => openPlaceInMaps(
+              context,
+              ref,
+              latitude: mosque.latitude,
+              longitude: mosque.longitude,
+              label: name,
+            ),
             icon: const Icon(Icons.map_outlined),
             label: Text(l10n.mosqueOnMap),
           ),
+          const SizedBox(height: AppTokens.spaceLarge),
+          AppSectionHeader(title: l10n.mosqueAbout),
+          _Details(mosque: mosque, open: open),
           const SizedBox(height: AppTokens.spaceSmall),
-          TextButton.icon(
-            onPressed: () {
-              Navigator.of(context).pop();
-              context.push(AppRoute.mosqueAdd.path, extra: mosque);
-            },
-            icon: const Icon(Icons.edit_note_outlined),
-            label: Text(l10n.mosqueDetailsAdd),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: () {
+                Navigator.of(context).pop();
+                context.push(AppRoute.mosqueAdd.path, extra: mosque);
+              },
+              icon: const Icon(Icons.edit_note_outlined),
+              label: Text(l10n.mosqueDetailsAdd),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The photos of a mosque, side by side; a tap shows one whole. While its
+/// Wikidata item is asked, a grey box keeps the photos' place.
+class _Photos extends ConsumerWidget {
+  const _Photos({required this.mosque});
+
+  final Mosque mosque;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final photos = ref.watch(mosquePhotosProvider(mosque));
+    final shown = photos.value ?? mosque.photos;
+    if (photos.hasValue && shown.isEmpty) return const SizedBox.shrink();
+    return SizedBox(
+      height: AppTokens.photoStripHeight,
+      child: shown.isEmpty
+          ? const _PhotoBox(child: null)
+          : ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: shown.length,
+              separatorBuilder: (_, _) =>
+                  const SizedBox(width: AppTokens.spaceSmall),
+              itemBuilder: (context, index) {
+                final photo = shown[index];
+                return AspectRatio(
+                  aspectRatio: shown.length == 1 ? 16 / 9 : 4 / 3,
+                  child: Semantics(
+                    button: true,
+                    image: true,
+                    label: context.l10n.mosquePhoto(
+                      mosqueName(context, mosque),
+                    ),
+                    child: _PhotoBox(
+                      onTap: () => _PhotoViewer.show(context, photo),
+                      child: _NetworkPhoto(photo.image),
+                    ),
+                  ),
+                );
+              },
+            ),
+    );
+  }
+}
+
+/// A rounded box a photo sits in, grey until it comes.
+class _PhotoBox extends StatelessWidget {
+  const _PhotoBox({required this.child, this.onTap});
+
+  final Widget? child;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(AppTokens.radiusCard),
+    child: Material(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox.expand(child: child),
+      ),
+    ),
+  );
+}
+
+/// A photo from the web: grey while it comes, a glyph if it cannot.
+class _NetworkPhoto extends StatelessWidget {
+  const _NetworkPhoto(this.uri, {this.fit = BoxFit.cover});
+
+  final Uri uri;
+  final BoxFit fit;
+
+  @override
+  Widget build(BuildContext context) => Image.network(
+    uri.toString(),
+    fit: fit,
+    excludeFromSemantics: true,
+    loadingBuilder: (context, child, progress) =>
+        progress == null ? child : const SizedBox.shrink(),
+    errorBuilder: (context, _, _) => Center(
+      child: Icon(
+        Icons.broken_image_outlined,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+    ),
+  );
+}
+
+/// One photo, whole, to look at closely, with where it is kept; its page
+/// says who took it and under what licence.
+class _PhotoViewer extends ConsumerWidget {
+  const _PhotoViewer(this.photo);
+
+  final MosquePhoto photo;
+
+  static Future<void> show(BuildContext context, MosquePhoto photo) =>
+      AppSheet.show<void>(
+        context: context,
+        expandable: true,
+        initialSize: 0.9,
+        builder: (context) => _PhotoViewer(photo),
+      );
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    return Padding(
+      padding: EdgeInsetsDirectional.fromSTEB(
+        AppTokens.gutterCompact,
+        0,
+        AppTokens.gutterCompact,
+        MediaQuery.paddingOf(context).bottom + AppTokens.gutterWide,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppTokens.radiusCard),
+            child: InteractiveViewer(
+              maxScale: 5,
+              child: _NetworkPhoto(photo.image, fit: BoxFit.contain),
+            ),
+          ),
+          const SizedBox(height: AppTokens.spaceSmall),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: () => openLinkOrSay(context, ref, photo.page),
+              icon: const Icon(Icons.copyright_outlined),
+              label: Text(switch (photo.source) {
+                PhotoSource.wikimediaCommons => l10n.mosquePhotoCommons,
+                PhotoSource.panoramax => l10n.mosquePhotoPanoramax,
+              }),
+            ),
           ),
         ],
       ),

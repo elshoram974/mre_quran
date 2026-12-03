@@ -243,6 +243,15 @@
         <package android:name="com.oppo.safe" />
         <package android:name="com.vivo.permissionmanager" />
         <package android:name="com.iqoo.secure" />
+        <!-- Google Play services: Google's maps need it; without it the app
+             draws OpenStreetMap's map (MapServices.kt). -->
+        <package android:name="com.google.android.gms" />
+        <!-- The map apps a place can be opened in (geo:), Petal Maps among
+             them on a phone without Google's apps. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="geo" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>

@@ -17,6 +17,8 @@ class Mosque {
     this.website,
     this.openingHours,
     this.capacity,
+    this.photos = const [],
+    this.wikidata,
   });
 
   /// Its OpenStreetMap id, such as `way/123`: the same mosque keeps it from
@@ -53,6 +55,12 @@ class Mosque {
   /// How many people it holds.
   final int? capacity;
 
+  /// Its photos the map links to, on Wikimedia Commons or Panoramax.
+  final List<MosquePhoto> photos;
+
+  /// Its Wikidata item, such as `Q123`, which may hold a photo too.
+  final String? wikidata;
+
   /// Whether the map says anything of it beyond its name and place.
   bool get hasDetails =>
       facilities.isNotEmpty ||
@@ -60,6 +68,10 @@ class Mosque {
       website != null ||
       openingHours != null ||
       capacity != null;
+
+  /// Whether it may have a photo: one the map links to, or its Wikidata
+  /// item's.
+  bool get mayHavePhoto => photos.isNotEmpty || wikidata != null;
 
   /// Its address on OpenStreetMap's website, such as
   /// `https://www.openstreetmap.org/way/123`.
@@ -82,6 +94,102 @@ class Mosque {
 
   @override
   int get hashCode => id.hashCode;
+}
+
+/// Where a photo is kept.
+enum PhotoSource {
+  /// Wikimedia Commons: free photos, each with its author and licence on
+  /// its page.
+  wikimediaCommons,
+
+  /// Panoramax: street-level photos shared for OpenStreetMap.
+  panoramax,
+}
+
+/// A photo of a mosque, and the page that says who took it and under what
+/// licence.
+@immutable
+class MosquePhoto {
+  /// Creates the photo at [image], described at [page].
+  const MosquePhoto({
+    required this.image,
+    required this.page,
+    required this.source,
+  });
+
+  /// The picture, at a size for a phone's screen.
+  final Uri image;
+
+  /// Its page, with its author and licence.
+  final Uri page;
+
+  /// Where it is kept.
+  final PhotoSource source;
+
+  /// The width a photo is fetched at, in pixels.
+  static const int width = 960;
+
+  /// The photo of a Wikimedia Commons [file] (`File:Name.jpg`, or the bare
+  /// name); null for anything but a file, such as a category.
+  static MosquePhoto? commons(String file) {
+    var name = file.trim();
+    if (name.startsWith('File:')) name = name.substring(5);
+    if (name.isEmpty || name.contains(':')) return null;
+    final title = name.replaceAll(' ', '_');
+    return MosquePhoto(
+      image: Uri.https(
+        'commons.wikimedia.org',
+        '/wiki/Special:FilePath/$title',
+        {'width': '$width'},
+      ),
+      page: Uri.https('commons.wikimedia.org', '/wiki/File:$title'),
+      source: PhotoSource.wikimediaCommons,
+    );
+  }
+
+  /// The Panoramax picture [id].
+  static MosquePhoto panoramax(String id) => MosquePhoto(
+    image: Uri.https('api.panoramax.xyz', '/api/pictures/$id/sd.jpg'),
+    page: Uri.https('api.panoramax.xyz', '/', {'focus': 'pic', 'pic': id}),
+    source: PhotoSource.panoramax,
+  );
+
+  /// The photos a mosque's OpenStreetMap [tags] link to: `wikimedia_commons`,
+  /// `image` where it is a Commons file, and `panoramax`. A link elsewhere is
+  /// left out: nothing says what licence it has.
+  static List<MosquePhoto> fromTags(Map<String, Object?> tags) {
+    final found = <MosquePhoto>[];
+    void add(MosquePhoto? photo) {
+      if (photo != null && !found.any((p) => p.image == photo.image)) {
+        found.add(photo);
+      }
+    }
+
+    final commons = tags['wikimedia_commons'];
+    if (commons is String)
+      commons.split(';').map(MosquePhoto.commons).forEach(add);
+    final image = tags['image'];
+    if (image is String) {
+      for (final link in image.split(';')) {
+        final uri = Uri.tryParse(link.trim());
+        if (uri != null &&
+            uri.host == 'commons.wikimedia.org' &&
+            uri.pathSegments.length == 2 &&
+            uri.pathSegments.first == 'wiki') {
+          add(MosquePhoto.commons(uri.pathSegments.last));
+        }
+      }
+    }
+    final panoramax = tags['panoramax'];
+    if (panoramax is String) {
+      for (final id in panoramax.split(';')) {
+        if (RegExp(r'^[0-9a-f-]{36}$').hasMatch(id.trim())) {
+          add(MosquePhoto.panoramax(id.trim()));
+        }
+      }
+    }
+    return found;
+  }
 }
 
 /// What a mosque may have, as people look for it.

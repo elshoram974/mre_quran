@@ -3,13 +3,12 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:mre_fields/mre_fields.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_card.dart';
-import '../../../core/widgets/app_map_pin.dart';
+import '../../../core/widgets/app_pin_map.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../settings/application/digits_provider.dart';
@@ -32,12 +31,11 @@ class PrayerLocationPickerPage extends ConsumerStatefulWidget {
 
 class _PrayerLocationPickerPageState
     extends ConsumerState<PrayerLocationPickerPage> {
-  final Completer<GoogleMapController> _mapController =
-      Completer<GoogleMapController>();
+  final AppPinMapController _mapController = AppPinMapController();
   final TextEditingController _searchController = TextEditingController();
   PrayerPlace? _selected;
   PrayerPlace? _deviceFix;
-  LatLng? _cameraTarget;
+  MapPoint? _cameraTarget;
   List<PrayerPlace> _searchResults = const [];
   bool _mapInteractionStarted = false;
   bool _restoredSavedPlace = false;
@@ -76,7 +74,7 @@ class _PrayerLocationPickerPageState
     final selected = _selected ?? stored;
     final initial = selected == null
         ? _world
-        : LatLng(selected.latitude, selected.longitude);
+        : (latitude: selected.latitude, longitude: selected.longitude);
     if (stored != null && !_restoredSavedPlace) {
       _restoredSavedPlace = true;
       WidgetsBinding.instance.addPostFrameCallback(
@@ -118,31 +116,14 @@ class _PrayerLocationPickerPageState
           Expanded(
             child: Stack(
               children: [
-                RepaintBoundary(
-                  child: GoogleMap(
-                    initialCameraPosition: CameraPosition(
-                      target: initial,
-                      zoom: selected == null ? _worldZoom : _placeZoom,
-                    ),
-                    // Only what choosing a point needs: no 3D buildings,
-                    // indoor maps, traffic, tilt, or rotation to draw.
-                    buildingsEnabled: false,
-                    indoorViewEnabled: false,
-                    tiltGesturesEnabled: false,
-                    rotateGesturesEnabled: false,
-                    compassEnabled: false,
-                    mapToolbarEnabled: false,
-                    myLocationButtonEnabled: false,
-                    onMapCreated: (controller) {
-                      _mapController.complete(controller);
-                      _cameraTarget ??= initial;
-                    },
-                    onCameraMoveStarted: () => _mapInteractionStarted = true,
-                    onCameraMove: (position) => _cameraTarget = position.target,
-                    onCameraIdle: _selectCameraTarget,
-                  ),
+                AppPinMap(
+                  initial: initial,
+                  zoom: selected == null ? _worldZoom : _placeZoom,
+                  controller: _mapController,
+                  onMoveStarted: () => _mapInteractionStarted = true,
+                  onMove: (target) => _cameraTarget = target,
+                  onIdle: _selectCameraTarget,
                 ),
-                const IgnorePointer(child: Center(child: AppMapPin())),
                 if (_notFound || results.isNotEmpty)
                   Align(
                     alignment: AlignmentDirectional.topCenter,
@@ -279,7 +260,10 @@ class _PrayerLocationPickerPageState
     if (!mounted) return;
     setState(() => _locating = false);
     if (place != null) {
-      final target = LatLng(place.latitude, place.longitude);
+      final MapPoint target = (
+        latitude: place.latitude,
+        longitude: place.longitude,
+      );
       setState(() {
         _selected = place;
         _deviceFix = place;
@@ -313,7 +297,10 @@ class _PrayerLocationPickerPageState
 
   Future<void> _restoreSavedPlace(PrayerPlace place) async {
     if (!mounted || _mapInteractionStarted) return;
-    final target = LatLng(place.latitude, place.longitude);
+    final MapPoint target = (
+      latitude: place.latitude,
+      longitude: place.longitude,
+    );
     setState(() {
       _selected = place;
       _cameraTarget = target;
@@ -366,7 +353,10 @@ class _PrayerLocationPickerPageState
   }
 
   Future<void> _selectSearchResult(PrayerPlace place) async {
-    final target = LatLng(place.latitude, place.longitude);
+    final MapPoint target = (
+      latitude: place.latitude,
+      longitude: place.longitude,
+    );
     setState(() {
       _selected = place;
       _deviceFix = null;
@@ -377,16 +367,8 @@ class _PrayerLocationPickerPageState
     await _animateTo(target);
   }
 
-  Future<void> _animateTo(LatLng target) async {
-    final controller = await _mapController.future;
-    if (!mounted) return;
-    final update = CameraUpdate.newLatLngZoom(target, _placeZoom);
-    if (MediaQuery.disableAnimationsOf(context)) {
-      await controller.moveCamera(update);
-    } else {
-      await controller.animateCamera(update);
-    }
-  }
+  Future<void> _animateTo(MapPoint target) =>
+      _mapController.moveTo(target, _placeZoom);
 
   void _selectCameraTarget() {
     final target = _cameraTarget;
@@ -414,7 +396,7 @@ class _PrayerLocationPickerPageState
     if (mounted) context.pop();
   }
 
-  static const LatLng _world = LatLng(20, 0);
+  static const MapPoint _world = (latitude: 20, longitude: 0);
 
   /// The most places a search lists.
   static const int _maxResults = 5;

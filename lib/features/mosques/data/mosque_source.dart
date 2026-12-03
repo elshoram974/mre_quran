@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import '../../../core/config/app_config.dart';
 import '../../../core/diagnostics/app_logger.dart';
+import '../../../core/maps/osm_http.dart';
 import '../domain/mosque.dart';
 
 /// Why mosques could not be found or a mosque could not be told of.
@@ -39,6 +40,10 @@ abstract interface class MosqueSource {
   /// no answer comes.
   Future<List<MapNote>> notes(double latitude, double longitude, int radius);
 
+  /// The photo of the Wikidata item [id] (`Q123`), or null when it has
+  /// none. Throws [MosqueSourceException] when no answer comes.
+  Future<MosquePhoto?> wikidataPhoto(String id);
+
   /// Leaves [report] as a public note on the map, for OpenStreetMap's
   /// volunteers to check and add. Anonymous. Throws [MosqueSourceException]
   /// when it is not sent.
@@ -56,24 +61,10 @@ abstract interface class MosqueSource {
 /// (about 100 m), and, for a report, the point chosen on the map and the
 /// name typed. Nothing that says who sent it.
 class OsmMosqueSource implements MosqueSource {
-  /// Creates the source; [client] for tests.
-  OsmMosqueSource({HttpClient? client})
-    : _client =
-          client ??
-          (HttpClient()
-            ..connectionTimeout = const Duration(seconds: 10)
-            ..userAgent = '${AppConfig.name} (mosque finder)');
+  /// Creates the source; [http] for tests.
+  OsmMosqueSource({OsmHttp? http}) : _http = http ?? OsmHttp();
 
-  final HttpClient _client;
-
-  /// How long one server is waited on before the next is tried.
-  static const Duration _wait = Duration(seconds: 30);
-
-  /// Nominatim asks for no more than one search a second from an app.
-  static const Duration _spacing = Duration(seconds: 1);
-
-  /// When Nominatim was last asked.
-  static DateTime? _lastAsked;
+  final OsmHttp _http;
 
   /// The most results Nominatim gives for one search.
   static const int nominatimLimit = 40;
@@ -174,7 +165,7 @@ class OsmMosqueSource implements MosqueSource {
           (
             'Nominatim',
             () async {
-              await _space();
+              await OsmHttp.spaceNominatim();
               return _send('GET', nominatimQuery(latitude, longitude, radius));
             },
             parseNominatim,
@@ -213,16 +204,6 @@ class OsmMosqueSource implements MosqueSource {
     throw MosqueSourceException('$last', offline: !reached);
   }
 
-  /// Waits until Nominatim may be asked again.
-  static Future<void> _space() async {
-    final last = _lastAsked;
-    if (last != null) {
-      final since = DateTime.now().difference(last);
-      if (since < _spacing) await Future<void>.delayed(_spacing - since);
-    }
-    _lastAsked = DateTime.now();
-  }
-
   @override
   int get limit => nominatimLimit;
 
@@ -248,6 +229,44 @@ class OsmMosqueSource implements MosqueSource {
     } on FormatException catch (error) {
       throw MosqueSourceException('${error.runtimeType}');
     }
+  }
+
+  @override
+  Future<MosquePhoto?> wikidataPhoto(String id) async {
+    if (!RegExp(r'^Q[0-9]+$').hasMatch(id)) return null;
+    try {
+      final (status, text) = await _send(
+        'GET',
+        Uri.https('www.wikidata.org', '/wiki/Special:EntityData/$id.json'),
+      );
+      if (status != HttpStatus.ok) throw MosqueSourceException('HTTP $status');
+      return parseWikidataPhoto(text);
+    } on SocketException catch (error) {
+      throw MosqueSourceException('${error.runtimeType}', offline: true);
+    } on HttpException catch (error) {
+      throw MosqueSourceException('${error.runtimeType}', offline: true);
+    } on TimeoutException catch (error) {
+      throw MosqueSourceException('${error.runtimeType}');
+    } on FormatException catch (error) {
+      throw MosqueSourceException('${error.runtimeType}');
+    }
+  }
+
+  /// The photo (P18, a Commons file) of a Wikidata item's JSON; null when
+  /// it has none.
+  static MosquePhoto? parseWikidataPhoto(String text) {
+    final json = jsonDecode(text);
+    final entities = json is Map<String, Object?> ? json['entities'] : null;
+    if (entities is! Map<String, Object?> || entities.isEmpty) return null;
+    final entity = entities.values.first;
+    final claims = entity is Map<String, Object?> ? entity['claims'] : null;
+    final images = claims is Map<String, Object?> ? claims['P18'] : null;
+    if (images is! List || images.isEmpty) return null;
+    final first = images.first;
+    final snak = first is Map<String, Object?> ? first['mainsnak'] : null;
+    final value = snak is Map<String, Object?> ? snak['datavalue'] : null;
+    final file = value is Map<String, Object?> ? value['value'] : null;
+    return file is String ? MosquePhoto.commons(file) : null;
   }
 
   @override
@@ -322,19 +341,7 @@ class OsmMosqueSource implements MosqueSource {
     Uri uri, {
     String? body,
     ContentType? type,
-  }) async {
-    final request = await _client.openUrl(method, uri).timeout(_wait);
-    try {
-      if (type != null) request.headers.contentType = type;
-      if (body != null) request.write(body);
-      final response = await request.close().timeout(_wait);
-      final text = await response.transform(utf8.decoder).join().timeout(_wait);
-      return (response.statusCode, text);
-    } on Object {
-      request.abort();
-      rethrow;
-    }
-  }
+  }) => _http.send(method, uri, body: body, type: type);
 
   /// Reads the mosques out of a Nominatim answer. Places with no point are
   /// left out.
@@ -452,6 +459,8 @@ class OsmMosqueSource implements MosqueSource {
       website: text(tags['website'] ?? tags['contact:website']),
       openingHours: text(tags['opening_hours']),
       capacity: int.tryParse('${tags['capacity:persons'] ?? tags['capacity']}'),
+      photos: MosquePhoto.fromTags(tags),
+      wikidata: text(tags['wikidata']),
     );
   }
 }

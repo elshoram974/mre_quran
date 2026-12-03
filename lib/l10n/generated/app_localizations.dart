@@ -5596,7 +5596,7 @@ abstract class AppLocalizations {
   /// No description provided for @mosqueOnMap.
   ///
   /// In en, this message translates to:
-  /// **'Show on the map'**
+  /// **'Open in a maps app'**
   String get mosqueOnMap;
 
   /// No description provided for @mosqueAddTitle.
@@ -5614,7 +5614,7 @@ abstract class AppLocalizations {
   /// No description provided for @mosqueAddHint.
   ///
   /// In en, this message translates to:
-  /// **'Move the map until the pin is on the mosque, and write its name. It goes as a public note, without your name, to OpenStreetMap\'s volunteers, who add it to the map; it shows here once they have.'**
+  /// **'What you send goes as a public note, without your name, to OpenStreetMap\'s volunteers, who add it to the map; it shows here once they have.'**
   String get mosqueAddHint;
 
   /// No description provided for @mosqueAddNameHint.
@@ -5692,7 +5692,7 @@ abstract class AppLocalizations {
   /// No description provided for @mosqueDetailsHint.
   ///
   /// In en, this message translates to:
-  /// **'Check the pin is on the mosque, and tick what it has. The details go as a public note, without your name, to OpenStreetMap\'s volunteers, who add them to the map; they show here once they have.'**
+  /// **'The details go as a public note, without your name, to OpenStreetMap\'s volunteers, who add them to the map; they show here once they have.'**
   String get mosqueDetailsHint;
 
   /// No description provided for @mosqueNoDetails.
@@ -5760,6 +5760,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Friday prayer'**
   String get mosqueFacilityFriday;
+
+  /// No description provided for @mosqueAddPinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the map until the pin is on the mosque'**
+  String get mosqueAddPinHint;
+
+  /// No description provided for @mosqueAddNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'The mosque\'s name'**
+  String get mosqueAddNameLabel;
+
+  /// No description provided for @mosqueCommentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'A word for the volunteers'**
+  String get mosqueCommentLabel;
+
+  /// No description provided for @mosqueAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About the mosque'**
+  String get mosqueAbout;
+
+  /// No description provided for @mosquePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'A photo of {name}'**
+  String mosquePhoto(String name);
+
+  /// No description provided for @mosquePhotoCommons.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo from Wikimedia Commons: its author and licence'**
+  String get mosquePhotoCommons;
+
+  /// No description provided for @mosquePhotoPanoramax.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo from Panoramax: its author and licence'**
+  String get mosquePhotoPanoramax;
 }
 
 class _AppLocalizationsDelegate

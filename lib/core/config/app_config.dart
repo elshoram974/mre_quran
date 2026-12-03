@@ -27,12 +27,33 @@ abstract final class AppConfig {
   static const String nominatimSearch =
       'https://nominatim.openstreetmap.org/search';
 
+  /// OpenStreetMap's Nominatim reverse search, which names a place where
+  /// the phone has no geocoder of its own (D-113).
+  static const String nominatimReverse =
+      'https://nominatim.openstreetmap.org/reverse';
+
   /// The OpenStreetMap Overpass servers the nearest mosques are looked up
   /// on when Nominatim cannot answer, tried in turn. See D-112.
   static const List<String> overpassServers = [
     'https://overpass-api.de/api/interpreter',
     'https://overpass.private.coffee/api/interpreter',
   ];
+
+  /// OpenStreetMap's map tiles, drawn where Google's maps cannot be (a phone
+  /// without Google Play services). Free, with the map credited and the app
+  /// named in each request (D-113).
+  static const String osmTiles =
+      'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+
+  /// The page that credits OpenStreetMap's map and data.
+  static final Uri osmCopyright = Uri.https(
+    'www.openstreetmap.org',
+    '/copyright',
+  );
+
+  /// The app's Android package, which names it to OpenStreetMap's tile
+  /// servers.
+  static const String androidPackage = 'net.mrecode.mre_quran';
 
   /// OpenStreetMap's notes API, where a missing mosque is reported for the
   /// map's volunteers to add.
@@ -57,6 +78,20 @@ abstract final class AppConfig {
     'destination': '$latitude,$longitude',
     'travelmode': driving ? 'driving' : 'walking',
   });
+
+  /// Opens [latitude], [longitude], named [label], in the map app the
+  /// person chooses on Android (Google Maps, Petal Maps, …).
+  static Uri geo(double latitude, double longitude, String label) => Uri.parse(
+    'geo:$latitude,$longitude?q=$latitude,$longitude'
+    '(${Uri.encodeComponent(label)})',
+  );
+
+  /// Opens [latitude], [longitude], named [label], in Apple Maps.
+  static Uri appleMaps(double latitude, double longitude, String label) =>
+      Uri.https('maps.apple.com', '/', {
+        'll': '$latitude,$longitude',
+        'q': label,
+      });
 
   /// Opens Google Maps at [latitude], [longitude].
   static Uri mapAt(double latitude, double longitude) => Uri.https(

@@ -60,6 +60,8 @@ dependencies:
   quick_actions: ^1.1.1
   package_info_plus: ^10.2.2
   firebase_remote_config: ^6.7.1
+  flutter_map: ^8.4.0
+  latlong2: ^0.10.1
 dev_dependencies:
   flutter_driver:
     sdk: flutter

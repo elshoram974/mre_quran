@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
+import 'package:mre_quran/core/maps/map_services.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler_provider.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/core/widgets/pinch_zoom.dart';
@@ -87,6 +88,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          googleMapsAvailableProvider.overrideWith((ref) => true),
           reminderSchedulerProvider.overrideWithValue(FakeReminderScheduler()),
           prayerRepositoryProvider.overrideWithValue(repository),
           adhanPlatformProvider.overrideWithValue(FakeAdhanPlatform()),

@@ -89,3 +89,22 @@ final mosqueNotesProvider = FutureProvider.autoDispose
         return const [];
       }
     });
+
+/// The photos of a mosque: the ones the map links to, then its Wikidata
+/// item's, each once. The Wikidata item is asked only when the sheet shows
+/// the mosque; when it cannot answer, its photo is left out.
+final mosquePhotosProvider = FutureProvider.autoDispose
+    .family<List<MosquePhoto>, Mosque>((ref, mosque) async {
+      final photos = [...mosque.photos];
+      final item = mosque.wikidata;
+      if (item == null) return photos;
+      try {
+        final photo = await ref.watch(mosqueSourceProvider).wikidataPhoto(item);
+        if (photo != null && !photos.any((p) => p.image == photo.image)) {
+          photos.add(photo);
+        }
+      } on MosqueSourceException {
+        // Only an extra.
+      }
+      return photos;
+    });

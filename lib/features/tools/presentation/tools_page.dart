@@ -6,6 +6,7 @@ import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_fold_header.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_icon_badge.dart';
 import '../../../core/widgets/app_search_button.dart';
@@ -69,14 +70,12 @@ class _Features extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
     final open = ref.watch(
       settingsProvider.select(
         (settings) => settings.value?.toolsFeaturesOpen ?? true,
       ),
     );
     final still = MediaQuery.disableAnimationsOf(context);
-    final title = ToolsSection.features.label(l10n);
     void toggle() {
       final settings = ref.read(settingsProvider).value;
       if (settings == null) return;
@@ -88,35 +87,11 @@ class _Features extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          button: true,
-          expanded: open,
-          label: title,
-          onTap: toggle,
-          excludeSemantics: true,
-          child: InkWell(
-            key: const ValueKey('toolsFeaturesHeader'),
-            onTap: toggle,
-            borderRadius: BorderRadius.circular(AppTokens.radiusField),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: AppTokens.minTarget),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(title, style: theme.textTheme.titleMedium),
-                  ),
-                  AnimatedRotation(
-                    turns: open ? 0.5 : 0,
-                    duration: still ? Duration.zero : AppTokens.motionMedium,
-                    child: Icon(
-                      Icons.expand_more,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+        AppFoldHeader(
+          key: const ValueKey('toolsFeaturesHeader'),
+          title: ToolsSection.features.label(l10n),
+          open: open,
+          onToggle: toggle,
         ),
         AnimatedSize(
           duration: still ? Duration.zero : AppTokens.motionMedium,

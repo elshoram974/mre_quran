@@ -3355,7 +3355,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mosqueDrive => 'Driving directions';
 
   @override
-  String get mosqueOnMap => 'Show on the map';
+  String get mosqueOnMap => 'Open in a maps app';
 
   @override
   String get mosqueAddTitle => 'Add a missing mosque';
@@ -3366,7 +3366,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mosqueAddHint =>
-      'Move the map until the pin is on the mosque, and write its name. It goes as a public note, without your name, to OpenStreetMap\'s volunteers, who add it to the map; it shows here once they have.';
+      'What you send goes as a public note, without your name, to OpenStreetMap\'s volunteers, who add it to the map; it shows here once they have.';
 
   @override
   String get mosqueAddNameHint => 'The mosque\'s name';
@@ -3412,7 +3412,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mosqueDetailsHint =>
-      'Check the pin is on the mosque, and tick what it has. The details go as a public note, without your name, to OpenStreetMap\'s volunteers, who add them to the map; they show here once they have.';
+      'The details go as a public note, without your name, to OpenStreetMap\'s volunteers, who add them to the map; they show here once they have.';
 
   @override
   String get mosqueNoDetails =>
@@ -3451,4 +3451,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mosqueFacilityFriday => 'Friday prayer';
+
+  @override
+  String get mosqueAddPinHint => 'Move the map until the pin is on the mosque';
+
+  @override
+  String get mosqueAddNameLabel => 'The mosque\'s name';
+
+  @override
+  String get mosqueCommentLabel => 'A word for the volunteers';
+
+  @override
+  String get mosqueAbout => 'About the mosque';
+
+  @override
+  String mosquePhoto(String name) {
+    return 'A photo of $name';
+  }
+
+  @override
+  String get mosquePhotoCommons =>
+      'Photo from Wikimedia Commons: its author and licence';
+
+  @override
+  String get mosquePhotoPanoramax =>
+      'Photo from Panoramax: its author and licence';
 }

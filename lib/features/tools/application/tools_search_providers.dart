@@ -30,6 +30,24 @@ final toolsSearchSourcesProvider = Provider<List<ToolsSearchSource>>(
   ],
 );
 
+/// The sections folded away on the tab's search: their results stay found
+/// but hidden under their heading. Forgotten when the search closes.
+final toolsSearchFoldedProvider =
+    NotifierProvider.autoDispose<FoldedSections, Set<ToolsSection>>(
+      FoldedSections.new,
+    );
+
+/// Folds and opens the sections of the tab's search.
+class FoldedSections extends Notifier<Set<ToolsSection>> {
+  @override
+  Set<ToolsSection> build() => const {};
+
+  /// Folds [section] if open, opens it if folded.
+  void toggle(ToolsSection section) => state = state.contains(section)
+      ? ({...state}..remove(section))
+      : {...state, section};
+}
+
 /// What the search of the Tools tab looks for, per section searched (null
 /// for the tab's own search): the text typed, once typing pauses.
 final toolsSearchQueryProvider = NotifierProvider.autoDispose

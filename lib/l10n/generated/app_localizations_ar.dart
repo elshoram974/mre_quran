@@ -3339,7 +3339,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get mosqueDrive => 'الطريق بالسيارة';
 
   @override
-  String get mosqueOnMap => 'اعرضه على الخريطة';
+  String get mosqueOnMap => 'افتحه في تطبيق الخرائط';
 
   @override
   String get mosqueAddTitle => 'أضِف مسجدًا ناقصًا';
@@ -3350,7 +3350,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get mosqueAddHint =>
-      'حرّك الخريطة حتى يقف الدبوس على المسجد واكتب اسمه. يصل كملاحظة عامة، دون اسمك، إلى متطوعي OpenStreetMap ليضيفوه إلى الخريطة، ويظهر هنا بعد إضافته.';
+      'يصل ما ترسله كملاحظة عامة، دون اسمك، إلى متطوعي OpenStreetMap ليضيفوه إلى الخريطة، ويظهر هنا بعد إضافته.';
 
   @override
   String get mosqueAddNameHint => 'اسم المسجد';
@@ -3395,7 +3395,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get mosqueDetailsHint =>
-      'تأكد أن الدبوس على المسجد، واختر ما فيه. تصل التفاصيل كملاحظة عامة، دون اسمك، إلى متطوعي OpenStreetMap ليضيفوها إلى الخريطة، وتظهر هنا بعد إضافتها.';
+      'تصل التفاصيل كملاحظة عامة، دون اسمك، إلى متطوعي OpenStreetMap ليضيفوها إلى الخريطة، وتظهر هنا بعد إضافتها.';
 
   @override
   String get mosqueNoDetails =>
@@ -3434,4 +3434,27 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get mosqueFacilityFriday => 'تُقام فيه الجمعة';
+
+  @override
+  String get mosqueAddPinHint => 'حرّك الخريطة حتى يقف الدبوس على المسجد';
+
+  @override
+  String get mosqueAddNameLabel => 'اسم المسجد';
+
+  @override
+  String get mosqueCommentLabel => 'كلمة للمتطوعين';
+
+  @override
+  String get mosqueAbout => 'عن المسجد';
+
+  @override
+  String mosquePhoto(String name) {
+    return 'صورة $name';
+  }
+
+  @override
+  String get mosquePhotoCommons => 'الصورة من ويكيميديا كومنز: صاحبها وترخيصها';
+
+  @override
+  String get mosquePhotoPanoramax => 'الصورة من Panoramax: صاحبها وترخيصها';
 }
