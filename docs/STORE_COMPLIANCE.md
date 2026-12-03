@@ -20,7 +20,7 @@ the store sees no location foreground service.
 
 ## Google Play Data safety
 
-- **Location:** review both approximate and precise location disclosures and Google Maps SDK data handling before release. Prayer calculations run locally and rounded coordinates are saved in app preferences, which may be included in operating-system backups. Loading a map sends the viewed map area to Google Maps. Do not reuse the previous coarse-only declaration without review.
+- **Location:** review both approximate and precise location disclosures and Google Maps SDK data handling before release. Prayer calculations run locally and rounded coordinates are saved in app preferences, which may be included in operating-system backups. Loading a map sends the viewed map area to Google Maps. Opening «أقرب مسجد» sends the place, rounded to about 100 m, to OpenStreetMap's Overpass API, and a reported mosque is a public, anonymous OpenStreetMap note (D-112): declare approximate location as collected for app functionality, not linked to the person. Do not reuse the previous coarse-only declaration without review.
 - **Crash reports (Firebase Crashlytics, on by default, can be turned off in the settings):** declare
   "App info and performance → Crash logs" and "Diagnostics", and "Device or other IDs" (the Crashlytics
   installation ID). Collected: Yes. Shared: No (Google processes it as a service provider). Processed
@@ -37,7 +37,7 @@ the store sees no location foreground service.
 
 ## Apple App Privacy
 
-- **Location:** review both coarse and precise location and Google Maps SDK data handling in App Privacy before release. The `NSLocationWhenInUseUsageDescription` text is in `ios/Runner/Info.plist`.
+- **Location:** review both coarse and precise location and Google Maps SDK data handling in App Privacy before release; the nearest mosques send an approximate place to OpenStreetMap (D-112). The `NSLocationWhenInUseUsageDescription` text is in `ios/Runner/Info.plist`.
 - **Motion:** the `NSMotionUsageDescription` text is in `ios/Runner/Info.plist`. Nothing from the sensors is collected, so nothing is declared for it.
 - **Crash data (Crashlytics):** "Crash Data" and "Other Diagnostic Data", used for App Functionality, not
   linked to the person, not used for tracking.

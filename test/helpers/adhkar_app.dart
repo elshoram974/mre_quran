@@ -101,6 +101,16 @@ Future<FakeReminderScheduler> pumpAdhkarApp(
         path: AppRoute.reminders.path,
         builder: (_, _) => const RemindersPage(),
       ),
+      // The features the tab opens stand in as their names.
+      for (final route in [
+        AppRoute.mosques,
+        AppRoute.qibla,
+        AppRoute.prayerAlarms,
+      ])
+        GoRoute(
+          path: route.path,
+          builder: (_, _) => Scaffold(body: Text(route.name)),
+        ),
       GoRoute(
         path: AppRoute.reminderEdit.path,
         builder: (_, state) => ReminderEditorPage(

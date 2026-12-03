@@ -3258,4 +3258,114 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get sunriseBirdsHint =>
       'تنبيه بصوت العصافير حين تشرق الشمس وينتهي وقت الفجر، ما دام تنبيه الفجر مفعّلًا.';
+
+  @override
+  String get toolsFeatures => 'المزايا';
+
+  @override
+  String get mosquesTitle => 'أقرب مسجد';
+
+  @override
+  String get mosquesTileSubtitle => 'المساجد القريبة منك والطريق إليها';
+
+  @override
+  String get mosquesKeywords =>
+      'مسجد، مساجد، جامع، جوامع، زاوية، قريب، خريطة، طريق، اتجاهات';
+
+  @override
+  String get qiblaKeywords => 'قبلة، بوصلة، اتجاه، كعبة، مكة';
+
+  @override
+  String get alarmsKeywords => 'منبه، منبهات، تنبيه، استيقاظ، صحيان، صلاة، فجر';
+
+  @override
+  String get mosquesPrivacyNote =>
+      'للبحث عن المساجد يُرسَل مكانك تقريبيًا (في حدود ١٠٠ متر) إلى خدمة OpenStreetMap المجانية، دون أي شيء يدل عليك.';
+
+  @override
+  String get mosquesNearYou => 'المساجد القريبة منك';
+
+  @override
+  String mosquesNear(String place) {
+    return 'المساجد القريبة من $place';
+  }
+
+  @override
+  String get mosquesLocate => 'حدّث مكاني';
+
+  @override
+  String get mosquesLoadError => 'تعذّر جلب المساجد';
+
+  @override
+  String get mosquesOffline => 'تأكد من اتصالك بالإنترنت ثم حاول مرة أخرى.';
+
+  @override
+  String get mosquesServerBusy => 'خدمة الخرائط مشغولة الآن. حاول بعد قليل.';
+
+  @override
+  String get mosquesNoneTitle => 'لا يوجد مسجد على الخريطة قربك';
+
+  @override
+  String mosquesNoneBody(String distance) {
+    return 'لم نجد مسجدًا في حدود $distance. إن كان قربك مسجد فأضِفه إلى الخريطة.';
+  }
+
+  @override
+  String get mosquesAttribution =>
+      'بيانات الخريطة © المساهمون في OpenStreetMap';
+
+  @override
+  String get mosqueUnnamed => 'مسجد';
+
+  @override
+  String mosqueDistanceMetres(String distance) {
+    return '$distance م';
+  }
+
+  @override
+  String mosqueDistanceKm(String distance) {
+    return '$distance كم';
+  }
+
+  @override
+  String mosqueAway(String distance) {
+    return 'على بُعد $distance';
+  }
+
+  @override
+  String get mosqueWalk => 'الطريق سيرًا على الأقدام';
+
+  @override
+  String get mosqueDrive => 'الطريق بالسيارة';
+
+  @override
+  String get mosqueOnMap => 'اعرضه على الخريطة';
+
+  @override
+  String get mosqueAddTitle => 'أضِف مسجدًا ناقصًا';
+
+  @override
+  String get mosqueAddTileSubtitle =>
+      'مسجد قريب منك ليس في القائمة؟ أرسله إلى خريطة OpenStreetMap';
+
+  @override
+  String get mosqueAddHint =>
+      'حرّك الخريطة حتى يقف الدبوس على المسجد واكتب اسمه. يصل كملاحظة عامة، دون اسمك، إلى متطوعي OpenStreetMap ليضيفوه إلى الخريطة، ويظهر هنا بعد إضافته.';
+
+  @override
+  String get mosqueAddNameHint => 'اسم المسجد';
+
+  @override
+  String get mosqueAddSend => 'أرسِل';
+
+  @override
+  String get mosqueAddSent =>
+      'وصل، شكرًا لك. سيظهر المسجد هنا بعد أن يضيفه المتطوعون.';
+
+  @override
+  String get mosqueAddFailed =>
+      'تعذّر الإرسال. يمكنك إضافته من موقع OpenStreetMap مباشرة.';
+
+  @override
+  String get mosqueAddOnWeb => 'افتح موقع OpenStreetMap';
 }

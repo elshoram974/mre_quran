@@ -20,6 +20,7 @@ import '../../prayer_guide/application/prayer_guide_providers.dart';
 import '../application/tools_search_providers.dart';
 import '../domain/tools_search.dart';
 import '../domain/tools_section.dart';
+import 'tools_feature_view.dart';
 import 'tools_section_view.dart';
 
 /// The search of the Tools tab. With a [section] it looks only through that
@@ -208,9 +209,12 @@ class _HitTile extends ConsumerWidget {
           (catalog) => catalog.value?.byId(collectionId)?.icon,
         ),
       ),
-      OpenLocation() => null,
+      OpenLocation() || OpenFeature() => null,
     };
-    final icon = listIcon == null ? section.icon : adhkarIconData(listIcon);
+    final icon = switch (target) {
+      OpenFeature(:final feature) => feature.icon,
+      _ => listIcon == null ? section.icon : adhkarIconData(listIcon),
+    };
     void open() {
       switch (target) {
         case OpenAdhkarList(:final collectionId, :final focusOrder):
@@ -223,6 +227,8 @@ class _HitTile extends ConsumerWidget {
           );
         case OpenLocation(:final location):
           unawaited(context.push<void>(location));
+        case OpenFeature(:final feature):
+          unawaited(context.push<void>(feature.route.path));
       }
     }
 

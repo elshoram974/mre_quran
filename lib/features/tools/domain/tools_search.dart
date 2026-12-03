@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import 'tools_feature.dart';
 import 'tools_section.dart';
 
 /// Where a search result of the Tools tab leads.
@@ -27,6 +28,15 @@ final class OpenLocation extends ToolsSearchTarget {
 
   /// A `go_router` location under the Tools tab, such as `/tools/prayer`.
   final String location;
+}
+
+/// One of the tab's features.
+final class OpenFeature extends ToolsSearchTarget {
+  /// Opens [feature].
+  const OpenFeature(this.feature);
+
+  /// The feature.
+  final ToolsFeature feature;
 }
 
 /// One result of a search in the Tools tab.

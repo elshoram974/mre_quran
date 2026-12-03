@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -62,6 +63,7 @@ class PrayerPageHarness {
 /// are read only once it completes, and the page is pumped once, unsettled.
 /// Without [fillsScreen] a ringing alarm may not fill the screen; without
 /// [alarmClock] the phone has no alarm clock for the app (iOS before 26).
+/// [overrides] are added to the fakes, and [routes] to the pages routed.
 Future<PrayerPageHarness> pumpPrayerPage(
   WidgetTester tester, {
   Widget? home,
@@ -79,6 +81,8 @@ Future<PrayerPageHarness> pumpPrayerPage(
   List<PrayerAlarm> alarms = const [],
   bool fillsScreen = true,
   bool alarmClock = true,
+  List<Override> overrides = const [],
+  List<RouteBase> routes = const [],
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -116,6 +120,7 @@ Future<PrayerPageHarness> pumpPrayerPage(
           return PrayerAlarmEditorPage(alarmId: id == 'new' ? null : id);
         },
       ),
+      ...routes,
     ],
   );
   addTearDown(router.dispose);
@@ -139,6 +144,7 @@ Future<PrayerPageHarness> pumpPrayerPage(
           MemorySettingsRepository()
             ..settings = AppSettings(localeCode: locale),
         ),
+        ...overrides,
       ],
       child: MaterialApp.router(
         routerConfig: router,

@@ -1,0 +1,338 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+
+import '../../../core/config/app_config.dart';
+import '../../../core/diagnostics/app_logger.dart';
+import '../domain/mosque.dart';
+
+/// Why mosques could not be found or a mosque could not be told of.
+class MosqueSourceException implements Exception {
+  /// Creates the exception; [offline] when no server could be reached.
+  const MosqueSourceException(this.message, {this.offline = false});
+
+  /// What went wrong, for the log.
+  final String message;
+
+  /// Whether no server could be reached at all: the phone may be offline.
+  final bool offline;
+
+  @override
+  String toString() => 'MosqueSourceException($message)';
+}
+
+/// Finds mosques on OpenStreetMap's map and tells its mappers of missing
+/// ones. The app has no server of its own: both go to OpenStreetMap's free
+/// public services, which ask for no key.
+abstract interface class MosqueSource {
+  /// The mosques within [radius] metres of [latitude], [longitude], in no
+  /// order. Throws [MosqueSourceException] when no answer comes.
+  Future<List<Mosque>> around(double latitude, double longitude, int radius);
+
+  /// Leaves a public note on the map at [latitude], [longitude] saying a
+  /// mosque named [name] is there, for OpenStreetMap's volunteers to check
+  /// and add. Anonymous. Throws [MosqueSourceException] when it is not sent.
+  Future<void> report(double latitude, double longitude, String name);
+}
+
+/// [MosqueSource] over OpenStreetMap: Nominatim, then the Overpass API, to
+/// search; the notes API to report.
+///
+/// Nominatim answers in about a second but knows only named mosques;
+/// Overpass knows every mosque but is often busy, so it is asked only when
+/// Nominatim cannot answer.
+///
+/// What is sent: the place searched around, rounded to three decimals
+/// (about 100 m), and, for a report, the point chosen on the map and the
+/// name typed. Nothing that says who sent it.
+class OsmMosqueSource implements MosqueSource {
+  /// Creates the source; [client] for tests.
+  OsmMosqueSource({HttpClient? client})
+    : _client =
+          client ??
+          (HttpClient()
+            ..connectionTimeout = const Duration(seconds: 10)
+            ..userAgent = '${AppConfig.name} (mosque finder)');
+
+  final HttpClient _client;
+
+  /// How long one server is waited on before the next is tried.
+  static const Duration _wait = Duration(seconds: 30);
+
+  /// Nominatim asks for no more than one search a second from an app.
+  static const Duration _spacing = Duration(seconds: 1);
+
+  /// When Nominatim was last asked.
+  static DateTime? _lastAsked;
+
+  /// The most results Nominatim gives for one search.
+  static const int nominatimLimit = 40;
+
+  /// The Nominatim search for mosques in the square of half-side [radius]
+  /// metres around a point.
+  static Uri nominatimQuery(double latitude, double longitude, int radius) {
+    final lat = round(latitude);
+    final lon = round(longitude);
+    final dLat = radius / 111320;
+    final dLon = radius / (111320 * math.cos(lat * math.pi / 180)).abs();
+    String fixed(double value) => value.toStringAsFixed(4);
+    return Uri.parse(AppConfig.nominatimSearch).replace(
+      queryParameters: {
+        'amenity': 'mosque',
+        'format': 'jsonv2',
+        'viewbox': [
+          fixed(lon - dLon),
+          fixed(lat + dLat),
+          fixed(lon + dLon),
+          fixed(lat - dLat),
+        ].join(','),
+        'bounded': '1',
+        'limit': '$nominatimLimit',
+        'addressdetails': '1',
+        'namedetails': '1',
+      },
+    );
+  }
+
+  /// The Overpass query for places of worship of Muslims around a point:
+  /// nodes, and the centres of buildings and areas.
+  static String overpassQuery(double latitude, double longitude, int radius) =>
+      '[out:json][timeout:25];'
+      'nwr["amenity"="place_of_worship"]["religion"="muslim"]'
+      '(around:$radius,${round(latitude)},${round(longitude)});'
+      'out center tags;';
+
+  /// [degrees] rounded to three decimals: the search needs no finer place.
+  static double round(double degrees) =>
+      (degrees * 1000).roundToDouble() / 1000;
+
+  @override
+  Future<List<Mosque>> around(
+    double latitude,
+    double longitude,
+    int radius,
+  ) async {
+    Object? last;
+    var reached = false;
+    final body = Uri.encodeQueryComponent(
+      overpassQuery(latitude, longitude, radius),
+    );
+    final tries =
+        <
+          (
+            String,
+            Future<(int, String)> Function(),
+            List<Mosque> Function(String),
+          )
+        >[
+          (
+            'Nominatim',
+            () async {
+              await _space();
+              return _send('GET', nominatimQuery(latitude, longitude, radius));
+            },
+            parseNominatim,
+          ),
+          for (final server in AppConfig.overpassServers)
+            (
+              server,
+              () => _send(
+                'POST',
+                Uri.parse(server),
+                body: 'data=$body',
+                type: ContentType('application', 'x-www-form-urlencoded'),
+              ),
+              parseOverpass,
+            ),
+        ];
+    for (final (name, ask, parse) in tries) {
+      try {
+        final (status, text) = await ask();
+        reached = true;
+        if (status == HttpStatus.ok) return parse(text);
+        last = 'HTTP $status';
+      } on SocketException catch (error) {
+        last = error.runtimeType;
+      } on TimeoutException catch (error) {
+        reached = true;
+        last = error.runtimeType;
+      } on HttpException catch (error) {
+        last = error.runtimeType;
+      } on FormatException catch (error) {
+        reached = true;
+        last = error.runtimeType;
+      }
+      AppLogger.debug('Mosque search on $name failed: $last');
+    }
+    throw MosqueSourceException('$last', offline: !reached);
+  }
+
+  /// Waits until Nominatim may be asked again.
+  static Future<void> _space() async {
+    final last = _lastAsked;
+    if (last != null) {
+      final since = DateTime.now().difference(last);
+      if (since < _spacing) await Future<void>.delayed(_spacing - since);
+    }
+    _lastAsked = DateTime.now();
+  }
+
+  @override
+  Future<void> report(double latitude, double longitude, String name) async {
+    final uri = Uri.parse(AppConfig.osmNotesApi).replace(
+      queryParameters: {
+        'lat': latitude.toStringAsFixed(6),
+        'lon': longitude.toStringAsFixed(6),
+        'text': noteText(name),
+      },
+    );
+    try {
+      final (status, _) = await _send('POST', uri);
+      if (status != HttpStatus.ok) {
+        throw MosqueSourceException('HTTP $status');
+      }
+    } on SocketException catch (error) {
+      throw MosqueSourceException('${error.runtimeType}', offline: true);
+    } on HttpException catch (error) {
+      throw MosqueSourceException('${error.runtimeType}', offline: true);
+    } on TimeoutException catch (error) {
+      throw MosqueSourceException('${error.runtimeType}');
+    }
+  }
+
+  /// The note left for a missing mosque: in English, which the map's
+  /// volunteers everywhere read, with the name as it was typed.
+  static String noteText(String name) =>
+      'Missing mosque (amenity=place_of_worship, religion=muslim): '
+      '${name.trim()}\n'
+      'Reported from the ${AppConfig.name} app.';
+
+  Future<(int, String)> _send(
+    String method,
+    Uri uri, {
+    String? body,
+    ContentType? type,
+  }) async {
+    final request = await _client.openUrl(method, uri).timeout(_wait);
+    try {
+      if (type != null) request.headers.contentType = type;
+      if (body != null) request.write(body);
+      final response = await request.close().timeout(_wait);
+      final text = await response.transform(utf8.decoder).join().timeout(_wait);
+      return (response.statusCode, text);
+    } on Object {
+      request.abort();
+      rethrow;
+    }
+  }
+
+  /// Reads the mosques out of a Nominatim answer. Places with no point are
+  /// left out.
+  static List<Mosque> parseNominatim(String text) {
+    final json = jsonDecode(text);
+    if (json is! List) throw const FormatException('Not a Nominatim answer');
+    return [
+      for (final place in json)
+        if (place is Map<String, Object?>) ?_nominatimMosque(place),
+    ];
+  }
+
+  static Mosque? _nominatimMosque(Map<String, Object?> place) {
+    final type = place['osm_type'];
+    final id = place['osm_id'];
+    final lat = double.tryParse('${place['lat']}');
+    final lon = double.tryParse('${place['lon']}');
+    if (type is! String || id is! num || lat == null || lon == null) {
+      return null;
+    }
+    final details = place['namedetails'];
+    final address = place['address'];
+    return _mosque(
+      id: '$type/${id.toInt()}',
+      latitude: lat,
+      longitude: lon,
+      names: details is Map<String, Object?> ? details : const {},
+      street: address is Map<String, Object?> ? address['road'] : null,
+      number: address is Map<String, Object?> ? address['house_number'] : null,
+      suburb: address is Map<String, Object?>
+          ? address['suburb'] ?? address['neighbourhood']
+          : null,
+      city: address is Map<String, Object?>
+          ? address['city'] ?? address['town'] ?? address['village']
+          : null,
+    );
+  }
+
+  /// Reads the mosques out of an Overpass answer. Elements with no place
+  /// are left out.
+  static List<Mosque> parseOverpass(String text) {
+    final json = jsonDecode(text);
+    if (json is! Map<String, Object?>) {
+      throw const FormatException('Not an Overpass answer');
+    }
+    final elements = json['elements'];
+    if (elements is! List) return const [];
+    return [
+      for (final element in elements)
+        if (element is Map<String, Object?>) ?_overpassMosque(element),
+    ];
+  }
+
+  static Mosque? _overpassMosque(Map<String, Object?> element) {
+    final type = element['type'];
+    final id = element['id'];
+    final center = element['center'];
+    final at = center is Map<String, Object?> ? center : element;
+    final lat = at['lat'];
+    final lon = at['lon'];
+    if (type is! String || id is! num || lat is! num || lon is! num) {
+      return null;
+    }
+    final tags = element['tags'];
+    final tag = tags is Map<String, Object?> ? tags : const <String, Object?>{};
+    return _mosque(
+      id: '$type/${id.toInt()}',
+      latitude: lat.toDouble(),
+      longitude: lon.toDouble(),
+      names: tag,
+      street: tag['addr:street'],
+      number: tag['addr:housenumber'],
+      suburb: tag['addr:suburb'],
+      city: tag['addr:city'] ?? tag['addr:place'],
+    );
+  }
+
+  /// A mosque from the map's tags: its names from [names] (`name`,
+  /// `name:ar`, `name:en`), its address from the rest.
+  static Mosque _mosque({
+    required String id,
+    required double latitude,
+    required double longitude,
+    required Map<String, Object?> names,
+    Object? street,
+    Object? number,
+    Object? suburb,
+    Object? city,
+  }) {
+    String? text(Object? value) =>
+        value is String && value.trim().isNotEmpty ? value.trim() : null;
+    final road = [text(street), text(number)].nonNulls.join(' ');
+    final address = [
+      if (road.isNotEmpty) road,
+      ?text(suburb),
+      ?text(city),
+    ].join(', ');
+    return Mosque(
+      id: id,
+      latitude: latitude,
+      longitude: longitude,
+      names: {
+        'ar': ?text(names['name:ar']),
+        'en': ?text(names['name:en']),
+        '': ?text(names['name']),
+      },
+      address: address.isEmpty ? null : address,
+    );
+  }
+}

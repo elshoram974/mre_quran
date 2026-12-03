@@ -42,6 +42,7 @@ void main() {
           AppRoute.settings,
           AppRoute.prayerTimes,
           AppRoute.qibla,
+          AppRoute.mosques,
         ])
           GoRoute(path: route.path, builder: (_, _) => Text(route.name)),
       ],
@@ -66,18 +67,21 @@ void main() {
     return (quick, router);
   }
 
-  testWidgets('offers the adhan, the Qibla, the adhkar and the reader, '
+  testWidgets('offers the adhan, the Qibla, the mosques, the adhkar and the '
+      'reader, '
       'named in the app language, each with its icon', (tester) async {
     final (quick, _) = await pump(tester);
     expect(quick.items.map((item) => item.type), [
       'prayerTimes',
       'qibla',
+      'mosques',
       'adhkar',
       'reader',
     ]);
     expect(quick.items.map((item) => item.localizedTitle), [
       'مواقيت الصلاة والأذان',
       'القبلة',
+      'أقرب مسجد',
       'الأذكار والأدعية',
       'متابعة القراءة',
     ]);
@@ -98,6 +102,7 @@ void main() {
     final (quick, _) = await pump(tester);
     for (final (type, screen) in [
       ('qibla', AppRoute.qibla.name),
+      ('mosques', AppRoute.mosques.name),
       ('prayerTimes', AppRoute.prayerTimes.name),
       ('adhkar', AppRoute.tools.name),
       ('reader', AppRoute.reader.name),

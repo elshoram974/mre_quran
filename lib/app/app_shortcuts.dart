@@ -19,6 +19,9 @@ enum AppShortcut {
   /// The Qibla compass.
   qibla('ic_shortcut_qibla'),
 
+  /// The mosques nearest the person.
+  mosques('ic_shortcut_mosques'),
+
   /// The Tools tab, which leads to the adhkar and the duas.
   adhkar('ic_shortcut_adhkar'),
 
@@ -35,6 +38,7 @@ enum AppShortcut {
   String title(AppLocalizations l10n) => switch (this) {
     AppShortcut.prayerTimes => l10n.shortcutPrayer,
     AppShortcut.qibla => l10n.qiblaTitle,
+    AppShortcut.mosques => l10n.mosquesTitle,
     AppShortcut.adhkar => l10n.shortcutAdhkar,
     AppShortcut.reader => l10n.shortcutReader,
   };
@@ -47,6 +51,8 @@ enum AppShortcut {
         router.go(AppRoute.prayerTimes.path);
       case AppShortcut.qibla:
         await router.push<void>(AppRoute.qibla.path);
+      case AppShortcut.mosques:
+        await router.push<void>(AppRoute.mosques.path);
       case AppShortcut.adhkar:
         router.go(AppRoute.tools.path);
       case AppShortcut.reader:

@@ -1,0 +1,31 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/router.dart';
+import '../../../l10n/generated/app_localizations.dart';
+import '../application/tools_feature_search.dart';
+import '../domain/tools_feature.dart';
+
+/// How a feature of the Tools tab is shown: its glyph, the line under its
+/// name, and the page it opens. Its name is [ToolsFeatureWords.title].
+extension ToolsFeatureView on ToolsFeature {
+  /// The feature's glyph.
+  IconData get icon => switch (this) {
+    ToolsFeature.mosques => Icons.place_outlined,
+    ToolsFeature.qibla => Icons.explore_outlined,
+    ToolsFeature.prayerAlarms => Icons.alarm_outlined,
+  };
+
+  /// What the feature does, under its name.
+  String subtitle(AppLocalizations l10n) => switch (this) {
+    ToolsFeature.mosques => l10n.mosquesTileSubtitle,
+    ToolsFeature.qibla => l10n.qiblaTileSubtitle,
+    ToolsFeature.prayerAlarms => l10n.alarmsTileSubtitle,
+  };
+
+  /// The feature's page.
+  AppRoute get route => switch (this) {
+    ToolsFeature.mosques => AppRoute.mosques,
+    ToolsFeature.qibla => AppRoute.qibla,
+    ToolsFeature.prayerAlarms => AppRoute.prayerAlarms,
+  };
+}

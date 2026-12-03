@@ -2287,5 +2287,71 @@
   "sunriseBody": "Fajr's time has ended.",
   "sunriseChannelName": "Sunrise",
   "sunriseBirdsSwitch": "Birdsong at sunrise",
-  "sunriseBirdsHint": "A notice with birdsong when the sun rises and Fajr's time ends, while Fajr's alert is on."
+  "sunriseBirdsHint": "A notice with birdsong when the sun rises and Fajr's time ends, while Fajr's alert is on.",
+  "toolsFeatures": "Features",
+  "mosquesTitle": "Nearest mosque",
+  "mosquesTileSubtitle": "The mosques near you, and the way to each",
+  "mosquesKeywords": "mosque, mosques, masjid, near, nearby, map, directions, way",
+  "qiblaKeywords": "qibla, compass, direction, kaaba, mecca",
+  "alarmsKeywords": "alarm, alarms, wake, wake up, prayer, fajr",
+  "mosquesPrivacyNote": "To find mosques, your place, rounded to about 100 m, is sent to the free OpenStreetMap service, with nothing that says who you are.",
+  "mosquesNearYou": "Mosques near you",
+  "mosquesNear": "Mosques near {place}",
+  "@mosquesNear": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "mosquesLocate": "Update my place",
+  "mosquesLoadError": "Couldn't find the mosques",
+  "mosquesOffline": "Check your internet connection, then try again.",
+  "mosquesServerBusy": "The map service is busy. Try again in a moment.",
+  "mosquesNoneTitle": "No mosque on the map near you",
+  "mosquesNoneBody": "None within {distance}. If there is one near you, add it to the map.",
+  "@mosquesNoneBody": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "mosquesAttribution": "Map data © OpenStreetMap contributors",
+  "mosqueUnnamed": "Mosque",
+  "mosqueDistanceMetres": "{distance} m",
+  "@mosqueDistanceMetres": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "mosqueDistanceKm": "{distance} km",
+  "@mosqueDistanceKm": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "mosqueAway": "{distance} away",
+  "@mosqueAway": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "mosqueWalk": "Walking directions",
+  "mosqueDrive": "Driving directions",
+  "mosqueOnMap": "Show on the map",
+  "mosqueAddTitle": "Add a missing mosque",
+  "mosqueAddTileSubtitle": "A mosque near you isn't listed? Send it to OpenStreetMap's map",
+  "mosqueAddHint": "Move the map until the pin is on the mosque, and write its name. It goes as a public note, without your name, to OpenStreetMap's volunteers, who add it to the map; it shows here once they have.",
+  "mosqueAddNameHint": "The mosque's name",
+  "mosqueAddSend": "Send",
+  "mosqueAddSent": "Sent, thank you. The mosque shows here once the volunteers add it.",
+  "mosqueAddFailed": "Couldn't send it. You can add it on OpenStreetMap's website instead.",
+  "mosqueAddOnWeb": "Open OpenStreetMap"
 }

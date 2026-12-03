@@ -1,0 +1,85 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/search/search_folding.dart';
+import '../../../l10n/generated/app_localizations.dart';
+import '../domain/tools_feature.dart';
+import '../domain/tools_search.dart';
+import '../domain/tools_section.dart';
+
+/// The words of a feature of the Tools tab: its name, and the words people
+/// look for it by.
+extension ToolsFeatureWords on ToolsFeature {
+  /// The feature's name.
+  String title(AppLocalizations l10n) => switch (this) {
+    ToolsFeature.mosques => l10n.mosquesTitle,
+    ToolsFeature.qibla => l10n.qiblaTitle,
+    ToolsFeature.prayerAlarms => l10n.alarmsTitle,
+  };
+
+  /// The other words people look for it by, separated by commas.
+  String keywords(AppLocalizations l10n) => switch (this) {
+    ToolsFeature.mosques => l10n.mosquesKeywords,
+    ToolsFeature.qibla => l10n.qiblaKeywords,
+    ToolsFeature.prayerAlarms => l10n.alarmsKeywords,
+  };
+}
+
+/// The features of the Tools tab, found by their names and their keywords in
+/// Arabic and English alike, so a word typed in either language finds them
+/// whatever the app's language.
+class FeaturesToolsSearchSource implements ToolsSearchSource {
+  /// Creates the source.
+  const FeaturesToolsSearchSource();
+
+  /// The languages whose words are searched.
+  static const List<String> _languages = ['ar', 'en'];
+
+  @override
+  ToolsSection get section => ToolsSection.features;
+
+  @override
+  Future<List<ToolsSearchHit>> search(
+    String query, {
+    required String languageCode,
+  }) async {
+    final words = foldForSearch(query).split(' ')
+      ..removeWhere((w) => w.isEmpty);
+    if (words.isEmpty) return const [];
+    final shown = lookupAppLocalizations(Locale(languageCode));
+    final all = [
+      for (final code in _languages) lookupAppLocalizations(Locale(code)),
+    ];
+    return [
+      for (final feature in ToolsFeature.values)
+        if (_matches(feature, all, words))
+          ToolsSearchHit(
+            title: feature.title(shown),
+            target: OpenFeature(feature),
+          ),
+    ];
+  }
+
+  /// Whether every word of the query begins a word of [feature]'s words in
+  /// one of [languages], the Arabic article set aside on both sides.
+  static bool _matches(
+    ToolsFeature feature,
+    List<AppLocalizations> languages,
+    List<String> words,
+  ) {
+    final wanted = words.map(_bare).toList();
+    for (final l10n in languages) {
+      final own = foldForSearch(
+        '${feature.title(l10n)} ${feature.keywords(l10n)}',
+      ).split(' ').map(_bare).toList();
+      if (wanted.every((word) => own.any((each) => each.startsWith(word)))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// [word] without the Arabic article, so «المساجد» finds «مساجد» and
+  /// «مسجد» finds «المسجد». A short word keeps it: «الم» may be a start.
+  static String _bare(String word) =>
+      word.length > 3 && word.startsWith('ال') ? word.substring(2) : word;
+}

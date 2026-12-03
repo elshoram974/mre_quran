@@ -1,6 +1,3 @@
-import 'dart:async';
-
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -25,175 +22,8 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 
 import '../../helpers/adhan_fixtures.dart';
 import '../../helpers/adhkar_fixtures.dart';
+import '../../helpers/fake_maps.dart';
 import '../../helpers/memory_settings_repository.dart';
-
-/// A map that draws nothing and moves when a test says so, as a hand would.
-class _FakeMaps extends GoogleMapsFlutterPlatform {
-  final _started = StreamController<CameraMoveStartedEvent>.broadcast();
-  final _moved = StreamController<CameraMoveEvent>.broadcast();
-  final _idle = StreamController<CameraIdleEvent>.broadcast();
-  int _mapId = -1;
-
-  /// Pans the map until its middle is over [target], then lets go.
-  void pan(LatLng target) {
-    _started.add(CameraMoveStartedEvent(_mapId));
-    _moved.add(
-      CameraMoveEvent(_mapId, CameraPosition(target: target, zoom: 14)),
-    );
-    _idle.add(CameraIdleEvent(_mapId));
-  }
-
-  @override
-  Widget buildViewWithConfiguration(
-    int creationId,
-    PlatformViewCreatedCallback onPlatformViewCreated, {
-    required MapWidgetConfiguration widgetConfiguration,
-    MapConfiguration mapConfiguration = const MapConfiguration(),
-    MapObjects mapObjects = const MapObjects(),
-  }) {
-    // Built again at every change; the view is created once.
-    if (_mapId != creationId) {
-      _mapId = creationId;
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => onPlatformViewCreated(creationId),
-      );
-    }
-    return const SizedBox.expand();
-  }
-
-  @override
-  Future<void> init(int mapId) async {}
-
-  @override
-  Future<void> updateMapConfiguration(
-    MapConfiguration configuration, {
-    required int mapId,
-  }) async {}
-
-  @override
-  Future<void> updateMarkers(
-    MarkerUpdates markerUpdates, {
-    required int mapId,
-  }) async {}
-
-  @override
-  Future<void> updatePolygons(
-    PolygonUpdates polygonUpdates, {
-    required int mapId,
-  }) async {}
-
-  @override
-  Future<void> updatePolylines(
-    PolylineUpdates polylineUpdates, {
-    required int mapId,
-  }) async {}
-
-  @override
-  Future<void> updateCircles(
-    CircleUpdates circleUpdates, {
-    required int mapId,
-  }) async {}
-
-  @override
-  Future<void> updateHeatmaps(
-    HeatmapUpdates heatmapUpdates, {
-    required int mapId,
-  }) async {}
-
-  @override
-  Future<void> updateTileOverlays({
-    required Set<TileOverlay> newTileOverlays,
-    required int mapId,
-  }) async {}
-
-  @override
-  Future<void> updateClusterManagers(
-    ClusterManagerUpdates clusterManagerUpdates, {
-    required int mapId,
-  }) async {}
-
-  @override
-  Future<void> updateGroundOverlays(
-    GroundOverlayUpdates groundOverlayUpdates, {
-    required int mapId,
-  }) async {}
-
-  @override
-  Future<void> animateCamera(
-    CameraUpdate cameraUpdate, {
-    required int mapId,
-  }) async {}
-
-  @override
-  Future<void> moveCamera(
-    CameraUpdate cameraUpdate, {
-    required int mapId,
-  }) async {}
-
-  @override
-  void dispose({required int mapId}) {}
-
-  @override
-  Stream<CameraMoveStartedEvent> onCameraMoveStarted({required int mapId}) =>
-      _started.stream;
-
-  @override
-  Stream<CameraMoveEvent> onCameraMove({required int mapId}) => _moved.stream;
-
-  @override
-  Stream<CameraIdleEvent> onCameraIdle({required int mapId}) => _idle.stream;
-
-  @override
-  Stream<MarkerTapEvent> onMarkerTap({required int mapId}) =>
-      const Stream.empty();
-
-  @override
-  Stream<InfoWindowTapEvent> onInfoWindowTap({required int mapId}) =>
-      const Stream.empty();
-
-  @override
-  Stream<MarkerDragStartEvent> onMarkerDragStart({required int mapId}) =>
-      const Stream.empty();
-
-  @override
-  Stream<MarkerDragEvent> onMarkerDrag({required int mapId}) =>
-      const Stream.empty();
-
-  @override
-  Stream<MarkerDragEndEvent> onMarkerDragEnd({required int mapId}) =>
-      const Stream.empty();
-
-  @override
-  Stream<PolylineTapEvent> onPolylineTap({required int mapId}) =>
-      const Stream.empty();
-
-  @override
-  Stream<PolygonTapEvent> onPolygonTap({required int mapId}) =>
-      const Stream.empty();
-
-  @override
-  Stream<CircleTapEvent> onCircleTap({required int mapId}) =>
-      const Stream.empty();
-
-  @override
-  Stream<PointOfInterestTapEvent> onPointOfInterestTap({required int mapId}) =>
-      const Stream.empty();
-
-  @override
-  Stream<MapTapEvent> onTap({required int mapId}) => const Stream.empty();
-
-  @override
-  Stream<MapLongPressEvent> onLongPress({required int mapId}) =>
-      const Stream.empty();
-
-  @override
-  Stream<ClusterTapEvent> onClusterTap({required int mapId}) =>
-      const Stream.empty();
-
-  @override
-  Stream<GroundOverlayTapEvent> onGroundOverlayTap({required int mapId}) =>
-      const Stream.empty();
-}
 
 class _Names implements PlaceNameSource {
   @override
@@ -214,13 +44,13 @@ final _cairo = PrayerPlace(30.04, 31.24);
 final _istanbul = PrayerPlace(41.01, 28.97);
 
 void main() {
-  late _FakeMaps maps;
+  late FakeMaps maps;
   late MemoryPrayerRepository repository;
 
   setUp(() {
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.empty();
-    maps = _FakeMaps();
+    maps = FakeMaps();
     GoogleMapsFlutterPlatform.instance = maps;
     repository = MemoryPrayerRepository();
   });

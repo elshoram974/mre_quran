@@ -22,6 +22,49 @@ abstract final class AppConfig {
   /// The privacy policy, in the same place. Both stores ask for it too.
   static const String privacyPolicy = '${mediaBase}privacy/';
 
+  /// OpenStreetMap's Nominatim search, where the nearest mosques are looked
+  /// up first: free and public, with no key. See D-112.
+  static const String nominatimSearch =
+      'https://nominatim.openstreetmap.org/search';
+
+  /// The OpenStreetMap Overpass servers the nearest mosques are looked up
+  /// on when Nominatim cannot answer, tried in turn. See D-112.
+  static const List<String> overpassServers = [
+    'https://overpass-api.de/api/interpreter',
+    'https://overpass.private.coffee/api/interpreter',
+  ];
+
+  /// OpenStreetMap's notes API, where a missing mosque is reported for the
+  /// map's volunteers to add.
+  static const String osmNotesApi =
+      'https://api.openstreetmap.org/api/0.6/notes.json';
+
+  /// OpenStreetMap's page for leaving a note at [latitude], [longitude] by
+  /// hand: where a missing mosque is reported when the app cannot send it.
+  static Uri osmNewNote(double latitude, double longitude) => Uri.https(
+    'www.openstreetmap.org',
+    '/note/new',
+  ).replace(fragment: 'map=19/$latitude/$longitude');
+
+  /// Opens Google Maps with the way to [latitude], [longitude], on foot or
+  /// by car ([driving]).
+  static Uri directions(
+    double latitude,
+    double longitude, {
+    required bool driving,
+  }) => Uri.https('www.google.com', '/maps/dir/', {
+    'api': '1',
+    'destination': '$latitude,$longitude',
+    'travelmode': driving ? 'driving' : 'walking',
+  });
+
+  /// Opens Google Maps at [latitude], [longitude].
+  static Uri mapAt(double latitude, double longitude) => Uri.https(
+    'www.google.com',
+    '/maps/search/',
+    {'api': '1', 'query': '$latitude,$longitude'},
+  );
+
   /// The WhatsApp number people can write to, in international form
   /// without the `+`.
   static const String whatsAppNumber = '201553668845';

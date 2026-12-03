@@ -3273,4 +3273,115 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get sunriseBirdsHint =>
       'A notice with birdsong when the sun rises and Fajr\'s time ends, while Fajr\'s alert is on.';
+
+  @override
+  String get toolsFeatures => 'Features';
+
+  @override
+  String get mosquesTitle => 'Nearest mosque';
+
+  @override
+  String get mosquesTileSubtitle => 'The mosques near you, and the way to each';
+
+  @override
+  String get mosquesKeywords =>
+      'mosque, mosques, masjid, near, nearby, map, directions, way';
+
+  @override
+  String get qiblaKeywords => 'qibla, compass, direction, kaaba, mecca';
+
+  @override
+  String get alarmsKeywords => 'alarm, alarms, wake, wake up, prayer, fajr';
+
+  @override
+  String get mosquesPrivacyNote =>
+      'To find mosques, your place, rounded to about 100 m, is sent to the free OpenStreetMap service, with nothing that says who you are.';
+
+  @override
+  String get mosquesNearYou => 'Mosques near you';
+
+  @override
+  String mosquesNear(String place) {
+    return 'Mosques near $place';
+  }
+
+  @override
+  String get mosquesLocate => 'Update my place';
+
+  @override
+  String get mosquesLoadError => 'Couldn\'t find the mosques';
+
+  @override
+  String get mosquesOffline =>
+      'Check your internet connection, then try again.';
+
+  @override
+  String get mosquesServerBusy =>
+      'The map service is busy. Try again in a moment.';
+
+  @override
+  String get mosquesNoneTitle => 'No mosque on the map near you';
+
+  @override
+  String mosquesNoneBody(String distance) {
+    return 'None within $distance. If there is one near you, add it to the map.';
+  }
+
+  @override
+  String get mosquesAttribution => 'Map data © OpenStreetMap contributors';
+
+  @override
+  String get mosqueUnnamed => 'Mosque';
+
+  @override
+  String mosqueDistanceMetres(String distance) {
+    return '$distance m';
+  }
+
+  @override
+  String mosqueDistanceKm(String distance) {
+    return '$distance km';
+  }
+
+  @override
+  String mosqueAway(String distance) {
+    return '$distance away';
+  }
+
+  @override
+  String get mosqueWalk => 'Walking directions';
+
+  @override
+  String get mosqueDrive => 'Driving directions';
+
+  @override
+  String get mosqueOnMap => 'Show on the map';
+
+  @override
+  String get mosqueAddTitle => 'Add a missing mosque';
+
+  @override
+  String get mosqueAddTileSubtitle =>
+      'A mosque near you isn\'t listed? Send it to OpenStreetMap\'s map';
+
+  @override
+  String get mosqueAddHint =>
+      'Move the map until the pin is on the mosque, and write its name. It goes as a public note, without your name, to OpenStreetMap\'s volunteers, who add it to the map; it shows here once they have.';
+
+  @override
+  String get mosqueAddNameHint => 'The mosque\'s name';
+
+  @override
+  String get mosqueAddSend => 'Send';
+
+  @override
+  String get mosqueAddSent =>
+      'Sent, thank you. The mosque shows here once the volunteers add it.';
+
+  @override
+  String get mosqueAddFailed =>
+      'Couldn\'t send it. You can add it on OpenStreetMap\'s website instead.';
+
+  @override
+  String get mosqueAddOnWeb => 'Open OpenStreetMap';
 }

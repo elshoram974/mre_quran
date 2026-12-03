@@ -29,6 +29,8 @@ import '../features/prayer/presentation/prayer_tuning_page.dart';
 import '../features/reminders/presentation/reminder_editor_page.dart';
 import '../features/reminders/presentation/reminders_page.dart';
 import '../features/prayer/presentation/qibla_page.dart';
+import '../features/mosques/presentation/mosque_add_page.dart';
+import '../features/mosques/presentation/mosques_page.dart';
 import '../features/quran_index/presentation/quran_index_page.dart';
 import '../features/quran_text/presentation/quran_search_page.dart';
 import '../features/settings/presentation/offline_settings_page.dart';
@@ -181,6 +183,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoute.qibla.path,
         pageBuilder: (context, state) =>
             _page(context, state, const QiblaPage()),
+      ),
+      GoRoute(
+        path: AppRoute.mosques.path,
+        pageBuilder: (context, state) =>
+            _page(context, state, const MosquesPage()),
+      ),
+      GoRoute(
+        path: AppRoute.mosqueAdd.path,
+        pageBuilder: (context, state) =>
+            _page(context, state, const MosqueAddPage()),
       ),
       GoRoute(
         path: AppRoute.settingsView.path,
@@ -411,6 +423,8 @@ enum AppRoute {
   prayerTimes('/prayer-times'),
   prayerLocationPicker('/prayer-location'),
   qibla('/qibla'),
+  mosques('/mosques'),
+  mosqueAdd('/mosques/add'),
   adhan('/adhan'),
   prayerTuning('/prayer-tuning'),
   iqama('/iqama'),

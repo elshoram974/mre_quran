@@ -1372,3 +1372,26 @@
 - **Why:** the owner asked for the page to look large without crowding its number and the surah's name, and for
   birdsong at sunrise when the adhan is on (2026-12-03).
 
+
+## D-112: The nearest mosques from OpenStreetMap; a missing one reported as a note
+
+- **Decision:** «أقرب مسجد» lists the mosques around the prayer place, nearest first, from OpenStreetMap
+  (`amenity=place_of_worship` + `religion=muslim`), with no key and no server of the app's own: first Nominatim
+  (`AppConfig.nominatimSearch`, about a second, but only named mosques, at most 40 a search, no more than one
+  search a second), and when it cannot answer the Overpass API (`AppConfig.overpassServers`), which knows every
+  mosque but was often busy or took 30 s when tried (2026-12-03). The search starts at 1 km and
+  widens to 3 and 10 km until three are found. A mosque opens a sheet with its distance and address and the way
+  to it in Google Maps, on foot or by car (a `google.com/maps/dir` link, so no Directions API key either).
+- **Decision:** a mosque the map lacks is reported from the app: the person puts a pin on it and writes its name,
+  and the app leaves an anonymous public note through OpenStreetMap's notes API. Volunteers check notes and add
+  the mosque; it then shows in the list. The app keeps no list of its own. When the note cannot be sent, the
+  page opens OpenStreetMap's own "new note" page at the pin.
+- **Privacy:** this is the one feature where the place leaves the device: rounded to three decimals (about
+  100 m), with nothing that identifies the person, only when the page is opened. The page says so, and the
+  privacy policy (`mre_quran_global/privacy/`) says so. The map's data is credited («© OpenStreetMap
+  contributors», ODbL).
+- **Where:** a tile in Settings, a row in the Tools tab (with the Qibla and the prayer alarms, now also there),
+  the Tools search («مسجد», «جامع», «mosque», …), and a home-screen shortcut.
+- **Why:** the owner asked for the nearest mosques with directions, and for people to add a missing one, without
+  a server or a paid API (2026-12-03). Adding straight to the map would need each person's OpenStreetMap account;
+  a note needs none.

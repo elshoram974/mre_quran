@@ -9,6 +9,7 @@ import '../../prayer_guide/application/prayer_guide_providers.dart';
 import '../../prayer_guide/domain/prayer_guide_search.dart';
 import '../domain/tools_search.dart';
 import '../domain/tools_section.dart';
+import 'tools_feature_search.dart';
 
 /// What the searches of the Tools tab look through, one source per section.
 ///
@@ -17,6 +18,7 @@ import '../domain/tools_section.dart';
 /// own search can ask it alone.
 final toolsSearchSourcesProvider = Provider<List<ToolsSearchSource>>(
   (ref) => [
+    const FeaturesToolsSearchSource(),
     PrayerGuideToolsSearchSource(
       () => ref.read(prayerGuideSearchIndexProvider.future),
     ),

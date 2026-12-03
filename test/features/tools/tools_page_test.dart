@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mre_quran/app/router.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/core/search/search_query.dart';
 import 'package:mre_quran/core/widgets/app_search_button.dart';
@@ -7,7 +8,9 @@ import 'package:mre_quran/core/widgets/app_section_header.dart';
 import 'package:mre_quran/core/widgets/app_tag.dart';
 import 'package:mre_quran/features/adhkar/presentation/adhkar_section_page.dart';
 import 'package:mre_quran/features/prayer_guide/presentation/prayer_guide_page.dart';
+import 'package:mre_quran/features/tools/domain/tools_feature.dart';
 import 'package:mre_quran/features/tools/domain/tools_section.dart';
+import 'package:mre_quran/features/tools/presentation/tools_feature_view.dart';
 import 'package:mre_quran/features/tools/presentation/tools_page.dart';
 import 'package:mre_quran/features/tools/presentation/tools_search_page.dart';
 
@@ -65,7 +68,7 @@ void main() {
         await pumpAdhkarApp(tester, size: size);
         expect(tester.takeException(), isNull);
         final tops = {
-          for (final section in ToolsSection.values)
+          for (final section in ToolsSection.pages)
             tester.getTopLeft(_tile(section)).dy,
         };
         expect(tops, hasLength(oneRow ? 1 : 2));
@@ -82,7 +85,7 @@ void main() {
         theme: AppTheme.dark,
       );
       expect(tester.takeException(), isNull);
-      for (final section in ToolsSection.values) {
+      for (final section in ToolsSection.pages) {
         expect(_tile(section), findsOneWidget);
       }
     });
@@ -133,6 +136,56 @@ void main() {
         expect(find.text(title), findsOneWidget);
       });
     }
+  });
+
+  group('the features', () {
+    for (final (feature, title) in [
+      (ToolsFeature.mosques, 'أقرب مسجد'),
+      (ToolsFeature.qibla, 'القبلة'),
+      (ToolsFeature.prayerAlarms, 'منبهات الصلاة'),
+    ]) {
+      testWidgets('$title is on the tab and opens its page', (tester) async {
+        await pumpAdhkarApp(tester);
+        final row = find.byKey(ValueKey(feature));
+        await tapVisible(tester, row);
+        await tester.pumpAndSettle();
+        expect(find.text(feature.route.name), findsOneWidget, reason: title);
+      });
+    }
+
+    testWidgets('the search finds them by the words people use', (
+      tester,
+    ) async {
+      await pumpAdhkarApp(tester);
+      await tester.tap(find.byType(AppSearchButton));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'جامع');
+      await tester.pump(searchPause);
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(AppSectionHeader, 'المزايا'), findsOneWidget);
+      await tester.tap(find.text('أقرب مسجد'));
+      await tester.pumpAndSettle();
+      expect(find.text(AppRoute.mosques.name), findsOneWidget);
+    });
+
+    testWidgets('lay out in English, in the dark, with large text', (
+      tester,
+    ) async {
+      await pumpAdhkarApp(
+        tester,
+        locale: 'en',
+        size: const Size(320, 640),
+        textScale: 2,
+        theme: AppTheme.dark,
+      );
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey(ToolsFeature.mosques)),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text(AppRoute.mosques.name), findsOneWidget);
+    });
   });
 
   testWidgets('Arabic RTL: the search waits for typing to pause, then groups '

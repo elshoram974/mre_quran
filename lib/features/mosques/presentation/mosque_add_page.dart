@@ -1,0 +1,175 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mre_fields/mre_fields.dart';
+
+import '../../../core/config/app_config.dart';
+import '../../../core/diagnostics/app_logger.dart';
+import '../../../core/l10n/l10n.dart';
+import '../../../core/links/link_opener.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_map_pin.dart';
+import '../../../core/widgets/app_notice.dart';
+import '../../../core/widgets/app_page_scaffold.dart';
+import '../../../core/widgets/app_snack_bar.dart';
+import '../../prayer/application/prayer_provider.dart';
+import '../application/mosque_providers.dart';
+import '../data/mosque_source.dart';
+
+/// Reports a mosque OpenStreetMap's map lacks: the person moves the map
+/// until the pin is on it, writes its name, and sends.
+///
+/// The app has no server: the report is a public, anonymous note on
+/// OpenStreetMap, which the map's volunteers check and add, often within
+/// days. The app does not add it to its own list; it shows once it is on the
+/// map. When the note cannot be sent, the page offers OpenStreetMap's own
+/// page for it.
+class MosqueAddPage extends ConsumerStatefulWidget {
+  /// Creates the page.
+  const MosqueAddPage({super.key});
+
+  @override
+  ConsumerState<MosqueAddPage> createState() => _MosqueAddPageState();
+}
+
+class _MosqueAddPageState extends ConsumerState<MosqueAddPage> {
+  final TextEditingController _name = TextEditingController();
+  LatLng? _target;
+  bool _sending = false;
+  bool _failed = false;
+
+  /// Close enough to put the pin on one building.
+  static const double _zoom = 18;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send(LatLng at) async {
+    final name = _name.text.trim();
+    if (name.isEmpty || _sending) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _sending = true;
+      _failed = false;
+    });
+    try {
+      await ref
+          .read(mosqueSourceProvider)
+          .report(at.latitude, at.longitude, name);
+      if (!mounted) return;
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(AppSnackBar(context.l10n.mosqueAddSent));
+      context.pop();
+    } on MosqueSourceException catch (error) {
+      AppLogger.debug('Mosque note not sent: $error');
+      if (mounted) setState(() => _failed = true);
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final place = ref.watch(prayerProvider.select((s) => s.value?.place));
+    final start = place == null
+        ? null
+        : LatLng(place.latitude, place.longitude);
+    final at = _target ?? start;
+    return AppPageScaffold(
+      title: l10n.mosqueAddTitle,
+      loading: _sending,
+      body: Column(
+        children: [
+          Expanded(
+            child: start == null
+                ? const SizedBox.shrink()
+                : Stack(
+                    children: [
+                      RepaintBoundary(
+                        child: GoogleMap(
+                          initialCameraPosition: CameraPosition(
+                            target: start,
+                            zoom: _zoom,
+                          ),
+                          buildingsEnabled: false,
+                          indoorViewEnabled: false,
+                          tiltGesturesEnabled: false,
+                          rotateGesturesEnabled: false,
+                          compassEnabled: false,
+                          mapToolbarEnabled: false,
+                          myLocationButtonEnabled: false,
+                          onCameraMove: (position) => _target = position.target,
+                          // The button and the link read the pin's place
+                          // when the map settles.
+                          onCameraIdle: () => setState(() {}),
+                        ),
+                      ),
+                      const IgnorePointer(child: Center(child: AppMapPin())),
+                    ],
+                  ),
+          ),
+          SafeArea(
+            top: false,
+            child: ConstrainedBox(
+              // Small screens and large text: the panel scrolls rather than
+              // push the map away.
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * 0.5,
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsetsDirectional.all(
+                  AppTokens.gutterCompact,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AppNotice(l10n.mosqueAddHint, icon: Icons.info_outline),
+                    const SizedBox(height: AppTokens.spaceMedium),
+                    MRETextField(
+                      controller: _name,
+                      hintText: l10n.mosqueAddNameHint,
+                      textInputAction: TextInputAction.send,
+                      onChanged: (_) => setState(() {}),
+                      onFieldSubmitted: (_) {
+                        if (at != null) _send(at);
+                      },
+                    ),
+                    if (_failed) ...[
+                      const SizedBox(height: AppTokens.spaceMedium),
+                      AppNotice(l10n.mosqueAddFailed, error: true),
+                      if (at != null)
+                        TextButton.icon(
+                          onPressed: () => openLinkOrSay(
+                            context,
+                            ref,
+                            AppConfig.osmNewNote(at.latitude, at.longitude),
+                          ),
+                          icon: const Icon(Icons.open_in_new),
+                          label: Text(l10n.mosqueAddOnWeb),
+                        ),
+                    ],
+                    const SizedBox(height: AppTokens.spaceMedium),
+                    FilledButton.icon(
+                      onPressed:
+                          at == null || _sending || _name.text.trim().isEmpty
+                          ? null
+                          : () => _send(at),
+                      icon: const Icon(Icons.send_outlined),
+                      label: Text(l10n.mosqueAddSend),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

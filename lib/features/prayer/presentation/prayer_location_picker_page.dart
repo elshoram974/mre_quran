@@ -9,6 +9,7 @@ import 'package:mre_fields/mre_fields.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_map_pin.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../settings/application/digits_provider.dart';
@@ -141,7 +142,7 @@ class _PrayerLocationPickerPageState
                     onCameraIdle: _selectCameraTarget,
                   ),
                 ),
-                const IgnorePointer(child: Center(child: _MapPin())),
+                const IgnorePointer(child: Center(child: AppMapPin())),
                 if (_notFound || results.isNotEmpty)
                   Align(
                     alignment: AlignmentDirectional.topCenter,
@@ -423,48 +424,6 @@ class _PrayerLocationPickerPageState
 
   /// Zoom that shows a neighbourhood around a chosen place.
   static const double _placeZoom = 14;
-}
-
-/// The pin over the middle of the map. Its tip, not its centre, is the place:
-/// a dot under the tip shows exactly where.
-class _MapPin extends StatelessWidget {
-  const _MapPin();
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final color = scheme.error;
-    const dot = 8.0;
-    return Stack(
-      alignment: AlignmentDirectional.center,
-      clipBehavior: Clip.none,
-      children: [
-        DecoratedBox(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: color.withValues(alpha: 0.35),
-          ),
-          child: const SizedBox.square(dimension: dot),
-        ),
-        Transform.translate(
-          // The pin's tip, rather than its centre, on the camera target at
-          // the centre of the map.
-          offset: const Offset(0, -AppTokens.minTarget / 2),
-          child: Icon(
-            Icons.location_pin,
-            size: AppTokens.minTarget,
-            color: color,
-            shadows: [
-              Shadow(
-                blurRadius: 4,
-                color: scheme.shadow.withValues(alpha: 0.35),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
 }
 
 /// One place a search found: its name when it is known, always its numbers.

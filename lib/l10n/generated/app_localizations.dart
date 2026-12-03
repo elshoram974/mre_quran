@@ -5460,6 +5460,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A notice with birdsong when the sun rises and Fajr\'s time ends, while Fajr\'s alert is on.'**
   String get sunriseBirdsHint;
+
+  /// No description provided for @toolsFeatures.
+  ///
+  /// In en, this message translates to:
+  /// **'Features'**
+  String get toolsFeatures;
+
+  /// No description provided for @mosquesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearest mosque'**
+  String get mosquesTitle;
+
+  /// No description provided for @mosquesTileSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The mosques near you, and the way to each'**
+  String get mosquesTileSubtitle;
+
+  /// No description provided for @mosquesKeywords.
+  ///
+  /// In en, this message translates to:
+  /// **'mosque, mosques, masjid, near, nearby, map, directions, way'**
+  String get mosquesKeywords;
+
+  /// No description provided for @qiblaKeywords.
+  ///
+  /// In en, this message translates to:
+  /// **'qibla, compass, direction, kaaba, mecca'**
+  String get qiblaKeywords;
+
+  /// No description provided for @alarmsKeywords.
+  ///
+  /// In en, this message translates to:
+  /// **'alarm, alarms, wake, wake up, prayer, fajr'**
+  String get alarmsKeywords;
+
+  /// No description provided for @mosquesPrivacyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'To find mosques, your place, rounded to about 100 m, is sent to the free OpenStreetMap service, with nothing that says who you are.'**
+  String get mosquesPrivacyNote;
+
+  /// No description provided for @mosquesNearYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Mosques near you'**
+  String get mosquesNearYou;
+
+  /// No description provided for @mosquesNear.
+  ///
+  /// In en, this message translates to:
+  /// **'Mosques near {place}'**
+  String mosquesNear(String place);
+
+  /// No description provided for @mosquesLocate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update my place'**
+  String get mosquesLocate;
+
+  /// No description provided for @mosquesLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t find the mosques'**
+  String get mosquesLoadError;
+
+  /// No description provided for @mosquesOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your internet connection, then try again.'**
+  String get mosquesOffline;
+
+  /// No description provided for @mosquesServerBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'The map service is busy. Try again in a moment.'**
+  String get mosquesServerBusy;
+
+  /// No description provided for @mosquesNoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No mosque on the map near you'**
+  String get mosquesNoneTitle;
+
+  /// No description provided for @mosquesNoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'None within {distance}. If there is one near you, add it to the map.'**
+  String mosquesNoneBody(String distance);
+
+  /// No description provided for @mosquesAttribution.
+  ///
+  /// In en, this message translates to:
+  /// **'Map data © OpenStreetMap contributors'**
+  String get mosquesAttribution;
+
+  /// No description provided for @mosqueUnnamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Mosque'**
+  String get mosqueUnnamed;
+
+  /// No description provided for @mosqueDistanceMetres.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} m'**
+  String mosqueDistanceMetres(String distance);
+
+  /// No description provided for @mosqueDistanceKm.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} km'**
+  String mosqueDistanceKm(String distance);
+
+  /// No description provided for @mosqueAway.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} away'**
+  String mosqueAway(String distance);
+
+  /// No description provided for @mosqueWalk.
+  ///
+  /// In en, this message translates to:
+  /// **'Walking directions'**
+  String get mosqueWalk;
+
+  /// No description provided for @mosqueDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Driving directions'**
+  String get mosqueDrive;
+
+  /// No description provided for @mosqueOnMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Show on the map'**
+  String get mosqueOnMap;
+
+  /// No description provided for @mosqueAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a missing mosque'**
+  String get mosqueAddTitle;
+
+  /// No description provided for @mosqueAddTileSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A mosque near you isn\'t listed? Send it to OpenStreetMap\'s map'**
+  String get mosqueAddTileSubtitle;
+
+  /// No description provided for @mosqueAddHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the map until the pin is on the mosque, and write its name. It goes as a public note, without your name, to OpenStreetMap\'s volunteers, who add it to the map; it shows here once they have.'**
+  String get mosqueAddHint;
+
+  /// No description provided for @mosqueAddNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The mosque\'s name'**
+  String get mosqueAddNameHint;
+
+  /// No description provided for @mosqueAddSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get mosqueAddSend;
+
+  /// No description provided for @mosqueAddSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent, thank you. The mosque shows here once the volunteers add it.'**
+  String get mosqueAddSent;
+
+  /// No description provided for @mosqueAddFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t send it. You can add it on OpenStreetMap\'s website instead.'**
+  String get mosqueAddFailed;
+
+  /// No description provided for @mosqueAddOnWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Open OpenStreetMap'**
+  String get mosqueAddOnWeb;
 }
 
 class _AppLocalizationsDelegate

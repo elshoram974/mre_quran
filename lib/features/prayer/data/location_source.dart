@@ -44,8 +44,8 @@ abstract interface class LocationSource {
 /// [LocationSource] over `geolocator`, respecting the person's accuracy choice.
 ///
 /// No background location, no foreground service: one reading, when the app is
-/// open. The position is rounded to four decimals and never leaves the
-/// device.
+/// open. The position is rounded to four decimals. It leaves the device
+/// only for the nearest mosques, rounded further (D-112).
 class GeolocatorLocationSource implements LocationSource {
   /// Creates the source.
   const GeolocatorLocationSource();

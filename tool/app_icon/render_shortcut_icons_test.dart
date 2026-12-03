@@ -30,6 +30,7 @@ const String _ios = 'ios/Runner/Assets.xcassets';
 const Map<AppShortcut, IconData> _icons = {
   AppShortcut.prayerTimes: Icons.mosque_outlined,
   AppShortcut.qibla: Icons.explore_outlined,
+  AppShortcut.mosques: Icons.place_outlined,
   AppShortcut.adhkar: Icons.volunteer_activism_outlined,
   AppShortcut.reader: Icons.auto_stories_outlined,
 };
