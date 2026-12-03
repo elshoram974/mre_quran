@@ -305,7 +305,7 @@ abstract class AppLocalizations {
   /// No description provided for @arabicDigitsDescription.
   ///
   /// In en, this message translates to:
-  /// **'Use Arabic-Indic digits in the interface.'**
+  /// **'Use Arabic-Indic digits wherever Arabic is shown, in the app and its widgets. English always uses Western digits.'**
   String get arabicDigitsDescription;
 
   /// No description provided for @privacy.

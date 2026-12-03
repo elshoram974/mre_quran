@@ -313,12 +313,12 @@ void main() {
 
     testWidgets('in English the words are English and read left to right, '
         'on the Mushaf\'s own sides', (tester) async {
-      // The numbers keep the app's digit style, here the default
-      // Arabic-Indic.
+      // English is written with Western digits, whatever the Arabic
+      // digits setting.
       for (final (page, hizb) in const [
-        (5, '¼ Hizb ١'),
-        (11, 'Hizb ٢'),
-        (599, '¾ Hizb ٦٠'),
+        (5, '¼ Hizb 1'),
+        (11, 'Hizb 2'),
+        (599, '¾ Hizb 60'),
       ]) {
         await labels(tester, page, locale: 'en');
         expect(_word(hizb).hitTestable(), findsOneWidget, reason: '$page');
@@ -328,13 +328,13 @@ void main() {
           tester.getCenter(_word(label).hitTestable()).dx;
       // The Mushaf runs right to left in every language, so the sides stay:
       // from the left, the juz, the hizb, the surah, named in English.
-      final row = chips(tester, '½ Hizb ٢');
+      final row = chips(tester, '½ Hizb 2');
       expect(row, hasLength(3));
-      expect(at('Juz ١'), closeTo(row[0].center.dx, 1));
-      expect(at('½ Hizb ٢'), closeTo(row[1].center.dx, 1));
+      expect(at('Juz 1'), closeTo(row[0].center.dx, 1));
+      expect(at('½ Hizb 2'), closeTo(row[1].center.dx, 1));
       expect(at('Surah Al-Baqara'), closeTo(row[2].center.dx, 1));
       // The words themselves read left to right, so the fraction leads.
-      for (final label in ['Juz ١', '½ Hizb ٢']) {
+      for (final label in ['Juz 1', '½ Hizb 2']) {
         expect(
           tester
               .widget<Text>(
@@ -391,7 +391,7 @@ void main() {
         for (final textScale in [1.0, 2.0]) {
           for (final (locale, juz) in const [
             ('ar', 'الجزء ٣٠'),
-            ('en', 'Juz ٣٠'),
+            ('en', 'Juz 30'),
           ]) {
             await labels(
               tester,
@@ -556,7 +556,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(PageScrubber),
-        matching: find.text('الإخلاص · Juz ٣٠ · ¾ Hizb ٦٠'),
+        matching: find.text('الإخلاص · Juz 30 · ¾ Hizb 60'),
       ),
       findsOneWidget,
     );

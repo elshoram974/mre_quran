@@ -335,8 +335,8 @@ void main() {
     await tester.tap(find.text('Hizb'));
     await tester.pumpAndSettle();
     // The numbers keep the app's digit style, here the default Arabic-Indic.
-    expect(find.text('Hizb ١'), findsOneWidget);
-    expect(find.text('Juz ١'), findsOneWidget);
+    expect(find.text('Hizb 1'), findsOneWidget);
+    expect(find.text('Juz 1'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

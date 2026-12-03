@@ -164,6 +164,43 @@ void main() {
     expect(day['dateLabel'] as String, matches(RegExp(r'[A-Za-z]')));
   });
 
+  testWidgets('an English widget writes Western digits even when the Arabic '
+      'app writes Arabic-Indic ones', (tester) async {
+    final updates = await sent(
+      tester,
+      _WithPlace.new,
+      settings: const AppSettings(widgetLocaleCode: 'en'),
+    );
+    final payload = updates.whereType<Map<Object?, Object?>>().last;
+    expect(payload['useArabicDigits'], isFalse);
+    final arabicIndic = RegExp('[٠-٩۰-۹]');
+    final day =
+        (payload['days'] as List<Object?>).first as Map<Object?, Object?>;
+    final rows = day['rows'] as List<Object?>;
+    for (final text in [
+      day['dateLabel'],
+      day['hijriLabel'],
+      for (final row in rows) (row as Map<Object?, Object?>)['time'],
+    ]) {
+      expect(text as String, isNot(contains(arabicIndic)));
+      expect(text, contains(RegExp('[0-9]')));
+    }
+  });
+
+  testWidgets('an Arabic widget keeps the Arabic-Indic digits under an '
+      'English app', (tester) async {
+    final updates = await sent(
+      tester,
+      _WithPlace.new,
+      settings: const AppSettings(localeCode: 'en', widgetLocaleCode: 'ar'),
+    );
+    final payload = updates.whereType<Map<Object?, Object?>>().last;
+    expect(payload['useArabicDigits'], isTrue);
+    final day =
+        (payload['days'] as List<Object?>).first as Map<Object?, Object?>;
+    expect(day['dateLabel'] as String, isNot(contains(RegExp('[0-9]'))));
+  });
+
   testWidgets('waits for Material localizations before syncing prayer times', (
     tester,
   ) async {

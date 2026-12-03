@@ -39,6 +39,19 @@ class AppSettings {
       ? widgetLocaleCode
       : localeCode;
 
+  /// Whether text in [language] is written with Arabic-Indic digits: only
+  /// Arabic text, and only while [useArabicDigits] is on. English is always
+  /// written with Western digits, so a number never takes another language's
+  /// shape.
+  bool arabicDigitsIn(String language) => language == 'ar' && useArabicDigits;
+
+  /// Whether the app's own screens and notices use Arabic-Indic digits.
+  bool get appArabicDigits => arabicDigitsIn(localeCode);
+
+  /// Whether the home-screen widgets use Arabic-Indic digits, by the language
+  /// they speak ([widgetLanguage]), which can differ from the app's.
+  bool get widgetArabicDigits => arabicDigitsIn(widgetLanguage);
+
   /// Whether the home-screen prayer widgets count the time left down to the
   /// second. Off by default: a widget that redraws every second uses some
   /// battery while it is on screen. The app's own countdown always shows

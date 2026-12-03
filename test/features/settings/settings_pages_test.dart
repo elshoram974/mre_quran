@@ -289,16 +289,26 @@ void main() {
 
     testWidgets('changes the language and the digits', (tester) async {
       final repository = await _pump(tester, const ViewSettingsPage());
-      await _reveal(tester, find.text('اللغة'));
+      await _reveal(tester, find.text('الأرقام العربية'));
+      await tester.tap(find.text('الأرقام العربية'));
+      await tester.pumpAndSettle();
+      expect(repository.settings.useArabicDigits, isFalse);
+      // The language is above the digits.
+      await tester.scrollUntilVisible(
+        find.text('اللغة'),
+        -200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.text('اللغة'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('English').last);
       await tester.pumpAndSettle();
       expect(repository.settings.localeCode, 'en');
-      await _reveal(tester, find.text('الأرقام العربية'));
-      await tester.tap(find.text('الأرقام العربية'));
-      await tester.pumpAndSettle();
-      expect(repository.settings.useArabicDigits, isFalse);
+      // English is always written with Western digits: with the app and its
+      // widgets in English there is no digit shape left to choose.
+      expect(find.text('الأرقام العربية'), findsNothing);
+      expect(find.text('Arabic-Indic digits'), findsNothing);
     });
 
     testWidgets('opens on the Mushaf, and the person can choose the last '

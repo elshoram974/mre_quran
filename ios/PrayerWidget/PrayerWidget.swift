@@ -12,6 +12,13 @@ private var systemIsArabic: Bool {
   return Locale.current.languageCode == "ar"
 }
 
+/// The locale the widgets format with: their language, with the digits the
+/// app chose for it pinned, so a clock or countdown the system writes never
+/// takes another language's digits.
+private func widgetLocale(rtl: Bool, arabicDigits: Bool) -> Locale {
+  Locale(identifier: "\(rtl ? "ar" : "en")@numbers=\(arabicDigits ? "arab" : "latn")")
+}
+
 private func displayDigits(_ value: Int, arabic: Bool) -> String {
   guard arabic else { return String(value) }
   let digits = Array("٠١٢٣٤٥٦٧٨٩")
@@ -161,7 +168,7 @@ private struct TimeLeft: View {
         Text(at, style: .relative)
       }
       if parts.count > 1 { Text(parts[1]) }
-    }.environment(\.locale, Locale(identifier: data.rtl ? "ar" : "en"))
+    }.environment(\.locale, widgetLocale(rtl: data.rtl, arabicDigits: data.arabicDigits))
 
   }
 }
@@ -376,9 +383,10 @@ private struct TasbihView: View {
   let entry: TasbihEntry
   var body: some View {
     let rtl = AdhkarPayload.read()?.rtl ?? Payload.read()?.rtl ?? systemIsArabic
+    let arabicDigits = AdhkarPayload.read()?.arabicDigits ?? Payload.read()?.arabicDigits ?? systemIsArabic
     return content
       .environment(\.layoutDirection, rtl ? .rightToLeft : .leftToRight)
-      .environment(\.locale, Locale(identifier: rtl ? "ar" : "en"))
+      .environment(\.locale, widgetLocale(rtl: rtl, arabicDigits: arabicDigits))
   }
   private var content: AnyView {
     if #available(iOS 17.0, *) {

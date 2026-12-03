@@ -114,7 +114,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get arabicDigitsDescription =>
-      'Use Arabic-Indic digits in the interface.';
+      'Use Arabic-Indic digits wherever Arabic is shown, in the app and its widgets. English always uses Western digits.';
 
   @override
   String get privacy => 'Privacy';

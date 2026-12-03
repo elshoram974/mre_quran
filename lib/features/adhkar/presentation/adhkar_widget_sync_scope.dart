@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/l10n/l10n.dart';
 import '../../../core/notifications/reminder_payload.dart';
 import '../../../core/time/ticking_clock.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -41,6 +40,10 @@ class _AdhkarWidgetSyncScopeState extends ConsumerState<AdhkarWidgetSyncScope> {
       ),
       ref.listenManual(
         settingsProvider.select((value) => value.value?.useArabicDigits),
+        (_, _) => _scheduleSync(),
+      ),
+      ref.listenManual(
+        settingsProvider.select((value) => value.value?.widgetLanguage),
         (_, _) => _scheduleSync(),
       ),
     ]);
@@ -96,26 +99,30 @@ class _AdhkarWidgetSyncScopeState extends ConsumerState<AdhkarWidgetSyncScope> {
         settled.lastInProgress(catalog.collections, afterPrayer: after);
     final collection = resuming ?? ref.read(suggestedCollectionProvider);
     if (collection == null) return AdhkarWidgetSync.update(null);
-    final l10n = context.l10n;
+    // The widgets speak their own language when one was chosen for them:
+    // the words, the digits and the way the text reads.
+    final language = settings.widgetLanguage;
+    final l10n = lookupAppLocalizations(Locale(language));
+    final arabicDigits = settings.widgetArabicDigits;
     return AdhkarWidgetSync.update(
       AdhkarWidgetData(
         label: resuming == null ? l10n.adhkarSuggested : l10n.adhkarResume,
-        title: collection.title(settings.localeCode),
+        title: collection.title(language),
         done: settled.doneRepeats(collection, afterPrayer: after),
         total: collection.requiredRepeats(afterPrayer: after),
         payload: ReminderPayload.forCollection(collection.id),
-        rtl: Directionality.of(context) == TextDirection.rtl,
+        rtl: language == 'ar',
         progressLabel: l10n.adhkarProgress(
           formatDigits(
             settled.doneRepeats(collection, afterPrayer: after),
-            arabic: settings.useArabicDigits,
+            arabic: arabicDigits,
           ),
           formatDigits(
             collection.requiredRepeats(afterPrayer: after),
-            arabic: settings.useArabicDigits,
+            arabic: arabicDigits,
           ),
         ),
-        useArabicDigits: settings.useArabicDigits,
+        useArabicDigits: arabicDigits,
         tasbihLabel: l10n.widgetTasbih,
         tasbihResetLabel: l10n.widgetTasbihReset,
         tasbihCountLabel: l10n.widgetTasbihCount,

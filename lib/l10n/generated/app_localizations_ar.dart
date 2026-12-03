@@ -113,7 +113,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get arabicDigits => 'الأرقام العربية';
 
   @override
-  String get arabicDigitsDescription => 'اعرض الأرقام العربية في الواجهة.';
+  String get arabicDigitsDescription =>
+      'اعرض الأرقام العربية حيث تظهر العربية، في التطبيق وأدواته. الإنجليزية تُكتب دائمًا بالأرقام الغربية.';
 
   @override
   String get privacy => 'الخصوصية';

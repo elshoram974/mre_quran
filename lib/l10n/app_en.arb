@@ -33,7 +33,7 @@
   "reduceMotion": "Reduce motion",
   "reduceMotionDescription": "Keep interface motion minimal.",
   "arabicDigits": "Arabic-Indic digits",
-  "arabicDigitsDescription": "Use Arabic-Indic digits in the interface.",
+  "arabicDigitsDescription": "Use Arabic-Indic digits wherever Arabic is shown, in the app and its widgets. English always uses Western digits.",
   "privacy": "Privacy",
   "privacyPolicy": "Privacy policy",
   "privacyPolicyDescription": "What the app keeps, what it sends, and why",

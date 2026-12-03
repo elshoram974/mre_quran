@@ -130,12 +130,17 @@
                 android:textColor="@color/widget_card_muted"
                 android:textSize="9sp" />
 
+            <!-- Shares the line with the date: a long Hijri date (as English
+                 writes it) once took the whole line and hid the date. -->
             <TextView
                 android:id="@+id/card_hijri"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_weight="1"
                 android:layout_marginStart="8dp"
+                android:ellipsize="end"
                 android:singleLine="true"
+                android:textAlignment="viewEnd"
                 android:text="@string/widget_preview_hijri"
                 android:textColor="@color/widget_card_muted"
                 android:textSize="9sp" />

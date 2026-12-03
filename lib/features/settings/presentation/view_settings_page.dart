@@ -66,19 +66,25 @@ class ViewSettingsPage extends ConsumerWidget {
               onChanged: (value) =>
                   notifier.save(settings.copyWith(localeCode: value)),
             ),
-            const SizedBox(height: AppTokens.spaceMedium),
-            AppGroupCard(
-              children: [
-                AppSwitchTile(
-                  value: settings.useArabicDigits,
-                  onChanged: (value) =>
-                      notifier.save(settings.copyWith(useArabicDigits: value)),
-                  icon: Icons.onetwothree,
-                  title: l10n.arabicDigits,
-                  subtitle: l10n.arabicDigitsDescription,
-                ),
-              ],
-            ),
+            // The digits' shape matters only where Arabic is written: English
+            // always uses Western digits.
+            if (settings.localeCode == 'ar' ||
+                settings.widgetLanguage == 'ar') ...[
+              const SizedBox(height: AppTokens.spaceMedium),
+              AppGroupCard(
+                children: [
+                  AppSwitchTile(
+                    value: settings.useArabicDigits,
+                    onChanged: (value) => notifier.save(
+                      settings.copyWith(useArabicDigits: value),
+                    ),
+                    icon: Icons.onetwothree,
+                    title: l10n.arabicDigits,
+                    subtitle: l10n.arabicDigitsDescription,
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: AppTokens.spaceSection),
             AppSectionHeader(title: l10n.textSize),
             AppCard(
@@ -93,7 +99,7 @@ class ViewSettingsPage extends ConsumerWidget {
                     max: AppSettings.maxReaderFontScale,
                     formatDigits: (value) => formatDisplayDigits(
                       value,
-                      arabic: settings.useArabicDigits,
+                      arabic: settings.appArabicDigits,
                     ),
                     // Saved once it is let go, not at every step.
                     onChangeEnd: (value) => notifier.save(
@@ -109,7 +115,7 @@ class ViewSettingsPage extends ConsumerWidget {
                     hint: l10n.textSizeHint,
                     formatDigits: (value) => formatDisplayDigits(
                       value,
-                      arabic: settings.useArabicDigits,
+                      arabic: settings.appArabicDigits,
                     ),
                     // Saved once it is let go, not at every step.
                     onChangeEnd: (value) => notifier.save(

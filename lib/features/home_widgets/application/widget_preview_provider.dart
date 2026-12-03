@@ -23,7 +23,7 @@ final widgetPreviewDataProvider = FutureProvider.autoDispose<WidgetPreviewData>(
     await initializeDateFormatting(language);
     final l10n = lookupAppLocalizations(Locale(language));
     String digits(String value) =>
-        formatDisplayDigits(value, arabic: settings.useArabicDigits);
+        formatDisplayDigits(value, arabic: settings.widgetArabicDigits);
     String clock(DateTime at) => digits(DateFormat.jm(language).format(at));
 
     final now = ref.read(clockProvider)();

@@ -66,6 +66,10 @@ class _PrayerWidgetSyncScopeState extends ConsumerState<PrayerWidgetSyncScope> {
 
   bool _syncScheduled = false;
 
+  /// Counts the syncs started, so a slower one that began before a newer
+  /// choice (a language picked, then another) cannot overwrite it.
+  int _syncGeneration = 0;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -104,6 +108,7 @@ class _PrayerWidgetSyncScopeState extends ConsumerState<PrayerWidgetSyncScope> {
   }
 
   Future<void> _sync(NextPrayer? next) async {
+    final generation = ++_syncGeneration;
     final settings = ref.read(settingsProvider).value;
     final prayer = ref.read(prayerProvider);
     // Still loading: the widgets keep the times they have. Clearing them here
@@ -118,12 +123,15 @@ class _PrayerWidgetSyncScopeState extends ConsumerState<PrayerWidgetSyncScope> {
     // words, the dates and the clock, and the way the text reads.
     final language = settings.widgetLanguage;
     await initializeDateFormatting(language);
-    if (!mounted) return;
+    if (!mounted || generation != _syncGeneration) return;
     final l10n = lookupAppLocalizations(Locale(language));
-    // From the settings just read: the shared formatter provider can still hold
-    // the previous choice while this runs for a settings change.
+    // The widgets' digits follow their own language, not the app's: an
+    // English widget always has Western digits. Read from the settings just
+    // read: the shared formatter provider can still hold the previous choice
+    // while this runs for a settings change.
+    final arabicDigits = settings.widgetArabicDigits;
     String digits(String value) =>
-        formatDisplayDigits(value, arabic: settings.useArabicDigits);
+        formatDisplayDigits(value, arabic: arabicDigits);
     String clock(DateTime at) => digits(DateFormat.jm(language).format(at));
     final state = prayer.value;
     final place = state?.place;
@@ -136,7 +144,7 @@ class _PrayerWidgetSyncScopeState extends ConsumerState<PrayerWidgetSyncScope> {
         title: prayerNameOn(l10n, next.prayer, next.at),
         time: clock(next.at),
         at: next.at,
-        useArabicDigits: settings.useArabicDigits,
+        useArabicDigits: arabicDigits,
         rtl: language == 'ar',
         seconds: settings.widgetSeconds,
         labels: PrayerWidgetLabels(

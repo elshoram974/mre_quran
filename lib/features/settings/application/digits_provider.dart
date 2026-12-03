@@ -14,11 +14,12 @@ final digitsFormatterProvider = Provider<String Function(int)>((ref) {
   return (value) => format('$value');
 });
 
-/// Formats digit shapes in visible text according to the saved setting.
+/// Formats digit shapes in visible text in the app's language: Arabic-Indic
+/// only for Arabic with the setting on (`AppSettings.appArabicDigits`).
 final displayDigitsFormatterProvider = Provider<String Function(String)>((ref) {
   final arabic = ref.watch(
     settingsProvider.select(
-      (settings) => settings.value?.useArabicDigits ?? true,
+      (settings) => settings.value?.appArabicDigits ?? true,
     ),
   );
   return (value) => formatDisplayDigits(value, arabic: arabic);
