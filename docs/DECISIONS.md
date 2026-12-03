@@ -1411,3 +1411,21 @@
 - **Why:** the owner asked for the nearest mosques with directions, and for people to add a missing one, without
   a server or a paid API (2026-12-03). Adding straight to the map would need each person's OpenStreetMap account;
   a note needs none.
+
+## D-113: Maps that work without Google Play services; photos of mosques; foldable search sections
+
+- **Decision:** the pin map (`AppPinMap`) draws Google's map where Google Play services is on the phone, and
+  OpenStreetMap's (`flutter_map`, tiles from `AppConfig.osmTiles`, credited on the map) where it is not, such as
+  Huawei phones sold since 2019. Android tells which through `MapServices.kt` (`net.mrecode.mre_quran/maps`). On
+  such phones the place search and the place's name use Nominatim (`OsmPlaceSearchSource`, `OsmPlaceNameSource`),
+  since Android has no geocoder there, and «افتحه في تطبيق الخرائط» opens a `geo:` link, so Petal Maps or any map app
+  the person has can take it.
+- **Decision:** a mosque's sheet shows its photos: the `wikimedia_commons`, `image` (Commons only) and `panoramax` tags
+  of its OpenStreetMap entry, and the photo (P18) of its Wikidata item. Each opens whole, with a link to the page that
+  names its author and licence. Photos from other sites are left out: nothing says their licence.
+- **Decision:** on the Tools search each section folds under its heading (`AppFoldHeader`), with its count; the
+  folds are forgotten when the search closes.
+- **Privacy:** on a phone without Google services the typed place name and the map's tile requests go to
+  OpenStreetMap; the privacy policy in `mre_quran_global/privacy/` still has to say so.
+- **Why:** the app is to be published on Huawei AppGallery, where Google's maps and geocoder do not work (owner's
+  request, 2026-12-03).

@@ -14,6 +14,7 @@ import '../../../core/widgets/app_fold_header.dart';
 import '../../../core/widgets/app_tag.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../adhkar/application/adhkar_providers.dart';
+import '../../settings/application/digits_provider.dart';
 import '../../adhkar/presentation/adhkar_icons.dart';
 import '../../adhkar/presentation/adhkar_steps_sheet.dart';
 import '../../prayer_guide/application/prayer_guide_providers.dart';
@@ -181,7 +182,7 @@ class _Results extends ConsumerWidget {
           _header => AppFoldHeader(
             key: ValueKey(('toolsSearchGroup', group.section)),
             title: group.section.label(l10n),
-            count: context.formatNumber(group.hits.length),
+            count: ref.watch(digitsFormatterProvider)(group.hits.length),
             open: !folded.contains(group.section),
             onToggle: () => ref
                 .read(toolsSearchFoldedProvider.notifier)

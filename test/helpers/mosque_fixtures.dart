@@ -63,6 +63,12 @@ class FakeMosqueSource implements MosqueSource {
     return openNotes;
   }
 
+  /// The photo each Wikidata item has; none for an item not in it.
+  Map<String, MosquePhoto> wikidataPhotos = {};
+
+  @override
+  Future<MosquePhoto?> wikidataPhoto(String id) async => wikidataPhotos[id];
+
   @override
   Future<void> report(MosqueReport report) async {
     if (reportFailure case final failure?) throw failure;

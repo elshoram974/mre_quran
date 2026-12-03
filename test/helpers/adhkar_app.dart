@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mre_quran/core/maps/map_services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/app/router.dart';
@@ -126,6 +127,7 @@ Future<FakeReminderScheduler> pumpAdhkarApp(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        googleMapsAvailableProvider.overrideWith((ref) => true),
         adhkarSourceProvider.overrideWithValue(FakeAdhkarSource(catalog, hold)),
         prayerGuideSourceProvider.overrideWithValue(
           FakePrayerGuideSource(hold),

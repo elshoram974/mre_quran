@@ -146,73 +146,76 @@ class _MosqueAddPageState extends ConsumerState<MosqueAddPage> {
                     ),
             ),
             Expanded(
-              child: ListView(
+              child: SingleChildScrollView(
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsetsDirectional.all(
                   AppTokens.gutterCompact,
                 ),
-                children: [
-                  _Label(l10n.mosqueAddNameLabel),
-                  MRETextField(
-                    controller: _name,
-                    hintText: l10n.mosqueAddNameHint,
-                    textInputAction: TextInputAction.next,
-                    onChanged: (_) => setState(() {}),
-                  ),
-                  const SizedBox(height: AppTokens.spaceLarge),
-                  _Label(l10n.mosqueFacilitiesAsk),
-                  Wrap(
-                    spacing: AppTokens.spaceSmall,
-                    runSpacing: AppTokens.spaceSmall,
-                    children: [
-                      for (final facility in MosqueFacility.values)
-                        FilterChip(
-                          avatar: Icon(mosqueFacilityIcon(facility)),
-                          label: Text(mosqueFacilityName(l10n, facility)),
-                          selected: _facilities.contains(facility),
-                          onSelected: (on) => setState(
-                            () => on
-                                ? _facilities.add(facility)
-                                : _facilities.remove(facility),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _Label(l10n.mosqueAddNameLabel),
+                    MRETextField(
+                      controller: _name,
+                      hintText: l10n.mosqueAddNameHint,
+                      textInputAction: TextInputAction.next,
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: AppTokens.spaceLarge),
+                    _Label(l10n.mosqueFacilitiesAsk),
+                    Wrap(
+                      spacing: AppTokens.spaceSmall,
+                      runSpacing: AppTokens.spaceSmall,
+                      children: [
+                        for (final facility in MosqueFacility.values)
+                          FilterChip(
+                            avatar: Icon(mosqueFacilityIcon(facility)),
+                            label: Text(mosqueFacilityName(l10n, facility)),
+                            selected: _facilities.contains(facility),
+                            onSelected: (on) => setState(
+                              () => on
+                                  ? _facilities.add(facility)
+                                  : _facilities.remove(facility),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: AppTokens.spaceLarge),
+                    _Label(l10n.mosqueCommentLabel),
+                    MRETextField(
+                      controller: _comment,
+                      hintText: l10n.mosqueCommentHint,
+                      maxLines: 3,
+                    ),
+                    if (_failed) ...[
+                      const SizedBox(height: AppTokens.spaceLarge),
+                      AppNotice(l10n.mosqueAddFailed, error: true),
+                      if (at != null)
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: TextButton.icon(
+                            onPressed: () => openLinkOrSay(
+                              context,
+                              ref,
+                              AppConfig.osmNewNote(at.latitude, at.longitude),
+                            ),
+                            icon: const Icon(Icons.open_in_new),
+                            label: Text(l10n.mosqueAddOnWeb),
                           ),
                         ),
                     ],
-                  ),
-                  const SizedBox(height: AppTokens.spaceLarge),
-                  _Label(l10n.mosqueCommentLabel),
-                  MRETextField(
-                    controller: _comment,
-                    hintText: l10n.mosqueCommentHint,
-                    maxLines: 3,
-                  ),
-                  if (_failed) ...[
                     const SizedBox(height: AppTokens.spaceLarge),
-                    AppNotice(l10n.mosqueAddFailed, error: true),
-                    if (at != null)
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: TextButton.icon(
-                          onPressed: () => openLinkOrSay(
-                            context,
-                            ref,
-                            AppConfig.osmNewNote(at.latitude, at.longitude),
-                          ),
-                          icon: const Icon(Icons.open_in_new),
-                          label: Text(l10n.mosqueAddOnWeb),
-                        ),
+                    Text(
+                      existing == null
+                          ? l10n.mosqueAddHint
+                          : l10n.mosqueDetailsHint,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
                       ),
-                  ],
-                  const SizedBox(height: AppTokens.spaceLarge),
-                  Text(
-                    existing == null
-                        ? l10n.mosqueAddHint
-                        : l10n.mosqueDetailsHint,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             // The button stays in sight under the form, however long it is.

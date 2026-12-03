@@ -68,20 +68,18 @@ class MosqueSheet extends ConsumerWidget {
             _Photos(mosque: mosque),
             const SizedBox(height: AppTokens.spaceMedium),
           ],
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: Text(name, style: theme.textTheme.titleLarge)),
-              const SizedBox(width: AppTokens.spaceSmall),
-              AppTag(
-                l10n.mosqueAway(distance),
-                icon: Icons.near_me_outlined,
-                tone: AppTagTone.primary,
-              ),
-            ],
+          Text(name, style: theme.textTheme.titleLarge),
+          const SizedBox(height: AppTokens.spaceSmall),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: AppTag(
+              l10n.mosqueAway(distance),
+              icon: Icons.near_me_outlined,
+              tone: AppTagTone.primary,
+            ),
           ),
           if (address != null) ...[
-            const SizedBox(height: AppTokens.spaceTiny),
+            const SizedBox(height: AppTokens.spaceSmall),
             Text(
               address,
               style: theme.textTheme.bodyMedium?.copyWith(
@@ -90,22 +88,19 @@ class MosqueSheet extends ConsumerWidget {
             ),
           ],
           const SizedBox(height: AppTokens.spaceLarge),
-          Row(
+          Wrap(
+            spacing: AppTokens.spaceSmall,
+            runSpacing: AppTokens.spaceSmall,
             children: [
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: () => open(way(driving: false)),
-                  icon: const Icon(Icons.directions_walk),
-                  label: Text(l10n.mosqueWalk, textAlign: TextAlign.center),
-                ),
+              FilledButton.icon(
+                onPressed: () => open(way(driving: false)),
+                icon: const Icon(Icons.directions_walk),
+                label: Text(l10n.mosqueWalk),
               ),
-              const SizedBox(width: AppTokens.spaceSmall),
-              Expanded(
-                child: FilledButton.tonalIcon(
-                  onPressed: () => open(way(driving: true)),
-                  icon: const Icon(Icons.directions_car_outlined),
-                  label: Text(l10n.mosqueDrive, textAlign: TextAlign.center),
-                ),
+              FilledButton.tonalIcon(
+                onPressed: () => open(way(driving: true)),
+                icon: const Icon(Icons.directions_car_outlined),
+                label: Text(l10n.mosqueDrive),
               ),
             ],
           ),

@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/core/theme/app_tokens.dart';
 import 'package:mre_quran/core/search/search_query.dart';
 import 'package:mre_quran/core/widgets/app_search_button.dart';
-import 'package:mre_quran/core/widgets/app_section_header.dart';
+import 'package:mre_quran/core/widgets/app_fold_header.dart';
 import 'package:mre_quran/core/widgets/app_tag.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mre_quran/core/haptics/haptics.dart';
@@ -537,8 +537,8 @@ void main() {
       await tester.enterText(find.byType(TextField), 'ال');
       await tester.pump(searchPause);
       await tester.pumpAndSettle();
-      final adhkar = find.widgetWithText(AppSectionHeader, 'الأذكار');
-      final duas = find.widgetWithText(AppSectionHeader, 'الأدعية');
+      final adhkar = find.widgetWithText(AppFoldHeader, 'الأذكار');
+      final duas = find.widgetWithText(AppFoldHeader, 'الأدعية');
       expect(adhkar, findsOneWidget);
       expect(duas, findsOneWidget);
       // The adhkar first, as on the tab; each list under its own section.
@@ -579,7 +579,7 @@ void main() {
         expect(find.text(mine), findsOneWidget);
         expect(find.text(other), findsNothing);
         // One section: nothing to tell apart.
-        expect(find.byType(AppSectionHeader), findsNothing);
+        expect(find.byType(AppFoldHeader), findsNothing);
         expect(find.byType(AppTag), findsNothing);
       });
     }

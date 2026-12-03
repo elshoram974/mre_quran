@@ -15,17 +15,13 @@ final googleMapsAvailableProvider = FutureProvider<bool>((ref) async {
   if (defaultTargetPlatform != TargetPlatform.android) return true;
   try {
     return await const MethodChannel('net.mrecode.mre_quran/maps')
-            .invokeMethod<bool>('googleMapsAvailable')
-            .timeout(_wait) ??
+            .invokeMethod<bool>('googleMapsAvailable') ??
         true;
   } on Object catch (error) {
     AppLogger.debug('Map services check failed: ${error.runtimeType}');
     return true;
   }
 });
-
-/// How long the phone is waited on to say which map it can draw.
-const Duration _wait = Duration(seconds: 2);
 
 /// Where OpenStreetMap's map tiles are fetched from. Tests override it with
 /// tiles that need no network.

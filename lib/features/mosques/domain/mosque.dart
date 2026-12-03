@@ -166,8 +166,9 @@ class MosquePhoto {
     }
 
     final commons = tags['wikimedia_commons'];
-    if (commons is String)
+    if (commons is String) {
       commons.split(';').map(MosquePhoto.commons).forEach(add);
+    }
     final image = tags['image'];
     if (image is String) {
       for (final link in image.split(';')) {

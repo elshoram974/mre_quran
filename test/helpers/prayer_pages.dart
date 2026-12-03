@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mre_quran/core/maps/map_services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/app/router.dart';
@@ -133,6 +134,7 @@ Future<PrayerPageHarness> pumpPrayerPage(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        googleMapsAvailableProvider.overrideWith((ref) => true),
         hintsRepositoryProvider.overrideWithValue(NoHintsRepository()),
         reminderSchedulerProvider.overrideWithValue(harness.scheduler),
         prayerSoonPlatformProvider.overrideWithValue(harness.soon),

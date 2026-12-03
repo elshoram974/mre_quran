@@ -111,12 +111,12 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('الطريق بالسيارة'));
     await tester.pump();
-    await tester.tap(find.text('اعرضه على الخريطة'));
+    await tester.tap(find.text('افتحه في تطبيق الخرائط'));
     await tester.pump();
     expect(links.opened, [
       AppConfig.directions(30.042, 31.24, driving: false),
       AppConfig.directions(30.042, 31.24, driving: true),
-      AppConfig.mapAt(30.042, 31.24),
+      AppConfig.geo(30.042, 31.24, 'مسجد القريب'),
     ]);
     expect(
       links.opened.first.toString(),
