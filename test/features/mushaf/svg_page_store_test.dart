@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mre_quran/features/mushaf/data/pack_downloader.dart';
 import 'package:mre_quran/features/mushaf/data/svg_manifest_parser.dart';
 import 'package:mre_quran/features/mushaf/data/svg_page_store.dart';
 import 'package:mre_quran/features/mushaf/domain/svg_manifest.dart';
@@ -24,6 +25,7 @@ void main() {
       root: () async => root,
       manifest: () async => fixtureManifest(),
       fetch: server.fetch,
+      fetchRange: server.fetchRange,
     );
   });
   tearDown(() => root.deleteSync(recursive: true));
@@ -424,16 +426,103 @@ void main() {
   });
 
   group('the offline pack', () {
-    /// Puts an archive where the system downloader writes it.
+    /// Puts an archive where an earlier version's downloader wrote it whole.
     File arrived(String extension, {List<int>? bytes}) =>
         stored('pack/hafs-kfqc-$extension.zip')
           ..createSync(recursive: true)
           ..writeAsBytesSync(bytes ?? fixtureArchive(extension));
 
+    /// Puts [part] where the system downloader writes it, with the bytes it
+    /// asked for (or [bytes]).
+    File arrivedPart(PackFile part, {List<int>? bytes}) {
+      final range = part.range!;
+      final archive = server.archives[part.url.pathSegments.last]!;
+      return File('${root.path}/mushaf/${part.path}')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(
+          bytes ?? Uint8List.sublistView(archive, range.start, range.end + 1),
+        );
+    }
+
+    test('asks for the archives in parts, at the paths the downloader '
+        'writes, reading each archive\'s list once', () async {
+      expect(await store.packFileCount(), 6);
+      final missing = await store.missing();
+      final svg = server.archives['hafs-kfqc-svg.zip']!;
+      expect(missing, hasLength(2));
+      expect(
+        missing.first.url.toString(),
+        'https://example.test/hafs-kfqc-svg.zip',
+      );
+      expect(
+        missing.first.path,
+        startsWith('svg/hafs-kfqc/pack/hafs-kfqc-svg.zip@'),
+      );
+      // The part runs from the first page file to the last, not the list.
+      expect(missing.first.range!.end, lessThan(svg.length - 1));
+      expect(
+        missing.first.bytes,
+        missing.first.range!.end - missing.first.range!.start + 1,
+      );
+      // The two lists were read from the archives' ends, and are kept.
+      expect(server.ranges, hasLength(2));
+      await store.missing();
+      expect(server.ranges, hasLength(2));
+      // A part that has arrived is not asked for again.
+      arrivedPart(missing.last);
+      expect(
+        [for (final file in await store.missing()) file.path],
+        [missing.first.path],
+      );
+      expect(await store.hasArchives(), isTrue);
+    });
+
+    test('each part is kept as soon as it arrives, while the rest still '
+        'comes down', () async {
+      final missing = await store.missing();
+      arrivedPart(missing.first);
+      await store.install();
+      // Every SVG is on the device: the part held them; the JSON part has
+      // not come yet.
+      expect(await store.filesOnDevice(), 3);
+      expect(stored('002.svg.gz').existsSync(), isTrue);
+      expect(stored('001-surah1.svg.gz').existsSync(), isFalse);
+      expect(await store.hasArchives(), isFalse);
+      // Only what is still missing is asked for again.
+      final rest = await store.missing();
+      expect([for (final file in rest) file.path], [missing.last.path]);
+      arrivedPart(rest.single);
+      await store.install();
+      expect(await store.filesOnDevice(), 6);
+      expect(await store.missing(), isEmpty);
+      server.offline = true;
+      for (final page in [1, 2, 3]) {
+        expect((await store.page(page)).page, page);
+      }
+      expect(server.requests, isEmpty);
+    });
+
     test(
-      'asks for the two archives, at the paths the downloader writes',
+      'a damaged part keeps nothing of it, and is asked for again',
       () async {
-        expect(await store.packFileCount(), 6);
+        final missing = await store.missing();
+        arrivedPart(missing.first, bytes: '<html>Not found</html>'.codeUnits);
+        arrivedPart(missing.last);
+        await store.install();
+        expect(await store.filesOnDevice(), 3);
+        expect(stored('001.svg.gz').existsSync(), isFalse);
+        expect(await store.hasArchives(), isFalse);
+        expect(
+          [for (final file in await store.missing()) file.path],
+          [missing.first.path],
+        );
+      },
+    );
+
+    test(
+      'a host that sends no parts has the archives asked for whole',
+      () async {
+        server.noRanges = true;
         final missing = await store.missing();
         expect(
           [for (final file in missing) file.path],
@@ -442,19 +531,18 @@ void main() {
             'svg/hafs-kfqc/pack/hafs-kfqc-json.zip',
           ],
         );
-        expect(
-          missing.first.url.toString(),
-          'https://example.test/hafs-kfqc-svg.zip',
-        );
-        // One that has arrived is not asked for again.
+        expect([for (final file in missing) file.range], [null, null]);
+        arrived('svg');
         arrived('json');
-        expect(
-          [for (final file in await store.missing()) file.path],
-          ['svg/hafs-kfqc/pack/hafs-kfqc-svg.zip'],
-        );
-        expect(await store.hasArchives(), isTrue);
+        await store.install();
+        expect(await store.filesOnDevice(), 6);
       },
     );
+
+    test('no connection when the lists are read fails the planning', () async {
+      server.offline = true;
+      await expectLater(store.missing(), throwsA(isA<SocketException>()));
+    });
 
     test('installing checks, unpacks, and compresses every page', () async {
       arrived('svg');
@@ -498,14 +586,14 @@ void main() {
       expect(await store.hasArchives(), isFalse);
     });
 
-    test('an archive that fails its checksum installs nothing', () async {
+    test('a whole archive that fails its checksum installs nothing', () async {
       final altered = fixtureArchive('svg')..[40] ^= 0xFF;
       arrived('svg', bytes: altered);
       arrived('json', bytes: '<html>Not found</html>'.codeUnits);
       await store.install();
       expect(await store.filesOnDevice(), 0);
       expect(await store.hasArchives(), isFalse);
-      // Both are asked for again.
+      // Both are asked for again, in parts.
       expect(await store.missing(), hasLength(2));
     });
 
@@ -536,9 +624,11 @@ void main() {
           }),
         ),
         fetch: server.fetch,
+        fetchRange: server.fetchRange,
       );
-      arrived('svg');
-      arrived('json');
+      for (final part in await odd.missing()) {
+        arrivedPart(part);
+      }
       await odd.install();
       expect(stored('001.svg.gz').existsSync(), isFalse);
       expect(stored('001.json.gz').existsSync(), isTrue);

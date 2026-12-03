@@ -44,6 +44,7 @@ class WatchedPageStore extends SvgPageStore {
     required super.root,
     required super.manifest,
     super.fetch,
+    super.fetchRange,
     super.ordered,
   });
 

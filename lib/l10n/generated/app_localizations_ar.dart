@@ -2462,6 +2462,10 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get packNotifyRunningBody =>
+      'يُحفظ كل جزء فور وصوله، فتعمل صفحاته حتى لو توقف التحميل.';
+
+  @override
   String packNotifyCompleteTitle(String name) {
     return 'تم تحميل $name';
   }
@@ -2476,14 +2480,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get packNotifyErrorBody => 'افتح الإعدادات لمتابعة التحميل.';
-
-  @override
-  String packNotifyPausedTitle(String name) {
-    return 'توقّف تحميل $name مؤقتًا';
-  }
-
-  @override
-  String get packNotifyPausedBody => 'اضغط «متابعة» لإكماله.';
 
   @override
   String packInstallingProgress(String percent) {

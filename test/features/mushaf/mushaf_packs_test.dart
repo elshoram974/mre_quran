@@ -19,16 +19,16 @@ const _text = PackNotificationText(
   completeBody: 'Offline now',
   errorTitle: 'Failed',
   errorBody: 'Open settings',
-  pausedTitle: 'Paused',
-  pausedBody: 'Tap resume',
 );
 
 void main() {
   late Directory root;
   late FakePackDownloader downloader;
   late ProviderContainer container;
+  late FakePageServer server;
 
   setUp(() {
+    server = FakePageServer();
     MushafPack.settleDelay = const Duration(milliseconds: 10);
     root = Directory.systemTemp.createTempSync('mushaf_pack');
     downloader = FakePackDownloader();
@@ -40,6 +40,7 @@ void main() {
             root: () async => root,
             manifest: () async => fixtureManifest(),
             fetch: (_) async => throw StateError('no network in this test'),
+            fetchRange: server.fetchRange,
           ),
         ),
       ],
@@ -57,7 +58,23 @@ void main() {
         ..writeAsBytesSync(bytes ?? fixtureArchive(extension));
 
   const svgPath = 'svg/hafs-kfqc/pack/hafs-kfqc-svg.zip';
-  const jsonPath = 'svg/hafs-kfqc/pack/hafs-kfqc-json.zip';
+  final group = MushafPack.groupOf(MushafEditions.hafs);
+
+  /// The parts the download asked for.
+  List<PackFile> parts() => downloader.enqueued[group]!;
+
+  /// Puts [part] where the system downloader writes it.
+  void arrivedPart(PackFile part) {
+    final range = part.range!;
+    File('${root.path}/mushaf/${part.path}')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(
+        server.archives[part.url.pathSegments.last]!.sublist(
+          range.start,
+          range.end + 1,
+        ),
+      );
+  }
 
   Future<PackProgress> progress() =>
       container.read(mushafPackProvider(MushafEditions.hafs).future);
@@ -85,39 +102,62 @@ void main() {
     expect(state.partial, isFalse);
   });
 
-  test('start downloads the two archives as one notified group', () async {
-    await progress();
-    await container
-        .read(mushafPackProvider(MushafEditions.hafs).notifier)
-        .start(_text);
-    expect(downloader.notificationRequests, 1);
-    expect(
-      [
-        for (final f
-            in downloader.enqueued[MushafPack.groupOf(MushafEditions.hafs)]!)
-          f.path,
-      ],
-      [svgPath, jsonPath],
-    );
-    expect(downloader.texts[MushafPack.groupOf(MushafEditions.hafs)], _text);
-    final state = await progress();
-    expect((state.active, state.transfer), (true, 0.0));
-  });
+  test(
+    'start downloads the archives in parts, as one notified group',
+    () async {
+      await progress();
+      await container
+          .read(mushafPackProvider(MushafEditions.hafs).notifier)
+          .start(_text);
+      expect(downloader.notificationRequests, 1);
+      expect(parts(), hasLength(2));
+      expect(parts().first.path, startsWith('$svgPath@'));
+      expect(
+        parts().last.path,
+        startsWith('svg/hafs-kfqc/pack/hafs-kfqc-json.zip@'),
+      );
+      expect(downloader.texts[MushafPack.groupOf(MushafEditions.hafs)], _text);
+      final state = await progress();
+      expect((state.active, state.transfer), (true, 0.0));
+    },
+  );
 
-  test('the progress follows the slower archive', () async {
+  test(
+    'the progress is the share of all the parts\' bytes that arrived',
+    () async {
+      await progress();
+      await container
+          .read(mushafPackProvider(MushafEditions.hafs).notifier)
+          .start(_text);
+      final [svg, json] = parts();
+      downloader
+        ..move(group, json.path, 1)
+        ..move(group, svg.path, 0.5);
+      await Future<void>.delayed(Duration.zero);
+      final expected =
+          (svg.bytes * 0.5 + json.bytes) / (svg.bytes + json.bytes);
+      expect((await progress()).transfer, closeTo(expected, 1e-9));
+      // Another group's download does not move it.
+      downloader.move('something-else', svg.path, 0.9);
+      await Future<void>.delayed(Duration.zero);
+      expect((await progress()).transfer, closeTo(expected, 1e-9));
+    },
+  );
+
+  test('a part that arrives is kept at once, while the other still comes '
+      'down', () async {
     await progress();
     await container
         .read(mushafPackProvider(MushafEditions.hafs).notifier)
         .start(_text);
-    downloader
-      ..move(MushafPack.groupOf(MushafEditions.hafs), jsonPath, 1)
-      ..move(MushafPack.groupOf(MushafEditions.hafs), svgPath, 0.4);
-    await Future<void>.delayed(Duration.zero);
-    expect((await progress()).transfer, 0.4);
-    // Another group's download does not move it.
-    downloader.move('something-else', svgPath, 0.9);
-    await Future<void>.delayed(Duration.zero);
-    expect((await progress()).transfer, 0.4);
+    final [svg, _] = parts();
+    arrivedPart(svg);
+    downloader.finish(group, svg.path);
+    await settled();
+    final state = await progress();
+    expect(state.done, 3);
+    expect(state.active, isTrue);
+    expect(state.complete, isFalse);
   });
 
   test('arrived archives are installed, and the download ends', () async {
@@ -125,11 +165,10 @@ void main() {
     await container
         .read(mushafPackProvider(MushafEditions.hafs).notifier)
         .start(_text);
-    arrived('svg');
-    arrived('json');
-    downloader
-      ..finish(MushafPack.groupOf(MushafEditions.hafs), svgPath)
-      ..finish(MushafPack.groupOf(MushafEditions.hafs), jsonPath);
+    for (final part in parts()) {
+      arrivedPart(part);
+      downloader.finish(group, part.path);
+    }
     final ready = Completer<PackProgress>();
     final subscription = container.listen(
       mushafPackProvider(MushafEditions.hafs),
@@ -230,6 +269,7 @@ void main() {
             root: () async => root,
             manifest: () async => fixtureManifest(),
             fetch: (_) async => throw StateError('no network in this test'),
+            fetchRange: server.fetchRange,
           ),
         ),
       ],

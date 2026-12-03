@@ -1341,3 +1341,19 @@
 - **Why:** the owner asked for the alarms to work properly on iPhone, and for the notices to show while the app is
   open too (2026-12-03).
 
+## D-110: The offline Mushaf downloads in parts kept as they arrive, under one notification
+
+- **Decision:** a reading's offline download no longer fetches its two archives whole. The app reads each
+  archive's file list from its end (one small HTTP range, kept on the device) and asks the system downloader
+  for the runs of missing page files, as HTTP ranges of about 1 MB (a part ends at 4 MB, or where more than
+  64 KB of files that are not needed lie between two pages). Each part that arrives is unpacked at once,
+  while the others still download: its page files are checked against the manifest and kept, so a stopped
+  download keeps every page it brought and the next one asks only for what is missing. The download shows
+  one notification for the whole reading: complete only after the last part, an error if any part could
+  not be fetched (each tries again 3 times). The notification has no pause button any more (a group
+  notification cannot carry one); stopping in the app keeps the pages, and downloading again carries on.
+- **Why:** each archive had its own notification, so the small JSON archive said "downloaded" within
+  seconds while the 121 MB of pages were still coming, and that word stayed even when the pages then
+  failed; and no page could be used until the whole archive had arrived. The owner asked for the pages to
+  be kept as they come, while the rest downloads (2026-12-03).
+

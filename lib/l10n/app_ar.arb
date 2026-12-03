@@ -1265,6 +1265,7 @@
       }
     }
   },
+  "packNotifyRunningBody": "يُحفظ كل جزء فور وصوله، فتعمل صفحاته حتى لو توقف التحميل.",
   "packNotifyCompleteTitle": "تم تحميل {name}",
   "@packNotifyCompleteTitle": {
     "placeholders": {
@@ -1283,15 +1284,6 @@
     }
   },
   "packNotifyErrorBody": "افتح الإعدادات لمتابعة التحميل.",
-  "packNotifyPausedTitle": "توقّف تحميل {name} مؤقتًا",
-  "@packNotifyPausedTitle": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "packNotifyPausedBody": "اضغط «متابعة» لإكماله.",
   "packInstallingProgress": "جارٍ تجهيز الصفحات والتحقق منها · {percent}٪",
   "@packInstallingProgress": {
     "placeholders": {

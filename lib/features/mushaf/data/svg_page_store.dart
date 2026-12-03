@@ -13,9 +13,14 @@ import '../domain/svg_page.dart';
 import 'pack_downloader.dart';
 import 'svg_page_compiler.dart';
 import 'svg_page_parser.dart';
+import 'zip_ranges.dart';
 
 /// Downloads a URL. Injected so tests run offline.
 typedef Fetch = Future<Uint8List> Function(Uri uri);
+
+/// Downloads the bytes [start] to [end] (inclusive) of a URL. Injected so
+/// tests run offline.
+typedef FetchRange = Future<Uint8List> Function(Uri uri, int start, int end);
 
 /// Raised when a page file could not be downloaded or failed its checksum.
 class PageDownloadException implements Exception {
@@ -62,9 +67,13 @@ bool isUnreachable(Object error) => switch (error) {
 /// the whole Mushaf takes about a quarter of its download size. A file that
 /// fails its checksum is never kept or shown.
 ///
-/// The offline pack is two archives fetched by the system downloader, which
-/// keeps going when the app is closed. [install] checks each archive against
-/// its SHA-256, then takes every page file out of it, checks it, and
+/// The offline pack comes from two archives (every page's SVG, every page's
+/// JSON), fetched by the system downloader, which keeps going when the app is
+/// closed. They are not fetched whole: each is read in parts of about 4 MB
+/// (HTTP ranges, planned from the archive's own file list), so every part is
+/// a set of whole page files that are kept as soon as it arrives, while the
+/// next parts are still coming down. [install] takes every page file out of
+/// the parts that have arrived, checks it against the manifest, and
 /// compresses it like any other page.
 class SvgPageStore {
   /// Creates a store under [root] for the pages of [manifest], downloading
@@ -74,14 +83,17 @@ class SvgPageStore {
     required this._root,
     required this._manifest,
     Fetch? fetch,
+    FetchRange? fetchRange,
     this._ordered = true,
     this._downloadLimit = const Duration(minutes: 2),
-  }) : _fetch = fetch ?? download;
+  }) : _fetch = fetch ?? download,
+       _fetchRange = fetchRange ?? downloadRange;
 
   final Future<Directory> Function() _root;
   final bool _ordered;
   final Future<SvgManifest> Function() _manifest;
   final Fetch _fetch;
+  final FetchRange _fetchRange;
 
   /// The longest a page's files may take to come down. A download that has
   /// not finished by then fails as unreachable, so it never holds the page
@@ -99,6 +111,13 @@ class SvgPageStore {
   static const List<String> _extensions = ['svg', 'json'];
   static const String _packed = '.gz';
   static const String _archives = 'pack';
+
+  /// Folder of each archive's file list, by its SHA-256.
+  static const String _indexes = 'index';
+
+  /// Joins an archive's name and the range of one of its parts in the
+  /// part's file name: `hafs-kfqc-svg.zip@0-4194303`.
+  static const String _partMark = '@';
 
   /// The folder everything Mushaf is kept in. Pack paths are relative to it.
   Future<Directory> directory() async =>
@@ -260,31 +279,130 @@ class SvgPageStore {
     return names.where((name) => name.endsWith(_packed)).length;
   }
 
-  /// The archives still to download for the offline pack, as the system
-  /// downloader should fetch them. Empty when every page is on the device,
-  /// or when the archives are downloaded and only wait to be installed.
+  /// The parts of the archives still to download for the offline pack, as
+  /// the system downloader should fetch them: only the runs of page files
+  /// neither on the device nor already downloaded and waiting. Empty when
+  /// every page is on the device. The first time, each archive's file list
+  /// is read from its end (one small download) and kept; an archive whose
+  /// host will not send parts is asked for whole.
   Future<List<PackFile>> missing() async {
     if (await filesOnDevice() >= await packFileCount()) return const [];
     final manifest = await _manifest();
-    final have = await _names(await _archiveFolder());
-    return [
-      for (final archive in manifest.archives)
-        if (!have.contains(archive.name))
-          (
-            url: archive.url,
-            path: 'svg/${manifest.edition}/$_archives/${archive.name}',
-          ),
-    ];
+    final folder = await _folder();
+    final onDevice = await _names(folder);
+    final waiting = await _names(await _archiveFolder());
+    final files = <PackFile>[];
+    for (final archive in manifest.archives) {
+      // A whole archive from an earlier version waits to be installed.
+      if (waiting.contains(archive.name)) continue;
+      final List<ZipEntry> entries;
+      try {
+        entries = await _entriesOf(archive);
+      } on PageDownloadException catch (error) {
+        if (error.unreachable) rethrow;
+        // The host answered but would not send a part: the archive comes
+        // whole, as before parts, and is installed once it has all arrived.
+        files.add((
+          url: archive.url,
+          path: 'svg/${manifest.edition}/$_archives/${archive.name}',
+          bytes: archive.bytes,
+          range: null,
+        ));
+        continue;
+      }
+      final arrived = [
+        for (final name in waiting)
+          if (_partOf(name) case (archive: final of, :final start, :final end)
+              when of == archive.name)
+            (start: start, end: end),
+      ];
+      bool wanted(ZipEntry entry) {
+        final file = _pageFileOf(entry.name, manifest.pageCount);
+        if (file == null) return false;
+        if (onDevice.contains(
+          '${SvgManifest.fileName(file.page, file.extension)}$_packed',
+        )) {
+          return false;
+        }
+        return !arrived.any(
+          (part) => entry.start >= part.start && entry.end - 1 <= part.end,
+        );
+      }
+
+      for (final range in ZipRanges.ranges(entries, wanted)) {
+        files.add((
+          url: archive.url,
+          path:
+              'svg/${manifest.edition}/$_archives/'
+              '${archive.name}$_partMark${range.start}-${range.end}',
+          bytes: range.end - range.start + 1,
+          range: (start: range.start, end: range.end),
+        ));
+      }
+    }
+    return files;
+  }
+
+  /// The file list of [archive]: kept on the device once read from the
+  /// archive's end.
+  Future<List<ZipEntry>> _entriesOf(SvgArchive archive) async {
+    final kept = File(await _indexOf(archive.sha256));
+    if (await kept.exists()) {
+      try {
+        final entries = ZipRanges.decode(await kept.readAsString());
+        if (entries.isNotEmpty) return entries;
+      } on FormatException {
+        // Read again below.
+      }
+    }
+    final start = archive.bytes > ZipRanges.tailBytes
+        ? archive.bytes - ZipRanges.tailBytes
+        : 0;
+    final tail = await _fetchRange(archive.url, start, archive.bytes - 1);
+    final entries = ZipRanges.entries(tail, archive.bytes);
+    await kept.parent.create(recursive: true);
+    await kept.writeAsString(ZipRanges.encode(entries), flush: true);
+    return entries;
+  }
+
+  Future<String> _indexOf(String sha) async =>
+      '${await _folder()}/$_indexes/$sha.json';
+
+  /// The archive, start and end of the part named [name]; null for a whole
+  /// archive.
+  static ({String archive, int start, int end})? _partOf(String name) {
+    final mark = name.lastIndexOf(_partMark);
+    if (mark < 0) return null;
+    final bounds = name.substring(mark + 1).split('-');
+    if (bounds.length != 2) return null;
+    final start = int.tryParse(bounds[0]);
+    final end = int.tryParse(bounds[1]);
+    if (start == null || end == null) return null;
+    return (archive: name.substring(0, mark), start: start, end: end);
+  }
+
+  /// The page and kind of the archive file named [name], when it is one of
+  /// the [pageCount] pages' files.
+  static ({int page, String extension})? _pageFileOf(
+    String name,
+    int pageCount,
+  ) {
+    final match = _pageFile.firstMatch(name);
+    if (match == null) return null;
+    final page = int.parse(match.group(1)!);
+    if (page < 1 || page > pageCount) return null;
+    return (page: page, extension: match.group(2)!);
   }
 
   /// Whether a downloaded archive waits to be installed.
   Future<bool> hasArchives() async =>
       (await _names(await _archiveFolder())).isNotEmpty;
 
-  /// Installs every downloaded archive: checks it against its SHA-256, takes
-  /// out each page file, checks that too, and keeps it compressed. The
-  /// archive is deleted afterwards, sound or not; one that fails its
-  /// checksum installs nothing and is fetched again.
+  /// Installs every downloaded part of an archive (and any whole archive an
+  /// earlier version downloaded): takes out each page file, checks it
+  /// against the manifest, and keeps it compressed. The part is deleted
+  /// afterwards, sound or not; a page that fails its checksum is fetched
+  /// again with the next download.
   ///
   /// Safe to interrupt: pages already installed are skipped the next time.
   /// Calls made while one is running share it, so two never take the same
@@ -300,15 +418,27 @@ class SvgPageStore {
     final archives = await _archiveFolder();
     final names = await _names(archives);
     if (names.isEmpty) return;
+    final indexes = '$folder/$_indexes';
     await Isolate.run(() async {
       for (final name in names) {
         final file = File('$archives/$name');
+        final part = _partOf(name);
+        SvgArchive? known;
+        for (final archive in manifest.archives) {
+          if (archive.name == (part?.archive ?? name)) known = archive;
+        }
         try {
-          SvgArchive? known;
-          for (final archive in manifest.archives) {
-            if (archive.name == name) known = archive;
-          }
-          if (known != null &&
+          if (part != null) {
+            if (known != null) {
+              await _unpackPart(
+                file,
+                part.start,
+                '$indexes/${known.sha256}.json',
+                folder,
+                manifest,
+              );
+            }
+          } else if (known != null &&
               (await sha256.bind(file.openRead()).first).toString() ==
                   known.sha256) {
             await _unpack(file, folder, manifest);
@@ -324,6 +454,44 @@ class SvgPageStore {
   }
 
   static final RegExp _pageFile = RegExp(r'(?:^|/)(\d{3})\.(svg|json)$');
+
+  /// Takes the page files out of [part], the bytes of an archive from
+  /// [start] on, by the archive's file list kept at [index], keeping those
+  /// that match the manifest.
+  static Future<void> _unpackPart(
+    File part,
+    int start,
+    String index,
+    String folder,
+    SvgManifest manifest,
+  ) async {
+    final listed = File(index);
+    if (!await listed.exists()) return;
+    final entries = ZipRanges.decode(await listed.readAsString());
+    final bytes = await part.readAsBytes();
+    final end = start + bytes.length;
+    for (final entry in entries) {
+      if (entry.start < start || entry.end > end) continue;
+      final file = _pageFileOf(entry.name, manifest.pageCount);
+      if (file == null) continue;
+      final packed = File(
+        '$folder/${SvgManifest.fileName(file.page, file.extension)}$_packed',
+      );
+      if (await packed.exists()) continue;
+      final List<int>? content;
+      try {
+        content = ZipRanges.read(bytes, start, entry);
+      } on FormatException {
+        continue;
+      }
+      final expected = file.extension == 'svg'
+          ? manifest.entry(file.page).svgSha256
+          : manifest.entry(file.page).jsonSha256;
+      if (content != null && sha256.convert(content).toString() == expected) {
+        await _writePacked(packed, content);
+      }
+    }
+  }
 
   /// Takes the page files out of [archive], one at a time so memory stays
   /// small, keeping those that match the manifest.
@@ -478,7 +646,13 @@ class SvgPageStore {
     ..connectionTimeout = const Duration(seconds: 8)
     ..idleTimeout = const Duration(seconds: 20);
 
-  /// Downloads [uri] with the shared client (or [client]).
+  /// Downloads the bytes [start] to [end] (inclusive) of [uri], as
+  /// [download] does the whole file.
+  static Future<Uint8List> downloadRange(Uri uri, int start, int end) =>
+      download(uri, range: (start: start, end: end));
+
+  /// Downloads [uri] with the shared client (or [client]); only the bytes of
+  /// [range] when it is given, which the server must answer as a part.
   ///
   /// Every wait has an end: for the answer to begin ([answer]), between two
   /// parts of the body ([idle]), and for the whole file ([whole]). A
@@ -489,6 +663,7 @@ class SvgPageStore {
   static Future<Uint8List> download(
     Uri uri, {
     HttpClient? client,
+    ({int start, int end})? range,
     Duration answer = const Duration(seconds: 30),
     Duration idle = const Duration(seconds: 20),
     Duration whole = const Duration(minutes: 2),
@@ -497,8 +672,15 @@ class SvgPageStore {
     final clock = Stopwatch()..start();
     try {
       request = await (client ?? _client).getUrl(uri).timeout(answer);
+      if (range != null) {
+        request.headers.set(
+          HttpHeaders.rangeHeader,
+          'bytes=${range.start}-${range.end}',
+        );
+      }
       final response = await request.close().timeout(answer);
-      if (response.statusCode != HttpStatus.ok) {
+      final wanted = range == null ? HttpStatus.ok : HttpStatus.partialContent;
+      if (response.statusCode != wanted) {
         // Read off, so the connection can be used again.
         try {
           await response.drain<void>().timeout(idle);

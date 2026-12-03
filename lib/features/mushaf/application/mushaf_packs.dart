@@ -112,11 +112,13 @@ final waitingPackProvider = FutureProvider.family<bool, MushafEdition>((
 /// Downloads the whole printed Mushaf so it works offline, keeps count of
 /// what is on the device, and deletes it.
 ///
-/// The Mushaf comes as two archives. The system, not the app, downloads
-/// them, so the download carries on when the app is closed, and its
-/// notification can pause or cancel it. When an archive has arrived it is
-/// checked and unpacked into the pages the reader uses; if the app was
-/// closed meanwhile, that happens the next time it opens.
+/// The Mushaf comes from two archives, downloaded in parts of about 4 MB,
+/// several at a time. The system, not the app, downloads them, so the
+/// download carries on when the app is closed. Each part holds whole page
+/// files: as soon as one arrives its pages are checked and kept, while the
+/// next parts still come down, so a download that stops keeps every page
+/// it brought. If the app was closed meanwhile, the parts that arrived are
+/// unpacked the next time it opens.
 class MushafPack extends AsyncNotifier<PackProgress> {
   /// Creates the pack of [edition].
   MushafPack(this.edition);
@@ -146,8 +148,11 @@ class MushafPack extends AsyncNotifier<PackProgress> {
   bool _dirty = false;
   bool _installing = false;
 
-  /// How far each archive of the running download has come, by its path.
+  /// How far each part of the running download has come, by its path.
   final Map<String, double> _transfers = {};
+
+  /// How many bytes each part of the running download is, by its path.
+  final Map<String, int> _sizes = {};
 
   @override
   Future<PackProgress> build() async {
@@ -171,7 +176,10 @@ class MushafPack extends AsyncNotifier<PackProgress> {
 
   Future<PackProgress> _read() async {
     final active = await _isDownloading();
-    if (!active) _transfers.clear();
+    if (!active) {
+      _transfers.clear();
+      _sizes.clear();
+    }
     return PackProgress(
       done: await _store.filesOnDevice(),
       total: await _store.packFileCount(),
@@ -193,10 +201,17 @@ class MushafPack extends AsyncNotifier<PackProgress> {
     }
   }
 
-  /// The download as a whole is as far as its slowest archive.
-  double get _transfer => _transfers.isEmpty
-      ? 0
-      : _transfers.values.reduce((a, b) => a < b ? a : b);
+  /// How far the download has come as a whole: its parts' bytes that have
+  /// arrived, over all of them.
+  double get _transfer {
+    var total = 0;
+    var arrived = 0.0;
+    for (final MapEntry(key: path, value: size) in _sizes.entries) {
+      total += size;
+      arrived += size * (_transfers[path] ?? 0);
+    }
+    return total == 0 ? 0 : arrived / total;
+  }
 
   void _set(PackProgress progress) {
     if (state.value == null) return;
@@ -204,7 +219,7 @@ class MushafPack extends AsyncNotifier<PackProgress> {
   }
 
   void _onTransfer(PackTransfer transfer) {
-    if (transfer.group != group) return;
+    if (transfer.group != group || !_sizes.containsKey(transfer.path)) return;
     _transfers[transfer.path] = transfer.fraction;
     final current = state.value;
     if (current != null && current.active) {
@@ -280,9 +295,10 @@ class MushafPack extends AsyncNotifier<PackProgress> {
         await _install();
         return;
       }
-      _transfers
+      _transfers.clear();
+      _sizes
         ..clear()
-        ..addAll({for (final file in missing) file.path: 0});
+        ..addAll({for (final file in missing) file.path: file.bytes});
       await _downloader.enqueue(group, missing, text);
     } on Object {
       _set(await _read());

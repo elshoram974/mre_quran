@@ -1642,6 +1642,7 @@
       }
     }
   },
+  "packNotifyRunningBody": "Each part is kept as it arrives, so its pages work even if the download stops.",
   "packNotifyCompleteTitle": "{name} downloaded",
   "@packNotifyCompleteTitle": {
     "placeholders": {
@@ -1660,15 +1661,6 @@
     }
   },
   "packNotifyErrorBody": "Open settings to continue the download.",
-  "packNotifyPausedTitle": "{name} download paused",
-  "@packNotifyPausedTitle": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "packNotifyPausedBody": "Tap Resume to carry on.",
   "packInstallingProgress": "Checking and preparing the pages · {percent}%",
   "@packInstallingProgress": {
     "placeholders": {

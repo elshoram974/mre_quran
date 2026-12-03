@@ -2475,6 +2475,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get packNotifyRunningBody =>
+      'Each part is kept as it arrives, so its pages work even if the download stops.';
+
+  @override
   String packNotifyCompleteTitle(String name) {
     return '$name downloaded';
   }
@@ -2489,14 +2493,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get packNotifyErrorBody => 'Open settings to continue the download.';
-
-  @override
-  String packNotifyPausedTitle(String name) {
-    return '$name download paused';
-  }
-
-  @override
-  String get packNotifyPausedBody => 'Tap Resume to carry on.';
 
   @override
   String packInstallingProgress(String percent) {

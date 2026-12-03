@@ -4225,6 +4225,12 @@ abstract class AppLocalizations {
   /// **'Downloading {name}'**
   String packNotifyRunningTitle(String name);
 
+  /// No description provided for @packNotifyRunningBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Each part is kept as it arrives, so its pages work even if the download stops.'**
+  String get packNotifyRunningBody;
+
   /// No description provided for @packNotifyCompleteTitle.
   ///
   /// In en, this message translates to:
@@ -4248,18 +4254,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open settings to continue the download.'**
   String get packNotifyErrorBody;
-
-  /// No description provided for @packNotifyPausedTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} download paused'**
-  String packNotifyPausedTitle(String name);
-
-  /// No description provided for @packNotifyPausedBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap Resume to carry on.'**
-  String get packNotifyPausedBody;
 
   /// No description provided for @packInstallingProgress.
   ///

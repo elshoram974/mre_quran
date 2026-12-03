@@ -308,12 +308,21 @@ the ten archives of the five readings; before 2026-12-01 the owner's fork `elsho
 that `quran-ws/quran-svg`). For the Hafs reading: `hafs-kfqc-svg.zip` (121,647,518 bytes, SHA-256 `5d5e29ea…fc91`)
 and `hafs-kfqc-json.zip` (492,327 bytes, SHA-256 `27dd192c…6c13`). Every uploaded asset's size and SHA-256
 (as GitHub reports it) was compared with the manifests' and all ten match; a real download of one was
-checked too. All 604 pages inside were checked against the per-page checksums. The system downloader fetches them
-(a data-sync foreground service on Android, a background `URLSession` on iOS), so the download
-carries on when the app is closed, and its notification can pause or cancel it. An archive is used
-only if it matches its SHA-256; each page inside is then checked against its own SHA-256 before it
-is kept. Two files replace the 1,208 small downloads tried first, which stopped when the app was
-closed because their queue lived in the app's memory.
+checked too. All 604 pages inside were checked against the per-page checksums. The archives are not
+fetched whole but in parts (HTTP ranges, D-110): the app first reads each archive's file list from its
+last 128 KB (once, then kept), and asks for the runs of page files still missing, of about 1 MB each
+(98 parts of the Hafs SVG archive, 103 MB instead of 121 MB, as the per-surah files between the pages
+are skipped; 2 parts of its JSON archive). The system downloader fetches them, several at a time (a
+data-sync foreground service on Android, a background `URLSession` on iOS), so the download carries on
+when the app is closed, under one notification that says it is complete only after the last part. Each
+part holds whole page files: as soon as it arrives every page in it is checked against its own SHA-256
+and kept, while the next parts still come down, so a download that stops keeps every page it brought
+and a new one asks only for the rest. Checked on the real Hafs archives (2026-12-03): the lists name all
+604 page files of each, and the pages read out of a part match the manifest. An archive downloaded whole
+by an earlier version is still installed, after it matches its SHA-256. Parts replace both the 1,208
+small downloads tried first, which stopped when the app was closed because their queue lived in the
+app's memory, and the two whole archives after them, whose pages could be used only once all 121 MB had
+arrived.
 
 ### Spreading the lines to fill a tall screen
 

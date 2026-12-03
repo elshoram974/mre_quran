@@ -7,6 +7,7 @@ import 'package:crypto/crypto.dart';
 import 'package:mre_quran/features/mushaf/application/svg_page_providers.dart';
 import 'package:mre_quran/features/mushaf/data/svg_page_compiler.dart';
 import 'package:mre_quran/features/mushaf/data/svg_page_parser.dart';
+import 'package:mre_quran/features/mushaf/data/svg_page_store.dart';
 import 'package:mre_quran/features/mushaf/domain/svg_manifest.dart';
 import 'package:mre_quran/features/mushaf/domain/svg_page.dart';
 
@@ -64,7 +65,7 @@ SvgManifest fixtureManifest({int pages = 3}) => SvgManifest(
         sha256: sha256
             .convert(fixtureArchive(extension, pages: pages))
             .toString(),
-        bytes: extension == 'svg' ? 5 * 1024 * 1024 : 1024,
+        bytes: fixtureArchive(extension, pages: pages).length,
       ),
   ],
   pages: [
@@ -91,6 +92,29 @@ class FakePageServer {
 
   /// When set, SVG files come back altered.
   bool tamper = false;
+
+  /// Parts of archives requested: the archive's name, first and last byte.
+  final List<(String, int, int)> ranges = [];
+
+  /// The archives served by [fetchRange], by name; the fixture archives of
+  /// three pages unless set.
+  Map<String, Uint8List> archives = {
+    for (final extension in ['svg', 'json'])
+      'hafs-kfqc-$extension.zip': fixtureArchive(extension),
+  };
+
+  /// When set, the host answers but sends no parts.
+  bool noRanges = false;
+
+  /// The part fetch function to hand to the store: the bytes [start] to
+  /// [end] of the archive [uri] names.
+  Future<Uint8List> fetchRange(Uri uri, int start, int end) async {
+    final name = uri.pathSegments.last;
+    ranges.add((name, start, end));
+    if (offline) throw const SocketException('offline');
+    if (noRanges) throw PageDownloadException(uri, 'HTTP 200');
+    return Uint8List.sublistView(archives[name]!, start, end + 1);
+  }
 
   /// The fetch function to hand to the store.
   Future<Uint8List> fetch(Uri uri) async {

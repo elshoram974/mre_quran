@@ -77,6 +77,7 @@ void main() {
                   : Directory('${root.path}/${edition.id}'),
               manifest: () async => fixtureManifest(),
               fetch: (_) async => throw StateError('no network in this test'),
+              fetchRange: FakePageServer().fetchRange,
             ),
           ),
         ],

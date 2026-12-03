@@ -409,13 +409,10 @@ PackNotificationText packNotificationText(
   final name = edition.name(l10n.localeName);
   return PackNotificationText(
     runningTitle: l10n.packNotifyRunningTitle(name),
-    // The downloader fills in the percentage.
-    runningBody: '{progress}',
+    runningBody: l10n.packNotifyRunningBody,
     completeTitle: l10n.packNotifyCompleteTitle(name),
     completeBody: l10n.packNotifyCompleteBody,
     errorTitle: l10n.packNotifyErrorTitle(name),
     errorBody: l10n.packNotifyErrorBody,
-    pausedTitle: l10n.packNotifyPausedTitle(name),
-    pausedBody: l10n.packNotifyPausedBody,
   );
 }
