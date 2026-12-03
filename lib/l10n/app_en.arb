@@ -468,7 +468,7 @@
   "alarmsTitle": "Prayer alarms",
   "alarmsTileSubtitle": "An alarm before or after any prayer, as long as you choose",
   "alarmsIntro": "The alarm rings like an alarm clock, the hours and minutes you choose before or after the prayer, and follows your place's prayer times every day: when the time moves, it moves too.",
-  "alarmsIosNote": "On iPhone the alarm comes as a notice with sound that gets through Focus; it does not ring like an alarm clock.",
+  "alarmsIosNote": "On this iPhone (before iOS 26) the alarm comes as a notice with sound that gets through Focus; it does not ring like an alarm clock.",
   "alarmsEmpty": "No alarms yet",
   "alarmsEmptyHint": "Add one to wake you before Fajr, or to remind you after Isha.",
   "alarmAdd": "Add an alarm",
@@ -2262,6 +2262,22 @@
   },
   "iqamaCardSubtitle": "{prayer} · iqama in {left}",
   "@iqamaCardSubtitle": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      },
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "alarmClockOffIos": "The app may not set alarms, so they come only as notices. Allow it in Settings, to ring as an alarm clock with Stop and Snooze, even on Silent.",
+  "@alarmClockOffIos": {
+    "description": "iOS 26+: shown when the person refused the app's alarms (AlarmKit)."
+  },
+  "readerNextPrayerIn": "{prayer} in {left}",
+  "@readerNextPrayerIn": {
+    "description": "Reader's floating pill: the next prayer and the h:mm:ss left.",
     "placeholders": {
       "prayer": {
         "type": "String"

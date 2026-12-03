@@ -319,14 +319,14 @@ void main() {
     expect(fajr.at.difference(first.at), const Duration(minutes: 15));
     expect(first.adhan, fajr.at);
     // Its channel is Fajr's, with Fajr's name and voice.
-    expect(first.channel, 'prayer_soon_fajr');
+    expect(first.channel, ReminderChannel.prayerSoonFajr.id);
     expect(first.sound, 'prayer_near_fajr');
     expect(first.channelName, 'تذكير قبل الصلاة · الفجر');
     // And the Friday prayer has a channel and a voice of its own.
     final friday = h.soon.countdowns.firstWhere(
       (alarm) => alarm.title == 'اقتربت صلاة الجمعة',
     );
-    expect(friday.channel, 'prayer_soon_jumuah');
+    expect(friday.channel, ReminderChannel.prayerSoonJumuah.id);
     expect(friday.sound, 'prayer_near_jumuah');
     final config = h.soon.config!;
     expect(config.dismissLabel, 'إزالة');

@@ -20,6 +20,7 @@ import '../../quran_text/application/quran_text_providers.dart';
 import '../../settings/application/settings_provider.dart';
 import '../../settings/domain/app_settings.dart';
 import '../../settings/application/digits_provider.dart';
+import '../../prayer/application/prayer_provider.dart';
 import '../application/ayah_selection_provider.dart';
 import '../application/reader_immersive_provider.dart';
 import '../application/reading_position_provider.dart';
@@ -32,6 +33,7 @@ import 'reader_bar.dart';
 import 'reader_controls.dart';
 import 'reader_navigation.dart';
 import 'reader_orientation.dart';
+import 'reader_prayer_pill.dart';
 
 /// The Mushaf tab: the pages, labelled like a printed Mushaf (surah, hizb and
 /// juz above, page number below, arrows onward). A tap on the page or an ayah
@@ -136,7 +138,16 @@ class MushafPage extends ConsumerWidget {
                   top: AppTokens.spaceTiny,
                   start: chromeStart,
                   end: AppTokens.spaceMedium,
-                  child: _ReaderToolbarLayer(metadata: structure),
+                  // The next prayer's pill hangs under the toolbar, and
+                  // comes and goes with it.
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _ReaderToolbarLayer(metadata: structure),
+                      const _ReaderPrayerLayer(),
+                    ],
+                  ),
                 ),
                 PositionedDirectional(
                   bottom: bottom,
@@ -297,6 +308,37 @@ class _ReaderToolbarLayer extends ConsumerWidget {
             () => openReaderBookmarks(context, ref),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The next prayer and the time left to it, centred under the toolbar while
+/// the bars show and no ayahs are being chosen (whose bar may sit up here).
+/// Nothing at all while there is no place to count prayers for. Its clock
+/// stops while it is hidden, so nothing ticks while the page is read.
+class _ReaderPrayerLayer extends ConsumerWidget {
+  const _ReaderPrayerLayer();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final next = ref.watch(nextPrayerProvider);
+    if (next == null) return const SizedBox.shrink();
+    final immersive = ref.watch(readerImmersiveProvider);
+    final choosing = ref.watch(ayahSelectionProvider.select((s) => s != null));
+    final shown = !immersive && !choosing;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(top: AppTokens.spaceSmall),
+      child: Align(
+        alignment: AlignmentDirectional.center,
+        child: _Appear(
+          shown: shown,
+          from: const Offset(0, -0.4),
+          child: TickerMode(
+            enabled: shown,
+            child: ReaderPrayerPill(next: next),
+          ),
+        ),
       ),
     );
   }

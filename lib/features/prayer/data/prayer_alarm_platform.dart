@@ -96,9 +96,18 @@ class PrayerAlarmConfig {
   };
 }
 
-/// The prayer alarms Android keeps and rings itself. Elsewhere a call does
-/// nothing and says so.
+/// The prayer alarms the phone keeps and rings itself, as its alarm clock:
+/// Android, and iOS 26 or later (AlarmKit). Elsewhere a call does nothing and
+/// says so.
 abstract interface class PrayerAlarmPlatform {
+  /// Whether this phone rings the alarms as its alarm clock; else they come
+  /// as notices.
+  Future<bool> isSupported();
+
+  /// Asks the person to let the app set alarms, where the phone asks (iOS);
+  /// call it from the person's tap. Returns whether it may.
+  Future<bool> requestPermission();
+
   /// Replaces every ring with [rings]. Returns whether the platform took
   /// them; when it did not, they must come another way.
   Future<bool> schedule(List<PrayerAlarmRing> rings, PrayerAlarmConfig config);
@@ -116,11 +125,12 @@ abstract interface class PrayerAlarmPlatform {
   /// Stops [previewTone].
   Future<void> stopPreview();
 
-  /// Whether a ringing alarm may fill the screen (Android 14 lets the person
-  /// take this away). True where the phone does not ask.
+  /// Whether a ringing alarm may fill the screen: on Android 14 and later the
+  /// person can take this away; on iOS, whether the person let the app set
+  /// alarms at all. True where the phone does not ask.
   Future<bool> canFillScreen();
 
-  /// Opens the phone's setting that lets alarms fill the screen.
+  /// Opens the phone's setting for [canFillScreen].
   Future<void> openFillScreenSettings();
 }
 
@@ -142,6 +152,23 @@ class ChannelPrayerAlarmPlatform implements PrayerAlarmPlatform {
       return false;
     }
   }
+
+  Future<bool> _ask(String method) async {
+    try {
+      return await _channel.invokeMethod<bool>(method) ?? false;
+    } on MissingPluginException {
+      return false;
+    } on Object catch (error) {
+      AppLogger.debug('Prayer alarm $method failed: ${error.runtimeType}');
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> isSupported() => _ask('isSupported');
+
+  @override
+  Future<bool> requestPermission() => _ask('requestPermission');
 
   @override
   Future<bool> schedule(

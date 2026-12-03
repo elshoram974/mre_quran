@@ -11,9 +11,14 @@ import 'reminder_payload.dart';
 
 /// Where a notification is grouped in the system settings. Each channel has its
 /// own sound and importance, which the person can change there.
+///
+/// Every channel is made at high importance, so each notice shows as a banner
+/// on top of the screen, the app open or not. A channel keeps the importance
+/// and sound it was made with, so the ids changed when that was raised (the
+/// old ones are in [ReminderChannel.legacyIds] and are removed).
 enum ReminderChannel {
   /// Adhkar reminders.
-  adhkar('adhkar_reminders'),
+  adhkar('adhkar_reminders_v2'),
 
   /// The alert at a prayer time.
   prayer('prayer_time'),
@@ -22,28 +27,28 @@ enum ReminderChannel {
   /// (and the Friday prayer), because its voice says that prayer's name:
   /// «اقتربت صلاة الظهر». A channel keeps the sound it was made with, so each
   /// has its own, and none has the old id `prayer_soon`.
-  prayerSoonFajr('prayer_soon_fajr', 'prayer_near_fajr'),
+  prayerSoonFajr('prayer_soon_fajr_v2', 'prayer_near_fajr'),
 
   /// The reminder before Dhuhr.
-  prayerSoonDhuhr('prayer_soon_dhuhr', 'prayer_near_dhuhr'),
+  prayerSoonDhuhr('prayer_soon_dhuhr_v2', 'prayer_near_dhuhr'),
 
   /// The reminder before the Friday prayer.
-  prayerSoonJumuah('prayer_soon_jumuah', 'prayer_near_jumuah'),
+  prayerSoonJumuah('prayer_soon_jumuah_v2', 'prayer_near_jumuah'),
 
   /// The reminder before Asr.
-  prayerSoonAsr('prayer_soon_asr', 'prayer_near_asr'),
+  prayerSoonAsr('prayer_soon_asr_v2', 'prayer_near_asr'),
 
   /// The reminder before Maghrib.
-  prayerSoonMaghrib('prayer_soon_maghrib', 'prayer_near_maghrib'),
+  prayerSoonMaghrib('prayer_soon_maghrib_v2', 'prayer_near_maghrib'),
 
   /// The reminder before Isha.
-  prayerSoonIsha('prayer_soon_isha', 'prayer_near_isha'),
+  prayerSoonIsha('prayer_soon_isha_v2', 'prayer_near_isha'),
 
   /// The reminder, the evening before, of a day it is sunnah to fast.
-  fasting('fasting_reminders'),
+  fasting('fasting_reminders_v2'),
 
   /// The reminders the person made for themselves.
-  custom('custom_reminders'),
+  custom('custom_reminders_v2'),
 
   /// The notice at the iqama, a set time after the adhan, with its phrase.
   iqama('prayer_iqama', 'iqama_phrase'),
@@ -64,9 +69,24 @@ enum ReminderChannel {
   final String? sound;
 
   /// The id of the channel the reminder before a prayer used before it had a
-  /// voice. It is removed, so the settings show a channel for each prayer
-  /// only.
+  /// voice.
   static const String legacyPrayerSoonId = 'prayer_soon';
+
+  /// The ids of channels no longer used: [legacyPrayerSoonId], and the
+  /// channels made at default importance, which showed no banner. They are
+  /// removed, so the phone's settings show the channels in use only.
+  static const List<String> legacyIds = [
+    legacyPrayerSoonId,
+    'adhkar_reminders',
+    'prayer_soon_fajr',
+    'prayer_soon_dhuhr',
+    'prayer_soon_jumuah',
+    'prayer_soon_asr',
+    'prayer_soon_maghrib',
+    'prayer_soon_isha',
+    'fasting_reminders',
+    'custom_reminders',
+  ];
 
   /// Whether this is one of the reminders before a prayer.
   bool get isPrayerSoon => name.startsWith('prayerSoon');
@@ -256,22 +276,23 @@ class LocalReminderScheduler implements ReminderScheduler {
     return LocalReminderScheduler._(plugin, taps, launchPayload);
   }
 
-  /// The old channel of the reminder before a prayer has no voice and cannot
-  /// be given one; each prayer's own has. It is removed so the phone's
-  /// settings show the new ones only.
+  /// The channels no longer used ([ReminderChannel.legacyIds]) cannot be
+  /// given a voice or a banner. They are removed so the phone's settings show
+  /// the new ones only.
   static Future<void> _removeOldChannel(
     FlutterLocalNotificationsPlugin plugin,
   ) async {
-    try {
-      await plugin
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >()
-          ?.deleteNotificationChannel(
-            channelId: ReminderChannel.legacyPrayerSoonId,
-          );
-    } on Object catch (error) {
-      AppLogger.debug('Old channel not removed: ${error.runtimeType}');
+    final android = plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    if (android == null) return;
+    for (final id in ReminderChannel.legacyIds) {
+      try {
+        await android.deleteNotificationChannel(channelId: id);
+      } on Object catch (error) {
+        AppLogger.debug('Old channel not removed: ${error.runtimeType}');
+      }
     }
   }
 
@@ -429,11 +450,19 @@ class LocalReminderScheduler implements ReminderScheduler {
         android: AndroidNotificationDetails(
           channel.id,
           channelName,
+          // A banner for every notice: the app open or not.
+          importance: Importance.high,
+          priority: Priority.high,
           actions: settingsLabel == null
               ? null
               : [_settingsButton(channel, settingsLabel)],
         ),
+        // Shown as a banner with the app open too.
         iOS: DarwinNotificationDetails(
+          presentAlert: true,
+          presentBanner: true,
+          presentList: true,
+          presentSound: true,
           categoryIdentifier: settingsLabel == null
               ? null
               : channel.iosCategory,
@@ -508,8 +537,9 @@ class LocalReminderScheduler implements ReminderScheduler {
         android: AndroidNotificationDetails(
           channel.id,
           channelName,
-          importance: urgent ? Importance.high : Importance.defaultImportance,
-          priority: urgent ? Priority.high : Priority.defaultPriority,
+          // A banner for every notice: the app open or not.
+          importance: Importance.high,
+          priority: Priority.high,
           silent: silent,
           sound: channel.sound == null
               ? null
@@ -520,8 +550,12 @@ class LocalReminderScheduler implements ReminderScheduler {
             if (settingsLabel != null) _settingsButton(channel, settingsLabel),
           ],
         ),
+        // Shown as a banner with the app open too.
         iOS: DarwinNotificationDetails(
           sound: iosSound,
+          presentAlert: true,
+          presentBanner: true,
+          presentList: true,
           presentSound: !silent,
           interruptionLevel: prayer ? InterruptionLevel.timeSensitive : null,
           categoryIdentifier: settingsLabel == null

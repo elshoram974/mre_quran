@@ -346,7 +346,9 @@
       "checked": "Whisper transcript (ggml-base, Arabic) with word times: the adhan's opening «الله أكبر» from 0 to about 26.0 s, then «أشهد» from about 26.9 s; silencedetect (-20 dB) finds the pause between them at 26.03 to 27.18 s. Only the opening takbir is used, cut in that pause: the default sound of the prayer alarms, a voice without music, looped while the alarm rings.",
       "end": 26.6,
       "fadeOut": 0.3,
-      "bitrate": "48k"
+      "bitrate": "48k",
+      "iosClip": "prayer_alarm_takbir",
+      "iosRate": 22050
     }
   ]
 }

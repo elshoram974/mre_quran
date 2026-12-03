@@ -39,10 +39,15 @@ class LibraryIosAdhanSounds implements IosAdhanSounds {
   static String? forChannel(ReminderChannel channel) =>
       channel.sound == null ? null : '${channel.sound}.caf';
 
-  /// The adhan's two, and each channel's own.
+  /// The takbir the prayer alarms ring with (`PrayerAlarmClock` in the iOS
+  /// app, through AlarmKit).
+  static const String alarmTakbir = 'prayer_alarm_takbir.caf';
+
+  /// The adhan's two, each channel's own, and the alarms' takbir.
   static final List<String> _names = [
     'adhan_regular.caf',
     'adhan_fajr.caf',
+    alarmTakbir,
     for (final channel in ReminderChannel.values)
       if (channel.sound != null) '${channel.sound}.caf',
   ];

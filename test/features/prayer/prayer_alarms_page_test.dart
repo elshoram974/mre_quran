@@ -162,4 +162,75 @@ void main() {
     await tester.pumpAndSettle();
     expect(h.alarmClock.fillScreenSettingsOpened, 1);
   });
+
+  group('on iPhone', () {
+    testWidgets('iOS 26 rings them as its alarm clock: the takbir or its '
+        'own sound, only the snooze to set, and asked once tapped', (
+      tester,
+    ) async {
+      final h = await pumpPrayerPage(tester, home: const PrayerAlarmsPage());
+      expect(find.textContaining('قبل iOS 26'), findsNothing);
+      await tester.tap(find.text('إضافة منبه'));
+      await tester.pumpAndSettle();
+      await revealOnPage(tester, find.text('التكبير (الافتراضي)'));
+      await tester.tap(find.text('التكبير (الافتراضي)'));
+      await tester.pumpAndSettle();
+      // iOS lets no app use the phone's own sounds.
+      expect(find.text('اختيار من نغمات الهاتف'), findsNothing);
+      await tester.tap(find.text('نغمة المنبه في الهاتف').last);
+      await tester.pumpAndSettle();
+      // Its default sound is heard only when the alarm rings.
+      expect(find.text('استماع'), findsNothing);
+      expect(h.alarmClock.permissionAsked, 0);
+      await revealOnPage(tester, find.text('حفظ المنبه'));
+      await tester.tap(find.text('حفظ المنبه'));
+      await tester.pumpAndSettle();
+      expect(h.alarmClock.permissionAsked, 1);
+      expect(h.alarmClock.rings, isNotEmpty);
+      expect(h.alarmClock.rings.first.tone, AlarmTone.phoneDefault);
+      await revealOnPage(tester, find.text('مدة الغفوة'));
+      expect(find.text('أزرار الصوت أثناء الرنين'), findsNothing);
+      expect(find.text('الاهتزاز'), findsNothing);
+      expect(tester.takeException(), isNull);
+    }, variant: _iPhone);
+
+    testWidgets('a refused alarm clock is said, and opens the settings', (
+      tester,
+    ) async {
+      final h = await pumpPrayerPage(
+        tester,
+        home: const PrayerAlarmsPage(),
+        alarms: const [PrayerAlarm(id: 'a', anchor: AlarmAnchor.fajr)],
+        fillsScreen: false,
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('لا يُسمح للتطبيق بضبط المنبهات'), findsOne);
+      await tester.tap(find.text('السماح'));
+      await tester.pumpAndSettle();
+      expect(h.alarmClock.fillScreenSettingsOpened, 1);
+    }, variant: _iPhone);
+
+    testWidgets('before iOS 26 they come as notices, with no sound or '
+        'settings to choose', (tester) async {
+      final h = await pumpPrayerPage(
+        tester,
+        home: const PrayerAlarmsPage(),
+        alarmClock: false,
+      );
+      expect(find.textContaining('قبل iOS 26'), findsOneWidget);
+      expect(find.text('مدة الغفوة'), findsNothing);
+      await tester.tap(find.text('إضافة منبه'));
+      await tester.pumpAndSettle();
+      expect(find.text('التكبير (الافتراضي)'), findsNothing);
+      await revealOnPage(tester, find.text('حفظ المنبه'));
+      await tester.tap(find.text('حفظ المنبه'));
+      await tester.pumpAndSettle();
+      expect(h.alarms.alarms, hasLength(1));
+      expect(h.alarmClock.rings, isEmpty);
+      expect(tester.takeException(), isNull);
+    }, variant: _iPhone);
+  });
 }
+
+/// iOS, where the page offers only what iOS lets the app choose.
+final _iPhone = TargetPlatformVariant.only(TargetPlatform.iOS);

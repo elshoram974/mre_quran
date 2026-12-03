@@ -1624,7 +1624,7 @@ abstract class AppLocalizations {
   /// No description provided for @alarmsIosNote.
   ///
   /// In en, this message translates to:
-  /// **'On iPhone the alarm comes as a notice with sound that gets through Focus; it does not ring like an alarm clock.'**
+  /// **'On this iPhone (before iOS 26) the alarm comes as a notice with sound that gets through Focus; it does not ring like an alarm clock.'**
   String get alarmsIosNote;
 
   /// No description provided for @alarmsEmpty.
@@ -5418,6 +5418,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{prayer} · iqama in {left}'**
   String iqamaCardSubtitle(String prayer, String left);
+
+  /// iOS 26+: shown when the person refused the app's alarms (AlarmKit).
+  ///
+  /// In en, this message translates to:
+  /// **'The app may not set alarms, so they come only as notices. Allow it in Settings, to ring as an alarm clock with Stop and Snooze, even on Silent.'**
+  String get alarmClockOffIos;
+
+  /// Reader's floating pill: the next prayer and the h:mm:ss left.
+  ///
+  /// In en, this message translates to:
+  /// **'{prayer} in {left}'**
+  String readerNextPrayerIn(String prayer, String left);
 }
 
 class _AppLocalizationsDelegate

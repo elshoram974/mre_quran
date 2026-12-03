@@ -85,6 +85,7 @@ voices catalogue.
 | id | Bundled as | Source | Licence | Source SHA-256 | Used |
 |---|---|---|---|---|---|
 | `alarm_takbir` | `res/raw/prayer_alarm_takbir.m4a` (165,287 B, 26.5 s, 48 kb/s, SHA-256 `1d2b6d82…26bd6f`) | As `default` above | **Permission pending**, with the adhan it comes from | `b30f4e2c…b92fbe` | 0 to 26.6 s of the source |
+| `alarm_takbir` (iOS) | `assets/adhan/ios/prayer_alarm_takbir.caf` (310,412 B, 22,050 Hz, SHA-256 `1c9f7f9c…48b715a`), installed in `Library/Sounds` for iOS's alarm clock (D-109) | As `default` above | As above | `b30f4e2c…b92fbe` | As above |
 
 - **Checked by machine.** Whisper `ggml-base` with word times hears «الله أكبر» from 0 to about 26.0 s and «أشهد»
   from about 26.9 s; silencedetect (-20 dB) puts the pause between them at 26.03 to 27.18 s, and the cut ends in it.

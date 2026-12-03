@@ -1,7 +1,11 @@
+import ActivityKit
+import AlarmKit
+import AVFoundation
 import BackgroundTasks
 import CoreMotion
 import Flutter
 import GoogleMaps
+import SwiftUI
 import UIKit
 import UserNotifications
 import WidgetKit
@@ -139,6 +143,7 @@ import os
       }
       callback(nil)
     }
+    PrayerAlarmClock.register(messenger: engineBridge.applicationRegistrar.messenger(), withScreen: true)
     // The Qibla compass (lib/features/prayer/data/compass_platform.dart).
     FlutterEventChannel(
       name: "net.mrecode.mre_quran/compass_field",
@@ -219,6 +224,8 @@ enum BackgroundReplan {
       return
     }
     GeneratedPluginRegistrant.register(with: engine)
+    // The prayer alarms are planned again with the rest.
+    PrayerAlarmClock.register(messenger: engine.binaryMessenger, withScreen: false)
     self.engine = engine
     DispatchQueue.main.asyncAfter(deadline: .now() + limit) { [weak task] in
       if let task, self.task === task { finish(success: false) }
@@ -435,5 +442,197 @@ enum StartupTrace {
     guard let stalled = defaults.string(forKey: stalledKey) else { return nil }
     defaults.removeObject(forKey: stalledKey)
     return stalled
+  }
+}
+
+
+/// What iOS keeps with each prayer alarm. Nothing: the widget extension's
+/// Live Activity (the snooze's countdown) declares the same empty type.
+@available(iOS 26.0, *)
+struct PrayerAlarmMetadata: AlarmMetadata {}
+
+/// The prayer alarms rung by iOS's own alarm clock (AlarmKit, iOS 26 and
+/// later): over the lock screen and through Silent and Focus, with Stop and
+/// Snooze, as the Clock app's. The Dart code plans the rings
+/// (`PrayerAlarmPlan`) and hands each one here with its time, words and
+/// sound; earlier iOS gets notices instead.
+enum PrayerAlarmClock {
+  /// The sound bundled for the alarms: the takbir, installed in
+  /// `Library/Sounds` by the Dart code with the adhan's sounds.
+  static let takbir = "prayer_alarm_takbir.caf"
+
+  /// The app's gold, the alarm's tint.
+  private static let gold = Color(red: 0xE3 / 255, green: 0xC2 / 255, blue: 0x7A / 255)
+
+  /// Whether this iOS has the alarm clock.
+  static var isSupported: Bool {
+    if #available(iOS 26.0, *) { return true }
+    return false
+  }
+
+  /// Whether the person let the app set alarms.
+  static var authorized: Bool {
+    if #available(iOS 26.0, *) { return AlarmManager.shared.authorizationState == .authorized }
+    return false
+  }
+
+  /// Asks the person to let the app set alarms, when not asked before.
+  /// Returns whether it may.
+  static func requestAuthorization() async -> Bool {
+    guard #available(iOS 26.0, *) else { return false }
+    switch AlarmManager.shared.authorizationState {
+    case .authorized: return true
+    case .denied: return false
+    case .notDetermined:
+      return (try? await AlarmManager.shared.requestAuthorization()) == .authorized
+    @unknown default: return false
+    }
+  }
+
+  /// Replaces the planned alarms with [rings], soonest first, as many as iOS
+  /// takes. One that is ringing or counting down a snooze is left to finish.
+  /// Returns false when they could not be set (not allowed, or iOS too old),
+  /// so the Dart code sends them as notices instead.
+  static func schedule(_ rings: [[String: Any]], config: [String: Any]) async -> Bool {
+    guard #available(iOS 26.0, *), authorized else { return false }
+    let manager = AlarmManager.shared
+    cancel { $0 == .scheduled }
+    let snoozeMinutes = (config["snoozeMinutes"] as? NSNumber)?.intValue ?? 10
+    let stopLabel = config["stopLabel"] as? String ?? "Stop"
+    let snoozeLabel = config["snoozeLabel"] as? String ?? "Snooze"
+    let now = Date()
+    let planned = rings.compactMap { ring -> (Date, [String: Any])? in
+      guard let at = (ring["at"] as? NSNumber)?.doubleValue else { return nil }
+      let date = Date(timeIntervalSince1970: at / 1000)
+      return date > now ? (date, ring) : nil
+    }.sorted { $0.0 < $1.0 }
+    for (date, ring) in planned {
+      let title = LocalizedStringResource(stringLiteral: ring["title"] as? String ?? "")
+      let snooze = AlarmButton(
+        text: LocalizedStringResource(stringLiteral: snoozeLabel),
+        textColor: .black,
+        systemImageName: "zzz"
+      )
+      let alert: AlarmPresentation.Alert
+      if #available(iOS 26.1, *) {
+        alert = AlarmPresentation.Alert(title: title, secondaryButton: snooze, secondaryButtonBehavior: .countdown)
+      } else {
+        alert = AlarmPresentation.Alert(
+          title: title,
+          stopButton: AlarmButton(
+            text: LocalizedStringResource(stringLiteral: stopLabel),
+            textColor: .white,
+            systemImageName: "stop.circle"
+          ),
+          secondaryButton: snooze,
+          secondaryButtonBehavior: .countdown
+        )
+      }
+      let attributes = AlarmAttributes<PrayerAlarmMetadata>(
+        presentation: AlarmPresentation(alert: alert, countdown: AlarmPresentation.Countdown(title: title)),
+        metadata: PrayerAlarmMetadata(),
+        tintColor: gold
+      )
+      let tone = ring["tone"] as? [String: Any]
+      let sound: AlertConfiguration.AlertSound =
+        tone?["source"] as? String == "phoneDefault" ? .default : .named(takbir)
+      let configuration = AlarmManager.AlarmConfiguration<PrayerAlarmMetadata>(
+        // The snooze button counts this long, then it rings again.
+        countdownDuration: Alarm.CountdownDuration(preAlert: nil, postAlert: TimeInterval(snoozeMinutes * 60)),
+        schedule: .fixed(date),
+        attributes: attributes,
+        sound: sound
+      )
+      do {
+        _ = try await manager.schedule(id: UUID(), configuration: configuration)
+      } catch AlarmManager.AlarmError.maximumLimitReached {
+        // The soonest are set; the rest come with the next plan.
+        break
+      } catch {
+        continue
+      }
+    }
+    return true
+  }
+
+  /// The prayer alarms' channel (`lib/features/prayer/data/prayer_alarm_platform.dart`).
+  /// The background re-plan's engine, [withScreen] false, only plans: it asks
+  /// nothing of the person.
+  static func register(messenger: FlutterBinaryMessenger, withScreen: Bool) {
+    let channel = FlutterMethodChannel(name: "net.mrecode.mre_quran/prayer_alarm", binaryMessenger: messenger)
+    channel.setMethodCallHandler { call, callback in
+      let arguments = call.arguments as? [String: Any]
+      switch call.method {
+      case "isSupported":
+        callback(isSupported)
+      case "requestPermission":
+        guard withScreen else { return callback(authorized) }
+        Task { @MainActor in callback(await requestAuthorization()) }
+      case "schedule":
+        let rings = arguments?["alarms"] as? [[String: Any]] ?? []
+        let config = arguments?["config"] as? [String: Any] ?? [:]
+        Task { @MainActor in
+          let taken = await schedule(rings, config: config)
+          // Dart reads a failure as an error and sends notices instead.
+          callback(taken ? nil : FlutterError(code: "unavailable", message: "Alarms not allowed", details: nil))
+        }
+      case "cancelAll":
+        cancelAll()
+        callback(nil)
+      case "canFillScreen":
+        // On iOS: whether the person let the app set alarms, without which
+        // they come as notices.
+        callback(!isSupported || authorized)
+      case "openFillScreenSettings":
+        if let url = URL(string: UIApplication.openSettingsURLString) {
+          UIApplication.shared.open(url)
+        }
+        callback(nil)
+      case "pickTone":
+        // iOS lets no app use the phone's own sounds.
+        callback(nil)
+      case "previewTone":
+        preview(arguments)
+        callback(nil)
+      case "stopPreview":
+        player?.stop()
+        player = nil
+        callback(nil)
+      default:
+        callback(FlutterMethodNotImplemented)
+      }
+    }
+    channels.append(channel)
+  }
+
+  /// Kept so the channels live as long as their engines.
+  private static var channels: [FlutterMethodChannel] = []
+
+  private static var player: AVAudioPlayer?
+
+  /// Plays the takbir once, as it will ring. The phone's alarm sound cannot
+  /// be played by an app: nothing plays for it.
+  private static func preview(_ tone: [String: Any]?) {
+    player?.stop()
+    player = nil
+    guard tone?["source"] as? String != "phoneDefault",
+      let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first else { return }
+    let url = library.appendingPathComponent("Sounds").appendingPathComponent(takbir)
+    player = try? AVAudioPlayer(contentsOf: url)
+    player?.play()
+  }
+
+  /// Removes every alarm the app set, a snooze counting down too.
+  static func cancelAll() {
+    guard #available(iOS 26.0, *) else { return }
+    cancel { _ in true }
+  }
+
+  @available(iOS 26.0, *)
+  private static func cancel(where matches: (Alarm.State) -> Bool) {
+    let manager = AlarmManager.shared
+    for alarm in (try? manager.alarms) ?? [] where matches(alarm.state) {
+      try? manager.cancel(id: alarm.id)
+    }
   }
 }

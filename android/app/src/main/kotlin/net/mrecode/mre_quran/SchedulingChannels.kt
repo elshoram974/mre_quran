@@ -51,6 +51,8 @@ internal object SchedulingChannels {
      */
     fun answerPrayerAlarm(context: Context, call: MethodCall, result: MethodChannel.Result): Boolean {
         when (call.method) {
+            // Android always rings them as an alarm clock, and asks nothing more.
+            "isSupported", "requestPermission" -> result.success(true)
             "schedule" -> {
                 val arguments = call.arguments as Map<*, *>
                 PrayerAlarmScheduler.schedule(

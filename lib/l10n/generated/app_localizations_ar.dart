@@ -875,7 +875,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get alarmsIosNote =>
-      'في آيفون يأتي المنبه تنبيهًا بصوت يتخطى وضع التركيز، ولا يرن كمنبه الساعة.';
+      'في هذا الآيفون (قبل iOS 26) يأتي المنبه تنبيهًا بصوت يتخطى وضع التركيز، ولا يرن كمنبه الساعة.';
 
   @override
   String get alarmsEmpty => 'لا منبهات بعد';
@@ -3232,5 +3232,14 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String iqamaCardSubtitle(String prayer, String left) {
     return '$prayer · الإقامة بعد $left';
+  }
+
+  @override
+  String get alarmClockOffIos =>
+      'لا يُسمح للتطبيق بضبط المنبهات، فتأتي إشعارات فقط. اسمح بذلك من الإعدادات ليرن كمنبه الساعة بزرّي الإيقاف والغفوة، حتى في الوضع الصامت.';
+
+  @override
+  String readerNextPrayerIn(String prayer, String left) {
+    return '$prayer بعد $left';
   }
 }

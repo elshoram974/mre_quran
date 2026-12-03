@@ -18,7 +18,6 @@ class PrayerSoonAlarm {
     required this.channelName,
     required this.sound,
   }) : countdown = true,
-       urgent = false,
        endsAdhan = false,
        silent = null,
        payload = null,
@@ -35,7 +34,6 @@ class PrayerSoonAlarm {
     required this.channel,
     required this.channelName,
     required this.sound,
-    required this.urgent,
     this.endsAdhan = false,
     required bool this.silent,
     required String this.payload,
@@ -60,9 +58,6 @@ class PrayerSoonAlarm {
 
   /// Whether it counts down to [adhan]; otherwise it is a plain notice.
   final bool countdown;
-
-  /// Whether its channel is of high importance (the prayer time, the iqama).
-  final bool urgent;
 
   /// Whether it stops an adhan still playing when it comes: the iqama's.
   final bool endsAdhan;
@@ -109,7 +104,6 @@ class PrayerSoonAlarm {
     'channel': channel,
     'channelName': channelName,
     'sound': ?sound,
-    if (urgent) 'urgent': true,
     if (endsAdhan) 'endsAdhan': true,
     'silent': ?silent,
     'payload': ?payload,

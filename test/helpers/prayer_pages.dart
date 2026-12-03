@@ -60,7 +60,8 @@ class PrayerPageHarness {
 /// routed too. With [use24Hour] the phone is set to the 24-hour clock; without
 /// [exact] it does not allow exact alarms. With [hold] the saved choices
 /// are read only once it completes, and the page is pumped once, unsettled.
-/// Without [fillsScreen] a ringing alarm may not fill the screen.
+/// Without [fillsScreen] a ringing alarm may not fill the screen; without
+/// [alarmClock] the phone has no alarm clock for the app (iOS before 26).
 Future<PrayerPageHarness> pumpPrayerPage(
   WidgetTester tester, {
   Widget? home,
@@ -77,6 +78,7 @@ Future<PrayerPageHarness> pumpPrayerPage(
   Future<void>? hold,
   List<PrayerAlarm> alarms = const [],
   bool fillsScreen = true,
+  bool alarmClock = true,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -91,7 +93,9 @@ Future<PrayerPageHarness> pumpPrayerPage(
       ..exactAllowed = exact,
     soon: FakePrayerSoonPlatform(),
     alarms: MemoryPrayerAlarmsRepository()..alarms = [...alarms],
-    alarmClock: FakePrayerAlarmPlatform()..fillsScreen = fillsScreen,
+    alarmClock: FakePrayerAlarmPlatform()
+      ..fillsScreen = fillsScreen
+      ..supported = alarmClock,
   );
   final router = GoRouter(
     routes: [

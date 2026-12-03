@@ -24,7 +24,7 @@ class MemoryPrayerAlarmsRepository implements PrayerAlarmsRepository {
       this.options = options;
 }
 
-/// Records the rings handed to Android's alarm clock.
+/// Records the rings handed to the phone's alarm clock.
 class FakePrayerAlarmPlatform implements PrayerAlarmPlatform {
   /// The rings as last scheduled.
   List<PrayerAlarmRing> rings = [];
@@ -40,7 +40,7 @@ class FakePrayerAlarmPlatform implements PrayerAlarmPlatform {
     List<PrayerAlarmRing> rings,
     PrayerAlarmConfig config,
   ) async {
-    if (!works) return false;
+    if (!works || !supported) return false;
     this.rings = rings;
     this.config = config;
     return true;
@@ -48,6 +48,24 @@ class FakePrayerAlarmPlatform implements PrayerAlarmPlatform {
 
   @override
   Future<void> cancelAll() async => rings = [];
+
+  /// Whether the phone rings the alarms as its alarm clock.
+  bool supported = true;
+
+  /// What [requestPermission] answers.
+  bool allowed = true;
+
+  @override
+  Future<bool> isSupported() async => supported;
+
+  /// How many times the person was asked to let the app set alarms.
+  int permissionAsked = 0;
+
+  @override
+  Future<bool> requestPermission() async {
+    permissionAsked++;
+    return allowed;
+  }
 
   /// What [pickTone] answers, as if the person picked it.
   AlarmTone? picked;

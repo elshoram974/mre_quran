@@ -891,7 +891,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alarmsIosNote =>
-      'On iPhone the alarm comes as a notice with sound that gets through Focus; it does not ring like an alarm clock.';
+      'On this iPhone (before iOS 26) the alarm comes as a notice with sound that gets through Focus; it does not ring like an alarm clock.';
 
   @override
   String get alarmsEmpty => 'No alarms yet';
@@ -3247,5 +3247,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String iqamaCardSubtitle(String prayer, String left) {
     return '$prayer · iqama in $left';
+  }
+
+  @override
+  String get alarmClockOffIos =>
+      'The app may not set alarms, so they come only as notices. Allow it in Settings, to ring as an alarm clock with Stop and Snooze, even on Silent.';
+
+  @override
+  String readerNextPrayerIn(String prayer, String left) {
+    return '$prayer in $left';
   }
 }

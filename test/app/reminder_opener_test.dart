@@ -173,6 +173,10 @@ void main() {
         expect(channel.id, isNot(ReminderChannel.legacyPrayerSoonId));
       }
       expect(ReminderChannel.iqama.sound, 'iqama_phrase');
+      // The channels made at default importance (no banner) are not reused:
+      // a channel keeps its importance.
+      final live = {for (final channel in ReminderChannel.values) channel.id};
+      expect(live.intersection(ReminderChannel.legacyIds.toSet()), isEmpty);
       for (final channel in ReminderChannel.values) {
         if (!channel.isPrayerSoon && channel != ReminderChannel.iqama) {
           expect(channel.sound, isNull, reason: channel.name);

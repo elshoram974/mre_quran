@@ -89,6 +89,49 @@ class AlarmFillsScreen extends AsyncNotifier<bool> {
   }
 }
 
+/// What the phone's alarm clock does for the prayer alarms.
+@immutable
+class PrayerAlarmAbilities {
+  /// Creates the abilities.
+  const PrayerAlarmAbilities({
+    required this.ringsAsAlarm,
+    required this.phoneTones,
+    required this.volumeKeys,
+    required this.vibration,
+  });
+
+  /// Whether the alarms ring as the phone's alarm clock (Android, iOS 26 and
+  /// later); else they come as notices.
+  final bool ringsAsAlarm;
+
+  /// Whether the person may pick one of the phone's own sounds (Android: iOS
+  /// lets no app use them).
+  final bool phoneTones;
+
+  /// Whether the app chooses what the volume buttons do (Android: on iOS the
+  /// system does).
+  final bool volumeKeys;
+
+  /// Whether the app chooses vibration (Android: on iOS the system does).
+  final bool vibration;
+}
+
+/// What the phone's alarm clock does here, for the pages to offer only that.
+final prayerAlarmAbilitiesProvider = FutureProvider<PrayerAlarmAbilities>((
+  ref,
+) async {
+  final ringsAsAlarm = await ref
+      .read(prayerAlarmPlatformProvider)
+      .isSupported();
+  final android = defaultTargetPlatform == TargetPlatform.android;
+  return PrayerAlarmAbilities(
+    ringsAsAlarm: ringsAsAlarm,
+    phoneTones: ringsAsAlarm && android,
+    volumeKeys: ringsAsAlarm && android,
+    vibration: ringsAsAlarm && android,
+  );
+});
+
 /// What saving an alarm came to.
 enum AlarmSaveResult {
   /// Saved.
@@ -152,6 +195,11 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
       clean = clean.copyWith(enabled: false);
       result = AlarmSaveResult.permissionDenied;
     }
+    // Where the phone asks (iOS), for its alarm clock too. Without it the
+    // alarm still comes, as a notice.
+    if (clean.enabled) {
+      await ref.read(prayerAlarmPlatformProvider).requestPermission();
+    }
     await _apply([
       if (exists)
         for (final item in current) item.id == clean.id ? clean : item
@@ -168,6 +216,9 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
     final alarm = current?.where((item) => item.id == id).firstOrNull;
     if (current == null || alarm == null) return false;
     if (enabled && !await _scheduler.requestPermission()) return false;
+    if (enabled) {
+      await ref.read(prayerAlarmPlatformProvider).requestPermission();
+    }
     await _apply([
       for (final item in current)
         item.id == id ? item.copyWith(enabled: enabled) : item,
@@ -204,15 +255,17 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
     }
   }
 
-  /// Whether the phone rings the alarms as an alarm clock (Android); else
-  /// they come as notices (iOS).
-  static bool get ringsAsAlarm =>
-      defaultTargetPlatform == TargetPlatform.android;
+  /// How many days ahead the alarms are planned when the phone rings them as
+  /// its alarm clock: a month (iOS keeps the soonest [iosAlarmLimit]).
+  static const int alarmClockDays = 30;
 
-  /// How many days ahead the alarms are planned: Android keeps a month
-  /// itself; iOS keeps few notifications, shared with the prayer alerts.
-  static int get planDays =>
-      defaultTargetPlatform == TargetPlatform.android ? 30 : 2;
+  /// How many days ahead they are planned as notices (iOS before 26): iOS
+  /// keeps few notifications, shared with the prayer alerts.
+  static const int noticeDays = 2;
+
+  /// The most rings handed to iOS's alarm clock at once; the next plan (on
+  /// opening the app, or the background re-plan) sets the later ones.
+  static const int iosAlarmLimit = 60;
 
   /// The most rings handed to the notifications plugin (iOS): the prayer
   /// alerts take most of its 64.
@@ -237,6 +290,7 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
       final prayer = await ref.read(prayerProvider.future);
       final place = prayer.place;
       final platform = ref.read(prayerAlarmPlatformProvider);
+      final alarmClock = await platform.isSupported();
       final rings = place == null
           ? const <AlarmRing>[]
           : PrayerAlarmPlan.compute(
@@ -244,7 +298,7 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
               place: place,
               settings: prayer.settings,
               now: ref.read(clockProvider)(),
-              days: planDays,
+              days: alarmClock ? alarmClockDays : noticeDays,
             );
       if (rings.isEmpty) {
         await platform.cancelAll();
@@ -264,11 +318,14 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
         alarmAnchorName(l10n, ring.alarm.anchor),
         clock(ring.prayerAt),
       );
-      if (ringsAsAlarm) {
+      if (alarmClock) {
         final options = await _options();
         final taken = await platform.schedule(
           [
-            for (final ring in rings)
+            for (final ring
+                in defaultTargetPlatform == TargetPlatform.iOS
+                    ? rings.take(iosAlarmLimit)
+                    : rings)
               PrayerAlarmRing(
                 id: ring.id,
                 key: ring.key,

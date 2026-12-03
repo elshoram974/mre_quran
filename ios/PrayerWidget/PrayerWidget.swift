@@ -1,3 +1,5 @@
+import ActivityKit
+import AlarmKit
 import AppIntents
 import SwiftUI
 import WidgetKit
@@ -431,4 +433,70 @@ struct PrayerCardWidget: Widget { let kind="PrayerCardWidget"; var body: some Wi
 struct PrayerWidget: Widget { let kind="NextPrayerWidget"; var body: some WidgetConfiguration { StaticConfiguration(kind:kind,provider:Provider()){NextView(entry:$0).modifier(WidgetSurface())}.configurationDisplayName("Prayer times").description("The next prayer and countdown").supportedFamilies([.systemSmall,.systemMedium]) } }
 struct PrayerScheduleWidget: Widget { let kind="PrayerScheduleWidget"; var body: some WidgetConfiguration { StaticConfiguration(kind:kind,provider:Provider()){ScheduleView(entry:$0).modifier(WidgetSurface())}.configurationDisplayName("Today’s prayer times").description("Today’s prayers, sunrise and date").supportedFamilies([.systemSmall,.systemMedium,.systemLarge]) } }
 struct SuggestedDhikrWidget: Widget { let kind="SuggestedDhikrWidget"; var body: some WidgetConfiguration { StaticConfiguration(kind:kind,provider:AdhkarProvider()){SuggestedDhikrView(entry:$0).modifier(WidgetSurface())}.configurationDisplayName("Suggested dhikr").description("A suggested dhikr and your saved progress").supportedFamilies([.systemSmall,.systemMedium]) } }
-@main struct PrayerWidgetBundle: WidgetBundle { var body: some Widget { PrayerWidget(); PrayerCardWidget(); PrayerScheduleWidget(); SuggestedDhikrWidget(); TasbihWidget() } }
+/// What iOS keeps with each prayer alarm: nothing. The app declares the same
+/// empty type (`PrayerAlarmClock` in AppDelegate.swift); the two must match.
+@available(iOS 26.0, *)
+struct PrayerAlarmMetadata: AlarmMetadata {}
+
+/// A prayer alarm put off by Snooze, on the lock screen and in the Dynamic
+/// Island: its words and the time left until it rings again. iOS draws the
+/// ringing alarm itself; this is the countdown AlarmKit asks the app for.
+@available(iOS 26.0, *)
+struct PrayerAlarmActivity: Widget {
+  var body: some WidgetConfiguration {
+    ActivityConfiguration(for: AlarmAttributes<PrayerAlarmMetadata>.self) { context in
+      HStack(spacing: 12) {
+        Image(systemName: "alarm.fill").font(.title2).foregroundStyle(context.attributes.tintColor)
+        VStack(alignment: .leading, spacing: 2) {
+          Text(context.attributes.presentation.alert.title).font(.headline).lineLimit(2)
+          PrayerAlarmTimeLeft(mode: context.state.mode).font(.title3.monospacedDigit())
+        }
+        Spacer(minLength: 0)
+      }
+      .padding()
+    } dynamicIsland: { context in
+      DynamicIsland {
+        DynamicIslandExpandedRegion(.leading) {
+          Image(systemName: "alarm.fill").foregroundStyle(context.attributes.tintColor)
+        }
+        DynamicIslandExpandedRegion(.center) {
+          Text(context.attributes.presentation.alert.title).lineLimit(1)
+        }
+        DynamicIslandExpandedRegion(.trailing) {
+          PrayerAlarmTimeLeft(mode: context.state.mode).monospacedDigit()
+        }
+      } compactLeading: {
+        Image(systemName: "alarm.fill").foregroundStyle(context.attributes.tintColor)
+      } compactTrailing: {
+        PrayerAlarmTimeLeft(mode: context.state.mode).monospacedDigit().frame(maxWidth: 52)
+      } minimal: {
+        Image(systemName: "alarm.fill").foregroundStyle(context.attributes.tintColor)
+      }
+    }
+  }
+}
+
+/// The time left until a snoozed alarm rings again, counted by iOS itself.
+@available(iOS 26.0, *)
+private struct PrayerAlarmTimeLeft: View {
+  let mode: AlarmPresentationState.Mode
+  var body: some View {
+    switch mode {
+    case .countdown(let countdown):
+      Text(timerInterval: Date.now...countdown.fireDate, countsDown: true)
+    case .paused(let paused):
+      Text(Duration.seconds(paused.totalCountdownDuration - paused.previouslyElapsedDuration), format: .time(pattern: .minuteSecond))
+    case .alert(let alert):
+      Text(String(format: "%02d:%02d", alert.time.hour, alert.time.minute))
+    @unknown default:
+      EmptyView()
+    }
+  }
+}
+
+@main struct PrayerWidgetBundle: WidgetBundle {
+  var body: some Widget {
+    PrayerWidget(); PrayerCardWidget(); PrayerScheduleWidget(); SuggestedDhikrWidget(); TasbihWidget()
+    if #available(iOS 26.0, *) { PrayerAlarmActivity() }
+  }
+}

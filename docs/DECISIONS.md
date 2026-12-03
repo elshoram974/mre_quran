@@ -1324,3 +1324,20 @@
 - **Why:** the owner asked for a pleasant default without music, the takbir, with the choice of the phone's own
   sounds, settings like an alarm clock, and the alarms in Settings too (2026-12-03).
 
+## D-109: On iOS 26 and later the prayer alarms ring as iOS's alarm clock; notices show while the app is open
+
+- **Decision:** on iOS 26 and later the prayer alarms are set in iOS's own alarm clock (AlarmKit): they ring over
+  the lock screen and through Silent and Focus, with Stop and Snooze, and a snooze counts down as a Live Activity
+  drawn by the widget extension. The sound is the takbir (`docs/AUDIO_SOURCES.md`, installed in `Library/Sounds`)
+  or iOS's default alarm sound; iOS lets no app use the phone's other sounds, the volume buttons or the vibration,
+  so the page offers only the sound and the snooze's length. The app asks to set alarms only when the person turns
+  one on or saves it, never at launch; refused, the alarms come as notices and the page says so and opens Settings.
+  iOS keeps the soonest 60 rings; each plan (opening the app, or the background re-plan of D-106) sets the next
+  ones. AlarmKit and ActivityKit are weak-linked, so iOS 15 to 25 run as before (notices, D-105).
+- **Decision:** every reminder and prayer notice shows as a banner while the app is open: on Android their
+  channels are high importance (an existing channel's importance cannot be raised, so they have new `_v2` ids and
+  the old channels are deleted), and on iOS each notice asks for its banner, list entry and sound in the
+  foreground.
+- **Why:** the owner asked for the alarms to work properly on iPhone, and for the notices to show while the app is
+  open too (2026-12-03).
+
