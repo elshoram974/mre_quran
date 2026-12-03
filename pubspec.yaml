@@ -121,6 +121,8 @@ flutter:
       platforms: [ios]
     - path: assets/adhan/ios/prayer_alarm_takbir.caf
       platforms: [ios]
+    - path: assets/adhan/ios/sunrise_birds.caf
+      platforms: [ios]
     - assets/adhkar/LICENSE.seen-arabic.txt
   fonts:
     - family: AmiriQuran

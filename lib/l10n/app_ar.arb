@@ -1869,6 +1869,7 @@
   },
   "creditsAudioIqama": "صوت تنبيه الإقامة، عبارة «قد قامت الصلاة» مرتين: من إقامة صلاة العشاء بصوت الشيخ ماجد عباس في الحرم المكي، من تسجيل على archive.org (https://archive.org/details/IqamaMakkahIsha3111434SheikhMajedAbbas). قُصّ المقطع وضُبط صوته دون تغيير القراءة.",
   "creditsAudioNear": "صوت تذكير «اقتربت صلاة …»: مقاطع من نسخة على archive.org (https://archive.org/details/20260909_20260909_2244، «تنبيه قبل الصلاة») لا يُعرف صاحبها. قُصّت وضُبط صوتها.",
+  "creditsAudioSunrise": "تغريد العصافير عند الشروق: تغريد بلبل (عندليب)، «Nachtigall.ogg» من تسجيل Membeth، برخصة CC0 (https://creativecommons.org/publicdomain/zero/1.0/)، من ويكيميديا كومنز (https://commons.wikimedia.org/wiki/File:Nachtigall.ogg). أُخذت منه جملة واحدة ونُقّيت وضُبط صوتها.",
   "iqamaCardLabel": "الإقامة",
   "iqamaIn": "بعد {time}",
   "@iqamaIn": {
@@ -1898,5 +1899,10 @@
     }
   },
   "alarmClockOffIos": "لا يُسمح للتطبيق بضبط المنبهات، فتأتي إشعارات فقط. اسمح بذلك من الإعدادات ليرن كمنبه الساعة بزرّي الإيقاف والغفوة، حتى في الوضع الصامت.",
-  "readerNextPrayerIn": "{prayer} بعد {left}"
+  "readerNextPrayerIn": "{prayer} بعد {left}",
+  "sunriseTitle": "أشرقت الشمس",
+  "sunriseBody": "انتهى وقت صلاة الفجر.",
+  "sunriseChannelName": "الشروق",
+  "sunriseBirdsSwitch": "تغريد العصافير عند الشروق",
+  "sunriseBirdsHint": "تنبيه بصوت العصافير حين تشرق الشمس وينتهي وقت الفجر، ما دام تنبيه الفجر مفعّلًا."
 }

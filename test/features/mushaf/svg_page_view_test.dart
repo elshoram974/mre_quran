@@ -719,16 +719,31 @@ void main() {
           barsAway: true,
         );
         final room = body(tester);
+        final frame = tester.getRect(find.byType(SvgPageView));
         final header = tester.getRect(find.byType(MushafPageHeader));
-        final footer = tester.getRect(find.byType(MushafPageFooter));
+        Rect words(String wording) => tester.getRect(
+          find.descendant(of: word(wording), matching: find.byType(RichText)),
+        );
         // Page 3: Al-Baqarah, in the first juz. No quarter begins on it,
         // so the hizb is not told.
         for (final wording in ['سورة البقرة', 'الجزء ١', '٣']) {
           expect(word(wording).hitTestable(), findsOneWidget, reason: wording);
         }
         expect(word('الحزب ١'), findsNothing);
-        expect(header.bottom, lessThanOrEqualTo(room.top + 0.01));
-        expect(footer.top, greaterThanOrEqualTo(room.bottom - 0.01));
+        // The words keep to their rows, off the page; only their touch
+        // targets reach into its margin.
+        for (final wording in ['سورة البقرة', 'الجزء ١']) {
+          expect(words(wording).top, greaterThanOrEqualTo(frame.top - 0.01));
+          expect(
+            words(wording).bottom,
+            lessThanOrEqualTo(room.top - AppTokens.readerLabelGap + 0.01),
+          );
+        }
+        expect(
+          words('٣').top,
+          greaterThanOrEqualTo(room.bottom + AppTokens.readerLabelGap - 0.01),
+        );
+        expect(words('٣').bottom, lessThanOrEqualTo(frame.bottom + 0.01));
         // The artwork stays in the room left to it; a page taller than the
         // room scrolls inside it.
         final view = tester.getRect(find.byType(SvgPicture).first);
@@ -775,7 +790,7 @@ void main() {
       tester,
       load: (request) async => spreadPicture(request),
       fillWidth: true,
-      size: const Size(360, 640),
+      size: const Size(360, 604),
     );
     final room = body(tester);
     final sheet = tester.getRect(find.byType(SvgPicture).first);

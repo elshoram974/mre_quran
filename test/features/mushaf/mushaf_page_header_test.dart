@@ -214,16 +214,27 @@ void main() {
     });
   }
 
-  testWidgets('the text scale stops at 1.3, as the row has fixed room', (
+  testWidgets('the text scale stops where the words still fit their row', (
     tester,
   ) async {
     await _pump(tester, width: 780);
     final plain = tester.getSize(_words(_juz)).width;
     await _pump(tester, width: 780, textScale: 2);
-    expect(tester.getSize(_words(_juz)).width, closeTo(plain * 1.3, 1));
+    expect(
+      tester.getSize(_words(_juz)).width,
+      closeTo(plain * AppTokens.readerLabelMaxScale, 1),
+    );
+    for (final wording in [_surah, _hizb, _juz]) {
+      expect(
+        tester.getSize(_words(wording)).height,
+        lessThanOrEqualTo(AppTokens.readerLabelBand),
+        reason: wording,
+      );
+    }
+    // The touch targets stay full-size.
     expect(
       tester.getSize(find.byType(MushafPageHeader)).height,
-      AppTokens.readerHeaderExtent,
+      AppTokens.minTarget,
     );
   });
 

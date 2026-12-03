@@ -26,6 +26,7 @@ class LocalAdhanRepository implements AdhanRepository {
   static const _playKey = 'adhan.play';
   static const _flipKey = 'adhan.flip';
   static const _volumeKeysKey = 'adhan.volumeKeys';
+  static const _sunriseBirdsKey = 'adhan.sunriseBirds';
   static const _customPathKey = 'adhan.customPath';
   static const _customNameKey = 'adhan.customName';
 
@@ -46,6 +47,8 @@ class LocalAdhanRepository implements AdhanRepository {
       stopWithVolumeKeys:
           await _preferences.getBool(_volumeKeysKey) ??
           defaults.stopWithVolumeKeys,
+      sunriseBirds:
+          await _preferences.getBool(_sunriseBirdsKey) ?? defaults.sunriseBirds,
       customPath: await _preferences.getString(_customPathKey),
       customName: await _preferences.getString(_customNameKey),
     );
@@ -61,6 +64,7 @@ class LocalAdhanRepository implements AdhanRepository {
     await _preferences.setBool(_playKey, settings.playAdhan);
     await _preferences.setBool(_flipKey, settings.stopWhenFlipped);
     await _preferences.setBool(_volumeKeysKey, settings.stopWithVolumeKeys);
+    await _preferences.setBool(_sunriseBirdsKey, settings.sunriseBirds);
     final path = settings.customPath;
     final name = settings.customName;
     if (path == null) {

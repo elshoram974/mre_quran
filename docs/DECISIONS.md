@@ -1357,3 +1357,18 @@
   failed; and no page could be used until the whole archive had arrived. The owner asked for the pages to
   be kept as they come, while the rest downloads (2026-12-03).
 
+## D-111: Narrow rows of words around a Mushaf page; birdsong at sunrise
+
+- **Decision:** the words around a Mushaf page (the surah, the hizb and the juz above it, the page number and its
+  arrows below) sit in rows of a fixed 24 dp (`AppTokens.readerLabelBand`), each 4 dp from the page
+  (`readerLabelGap`), and the page takes the rest: 56 dp of the screen for them instead of 92. The words follow
+  the person's text size up to 1.2 times, where they still fit their row. Their touch targets stay 48 dp: they
+  reach past the row into the page's own margin, under the words only.
+- **Decision:** while Fajr's alert is on, a notice comes at sunrise, when Fajr's time ends, with a short, clear
+  birdsong: one phrase of a nightingale, 3.5 seconds, like a notification's sound (a channel of its own on Android,
+  `sunrise_birds`; the sound in `Library/Sounds` on iOS). It is on by default and turned off on the adhan page
+  («تغريد العصافير عند الشروق»). The recording is CC0 (`docs/AUDIO_SOURCES.md`). A 30-second dawn chorus was tried
+  first; the owner asked for it short and clear (2026-12-03).
+- **Why:** the owner asked for the page to look large without crowding its number and the surah's name, and for
+  birdsong at sunrise when the adhan is on (2026-12-03).
+

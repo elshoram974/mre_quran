@@ -3228,6 +3228,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The sound of the reminder «اقتربت صلاة …» (the prayer is near): clips from a copy on archive.org (https://archive.org/details/20260909_20260909_2244, «تنبيه قبل الصلاة») whose author is not known. They were trimmed and their volume set.';
 
   @override
+  String get creditsAudioSunrise =>
+      'The birdsong at sunrise: a nightingale singing, «Nachtigall.ogg» by Membeth, CC0 (https://creativecommons.org/publicdomain/zero/1.0/), via Wikimedia Commons (https://commons.wikimedia.org/wiki/File:Nachtigall.ogg). One phrase of it, filtered, faded and its volume set.';
+
+  @override
   String get iqamaCardLabel => 'The iqama';
 
   @override
@@ -3253,4 +3257,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String readerNextPrayerIn(String prayer, String left) {
     return '$prayer in $left';
   }
+
+  @override
+  String get sunriseTitle => 'The sun has risen';
+
+  @override
+  String get sunriseBody => 'Fajr\'s time has ended.';
+
+  @override
+  String get sunriseChannelName => 'Sunrise';
+
+  @override
+  String get sunriseBirdsSwitch => 'Birdsong at sunrise';
+
+  @override
+  String get sunriseBirdsHint =>
+      'A notice with birdsong when the sun rises and Fajr\'s time ends, while Fajr\'s alert is on.';
 }

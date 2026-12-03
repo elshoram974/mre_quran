@@ -132,6 +132,7 @@ class LicencesPage extends ConsumerWidget {
                   _Entry(l10n.creditsAudioDuaShaarawy, _Terms.publicUse),
                   _Entry(l10n.creditsAudioIqama, _Terms.publicUse),
                   _Entry(l10n.creditsAudioNear, _Terms.publicUse),
+                  _Entry(l10n.creditsAudioSunrise, _Terms.open, 'CC0 1.0'),
                 ],
               ),
               _Section(

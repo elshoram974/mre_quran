@@ -75,6 +75,7 @@ class ReaderPageLabels extends ConsumerWidget {
       label: tooltip,
       tooltip: tooltip,
       onPressed: () => goToReaderPage(ref, target),
+      edge: VerticalDirection.up,
     );
 
     final name = surah.nameIn(language);
@@ -127,6 +128,7 @@ class ReaderPageLabels extends ConsumerWidget {
               label: digits(page),
               tooltip: l10n.goToPage,
               onPressed: goToPage,
+              edge: VerticalDirection.up,
             ),
             onward: page < metadata.pageCount && !(spread && page.isOdd)
                 ? arrow(Icons.chevron_left_rounded, l10n.nextPage, page + 1)

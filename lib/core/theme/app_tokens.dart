@@ -228,12 +228,25 @@ abstract final class AppTokens {
   /// Space between the floating tab bar and the bottom of the screen.
   static const double floatingBarGap = 12;
 
-  /// Room above a Mushaf page for its header (surah, hizb, juz): a touch
-  /// target's height. The room around it, not a rule, sets it off the text.
-  static const double readerHeaderExtent = 48;
+  /// Height of the row of words above a Mushaf page (surah, hizb, juz) and
+  /// of the one below it (page number): the words fit it at any text size
+  /// they follow ([readerLabelMaxScale]), so the page keeps the rest of the
+  /// screen (owner's request, 2026-12-03).
+  static const double readerLabelBand = 24;
 
-  /// Room below a Mushaf page for its footer: the page number.
-  static const double readerFooterExtent = 44;
+  /// Room between a row of words and the page, which with the type sets
+  /// them apart: no rule.
+  static const double readerLabelGap = spaceTiny;
+
+  /// The largest text scale the words around a Mushaf page follow: at it,
+  /// [readerTitleSize] in its line still fits [readerLabelBand].
+  static const double readerLabelMaxScale = 1.2;
+
+  /// Room above a Mushaf page for its header.
+  static const double readerHeaderExtent = readerLabelBand + readerLabelGap;
+
+  /// Room below a Mushaf page for its footer.
+  static const double readerFooterExtent = readerLabelBand + readerLabelGap;
 
   /// Size of the words a Mushaf page carries around its text (the hizb, the
   /// juz), in the app's font, before the person's text size, which they

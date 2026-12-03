@@ -292,6 +292,9 @@ enum PrayerAlertKind {
 
   /// When the iqama comes, a set time after the adhan.
   iqama,
+
+  /// At sunrise, when Fajr's time ends: birdsong. Its prayer is Fajr.
+  sunrise,
 }
 
 /// One notification to schedule.
@@ -346,6 +349,10 @@ abstract final class PrayerAlertPlan {
   /// it.
   static const int firstIqamaId = 7004000;
 
+  /// First id of the notices at sunrise: after the prayer alarms' rings
+  /// (`PrayerAlarmPlan.firstId`).
+  static const int firstSunriseId = 7006000;
+
   /// The id of the notice that says the plan ends and the app is to be
   /// opened, where the phone keeps few notifications (see [within]).
   static const int renewId = firstAtTimeId + 999;
@@ -366,6 +373,7 @@ abstract final class PrayerAlertPlan {
       (id >= firstAtTimeId && id < firstAtTimeId + _ids) ||
       (id >= firstBeforeId && id < firstBeforeId + _ids) ||
       (id >= firstIqamaId && id < firstIqamaId + _ids) ||
+      (id >= firstSunriseId && id <= firstSunriseId + maxDays) ||
       id == renewId;
 
   /// The most of [alerts] (by time) that [limit] notifications hold, the
@@ -385,11 +393,13 @@ abstract final class PrayerAlertPlan {
   }
 
   /// The notifications after [now] at [place], by time, for [days] days.
+  /// With [sunrise], a notice at each sunrise too, while Fajr's alert is on.
   static List<PrayerAlert> compute({
     required PrayerPlace place,
     required PrayerSettings settings,
     required DateTime now,
     int days = 7,
+    bool sunrise = false,
   }) {
     assert(days >= 1 && days <= maxDays);
     final method = settings.method ?? PrayerMethod.forPlace(place);
@@ -404,6 +414,20 @@ abstract final class PrayerAlertPlan {
       final dateKey =
           '${date.year}-${date.month.toString().padLeft(2, '0')}-'
           '${date.day.toString().padLeft(2, '0')}';
+      if (sunrise &&
+          settings.alerts.contains(DailyPrayer.fajr) &&
+          times.sunrise.isAfter(now)) {
+        alerts.add(
+          PrayerAlert(
+            id: firstSunriseId + (day < 0 ? maxDays : day),
+            kind: PrayerAlertKind.sunrise,
+            prayer: DailyPrayer.fajr,
+            key: '${PrayerAlertKind.sunrise.name}:$dateKey',
+            day: date,
+            at: times.sunrise,
+          ),
+        );
+      }
       for (final prayer in DailyPrayer.values) {
         // Yesterday's take the ids after the month's, so the others keep
         // theirs.

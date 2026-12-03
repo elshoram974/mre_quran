@@ -349,6 +349,28 @@
       "bitrate": "48k",
       "iosClip": "prayer_alarm_takbir",
       "iosRate": 22050
+    },
+    {
+      "id": "sunrise_birds",
+      "kind": "sunrise",
+      "bundled": "sunrise_birds",
+      "credit": "Membeth (own work, 2014-05-22): a common nightingale singing",
+      "source": "https://commons.wikimedia.org/wiki/File:Nachtigall.ogg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/1/13/Nachtigall.ogg",
+      "sha256": "61f2846d7cc0ccd91dfcced7f9764fdb3470329c57f24112b6f5a764c34e5658",
+      "license": {
+        "name": "CC0 1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "checked": "Birdsong only: a common nightingale (Luscinia megarhynchos), no music or voices. ffmpeg: between phrases the background is about -50 dB, most of it rumble below 300 Hz (removed by the 250 Hz high-pass); the phrase from 19.25 to 21.75 s is the loudest of the recording (peak -8.6 dB), about 40 dB above it, and has decayed to -50 dB by 22.25 s. Only 18.75 to 23.0 s is used: one clear phrase, short like a notification's sound.",
+      "start": 18.75,
+      "end": 23.0,
+      "highpass": 250,
+      "fadeIn": 0.05,
+      "fadeOut": 0.4,
+      "bitrate": "64k",
+      "iosClip": "sunrise_birds",
+      "iosRate": 22050
     }
   ]
 }

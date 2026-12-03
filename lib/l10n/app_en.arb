@@ -2235,6 +2235,7 @@
   },
   "creditsAudioIqama": "The sound of the iqama notice, the phrase «قد قامت الصلاة» twice: from the iqama of the Isha prayer by Sheikh Majed Abbas at the Grand Mosque in Makkah, from a recording on archive.org (https://archive.org/details/IqamaMakkahIsha3111434SheikhMajedAbbas). The clip was trimmed and its volume set; the recitation is unchanged.",
   "creditsAudioNear": "The sound of the reminder «اقتربت صلاة …» (the prayer is near): clips from a copy on archive.org (https://archive.org/details/20260909_20260909_2244, «تنبيه قبل الصلاة») whose author is not known. They were trimmed and their volume set.",
+  "creditsAudioSunrise": "The birdsong at sunrise: a nightingale singing, «Nachtigall.ogg» by Membeth, CC0 (https://creativecommons.org/publicdomain/zero/1.0/), via Wikimedia Commons (https://commons.wikimedia.org/wiki/File:Nachtigall.ogg). One phrase of it, filtered, faded and its volume set.",
   "iqamaCardLabel": "The iqama",
   "iqamaIn": "in {time}",
   "@iqamaIn": {
@@ -2278,5 +2279,13 @@
         "type": "String"
       }
     }
-  }
+  },
+  "sunriseTitle": "The sun has risen",
+  "@sunriseTitle": {
+    "description": "Notice at sunrise, with birdsong: Fajr's time has ended."
+  },
+  "sunriseBody": "Fajr's time has ended.",
+  "sunriseChannelName": "Sunrise",
+  "sunriseBirdsSwitch": "Birdsong at sunrise",
+  "sunriseBirdsHint": "A notice with birdsong when the sun rises and Fajr's time ends, while Fajr's alert is on."
 }

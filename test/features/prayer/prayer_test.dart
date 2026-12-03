@@ -233,6 +233,30 @@ void main() {
       }
     });
 
+    test('birdsong comes at each sunrise only while Fajr\'s alert is on', () {
+      List<PrayerAlert> sunrises(Set<DailyPrayer> alerts) =>
+          PrayerAlertPlan.compute(
+            place: _cairo,
+            settings: PrayerSettings(alerts: alerts, beforeReminder: false),
+            now: _now,
+            sunrise: true,
+          ).where((alert) => alert.kind == PrayerAlertKind.sunrise).toList();
+      final week = sunrises({DailyPrayer.fajr});
+      expect(week, hasLength(7));
+      final first = PrayerDay.compute(_cairo, PrayerMethod.egyptian, _now);
+      expect(week.first.at, first.sunrise);
+      expect(week.first.prayer, DailyPrayer.fajr);
+      expect(week.first.key, startsWith('sunrise:'));
+      expect(week.every((alert) => PrayerAlertPlan.owns(alert.id)), isTrue);
+      expect(sunrises({DailyPrayer.dhuhr}), isEmpty);
+      // Off unless asked for.
+      expect(
+        plan(const PrayerSettings(alerts: {DailyPrayer.fajr}))
+            .where((alert) => alert.kind == PrayerAlertKind.sunrise),
+        isEmpty,
+      );
+    });
+
     test('the adhkar reminder follows each prayer by the chosen delay', () {
       final alerts = plan(
         const PrayerSettings(adhkarReminder: true, afterMinutes: 20),
@@ -268,6 +292,7 @@ void main() {
         ),
         now: _now,
         days: PrayerAlertPlan.maxDays,
+        sunrise: true,
       );
       expect(alerts.map((a) => a.id).toSet(), hasLength(alerts.length));
       for (final kind in PrayerAlertKind.values) {
@@ -276,6 +301,7 @@ void main() {
           PrayerAlertKind.atTime => PrayerAlertPlan.firstAtTimeId,
           PrayerAlertKind.beforePrayer => PrayerAlertPlan.firstBeforeId,
           PrayerAlertKind.iqama => PrayerAlertPlan.firstIqamaId,
+          PrayerAlertKind.sunrise => PrayerAlertPlan.firstSunriseId,
         };
         expect(
           alerts
@@ -836,8 +862,19 @@ void main() {
           soon,
         ).values.where((value) => value.channel == ReminderChannel.prayer);
         expect(atTime, hasLength(PrayerNotifier.planDays));
-        // And as many reminders before it, which the platform keeps.
-        expect(handedOver(scheduler, soon), hasLength(PrayerNotifier.planDays));
+        // And as many reminders before it, which the platform keeps, and
+        // birdsong at each sunrise.
+        expect(
+          handedOver(
+            scheduler,
+            soon,
+          ).values.where((value) => value.channel == ReminderChannel.sunrise),
+          hasLength(PrayerNotifier.planDays),
+        );
+        expect(
+          handedOver(scheduler, soon),
+          hasLength(2 * PrayerNotifier.planDays),
+        );
         expect(soon.countdowns, hasLength(PrayerNotifier.planDays));
         final sample = atTime.first;
         expect(sample.exact, isTrue);
@@ -875,10 +912,10 @@ void main() {
       final notifier = c.read(prayerProvider.notifier);
       await notifier.setAllAlerts(true);
       // As many as the system is given at once; the rest come on a later
-      // start.
+      // start. Birdsong at each sunrise besides.
       expect(
         handedOver(scheduler, soon).length + soon.countdowns.length,
-        PrayerNotifier.notificationLimit,
+        PrayerNotifier.notificationLimit + PrayerNotifier.planDays,
       );
       await notifier.setAllAlerts(false);
       expect(handedOver(scheduler, soon), isEmpty);

@@ -91,6 +91,22 @@ voices catalogue.
   from about 26.9 s; silencedetect (-20 dB) puts the pause between them at 26.03 to 27.18 s, and the cut ends in it.
   On the cut itself Whisper hears only «الله أكبر». **Listen once before a release.**
 
+### The birdsong at sunrise
+
+The sound of the notice at sunrise, when Fajr's time ends (`docs/DECISIONS.md` D-111): one phrase of a
+nightingale's song, short like a notification's sound, no music or voices. Made by the same tool and list (kind
+`sunrise`, with its own 250 Hz high-pass), not in the voices catalogue. Unlike the voices above, its licence is
+settled: CC0, credited on the licences screen anyway (`creditsAudioSunrise`).
+
+| id | Bundled as | Source | Licence | Source SHA-256 | Used |
+|---|---|---|---|---|---|
+| `sunrise_birds` | `res/raw/sunrise_birds.m4a` (28,528 B, 3.5 s, 64 kb/s, SHA-256 `48be275e…02e1d5`); iOS `assets/adhan/ios/sunrise_birds.caf` (40,112 B, 3.4 s, 22,050 Hz, SHA-256 `730abb1b…ac3592`) | «Nachtigall.ogg», a common nightingale, by Membeth (own work, 2014-05-22), <https://commons.wikimedia.org/wiki/File:Nachtigall.ogg> (Ogg Vorbis, 44.1 kHz, 139.2 s, 3,100,899 B) | CC0 1.0 | `61f2846d…4e5658` | 18.75 to 23.0 s of the source |
+
+- **Checked by machine.** Between phrases the source's background is about -50 dB, most of it rumble below
+  300 Hz, which the high-pass removes; the phrase from 19.25 to 21.75 s is the recording's loudest (peak -8.6 dB),
+  about 40 dB above it, and has decayed by 22.25 s, so the cut ends in quiet. The result: mean -20.1 dB, peak
+  -1.4 dB. **Listen once before a release.**
+
 ## Where the downloads are served from
 
 The voices that are not bundled are downloaded, and previewed, from the media repository

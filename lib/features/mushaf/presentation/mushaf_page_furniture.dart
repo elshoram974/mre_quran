@@ -38,8 +38,11 @@ const String rubElHizb = '۞';
 
 /// One of a page's words that can be tapped: the surah, the hizb, the juz,
 /// the page number, or an arrow. Words on the paper with no pill around
-/// them; a press shows a soft wash, and the whole height of its row takes
-/// the tap.
+/// them; a press shows a soft wash.
+///
+/// The words sit in their row ([AppTokens.readerLabelBand]) at [edge] of a
+/// touch target's height: the target reaches past the row into the page's
+/// own margin, so a small row still takes a full-size tap.
 class MushafPageLabel extends StatelessWidget {
   /// Creates a label showing [text], or [icon] when [text] is null.
   const MushafPageLabel({
@@ -49,6 +52,7 @@ class MushafPageLabel extends StatelessWidget {
     required this.label,
     required this.tooltip,
     required this.onPressed,
+    this.edge = VerticalDirection.down,
   }) : assert((text == null) != (icon == null));
 
   /// How much narrower a label can be made before its words are cut: the
@@ -69,6 +73,11 @@ class MushafPageLabel extends StatelessWidget {
 
   /// Called on tap.
   final VoidCallback onPressed;
+
+  /// Where the row of words sits in the touch target: at its top
+  /// ([VerticalDirection.down], the header, whose target reaches down into
+  /// the page) or its bottom ([VerticalDirection.up], the footer).
+  final VerticalDirection edge;
 
   @override
   Widget build(BuildContext context) {
@@ -124,8 +133,19 @@ class MushafPageLabel extends StatelessWidget {
           child: InkWell(
             onTap: onPressed,
             borderRadius: BorderRadius.circular(AppTokens.radiusField),
-            // The words are small; the touch target is a row's full height.
-            child: SizedBox(height: AppTokens.minTarget, child: content),
+            // The words are small; the touch target is a full one.
+            child: SizedBox(
+              height: AppTokens.minTarget,
+              child: Align(
+                alignment: edge == VerticalDirection.down
+                    ? Alignment.topCenter
+                    : Alignment.bottomCenter,
+                child: SizedBox(
+                  height: AppTokens.readerLabelBand,
+                  child: Center(widthFactor: 1, child: content),
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -211,9 +231,11 @@ class MushafPageHeader extends StatelessWidget {
     final plans = hizb == null ? _plansAlone : _plans;
     return MediaQuery.withClampedTextScaling(
       // The row has fixed room above the page.
-      maxScaleFactor: 1.3,
+      maxScaleFactor: AppTokens.readerLabelMaxScale,
       child: SizedBox(
-        height: AppTokens.readerHeaderExtent,
+        // The words' row and, under it, the rest of their touch targets,
+        // which reach into the page's own margin.
+        height: AppTokens.minTarget,
         child: LayoutBuilder(
           builder: (context, constraints) {
             final soft = mushafLabelStyle(context, colors);
@@ -321,9 +343,10 @@ class MushafPageFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
-    maxScaleFactor: 1.3,
+    maxScaleFactor: AppTokens.readerLabelMaxScale,
     child: SizedBox(
-      height: AppTokens.readerFooterExtent,
+      // As the header's: the touch targets reach up into the page's margin.
+      height: AppTokens.minTarget,
       child: Directionality(
         textDirection: TextDirection.rtl,
         child: Row(

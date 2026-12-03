@@ -56,7 +56,10 @@ enum ReminderChannel {
   /// An alarm the person set before or after a prayer, where the phone
   /// cannot ring it as an alarm clock (iOS): a notice that cuts through
   /// Focus.
-  alarm('prayer_alarm');
+  alarm('prayer_alarm'),
+
+  /// The notice at sunrise, when Fajr's time ends, with birdsong.
+  sunrise('sunrise_birds', 'sunrise_birds');
 
   const ReminderChannel(this.id, [this.sound]);
 

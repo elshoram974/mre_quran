@@ -158,8 +158,8 @@ void main() {
       expect(find.text('Prayer times'), findsOneWidget);
     });
 
-    test('the reminder before each prayer, and the iqama, have a voice of '
-        'their own; no other channel does', () {
+    test('the reminder before each prayer, the iqama and sunrise have a '
+        'sound of their own; no other channel does', () {
       final soon = ReminderChannel.values
           .where((channel) => channel.isPrayerSoon)
           .toList();
@@ -173,12 +173,15 @@ void main() {
         expect(channel.id, isNot(ReminderChannel.legacyPrayerSoonId));
       }
       expect(ReminderChannel.iqama.sound, 'iqama_phrase');
+      expect(ReminderChannel.sunrise.sound, 'sunrise_birds');
       // The channels made at default importance (no banner) are not reused:
       // a channel keeps its importance.
       final live = {for (final channel in ReminderChannel.values) channel.id};
       expect(live.intersection(ReminderChannel.legacyIds.toSet()), isEmpty);
       for (final channel in ReminderChannel.values) {
-        if (!channel.isPrayerSoon && channel != ReminderChannel.iqama) {
+        if (!channel.isPrayerSoon &&
+            channel != ReminderChannel.iqama &&
+            channel != ReminderChannel.sunrise) {
           expect(channel.sound, isNull, reason: channel.name);
         }
       }

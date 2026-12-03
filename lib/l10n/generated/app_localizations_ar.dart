@@ -3213,6 +3213,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'صوت تذكير «اقتربت صلاة …»: مقاطع من نسخة على archive.org (https://archive.org/details/20260909_20260909_2244، «تنبيه قبل الصلاة») لا يُعرف صاحبها. قُصّت وضُبط صوتها.';
 
   @override
+  String get creditsAudioSunrise =>
+      'تغريد العصافير عند الشروق: تغريد بلبل (عندليب)، «Nachtigall.ogg» من تسجيل Membeth، برخصة CC0 (https://creativecommons.org/publicdomain/zero/1.0/)، من ويكيميديا كومنز (https://commons.wikimedia.org/wiki/File:Nachtigall.ogg). أُخذت منه جملة واحدة ونُقّيت وضُبط صوتها.';
+
+  @override
   String get iqamaCardLabel => 'الإقامة';
 
   @override
@@ -3238,4 +3242,20 @@ class AppLocalizationsAr extends AppLocalizations {
   String readerNextPrayerIn(String prayer, String left) {
     return '$prayer بعد $left';
   }
+
+  @override
+  String get sunriseTitle => 'أشرقت الشمس';
+
+  @override
+  String get sunriseBody => 'انتهى وقت صلاة الفجر.';
+
+  @override
+  String get sunriseChannelName => 'الشروق';
+
+  @override
+  String get sunriseBirdsSwitch => 'تغريد العصافير عند الشروق';
+
+  @override
+  String get sunriseBirdsHint =>
+      'تنبيه بصوت العصافير حين تشرق الشمس وينتهي وقت الفجر، ما دام تنبيه الفجر مفعّلًا.';
 }

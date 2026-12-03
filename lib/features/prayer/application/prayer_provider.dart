@@ -727,6 +727,7 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
     PrayerAlertKind.iqama => const Duration(minutes: 15),
     PrayerAlertKind.afterPrayer => const Duration(hours: 1),
     PrayerAlertKind.beforePrayer => Duration.zero,
+    PrayerAlertKind.sunrise => const Duration(minutes: 30),
   };
 
   /// Plans the alerts for [settings] at [place]. Replacing a plan cancels
@@ -781,6 +782,9 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
         settings: settings,
         now: ref.read(clockProvider)(),
         days: planDays,
+        sunrise:
+            ref.read(adhanSettingsProvider).value?.sunriseBirds ??
+            const AdhanSettings().sunriseBirds,
       );
       final number = ref.read(digitsFormatterProvider);
       final digits = ref.read(displayDigitsFormatterProvider);
@@ -913,6 +917,19 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
                 ? LibraryIosAdhanSounds.of(
                     fajr: alert.prayer == DailyPrayer.fajr,
                   )
+                : null,
+            silent: false,
+            until: alert.at.add(_lateness(alert.kind)),
+          ),
+          PrayerAlertKind.sunrise => (
+            title: l10n.sunriseTitle,
+            body: l10n.sunriseBody,
+            channel: ReminderChannel.sunrise,
+            channelName: l10n.sunriseChannelName,
+            payload: ReminderPayload.prayerTimes,
+            exact: true,
+            iosSound: iosSounds
+                ? LibraryIosAdhanSounds.forChannel(ReminderChannel.sunrise)
                 : null,
             silent: false,
             until: alert.at.add(_lateness(alert.kind)),

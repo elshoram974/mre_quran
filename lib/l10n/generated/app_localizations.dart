@@ -5389,6 +5389,12 @@ abstract class AppLocalizations {
   /// **'The sound of the reminder «اقتربت صلاة …» (the prayer is near): clips from a copy on archive.org (https://archive.org/details/20260909_20260909_2244, «تنبيه قبل الصلاة») whose author is not known. They were trimmed and their volume set.'**
   String get creditsAudioNear;
 
+  /// No description provided for @creditsAudioSunrise.
+  ///
+  /// In en, this message translates to:
+  /// **'The birdsong at sunrise: a nightingale singing, «Nachtigall.ogg» by Membeth, CC0 (https://creativecommons.org/publicdomain/zero/1.0/), via Wikimedia Commons (https://commons.wikimedia.org/wiki/File:Nachtigall.ogg). One phrase of it, filtered, faded and its volume set.'**
+  String get creditsAudioSunrise;
+
   /// No description provided for @iqamaCardLabel.
   ///
   /// In en, this message translates to:
@@ -5424,6 +5430,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{prayer} in {left}'**
   String readerNextPrayerIn(String prayer, String left);
+
+  /// Notice at sunrise, with birdsong: Fajr's time has ended.
+  ///
+  /// In en, this message translates to:
+  /// **'The sun has risen'**
+  String get sunriseTitle;
+
+  /// No description provided for @sunriseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Fajr\'s time has ended.'**
+  String get sunriseBody;
+
+  /// No description provided for @sunriseChannelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunrise'**
+  String get sunriseChannelName;
+
+  /// No description provided for @sunriseBirdsSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Birdsong at sunrise'**
+  String get sunriseBirdsSwitch;
+
+  /// No description provided for @sunriseBirdsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A notice with birdsong when the sun rises and Fajr\'s time ends, while Fajr\'s alert is on.'**
+  String get sunriseBirdsHint;
 }
 
 class _AppLocalizationsDelegate

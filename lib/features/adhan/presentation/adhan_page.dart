@@ -244,6 +244,14 @@ class _AlertSection extends ConsumerWidget {
             if (settings.playAdhan && settings.duaAfter)
               for (final dua in AdhanDua.values)
                 _DuaChoice(dua: dua, chosen: inUse == dua),
+            AppSwitchTile(
+              value: settings.sunriseBirds,
+              onChanged: (on) =>
+                  notifier.change((value) => value.copyWith(sunriseBirds: on)),
+              title: l10n.sunriseBirdsSwitch,
+              subtitle: l10n.sunriseBirdsHint,
+              icon: Icons.wb_twilight_outlined,
+            ),
           ],
         ),
         if (settings.playAdhan && !exact) ...[

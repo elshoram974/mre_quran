@@ -500,7 +500,13 @@ void main() {
         exact: false,
         unrestricted: false,
       );
-      await _reveal(tester, find.text('أذان المسجد الحرام'));
+      // Twice the large text's steps: the page is long at that size.
+      await tester.scrollUntilVisible(
+        find.text('أذان المسجد الحرام'),
+        400,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });
   }
@@ -601,6 +607,17 @@ void main() {
     await _tryAlert(tester);
     expect(h.platform.config!.stopWithVolumeKeys, isFalse);
     expect(h.platform.config!.toMap()['stopWithVolumeKeys'], isFalse);
+  });
+
+  testWidgets('birdsong at sunrise is on, and can be turned off', (
+    tester,
+  ) async {
+    final h = await _pump(tester);
+    expect(h.adhan.settings.sunriseBirds, isTrue);
+    await _reveal(tester, find.text('تغريد العصافير عند الشروق'));
+    await tester.tap(find.text('تغريد العصافير عند الشروق'));
+    await tester.pumpAndSettle();
+    expect(h.adhan.settings.sunriseBirds, isFalse);
   });
 
   /// The row of the dua in [name]'s voice.

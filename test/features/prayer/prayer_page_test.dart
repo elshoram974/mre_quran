@@ -531,16 +531,26 @@ void main() {
       await tester.pumpAndSettle();
       // Every prayer of the planned days, today's Fajr (gone by nine) aside,
       // each with its reminder before it (which the platform keeps): within
-      // what the system is given at once.
+      // what the system is given at once. And birdsong at each sunrise but
+      // today's.
+      final prayers = handedOver(
+        harness.scheduler,
+        harness.soon,
+      ).values.where((notice) => notice.channel != ReminderChannel.sunrise);
       expect(
-        handedOver(harness.scheduler, harness.soon).length +
-            harness.soon.countdowns.length,
+        prayers.length + harness.soon.countdowns.length,
         PrayerNotifier.planDays * DailyPrayer.values.length * 2 - 2,
       );
       expect(
-        handedOver(harness.scheduler, harness.soon).length +
-            harness.soon.countdowns.length,
+        prayers.length + harness.soon.countdowns.length,
         lessThanOrEqualTo(PrayerNotifier.notificationLimit),
+      );
+      expect(
+        handedOver(
+          harness.scheduler,
+          harness.soon,
+        ).values.where((notice) => notice.channel == ReminderChannel.sunrise),
+        hasLength(PrayerNotifier.planDays - 1),
       );
       // The reminder before them can be moved.
       await _reveal(tester, find.text('تذكير قبل الصلاة'));

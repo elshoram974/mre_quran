@@ -5,19 +5,21 @@ Each source is downloaded once into --cache and must match its SHA-256.
 Then it is cut, cleaned, and evened out the same way:
 
   1. cut to the recording's own part (start/end in the sources file),
-  2. rumble below 80 Hz removed (handling noise, air conditioning, hum),
+  2. rumble below 80 Hz removed (handling noise, air conditioning, hum; a
+     recording may give its own "highpass" in Hz),
   3. silence at both ends removed, so the adhan starts at once,
   4. loudness set to -16 LUFS integrated, true peak -1.5 dBTP (EBU R128,
      measured first, then applied linearly so the voice keeps its dynamics),
   5. a 30 ms fade in and a 400 ms fade out (a recording may give its own
-     "fadeOut"), so nothing clicks,
+     "fadeIn" and "fadeOut"), so nothing clicks,
   6. mono AAC in an .m4a, without the source's tags or cover art.
 
 Besides the adhan voices, the file lists the short sounds of the reminders:
 the iqama phrase ("iqama") and the voice that says «اقتربت صلاة …» before each
-prayer ("nearPrayer"), and the takbir the prayer alarms ring with
-("alarmTone"). They are bundled, may take their own "loudness",
-"bitrate", "iosRate" and "fadeOut", and are not part of the voices catalogue.
+prayer ("nearPrayer"), the takbir the prayer alarms ring with
+("alarmTone"), and the birdsong at sunrise ("sunrise"). They are bundled,
+may take their own "loudness", "bitrate", "iosRate", "fadeIn" and
+"fadeOut", and are not part of the voices catalogue.
 One dua after the adhan ("dua") is bundled and is not in the catalogue
 either; another, with no "bundled", goes to --media and is listed in the
 catalogue with kind "dua", so the app can download it. A recording that is one file inside a zip names it in "zipEntry"
@@ -112,7 +114,8 @@ def build(source: pathlib.Path, recording: dict, loudness: dict,
             "start_silence=0.05")
     run("ffmpeg", "-y", "-v", "error", *window, "-i", str(source), "-vn",
         "-ac", "1", "-ar", "44100",
-        "-af", f"highpass=f=80,{trim},areverse,{trim},areverse",
+        "-af", f"highpass=f={recording.get('highpass', 80)},"
+        f"{trim},areverse,{trim},areverse",
         str(cut))
     loudness = {**loudness, **recording.get("loudness", {})}
     level = (f"I={loudness['integrated']}:TP={loudness['truePeak']}:"
@@ -132,7 +135,8 @@ def build(source: pathlib.Path, recording: dict, loudness: dict,
         f":measured_LRA={measured['input_lra']}"
         f":measured_thresh={measured['input_thresh']}"
         f":offset={measured['target_offset']},"
-        f"afade=t=in:d=0.03,afade=t=out:st={fade_out:.3f}:d={fade},"
+        f"afade=t=in:d={recording.get('fadeIn', 0.03)},"
+        f"afade=t=out:st={fade_out:.3f}:d={fade},"
         "aresample=44100",
         "-ac", "1", "-c:a", "aac", "-b:a", bitrate,
         "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact",
@@ -205,7 +209,8 @@ def main() -> None:
         print(f"{target.relative_to(ROOT) if target.is_relative_to(ROOT) else target}"
               f"  {target.stat().st_size:>9,} bytes  {duration(target):6.1f} s"
               f"  {sha256(target)}")
-        if recording["kind"] in ("iqama", "nearPrayer", "alarmTone") or (
+        if recording["kind"] in ("iqama", "nearPrayer", "alarmTone",
+                                 "sunrise") or (
                 recording["kind"] == "dua" and bundled):
             continue
         voice = {

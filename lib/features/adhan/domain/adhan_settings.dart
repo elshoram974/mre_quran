@@ -46,6 +46,7 @@ class AdhanSettings {
     this.playAdhan = true,
     this.stopWhenFlipped = true,
     this.stopWithVolumeKeys = true,
+    this.sunriseBirds = true,
     this.customPath,
     this.customName,
   });
@@ -78,6 +79,10 @@ class AdhanSettings {
   /// ringing call.
   final bool stopWithVolumeKeys;
 
+  /// Whether birdsong sounds at sunrise, when Fajr's alert is on: the end
+  /// of Fajr's time.
+  final bool sunriseBirds;
+
   /// Where the file the person picked from their phone was copied to.
   final String? customPath;
 
@@ -97,6 +102,7 @@ class AdhanSettings {
     bool? playAdhan,
     bool? stopWhenFlipped,
     bool? stopWithVolumeKeys,
+    bool? sunriseBirds,
     String? customPath,
     String? customName,
     bool clearCustom = false,
@@ -109,6 +115,7 @@ class AdhanSettings {
     playAdhan: playAdhan ?? this.playAdhan,
     stopWhenFlipped: stopWhenFlipped ?? this.stopWhenFlipped,
     stopWithVolumeKeys: stopWithVolumeKeys ?? this.stopWithVolumeKeys,
+    sunriseBirds: sunriseBirds ?? this.sunriseBirds,
     customPath: clearCustom ? null : (customPath ?? this.customPath),
     customName: clearCustom ? null : (customName ?? this.customName),
   );
@@ -124,6 +131,7 @@ class AdhanSettings {
       other.playAdhan == playAdhan &&
       other.stopWhenFlipped == stopWhenFlipped &&
       other.stopWithVolumeKeys == stopWithVolumeKeys &&
+      other.sunriseBirds == sunriseBirds &&
       other.customPath == customPath &&
       other.customName == customName;
 
@@ -137,6 +145,7 @@ class AdhanSettings {
     playAdhan,
     stopWhenFlipped,
     stopWithVolumeKeys,
+    sunriseBirds,
     customPath,
     customName,
   );
