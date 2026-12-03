@@ -1,11 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/router.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/links/link_opener.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../settings/application/digits_provider.dart';
 import '../domain/mosque.dart';
 import 'mosque_labels.dart';
 
@@ -66,6 +69,8 @@ class MosqueSheet extends ConsumerWidget {
               ),
             ),
           ],
+          const SizedBox(height: AppTokens.spaceMedium),
+          _Details(mosque: mosque, open: open),
           const SizedBox(height: AppTokens.spaceLarge),
           FilledButton.icon(
             onPressed: () => open(
@@ -97,7 +102,122 @@ class MosqueSheet extends ConsumerWidget {
             icon: const Icon(Icons.map_outlined),
             label: Text(l10n.mosqueOnMap),
           ),
+          const SizedBox(height: AppTokens.spaceSmall),
+          TextButton.icon(
+            onPressed: () {
+              Navigator.of(context).pop();
+              context.push(AppRoute.mosqueAdd.path, extra: mosque);
+            },
+            icon: const Icon(Icons.edit_note_outlined),
+            label: Text(l10n.mosqueDetailsAdd),
+          ),
         ],
+      ),
+    );
+  }
+}
+
+/// What the map says of a mosque: its facilities, its hours, how many it
+/// holds, and how to reach it; or that it says nothing yet.
+class _Details extends ConsumerWidget {
+  const _Details({required this.mosque, required this.open});
+
+  final Mosque mosque;
+  final void Function(Uri uri) open;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final digits = ref.watch(digitsFormatterProvider);
+    final muted = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    if (!mosque.hasDetails) return Text(l10n.mosqueNoDetails, style: muted);
+    final phone = mosque.phone;
+    final website = mosque.website;
+    final hours = mosque.openingHours;
+    final capacity = mosque.capacity;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (mosque.facilities.isNotEmpty)
+          Wrap(
+            spacing: AppTokens.spaceSmall,
+            runSpacing: AppTokens.spaceSmall,
+            children: [
+              for (final MapEntry(key: facility, value: has)
+                  in mosque.facilities.entries)
+                Chip(
+                  avatar: Icon(
+                    has ? Icons.check_circle_outline : Icons.cancel_outlined,
+                    size: AppTokens.iconSmall,
+                    color: has
+                        ? theme.colorScheme.primary
+                        : theme.colorScheme.error,
+                  ),
+                  label: Text(
+                    has
+                        ? mosqueFacilityName(l10n, facility)
+                        : l10n.mosqueFacilityMissing(
+                            mosqueFacilityName(l10n, facility),
+                          ),
+                  ),
+                ),
+            ],
+          ),
+        if (hours != null) _Line(Icons.schedule, hours),
+        if (capacity != null)
+          _Line(Icons.groups_outlined, l10n.mosqueCapacity(digits(capacity))),
+        if (phone != null)
+          _Line(
+            Icons.call_outlined,
+            phone,
+            onTap: () => open(Uri(scheme: 'tel', path: phone)),
+          ),
+        if (website != null)
+          _Line(
+            Icons.language,
+            website,
+            onTap: () => open(
+              Uri.parse(
+                website.startsWith('http') ? website : 'https://$website',
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// One fact about a mosque, with its glyph; a link when [onTap] is given.
+class _Line extends StatelessWidget {
+  const _Line(this.icon, this.text, {this.onTap});
+
+  final IconData icon;
+  final String text;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppTokens.radiusField),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppTokens.minTarget),
+        child: Row(
+          children: [
+            Icon(icon, size: AppTokens.iconInButton, color: scheme.primary),
+            const SizedBox(width: AppTokens.spaceSmall),
+            Expanded(
+              child: Text(
+                text,
+                style: TextStyle(color: onTap == null ? null : scheme.primary),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

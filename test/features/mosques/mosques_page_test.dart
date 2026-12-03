@@ -8,6 +8,7 @@ import 'package:mre_quran/core/links/link_opener.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/features/mosques/application/mosque_providers.dart';
 import 'package:mre_quran/features/mosques/data/mosque_source.dart';
+import 'package:mre_quran/features/mosques/domain/mosque.dart';
 import 'package:mre_quran/features/mosques/presentation/mosque_add_page.dart';
 import 'package:mre_quran/features/mosques/presentation/mosques_page.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -49,14 +50,14 @@ void main() {
         InMemorySharedPreferencesAsync.empty();
     source = FakeMosqueSource()
       ..byRadius = {
-        1000: [far, near, unnamed],
+        3000: [far, near, unnamed],
       };
     links = _Links();
     maps = FakeMaps();
     GoogleMapsFlutterPlatform.instance = maps;
   });
 
-  Future<void> pump(
+  Future<PrayerPageHarness> pump(
     WidgetTester tester, {
     String locale = 'ar',
     Size size = const Size(390, 844),
@@ -76,7 +77,9 @@ void main() {
     routes: [
       GoRoute(
         path: AppRoute.mosqueAdd.path,
-        builder: (_, _) => const MosqueAddPage(),
+        builder: (_, state) => MosqueAddPage(
+          existing: state.extra is Mosque ? state.extra! as Mosque : null,
+        ),
       ),
     ],
   );
@@ -85,7 +88,7 @@ void main() {
     tester,
   ) async {
     await pump(tester);
-    expect(source.asked.single, (30.04, 31.24, 1000));
+    expect(source.asked, [(30.04, 31.24, 1000), (30.04, 31.24, 3000)]);
     final nearAt = tester.getTopLeft(find.text('مسجد القريب')).dy;
     final unnamedAt = tester.getTopLeft(find.text('مسجد')).dy;
     final farAt = tester.getTopLeft(find.text('جامع البعيد')).dy;
@@ -166,11 +169,17 @@ void main() {
     expect(tester.widget<FilledButton>(send).onPressed, isNull);
     maps.pan(const LatLng(30.0411, 31.2422));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'مسجد الرحمة');
+    await tester.enterText(find.byType(TextField).first, 'مسجد الرحمة');
     await tester.pump();
+    await tester.ensureVisible(send);
+    await tester.pumpAndSettle();
     await tester.tap(send);
     await tester.pumpAndSettle();
-    expect(source.reported, [(30.0411, 31.2422, 'مسجد الرحمة')]);
+    final report = source.reported.single;
+    expect((report.latitude, report.longitude), (30.0411, 31.2422));
+    expect(report.name, 'مسجد الرحمة');
+    expect(report.existing, isNull);
+    expect(report.facilities, isEmpty);
     // Back on the list, with thanks.
     expect(find.byType(MosquesPage), findsOneWidget);
     expect(find.textContaining('شكرًا لك'), findsOneWidget);
@@ -184,14 +193,142 @@ void main() {
     await revealOnPage(tester, find.text('أضِف مسجدًا ناقصًا'));
     await tester.tap(find.text('أضِف مسجدًا ناقصًا'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'مسجد');
+    await tester.enterText(find.byType(TextField).first, 'مسجد');
     await tester.pump();
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'أرسِل'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'أرسِل'));
     await tester.pumpAndSettle();
     expect(source.reported, isEmpty);
+    await tester.ensureVisible(find.text('افتح موقع OpenStreetMap'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('افتح موقع OpenStreetMap'));
     await tester.pump();
     expect(links.opened.single, AppConfig.osmNewNote(30.04, 31.24));
+  });
+
+  testWidgets('the radius the person chooses is searched, and saved', (
+    tester,
+  ) async {
+    source.byRadius = {
+      3000: [near],
+      10000: [near],
+      5000: [near, far, unnamed],
+    };
+    final harness = await pump(tester);
+    expect(find.text('جامع البعيد'), findsNothing);
+    await revealOnPage(tester, find.text('تلقائي'));
+    await tester.tap(find.text('تلقائي'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('٥ كم').last);
+    await tester.pumpAndSettle();
+    expect(source.asked.last.$3, 5000);
+    expect(find.text('جامع البعيد'), findsOneWidget);
+    expect(harness.appSettings.settings.mosqueRadius, 5000);
+  });
+
+  testWidgets('lists the reports not yet on the map, each opening its note', (
+    tester,
+  ) async {
+    source.openNotes = [
+      MapNote(
+        id: 77,
+        latitude: 30.041,
+        longitude: 31.24,
+        text:
+            'Missing mosque (amenity=place_of_worship, religion=muslim): '
+            'مسجد الهدى',
+        created: DateTime.utc(2026, 11, 20),
+      ),
+      MapNote(
+        id: 78,
+        latitude: 30.041,
+        longitude: 31.24,
+        text: 'A broken lamp',
+        created: DateTime.utc(2026, 11, 20),
+      ),
+    ];
+    await pump(tester);
+    await revealOnPage(tester, find.text('بلاغات لم تُضَف بعد'));
+    expect(find.text('مسجد الهدى'), findsOneWidget);
+    expect(find.text('A broken lamp'), findsNothing);
+    await tester.tap(find.text('مسجد الهدى'));
+    await tester.pump();
+    expect(
+      links.opened.single.toString(),
+      'https://www.openstreetmap.org/note/77',
+    );
+  });
+
+  testWidgets('a mosque shows what the map says of it, or asks for it', (
+    tester,
+  ) async {
+    source.byRadius = {
+      1000: [
+        near,
+        far,
+        const Mosque(
+          id: 'node/5',
+          latitude: 30.041,
+          longitude: 31.24,
+          names: {'': 'مسجد التقوى'},
+          facilities: {
+            MosqueFacility.wudu: true,
+            MosqueFacility.toilets: false,
+          },
+          capacity: 300,
+          phone: '0221234',
+        ),
+      ],
+    };
+    await pump(tester);
+    await tester.tap(find.text('مسجد التقوى'));
+    await tester.pumpAndSettle();
+    expect(find.text('مكان للوضوء'), findsOneWidget);
+    expect(find.text('دورات مياه: لا'), findsOneWidget);
+    expect(find.text('يسع ٣٠٠ مصلٍّ'), findsOneWidget);
+    await tester.tap(find.text('0221234'));
+    await tester.pump();
+    expect(links.opened.single, Uri(scheme: 'tel', path: '0221234'));
+    Navigator.of(tester.element(find.text('مسجد التقوى').last)).pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('مسجد القريب'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('لا تفاصيل عنه على الخريطة بعد'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('details of a mosque are sent with what it has', (tester) async {
+    await pump(tester);
+    await tester.tap(find.text('مسجد القريب'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('أضِف تفاصيل عن المسجد'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(find.byType(TextField).first).controller!.text,
+      'مسجد القريب',
+    );
+    for (final facility in ['مكان للوضوء', 'مصلى للنساء']) {
+      await tester.ensureVisible(find.text(facility));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(facility));
+      await tester.pumpAndSettle();
+    }
+    await tester.pump();
+    await tester.enterText(find.byType(TextField).last, 'بجوار السوق');
+    await tester.pump();
+    final send = find.widgetWithText(FilledButton, 'أرسِل');
+    await tester.ensureVisible(send);
+    await tester.pumpAndSettle();
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    final report = source.reported.single;
+    expect(report.existing, near);
+    expect((report.latitude, report.longitude), (30.042, 31.24));
+    expect(report.facilities, {MosqueFacility.wudu, MosqueFacility.womenArea});
+    expect(report.comment, 'بجوار السوق');
   });
 
   for (final (name, size, scale, locale, dark) in [

@@ -30,8 +30,17 @@ class FakeMosqueSource implements MosqueSource {
   /// The searches asked for: latitude, longitude, radius.
   final List<(double, double, int)> asked = [];
 
-  /// The mosques reported: latitude, longitude, name.
-  final List<(double, double, String)> reported = [];
+  /// The reports sent.
+  final List<MosqueReport> reported = [];
+
+  /// The open notes the map holds.
+  List<MapNote> openNotes = [];
+
+  /// The notes searches asked for: latitude, longitude, radius.
+  final List<(double, double, int)> notesAsked = [];
+
+  @override
+  int limit = 40;
 
   @override
   Future<List<Mosque>> around(
@@ -45,8 +54,18 @@ class FakeMosqueSource implements MosqueSource {
   }
 
   @override
-  Future<void> report(double latitude, double longitude, String name) async {
+  Future<List<MapNote>> notes(
+    double latitude,
+    double longitude,
+    int radius,
+  ) async {
+    notesAsked.add((latitude, longitude, radius));
+    return openNotes;
+  }
+
+  @override
+  Future<void> report(MosqueReport report) async {
     if (reportFailure case final failure?) throw failure;
-    reported.add((latitude, longitude, name));
+    reported.add(report);
   }
 }

@@ -2291,7 +2291,7 @@
   "toolsFeatures": "Features",
   "mosquesTitle": "Nearest mosque",
   "mosquesTileSubtitle": "The mosques near you, and the way to each",
-  "mosquesKeywords": "mosque, mosques, masjid, near, nearby, map, directions, way",
+  "mosquesKeywords": "mosque, mosques, masjid, near, nearby, map, directions, way, wudu, prayer room",
   "qiblaKeywords": "qibla, compass, direction, kaaba, mecca",
   "alarmsKeywords": "alarm, alarms, wake, wake up, prayer, fajr",
   "mosquesPrivacyNote": "To find mosques, your place, rounded to about 100 m, is sent to the free OpenStreetMap service, with nothing that says who you are.",
@@ -2353,5 +2353,48 @@
   "mosqueAddSend": "Send",
   "mosqueAddSent": "Sent, thank you. The mosque shows here once the volunteers add it.",
   "mosqueAddFailed": "Couldn't send it. You can add it on OpenStreetMap's website instead.",
-  "mosqueAddOnWeb": "Open OpenStreetMap"
+  "mosqueAddOnWeb": "Open OpenStreetMap",
+  "mosqueRadius": "Search radius",
+  "mosqueRadiusAuto": "Automatic",
+  "mosqueRadiusAutoHint": "Starts at 1 km and widens until it finds 3 mosques",
+  "mosqueNotesTitle": "Reports not yet on the map",
+  "mosqueNotesHint": "Public notes on OpenStreetMap about mosques here, which the volunteers have not added yet.",
+  "mosqueNoteLine": "{distance} · {date}",
+  "@mosqueNoteLine": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "mosqueDetailsAdd": "Add details about this mosque",
+  "mosqueDetailsHint": "Check the pin is on the mosque, and tick what it has. The details go as a public note, without your name, to OpenStreetMap's volunteers, who add them to the map; they show here once they have.",
+  "mosqueNoDetails": "The map has no details about it yet. If you know it, add them.",
+  "mosqueFacilityMissing": "{facility}: no",
+  "@mosqueFacilityMissing": {
+    "placeholders": {
+      "facility": {
+        "type": "String"
+      }
+    }
+  },
+  "mosqueCapacity": "Holds {count} people",
+  "@mosqueCapacity": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "mosqueFacilitiesAsk": "What it has (optional)",
+  "mosqueCommentHint": "Anything else (optional)",
+  "mosqueFacilityWudu": "Place for wudu",
+  "mosqueFacilityToilets": "Toilets",
+  "mosqueFacilityWomen": "Women's prayer area",
+  "mosqueFacilityWheelchair": "Wheelchair access",
+  "mosqueFacilityParking": "Parking",
+  "mosqueFacilityFriday": "Friday prayer"
 }

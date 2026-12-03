@@ -39,10 +39,12 @@ class LocalSettingsRepository implements SettingsRepository {
   static const _widgetLocaleKey = 'settings.widget_locale';
   static const _adhkarFontScaleKey = 'settings.adhkar_font_scale';
   static const _textUntilOnlineKey = 'settings.text_until_online';
+  static const _mosqueRadiusKey = 'settings.mosque_radius';
+  static const _toolsFeaturesOpenKey = 'settings.tools_features_open';
 
   @override
   Future<AppSettings> load() async {
-    final (basic, display) = await (
+    final (basic, display, tools) = await (
       (
         _preferences.getString(_themeKey),
         _preferences.getString(_localeKey),
@@ -65,7 +67,12 @@ class LocalSettingsRepository implements SettingsRepository {
         _preferences.getDouble(_adhkarFontScaleKey),
         _preferences.getBool(_textUntilOnlineKey),
       ).wait,
+      (
+        _preferences.getInt(_mosqueRadiusKey),
+        _preferences.getBool(_toolsFeaturesOpenKey),
+      ).wait,
     ).wait;
+    final (mosqueRadius, toolsFeaturesOpen) = tools;
     final (
       theme,
       locale,
@@ -131,6 +138,8 @@ class LocalSettingsRepository implements SettingsRepository {
       widgetLocaleCode: widgetLocale == 'ar' || widgetLocale == 'en'
           ? widgetLocale!
           : 'app',
+      mosqueRadius: (mosqueRadius ?? 0).clamp(0, 50000),
+      toolsFeaturesOpen: toolsFeaturesOpen ?? true,
     );
   }
 
@@ -188,6 +197,10 @@ class LocalSettingsRepository implements SettingsRepository {
         _preferences.setString(_readerModeKey, settings.readerMode.name),
       if (changed((value) => value.textUntilOnline))
         _preferences.setBool(_textUntilOnlineKey, settings.textUntilOnline),
+      if (changed((value) => value.mosqueRadius))
+        _preferences.setInt(_mosqueRadiusKey, settings.mosqueRadius),
+      if (changed((value) => value.toolsFeaturesOpen))
+        _preferences.setBool(_toolsFeaturesOpenKey, settings.toolsFeaturesOpen),
       if (changed((value) => value.readerPageLayout))
         _preferences.setString(
           _readerPageLayoutKey,

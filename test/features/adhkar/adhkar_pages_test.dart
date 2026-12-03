@@ -454,9 +454,13 @@ void main() {
             .first,
         matching: find.byType(CollectionCard),
       );
-      await tester.tap(
-        find.descendant(of: card, matching: find.byType(FavoriteButton)),
+      final star = find.descendant(
+        of: card,
+        matching: find.byType(FavoriteButton),
       );
+      await tester.ensureVisible(star);
+      await tester.pumpAndSettle();
+      await tester.tap(star);
       await tester.pumpAndSettle();
       expect(favorites.saved, isEmpty);
       expect(find.text('المفضلة'), findsNothing);

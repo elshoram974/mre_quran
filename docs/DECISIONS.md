@@ -1382,16 +1382,32 @@
   mosque but was often busy or took 30 s when tried (2026-12-03). The search starts at 1 km and
   widens to 3 and 10 km until three are found. A mosque opens a sheet with its distance and address and the way
   to it in Google Maps, on foot or by car (a `google.com/maps/dir` link, so no Directions API key either).
-- **Decision:** a mosque the map lacks is reported from the app: the person puts a pin on it and writes its name,
-  and the app leaves an anonymous public note through OpenStreetMap's notes API. Volunteers check notes and add
-  the mosque; it then shows in the list. The app keeps no list of its own. When the note cannot be sent, the
-  page opens OpenStreetMap's own "new note" page at the pin.
+- **Decision:** the search radius is the person's to choose («نطاق البحث»: automatic, 1, 2, 5, 10 or 20 km),
+  saved with the settings (`settings.mosque_radius`, 0 for automatic). With a radius chosen, every mosque within it
+  is listed; when Nominatim gives its 40 at once, the smaller circles are searched too, so the nearest are never
+  left out.
+- **Decision:** a mosque's sheet shows what the map says of it: a place for wudu (`wudu` or `ablution`), toilets
+  (`toilets`), wheelchair access (`wheelchair`), its hours (`opening_hours`), how many it holds
+  (`capacity:persons`), its phone and website (Nominatim's `extratags`, or Overpass's tags). Few mosques carry these
+  tags yet (taginfo, 2026-12-03: `ablution` on 6 objects, `wudu` on 1), so the sheet says when the map has nothing
+  and offers to add it.
+- **Decision:** people tell the map what it lacks through anonymous public notes (OpenStreetMap's notes API), the
+  only way to write to the map with no account: a missing mosque, or details of one already there, each with what
+  it has ticked (wudu, toilets, a women's area, wheelchair access, parking, the Friday prayer) and an optional
+  comment, written in English with the tags the volunteers would set. Volunteers check notes and edit the map;
+  the change then shows in the app. The app keeps nothing of its own. When a note cannot be sent, the page opens
+  OpenStreetMap's own "new note" page at the pin.
+- **Decision:** the open notes about mosques within the radius (their text names a mosque, in Arabic or English)
+  are listed under the mosques as «بلاغات لم تُضَف بعد», each opening its page on OpenStreetMap. If the notes API
+  cannot answer, the list is left out.
+- **Decision:** in the Tools tab the features (the nearest mosques, the Qibla, the prayer alarms) sit right under
+  the section tiles, under a heading that folds them away; the fold is saved (`settings.tools_features_open`,
+  open by default).
 - **Privacy:** this is the one feature where the place leaves the device: rounded to three decimals (about
   100 m), with nothing that identifies the person, only when the page is opened. The page says so, and the
   privacy policy (`mre_quran_global/privacy/`) says so. The map's data is credited («© OpenStreetMap
   contributors», ODbL).
-- **Where:** a tile in Settings, a row in the Tools tab (with the Qibla and the prayer alarms, now also there),
-  the Tools search («مسجد», «جامع», «mosque», …), and a home-screen shortcut.
+- **Where:** a tile in Settings, the Tools tab's features, the Tools search («مسجد», «جامع», «mosque», …), and a home-screen shortcut.
 - **Why:** the owner asked for the nearest mosques with directions, and for people to add a missing one, without
   a server or a paid API (2026-12-03). Adding straight to the map would need each person's OpenStreetMap account;
   a note needs none.

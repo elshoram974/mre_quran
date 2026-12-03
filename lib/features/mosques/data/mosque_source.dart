@@ -30,10 +30,19 @@ abstract interface class MosqueSource {
   /// order. Throws [MosqueSourceException] when no answer comes.
   Future<List<Mosque>> around(double latitude, double longitude, int radius);
 
-  /// Leaves a public note on the map at [latitude], [longitude] saying a
-  /// mosque named [name] is there, for OpenStreetMap's volunteers to check
-  /// and add. Anonymous. Throws [MosqueSourceException] when it is not sent.
-  Future<void> report(double latitude, double longitude, String name);
+  /// The most mosques one search gives: a search that gives this many may
+  /// have left nearer ones out.
+  int get limit;
+
+  /// The open notes on the map within [radius] metres of [latitude],
+  /// [longitude], about mosques or not. Throws [MosqueSourceException] when
+  /// no answer comes.
+  Future<List<MapNote>> notes(double latitude, double longitude, int radius);
+
+  /// Leaves [report] as a public note on the map, for OpenStreetMap's
+  /// volunteers to check and add. Anonymous. Throws [MosqueSourceException]
+  /// when it is not sent.
+  Future<void> report(MosqueReport report);
 }
 
 /// [MosqueSource] over OpenStreetMap: Nominatim, then the Overpass API, to
@@ -72,25 +81,61 @@ class OsmMosqueSource implements MosqueSource {
   /// The Nominatim search for mosques in the square of half-side [radius]
   /// metres around a point.
   static Uri nominatimQuery(double latitude, double longitude, int radius) {
-    final lat = round(latitude);
-    final lon = round(longitude);
-    final dLat = radius / 111320;
-    final dLon = radius / (111320 * math.cos(lat * math.pi / 180)).abs();
+    final (:west, :south, :east, :north) = box(latitude, longitude, radius);
     String fixed(double value) => value.toStringAsFixed(4);
     return Uri.parse(AppConfig.nominatimSearch).replace(
       queryParameters: {
         'amenity': 'mosque',
         'format': 'jsonv2',
         'viewbox': [
-          fixed(lon - dLon),
-          fixed(lat + dLat),
-          fixed(lon + dLon),
-          fixed(lat - dLat),
+          fixed(west),
+          fixed(north),
+          fixed(east),
+          fixed(south),
         ].join(','),
         'bounded': '1',
         'limit': '$nominatimLimit',
         'addressdetails': '1',
         'namedetails': '1',
+        'extratags': '1',
+      },
+    );
+  }
+
+  /// The square of half-side [radius] metres around a point rounded to
+  /// about 100 m.
+  static ({double west, double south, double east, double north}) box(
+    double latitude,
+    double longitude,
+    int radius,
+  ) {
+    final lat = round(latitude);
+    final lon = round(longitude);
+    final dLat = radius / 111320;
+    final dLon = radius / (111320 * math.cos(lat * math.pi / 180)).abs();
+    return (
+      west: lon - dLon,
+      south: lat - dLat,
+      east: lon + dLon,
+      north: lat + dLat,
+    );
+  }
+
+  /// The search for the open notes in the square of half-side [radius]
+  /// metres around a point.
+  static Uri notesQuery(double latitude, double longitude, int radius) {
+    final (:west, :south, :east, :north) = box(latitude, longitude, radius);
+    String fixed(double value) => value.toStringAsFixed(4);
+    return Uri.parse(AppConfig.osmNotesApi).replace(
+      queryParameters: {
+        'bbox': [
+          fixed(west),
+          fixed(south),
+          fixed(east),
+          fixed(north),
+        ].join(','),
+        'closed': '0',
+        'limit': '100',
       },
     );
   }
@@ -179,12 +224,39 @@ class OsmMosqueSource implements MosqueSource {
   }
 
   @override
-  Future<void> report(double latitude, double longitude, String name) async {
+  int get limit => nominatimLimit;
+
+  @override
+  Future<List<MapNote>> notes(
+    double latitude,
+    double longitude,
+    int radius,
+  ) async {
+    try {
+      final (status, text) = await _send(
+        'GET',
+        notesQuery(latitude, longitude, radius),
+      );
+      if (status != HttpStatus.ok) throw MosqueSourceException('HTTP $status');
+      return parseNotes(text);
+    } on SocketException catch (error) {
+      throw MosqueSourceException('${error.runtimeType}', offline: true);
+    } on HttpException catch (error) {
+      throw MosqueSourceException('${error.runtimeType}', offline: true);
+    } on TimeoutException catch (error) {
+      throw MosqueSourceException('${error.runtimeType}');
+    } on FormatException catch (error) {
+      throw MosqueSourceException('${error.runtimeType}');
+    }
+  }
+
+  @override
+  Future<void> report(MosqueReport report) async {
     final uri = Uri.parse(AppConfig.osmNotesApi).replace(
       queryParameters: {
-        'lat': latitude.toStringAsFixed(6),
-        'lon': longitude.toStringAsFixed(6),
-        'text': noteText(name),
+        'lat': report.latitude.toStringAsFixed(6),
+        'lon': report.longitude.toStringAsFixed(6),
+        'text': report.noteText(AppConfig.name),
       },
     );
     try {
@@ -201,12 +273,49 @@ class OsmMosqueSource implements MosqueSource {
     }
   }
 
-  /// The note left for a missing mosque: in English, which the map's
-  /// volunteers everywhere read, with the name as it was typed.
-  static String noteText(String name) =>
-      'Missing mosque (amenity=place_of_worship, religion=muslim): '
-      '${name.trim()}\n'
-      'Reported from the ${AppConfig.name} app.';
+  /// Reads the notes out of the notes API's GeoJSON answer. A note with no
+  /// place or no words is left out.
+  static List<MapNote> parseNotes(String text) {
+    final json = jsonDecode(text);
+    final features = json is Map<String, Object?> ? json['features'] : null;
+    if (features is! List) throw const FormatException('Not a notes answer');
+    return [
+      for (final feature in features)
+        if (feature is Map<String, Object?>) ?_note(feature),
+    ];
+  }
+
+  static MapNote? _note(Map<String, Object?> feature) {
+    final geometry = feature['geometry'];
+    final properties = feature['properties'];
+    if (geometry is! Map<String, Object?> ||
+        properties is! Map<String, Object?>) {
+      return null;
+    }
+    final at = geometry['coordinates'];
+    final id = properties['id'];
+    final comments = properties['comments'];
+    if (at is! List || at.length < 2 || id is! num || comments is! List) {
+      return null;
+    }
+    final [lon, lat, ...] = at;
+    final first = comments.isEmpty ? null : comments.first;
+    final words = first is Map<String, Object?> ? first['text'] : null;
+    if (lat is! num || lon is! num || words is! String || words.isEmpty) {
+      return null;
+    }
+    // «2024-05-01 12:00:00 UTC»
+    final created = DateTime.tryParse(
+      '${properties['date_created']}'.replaceFirst(' UTC', 'Z'),
+    );
+    return MapNote(
+      id: id.toInt(),
+      latitude: lat.toDouble(),
+      longitude: lon.toDouble(),
+      text: words.trim(),
+      created: created ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+    );
+  }
 
   Future<(int, String)> _send(
     String method,
@@ -248,7 +357,9 @@ class OsmMosqueSource implements MosqueSource {
     }
     final details = place['namedetails'];
     final address = place['address'];
+    final extra = place['extratags'];
     return _mosque(
+      tags: extra is Map<String, Object?> ? extra : const {},
       id: '$type/${id.toInt()}',
       latitude: lat,
       longitude: lon,
@@ -292,6 +403,7 @@ class OsmMosqueSource implements MosqueSource {
     final tags = element['tags'];
     final tag = tags is Map<String, Object?> ? tags : const <String, Object?>{};
     return _mosque(
+      tags: tag,
       id: '$type/${id.toInt()}',
       latitude: lat.toDouble(),
       longitude: lon.toDouble(),
@@ -304,8 +416,10 @@ class OsmMosqueSource implements MosqueSource {
   }
 
   /// A mosque from the map's tags: its names from [names] (`name`,
-  /// `name:ar`, `name:en`), its address from the rest.
+  /// `name:ar`, `name:en`), its address from the rest, its facilities and
+  /// contacts from [tags].
   static Mosque _mosque({
+    required Map<String, Object?> tags,
     required String id,
     required double latitude,
     required double longitude,
@@ -333,6 +447,11 @@ class OsmMosqueSource implements MosqueSource {
         '': ?text(names['name']),
       },
       address: address.isEmpty ? null : address,
+      facilities: MosqueFacility.fromTags(tags),
+      phone: text(tags['phone'] ?? tags['contact:phone']),
+      website: text(tags['website'] ?? tags['contact:website']),
+      openingHours: text(tags['opening_hours']),
+      capacity: int.tryParse('${tags['capacity:persons'] ?? tags['capacity']}'),
     );
   }
 }

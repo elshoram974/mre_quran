@@ -49,7 +49,7 @@ import 'prayer_alarm_fixtures.dart';
 /// page opens over the tab. Without [searchPrayerGuide] the tab's search
 /// looks through the adhkar and the duas only. With [hold] the bundled adhkar
 /// and prayer guide are read only once it completes, and the page is pumped
-/// once, unsettled.
+/// once, unsettled. [settings] stands in for the saved settings.
 Future<FakeReminderScheduler> pumpAdhkarApp(
   WidgetTester tester, {
   String at = '/tools',
@@ -69,6 +69,7 @@ Future<FakeReminderScheduler> pumpAdhkarApp(
   PrayerDay? prayerDay,
   DateTime? now,
   bool searchPrayerGuide = true,
+  MemorySettingsRepository? settings,
   Future<void>? hold,
 }) async {
   tester.view.physicalSize = size;
@@ -172,10 +173,14 @@ Future<FakeReminderScheduler> pumpAdhkarApp(
         ),
         quranTextSourceProvider.overrideWithValue(FakeQuranTextSource()),
         settingsRepositoryProvider.overrideWithValue(
-          MemorySettingsRepository()
-            ..settings = MemorySettingsRepository().settings.copyWith(
-              adhkarFontScale: adhkarFontScale,
-            ),
+          settings ??
+              (MemorySettingsRepository()
+                ..settings = MemorySettingsRepository().settings.copyWith(
+                  adhkarFontScale: adhkarFontScale,
+                  // The tests of the adhkar look at what is under the
+                  // features: those are folded unless a test opens them.
+                  toolsFeaturesOpen: false,
+                )),
         ),
         clockProvider.overrideWithValue(() => now ?? DateTime(2026, 10, 8, 9)),
         if (!searchPrayerGuide)

@@ -5482,7 +5482,7 @@ abstract class AppLocalizations {
   /// No description provided for @mosquesKeywords.
   ///
   /// In en, this message translates to:
-  /// **'mosque, mosques, masjid, near, nearby, map, directions, way'**
+  /// **'mosque, mosques, masjid, near, nearby, map, directions, way, wudu, prayer room'**
   String get mosquesKeywords;
 
   /// No description provided for @qiblaKeywords.
@@ -5646,6 +5646,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open OpenStreetMap'**
   String get mosqueAddOnWeb;
+
+  /// No description provided for @mosqueRadius.
+  ///
+  /// In en, this message translates to:
+  /// **'Search radius'**
+  String get mosqueRadius;
+
+  /// No description provided for @mosqueRadiusAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get mosqueRadiusAuto;
+
+  /// No description provided for @mosqueRadiusAutoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts at 1 km and widens until it finds 3 mosques'**
+  String get mosqueRadiusAutoHint;
+
+  /// No description provided for @mosqueNotesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports not yet on the map'**
+  String get mosqueNotesTitle;
+
+  /// No description provided for @mosqueNotesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Public notes on OpenStreetMap about mosques here, which the volunteers have not added yet.'**
+  String get mosqueNotesHint;
+
+  /// No description provided for @mosqueNoteLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} · {date}'**
+  String mosqueNoteLine(String distance, String date);
+
+  /// No description provided for @mosqueDetailsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add details about this mosque'**
+  String get mosqueDetailsAdd;
+
+  /// No description provided for @mosqueDetailsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the pin is on the mosque, and tick what it has. The details go as a public note, without your name, to OpenStreetMap\'s volunteers, who add them to the map; they show here once they have.'**
+  String get mosqueDetailsHint;
+
+  /// No description provided for @mosqueNoDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'The map has no details about it yet. If you know it, add them.'**
+  String get mosqueNoDetails;
+
+  /// No description provided for @mosqueFacilityMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'{facility}: no'**
+  String mosqueFacilityMissing(String facility);
+
+  /// No description provided for @mosqueCapacity.
+  ///
+  /// In en, this message translates to:
+  /// **'Holds {count} people'**
+  String mosqueCapacity(String count);
+
+  /// No description provided for @mosqueFacilitiesAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'What it has (optional)'**
+  String get mosqueFacilitiesAsk;
+
+  /// No description provided for @mosqueCommentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything else (optional)'**
+  String get mosqueCommentHint;
+
+  /// No description provided for @mosqueFacilityWudu.
+  ///
+  /// In en, this message translates to:
+  /// **'Place for wudu'**
+  String get mosqueFacilityWudu;
+
+  /// No description provided for @mosqueFacilityToilets.
+  ///
+  /// In en, this message translates to:
+  /// **'Toilets'**
+  String get mosqueFacilityToilets;
+
+  /// No description provided for @mosqueFacilityWomen.
+  ///
+  /// In en, this message translates to:
+  /// **'Women\'s prayer area'**
+  String get mosqueFacilityWomen;
+
+  /// No description provided for @mosqueFacilityWheelchair.
+  ///
+  /// In en, this message translates to:
+  /// **'Wheelchair access'**
+  String get mosqueFacilityWheelchair;
+
+  /// No description provided for @mosqueFacilityParking.
+  ///
+  /// In en, this message translates to:
+  /// **'Parking'**
+  String get mosqueFacilityParking;
+
+  /// No description provided for @mosqueFacilityFriday.
+  ///
+  /// In en, this message translates to:
+  /// **'Friday prayer'**
+  String get mosqueFacilityFriday;
 }
 
 class _AppLocalizationsDelegate

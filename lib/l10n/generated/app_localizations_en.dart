@@ -3285,7 +3285,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mosquesKeywords =>
-      'mosque, mosques, masjid, near, nearby, map, directions, way';
+      'mosque, mosques, masjid, near, nearby, map, directions, way, wudu, prayer room';
 
   @override
   String get qiblaKeywords => 'qibla, compass, direction, kaaba, mecca';
@@ -3384,4 +3384,71 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mosqueAddOnWeb => 'Open OpenStreetMap';
+
+  @override
+  String get mosqueRadius => 'Search radius';
+
+  @override
+  String get mosqueRadiusAuto => 'Automatic';
+
+  @override
+  String get mosqueRadiusAutoHint =>
+      'Starts at 1 km and widens until it finds 3 mosques';
+
+  @override
+  String get mosqueNotesTitle => 'Reports not yet on the map';
+
+  @override
+  String get mosqueNotesHint =>
+      'Public notes on OpenStreetMap about mosques here, which the volunteers have not added yet.';
+
+  @override
+  String mosqueNoteLine(String distance, String date) {
+    return '$distance · $date';
+  }
+
+  @override
+  String get mosqueDetailsAdd => 'Add details about this mosque';
+
+  @override
+  String get mosqueDetailsHint =>
+      'Check the pin is on the mosque, and tick what it has. The details go as a public note, without your name, to OpenStreetMap\'s volunteers, who add them to the map; they show here once they have.';
+
+  @override
+  String get mosqueNoDetails =>
+      'The map has no details about it yet. If you know it, add them.';
+
+  @override
+  String mosqueFacilityMissing(String facility) {
+    return '$facility: no';
+  }
+
+  @override
+  String mosqueCapacity(String count) {
+    return 'Holds $count people';
+  }
+
+  @override
+  String get mosqueFacilitiesAsk => 'What it has (optional)';
+
+  @override
+  String get mosqueCommentHint => 'Anything else (optional)';
+
+  @override
+  String get mosqueFacilityWudu => 'Place for wudu';
+
+  @override
+  String get mosqueFacilityToilets => 'Toilets';
+
+  @override
+  String get mosqueFacilityWomen => 'Women\'s prayer area';
+
+  @override
+  String get mosqueFacilityWheelchair => 'Wheelchair access';
+
+  @override
+  String get mosqueFacilityParking => 'Parking';
+
+  @override
+  String get mosqueFacilityFriday => 'Friday prayer';
 }

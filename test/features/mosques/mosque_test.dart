@@ -148,10 +148,127 @@ void main() {
     });
 
     test('notes a missing mosque in words the mappers read', () {
-      final text = OsmMosqueSource.noteText('  مسجد الرحمة ');
-      expect(text, contains('religion=muslim'));
-      expect(text, contains('مسجد الرحمة\n'));
-      expect(text, contains(AppConfig.name));
+      final text = const MosqueReport(
+        latitude: 30,
+        longitude: 31,
+        name: '  مسجد الرحمة ',
+        facilities: {MosqueFacility.wudu, MosqueFacility.toilets},
+        comment: ' جنب المدرسة ',
+      ).noteText(AppConfig.name);
+      expect(
+        text,
+        'Missing mosque (amenity=place_of_worship, religion=muslim): '
+        'مسجد الرحمة\n'
+        'It has: ablution (wudu) facilities, toilets (toilets=yes).\n'
+        'Comment: جنب المدرسة\n'
+        'Reported from the ${AppConfig.name} app.',
+      );
+    });
+
+    test('notes the details of a mosque the map has, with its page', () {
+      final text = MosqueReport(
+        latitude: 30,
+        longitude: 31,
+        name: 'مسجد النور',
+        existing: mosqueAt('way/7', 30, 31),
+        facilities: const {MosqueFacility.friday},
+      ).noteText('App');
+      expect(
+        text,
+        'Details for the mosque مسجد النور '
+        '(https://www.openstreetmap.org/way/7)\n'
+        "It has: Friday prayer (jumu'ah).\n"
+        'Reported from the App app.',
+      );
+    });
+
+    test('reads what a mosque has, and how to reach it, from its tags', () {
+      final mosque = OsmMosqueSource.parseOverpass(
+        jsonEncode({
+          'elements': [
+            {
+              'type': 'node',
+              'id': 9,
+              'lat': 30,
+              'lon': 31,
+              'tags': {
+                'name': 'مسجد',
+                'toilets': 'yes',
+                'wheelchair': 'no',
+                'ablution': 'yes',
+                'contact:phone': '+20 2 1234',
+                'website': 'example.org',
+                'opening_hours': 'Mo-Su 04:00-23:00',
+                'capacity:persons': '300',
+              },
+            },
+          ],
+        }),
+      ).single;
+      expect(mosque.facilities, {
+        MosqueFacility.wudu: true,
+        MosqueFacility.toilets: true,
+        MosqueFacility.wheelchair: false,
+      });
+      expect(mosque.phone, '+20 2 1234');
+      expect(mosque.website, 'example.org');
+      expect(mosque.openingHours, 'Mo-Su 04:00-23:00');
+      expect(mosque.capacity, 300);
+      expect(mosque.hasDetails, isTrue);
+      expect(mosqueAt('node/1', 0, 0).hasDetails, isFalse);
+    });
+
+    test('reads the open notes, and knows which are about mosques', () {
+      final notes = OsmMosqueSource.parseNotes(
+        jsonEncode({
+          'type': 'FeatureCollection',
+          'features': [
+            {
+              'geometry': {
+                'coordinates': [31.24, 30.04],
+              },
+              'properties': {
+                'id': 42,
+                'date_created': '2026-11-01 08:30:00 UTC',
+                'comments': [
+                  {
+                    'text':
+                        'Missing mosque (amenity=place_of_worship, '
+                        'religion=muslim): مسجد الرحمة\nIt has: parking.',
+                  },
+                ],
+              },
+            },
+            {
+              'geometry': {
+                'coordinates': [31.25, 30.05],
+              },
+              'properties': {
+                'id': 43,
+                'date_created': '2026-11-02 08:30:00 UTC',
+                'comments': [
+                  {'text': 'The road is closed'},
+                ],
+              },
+            },
+            // No words: left out.
+            {
+              'geometry': {
+                'coordinates': [31, 30],
+              },
+              'properties': {'id': 44, 'comments': <Object>[]},
+            },
+          ],
+        }),
+      );
+      expect(notes.map((note) => note.id), [42, 43]);
+      expect(notes[0].latitude, 30.04);
+      expect(notes[0].created, DateTime.utc(2026, 11, 1, 8, 30));
+      expect(notes[0].aboutMosque, isTrue);
+      expect(notes[0].headline, 'مسجد الرحمة');
+      expect(notes[0].page.toString(), 'https://www.openstreetmap.org/note/42');
+      expect(notes[1].aboutMosque, isFalse);
+      expect(notes[1].headline, 'The road is closed');
     });
   });
 
@@ -162,7 +279,7 @@ void main() {
           1000: [mosqueAt('node/1', 30.001, 31)],
           3000: [
             mosqueAt('node/1', 30.001, 31),
-            mosqueAt('node/2', 30.03, 31),
+            mosqueAt('node/2', 30.025, 31),
             mosqueAt('node/3', 30.02, 31),
           ],
         };
@@ -171,7 +288,11 @@ void main() {
       );
       addTearDown(container.dispose);
       final found = await container.read(
-        nearbyMosquesProvider((30.00012, 31.00049)).future,
+        nearbyMosquesProvider((
+          latitude: 30.00012,
+          longitude: 31.00049,
+          radius: 0,
+        )).future,
       );
       expect(source.asked, [(30.0, 31.0, 1000), (30.0, 31.0, 3000)]);
       expect(found.radius, 3000);
@@ -185,7 +306,7 @@ void main() {
       );
       addTearDown(container.dispose);
       final found = await container.read(
-        nearbyMosquesProvider((30, 31)).future,
+        nearbyMosquesProvider((latitude: 30, longitude: 31, radius: 0)).future,
       );
       expect(
         source.asked.map(((double, double, int) a) => a.$3),
@@ -194,6 +315,108 @@ void main() {
       expect(found.radius, NearbyMosques.radii.last);
       expect(found.mosques, isEmpty);
     });
+  });
+
+  group('a radius the person chose', () {
+    ProviderContainer containerFor(FakeMosqueSource source) {
+      final container = ProviderContainer(
+        overrides: [mosqueSourceProvider.overrideWithValue(source)],
+      );
+      addTearDown(container.dispose);
+      return container;
+    }
+
+    test('lists every mosque within it, and none beyond', () async {
+      final source = FakeMosqueSource()
+        ..byRadius = {
+          5000: [
+            mosqueAt('node/1', 30.001, 31),
+            mosqueAt('node/2', 30.04, 31),
+            // In the square searched, beyond the circle.
+            mosqueAt('node/3', 30.04, 31.04),
+          ],
+        };
+      final found = await containerFor(source).read(
+        nearbyMosquesProvider((latitude: 30, longitude: 31, radius: 5000))
+            .future,
+      );
+      expect(source.asked.map(((double, double, int) a) => a.$3), [5000]);
+      expect(found.radius, 5000);
+      expect(found.mosques.map((m) => m.id), ['node/1', 'node/2']);
+    });
+
+    test(
+      'searches the smaller circles too when the wide one is full',
+      () async {
+        final source = FakeMosqueSource()
+          ..limit = 2
+          ..byRadius = {
+            10000: [
+              mosqueAt('node/8', 30.05, 31),
+              mosqueAt('node/9', 30.06, 31),
+            ],
+            1000: [mosqueAt('node/1', 30.001, 31)],
+            3000: [mosqueAt('node/2', 30.02, 31)],
+          };
+        final found = await containerFor(source).read(
+          nearbyMosquesProvider((latitude: 30, longitude: 31, radius: 10000))
+              .future,
+        );
+        expect(source.asked.map(((double, double, int) a) => a.$3), [
+          10000,
+          1000,
+          3000,
+        ]);
+        expect(found.mosques.map((m) => m.id), [
+          'node/1',
+          'node/2',
+          'node/8',
+          'node/9',
+        ]);
+      },
+    );
+
+    test(
+      'the notes are those about mosques within it, nearest first',
+      () async {
+        final source = FakeMosqueSource()
+          ..openNotes = [
+            MapNote(
+              id: 1,
+              latitude: 30.02,
+              longitude: 31,
+              text: 'Missing mosque: far',
+              created: DateTime.utc(2026),
+            ),
+            MapNote(
+              id: 2,
+              latitude: 30.001,
+              longitude: 31,
+              text: 'مسجد هنا',
+              created: DateTime.utc(2026),
+            ),
+            MapNote(
+              id: 3,
+              latitude: 30.001,
+              longitude: 31,
+              text: 'A pothole',
+              created: DateTime.utc(2026),
+            ),
+            MapNote(
+              id: 4,
+              latitude: 30.5,
+              longitude: 31,
+              text: 'mosque beyond',
+              created: DateTime.utc(2026),
+            ),
+          ];
+        final notes = await containerFor(source).read(
+          mosqueNotesProvider((latitude: 30, longitude: 31, radius: 3000))
+              .future,
+        );
+        expect(notes.map((note) => note.id), [2, 1]);
+      },
+    );
   });
 
   group('the features in the Tools search', () {

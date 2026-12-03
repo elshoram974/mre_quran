@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../settings/application/digits_provider.dart';
 import '../domain/mosque.dart';
 
@@ -12,7 +13,8 @@ String mosqueName(BuildContext context, Mosque mosque) =>
     context.l10n.mosqueUnnamed;
 
 /// How far a mosque is, in words: metres, rounded to ten, under a kilometre;
-/// kilometres, to one decimal, under ten; whole kilometres beyond.
+/// kilometres, to one decimal, under ten (none when it is whole); whole
+/// kilometres beyond.
 String mosqueDistance(BuildContext context, WidgetRef ref, double metres) {
   final l10n = context.l10n;
   final digits = ref.watch(displayDigitsFormatterProvider);
@@ -21,6 +23,20 @@ String mosqueDistance(BuildContext context, WidgetRef ref, double metres) {
     return l10n.mosqueDistanceMetres(digits('$rounded'));
   }
   final km = metres / 1000;
-  final text = km < 10 ? km.toStringAsFixed(1) : '${km.round()}';
+  final tenths = (km * 10).round();
+  final text = km >= 10 || tenths % 10 == 0
+      ? '${km.round()}'
+      : km.toStringAsFixed(1);
   return l10n.mosqueDistanceKm(digits(text));
 }
+
+/// The name of [facility].
+String mosqueFacilityName(AppLocalizations l10n, MosqueFacility facility) =>
+    switch (facility) {
+      MosqueFacility.wudu => l10n.mosqueFacilityWudu,
+      MosqueFacility.toilets => l10n.mosqueFacilityToilets,
+      MosqueFacility.womenArea => l10n.mosqueFacilityWomen,
+      MosqueFacility.wheelchair => l10n.mosqueFacilityWheelchair,
+      MosqueFacility.parking => l10n.mosqueFacilityParking,
+      MosqueFacility.friday => l10n.mosqueFacilityFriday,
+    };

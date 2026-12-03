@@ -3270,7 +3270,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get mosquesKeywords =>
-      'مسجد، مساجد، جامع، جوامع، زاوية، قريب، خريطة، طريق، اتجاهات';
+      'مسجد، مساجد، جامع، جوامع، زاوية، قريب، خريطة، طريق، اتجاهات، وضوء، مصلى';
 
   @override
   String get qiblaKeywords => 'قبلة، بوصلة، اتجاه، كعبة، مكة';
@@ -3368,4 +3368,70 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get mosqueAddOnWeb => 'افتح موقع OpenStreetMap';
+
+  @override
+  String get mosqueRadius => 'نطاق البحث';
+
+  @override
+  String get mosqueRadiusAuto => 'تلقائي';
+
+  @override
+  String get mosqueRadiusAutoHint => 'يبدأ بكيلومتر ويتّسع حتى يجد ٣ مساجد';
+
+  @override
+  String get mosqueNotesTitle => 'بلاغات لم تُضَف بعد';
+
+  @override
+  String get mosqueNotesHint =>
+      'ملاحظات عامة على OpenStreetMap عن مساجد هنا، لم يضفها المتطوعون بعد.';
+
+  @override
+  String mosqueNoteLine(String distance, String date) {
+    return '$distance · $date';
+  }
+
+  @override
+  String get mosqueDetailsAdd => 'أضِف تفاصيل عن المسجد';
+
+  @override
+  String get mosqueDetailsHint =>
+      'تأكد أن الدبوس على المسجد، واختر ما فيه. تصل التفاصيل كملاحظة عامة، دون اسمك، إلى متطوعي OpenStreetMap ليضيفوها إلى الخريطة، وتظهر هنا بعد إضافتها.';
+
+  @override
+  String get mosqueNoDetails =>
+      'لا تفاصيل عنه على الخريطة بعد. إن كنت تعرفه فأضِفها.';
+
+  @override
+  String mosqueFacilityMissing(String facility) {
+    return '$facility: لا';
+  }
+
+  @override
+  String mosqueCapacity(String count) {
+    return 'يسع $count مصلٍّ';
+  }
+
+  @override
+  String get mosqueFacilitiesAsk => 'ما فيه (اختياري)';
+
+  @override
+  String get mosqueCommentHint => 'ملاحظة أخرى (اختياري)';
+
+  @override
+  String get mosqueFacilityWudu => 'مكان للوضوء';
+
+  @override
+  String get mosqueFacilityToilets => 'دورات مياه';
+
+  @override
+  String get mosqueFacilityWomen => 'مصلى للنساء';
+
+  @override
+  String get mosqueFacilityWheelchair => 'مدخل للكراسي المتحركة';
+
+  @override
+  String get mosqueFacilityParking => 'موقف سيارات';
+
+  @override
+  String get mosqueFacilityFriday => 'تُقام فيه الجمعة';
 }

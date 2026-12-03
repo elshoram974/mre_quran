@@ -52,6 +52,12 @@ final class _DelayedPreferences extends InMemorySharedPreferencesAsync {
     await _wait(key);
     return super.getDouble(key, options);
   }
+
+  @override
+  Future<int?> getInt(String key, SharedPreferencesOptions options) async {
+    await _wait(key);
+    return super.getInt(key, options);
+  }
 }
 
 void main() {
@@ -70,7 +76,7 @@ void main() {
             .load();
         try {
           await Future<void>.delayed(Duration.zero);
-          expect(platform.started, hasLength(18));
+          expect(platform.started, hasLength(20));
           expect(
             platform.started,
             containsAll([
@@ -80,6 +86,8 @@ void main() {
               'settings.widget_locale',
               'settings.adhkar_font_scale',
               'settings.text_until_online',
+              'settings.mosque_radius',
+              'settings.tools_features_open',
             ]),
           );
         } finally {

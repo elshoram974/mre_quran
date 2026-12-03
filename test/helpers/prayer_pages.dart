@@ -38,7 +38,11 @@ class PrayerPageHarness {
     required this.soon,
     required this.alarms,
     required this.alarmClock,
+    required this.appSettings,
   });
+
+  /// The saved app settings.
+  final MemorySettingsRepository appSettings;
 
   /// The saved prayer alarms.
   final MemoryPrayerAlarmsRepository alarms;
@@ -100,6 +104,8 @@ Future<PrayerPageHarness> pumpPrayerPage(
     alarmClock: FakePrayerAlarmPlatform()
       ..fillsScreen = fillsScreen
       ..supported = alarmClock,
+    appSettings: MemorySettingsRepository()
+      ..settings = AppSettings(localeCode: locale),
   );
   final router = GoRouter(
     routes: [
@@ -140,10 +146,7 @@ Future<PrayerPageHarness> pumpPrayerPage(
         prayerAlarmsRepositoryProvider.overrideWithValue(harness.alarms),
         prayerAlarmPlatformProvider.overrideWithValue(harness.alarmClock),
         clockProvider.overrideWithValue(() => now ?? DateTime(2026, 10, 8, 9)),
-        settingsRepositoryProvider.overrideWithValue(
-          MemorySettingsRepository()
-            ..settings = AppSettings(localeCode: locale),
-        ),
+        settingsRepositoryProvider.overrideWithValue(harness.appSettings),
         ...overrides,
       ],
       child: MaterialApp.router(

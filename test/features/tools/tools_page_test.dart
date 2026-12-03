@@ -16,6 +16,7 @@ import 'package:mre_quran/features/tools/presentation/tools_search_page.dart';
 
 import '../../helpers/adhkar_app.dart';
 import '../../helpers/adhkar_fixtures.dart';
+import '../../helpers/memory_settings_repository.dart';
 
 /// The tile of [section] on the tab.
 Finder _tile(ToolsSection section) => find.byKey(ValueKey(section));
@@ -145,13 +146,47 @@ void main() {
       (ToolsFeature.prayerAlarms, 'منبهات الصلاة'),
     ]) {
       testWidgets('$title is on the tab and opens its page', (tester) async {
-        await pumpAdhkarApp(tester);
+        await pumpAdhkarApp(tester, settings: MemorySettingsRepository());
         final row = find.byKey(ValueKey(feature));
         await tapVisible(tester, row);
         await tester.pumpAndSettle();
         expect(find.text(feature.route.name), findsOneWidget, reason: title);
       });
     }
+
+    testWidgets('sit under the sections, and fold away; the fold is saved', (
+      tester,
+    ) async {
+      final settings = MemorySettingsRepository();
+      await pumpAdhkarApp(tester, settings: settings);
+      final mosques = find.byKey(const ValueKey(ToolsFeature.mosques));
+      expect(
+        tester.getTopLeft(mosques).dy,
+        greaterThan(tester.getBottomLeft(_tile(ToolsSection.adhkar)).dy),
+      );
+      final header = find.byKey(const ValueKey('toolsFeaturesHeader'));
+      expect(
+        tester.getSemantics(header),
+        matchesSemantics(
+          label: 'المزايا',
+          isButton: true,
+          hasExpandedState: true,
+          isExpanded: true,
+          hasTapAction: true,
+        ),
+      );
+      await tester.tap(header);
+      await tester.pumpAndSettle();
+      expect(mosques, findsNothing);
+      expect(settings.settings.toolsFeaturesOpen, isFalse);
+      // Opened again, the tab remembers.
+      await pumpAdhkarApp(tester, settings: settings);
+      expect(mosques, findsNothing);
+      await tester.tap(header);
+      await tester.pumpAndSettle();
+      expect(mosques, findsOneWidget);
+      expect(settings.settings.toolsFeaturesOpen, isTrue);
+    });
 
     testWidgets('the search finds them by the words people use', (
       tester,
@@ -177,6 +212,7 @@ void main() {
         size: const Size(320, 640),
         textScale: 2,
         theme: AppTheme.dark,
+        settings: MemorySettingsRepository(),
       );
       await tapVisible(
         tester,

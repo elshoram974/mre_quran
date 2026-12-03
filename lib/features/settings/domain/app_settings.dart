@@ -27,7 +27,17 @@ class AppSettings {
     this.surahFrame = SurahFrameStyle.cartouche,
     this.widgetSeconds = false,
     this.widgetLocaleCode = 'app',
+    this.mosqueRadius = 0,
+    this.toolsFeaturesOpen = true,
   });
+
+  /// How far around the nearest mosques are looked for, in metres; 0 for
+  /// the search that widens by itself until a few are found.
+  final int mosqueRadius;
+
+  /// Whether the features of the Tools tab are shown open, or folded under
+  /// their heading.
+  final bool toolsFeaturesOpen;
 
   /// The language the home-screen widgets speak: `ar`, `en`, or `app` for
   /// the app's own.
@@ -140,6 +150,8 @@ class AppSettings {
     SurahFrameStyle? surahFrame,
     bool? widgetSeconds,
     String? widgetLocaleCode,
+    int? mosqueRadius,
+    bool? toolsFeaturesOpen,
   }) => AppSettings(
     theme: theme ?? this.theme,
     accent: accent ?? this.accent,
@@ -159,6 +171,8 @@ class AppSettings {
     surahFrame: surahFrame ?? this.surahFrame,
     widgetSeconds: widgetSeconds ?? this.widgetSeconds,
     widgetLocaleCode: widgetLocaleCode ?? this.widgetLocaleCode,
+    mosqueRadius: mosqueRadius ?? this.mosqueRadius,
+    toolsFeaturesOpen: toolsFeaturesOpen ?? this.toolsFeaturesOpen,
   );
 }
 

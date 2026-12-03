@@ -1,16 +1,22 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/links/link_opener.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
+import '../../../core/widgets/app_section_header.dart';
+import '../../../core/widgets/app_select_field.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../prayer/application/prayer_provider.dart';
+import '../../settings/application/digits_provider.dart';
+import '../../settings/application/settings_provider.dart';
 import '../../prayer/domain/prayer_times.dart';
 import '../../prayer/presentation/location_problem_notice.dart';
 import '../../prayer/presentation/prayer_no_place.dart';
@@ -47,9 +53,17 @@ class _MosquesPageState extends ConsumerState<MosquesPage> {
     final prayer = ref.watch(prayerProvider);
     final place = prayer.value?.place;
     final locating = ref.watch(prayerLocatingProvider);
-    final nearby = place == null
+    final radius = ref.watch(mosqueRadiusProvider);
+    final search = place == null
         ? null
-        : ref.watch(nearbyMosquesProvider((place.latitude, place.longitude)));
+        : (
+            latitude: place.latitude,
+            longitude: place.longitude,
+            radius: radius,
+          );
+    final nearby = search == null
+        ? null
+        : ref.watch(nearbyMosquesProvider(search));
     final Widget body;
     if (prayer.hasError) {
       body = EmptyState(
@@ -73,11 +87,12 @@ class _MosquesPageState extends ConsumerState<MosquesPage> {
           ),
         ),
       );
-    } else if (place == null || nearby == null) {
+    } else if (place == null || nearby == null || search == null) {
       body = const SizedBox.shrink();
     } else {
       body = _Mosques(
         place: place,
+        search: search,
         nearby: nearby,
         locating: locating,
         locateFailed: _result == PrayerResult.locationDenied,
@@ -95,6 +110,7 @@ class _MosquesPageState extends ConsumerState<MosquesPage> {
 class _Mosques extends ConsumerWidget {
   const _Mosques({
     required this.place,
+    required this.search,
     required this.nearby,
     required this.locating,
     required this.locateFailed,
@@ -102,6 +118,7 @@ class _Mosques extends ConsumerWidget {
   });
 
   final PrayerPlace place;
+  final MosqueSearch search;
   final AsyncValue<NearbyMosques> nearby;
   final bool locating;
   final bool locateFailed;
@@ -112,9 +129,19 @@ class _Mosques extends ConsumerWidget {
     final l10n = context.l10n;
     final found = nearby.value;
     final error = nearby.error;
-    void retry() => ref.invalidate(
-      nearbyMosquesProvider((place.latitude, place.longitude)),
-    );
+    void retry() => ref.invalidate(nearbyMosquesProvider(search));
+    final notes = found == null
+        ? const <MapNote>[]
+        : ref
+                  .watch(
+                    mosqueNotesProvider((
+                      latitude: found.latitude,
+                      longitude: found.longitude,
+                      radius: found.radius,
+                    )),
+                  )
+                  .value ??
+              const <MapNote>[];
     return ContentContainer(
       child: ListView(
         padding: pagePadding(context),
@@ -126,6 +153,8 @@ class _Mosques extends ConsumerWidget {
             const SizedBox(height: AppTokens.spaceSmall),
             LocationProblemNotice(fallback: l10n.adhkarLocationDenied),
           ],
+          const SizedBox(height: AppTokens.spaceSmall),
+          _RadiusField(radius: search.radius),
           const SizedBox(height: AppTokens.spaceLarge),
           if (error != null && found == null)
             EmptyState(
@@ -150,6 +179,17 @@ class _Mosques extends ConsumerWidget {
               _MosqueTile(mosque: mosque, nearby: found),
               const SizedBox(height: AppTokens.spaceSmall),
             ],
+          if (found != null && notes.isNotEmpty) ...[
+            const SizedBox(height: AppTokens.spaceLarge),
+            AppSectionHeader(
+              title: l10n.mosqueNotesTitle,
+              subtitle: l10n.mosqueNotesHint,
+            ),
+            for (final note in notes) ...[
+              _NoteTile(note: note, nearby: found),
+              const SizedBox(height: AppTokens.spaceSmall),
+            ],
+          ],
           if (found != null || error != null) ...[
             const SizedBox(height: AppTokens.spaceMedium),
             AppTileCard(
@@ -211,6 +251,76 @@ class _PlaceRow extends StatelessWidget {
         else
           TextButton(onPressed: onLocate, child: Text(l10n.mosquesLocate)),
       ],
+    );
+  }
+}
+
+/// How far around the mosques are looked for: by itself, or a distance the
+/// person chose, which is saved.
+class _RadiusField extends ConsumerWidget {
+  const _RadiusField({required this.radius});
+
+  final int radius;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    String label(int metres) => metres == 0
+        ? l10n.mosqueRadiusAuto
+        : mosqueDistance(context, ref, metres.toDouble());
+    return AppSelectField<int>(
+      label: l10n.mosqueRadius,
+      sheetTitle: l10n.mosqueRadius,
+      value: radius,
+      options: [
+        for (final metres in NearbyMosques.choices)
+          AppSelectOption(
+            value: metres,
+            label: label(metres),
+            subtitle: metres == 0 ? l10n.mosqueRadiusAutoHint : null,
+          ),
+      ],
+      onChanged: (metres) {
+        final settings = ref.read(settingsProvider).value;
+        if (settings == null) return;
+        ref
+            .read(settingsProvider.notifier)
+            .save(settings.copyWith(mosqueRadius: metres));
+      },
+    );
+  }
+}
+
+/// A note on the map about a mosque, still open: what it says, when it was
+/// left, and how far; a tap opens it on OpenStreetMap.
+class _NoteTile extends ConsumerWidget {
+  const _NoteTile({required this.note, required this.nearby});
+
+  final MapNote note;
+  final NearbyMosques nearby;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final distance = mosqueDistance(
+      context,
+      ref,
+      Geo.metresBetween(
+        nearby.latitude,
+        nearby.longitude,
+        note.latitude,
+        note.longitude,
+      ),
+    );
+    final date = ref.watch(displayDigitsFormatterProvider)(
+      DateFormat.yMMMd(Localizations.localeOf(context).languageCode)
+          .format(note.created.toLocal()),
+    );
+    return AppTileCard(
+      icon: Icons.sticky_note_2_outlined,
+      title: note.headline,
+      subtitle: l10n.mosqueNoteLine(distance, date),
+      onTap: () => openLinkOrSay(context, ref, note.page),
     );
   }
 }

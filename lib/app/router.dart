@@ -29,6 +29,7 @@ import '../features/prayer/presentation/prayer_tuning_page.dart';
 import '../features/reminders/presentation/reminder_editor_page.dart';
 import '../features/reminders/presentation/reminders_page.dart';
 import '../features/prayer/presentation/qibla_page.dart';
+import '../features/mosques/domain/mosque.dart';
 import '../features/mosques/presentation/mosque_add_page.dart';
 import '../features/mosques/presentation/mosques_page.dart';
 import '../features/quran_index/presentation/quran_index_page.dart';
@@ -191,8 +192,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoute.mosqueAdd.path,
-        pageBuilder: (context, state) =>
-            _page(context, state, const MosqueAddPage()),
+        pageBuilder: (context, state) => _page(
+          context,
+          state,
+          MosqueAddPage(
+            existing: state.extra is Mosque ? state.extra! as Mosque : null,
+          ),
+        ),
       ),
       GoRoute(
         path: AppRoute.settingsView.path,
