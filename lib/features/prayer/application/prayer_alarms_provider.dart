@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart' show Locale;
+import 'package:flutter/widgets.dart' show AppLifecycleListener, Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
@@ -36,6 +36,58 @@ final prayerAlarmsProvider =
     AsyncNotifierProvider<PrayerAlarmsNotifier, List<PrayerAlarm>>(
       PrayerAlarmsNotifier.new,
     );
+
+/// The choices every prayer alarm shares: snooze, volume buttons, vibration.
+final prayerAlarmOptionsProvider =
+    AsyncNotifierProvider<PrayerAlarmOptionsNotifier, PrayerAlarmOptions>(
+      PrayerAlarmOptionsNotifier.new,
+    );
+
+/// Owns the choices every prayer alarm shares, and sets the alarms again
+/// when they change, since the phone keeps them with each ring.
+class PrayerAlarmOptionsNotifier extends AsyncNotifier<PrayerAlarmOptions> {
+  @override
+  Future<PrayerAlarmOptions> build() =>
+      ref.read(prayerAlarmsRepositoryProvider).loadOptions();
+
+  /// Saves [next] and sets the alarms again with it.
+  Future<void> save(PrayerAlarmOptions next) async {
+    final previous = state.value;
+    state = AsyncData(next);
+    try {
+      await ref.read(prayerAlarmsRepositoryProvider).saveOptions(next);
+      await ref.read(prayerAlarmsProvider.notifier).reschedule();
+    } on Object catch (error) {
+      AppLogger.debug('Prayer alarm options failed: ${error.runtimeType}');
+      if (previous != null) state = AsyncData(previous);
+    }
+  }
+}
+
+/// Whether a ringing alarm may fill the screen (always true off Android 14).
+/// Asked again when the app comes back, for the person may have allowed it in
+/// the phone's settings meanwhile.
+final alarmFillsScreenProvider =
+    AsyncNotifierProvider.autoDispose<AlarmFillsScreen, bool>(
+      AlarmFillsScreen.new,
+    );
+
+/// Owns [alarmFillsScreenProvider].
+class AlarmFillsScreen extends AsyncNotifier<bool> {
+  @override
+  Future<bool> build() {
+    final lifecycle = AppLifecycleListener(
+      onResume: () => unawaited(_refresh()),
+    );
+    ref.onDispose(lifecycle.dispose);
+    return ref.read(prayerAlarmPlatformProvider).canFillScreen();
+  }
+
+  Future<void> _refresh() async {
+    final allowed = await ref.read(prayerAlarmPlatformProvider).canFillScreen();
+    if (ref.mounted) state = AsyncData(allowed);
+  }
+}
 
 /// What saving an alarm came to.
 enum AlarmSaveResult {
@@ -166,6 +218,17 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
   /// alerts take most of its 64.
   static const int notificationLimit = 6;
 
+  /// The shared choices as saved; the defaults when they cannot be read, so
+  /// the alarms still ring.
+  Future<PrayerAlarmOptions> _options() async {
+    try {
+      return await _repository.loadOptions();
+    } on Object catch (error) {
+      AppLogger.debug('Prayer alarm options unread: ${error.runtimeType}');
+      return const PrayerAlarmOptions();
+    }
+  }
+
   Future<void> _plan(List<PrayerAlarm> alarms) async {
     try {
       for (final id in await _scheduler.pendingIds()) {
@@ -202,6 +265,7 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
         clock(ring.prayerAt),
       );
       if (ringsAsAlarm) {
+        final options = await _options();
         final taken = await platform.schedule(
           [
             for (final ring in rings)
@@ -211,14 +275,23 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
                 at: ring.at,
                 title: title(ring),
                 body: body(ring),
+                tone: ring.alarm.tone,
               ),
           ],
           PrayerAlarmConfig(
             stopLabel: l10n.alarmStop,
-            snoozeLabel: l10n.alarmSnooze,
+            snoozeLabel: l10n.alarmSnoozeFor(
+              l10n.minutesCount(
+                options.snoozeMinutes,
+                number(options.snoozeMinutes),
+              ),
+            ),
             channelName: l10n.alarmChannelName,
             payload: ReminderPayload.prayerTimes,
             rtl: language == 'ar',
+            snoozeMinutes: options.snoozeMinutes,
+            volumeKeys: options.volumeKeys,
+            vibrate: options.vibrate,
           ),
         );
         if (taken) return;

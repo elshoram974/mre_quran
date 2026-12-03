@@ -75,6 +75,21 @@ earlier set by another author (Egyptian pronunciation) was dropped.
   was made with, so the old `prayer_soon` channel is removed at start-up. **iOS.** The sounds are installed in
   `Library/Sounds` with the adhan's.
 
+### The prayer alarms' takbir
+
+The sound the prayer alarms ring with unless the person picks one of the phone's (`docs/DECISIONS.md` D-108): a
+voice without music, looped while the alarm rings. It is the opening takbir of the bundled default adhan (Nasser
+Al-Qatami, the same source and SHA-256 as `default`), made by the same tool and list (kind `alarmTone`), not in the
+voices catalogue.
+
+| id | Bundled as | Source | Licence | Source SHA-256 | Used |
+|---|---|---|---|---|---|
+| `alarm_takbir` | `res/raw/prayer_alarm_takbir.m4a` (165,287 B, 26.5 s, 48 kb/s, SHA-256 `1d2b6d82…26bd6f`) | As `default` above | **Permission pending**, with the adhan it comes from | `b30f4e2c…b92fbe` | 0 to 26.6 s of the source |
+
+- **Checked by machine.** Whisper `ggml-base` with word times hears «الله أكبر» from 0 to about 26.0 s and «أشهد»
+  from about 26.9 s; silencedetect (-20 dB) puts the pause between them at 26.03 to 27.18 s, and the cut ends in it.
+  On the cut itself Whisper hears only «الله أكبر». **Listen once before a release.**
+
 ## Where the downloads are served from
 
 The voices that are not bundled are downloaded, and previewed, from the media repository
@@ -115,7 +130,7 @@ Domain Mark 1.0 by its uploader, which does not prove the muezzin agreed).
 
 | What | Whose permission | Why |
 |---|---|---|
-| Nasser Al-Qatami: adhan (the bundled default) | Nasser Al-Qatami or his office | Bundled in the app: settle first |
+| Nasser Al-Qatami: adhan (the bundled default), and its opening takbir (the prayer alarms' sound) | Nasser Al-Qatami or his office | Bundled in the app: settle first |
 | Mishary Alafasy: Fajr adhan and dua after the adhan (bundled), adhan (downloadable) | Mishary Rashid Alafasy or his office (his recordings are published commercially) | Bundled in the app: settle first |
 | Mansoor Az-Zahrani: Fajr adhan | Mansoor Az-Zahrani or his office | Downloadable |
 | Malek Chebae: Fajr adhan | Malek Chebae | Downloadable |

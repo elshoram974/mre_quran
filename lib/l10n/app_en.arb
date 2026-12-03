@@ -581,7 +581,33 @@
     }
   },
   "alarmStop": "Stop",
-  "alarmSnooze": "Snooze 10 min",
+  "alarmSnoozeFor": "Snooze {length}",
+  "@alarmSnoozeFor": {
+    "placeholders": {
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "alarmToneLabel": "Sound",
+  "alarmToneTakbir": "Takbir (default)",
+  "alarmTonePhoneDefault": "The phone's alarm sound",
+  "alarmTonePick": "Choose from the phone's sounds",
+  "alarmTonePhoneUnnamed": "A sound from the phone",
+  "alarmToneHint": "The takbir is a voice without music. The phone's sounds are the ones in its alarm list.",
+  "alarmToneListen": "Listen",
+  "alarmToneStopListening": "Stop",
+  "alarmOptionsTitle": "Alarm settings",
+  "alarmOptionsHint": "For every prayer alarm.",
+  "alarmSnoozeLength": "Snooze length",
+  "alarmVolumeKeysLabel": "Volume buttons while it rings",
+  "alarmVolumeKeysSnooze": "Snooze",
+  "alarmVolumeKeysStop": "Stop",
+  "alarmVolumeKeysNone": "Change the volume",
+  "alarmVibrate": "Vibrate",
+  "alarmVibrateHint": "The phone vibrates while the alarm rings.",
+  "alarmFillScreenOff": "A ringing alarm can't fill the screen, so it comes only as a notice. Allow it, to stop or snooze the alarm from a full screen, even on the lock screen.",
+  "alarmFillScreenAllow": "Allow",
   "alarmChannelName": "Prayer alarms",
   "updateRequiredTitle": "Update required",
   "updateRequiredBody": "This version of the app is no longer supported. Update it from the store to go on.",

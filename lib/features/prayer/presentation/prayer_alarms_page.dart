@@ -22,6 +22,7 @@ import '../../../core/widgets/app_segmented_control.dart';
 import '../../../core/widgets/app_select_field.dart';
 import '../../../core/widgets/app_snack_bar.dart';
 import '../../../core/widgets/app_stepper.dart';
+import '../../../core/widgets/app_switch_tile.dart';
 import '../../reminders/presentation/reminder_labels.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/prayer_alarms_provider.dart';
@@ -93,6 +94,22 @@ class PrayerAlarmsPage extends ConsumerWidget {
                 const SizedBox(height: AppTokens.spaceSmall),
                 AppNotice(l10n.alarmNoPlace, important: true),
               ],
+              if (PrayerAlarmsNotifier.ringsAsAlarm &&
+                  list.any((alarm) => alarm.enabled) &&
+                  ref.watch(alarmFillsScreenProvider).value == false) ...[
+                const SizedBox(height: AppTokens.spaceSmall),
+                AppNotice(
+                  l10n.alarmFillScreenOff,
+                  important: true,
+                  icon: Icons.fullscreen,
+                  action: TextButton(
+                    onPressed: () => ref
+                        .read(prayerAlarmPlatformProvider)
+                        .openFillScreenSettings(),
+                    child: Text(l10n.alarmFillScreenAllow),
+                  ),
+                ),
+              ],
               const SizedBox(height: AppTokens.spaceMedium),
               if (alarms != null && list.isEmpty)
                 AppCard(
@@ -145,6 +162,12 @@ class PrayerAlarmsPage extends ConsumerWidget {
                   icon: const Icon(Icons.add_alarm),
                   label: Text(l10n.alarmAdd),
                 ),
+              // Only where the phone rings them as an alarm clock: a notice
+              // has no snooze, no volume buttons and no vibration of its own.
+              if (PrayerAlarmsNotifier.ringsAsAlarm) ...[
+                const SizedBox(height: AppTokens.spaceSection),
+                const _AlarmOptions(),
+              ],
             ],
           ),
         ),
@@ -214,6 +237,183 @@ class _AlarmRow extends StatelessWidget {
           const AppForwardChevron(),
         ],
       ),
+    );
+  }
+}
+
+/// The choices every alarm shares, as an alarm clock's settings: how long
+/// the snooze is, what the volume buttons do while it rings, and vibration.
+class _AlarmOptions extends ConsumerWidget {
+  const _AlarmOptions();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final number = ref.watch(digitsFormatterProvider);
+    final options = ref.watch(prayerAlarmOptionsProvider).value;
+    if (options == null) return const SizedBox.shrink();
+    final notifier = ref.read(prayerAlarmOptionsProvider.notifier);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppSectionHeader(
+          title: l10n.alarmOptionsTitle,
+          subtitle: l10n.alarmOptionsHint,
+        ),
+        AppSelectField<int>(
+          label: l10n.alarmSnoozeLength,
+          value: options.snoozeMinutes,
+          options: [
+            for (final minutes in PrayerAlarmOptions.snoozeChoices)
+              AppSelectOption(
+                value: minutes,
+                label: l10n.minutesCount(minutes, number(minutes)),
+                icon: Icons.snooze,
+              ),
+          ],
+          onChanged: (minutes) =>
+              notifier.save(options.copyWith(snoozeMinutes: minutes)),
+        ),
+        const SizedBox(height: AppTokens.spaceMedium),
+        AppSelectField<AlarmVolumeKeys>(
+          label: l10n.alarmVolumeKeysLabel,
+          value: options.volumeKeys,
+          options: [
+            AppSelectOption(
+              value: AlarmVolumeKeys.snooze,
+              label: l10n.alarmVolumeKeysSnooze,
+              icon: Icons.snooze,
+            ),
+            AppSelectOption(
+              value: AlarmVolumeKeys.stop,
+              label: l10n.alarmVolumeKeysStop,
+              icon: Icons.alarm_off,
+            ),
+            AppSelectOption(
+              value: AlarmVolumeKeys.none,
+              label: l10n.alarmVolumeKeysNone,
+              icon: Icons.volume_up_outlined,
+            ),
+          ],
+          onChanged: (keys) =>
+              notifier.save(options.copyWith(volumeKeys: keys)),
+        ),
+        const SizedBox(height: AppTokens.spaceMedium),
+        AppGroupCard(
+          children: [
+            AppSwitchTile(
+              value: options.vibrate,
+              onChanged: (on) => notifier.save(options.copyWith(vibrate: on)),
+              icon: Icons.vibration,
+              title: l10n.alarmVibrate,
+              subtitle: l10n.alarmVibrateHint,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// The sound an alarm rings with: the takbir the app carries (the default),
+/// the phone's default alarm sound, or one of the phone's alarm sounds, picked
+/// from the phone's own list; with a button to hear it.
+class _ToneField extends ConsumerStatefulWidget {
+  const _ToneField({required this.tone, required this.onChanged});
+
+  final AlarmTone tone;
+  final ValueChanged<AlarmTone> onChanged;
+
+  @override
+  ConsumerState<_ToneField> createState() => _ToneFieldState();
+}
+
+class _ToneFieldState extends ConsumerState<_ToneField> {
+  bool _playing = false;
+
+  // Read once: the provider cannot be read after the widget is gone.
+  late final _platform = ref.read(prayerAlarmPlatformProvider);
+
+  @override
+  void dispose() {
+    if (_playing) _platform.stopPreview();
+    super.dispose();
+  }
+
+  Future<void> _choose(AlarmToneSource source) async {
+    await _stop();
+    switch (source) {
+      case AlarmToneSource.takbir:
+        widget.onChanged(AlarmTone.takbir);
+      case AlarmToneSource.phoneDefault:
+        widget.onChanged(AlarmTone.phoneDefault);
+      case AlarmToneSource.phone:
+        final picked = await _platform.pickTone(widget.tone);
+        if (picked != null && mounted) widget.onChanged(picked);
+    }
+  }
+
+  Future<void> _stop() async {
+    if (!_playing) return;
+    setState(() => _playing = false);
+    await _platform.stopPreview();
+  }
+
+  Future<void> _listen() async {
+    if (_playing) return _stop();
+    setState(() => _playing = true);
+    await _platform.previewTone(widget.tone);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final tone = widget.tone;
+    final picked = tone.source == AlarmToneSource.phone
+        ? (tone.name.isEmpty ? l10n.alarmTonePhoneUnnamed : tone.name)
+        : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppSectionHeader(
+          title: l10n.alarmToneLabel,
+          subtitle: l10n.alarmToneHint,
+        ),
+        AppSelectField<AlarmToneSource>(
+          label: l10n.alarmToneLabel,
+          value: tone.source,
+          options: [
+            AppSelectOption(
+              value: AlarmToneSource.takbir,
+              label: l10n.alarmToneTakbir,
+              icon: Icons.record_voice_over_outlined,
+            ),
+            AppSelectOption(
+              value: AlarmToneSource.phoneDefault,
+              label: l10n.alarmTonePhoneDefault,
+              icon: Icons.alarm,
+            ),
+            AppSelectOption(
+              value: AlarmToneSource.phone,
+              label: picked ?? l10n.alarmTonePick,
+              subtitle: picked == null ? null : l10n.alarmTonePick,
+              icon: Icons.library_music_outlined,
+            ),
+          ],
+          onChanged: _choose,
+        ),
+        const SizedBox(height: AppTokens.spaceSmall),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            onPressed: _listen,
+            icon: Icon(_playing ? Icons.stop : Icons.play_arrow),
+            label: Text(
+              _playing ? l10n.alarmToneStopListening : l10n.alarmToneListen,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -434,6 +634,13 @@ class _AlarmFormState extends ConsumerState<_AlarmForm> {
                   ),
                 ),
             ],
+          ),
+        ],
+        if (PrayerAlarmsNotifier.ringsAsAlarm) ...[
+          const SizedBox(height: AppTokens.spaceLarge),
+          _ToneField(
+            tone: draft.tone,
+            onChanged: (tone) => _set(_draft.copyWith(tone: tone)),
           ),
         ],
         const SizedBox(height: AppTokens.spaceLarge),

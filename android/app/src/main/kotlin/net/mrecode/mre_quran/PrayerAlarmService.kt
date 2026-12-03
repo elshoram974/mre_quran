@@ -8,9 +8,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.media.AudioAttributes
 import android.media.MediaPlayer
-import android.media.RingtoneManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -24,15 +22,18 @@ import org.json.JSONObject
 import java.lang.ref.WeakReference
 
 /**
- * Rings a prayer alarm as an alarm clock does: the phone's alarm sound,
- * looped on the alarm's volume, with vibration, and a notice that fills the
- * screen ([PrayerAlarmActivity]) even over the lock screen, with Stop and
- * Snooze. It stops by itself after [RING_MILLIS], and its notice stays,
- * silent, so the alarm is not missed unseen.
+ * Rings a prayer alarm as an alarm clock does: the sound the person chose
+ * ([PrayerAlarmTone], the takbir by default), looped on the alarm's volume,
+ * with vibration unless turned off, and a notice that fills the screen
+ * ([PrayerAlarmActivity]) even over the lock screen, with Stop and Snooze.
+ * The volume buttons snooze or stop it, as the person chose. It stops by
+ * itself after [RING_MILLIS], and its notice stays, silent, so the alarm is
+ * not missed unseen.
  */
 class PrayerAlarmService : Service() {
     private var player: MediaPlayer? = null
     private var vibrator: Vibrator? = null
+    private var volumeKeys: VolumeKeyStopper? = null
     private var ringing: Pair<JSONObject, JSONObject>? = null
     private val main = Handler(Looper.getMainLooper())
 
@@ -41,12 +42,7 @@ class PrayerAlarmService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> finish(missed = false)
-            ACTION_SNOOZE -> {
-                ringing?.let { (alarm, config) ->
-                    PrayerAlarmScheduler.snooze(this, alarm, config, config.optInt("snoozeMinutes", 10))
-                }
-                finish(missed = false)
-            }
+            ACTION_SNOOZE -> snooze()
             else -> {
                 val alarm = JSONObject(intent?.getStringExtra(EXTRA_ALARM) ?: "{}")
                 val config = JSONObject(intent?.getStringExtra(EXTRA_CONFIG) ?: "{}")
@@ -60,35 +56,35 @@ class PrayerAlarmService : Service() {
                     startForeground(NOTICE_ID, notice)
                 }
                 playing = WeakReference(this)
-                ring()
+                ring(alarm, config)
                 main.postDelayed({ finish(missed = true) }, RING_MILLIS)
             }
         }
         return START_NOT_STICKY
     }
 
-    private fun ring() {
-        val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-        player = try {
-            MediaPlayer().apply {
-                setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ALARM)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build(),
-                )
-                setDataSource(this@PrayerAlarmService, uri)
-                isLooping = true
-                prepare()
-                start()
-            }
-        } catch (_: Exception) {
-            // No sound to play (none set, or not readable before the first
-            // unlock): the vibration and the screen still wake the person.
-            null
+    /** Puts the ringing alarm off for the snooze length, and stops it. */
+    private fun snooze() {
+        ringing?.let { (alarm, config) ->
+            PrayerAlarmScheduler.snooze(this, alarm, config, config.optInt("snoozeMinutes", 10))
         }
+        finish(missed = false)
+    }
+
+    private fun ring(alarm: JSONObject, config: JSONObject) {
+        // With no sound at all the vibration and the screen still wake the
+        // person.
+        player = PrayerAlarmTone.player(this, alarm.optJSONObject("tone"), looping = true)?.also {
+            try {
+                it.start()
+            } catch (_: IllegalStateException) {
+            }
+        }
+        when (config.optString("volumeKeys", "snooze")) {
+            "snooze" -> volumeKeys = VolumeKeyStopper(this) { main.post { snooze() } }.also { it.start() }
+            "stop" -> volumeKeys = VolumeKeyStopper(this) { main.post { finish(missed = false) } }.also { it.start() }
+        }
+        if (!config.optBoolean("vibrate", true)) return
         vibrator = (
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 getSystemService(VibratorManager::class.java).defaultVibrator
@@ -118,6 +114,8 @@ class PrayerAlarmService : Service() {
         player = null
         vibrator?.cancel()
         vibrator = null
+        volumeKeys?.stop()
+        volumeKeys = null
     }
 
     /** Stops ringing; when [missed] (it rang out), its notice stays, silent. */

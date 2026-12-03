@@ -12,6 +12,7 @@ class MainActivity : FlutterActivity() {
     private val adhkarWidgetChannel = "net.mrecode.mre_quran/adhkar_widget"
     private val homeWidgetsChannel = "net.mrecode.mre_quran/home_widgets"
     private var adhan: AdhanChannel? = null
+    private var prayerAlarm: PrayerAlarmChannel? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -62,12 +63,17 @@ class MainActivity : FlutterActivity() {
         ScreenTurns(this, flutterEngine.dartExecutor.binaryMessenger)
         StartupTrace.mark(this, "engine")
         adhan = AdhanChannel(this, flutterEngine.dartExecutor.binaryMessenger)
+        // Takes the prayer alarms' channel over from SchedulingChannels, which
+        // it still answers the planning calls through.
+        prayerAlarm = PrayerAlarmChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         deliverAdhanTap(intent)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         adhan?.dispose()
         adhan = null
+        prayerAlarm?.dispose()
+        prayerAlarm = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
@@ -112,7 +118,9 @@ class MainActivity : FlutterActivity() {
 
     @Deprecated("Flutter's activity still reports results this way")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (adhan?.onActivityResult(requestCode, resultCode, data) != true) {
+        if (adhan?.onActivityResult(requestCode, resultCode, data) != true &&
+            prayerAlarm?.onActivityResult(requestCode, resultCode, data) != true
+        ) {
             @Suppress("DEPRECATION")
             super.onActivityResult(requestCode, resultCode, data)
         }

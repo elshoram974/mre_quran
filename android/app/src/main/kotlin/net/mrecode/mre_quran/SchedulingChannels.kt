@@ -16,29 +16,14 @@ import org.json.JSONObject
 internal object SchedulingChannels {
     const val ADHAN = "net.mrecode.mre_quran/adhan"
     private const val PRAYER_SOON = "net.mrecode.mre_quran/prayer_soon"
-    private const val PRAYER_ALARM = "net.mrecode.mre_quran/prayer_alarm"
+    const val PRAYER_ALARM = "net.mrecode.mre_quran/prayer_alarm"
 
     /** Registers the notices' and the prayer alarms' channels on [messenger]. */
     fun register(context: Context, messenger: BinaryMessenger) {
         // The daily job that keeps the alerts going without the app opened.
         Replan.ensureDaily(context)
         MethodChannel(messenger, PRAYER_ALARM).setMethodCallHandler { call, result ->
-            when (call.method) {
-                "schedule" -> {
-                    val arguments = call.arguments as Map<*, *>
-                    PrayerAlarmScheduler.schedule(
-                        context,
-                        JSONArray(arguments["alarms"] as List<*>),
-                        JSONObject(arguments["config"] as Map<*, *>),
-                    )
-                    result.success(null)
-                }
-                "cancelAll" -> {
-                    PrayerAlarmScheduler.cancelAll(context)
-                    result.success(null)
-                }
-                else -> result.notImplemented()
-            }
+            if (!answerPrayerAlarm(context, call, result)) result.notImplemented()
         }
         MethodChannel(messenger, PRAYER_SOON).setMethodCallHandler { call, result ->
             when (call.method) {
@@ -58,6 +43,30 @@ internal object SchedulingChannels {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    /**
+     * Answers a call on the prayer alarms' channel that plans. Returns false
+     * for any other, which needs the screen ([PrayerAlarmChannel]).
+     */
+    fun answerPrayerAlarm(context: Context, call: MethodCall, result: MethodChannel.Result): Boolean {
+        when (call.method) {
+            "schedule" -> {
+                val arguments = call.arguments as Map<*, *>
+                PrayerAlarmScheduler.schedule(
+                    context,
+                    JSONArray(arguments["alarms"] as List<*>),
+                    JSONObject(arguments["config"] as Map<*, *>),
+                )
+                result.success(null)
+            }
+            "cancelAll" -> {
+                PrayerAlarmScheduler.cancelAll(context)
+                result.success(null)
+            }
+            else -> return false
+        }
+        return true
     }
 
     /** Registers the adhan's channel with only the calls that plan (the background has no screen). */

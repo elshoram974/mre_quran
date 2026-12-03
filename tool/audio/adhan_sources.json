@@ -334,6 +334,19 @@
       },
       "zipEntry": "eshasoon.wav",
       "entrySha256": "a0ce9edeed870c1882f2517ced5e877accd54f79931e3b65fd87476dd8e63b56"
+    },
+    {
+      "id": "alarm_takbir",
+      "kind": "alarmTone",
+      "bundled": "prayer_alarm_takbir",
+      "credit": "Nasser Al-Qatami (recitation) · TVQuran.com",
+      "source": "https://github.com/abodehq/Athan-MP3/tree/cf1a9dd4f1e5e10009439099c5af74479ad332c0/Sounds",
+      "url": "https://raw.githubusercontent.com/abodehq/Athan-MP3/cf1a9dd4f1e5e10009439099c5af74479ad332c0/Sounds/Athan%20Nasser%20Alqatami.mp3",
+      "sha256": "b30f4e2c44d6fcb975d2c2f797590dfb11061b11ab7e8fc5d2cdb3ea86b92fbe",
+      "checked": "Whisper transcript (ggml-base, Arabic) with word times: the adhan's opening «الله أكبر» from 0 to about 26.0 s, then «أشهد» from about 26.9 s; silencedetect (-20 dB) finds the pause between them at 26.03 to 27.18 s. Only the opening takbir is used, cut in that pause: the default sound of the prayer alarms, a voice without music, looped while the alarm rings.",
+      "end": 26.6,
+      "fadeOut": 0.3,
+      "bitrate": "48k"
     }
   ]
 }

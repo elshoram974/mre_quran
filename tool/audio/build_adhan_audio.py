@@ -15,7 +15,8 @@ Then it is cut, cleaned, and evened out the same way:
 
 Besides the adhan voices, the file lists the short sounds of the reminders:
 the iqama phrase ("iqama") and the voice that says «اقتربت صلاة …» before each
-prayer ("nearPrayer"). They are bundled, may take their own "loudness",
+prayer ("nearPrayer"), and the takbir the prayer alarms ring with
+("alarmTone"). They are bundled, may take their own "loudness",
 "bitrate", "iosRate" and "fadeOut", and are not part of the voices catalogue.
 One dua after the adhan ("dua") is bundled and is not in the catalogue
 either; another, with no "bundled", goes to --media and is listed in the
@@ -204,7 +205,7 @@ def main() -> None:
         print(f"{target.relative_to(ROOT) if target.is_relative_to(ROOT) else target}"
               f"  {target.stat().st_size:>9,} bytes  {duration(target):6.1f} s"
               f"  {sha256(target)}")
-        if recording["kind"] in ("iqama", "nearPrayer") or (
+        if recording["kind"] in ("iqama", "nearPrayer", "alarmTone") or (
                 recording["kind"] == "dua" and bundled):
             continue
         voice = {

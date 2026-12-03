@@ -1849,11 +1849,125 @@ abstract class AppLocalizations {
   /// **'Stop'**
   String get alarmStop;
 
-  /// No description provided for @alarmSnooze.
+  /// No description provided for @alarmSnoozeFor.
   ///
   /// In en, this message translates to:
-  /// **'Snooze 10 min'**
-  String get alarmSnooze;
+  /// **'Snooze {length}'**
+  String alarmSnoozeFor(String length);
+
+  /// No description provided for @alarmToneLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get alarmToneLabel;
+
+  /// No description provided for @alarmToneTakbir.
+  ///
+  /// In en, this message translates to:
+  /// **'Takbir (default)'**
+  String get alarmToneTakbir;
+
+  /// No description provided for @alarmTonePhoneDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone\'s alarm sound'**
+  String get alarmTonePhoneDefault;
+
+  /// No description provided for @alarmTonePick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from the phone\'s sounds'**
+  String get alarmTonePick;
+
+  /// No description provided for @alarmTonePhoneUnnamed.
+  ///
+  /// In en, this message translates to:
+  /// **'A sound from the phone'**
+  String get alarmTonePhoneUnnamed;
+
+  /// No description provided for @alarmToneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The takbir is a voice without music. The phone\'s sounds are the ones in its alarm list.'**
+  String get alarmToneHint;
+
+  /// No description provided for @alarmToneListen.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen'**
+  String get alarmToneListen;
+
+  /// No description provided for @alarmToneStopListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get alarmToneStopListening;
+
+  /// No description provided for @alarmOptionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Alarm settings'**
+  String get alarmOptionsTitle;
+
+  /// No description provided for @alarmOptionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For every prayer alarm.'**
+  String get alarmOptionsHint;
+
+  /// No description provided for @alarmSnoozeLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Snooze length'**
+  String get alarmSnoozeLength;
+
+  /// No description provided for @alarmVolumeKeysLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume buttons while it rings'**
+  String get alarmVolumeKeysLabel;
+
+  /// No description provided for @alarmVolumeKeysSnooze.
+  ///
+  /// In en, this message translates to:
+  /// **'Snooze'**
+  String get alarmVolumeKeysSnooze;
+
+  /// No description provided for @alarmVolumeKeysStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get alarmVolumeKeysStop;
+
+  /// No description provided for @alarmVolumeKeysNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the volume'**
+  String get alarmVolumeKeysNone;
+
+  /// No description provided for @alarmVibrate.
+  ///
+  /// In en, this message translates to:
+  /// **'Vibrate'**
+  String get alarmVibrate;
+
+  /// No description provided for @alarmVibrateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone vibrates while the alarm rings.'**
+  String get alarmVibrateHint;
+
+  /// No description provided for @alarmFillScreenOff.
+  ///
+  /// In en, this message translates to:
+  /// **'A ringing alarm can\'t fill the screen, so it comes only as a notice. Allow it, to stop or snooze the alarm from a full screen, even on the lock screen.'**
+  String get alarmFillScreenOff;
+
+  /// No description provided for @alarmFillScreenAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get alarmFillScreenAllow;
 
   /// No description provided for @alarmChannelName.
   ///

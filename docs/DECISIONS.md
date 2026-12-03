@@ -1310,3 +1310,17 @@
 - **Why:** a released build reads only the keys it knew, so the first release must know how to ask for an update
   and where the stores and the pages are (`docs/REMOTE_CONFIG_PLAN.md`, owner's request, 2026-12-01).
 
+## D-108: Prayer alarms ring the takbir by default, or a sound the person picks, with alarm settings
+
+- **Decision:** each prayer alarm has its own sound: the takbir the app carries (the default: the opening takbir of
+  the bundled adhan, a voice without music, `docs/AUDIO_SOURCES.md`), the phone's default alarm sound, or any of the
+  phone's alarm sounds, picked from Android's own sound list (`RingtoneManager.ACTION_RINGTONE_PICKER`, silence not
+  offered). A sound that cannot be played (removed, or unreadable before the phone's first unlock) falls back to the
+  takbir, then to the phone's alarm sound. The alarms share settings, as a clock app's: the snooze (5, 10, 15, 20 or
+  30 minutes, 10 by default), what the volume buttons do while one rings (snooze by default, stop, or change the
+  volume), and vibration (on by default). The alarms page says when Android 14 or later does not let a ringing alarm
+  fill the screen, and opens that setting. The alarms are reached from the prayer times page and from Settings.
+  This replaces the phone's alarm sound and the fixed 10-minute snooze of D-105.
+- **Why:** the owner asked for a pleasant default without music, the takbir, with the choice of the phone's own
+  sounds, settings like an alarm clock, and the alarms in Settings too (2026-12-03).
+

@@ -1018,7 +1018,68 @@ class AppLocalizationsAr extends AppLocalizations {
   String get alarmStop => 'إيقاف';
 
   @override
-  String get alarmSnooze => 'غفوة ١٠ دقائق';
+  String alarmSnoozeFor(String length) {
+    return 'غفوة $length';
+  }
+
+  @override
+  String get alarmToneLabel => 'صوت المنبه';
+
+  @override
+  String get alarmToneTakbir => 'التكبير (الافتراضي)';
+
+  @override
+  String get alarmTonePhoneDefault => 'نغمة المنبه في الهاتف';
+
+  @override
+  String get alarmTonePick => 'اختيار من نغمات الهاتف';
+
+  @override
+  String get alarmTonePhoneUnnamed => 'نغمة من الهاتف';
+
+  @override
+  String get alarmToneHint =>
+      'التكبير صوت بلا موسيقى. ونغمات الهاتف هي التي في قائمة منبهاته.';
+
+  @override
+  String get alarmToneListen => 'استماع';
+
+  @override
+  String get alarmToneStopListening => 'إيقاف';
+
+  @override
+  String get alarmOptionsTitle => 'إعدادات المنبه';
+
+  @override
+  String get alarmOptionsHint => 'لكل منبهات الصلاة.';
+
+  @override
+  String get alarmSnoozeLength => 'مدة الغفوة';
+
+  @override
+  String get alarmVolumeKeysLabel => 'أزرار الصوت أثناء الرنين';
+
+  @override
+  String get alarmVolumeKeysSnooze => 'غفوة';
+
+  @override
+  String get alarmVolumeKeysStop => 'إيقاف';
+
+  @override
+  String get alarmVolumeKeysNone => 'تغيير مستوى الصوت';
+
+  @override
+  String get alarmVibrate => 'الاهتزاز';
+
+  @override
+  String get alarmVibrateHint => 'يهتز الهاتف أثناء رنين المنبه.';
+
+  @override
+  String get alarmFillScreenOff =>
+      'لا يستطيع المنبه أن يملأ الشاشة حين يرن، فيأتي إشعارًا فقط. اسمح بذلك لتوقفه أو تؤجله من شاشة كاملة، حتى على شاشة القفل.';
+
+  @override
+  String get alarmFillScreenAllow => 'السماح';
 
   @override
   String get alarmChannelName => 'منبهات الصلاة';

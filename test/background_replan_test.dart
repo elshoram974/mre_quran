@@ -159,4 +159,11 @@ class _BrokenAlarms implements PrayerAlarmsRepository {
 
   @override
   Future<void> save(List<PrayerAlarm> alarms) async {}
+
+  @override
+  Future<PrayerAlarmOptions> loadOptions() =>
+      Future.error(StateError('unreadable'));
+
+  @override
+  Future<void> saveOptions(PrayerAlarmOptions options) async {}
 }

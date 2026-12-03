@@ -68,6 +68,7 @@ class PrayerAlarm {
     this.weekdays = const {},
     this.label = '',
     this.enabled = true,
+    this.tone = AlarmTone.takbir,
   });
 
   /// Reads an alarm saved by [toJson], or null for anything unreadable or out
@@ -105,6 +106,7 @@ class PrayerAlarm {
       },
       label: label is String ? _clip(label) : '',
       enabled: json['on'] != false,
+      tone: AlarmTone.tryFromJson(json['tone']) ?? AlarmTone.takbir,
     );
   }
 
@@ -142,6 +144,9 @@ class PrayerAlarm {
   /// Whether it rings.
   final bool enabled;
 
+  /// The sound it rings with.
+  final AlarmTone tone;
+
   /// How far from its prayer it rings: negative before, positive after.
   Duration get offset {
     final length = Duration(hours: hours, minutes: minutes);
@@ -157,6 +162,7 @@ class PrayerAlarm {
     Set<int>? weekdays,
     String? label,
     bool? enabled,
+    AlarmTone? tone,
   }) => PrayerAlarm(
     id: id,
     anchor: anchor ?? this.anchor,
@@ -166,6 +172,7 @@ class PrayerAlarm {
     weekdays: weekdays ?? this.weekdays,
     label: _clip(label ?? this.label),
     enabled: enabled ?? this.enabled,
+    tone: tone ?? this.tone,
   );
 
   /// The form [tryFromJson] reads.
@@ -178,6 +185,7 @@ class PrayerAlarm {
     'weekdays': [...weekdays.toList()..sort()],
     'label': label,
     'on': enabled,
+    'tone': tone.toJson(),
   };
 
   @override
@@ -191,7 +199,8 @@ class PrayerAlarm {
       other.weekdays.length == weekdays.length &&
       other.weekdays.containsAll(weekdays) &&
       other.label == label &&
-      other.enabled == enabled;
+      other.enabled == enabled &&
+      other.tone == tone;
 
   @override
   int get hashCode => Object.hash(
@@ -203,6 +212,7 @@ class PrayerAlarm {
     Object.hashAllUnordered(weekdays),
     label,
     enabled,
+    tone,
   );
 
   static String _clip(String text) {
@@ -211,6 +221,160 @@ class PrayerAlarm {
         ? trimmed
         : trimmed.substring(0, maxLabel);
   }
+}
+
+/// Where an alarm's sound comes from.
+enum AlarmToneSource {
+  /// The takbir the app carries: a voice, without music. The default.
+  takbir,
+
+  /// The phone's own default alarm sound, whatever it is set to.
+  phoneDefault,
+
+  /// One of the phone's sounds the person picked.
+  phone,
+}
+
+/// The sound an alarm rings with.
+@immutable
+class AlarmTone {
+  /// Creates a tone. A [AlarmToneSource.phone] tone needs its [uri].
+  const AlarmTone({required this.source, this.uri = '', this.name = ''})
+    : assert(source != AlarmToneSource.phone || uri != '');
+
+  /// The takbir the app carries.
+  static const AlarmTone takbir = AlarmTone(source: AlarmToneSource.takbir);
+
+  /// The phone's default alarm sound.
+  static const AlarmTone phoneDefault = AlarmTone(
+    source: AlarmToneSource.phoneDefault,
+  );
+
+  /// Reads a tone saved by [toJson], or null when it cannot be read.
+  static AlarmTone? tryFromJson(Object? json) {
+    if (json is! Map<String, Object?>) return null;
+    final source = AlarmToneSource.values
+        .where((value) => value.name == json['source'])
+        .firstOrNull;
+    final uri = json['uri'];
+    final name = json['name'];
+    return switch (source) {
+      null => null,
+      AlarmToneSource.phone when uri is! String || uri.isEmpty => null,
+      AlarmToneSource.phone => AlarmTone(
+        source: source,
+        uri: uri! as String,
+        name: name is String ? name : '',
+      ),
+      _ => AlarmTone(source: source),
+    };
+  }
+
+  /// Where the sound comes from.
+  final AlarmToneSource source;
+
+  /// The phone's address of the sound picked; empty unless [source] is
+  /// [AlarmToneSource.phone].
+  final String uri;
+
+  /// The name the phone gives the sound picked, to show it.
+  final String name;
+
+  /// The form [tryFromJson] reads, and the platform too.
+  Map<String, Object> toJson() => {
+    'source': source.name,
+    if (source == AlarmToneSource.phone) ...{'uri': uri, 'name': name},
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is AlarmTone &&
+      other.source == source &&
+      other.uri == uri &&
+      other.name == name;
+
+  @override
+  int get hashCode => Object.hash(source, uri, name);
+}
+
+/// What the volume buttons do while an alarm rings.
+enum AlarmVolumeKeys {
+  /// Put it off for the snooze length.
+  snooze,
+
+  /// Stop it.
+  stop,
+
+  /// Nothing: they change the volume, as usual.
+  none,
+}
+
+/// The choices every prayer alarm shares, as an alarm clock's settings.
+@immutable
+class PrayerAlarmOptions {
+  /// Creates the options.
+  const PrayerAlarmOptions({
+    this.snoozeMinutes = 10,
+    this.volumeKeys = AlarmVolumeKeys.snooze,
+    this.vibrate = true,
+  });
+
+  /// The snooze lengths offered, in minutes.
+  static const List<int> snoozeChoices = [5, 10, 15, 20, 30];
+
+  /// Reads options saved by [toJson]; anything unreadable takes its default.
+  factory PrayerAlarmOptions.fromJson(Object? json) {
+    if (json is! Map<String, Object?>) return const PrayerAlarmOptions();
+    final snooze = json['snoozeMinutes'];
+    return PrayerAlarmOptions(
+      snoozeMinutes: snooze is int && snoozeChoices.contains(snooze)
+          ? snooze
+          : 10,
+      volumeKeys:
+          AlarmVolumeKeys.values
+              .where((value) => value.name == json['volumeKeys'])
+              .firstOrNull ??
+          AlarmVolumeKeys.snooze,
+      vibrate: json['vibrate'] != false,
+    );
+  }
+
+  /// How long the snooze puts an alarm off, one of [snoozeChoices].
+  final int snoozeMinutes;
+
+  /// What the volume buttons do while it rings.
+  final AlarmVolumeKeys volumeKeys;
+
+  /// Whether the phone vibrates while it rings.
+  final bool vibrate;
+
+  /// A copy with the given fields replaced.
+  PrayerAlarmOptions copyWith({
+    int? snoozeMinutes,
+    AlarmVolumeKeys? volumeKeys,
+    bool? vibrate,
+  }) => PrayerAlarmOptions(
+    snoozeMinutes: snoozeMinutes ?? this.snoozeMinutes,
+    volumeKeys: volumeKeys ?? this.volumeKeys,
+    vibrate: vibrate ?? this.vibrate,
+  );
+
+  /// The form [PrayerAlarmOptions.fromJson] reads.
+  Map<String, Object> toJson() => {
+    'snoozeMinutes': snoozeMinutes,
+    'volumeKeys': volumeKeys.name,
+    'vibrate': vibrate,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is PrayerAlarmOptions &&
+      other.snoozeMinutes == snoozeMinutes &&
+      other.volumeKeys == volumeKeys &&
+      other.vibrate == vibrate;
+
+  @override
+  int get hashCode => Object.hash(snoozeMinutes, volumeKeys, vibrate);
 }
 
 /// Reads a saved list of alarms, skipping what cannot be read.

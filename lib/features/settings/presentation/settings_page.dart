@@ -45,6 +45,13 @@ class SettingsPage extends ConsumerWidget {
         ),
         const SizedBox(height: AppTokens.spaceMedium),
         AppTileCard(
+          icon: Icons.alarm_outlined,
+          title: l10n.alarmsTitle,
+          subtitle: l10n.alarmsTileSubtitle,
+          onTap: () => context.push(AppRoute.prayerAlarms.path),
+        ),
+        const SizedBox(height: AppTokens.spaceMedium),
+        AppTileCard(
           icon: Icons.notifications_none_outlined,
           title: l10n.adhkarReminders,
           subtitle: l10n.settingsRemindersHint,

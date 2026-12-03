@@ -148,13 +148,16 @@ void main() {
       });
     }
 
-    testWidgets('the view, the adhan, the offline pages, the widgets and '
-        'privacy each open a page of their own', (tester) async {
+    testWidgets('the view, the adhan, the prayer alarms, the offline pages, '
+        'the widgets and privacy each open a page of their own', (
+      tester,
+    ) async {
       final visited = <String>[];
       await _pump(tester, const SettingsPage(), visited: visited);
       final paths = {
         'العرض': AppRoute.settingsView.path,
         'الأذان': AppRoute.adhan.path,
+        'منبهات الصلاة': AppRoute.prayerAlarms.path,
         'المصحف دون اتصال': AppRoute.settingsOffline.path,
         'أدوات الشاشة الرئيسية': AppRoute.widgets.path,
         'الخصوصية': AppRoute.settingsPrivacy.path,

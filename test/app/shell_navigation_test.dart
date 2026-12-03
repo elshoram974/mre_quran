@@ -87,7 +87,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.widget<FadeTransition>(fade).opacity.value, 1);
-    expect(find.text('الخصوصية').hitTestable(), findsOneWidget);
+    expect(find.text('العرض').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -104,7 +104,7 @@ void main() {
         .ancestor(of: page, matching: find.byType(AnimatedOpacity))
         .first;
     expect(tester.widget<AnimatedOpacity>(opacity).duration, Duration.zero);
-    expect(find.text('الخصوصية').hitTestable(), findsOneWidget);
+    expect(find.text('العرض').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -122,7 +122,7 @@ void main() {
     // Activating a tab through its semantics, not a pointer, switches to it.
     tester.semantics.tap(find.semantics.byLabel('الإعدادات'));
     await tester.pumpAndSettle();
-    expect(find.text('الخصوصية').hitTestable(), findsOneWidget);
+    expect(find.text('العرض').hitTestable(), findsOneWidget);
     semantics.dispose();
   });
 

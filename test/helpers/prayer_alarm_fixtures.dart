@@ -12,6 +12,16 @@ class MemoryPrayerAlarmsRepository implements PrayerAlarmsRepository {
 
   @override
   Future<void> save(List<PrayerAlarm> alarms) async => this.alarms = alarms;
+
+  /// The shared choices as last saved.
+  PrayerAlarmOptions options = const PrayerAlarmOptions();
+
+  @override
+  Future<PrayerAlarmOptions> loadOptions() async => options;
+
+  @override
+  Future<void> saveOptions(PrayerAlarmOptions options) async =>
+      this.options = options;
 }
 
 /// Records the rings handed to Android's alarm clock.
@@ -38,4 +48,31 @@ class FakePrayerAlarmPlatform implements PrayerAlarmPlatform {
 
   @override
   Future<void> cancelAll() async => rings = [];
+
+  /// What [pickTone] answers, as if the person picked it.
+  AlarmTone? picked;
+
+  /// The tone last previewed, null once stopped.
+  AlarmTone? previewing;
+
+  /// What [canFillScreen] answers.
+  bool fillsScreen = true;
+
+  /// How many times the full-screen setting was opened.
+  int fillScreenSettingsOpened = 0;
+
+  @override
+  Future<AlarmTone?> pickTone(AlarmTone current) async => picked;
+
+  @override
+  Future<void> previewTone(AlarmTone tone) async => previewing = tone;
+
+  @override
+  Future<void> stopPreview() async => previewing = null;
+
+  @override
+  Future<bool> canFillScreen() async => fillsScreen;
+
+  @override
+  Future<void> openFillScreenSettings() async => fillScreenSettingsOpened++;
 }

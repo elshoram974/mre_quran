@@ -62,12 +62,12 @@ void main() {
       ),
     );
     await _pump(tester, lastTab: '/settings');
-    expect(find.text('الخصوصية'), findsOneWidget);
+    expect(find.text('العرض'), findsOneWidget);
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
 
-    expect(find.text('الخصوصية'), findsNothing);
+    expect(find.text('العرض'), findsNothing);
     expect(find.text('إغلاق التطبيق؟'), findsNothing);
     expect(exited, isFalse);
   });

@@ -1033,7 +1033,68 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alarmStop => 'Stop';
 
   @override
-  String get alarmSnooze => 'Snooze 10 min';
+  String alarmSnoozeFor(String length) {
+    return 'Snooze $length';
+  }
+
+  @override
+  String get alarmToneLabel => 'Sound';
+
+  @override
+  String get alarmToneTakbir => 'Takbir (default)';
+
+  @override
+  String get alarmTonePhoneDefault => 'The phone\'s alarm sound';
+
+  @override
+  String get alarmTonePick => 'Choose from the phone\'s sounds';
+
+  @override
+  String get alarmTonePhoneUnnamed => 'A sound from the phone';
+
+  @override
+  String get alarmToneHint =>
+      'The takbir is a voice without music. The phone\'s sounds are the ones in its alarm list.';
+
+  @override
+  String get alarmToneListen => 'Listen';
+
+  @override
+  String get alarmToneStopListening => 'Stop';
+
+  @override
+  String get alarmOptionsTitle => 'Alarm settings';
+
+  @override
+  String get alarmOptionsHint => 'For every prayer alarm.';
+
+  @override
+  String get alarmSnoozeLength => 'Snooze length';
+
+  @override
+  String get alarmVolumeKeysLabel => 'Volume buttons while it rings';
+
+  @override
+  String get alarmVolumeKeysSnooze => 'Snooze';
+
+  @override
+  String get alarmVolumeKeysStop => 'Stop';
+
+  @override
+  String get alarmVolumeKeysNone => 'Change the volume';
+
+  @override
+  String get alarmVibrate => 'Vibrate';
+
+  @override
+  String get alarmVibrateHint => 'The phone vibrates while the alarm rings.';
+
+  @override
+  String get alarmFillScreenOff =>
+      'A ringing alarm can\'t fill the screen, so it comes only as a notice. Allow it, to stop or snooze the alarm from a full screen, even on the lock screen.';
+
+  @override
+  String get alarmFillScreenAllow => 'Allow';
 
   @override
   String get alarmChannelName => 'Prayer alarms';

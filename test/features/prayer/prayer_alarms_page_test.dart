@@ -17,6 +17,7 @@ void main() {
     // Thirty minutes before Fajr unless changed: an hour more.
     await tester.tap(find.byTooltip('أكثر').first);
     await tester.pumpAndSettle();
+    await revealOnPage(tester, find.textContaining('يرن بعد ذلك'));
     expect(find.textContaining('يرن بعد ذلك'), findsOneWidget);
     await revealOnPage(tester, find.text('حفظ المنبه'));
     await tester.tap(find.text('حفظ المنبه'));
@@ -42,7 +43,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(h.alarmClock.rings, isNotEmpty);
-    await tester.tap(find.byType(Switch));
+    // The alarm's switch, above the alarm settings' vibration switch.
+    await tester.tap(find.byType(Switch).first);
     await tester.pumpAndSettle();
     expect(h.alarms.alarms.single.enabled, isFalse);
     expect(h.alarmClock.rings, isEmpty);
@@ -86,4 +88,78 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('an alarm rings the takbir unless another sound is picked from '
+      'the phone, and the ring carries it', (tester) async {
+    final h = await pumpPrayerPage(tester, home: const PrayerAlarmsPage());
+    await tester.tap(find.text('إضافة منبه'));
+    await tester.pumpAndSettle();
+    await revealOnPage(tester, find.text('التكبير (الافتراضي)'));
+    expect(find.text('التكبير (الافتراضي)'), findsOneWidget);
+    await tester.tap(find.text('استماع'));
+    await tester.pumpAndSettle();
+    expect(h.alarmClock.previewing, AlarmTone.takbir);
+    h.alarmClock.picked = const AlarmTone(
+      source: AlarmToneSource.phone,
+      uri: 'content://media/internal/audio/media/7',
+      name: 'Dawn',
+    );
+    await tester.tap(find.text('التكبير (الافتراضي)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('اختيار من نغمات الهاتف').last);
+    await tester.pumpAndSettle();
+    // Choosing stopped the sound being heard.
+    expect(h.alarmClock.previewing, isNull);
+    expect(find.text('Dawn'), findsOneWidget);
+    await revealOnPage(tester, find.text('حفظ المنبه'));
+    await tester.tap(find.text('حفظ المنبه'));
+    await tester.pumpAndSettle();
+    expect(h.alarms.alarms.single.tone, h.alarmClock.picked);
+    expect(h.alarmClock.rings.first.tone, h.alarmClock.picked);
+  });
+
+  testWidgets('the alarm settings set the snooze, the volume buttons and '
+      'the vibration of every alarm', (tester) async {
+    final h = await pumpPrayerPage(
+      tester,
+      home: const PrayerAlarmsPage(),
+      alarms: const [PrayerAlarm(id: 'a', anchor: AlarmAnchor.fajr)],
+    );
+    await tester.pumpAndSettle();
+    expect(h.alarmClock.config?.snoozeMinutes, 10);
+    await revealOnPage(tester, find.text('مدة الغفوة'));
+    await tester.tap(find.text('مدة الغفوة'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('١٥ دقيقة').last);
+    await tester.pumpAndSettle();
+    expect(h.alarms.options.snoozeMinutes, 15);
+    expect(h.alarmClock.config?.snoozeMinutes, 15);
+    expect(h.alarmClock.config?.snoozeLabel, 'غفوة ١٥ دقيقة');
+    await revealOnPage(tester, find.text('أزرار الصوت أثناء الرنين'));
+    await tester.tap(find.text('أزرار الصوت أثناء الرنين'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('إيقاف').last);
+    await tester.pumpAndSettle();
+    expect(h.alarmClock.config?.volumeKeys, AlarmVolumeKeys.stop);
+    await revealOnPage(tester, find.text('الاهتزاز'));
+    await tester.tap(find.text('الاهتزاز'));
+    await tester.pumpAndSettle();
+    expect(h.alarmClock.config?.vibrate, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('when a ringing alarm may not fill the screen, the page says '
+      'so and opens the setting', (tester) async {
+    final h = await pumpPrayerPage(
+      tester,
+      home: const PrayerAlarmsPage(),
+      alarms: const [PrayerAlarm(id: 'a', anchor: AlarmAnchor.fajr)],
+      fillsScreen: false,
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('لا يستطيع المنبه أن يملأ الشاشة'), findsOne);
+    await tester.tap(find.text('السماح'));
+    await tester.pumpAndSettle();
+    expect(h.alarmClock.fillScreenSettingsOpened, 1);
+  });
 }

@@ -480,7 +480,33 @@
     }
   },
   "alarmStop": "إيقاف",
-  "alarmSnooze": "غفوة ١٠ دقائق",
+  "alarmSnoozeFor": "غفوة {length}",
+  "@alarmSnoozeFor": {
+    "placeholders": {
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "alarmToneLabel": "صوت المنبه",
+  "alarmToneTakbir": "التكبير (الافتراضي)",
+  "alarmTonePhoneDefault": "نغمة المنبه في الهاتف",
+  "alarmTonePick": "اختيار من نغمات الهاتف",
+  "alarmTonePhoneUnnamed": "نغمة من الهاتف",
+  "alarmToneHint": "التكبير صوت بلا موسيقى. ونغمات الهاتف هي التي في قائمة منبهاته.",
+  "alarmToneListen": "استماع",
+  "alarmToneStopListening": "إيقاف",
+  "alarmOptionsTitle": "إعدادات المنبه",
+  "alarmOptionsHint": "لكل منبهات الصلاة.",
+  "alarmSnoozeLength": "مدة الغفوة",
+  "alarmVolumeKeysLabel": "أزرار الصوت أثناء الرنين",
+  "alarmVolumeKeysSnooze": "غفوة",
+  "alarmVolumeKeysStop": "إيقاف",
+  "alarmVolumeKeysNone": "تغيير مستوى الصوت",
+  "alarmVibrate": "الاهتزاز",
+  "alarmVibrateHint": "يهتز الهاتف أثناء رنين المنبه.",
+  "alarmFillScreenOff": "لا يستطيع المنبه أن يملأ الشاشة حين يرن، فيأتي إشعارًا فقط. اسمح بذلك لتوقفه أو تؤجله من شاشة كاملة، حتى على شاشة القفل.",
+  "alarmFillScreenAllow": "السماح",
   "alarmChannelName": "منبهات الصلاة",
   "updateRequiredTitle": "تحديث مطلوب",
   "updateRequiredBody": "هذه النسخة من التطبيق لم تعد مدعومة. حدّثه من المتجر لتكمل.",

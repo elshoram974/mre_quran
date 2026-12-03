@@ -11,6 +11,12 @@ abstract interface class PrayerAlarmsRepository {
 
   /// Replaces the saved alarms.
   Future<void> save(List<PrayerAlarm> alarms);
+
+  /// Returns the choices every alarm shares.
+  Future<PrayerAlarmOptions> loadOptions();
+
+  /// Replaces the choices every alarm shares.
+  Future<void> saveOptions(PrayerAlarmOptions options);
 }
 
 /// SharedPreferences-backed [PrayerAlarmsRepository].
@@ -20,6 +26,7 @@ class LocalPrayerAlarmsRepository implements PrayerAlarmsRepository {
 
   final SharedPreferencesAsync _preferences;
   static const _key = 'prayer.alarms';
+  static const _optionsKey = 'prayer.alarmOptions';
 
   @override
   Future<List<PrayerAlarm>> load() async {
@@ -37,4 +44,19 @@ class LocalPrayerAlarmsRepository implements PrayerAlarmsRepository {
     _key,
     jsonEncode([for (final alarm in alarms) alarm.toJson()]),
   );
+
+  @override
+  Future<PrayerAlarmOptions> loadOptions() async {
+    final raw = await _preferences.getString(_optionsKey);
+    if (raw == null) return const PrayerAlarmOptions();
+    try {
+      return PrayerAlarmOptions.fromJson(jsonDecode(raw));
+    } on FormatException {
+      return const PrayerAlarmOptions();
+    }
+  }
+
+  @override
+  Future<void> saveOptions(PrayerAlarmOptions options) =>
+      _preferences.setString(_optionsKey, jsonEncode(options.toJson()));
 }

@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.text.format.DateFormat
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
@@ -24,6 +25,9 @@ import java.util.Date
  * Snooze. It goes when the alarm stops, however it stops.
  */
 class PrayerAlarmActivity : Activity() {
+    /** What the volume buttons do here: "snooze", "stop" or "none". */
+    private var volumeKeys = "snooze"
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         shown = WeakReference(this)
@@ -39,7 +43,24 @@ class PrayerAlarmActivity : Activity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val alarm = JSONObject(intent.getStringExtra(PrayerAlarmService.EXTRA_ALARM) ?: "{}")
         val config = JSONObject(intent.getStringExtra(PrayerAlarmService.EXTRA_CONFIG) ?: "{}")
+        volumeKeys = config.optString("volumeKeys", "snooze")
         setContentView(layout(alarm, config))
+    }
+
+    /**
+     * With this screen in front the volume buttons come here, not to the
+     * ringing service: they snooze or stop the alarm as the person chose.
+     */
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        val volume = keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN ||
+            keyCode == KeyEvent.KEYCODE_VOLUME_MUTE
+        if (!volume) return super.onKeyDown(keyCode, event)
+        when (volumeKeys) {
+            "snooze" -> command(PrayerAlarmService.ACTION_SNOOZE)
+            "stop" -> command(PrayerAlarmService.ACTION_STOP)
+            else -> return super.onKeyDown(keyCode, event)
+        }
+        return true
     }
 
     override fun onDestroy() {

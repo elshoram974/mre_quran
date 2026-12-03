@@ -132,4 +132,52 @@ void main() {
       [alarm],
     );
   });
+
+  test('an alarm keeps its sound; one saved before sounds existed rings '
+      'the takbir', () {
+    const picked = PrayerAlarm(
+      id: 'p',
+      anchor: AlarmAnchor.fajr,
+      tone: AlarmTone(
+        source: AlarmToneSource.phone,
+        uri: 'content://media/internal/audio/media/12',
+        name: 'Morning',
+      ),
+    );
+    expect(PrayerAlarm.tryFromJson(picked.toJson()), picked);
+    const phone = PrayerAlarm(
+      id: 'd',
+      anchor: AlarmAnchor.fajr,
+      tone: AlarmTone.phoneDefault,
+    );
+    expect(PrayerAlarm.tryFromJson(phone.toJson()), phone);
+    final old = PrayerAlarm.tryFromJson({
+      'id': 'o',
+      'anchor': 'fajr',
+      'hours': 0,
+      'minutes': 30,
+    });
+    expect(old?.tone, AlarmTone.takbir);
+    // A picked sound without its address cannot ring: the takbir instead.
+    final broken = PrayerAlarm.tryFromJson({
+      ...phone.toJson(),
+      'tone': {'source': 'phone'},
+    });
+    expect(broken?.tone, AlarmTone.takbir);
+  });
+
+  test('the shared alarm settings survive storage; anything unreadable takes '
+      'its default', () {
+    const options = PrayerAlarmOptions(
+      snoozeMinutes: 15,
+      volumeKeys: AlarmVolumeKeys.stop,
+      vibrate: false,
+    );
+    expect(PrayerAlarmOptions.fromJson(options.toJson()), options);
+    expect(
+      PrayerAlarmOptions.fromJson({'snoozeMinutes': 7, 'volumeKeys': 'x'}),
+      const PrayerAlarmOptions(),
+    );
+    expect(PrayerAlarmOptions.fromJson(null), const PrayerAlarmOptions());
+  });
 }
