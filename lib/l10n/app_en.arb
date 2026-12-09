@@ -2564,22 +2564,6 @@
   "listenToolsTitle": "Listen to the Quran",
   "listenToolsTileSubtitle": "A surah, an ayah or a passage, in the voice you choose",
   "listenToolsKeywords": "listen, listening, recitation, recite, reciter, audio, sound, quran, surah, car, sleep",
-  "listenRangeFrom": "From ayah {number}",
-  "@listenRangeFrom": {
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
-  },
-  "listenRangeTo": "To ayah {number}",
-  "@listenRangeTo": {
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
-  },
   "listenRangeAyah": "Ayah {number}",
   "@listenRangeAyah": {
     "placeholders": {
@@ -2615,6 +2599,39 @@
       }
     }
   },
+  "listenSpanTitle": "Play a passage",
+  "listenSpanFrom": "From",
+  "listenSpanTo": "To",
+  "listenSpanSurahLabel": "{which}: choose the surah, now {name}",
+  "@listenSpanSurahLabel": {
+    "placeholders": {
+      "which": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "listenSpanPickSurah": "Choose a surah",
+  "listenSpanFromTo": "From {fromName} {fromAyah} to {toName} {toAyah}",
+  "@listenSpanFromTo": {
+    "placeholders": {
+      "fromName": {
+        "type": "String"
+      },
+      "fromAyah": {
+        "type": "String"
+      },
+      "toName": {
+        "type": "String"
+      },
+      "toAyah": {
+        "type": "String"
+      }
+    }
+  },
+  "listenSpanAddToPlaylist": "Add to a playlist",
   "listenContinueTitle": "Continue where you stopped",
   "listenNowPlaying": "Playing now",
   "listenPlace": "{surah} · ayah {ayah}",
@@ -2682,14 +2699,6 @@
     }
   },
   "listenFromAyah": "Play a passage…",
-  "listenFromAyahTitle": "Play a passage of {name}",
-  "@listenFromAyahTitle": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "listenFromAyahPrevious": "Previous ayah number",
   "listenFromAyahNext": "Next ayah number",
   "listenFromAyahStart": "Start",
@@ -2788,5 +2797,141 @@
   "playerTimeUnknown": "--:--",
   "recPickerTitle": "Reciter",
   "recPickerReadings": "Reading",
-  "recPickerAudioOnly": "The reading here is for the sound only, the Mushaf stays as it is"
+  "recPickerAudioOnly": "The reading here is for the sound only, the Mushaf stays as it is",
+  "playlistsTitle": "My playlists",
+  "playlistNew": "New playlist",
+  "playlistNewTitle": "Name the playlist",
+  "playlistNameLabel": "Name",
+  "playlistCreate": "Create",
+  "playlistSave": "Save",
+  "playlistCancel": "Cancel",
+  "playlistRenameTitle": "Rename the playlist",
+  "playlistSeeAll": "See all",
+  "playlistEmptyTitle": "Make a list of what you listen to",
+  "playlistEmptyMessage": "Gather passages from any surah and play them in one go.",
+  "playlistPassages": "{count, plural, =0{Empty} =1{1 passage} other{{formatted} passages}}",
+  "@playlistPassages": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "formatted": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistPlay": "Play",
+  "playlistPlayNamed": "Play {name}",
+  "@playlistPlayNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistShuffle": "Shuffle",
+  "playlistRepeatTitle": "Repeat the list",
+  "playlistRename": "Rename",
+  "playlistDelete": "Delete",
+  "playlistDeleteTitle": "Delete “{name}”?",
+  "@playlistDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistDeleteMessage": "The list is removed from your phone. The Quran is not touched.",
+  "playlistMore": "More about {name}",
+  "@playlistMore": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistRangeOne": "{surah} {ayah}",
+  "@playlistRangeOne": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "ayah": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistRangeSame": "{surah} {from}–{to}",
+  "@playlistRangeSame": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistRangeCross": "{fromSurah} {fromAyah} → {toSurah} {toAyah}",
+  "@playlistRangeCross": {
+    "placeholders": {
+      "fromSurah": {
+        "type": "String"
+      },
+      "fromAyah": {
+        "type": "String"
+      },
+      "toSurah": {
+        "type": "String"
+      },
+      "toAyah": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistCurrentReciter": "Current reciter",
+  "playlistPlayFrom": "Play from {name}",
+  "@playlistPlayFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistChangeReciter": "Change reciter",
+  "playlistReciterTitle": "Reciter of this passage",
+  "playlistRemoveEntry": "Remove",
+  "playlistEntryRemoved": "Passage removed",
+  "playlistMoveUp": "Move up",
+  "playlistMoveDown": "Move down",
+  "playlistDragHandle": "Hold and drag to reorder",
+  "playlistAddPassage": "Add a passage",
+  "playlistDetailEmptyTitle": "No passages yet",
+  "playlistDetailEmptyMessage": "Add a passage to start listening.",
+  "playlistNotFound": "This playlist no longer exists",
+  "playlistAddTitle": "Add to a playlist",
+  "playlistAdded": "Added to “{name}”",
+  "@playlistAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistAddFailed": "Couldn't add it",
+  "playlistFull": "This list is full",
+  "playlistLoadError": "Couldn't load your playlists",
+  "playlistDefaultName": "Playlist {number}",
+  "@playlistDefaultName": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistFailed": "Couldn't save the change",
+  "playlistDefaultPrefix": "Playlist"
 }

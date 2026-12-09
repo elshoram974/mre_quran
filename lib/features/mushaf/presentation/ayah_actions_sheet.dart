@@ -19,6 +19,7 @@ import '../../bookmarks/application/bookmarks_provider.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../recitation/application/recitation_controller.dart';
 import '../../recitation/application/recitation_providers.dart';
+import '../../recitation/presentation/add_to_playlist_sheet.dart';
 import '../../quran_text/domain/ayah_range.dart';
 import '../../quran_text/domain/ayah_texts.dart';
 import '../../settings/application/digits_provider.dart';
@@ -220,6 +221,22 @@ class _AyahActions extends ConsumerWidget {
                 then((root) => showAyahAsbab(root, edition, text, target)),
           ),
       ],
+      _ActionRow(
+        icon: Icons.playlist_add_rounded,
+        title: l10n.listenSpanAddToPlaylist,
+        opens: true,
+        onTap: () async {
+          // The recordings are numbered as Hafs: an edition's ayah may be
+          // two of Hafs's.
+          final map = await ref.read(clipMapProvider.future);
+          if (!context.mounted) return;
+          final hafs = map.hafsOf(target);
+          then(
+            (root) =>
+                showAddToPlaylistSheet(root, from: hafs.first, to: hafs.last),
+          );
+        },
+      ),
       if (selectMore != null)
         _ActionRow(
           icon: Icons.playlist_add_check_rounded,

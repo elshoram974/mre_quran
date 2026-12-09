@@ -20,11 +20,14 @@ import 'package:mre_quran/features/quran_index/application/quran_metadata_provid
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
 import 'package:mre_quran/features/quran_text/application/quran_text_providers.dart';
 import 'package:mre_quran/features/recitation/application/last_played_provider.dart';
+import 'package:mre_quran/features/recitation/application/playlists_providers.dart';
 import 'package:mre_quran/features/recitation/application/recitation_controller.dart';
 import 'package:mre_quran/features/recitation/application/recitation_handler.dart';
 import 'package:mre_quran/features/recitation/application/recitation_providers.dart';
 import 'package:mre_quran/features/recitation/domain/clip_map.dart';
 import 'package:mre_quran/features/recitation/presentation/listen_page.dart';
+import 'package:mre_quran/features/recitation/presentation/playlist_detail_page.dart';
+import 'package:mre_quran/features/recitation/presentation/playlists_page.dart';
 import 'package:mre_quran/features/recitation/presentation/mini_player.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
 import 'package:mre_quran/features/startup/application/startup_providers.dart';
@@ -38,6 +41,8 @@ import '../helpers/fake_recitation_engine.dart';
 import '../helpers/memory_bookmarks_repository.dart';
 import '../helpers/memory_last_played_repository.dart';
 import '../helpers/memory_last_tab_repository.dart';
+import '../helpers/memory_playlists_repository.dart';
+import '../helpers/playlists_app.dart' show testPlaylist;
 import '../helpers/memory_reading_position_repository.dart';
 import '../helpers/memory_recitation_prefs_repository.dart';
 import '../helpers/memory_settings_repository.dart';
@@ -102,6 +107,13 @@ Future<_App> _pump(
       locationSourceProvider.overrideWithValue(FakeLocationSource()),
       reminderSchedulerProvider.overrideWithValue(FakeReminderScheduler()),
       adhanPlatformProvider.overrideWithValue(FakeAdhanPlatform()),
+      recitationPlaylistsRepositoryProvider.overrideWithValue(
+        MemoryPlaylistsRepository([
+          testPlaylist('a', 'قائمة الليل', [
+            (const AyahRef(2, 255), const AyahRef(2, 255)),
+          ]),
+        ]),
+      ),
       recitationEngineProvider.overrideWithValue(engine),
       ayahAudioStoreProvider.overrideWithValue(FakeAyahAudioStore()),
       recitationHandlerProvider.overrideWith(
@@ -168,6 +180,35 @@ void main() {
       AppRoute.prayerTimes,
       AppRoute.settings,
     ]);
+  });
+
+  test('the playlist routes are paths over the Listen tab', () {
+    expect(AppRoute.listenPlaylists.path, '/listen/playlists');
+    expect(AppRoute.playlistPath('a'), '/listen/playlists/a');
+  });
+
+  testWidgets('a playlist opens from the Listen tab and back returns to it', (
+    tester,
+  ) async {
+    await _pump(tester, start: AppRoute.listen.path);
+    final tile = find.byKey(const ValueKey('playlist-tile-a'));
+    await tester.ensureVisible(tile);
+    await tester.pumpAndSettle();
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(find.byType(PlaylistDetailPage), findsOneWidget);
+    expect(find.text('البقرة ٢٥٥'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(ListenPage).hitTestable(), findsOneWidget);
+    expect(find.byType(PlaylistDetailPage), findsNothing);
+  });
+
+  testWidgets('the playlists page is its own route', (tester) async {
+    await _pump(tester, start: '/listen/playlists');
+    expect(find.byType(PlaylistsPage), findsOneWidget);
+    expect(find.text('قائمة الليل'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   for (final (locale, label) in [('ar', 'استماع'), ('en', 'Listen')]) {

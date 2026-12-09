@@ -20,6 +20,7 @@ class RecitationItem {
     required this.surah,
     required this.ayah,
     this.hasBasmala = false,
+    this.entryId,
   });
 
   /// Who recites.
@@ -33,6 +34,10 @@ class RecitationItem {
 
   /// Whether the reciter's basmala recording plays first, before the ayah's.
   final bool hasBasmala;
+
+  /// For an item of a playlist queue, the id of the playlist entry it
+  /// belongs to; null for any other queue.
+  final String? entryId;
 
   /// The reciter's id.
   String get reciterId => reciter.id;
@@ -50,10 +55,11 @@ class RecitationItem {
       other.reciter == reciter &&
       other.surah == surah &&
       other.ayah == ayah &&
-      other.hasBasmala == hasBasmala;
+      other.hasBasmala == hasBasmala &&
+      other.entryId == entryId;
 
   @override
-  int get hashCode => Object.hash(reciter, surah, ayah, hasBasmala);
+  int get hashCode => Object.hash(reciter, surah, ayah, hasBasmala, entryId);
 
   @override
   String toString() =>
@@ -68,6 +74,7 @@ class RecitationQueue {
     this.items, {
     this.title,
     this.continuesToNextSurah = false,
+    this.playlistId,
   });
 
   /// The empty queue.
@@ -83,6 +90,10 @@ class RecitationQueue {
   /// allows it).
   final bool continuesToNextSurah;
 
+  /// The id of the playlist this queue was made from, or null. The queue is a
+  /// snapshot: editing the playlist does not change it.
+  final String? playlistId;
+
   /// Number of items.
   int get length => items.length;
 
@@ -94,6 +105,7 @@ class RecitationQueue {
     <RecitationItem>[...items, ...more],
     title: title,
     continuesToNextSurah: continuesToNextSurah,
+    playlistId: playlistId,
   );
 
   /// Surahs that are said without a basmala of their own.
@@ -171,15 +183,41 @@ class RecitationQueue {
     AyahRef last,
     HafsAyahCount ayahCount, {
     String? title,
+    String? entryId,
+  }) => RecitationQueue(
+    spanItems(reciter, first, last, ayahCount, entryId: entryId),
+    title: title,
+  );
+
+  /// The items from [first] to [last] inclusive, across surahs. Each surah
+  /// segment that starts at ayah 1 opens with its basmala (under the usual
+  /// rules). All of them belong to playlist entry [entryId].
+  static List<RecitationItem> spanItems(
+    Reciter reciter,
+    AyahRef first,
+    AyahRef last,
+    HafsAyahCount ayahCount, {
+    String? entryId,
   }) {
     final out = <RecitationItem>[];
     for (var s = first.surah; s <= last.surah; s++) {
       final from = s == first.surah ? first.ayah : 1;
       final to = s == last.surah ? last.ayah : ayahCount(s);
       for (var a = from; a <= to; a++) {
-        out.add(_item(reciter, s, a));
+        final item = _item(reciter, s, a);
+        out.add(
+          entryId == null
+              ? item
+              : RecitationItem(
+                  reciter: reciter,
+                  surah: s,
+                  ayah: a,
+                  hasBasmala: item.hasBasmala,
+                  entryId: entryId,
+                ),
+        );
       }
     }
-    return RecitationQueue(out, title: title);
+    return out;
   }
 }

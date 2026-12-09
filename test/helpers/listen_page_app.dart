@@ -8,7 +8,9 @@ import 'package:mre_quran/features/quran_index/application/quran_metadata_provid
 import 'package:mre_quran/features/recitation/application/last_played_provider.dart';
 import 'package:mre_quran/features/recitation/application/recitation_controller.dart';
 import 'package:mre_quran/features/recitation/application/recitation_handler.dart';
+import 'package:mre_quran/features/recitation/application/playlists_providers.dart';
 import 'package:mre_quran/features/recitation/application/recitation_providers.dart';
+import 'package:mre_quran/features/recitation/domain/playlist.dart';
 import 'package:mre_quran/features/recitation/domain/clip_map.dart';
 import 'package:mre_quran/features/recitation/domain/last_played.dart';
 import 'package:mre_quran/features/recitation/presentation/listen_page.dart';
@@ -20,17 +22,25 @@ import 'fake_ayah_audio_store.dart';
 import 'fake_quran_metadata_source.dart';
 import 'fake_recitation_engine.dart';
 import 'memory_last_played_repository.dart';
+import 'memory_playlists_repository.dart';
 import 'memory_recitation_prefs_repository.dart';
 import 'memory_settings_repository.dart';
 
 /// What [pumpListenPage] built, for a test to drive and inspect.
 class ListenPageHarness {
-  ListenPageHarness(this.container, this.engine, this.store, this.last);
+  ListenPageHarness(
+    this.container,
+    this.engine,
+    this.store,
+    this.last,
+    this.playlists,
+  );
 
   final ProviderContainer container;
   final FakeRecitationEngine engine;
   final FakeAyahAudioStore store;
   final MemoryLastPlayedRepository last;
+  final MemoryPlaylistsRepository playlists;
 
   RecitationController get controller =>
       container.read(recitationControllerProvider.notifier);
@@ -48,6 +58,8 @@ Future<ListenPageHarness> pumpListenPage(
   FakeAyahAudioStore? store,
   MushafEdition edition = MushafEditions.hafs,
   ClipMap? clipMap,
+  Widget? home,
+  List<Playlist> playlists = const <Playlist>[],
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -55,6 +67,7 @@ Future<ListenPageHarness> pumpListenPage(
   final engine = FakeRecitationEngine();
   final audio = store ?? FakeAyahAudioStore();
   final last = MemoryLastPlayedRepository(lastPlayed);
+  final lists = MemoryPlaylistsRepository(playlists);
   final container = ProviderContainer(
     overrides: [
       recitationEngineProvider.overrideWithValue(engine),
@@ -73,6 +86,7 @@ Future<ListenPageHarness> pumpListenPage(
         MemoryRecitationPrefsRepository(),
       ),
       lastPlayedRepositoryProvider.overrideWithValue(last),
+      recitationPlaylistsRepositoryProvider.overrideWithValue(lists),
       settingsRepositoryProvider.overrideWithValue(
         MemorySettingsRepository()
           ..settings = AppSettings(localeCode: locale.languageCode),
@@ -96,12 +110,12 @@ Future<ListenPageHarness> pumpListenPage(
               .copyWith(textScaler: TextScaler.linear(textScale)),
           child: child!,
         ),
-        home: const Scaffold(body: ListenPage()),
+        home: home ?? const Scaffold(body: ListenPage()),
       ),
     ),
   );
   await settle(tester);
-  return ListenPageHarness(container, engine, audio, last);
+  return ListenPageHarness(container, engine, audio, last, lists);
 }
 
 /// Lets loading providers and short animations finish.

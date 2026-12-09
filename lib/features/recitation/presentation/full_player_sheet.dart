@@ -8,8 +8,10 @@ import '../../../core/widgets/app_sheet.dart';
 import '../application/recitation_controller.dart';
 import '../application/recitation_providers.dart';
 import '../domain/reciter.dart';
+import 'add_to_playlist_sheet.dart';
 import 'player_controls.dart';
 import 'player_words.dart';
+import 'queue_seek_bar.dart';
 import 'recitation_bar.dart';
 
 /// Opens the full player over [context]'s screen.
@@ -138,9 +140,29 @@ class _Header extends ConsumerWidget {
               ),
             ),
           const SizedBox(height: AppTokens.spaceMedium),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: RecitationReciterChip(reciter: reciter),
+          Row(
+            children: [
+              Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: RecitationReciterChip(reciter: reciter),
+                ),
+              ),
+              if (item != null)
+                IconButton(
+                  tooltip: l10n.listenSpanAddToPlaylist,
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size.square(AppTokens.minTarget),
+                  ),
+                  onPressed: () => showAddToPlaylistSheet(
+                    context,
+                    from: item.ayahRef,
+                    to: item.ayahRef,
+                    confirmInSheet: true,
+                  ),
+                  icon: const Icon(Icons.playlist_add_rounded),
+                ),
+            ],
           ),
           if (error != null) ...[
             const SizedBox(height: AppTokens.spaceMedium),
@@ -320,7 +342,7 @@ class _Controls extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const _SeekBar(),
+          const QueueSeekBar(),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -367,150 +389,6 @@ class _Controls extends ConsumerWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// The progress of the whole queue, to drag, with its times.
-///
-/// One position is shown by the thumb and by the elapsed time: the one under
-/// the finger while dragging (with a floating label naming the ayah it is on),
-/// then the target until the player has moved there, else the player's own.
-/// The bar fills in the reading direction, the elapsed time sits at its start
-/// and the whole length at its end (with «≈» before it while some lengths are
-/// estimates). A step by keyboard or by a screen reader moves the player at
-/// once.
-class _SeekBar extends ConsumerStatefulWidget {
-  const _SeekBar();
-
-  @override
-  ConsumerState<_SeekBar> createState() => _SeekBarState();
-}
-
-class _SeekBarState extends ConsumerState<_SeekBar> {
-  /// Milliseconds the person asked for, until the player is there; else null.
-  double? _pending;
-
-  /// Whether a finger is on the thumb.
-  bool _dragging = false;
-
-  Future<void> _commit(double milliseconds) async {
-    setState(() => _pending = milliseconds);
-    try {
-      await ref
-          .read(recitationControllerProvider.notifier)
-          .seekInQueue(Duration(milliseconds: milliseconds.round()));
-    } finally {
-      if (mounted && _pending == milliseconds) {
-        setState(() => _pending = null);
-      }
-    }
-  }
-
-  /// The time at [target] and, when known, the ayah it falls on.
-  String _dragLabel(PlayerWords words, Duration target) {
-    final place = _placeAt(words, target);
-    final time = words.time(target);
-    return place.isEmpty ? time : '$time · $place';
-  }
-
-  /// The ayah the thumb is on at [target]: with its surah when the queue
-  /// crosses surahs.
-  String _placeAt(PlayerWords words, Duration target) {
-    final state = ref.read(recitationControllerProvider);
-    final queue = state.queue;
-    if (queue.isEmpty || state.timeline.isEmpty) return '';
-    final item = queue.items[state.timeline.itemAt(target)];
-    final crosses = queue.items.first.surah != queue.items.last.surah;
-    return crosses ? words.title(item) : words.part(item);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final (position, duration, estimated) = ref.watch(
-      recitationControllerProvider.select(
-        (s) => (s.queuePosition, s.queueDuration, s.queueEstimated),
-      ),
-    );
-    final words = PlayerWords.watch(context, ref);
-    final total = (duration?.inMilliseconds ?? 0).toDouble();
-    final seekable = total > 0;
-    final shown = seekable
-        ? (_pending ?? position.inMilliseconds.toDouble()).clamp(0.0, total)
-        : 0.0;
-    final shownTime = Duration(milliseconds: shown.round());
-    final labelStyle = theme.textTheme.labelMedium?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
-    final totalText = duration == null
-        ? words.time(null)
-        : estimated
-        ? l10n.playerTotalEstimated(words.time(duration))
-        : words.time(duration);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Semantics(
-          container: true,
-          label: l10n.playerSeek,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: AppTokens.minTarget),
-            child: SliderTheme(
-              data: SliderTheme.of(context)
-                  .copyWith(showValueIndicator: ShowValueIndicator.onDrag),
-              child: Slider(
-                value: shown,
-                max: seekable ? total : 1,
-                label: _dragging && seekable
-                    ? _dragLabel(words, shownTime)
-                    : null,
-                semanticFormatterCallback: (_) => l10n.playerSeekValue(
-                  words.time(shownTime),
-                  words.time(duration),
-                ),
-                onChangeStart: seekable
-                    ? (_) => setState(() => _dragging = true)
-                    : null,
-                onChanged: seekable
-                    ? (value) {
-                        if (_dragging) {
-                          setState(() => _pending = value);
-                        } else {
-                          // A step by keyboard or by a screen reader.
-                          _commit(value);
-                        }
-                      }
-                    : null,
-                onChangeEnd: seekable
-                    ? (value) {
-                        setState(() => _dragging = false);
-                        _commit(value);
-                      }
-                    : null,
-              ),
-            ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: AppTokens.spaceMedium,
-          ),
-          child: ExcludeSemantics(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  words.time(seekable ? shownTime : null),
-                  style: labelStyle,
-                ),
-                Text(totalText, style: labelStyle),
-              ],
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

@@ -28,6 +28,8 @@ class LastPlayed {
     this.endAyah,
     this.positionMs = 0,
     this.title,
+    this.playlistId,
+    this.entryId,
   });
 
   /// The record of the recitation [queue] is playing at [item], [position]
@@ -38,6 +40,21 @@ class LastPlayed {
     Duration position,
   ) {
     if (queue.isEmpty) return null;
+    final playlistId = queue.playlistId;
+    if (playlistId != null) {
+      // A playlist: where it was, and which entry, to rebuild it from the
+      // playlist itself.
+      return LastPlayed(
+        reciterId: item.reciter.id,
+        kind: LastPlayedKind.ayahRange,
+        surah: item.surah,
+        ayah: item.ayah,
+        positionMs: position.inMilliseconds,
+        title: queue.title,
+        playlistId: playlistId,
+        entryId: item.entryId,
+      );
+    }
     if (!_isOneRun(queue)) {
       // A hand-made list: only where it was is kept, as a run of its surah,
       // without the list's name.
@@ -101,6 +118,24 @@ class LastPlayed {
   /// The playlist's name, when it had one.
   final String? title;
 
+  /// The id of the playlist it was played from, or null.
+  final String? playlistId;
+
+  /// For a playlist, the id of the entry being heard; null when unknown (a
+  /// record from before entries had ids).
+  final String? entryId;
+
+  /// The same place without the playlist: what is left when the playlist was
+  /// deleted or changed (its surah and ayah, with no name).
+  LastPlayed withoutPlaylist() => LastPlayed(
+    reciterId: reciterId,
+    kind: kind,
+    surah: surah,
+    ayah: ayah,
+    endAyah: endAyah,
+    positionMs: positionMs,
+  );
+
   /// How far into the recording it was.
   Duration get position => Duration(milliseconds: positionMs);
 
@@ -162,11 +197,22 @@ class LastPlayed {
       other.ayah == ayah &&
       other.endAyah == endAyah &&
       other.positionMs == positionMs &&
-      other.title == title;
+      other.title == title &&
+      other.playlistId == playlistId &&
+      other.entryId == entryId;
 
   @override
-  int get hashCode =>
-      Object.hash(reciterId, kind, surah, ayah, endAyah, positionMs, title);
+  int get hashCode => Object.hash(
+    reciterId,
+    kind,
+    surah,
+    ayah,
+    endAyah,
+    positionMs,
+    title,
+    playlistId,
+    entryId,
+  );
 
   @override
   String toString() => 'LastPlayed($reciterId $kind $surah:$ayah @$positionMs)';

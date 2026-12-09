@@ -6,6 +6,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_icon_badge.dart';
 import '../../quran_index/domain/quran_metadata.dart';
+import 'add_to_playlist_sheet.dart';
 import 'listen_range_sheet.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/listen_providers.dart';
@@ -14,7 +15,8 @@ import '../application/recitation_providers.dart';
 import '../../../core/widgets/app_tile_card.dart';
 
 /// One surah of the Listen list. A tap plays it at once; the button at its end
-/// (and a long press) starts it from an ayah. When every ayah is saved on the
+/// (and a long press) opens the passage sheet, which plays or adds to a
+/// playlist; a screen reader also has «add to a playlist» as an action. When every ayah is saved on the
 /// phone a check says so; some, a small line.
 class ListenSurahTile extends ConsumerWidget {
   /// Creates the row of [surah].
@@ -50,11 +52,18 @@ class ListenSurahTile extends ConsumerWidget {
     void play() =>
         ref.read(recitationControllerProvider.notifier).playSurah(surah.number);
     void fromAyah() => showListenRangeSheet(context, surah);
+    void addToPlaylist() => showAddToPlaylistSheet(
+      context,
+      from: AyahRef(surah.number, 1),
+      to: AyahRef(surah.number, surah.ayahCount),
+    );
     return Semantics(
       container: true,
       hint: l10n.listenPlaySurah(name),
       customSemanticsActions: {
         CustomSemanticsAction(label: l10n.listenFromAyah): fromAyah,
+        CustomSemanticsAction(label: l10n.listenSpanAddToPlaylist):
+            addToPlaylist,
       },
       child: GestureDetector(
         onLongPress: fromAyah,

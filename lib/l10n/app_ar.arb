@@ -2098,22 +2098,6 @@
   "listenToolsTitle": "الاستماع للقرآن",
   "listenToolsTileSubtitle": "سورة أو آية أو مقطع، بصوت القارئ الذي تختاره",
   "listenToolsKeywords": "استماع، الاستماع، تلاوة، قارئ، قراءة، صوت، سماع، سورة، قرآن",
-  "listenRangeFrom": "من الآية {number}",
-  "@listenRangeFrom": {
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
-  },
-  "listenRangeTo": "إلى الآية {number}",
-  "@listenRangeTo": {
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
-  },
   "listenRangeAyah": "الآية {number}",
   "@listenRangeAyah": {
     "placeholders": {
@@ -2149,6 +2133,39 @@
       }
     }
   },
+  "listenSpanTitle": "تشغيل مقطع",
+  "listenSpanFrom": "من",
+  "listenSpanTo": "إلى",
+  "listenSpanSurahLabel": "{which}: اختر السورة، الحالية {name}",
+  "@listenSpanSurahLabel": {
+    "placeholders": {
+      "which": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "listenSpanPickSurah": "اختر السورة",
+  "listenSpanFromTo": "من {fromName} {fromAyah} إلى {toName} {toAyah}",
+  "@listenSpanFromTo": {
+    "placeholders": {
+      "fromName": {
+        "type": "String"
+      },
+      "fromAyah": {
+        "type": "String"
+      },
+      "toName": {
+        "type": "String"
+      },
+      "toAyah": {
+        "type": "String"
+      }
+    }
+  },
+  "listenSpanAddToPlaylist": "أضف إلى قائمة",
   "listenContinueTitle": "تابع من حيث توقفت",
   "listenNowPlaying": "يُشغَّل الآن",
   "listenPlace": "{surah} · الآية {ayah}",
@@ -2216,14 +2233,6 @@
     }
   },
   "listenFromAyah": "تشغيل مقطع…",
-  "listenFromAyahTitle": "تشغيل مقطع من {name}",
-  "@listenFromAyahTitle": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "listenFromAyahPrevious": "رقم الآية السابقة",
   "listenFromAyahNext": "رقم الآية التالية",
   "listenFromAyahStart": "ابدأ",
@@ -2263,5 +2272,50 @@
   "playerTimeUnknown": "--:--",
   "recPickerTitle": "القارئ",
   "recPickerReadings": "القراءة",
-  "recPickerAudioOnly": "القراءة هنا للصوت فقط، المصحف كما هو"
+  "recPickerAudioOnly": "القراءة هنا للصوت فقط، المصحف كما هو",
+  "playlistsTitle": "قوائمي",
+  "playlistNew": "قائمة جديدة",
+  "playlistNewTitle": "سمِّ القائمة",
+  "playlistNameLabel": "الاسم",
+  "playlistCreate": "إنشاء",
+  "playlistSave": "حفظ",
+  "playlistCancel": "إلغاء",
+  "playlistRenameTitle": "غيّر اسم القائمة",
+  "playlistSeeAll": "عرض الكل",
+  "playlistEmptyTitle": "اصنع قائمة بما تحب سماعه",
+  "playlistEmptyMessage": "اجمع مقاطع من أي سورة واسمعها دفعة واحدة.",
+  "playlistPassages": "{count, plural, =0{فارغة} =1{مقطع واحد} =2{مقطعان} few{{formatted} مقاطع} other{{formatted} مقطعًا}}",
+  "playlistPlay": "تشغيل",
+  "playlistPlayNamed": "شغّل {name}",
+  "playlistShuffle": "عشوائي",
+  "playlistRepeatTitle": "تكرار القائمة",
+  "playlistRename": "تغيير الاسم",
+  "playlistDelete": "حذف",
+  "playlistDeleteTitle": "حذف «{name}»؟",
+  "playlistDeleteMessage": "تُحذف القائمة من هاتفك، ولا يتأثر القرآن.",
+  "playlistMore": "المزيد عن {name}",
+  "playlistRangeOne": "{surah} {ayah}",
+  "playlistRangeSame": "{surah} {from}–{to}",
+  "playlistRangeCross": "{fromSurah} {fromAyah} ← {toSurah} {toAyah}",
+  "playlistCurrentReciter": "القارئ الحالي",
+  "playlistPlayFrom": "شغّل من {name}",
+  "playlistChangeReciter": "تغيير القارئ",
+  "playlistReciterTitle": "قارئ هذا المقطع",
+  "playlistRemoveEntry": "إزالة",
+  "playlistEntryRemoved": "أُزيل المقطع",
+  "playlistMoveUp": "انقل لأعلى",
+  "playlistMoveDown": "انقل لأسفل",
+  "playlistDragHandle": "اضغط مطولًا واسحب لإعادة الترتيب",
+  "playlistAddPassage": "أضف مقطعًا",
+  "playlistDetailEmptyTitle": "لا مقاطع بعد",
+  "playlistDetailEmptyMessage": "أضف مقطعًا لتبدأ الاستماع.",
+  "playlistNotFound": "لم تعد هذه القائمة موجودة",
+  "playlistAddTitle": "أضف إلى قائمة",
+  "playlistAdded": "أُضيف إلى «{name}»",
+  "playlistAddFailed": "تعذّرت الإضافة",
+  "playlistFull": "هذه القائمة ممتلئة",
+  "playlistLoadError": "تعذّر تحميل قوائمك",
+  "playlistDefaultName": "قائمة {number}",
+  "playlistFailed": "تعذّر حفظ التغيير",
+  "playlistDefaultPrefix": "قائمة"
 }

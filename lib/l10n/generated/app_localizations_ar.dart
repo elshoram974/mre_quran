@@ -3673,16 +3673,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'استماع، الاستماع، تلاوة، قارئ، قراءة، صوت، سماع، سورة، قرآن';
 
   @override
-  String listenRangeFrom(String number) {
-    return 'من الآية $number';
-  }
-
-  @override
-  String listenRangeTo(String number) {
-    return 'إلى الآية $number';
-  }
-
-  @override
   String listenRangeAyah(String number) {
     return 'الآية $number';
   }
@@ -3720,6 +3710,36 @@ class AppLocalizationsAr extends AppLocalizations {
   String playerTotalEstimated(String time) {
     return 'نحو $time';
   }
+
+  @override
+  String get listenSpanTitle => 'تشغيل مقطع';
+
+  @override
+  String get listenSpanFrom => 'من';
+
+  @override
+  String get listenSpanTo => 'إلى';
+
+  @override
+  String listenSpanSurahLabel(String which, String name) {
+    return '$which: اختر السورة، الحالية $name';
+  }
+
+  @override
+  String get listenSpanPickSurah => 'اختر السورة';
+
+  @override
+  String listenSpanFromTo(
+    String fromName,
+    String fromAyah,
+    String toName,
+    String toAyah,
+  ) {
+    return 'من $fromName $fromAyah إلى $toName $toAyah';
+  }
+
+  @override
+  String get listenSpanAddToPlaylist => 'أضف إلى قائمة';
 
   @override
   String get listenContinueTitle => 'تابع من حيث توقفت';
@@ -3789,11 +3809,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get listenFromAyah => 'تشغيل مقطع…';
-
-  @override
-  String listenFromAyahTitle(String name) {
-    return 'تشغيل مقطع من $name';
-  }
 
   @override
   String get listenFromAyahPrevious => 'رقم الآية السابقة';
@@ -3931,4 +3946,175 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get recPickerAudioOnly => 'القراءة هنا للصوت فقط، المصحف كما هو';
+
+  @override
+  String get playlistsTitle => 'قوائمي';
+
+  @override
+  String get playlistNew => 'قائمة جديدة';
+
+  @override
+  String get playlistNewTitle => 'سمِّ القائمة';
+
+  @override
+  String get playlistNameLabel => 'الاسم';
+
+  @override
+  String get playlistCreate => 'إنشاء';
+
+  @override
+  String get playlistSave => 'حفظ';
+
+  @override
+  String get playlistCancel => 'إلغاء';
+
+  @override
+  String get playlistRenameTitle => 'غيّر اسم القائمة';
+
+  @override
+  String get playlistSeeAll => 'عرض الكل';
+
+  @override
+  String get playlistEmptyTitle => 'اصنع قائمة بما تحب سماعه';
+
+  @override
+  String get playlistEmptyMessage =>
+      'اجمع مقاطع من أي سورة واسمعها دفعة واحدة.';
+
+  @override
+  String playlistPassages(int count, String formatted) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$formatted مقطعًا',
+      few: '$formatted مقاطع',
+      two: 'مقطعان',
+      one: 'مقطع واحد',
+      zero: 'فارغة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get playlistPlay => 'تشغيل';
+
+  @override
+  String playlistPlayNamed(String name) {
+    return 'شغّل $name';
+  }
+
+  @override
+  String get playlistShuffle => 'عشوائي';
+
+  @override
+  String get playlistRepeatTitle => 'تكرار القائمة';
+
+  @override
+  String get playlistRename => 'تغيير الاسم';
+
+  @override
+  String get playlistDelete => 'حذف';
+
+  @override
+  String playlistDeleteTitle(String name) {
+    return 'حذف «$name»؟';
+  }
+
+  @override
+  String get playlistDeleteMessage =>
+      'تُحذف القائمة من هاتفك، ولا يتأثر القرآن.';
+
+  @override
+  String playlistMore(String name) {
+    return 'المزيد عن $name';
+  }
+
+  @override
+  String playlistRangeOne(String surah, String ayah) {
+    return '$surah $ayah';
+  }
+
+  @override
+  String playlistRangeSame(String surah, String from, String to) {
+    return '$surah $from–$to';
+  }
+
+  @override
+  String playlistRangeCross(
+    String fromSurah,
+    String fromAyah,
+    String toSurah,
+    String toAyah,
+  ) {
+    return '$fromSurah $fromAyah ← $toSurah $toAyah';
+  }
+
+  @override
+  String get playlistCurrentReciter => 'القارئ الحالي';
+
+  @override
+  String playlistPlayFrom(String name) {
+    return 'شغّل من $name';
+  }
+
+  @override
+  String get playlistChangeReciter => 'تغيير القارئ';
+
+  @override
+  String get playlistReciterTitle => 'قارئ هذا المقطع';
+
+  @override
+  String get playlistRemoveEntry => 'إزالة';
+
+  @override
+  String get playlistEntryRemoved => 'أُزيل المقطع';
+
+  @override
+  String get playlistMoveUp => 'انقل لأعلى';
+
+  @override
+  String get playlistMoveDown => 'انقل لأسفل';
+
+  @override
+  String get playlistDragHandle => 'اضغط مطولًا واسحب لإعادة الترتيب';
+
+  @override
+  String get playlistAddPassage => 'أضف مقطعًا';
+
+  @override
+  String get playlistDetailEmptyTitle => 'لا مقاطع بعد';
+
+  @override
+  String get playlistDetailEmptyMessage => 'أضف مقطعًا لتبدأ الاستماع.';
+
+  @override
+  String get playlistNotFound => 'لم تعد هذه القائمة موجودة';
+
+  @override
+  String get playlistAddTitle => 'أضف إلى قائمة';
+
+  @override
+  String playlistAdded(String name) {
+    return 'أُضيف إلى «$name»';
+  }
+
+  @override
+  String get playlistAddFailed => 'تعذّرت الإضافة';
+
+  @override
+  String get playlistFull => 'هذه القائمة ممتلئة';
+
+  @override
+  String get playlistLoadError => 'تعذّر تحميل قوائمك';
+
+  @override
+  String playlistDefaultName(String number) {
+    return 'قائمة $number';
+  }
+
+  @override
+  String get playlistFailed => 'تعذّر حفظ التغيير';
+
+  @override
+  String get playlistDefaultPrefix => 'قائمة';
 }

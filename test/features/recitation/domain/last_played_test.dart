@@ -126,4 +126,29 @@ void main() {
     );
     expect(record.queue(reciter, count, surahCount: 114), isNull);
   });
+
+  test('a playlist queue is recorded with its playlist and entry', () {
+    final queue = RecitationQueue(
+      <RecitationItem>[
+        RecitationItem(reciter: reciter, surah: 2, ayah: 5, entryId: 'a'),
+        RecitationItem(reciter: reciter, surah: 9, ayah: 7, entryId: 'b'),
+      ],
+      title: 'Wird',
+      playlistId: 'p1',
+    );
+    final record = LastPlayed.ofQueue(
+      queue,
+      queue.items[1],
+      const Duration(seconds: 2),
+    )!;
+    expect(record.playlistId, 'p1');
+    expect(record.entryId, 'b');
+    expect((record.surah, record.ayah), (9, 7));
+    expect(record.title, 'Wird');
+    final plain = record.withoutPlaylist();
+    expect(plain.playlistId, isNull);
+    expect(plain.entryId, isNull);
+    expect(plain.title, isNull);
+    expect((plain.surah, plain.ayah, plain.positionMs), (9, 7, 2000));
+  });
 }

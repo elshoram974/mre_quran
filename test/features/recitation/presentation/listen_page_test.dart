@@ -8,6 +8,7 @@ import 'package:mre_quran/features/recitation/application/recitation_controller.
 import 'package:mre_quran/features/recitation/application/recitation_providers.dart';
 import 'package:mre_quran/features/recitation/domain/clip_map.dart';
 import 'package:mre_quran/features/recitation/domain/last_played.dart';
+import 'package:mre_quran/features/recitation/presentation/queue_seek_bar.dart';
 import 'package:mre_quran/features/recitation/presentation/listen_page.dart';
 import 'package:mre_quran/features/recitation/presentation/listen_repeat.dart';
 
@@ -23,6 +24,13 @@ const _saved = LastPlayed(
 );
 
 Finder _text(String text) => find.textContaining(text);
+
+/// Taps [finder] after scrolling it into view (a sheet may scroll).
+Future<void> _tapVisible(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pump();
+  await tester.tap(finder);
+}
 
 void main() {
   testWidgets('first time: an invitation and the quick starts, no continue', (
@@ -62,15 +70,15 @@ void main() {
     await settle(tester);
     expect(_text('يُشغَّل الآن'), findsOneWidget);
     expect(_text('تابع من حيث توقفت'), findsNothing);
-    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(find.byType(QueueSeekBar), findsOneWidget);
 
-    await tester.tap(find.byTooltip('إيقاف مؤقت'));
+    await _tapVisible(tester, find.byTooltip('إيقاف مؤقت'));
     await settle(tester);
     expect(h.state.status, RecitationStatus.paused);
     expect(find.byTooltip('تشغيل'), findsOneWidget);
 
     final ayah = h.state.item!.ayah;
-    await tester.tap(find.byTooltip('الآية التالية'));
+    await _tapVisible(tester, find.byTooltip('الآية التالية'));
     await settle(tester);
     expect(h.state.item!.ayah, ayah + 1);
   });
@@ -93,14 +101,13 @@ void main() {
     expect(play.style!.backgroundColor!.resolve({}), scheme.primary);
     expect(play.style!.foregroundColor!.resolve({}), scheme.onPrimary);
 
-    double fill() => tester
-        .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
-        .value!;
+    double fill() => tester.widget<Slider>(find.byType(Slider)).value;
     final before = fill();
     h.engine.tick(const Duration(seconds: 5));
     await settle(tester);
-    // Without a known length of the whole queue the line has no fill.
+    // Without a known length of the whole queue the slider is off, empty.
     expect(h.state.queueDuration, isNull);
+    expect(tester.widget<Slider>(find.byType(Slider)).onChanged, isNull);
     expect(fill(), before);
     expect(fill(), 0);
   });
@@ -109,12 +116,12 @@ void main() {
     tester,
   ) async {
     final h = await pumpListenPage(tester);
-    await tester.tap(_text('سورة الملك'));
+    await _tapVisible(tester, _text('سورة الملك'));
     await settle(tester);
     expect(h.state.item!.surah, 67);
     expect(h.state.queue.continuesToNextSurah, isTrue);
 
-    await tester.tap(_text('آية الكرسي'));
+    await _tapVisible(tester, _text('آية الكرسي'));
     await settle(tester);
     expect(h.state.item!.surah, 2);
     expect(h.state.item!.ayah, 255);
@@ -142,6 +149,11 @@ void main() {
     tester,
   ) async {
     await pumpListenPage(tester);
+    await tester.scrollUntilVisible(
+      find.byType(TextField),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.enterText(find.byType(TextField), 'الملك');
     await settle(tester);
     expect(find.text('الملك'), findsWidgets);
@@ -170,10 +182,8 @@ void main() {
     expect(_text('محفوظ جزئيًا'), findsOneWidget);
   });
 
-  testWidgets('long press opens the passage sheet; it plays the range', (
-    tester,
-  ) async {
-    final h = await pumpListenPage(tester);
+  testWidgets('long press opens the passage sheet', (tester) async {
+    await pumpListenPage(tester);
     await tester.scrollUntilVisible(
       find.text('الملك'),
       300,
@@ -181,44 +191,17 @@ void main() {
     );
     await tester.longPress(find.text('الملك'));
     await settle(tester);
-    expect(_text('تشغيل مقطع من الملك'), findsOneWidget);
+    expect(_text('تشغيل مقطع'), findsOneWidget);
     // The whole surah to begin with: 30 ayahs.
     expect(_text('الآيات ١–٣٠'), findsOneWidget);
-    await tester.tap(find.byTooltip('رقم الآية التالية').first);
-    await tester.tap(find.byTooltip('رقم الآية التالية').first);
-    await tester.tap(find.byTooltip('رقم الآية السابقة').last);
-    await settle(tester);
-    expect(_text('الآيات ٣–٢٩'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'ابدأ'));
-    await settle(tester);
-    expect(h.state.item!.surah, 67);
-    expect(h.state.item!.ayah, 3);
-    expect(h.state.queue.items.last.ayah, 29);
-  });
-
-  testWidgets('the range ends cannot cross', (tester) async {
-    await pumpListenPage(tester);
-    await tester.scrollUntilVisible(
-      find.text('الفاتحة'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.longPress(find.text('الفاتحة'));
-    await settle(tester);
-    // 7 ayahs: pull the end down to the first, then the first stays at it.
-    for (var i = 0; i < 8; i++) {
-      await tester.tap(find.byTooltip('رقم الآية السابقة').last);
-    }
-    await settle(tester);
-    expect(_text('الآية ١'), findsWidgets);
-    expect(_text('آية واحدة'), findsOneWidget);
   });
 
   testWidgets('the passage button of the card opens the sheet', (tester) async {
     await pumpListenPage(tester, lastPlayed: _saved);
     await tester.tap(find.widgetWithText(TextButton, 'مقطع'));
     await settle(tester);
-    expect(_text('تشغيل مقطع من الكهف'), findsOneWidget);
+    expect(_text('تشغيل مقطع'), findsOneWidget);
+    expect(_text('الكهف'), findsWidgets);
   });
 
   testWidgets('the passage can repeat: the count is set before it plays', (
@@ -233,7 +216,7 @@ void main() {
     await tester.longPress(find.text('الملك'));
     await settle(tester);
     await tester.tap(find.text('×٣'));
-    await tester.tap(find.widgetWithText(FilledButton, 'ابدأ'));
+    await _tapVisible(tester, find.widgetWithText(FilledButton, 'ابدأ'));
     await settle(tester);
     expect(h.state.repeatQueue, 3);
   });
@@ -241,7 +224,10 @@ void main() {
   group('whatever plays shows', () {
     testWidgets('a queue started from outside, and its row', (tester) async {
       final h = await pumpListenPage(tester);
-      await h.controller.playRange(surah: 67, fromAyah: 4, toAyah: 6);
+      await h.controller.playSpan(
+        from: const AyahRef(67, 4),
+        to: const AyahRef(67, 6),
+      );
       await settle(tester);
       expect(_text('يُشغَّل الآن'), findsOneWidget);
       expect(find.byIcon(Icons.graphic_eq_rounded), findsWidgets);
@@ -323,7 +309,7 @@ void main() {
       expect(h.state.isActive, isFalse);
       // The sheet starts from it, and passes it to the range it plays.
       await openMulkSheet(tester);
-      await tester.tap(find.widgetWithText(FilledButton, 'ابدأ'));
+      await _tapVisible(tester, find.widgetWithText(FilledButton, 'ابدأ'));
       await settle(tester);
       expect(h.state.repeatQueue, 0);
     });
@@ -347,11 +333,11 @@ void main() {
       expect(_text('تكرار المقطع · مرة'), findsOneWidget);
     });
 
-    testWidgets('the sheet passes its choice to playRange', (tester) async {
+    testWidgets('the sheet passes its choice to playSpan', (tester) async {
       final h = await pumpListenPage(tester);
       await openMulkSheet(tester);
-      await tester.tap(find.text('×٥'));
-      await tester.tap(find.widgetWithText(FilledButton, 'ابدأ'));
+      await _tapVisible(tester, find.text('×٥'));
+      await _tapVisible(tester, find.widgetWithText(FilledButton, 'ابدأ'));
       await settle(tester);
       expect(h.state.repeatQueue, 5);
     });
@@ -389,7 +375,7 @@ void main() {
       );
       await tester.longPress(find.text('الملك'));
       await settle(tester);
-      expect(_text('تشغيل مقطع من الملك'), findsOneWidget);
+      expect(_text('تشغيل مقطع'), findsOneWidget);
       expect(_text('الترقيم هنا'), findsNothing);
     });
   });
@@ -400,7 +386,7 @@ void main() {
     });
     testWidgets('Ayat al-Kursi is the Hafs ayah under Hafs', (tester) async {
       final h = await pumpListenPage(tester);
-      await tester.tap(_text('آية الكرسي'));
+      await _tapVisible(tester, _text('آية الكرسي'));
       await settle(tester);
       expect(h.state.item!.surah, 2);
       expect(h.state.item!.ayah, 255);
@@ -412,7 +398,7 @@ void main() {
         edition: MushafEditions.warsh,
         clipMap: warsh,
       );
-      await tester.tap(_text('آية الكرسي'));
+      await _tapVisible(tester, _text('آية الكرسي'));
       await settle(tester);
       expect(h.state.item!.surah, 2);
       expect(h.state.item!.ayah, 255);

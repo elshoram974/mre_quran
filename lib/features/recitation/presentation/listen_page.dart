@@ -17,6 +17,7 @@ import '../application/recitation_providers.dart';
 import 'listen_head_card.dart';
 import 'listen_options.dart';
 import 'listen_surah_tile.dart';
+import 'playlists_section.dart';
 import 'recitation_picker_sheet.dart';
 
 /// The Listen tab body: where to go on from (or what plays now), the reading
@@ -127,6 +128,8 @@ class _ListenPageState extends ConsumerState<ListenPage> {
                 const SizedBox(height: AppTokens.spaceSection),
                 AppSectionHeader(title: l10n.listenQuickTitle),
                 const _QuickStarts(),
+                const SizedBox(height: AppTokens.spaceSection),
+                const PlaylistsSection(),
                 const SizedBox(height: AppTokens.spaceSection),
                 AppSectionHeader(title: l10n.listenSurahsTitle),
                 MRETextField(

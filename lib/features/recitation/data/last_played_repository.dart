@@ -46,6 +46,8 @@ class LocalLastPlayedRepository implements LastPlayedRepository {
     'end': value.endAyah,
     'ms': value.positionMs,
     'title': value.title,
+    'playlist': value.playlistId,
+    'entry': value.entryId,
   });
 
   /// The record in [raw], or null when it is not a whole, sane one.
@@ -60,6 +62,8 @@ class LocalLastPlayedRepository implements LastPlayedRepository {
       final end = json['end'];
       final ms = json['ms'];
       final title = json['title'];
+      final playlist = json['playlist'];
+      final entry = json['entry'];
       if (reciter is! String ||
           reciter.isEmpty ||
           kind == null ||
@@ -70,7 +74,11 @@ class LocalLastPlayedRepository implements LastPlayedRepository {
           ayah < 0 ||
           (end != null && (end is! int || end < 1)) ||
           (ms != null && (ms is! int || ms < 0)) ||
-          (title != null && title is! String)) {
+          (title != null && title is! String) ||
+          (playlist != null && (playlist is! String || playlist.isEmpty)) ||
+          (entry != null &&
+              !((entry is int && entry >= 0) ||
+                  (entry is String && entry.isNotEmpty)))) {
         return null;
       }
       return LastPlayed(
@@ -81,6 +89,10 @@ class LocalLastPlayedRepository implements LastPlayedRepository {
         endAyah: end as int?,
         positionMs: (ms as int?) ?? 0,
         title: title as String?,
+        playlistId: playlist as String?,
+        // An old record holds the entry's index: it names no entry, so the
+        // playlist is not rebuilt (the surah and ayah are played).
+        entryId: entry is String ? entry : null,
       );
     } on FormatException {
       return null;

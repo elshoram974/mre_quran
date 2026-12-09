@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' show Random;
 
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
@@ -14,6 +15,7 @@ import '../../settings/application/digits_provider.dart';
 import '../../settings/application/settings_provider.dart';
 import '../data/ayah_audio_fetcher.dart';
 import '../domain/last_played.dart';
+import '../domain/playlist.dart';
 import '../domain/queue_timeline.dart';
 import '../domain/recitation_item.dart';
 import '../domain/recitation_prefs.dart';
@@ -22,6 +24,7 @@ import '../domain/reciter.dart';
 import '../data/reciters_catalogue.dart';
 import 'clip_lengths.dart';
 import 'last_played_provider.dart';
+import 'playlists_providers.dart';
 import 'recitation_engine.dart';
 import 'recitation_handler.dart';
 import 'recitation_providers.dart';
@@ -118,6 +121,10 @@ class RecitationState {
   /// The item now playing, or null when idle.
   RecitationItem? get item =>
       index >= 0 && index < queue.length ? queue.items[index] : null;
+
+  /// For a playlist queue, the id of the playlist entry now playing; null
+  /// otherwise.
+  String? get entryId => item?.entryId;
 
   /// Whether sound is coming out (or about to).
   bool get playing => status == RecitationStatus.playing;
@@ -232,6 +239,10 @@ final recitationHandlerProvider = FutureProvider<RecitationHandler>((
     ),
   );
 });
+
+/// The source of randomness for shuffling a playlist's entries. Tests
+/// override it with a seeded one.
+final playlistShuffleRandomProvider = Provider<Random>((ref) => Random());
 
 /// The player. Starts nothing until a recitation is asked for.
 final recitationControllerProvider =
@@ -392,6 +403,7 @@ class RecitationController extends Notifier<RecitationState>
   Future<void> _playBuilt(
     Future<RecitationQueue> Function() build, {
     int repeat = RecitationState.defaultRepeatQueue,
+    int Function(RecitationQueue queue)? startAt,
   }) async {
     final starting = state.status == RecitationStatus.idle;
     if (state.queue.isEmpty && state.status == RecitationStatus.loading) {
@@ -412,7 +424,11 @@ class RecitationController extends Notifier<RecitationState>
       if (starting && state.queue.isEmpty) state = _fresh();
       return;
     }
-    await playQueue(queue, repeat: repeat);
+    await playQueue(
+      queue,
+      startIndex: startAt?.call(queue) ?? 0,
+      repeat: repeat,
+    );
   }
 
   /// Plays one ayah of the Mushaf edition (two clips when the reading's ayah
@@ -452,30 +468,149 @@ class RecitationController extends Notifier<RecitationState>
     ),
   );
 
-  /// Plays ayahs [fromAyah] to [toAyah] of [surah] (Hafs numbering,
-  /// inclusive; swapped when reversed and kept within the surah). The first
-  /// ayah of the surah brings its basmala. It stops at the end of the range
-  /// after [repeat] plays of it (1 once, 2 to 99, 0 without end).
-  Future<void> playRange({
-    required int surah,
-    required int fromAyah,
-    required int toAyah,
+  /// The span [from] to [to] (Hafs numbering) as items of [reciter]: both
+  /// ends are kept within the Quran and the surah's ayahs, and swapped when
+  /// reversed.
+  List<RecitationItem> _spanItems(
+    QuranMetadata metadata,
+    Reciter reciter,
+    AyahRef from,
+    AyahRef to, {
+    String? entryId,
+  }) {
+    AyahRef fit(AyahRef r) {
+      final surah = r.surah.clamp(1, metadata.surahs.length);
+      return AyahRef(
+        surah,
+        r.ayah.clamp(1, metadata.surahs[surah - 1].ayahCount),
+      );
+    }
+
+    var low = fit(from);
+    var high = fit(to);
+    if (high.surah < low.surah ||
+        (high.surah == low.surah && high.ayah < low.ayah)) {
+      (low, high) = (high, low);
+    }
+    return RecitationQueue.spanItems(
+      reciter,
+      low,
+      high,
+      (s) => metadata.surahs[s - 1].ayahCount,
+      entryId: entryId,
+    );
+  }
+
+  /// Plays the ayahs from [from] to [to] inclusive (Hafs numbering; swapped
+  /// when reversed, kept within the Quran), across any number of surahs. Each
+  /// surah's part that starts at ayah 1 opens with its basmala. It stops at
+  /// [to], never going on past it, after [repeat] plays of it (1 once, 2 to
+  /// 99, 0 without end). [reciterId] null is the current reciter.
+  Future<void> playSpan({
+    required AyahRef from,
+    required AyahRef to,
     String? title,
     int repeat = RecitationState.defaultRepeatQueue,
+    String? reciterId,
   }) => _playBuilt(() async {
     final metadata = await ref.read(quranMetadataProvider.future);
-    final number = surah.clamp(1, metadata.surahs.length);
-    final count = metadata.surahs[number - 1].ayahCount;
-    final low = (fromAyah < toAyah ? fromAyah : toAyah).clamp(1, count);
-    final high = (fromAyah < toAyah ? toAyah : fromAyah).clamp(1, count);
-    return RecitationQueue.forRange(
-      ref.read(currentReciterProvider),
-      AyahRef(number, low),
-      AyahRef(number, high),
-      (s) => metadata.surahs[s - 1].ayahCount,
+    return RecitationQueue(
+      _spanItems(metadata, _reciterFor(reciterId), from, to),
       title: title,
     );
   }, repeat: repeat);
+
+  Reciter _reciterFor(String? id, [Reciter? fallback]) =>
+      (id == null ? null : RecitersCatalogue.byId(id)) ??
+      fallback ??
+      ref.read(currentReciterProvider);
+
+  /// The queue of [playlist]: its entries in order (or shuffled), each as
+  /// [playSpan] would play it, with the entry's own reciter or the current
+  /// one (or [fallback] when given, for a resume). Every item knows its entry's
+  /// id. With [shuffle] the entries (not the ayahs) are put in random order
+  /// once, the entry at index [first] leading when given.
+  RecitationQueue _playlistQueue(
+    Playlist playlist,
+    QuranMetadata metadata, {
+    bool shuffle = false,
+    int? first,
+    Reciter? fallback,
+  }) {
+    final order = <int>[for (var i = 0; i < playlist.entries.length; i++) i];
+    if (shuffle) {
+      order.shuffle(ref.read(playlistShuffleRandomProvider));
+      if (first != null && order.remove(first)) order.insert(0, first);
+    }
+    return RecitationQueue(
+      <RecitationItem>[
+        for (final i in order)
+          ..._spanItems(
+            metadata,
+            _reciterFor(playlist.entries[i].reciterId, fallback),
+            playlist.entries[i].from,
+            playlist.entries[i].to,
+            entryId: playlist.entries[i].id,
+          ),
+      ],
+      title: playlist.name,
+      playlistId: playlist.id,
+    );
+  }
+
+  Future<Playlist?> _playlistById(String id) async {
+    await ref.read(playlistsProvider.future);
+    return ref.read(playlistProvider(id));
+  }
+
+  /// Plays the playlist [playlistId] as one gapless queue named after it:
+  /// its entries in order, each entry with its own reciter or the current
+  /// one. [startEntry] (an index into its entries; null for none) starts at
+  /// that entry. With [shuffle] the entries are put in random order once; the
+  /// start entry, only when one is given, leads. [repeat] is the queue repeat (1 once, 2 to 99, 0 without end).
+  /// A missing or empty playlist does nothing. The queue is a snapshot:
+  /// editing the playlist while it plays changes nothing.
+  Future<void> playPlaylist(
+    String playlistId, {
+    int? startEntry,
+    bool shuffle = false,
+    int repeat = RecitationState.defaultRepeatQueue,
+  }) {
+    String? startId;
+    return _playBuilt(
+      () async {
+        final playlist = await _playlistById(playlistId);
+        if (playlist == null || playlist.entries.isEmpty) {
+          return RecitationQueue.empty;
+        }
+        final metadata = await ref.read(quranMetadataProvider.future);
+        final first = startEntry?.clamp(0, playlist.entries.length - 1);
+        startId = first == null ? null : playlist.entries[first].id;
+        return _playlistQueue(
+          playlist,
+          metadata,
+          shuffle: shuffle,
+          first: first,
+        );
+      },
+      repeat: repeat,
+      startAt: (queue) {
+        final id = startId;
+        if (id == null) return 0;
+        final i = queue.items.indexWhere((item) => item.entryId == id);
+        return i < 0 ? 0 : i;
+      },
+    );
+  }
+
+  /// Plays the playlist [playlistId] from its entry [entryId] on, in order.
+  /// Does nothing when the playlist or the entry is not there.
+  Future<void> playPlaylistEntry(String playlistId, String entryId) async {
+    final playlist = await _playlistById(playlistId);
+    final index = playlist?.entries.indexWhere((e) => e.id == entryId) ?? -1;
+    if (index < 0) return;
+    await playPlaylist(playlistId, startEntry: index);
+  }
 
   /// Plays the whole of [surah], then the next ones when the person allows it.
   Future<void> playSurah(int surah, {String? title}) async {
@@ -507,6 +642,57 @@ class RecitationController extends Notifier<RecitationState>
     if (saved == null || _stale(generation)) return;
     final metadata = await ref.read(quranMetadataProvider.future);
     if (_stale(generation)) return;
+    if (saved.playlistId != null) {
+      // A playlist is rebuilt from the playlist itself; if it was deleted or
+      // changed shape, the saved surah and ayah are played without its name.
+      final built = await _resumePlaylist(saved, metadata);
+      if (_stale(generation)) return;
+      if (built != null) {
+        await _play(
+          built.queue,
+          built.index,
+          generation,
+          seek: saved.position > _restartBeyond ? saved.position : null,
+        );
+        return;
+      }
+      return _resume(saved.withoutPlaylist(), metadata, generation);
+    }
+    return _resume(saved, metadata, generation);
+  }
+
+  Future<({RecitationQueue queue, int index})?> _resumePlaylist(
+    LastPlayed saved,
+    QuranMetadata metadata,
+  ) async {
+    try {
+      final playlist = await _playlistById(saved.playlistId!);
+      if (playlist == null || playlist.entries.isEmpty) return null;
+      final saved0 = saved.entryId;
+      if (saved0 == null) return null;
+      final queue = _playlistQueue(
+        playlist,
+        metadata,
+        fallback: RecitersCatalogue.byId(saved.reciterId),
+      );
+      final index = queue.items.indexWhere(
+        (item) =>
+            item.entryId == saved0 &&
+            item.surah == saved.surah &&
+            item.ayah == saved.ayah.clamp(1, 1 << 20),
+      );
+      return index < 0 ? null : (queue: queue, index: index);
+    } on Object catch (e, s) {
+      AppLogger.recovered(e, s, 'Playlist could not be resumed');
+      return null;
+    }
+  }
+
+  Future<void> _resume(
+    LastPlayed saved,
+    QuranMetadata metadata,
+    int generation,
+  ) async {
     final Reciter reciter =
         RecitersCatalogue.byId(saved.reciterId) ??
         ref.read(currentReciterProvider);

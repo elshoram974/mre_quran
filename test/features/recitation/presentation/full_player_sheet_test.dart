@@ -12,6 +12,7 @@ import 'package:mre_quran/features/recitation/data/reciters_catalogue.dart';
 import 'package:mre_quran/features/recitation/domain/recitation_item.dart';
 import 'package:mre_quran/features/recitation/domain/recitation_prefs.dart';
 import 'package:mre_quran/features/recitation/presentation/full_player_sheet.dart';
+import 'package:mre_quran/features/recitation/presentation/queue_seek_bar.dart';
 
 import '../../../helpers/recitation_bar_app.dart';
 
@@ -98,6 +99,13 @@ Iterable<Element> _buttons(WidgetTester tester) => find
     .evaluate();
 
 void main() {
+  test('the item at a time is kept inside the queue', () {
+    expect(QueueSeekBar.safeItemIndex(3, 0), isNull);
+    expect(QueueSeekBar.safeItemIndex(9, 5), 4);
+    expect(QueueSeekBar.safeItemIndex(-1, 5), 0);
+    expect(QueueSeekBar.safeItemIndex(2, 5), 2);
+  });
+
   testWidgets('shows the surah, ayah, juz, reciter and the controls', (
     tester,
   ) async {
@@ -409,6 +417,40 @@ void main() {
         expect(elapsed(tester), target);
       });
 
+      testWidgets('the thumb keeps its share when the estimated total '
+          'changes under the finger', (tester) async {
+        final h = await _openFive(tester, locale: locale);
+        final box = tester.getRect(find.byType(Slider));
+        final gesture = await tester.startGesture(at(box, 0.1));
+        await gesture.moveBy(Offset((rtl ? -1 : 1) * box.width * 0.4, 0));
+        await tester.pump();
+        Slider slider() => tester.widget<Slider>(find.byType(Slider));
+        final before = slider().value / slider().max;
+        // Another length is measured: the whole is now twice as long.
+        h.engine.length(const Duration(seconds: 40));
+        await tester.pump();
+        expect(slider().max, 200000);
+        expect(slider().value / slider().max, closeTo(before, 0.001));
+        await gesture.up();
+        await _settle(tester);
+      });
+
+      testWidgets('a target the player never reaches is dropped after a '
+          'short while, not held for ever', (tester) async {
+        final h = await _openFive(tester, locale: locale);
+        h.engine.loadGate = Completer<void>();
+        final box = tester.getRect(find.byType(Slider));
+        await tester.tapAt(at(box, 0.5));
+        await tester.pump();
+        final target = elapsed(tester);
+        await tester.pump(const Duration(seconds: 1));
+        expect(elapsed(tester), target);
+        await tester.pump(const Duration(seconds: 3));
+        expect(elapsed(tester), time(h.state.queuePosition.inSeconds));
+        h.engine.loadGate!.complete();
+        await _settle(tester);
+      });
+
       testWidgets('a screen reader can step forward and back', (tester) async {
         final handle = tester.ensureSemantics();
         final h = await _openFive(tester, locale: locale);
@@ -475,7 +517,7 @@ void main() {
       testWidgets('$name, $mode: 48 dp targets, no overflow', (tester) async {
         await _open(tester, size: size, theme: theme, textScale: scale);
         final buttons = _buttons(tester).toList();
-        expect(buttons, hasLength(4));
+        expect(buttons, hasLength(5));
         for (final element in buttons) {
           final box = tester.getSize(
             find.byElementPredicate((e) => e == element),

@@ -83,6 +83,19 @@ void main() {
               reason: 'seek bar on the $place',
             );
           }
+          // The seek bar on the Listen page's hero card: its track, thumb and
+          // overlay are drawn in onPrimaryContainer, its label in
+          // primaryContainer on that ink.
+          expect(
+            _contrast(scheme.onPrimaryContainer, scheme.primaryContainer),
+            greaterThanOrEqualTo(4.5),
+            reason: 'hero seek bar track, thumb and times',
+          );
+          expect(
+            _contrast(scheme.primaryContainer, scheme.onPrimaryContainer),
+            greaterThanOrEqualTo(4.5),
+            reason: 'hero seek bar drag label',
+          );
           expect(
             _contrast(scheme.onSecondaryContainer, scheme.secondaryContainer),
             greaterThanOrEqualTo(4.5),

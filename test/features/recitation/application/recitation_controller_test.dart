@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,7 +16,10 @@ import 'package:mre_quran/features/recitation/application/recitation_handler.dar
 import 'package:mre_quran/features/recitation/application/recitation_providers.dart';
 import 'package:mre_quran/features/recitation/data/ayah_audio_fetcher.dart';
 import 'package:mre_quran/features/recitation/data/reciters_catalogue.dart';
+import 'package:mre_quran/features/recitation/application/playlists_providers.dart';
 import 'package:mre_quran/features/recitation/domain/clip_map.dart';
+import 'package:mre_quran/features/recitation/domain/last_played.dart';
+import 'package:mre_quran/features/recitation/domain/playlist.dart';
 import 'package:mre_quran/features/recitation/domain/recitation_item.dart';
 import 'package:mre_quran/features/recitation/domain/recitation_prefs.dart';
 import 'package:mre_quran/features/settings/application/digits_provider.dart';
@@ -24,6 +28,7 @@ import '../../../helpers/fake_ayah_audio_store.dart';
 import '../../../helpers/fake_quran_metadata_source.dart';
 import '../../../helpers/fake_recitation_engine.dart';
 import '../../../helpers/memory_last_played_repository.dart';
+import '../../../helpers/memory_playlists_repository.dart';
 import '../../../helpers/memory_recitation_prefs_repository.dart';
 
 Future<void> _pump() async {
@@ -40,6 +45,7 @@ void main() {
   late FakeAyahAudioStore store;
   late RecitationHandler handler;
   late MemoryRecitationPrefsRepository prefs;
+  late MemoryLastPlayedRepository lastPlayedRepo;
   late ProviderContainer container;
   late RecitationLabels labels;
   int handlerBuilds = 0;
@@ -54,7 +60,11 @@ void main() {
     ClipMap? map,
     MushafEdition edition = MushafEditions.hafs,
     Future<int? Function(AyahRef)> Function()? letters,
+    List<Playlist> playlists = const <Playlist>[],
+    Random? random,
+    LastPlayed? lastPlayed,
   }) {
+    lastPlayedRepo = MemoryLastPlayedRepository(lastPlayed);
     handlerBuilds = 0;
     labels = RecitationLabels(
       languageCode: 'ar',
@@ -80,9 +90,12 @@ void main() {
         }),
         recitationLabelsProvider.overrideWith((ref) => labels),
         recitationPrefsRepositoryProvider.overrideWithValue(prefs),
-        lastPlayedRepositoryProvider.overrideWithValue(
-          MemoryLastPlayedRepository(),
+        lastPlayedRepositoryProvider.overrideWithValue(lastPlayedRepo),
+        recitationPlaylistsRepositoryProvider.overrideWithValue(
+          MemoryPlaylistsRepository(playlists),
         ),
+        if (random != null)
+          playlistShuffleRandomProvider.overrideWithValue(random),
         quranMetadataSourceProvider.overrideWithValue(
           FakeQuranMetadataSource(),
         ),
@@ -848,7 +861,10 @@ void main() {
   group('the whole queue', () {
     test('is laid out from the first clips heard, then estimated', () async {
       build();
-      await controller().playRange(surah: 113, fromAyah: 1, toAyah: 5);
+      await controller().playSpan(
+        from: const AyahRef(113, 1),
+        to: const AyahRef(113, 5),
+      );
       await _pump();
       expect(current().timeline.length, 5);
       expect(current().queueEstimated, isTrue);
@@ -1084,10 +1100,9 @@ void main() {
 
     test('plays its ayahs and stops at its end', () async {
       build();
-      await controller().playRange(
-        surah: 2,
-        fromAyah: 5,
-        toAyah: 7,
+      await controller().playSpan(
+        from: const AyahRef(2, 5),
+        to: const AyahRef(2, 7),
         title: 'ثلاث',
       );
       await _pump();
@@ -1105,7 +1120,10 @@ void main() {
 
     test('the first ayah of the surah brings its basmala', () async {
       build();
-      await controller().playRange(surah: 2, fromAyah: 1, toAyah: 2);
+      await controller().playSpan(
+        from: const AyahRef(2, 1),
+        to: const AyahRef(2, 2),
+      );
       await _pump();
       expect(shown(), [(2, 1, true), (2, 2, false)]);
     });
@@ -1114,11 +1132,17 @@ void main() {
       'a reversed range is swapped and one past the surah is clamped',
       () async {
         build();
-        await controller().playRange(surah: 113, fromAyah: 9, toAyah: 4);
+        await controller().playSpan(
+          from: const AyahRef(113, 9),
+          to: const AyahRef(113, 4),
+        );
         await _pump();
         expect(shown(), [(113, 4, false), (113, 5, false)]);
 
-        await controller().playRange(surah: 113, fromAyah: 0, toAyah: 99);
+        await controller().playSpan(
+          from: const AyahRef(113, 0),
+          to: const AyahRef(113, 99),
+        );
         await _pump();
         expect(current().queue.length, 5);
         expect(current().queue.items.first.hasBasmala, isTrue);
@@ -1127,14 +1151,20 @@ void main() {
 
     test('one ayah is a range of one', () async {
       build();
-      await controller().playRange(surah: 36, fromAyah: 3, toAyah: 3);
+      await controller().playSpan(
+        from: const AyahRef(36, 3),
+        to: const AyahRef(36, 3),
+      );
       await _pump();
       expect(shown(), [(36, 3, false)]);
     });
 
     test('a surah past 114 is the last', () async {
       build();
-      await controller().playRange(surah: 300, fromAyah: 1, toAyah: 2);
+      await controller().playSpan(
+        from: const AyahRef(300, 1),
+        to: const AyahRef(300, 2),
+      );
       await _pump();
       expect(current().item!.surah, 114);
     });
@@ -1228,10 +1258,9 @@ void main() {
 
     test('a repeating surah plays itself again, not the next surah', () async {
       build();
-      await controller().playRange(
-        surah: 113,
-        fromAyah: 1,
-        toAyah: 5,
+      await controller().playSpan(
+        from: const AyahRef(113, 1),
+        to: const AyahRef(113, 5),
         repeat: 2,
       );
       await _pump();
@@ -1295,12 +1324,14 @@ void main() {
       await check(() => controller().playHafsAyah(113, 2));
       await check(() => controller().playQueue(ayahs(3)));
       await check(
-        () => controller().playRange(surah: 113, fromAyah: 1, toAyah: 2),
+        () => controller().playSpan(
+          from: const AyahRef(113, 1),
+          to: const AyahRef(113, 2),
+        ),
       );
-      await controller().playRange(
-        surah: 113,
-        fromAyah: 1,
-        toAyah: 2,
+      await controller().playSpan(
+        from: const AyahRef(113, 1),
+        to: const AyahRef(113, 2),
         repeat: 2,
       );
       await _pump();
@@ -1311,10 +1342,9 @@ void main() {
 
     test('going on to the next surah works after a repeated passage', () async {
       build();
-      await controller().playRange(
-        surah: 113,
-        fromAyah: 1,
-        toAyah: 5,
+      await controller().playSpan(
+        from: const AyahRef(113, 1),
+        to: const AyahRef(113, 5),
         repeat: 2,
       );
       await _pump();
@@ -1649,6 +1679,399 @@ void main() {
       engine.stepTo(1);
       await _pump();
       expect(current().index, 0, reason: 'the new count applies');
+    });
+  });
+
+  group('a span across surahs', () {
+    List<String> shown() => [
+      for (final i in current().queue.items)
+        '${i.surah}:${i.ayah}${i.hasBasmala ? '+b' : ''}',
+    ];
+
+    test('crosses two surahs, the second opening with its basmala', () async {
+      build();
+      await controller().playSpan(
+        from: const AyahRef(112, 3),
+        to: const AyahRef(113, 2),
+      );
+      await _pump();
+      expect(shown(), ['112:3', '112:4', '113:1+b', '113:2']);
+      expect(current().queue.continuesToNextSurah, isFalse);
+    });
+
+    test(
+      'crosses three, with no basmala for surah 9 or the first ayahs',
+      () async {
+        build();
+        await controller().playSpan(
+          from: const AyahRef(112, 4),
+          to: const AyahRef(114, 2),
+        );
+        await _pump();
+        expect(shown(), [
+          '112:4',
+          '113:1+b',
+          '113:2',
+          '113:3',
+          '113:4',
+          '113:5',
+          '114:1+b',
+          '114:2',
+        ]);
+        await controller().playSpan(
+          from: const AyahRef(8, 75),
+          to: const AyahRef(9, 2),
+        );
+        await _pump();
+        expect(shown(), ['8:75', '9:1', '9:2']);
+        await controller().playSpan(
+          from: const AyahRef(1, 7),
+          to: const AyahRef(2, 1),
+        );
+        await _pump();
+        expect(shown(), ['1:7', '2:1+b']);
+      },
+    );
+
+    test('a reversed span is swapped and the ends are kept inside', () async {
+      build();
+      await controller().playSpan(
+        from: const AyahRef(113, 3),
+        to: const AyahRef(112, 2),
+      );
+      await _pump();
+      expect(shown(), ['112:2', '112:3', '112:4', '113:1+b', '113:2', '113:3']);
+      await controller().playSpan(
+        from: const AyahRef(113, 5),
+        to: const AyahRef(300, 99),
+      );
+      await _pump();
+      expect(shown().first, '113:5');
+      expect(shown().last, '114:6');
+    });
+
+    test('it is played again after a repeat, and then ends', () async {
+      build();
+      await controller().playSpan(
+        from: const AyahRef(112, 4),
+        to: const AyahRef(113, 1),
+        repeat: 2,
+      );
+      await _pump();
+      // 112:4, then the pair of 113:1: three places a lap.
+      final seen = <int>[];
+      for (final slot in [1, 2, 3, 4, 5]) {
+        engine.stepTo(slot);
+        await _pump();
+        seen.add(current().index);
+      }
+      expect(seen, [1, 1, 0, 1, 1]);
+      engine.finish();
+      await _pump();
+      expect(current().status, RecitationStatus.idle);
+      expect(current().queue.length, 0);
+    });
+
+    test('another reciter can be asked for', () async {
+      build();
+      await controller().playSpan(
+        from: const AyahRef(112, 3),
+        to: const AyahRef(112, 4),
+        reciterId: 'husary',
+      );
+      await _pump();
+      expect({for (final i in current().queue.items) i.reciterId}, {'husary'});
+      await controller().playSpan(
+        from: const AyahRef(112, 3),
+        to: const AyahRef(112, 4),
+        reciterId: 'nobody',
+      );
+      await _pump();
+      expect(current().item!.reciterId, reciter.id);
+    });
+  });
+
+  group('a playlist', () {
+    Playlist playlist({List<PlaylistEntry>? entries}) => Playlist(
+      id: 'p1',
+      name: 'ورد',
+      updatedAt: DateTime(2026),
+      entries:
+          entries ??
+          [
+            PlaylistEntry(
+              id: 'e1',
+              from: const AyahRef(112, 3),
+              to: const AyahRef(112, 4),
+            ),
+            PlaylistEntry(
+              id: 'e2',
+              from: const AyahRef(113, 1),
+              to: const AyahRef(113, 2),
+              reciterId: 'husary',
+            ),
+            PlaylistEntry(
+              id: 'e3',
+              from: const AyahRef(114, 5),
+              to: const AyahRef(114, 6),
+            ),
+          ],
+    );
+
+    List<String> shown() => [
+      for (final i in current().queue.items) '${i.surah}:${i.ayah}',
+    ];
+
+    test('plays its entries in one queue named after it', () async {
+      build(playlists: [playlist()]);
+      await controller().playPlaylist('p1');
+      await _pump();
+      final queue = current().queue;
+      expect(queue.title, 'ورد');
+      expect(queue.playlistId, 'p1');
+      expect(queue.continuesToNextSurah, isFalse);
+      expect(shown(), ['112:3', '112:4', '113:1', '113:2', '114:5', '114:6']);
+      expect(
+        [for (final i in queue.items) i.entryId],
+        ['e1', 'e1', 'e2', 'e2', 'e3', 'e3'],
+      );
+      expect(
+        [for (final i in queue.items) i.reciterId],
+        [reciter.id, reciter.id, 'husary', 'husary', reciter.id, reciter.id],
+      );
+      expect(current().entryId, 'e1');
+    });
+
+    test('the state says which entry is playing', () async {
+      build(playlists: [playlist()]);
+      await controller().playPlaylist('p1');
+      await _pump();
+      await controller().jumpTo(3);
+      await _pump();
+      expect(current().entryId, 'e2');
+      await controller().jumpTo(5);
+      await _pump();
+      expect(current().entryId, 'e3');
+    });
+
+    test('starts at an entry, and by its id', () async {
+      build(playlists: [playlist()]);
+      await controller().playPlaylist('p1', startEntry: 1);
+      await _pump();
+      expect(current().index, 2);
+      expect(current().entryId, 'e2');
+      await controller().playPlaylistEntry('p1', 'e3');
+      await _pump();
+      expect(current().entryId, 'e3');
+      await controller().playPlaylistEntry('p1', 'nope');
+      await _pump();
+      expect(current().entryId, 'e3', reason: 'an unknown entry does nothing');
+    });
+
+    test('the repeat is the queue repeat', () async {
+      build(playlists: [playlist()]);
+      await controller().playPlaylist('p1', repeat: 3);
+      await _pump();
+      expect(current().repeatQueue, 3);
+      await controller().playPlaylist('p1');
+      await _pump();
+      expect(current().repeatQueue, 1);
+    });
+
+    test(
+      'shuffle puts all the entries in a seeded order, ayahs in order',
+      () async {
+        // A seed whose shuffle is not the identity, so this cannot pass by
+        // the entries simply staying where they were.
+        var seed = 0;
+        List<int> shuffled() => [0, 1, 2]..shuffle(Random(seed));
+        while (shuffled().join() == '012') {
+          seed++;
+        }
+        final expected = [for (final e in shuffled()) 'e${e + 1}'];
+        build(playlists: [playlist()], random: Random(seed));
+        await controller().playPlaylist('p1', shuffle: true);
+        await _pump();
+        final entries = <String>[];
+        for (final i in current().queue.items) {
+          if (entries.isEmpty || entries.last != i.entryId) {
+            entries.add(i.entryId!);
+          }
+        }
+        expect(entries, expected);
+        expect(current().index, 0, reason: 'no row was picked');
+        for (final e in ['e1', 'e2', 'e3']) {
+          final ayahs = [
+            for (final i in current().queue.items)
+              if (i.entryId == e) i.ayah,
+          ];
+          expect(ayahs, [...ayahs]..sort());
+        }
+      },
+    );
+
+    test('a picked row leads a shuffled playlist', () async {
+      for (final pick in [0, 1, 2]) {
+        build(playlists: [playlist()], random: Random(3));
+        await controller().playPlaylist('p1', shuffle: true, startEntry: pick);
+        await _pump();
+        expect(current().entryId, 'e${pick + 1}');
+        expect(current().index, 0);
+        expect(current().queue.items.first.entryId, 'e${pick + 1}');
+      }
+    });
+
+    test('shuffle with no picked row does not force the first entry', () async {
+      var seed = 0;
+      while (([0, 1, 2]..shuffle(Random(seed))).first == 0) {
+        seed++;
+      }
+      build(playlists: [playlist()], random: Random(seed));
+      await controller().playPlaylist('p1', shuffle: true);
+      await _pump();
+      expect(current().entryId, isNot('e1'));
+    });
+
+    test('an empty or missing playlist does nothing', () async {
+      build(playlists: [playlist(entries: const <PlaylistEntry>[])]);
+      await controller().playPlaylist('p1');
+      await controller().playPlaylist('missing');
+      await controller().playPlaylistEntry('missing', 'e1');
+      await _pump();
+      expect(current().status, RecitationStatus.idle);
+      expect(engine.setCalls, isEmpty);
+    });
+
+    test('editing the playlist while it plays changes nothing', () async {
+      build(playlists: [playlist()]);
+      await controller().playPlaylist('p1');
+      await _pump();
+      final notifier = container.read(playlistsProvider.notifier);
+      await notifier.removeEntry('p1', 'e2');
+      await notifier.delete('p1');
+      await _pump();
+      expect(current().queue.length, 6);
+      expect(current().queue.title, 'ورد');
+      engine.stepTo(1);
+      await _pump();
+      expect(current().index, 1);
+      await controller().next();
+      await _pump();
+      expect(current().index, 2);
+    });
+
+    test('the place is kept with the playlist and entry', () async {
+      build(playlists: [playlist()]);
+      await controller().playPlaylist('p1', startEntry: 2);
+      await _pump();
+      final saved = lastPlayedRepo.value!;
+      expect(saved.playlistId, 'p1');
+      expect(saved.entryId, 'e3');
+      expect((saved.surah, saved.ayah), (114, 5));
+      expect(saved.title, 'ورد');
+    });
+
+    LastPlayed record({String? entry = 'e3', int surah = 114, int ayah = 5}) =>
+        LastPlayed(
+          reciterId: reciter.id,
+          kind: LastPlayedKind.ayahRange,
+          surah: surah,
+          ayah: ayah,
+          positionMs: 3000,
+          title: 'ورد',
+          playlistId: 'p1',
+          entryId: entry,
+        );
+
+    test('resuming rebuilds the playlist at the saved entry', () async {
+      build(playlists: [playlist()], lastPlayed: record());
+      await controller().resumeLastPlayed();
+      await _pump();
+      expect(current().queue.playlistId, 'p1');
+      expect(current().queue.title, 'ورد');
+      expect(current().entryId, 'e3');
+      expect((current().item!.surah, current().item!.ayah), (114, 5));
+      expect(current().queue.length, 6);
+    });
+
+    test('a deleted playlist falls back to the saved ayah, unnamed', () async {
+      build(lastPlayed: record());
+      await controller().resumeLastPlayed();
+      await _pump();
+      expect(current().queue.playlistId, isNull);
+      expect(current().queue.title, isNull);
+      expect((current().item!.surah, current().item!.ayah), (114, 5));
+    });
+
+    test('a reordered playlist still finds the entry by its id', () async {
+      final reordered = playlist().entries.reversed.toList();
+      build(
+        playlists: [playlist(entries: reordered)],
+        lastPlayed: record(),
+      );
+      await controller().resumeLastPlayed();
+      await _pump();
+      expect(current().queue.playlistId, 'p1');
+      expect(current().entryId, 'e3');
+      expect((current().item!.surah, current().item!.ayah), (114, 5));
+    });
+
+    test('an old record holding an entry index falls back, unnamed', () async {
+      build(playlists: [playlist()], lastPlayed: record(entry: null));
+      await controller().resumeLastPlayed();
+      await _pump();
+      expect(current().queue.playlistId, isNull);
+      expect(current().queue.title, isNull);
+      expect((current().item!.surah, current().item!.ayah), (114, 5));
+    });
+
+    test(
+      'a playlist resume uses the saved reciter for an unnamed one',
+      () async {
+        build(
+          playlists: [playlist()],
+          lastPlayed: const LastPlayed(
+            reciterId: 'husary',
+            kind: LastPlayedKind.ayahRange,
+            surah: 114,
+            ayah: 5,
+            playlistId: 'p1',
+            entryId: 'e3',
+          ),
+        );
+        await controller().resumeLastPlayed();
+        await _pump();
+        expect(current().item!.reciterId, 'husary');
+        // The entry with its own reciter keeps it, whoever was saved.
+        expect(
+          current().queue.items.firstWhere((i) => i.entryId == 'e2').reciterId,
+          'husary',
+        );
+        expect(
+          current().queue.items.firstWhere((i) => i.entryId == 'e1').reciterId,
+          'husary',
+        );
+      },
+    );
+
+    test('a playlist that changed shape falls back too', () async {
+      build(
+        playlists: [playlist()],
+        lastPlayed: record(entry: 'gone'),
+      );
+      await controller().resumeLastPlayed();
+      await _pump();
+      expect(current().queue.playlistId, isNull);
+      expect((current().item!.surah, current().item!.ayah), (114, 5));
+      await controller().stop();
+      // The saved ayah is no longer inside the entry it was in.
+      build(
+        playlists: [playlist()],
+        lastPlayed: record(entry: 'e1', surah: 114, ayah: 5),
+      );
+      await controller().resumeLastPlayed();
+      await _pump();
+      expect(current().queue.playlistId, isNull);
     });
   });
 }

@@ -22,6 +22,8 @@ import '../features/prayer_guide/presentation/prayer_guide_topic_page.dart';
 import '../features/tools/presentation/tools_page.dart';
 import '../features/mushaf/presentation/mushaf_page.dart';
 import '../features/recitation/presentation/listen_page.dart';
+import '../features/recitation/presentation/playlist_detail_page.dart';
+import '../features/recitation/presentation/playlists_page.dart';
 import '../features/adhan/presentation/adhan_page.dart';
 import '../features/prayer/presentation/prayer_times_page.dart';
 import '../features/prayer/presentation/iqama_page.dart';
@@ -113,6 +115,19 @@ final routerProvider = Provider<GoRouter>((ref) {
       // An old home-screen widget may still link to a path that has moved.
       for (final MapEntry(key: old, value: now) in AppRoute.moved.entries)
         GoRoute(path: old, redirect: (context, state) => now),
+      GoRoute(
+        path: AppRoute.listenPlaylists.path,
+        pageBuilder: (context, state) =>
+            _page(context, state, const PlaylistsPage()),
+      ),
+      GoRoute(
+        path: AppRoute.listenPlaylist.path,
+        pageBuilder: (context, state) => _page(
+          context,
+          state,
+          PlaylistDetailPage(playlistId: state.pathParameters['id']!),
+        ),
+      ),
       GoRoute(
         path: AppRoute.quranSearch.path,
         pageBuilder: (context, state) =>
@@ -433,6 +448,8 @@ Page<void> _page(BuildContext context, GoRouterState state, Widget child) {
 enum AppRoute {
   reader('/reader'),
   listen('/listen'),
+  listenPlaylists('/listen/playlists'),
+  listenPlaylist('/listen/playlists/:id'),
   tools('/tools'),
   prayerGuide('/tools/prayer'),
   toolsPrayerSearch('/tools/prayer/search'),
@@ -489,6 +506,10 @@ enum AppRoute {
   /// Path of the form for the prayer alarm [id], or for a new one when null.
   static String prayerAlarmEditPath(String? id) =>
       '/prayer-alarms/${id ?? 'new'}';
+
+  /// Path of the playlist [id].
+  static String playlistPath(String id) =>
+      listenPlaylist.path.replaceFirst(':id', Uri.encodeComponent(id));
 
   /// Path of the prayer guide's topic [id].
   static String prayerGuideTopicPath(String id) =>

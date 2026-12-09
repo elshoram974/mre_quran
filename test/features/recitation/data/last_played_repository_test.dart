@@ -49,6 +49,43 @@ void main() {
     expect(loaded.title, isNull);
   });
 
+  test('a playlist record comes back whole', () async {
+    const playlist = LastPlayed(
+      reciterId: 'alafasy',
+      kind: LastPlayedKind.ayahRange,
+      surah: 2,
+      ayah: 3,
+      title: 'Wird',
+      playlistId: 'p1',
+      entryId: 'e4',
+    );
+    await repository.save(playlist);
+    expect(await repository.load(), playlist);
+  });
+
+  test('an old record without the playlist fields still loads', () async {
+    await preferences.setString(
+      'recitation.lastPlayed',
+      '{"reciter":"a","kind":"surah","surah":2,"ayah":3,"end":null,'
+          '"ms":10,"title":"T"}',
+    );
+    final loaded = (await repository.load())!;
+    expect(loaded.playlistId, isNull);
+    expect(loaded.entryId, isNull);
+    expect(loaded.title, 'T');
+  });
+
+  test('an old record with an entry index loads without an entry id', () async {
+    await preferences.setString(
+      'recitation.lastPlayed',
+      '{"reciter":"a","kind":"ayahRange","surah":2,"ayah":3,'
+          '"playlist":"p1","entry":4,"title":"T"}',
+    );
+    final loaded = (await repository.load())!;
+    expect(loaded.playlistId, 'p1');
+    expect(loaded.entryId, isNull);
+  });
+
   test('corrupt data is no record', () async {
     for (final bad in [
       'not json',
@@ -61,6 +98,10 @@ void main() {
       '{"reciter":"a","kind":"surah","surah":1,"ayah":1,"ms":"x"}',
       '{"reciter":"a","kind":"surah","surah":1,"ayah":1,"ms":-3}',
       '{"reciter":"","kind":"surah","surah":1,"ayah":1}',
+      '{"reciter":"a","kind":"surah","surah":1,"ayah":1,"playlist":3}',
+      '{"reciter":"a","kind":"surah","surah":1,"ayah":1,"entry":-1}',
+      '{"reciter":"a","kind":"surah","surah":1,"ayah":1,"entry":""}',
+      '{"reciter":"a","kind":"surah","surah":1,"ayah":1,"entry":true}',
     ]) {
       await preferences.setString('recitation.lastPlayed', bad);
       expect(await repository.load(), isNull, reason: bad);

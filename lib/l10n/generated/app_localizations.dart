@@ -6112,18 +6112,6 @@ abstract class AppLocalizations {
   /// **'listen, listening, recitation, recite, reciter, audio, sound, quran, surah, car, sleep'**
   String get listenToolsKeywords;
 
-  /// No description provided for @listenRangeFrom.
-  ///
-  /// In en, this message translates to:
-  /// **'From ayah {number}'**
-  String listenRangeFrom(String number);
-
-  /// No description provided for @listenRangeTo.
-  ///
-  /// In en, this message translates to:
-  /// **'To ayah {number}'**
-  String listenRangeTo(String number);
-
   /// No description provided for @listenRangeAyah.
   ///
   /// In en, this message translates to:
@@ -6189,6 +6177,53 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'About {time}'**
   String playerTotalEstimated(String time);
+
+  /// No description provided for @listenSpanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Play a passage'**
+  String get listenSpanTitle;
+
+  /// No description provided for @listenSpanFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get listenSpanFrom;
+
+  /// No description provided for @listenSpanTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get listenSpanTo;
+
+  /// No description provided for @listenSpanSurahLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{which}: choose the surah, now {name}'**
+  String listenSpanSurahLabel(String which, String name);
+
+  /// No description provided for @listenSpanPickSurah.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a surah'**
+  String get listenSpanPickSurah;
+
+  /// No description provided for @listenSpanFromTo.
+  ///
+  /// In en, this message translates to:
+  /// **'From {fromName} {fromAyah} to {toName} {toAyah}'**
+  String listenSpanFromTo(
+    String fromName,
+    String fromAyah,
+    String toName,
+    String toAyah,
+  );
+
+  /// No description provided for @listenSpanAddToPlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to a playlist'**
+  String get listenSpanAddToPlaylist;
 
   /// No description provided for @listenContinueTitle.
   ///
@@ -6303,12 +6338,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Play a passage…'**
   String get listenFromAyah;
-
-  /// No description provided for @listenFromAyahTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Play a passage of {name}'**
-  String listenFromAyahTitle(String name);
 
   /// No description provided for @listenFromAyahPrevious.
   ///
@@ -6549,6 +6578,281 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The reading here is for the sound only, the Mushaf stays as it is'**
   String get recPickerAudioOnly;
+
+  /// No description provided for @playlistsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My playlists'**
+  String get playlistsTitle;
+
+  /// No description provided for @playlistNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New playlist'**
+  String get playlistNew;
+
+  /// No description provided for @playlistNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Name the playlist'**
+  String get playlistNewTitle;
+
+  /// No description provided for @playlistNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get playlistNameLabel;
+
+  /// No description provided for @playlistCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get playlistCreate;
+
+  /// No description provided for @playlistSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get playlistSave;
+
+  /// No description provided for @playlistCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get playlistCancel;
+
+  /// No description provided for @playlistRenameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename the playlist'**
+  String get playlistRenameTitle;
+
+  /// No description provided for @playlistSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get playlistSeeAll;
+
+  /// No description provided for @playlistEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a list of what you listen to'**
+  String get playlistEmptyTitle;
+
+  /// No description provided for @playlistEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Gather passages from any surah and play them in one go.'**
+  String get playlistEmptyMessage;
+
+  /// No description provided for @playlistPassages.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Empty} =1{1 passage} other{{formatted} passages}}'**
+  String playlistPassages(int count, String formatted);
+
+  /// No description provided for @playlistPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get playlistPlay;
+
+  /// No description provided for @playlistPlayNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Play {name}'**
+  String playlistPlayNamed(String name);
+
+  /// No description provided for @playlistShuffle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle'**
+  String get playlistShuffle;
+
+  /// No description provided for @playlistRepeatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat the list'**
+  String get playlistRepeatTitle;
+
+  /// No description provided for @playlistRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get playlistRename;
+
+  /// No description provided for @playlistDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get playlistDelete;
+
+  /// No description provided for @playlistDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{name}”?'**
+  String playlistDeleteTitle(String name);
+
+  /// No description provided for @playlistDeleteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The list is removed from your phone. The Quran is not touched.'**
+  String get playlistDeleteMessage;
+
+  /// No description provided for @playlistMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More about {name}'**
+  String playlistMore(String name);
+
+  /// No description provided for @playlistRangeOne.
+  ///
+  /// In en, this message translates to:
+  /// **'{surah} {ayah}'**
+  String playlistRangeOne(String surah, String ayah);
+
+  /// No description provided for @playlistRangeSame.
+  ///
+  /// In en, this message translates to:
+  /// **'{surah} {from}–{to}'**
+  String playlistRangeSame(String surah, String from, String to);
+
+  /// No description provided for @playlistRangeCross.
+  ///
+  /// In en, this message translates to:
+  /// **'{fromSurah} {fromAyah} → {toSurah} {toAyah}'**
+  String playlistRangeCross(
+    String fromSurah,
+    String fromAyah,
+    String toSurah,
+    String toAyah,
+  );
+
+  /// No description provided for @playlistCurrentReciter.
+  ///
+  /// In en, this message translates to:
+  /// **'Current reciter'**
+  String get playlistCurrentReciter;
+
+  /// No description provided for @playlistPlayFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Play from {name}'**
+  String playlistPlayFrom(String name);
+
+  /// No description provided for @playlistChangeReciter.
+  ///
+  /// In en, this message translates to:
+  /// **'Change reciter'**
+  String get playlistChangeReciter;
+
+  /// No description provided for @playlistReciterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reciter of this passage'**
+  String get playlistReciterTitle;
+
+  /// No description provided for @playlistRemoveEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get playlistRemoveEntry;
+
+  /// No description provided for @playlistEntryRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Passage removed'**
+  String get playlistEntryRemoved;
+
+  /// No description provided for @playlistMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get playlistMoveUp;
+
+  /// No description provided for @playlistMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get playlistMoveDown;
+
+  /// No description provided for @playlistDragHandle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold and drag to reorder'**
+  String get playlistDragHandle;
+
+  /// No description provided for @playlistAddPassage.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a passage'**
+  String get playlistAddPassage;
+
+  /// No description provided for @playlistDetailEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No passages yet'**
+  String get playlistDetailEmptyTitle;
+
+  /// No description provided for @playlistDetailEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a passage to start listening.'**
+  String get playlistDetailEmptyMessage;
+
+  /// No description provided for @playlistNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This playlist no longer exists'**
+  String get playlistNotFound;
+
+  /// No description provided for @playlistAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to a playlist'**
+  String get playlistAddTitle;
+
+  /// No description provided for @playlistAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to “{name}”'**
+  String playlistAdded(String name);
+
+  /// No description provided for @playlistAddFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t add it'**
+  String get playlistAddFailed;
+
+  /// No description provided for @playlistFull.
+  ///
+  /// In en, this message translates to:
+  /// **'This list is full'**
+  String get playlistFull;
+
+  /// No description provided for @playlistLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your playlists'**
+  String get playlistLoadError;
+
+  /// No description provided for @playlistDefaultName.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist {number}'**
+  String playlistDefaultName(String number);
+
+  /// No description provided for @playlistFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the change'**
+  String get playlistFailed;
+
+  /// No description provided for @playlistDefaultPrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist'**
+  String get playlistDefaultPrefix;
 }
 
 class _AppLocalizationsDelegate

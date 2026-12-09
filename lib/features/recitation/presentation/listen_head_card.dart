@@ -14,6 +14,7 @@ import '../domain/reciter.dart';
 import 'listen_range_sheet.dart';
 import 'recitation_bar.dart';
 import 'player_controls.dart';
+import 'queue_seek_bar.dart';
 
 /// The top of the Listen tab: what is playing now, else where to go on from,
 /// else a friendly invitation.
@@ -235,7 +236,7 @@ class _NowPlayingCard extends ConsumerWidget {
           Text(surahName, style: theme.textTheme.headlineSmall),
           Text(place, style: theme.textTheme.bodyMedium),
           const SizedBox(height: AppTokens.spaceSmall),
-          const _ThinProgress(),
+          const QueueSeekBar(onHero: true),
           const SizedBox(height: AppTokens.spaceSmall),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -276,35 +277,3 @@ class _NowPlayingCard extends ConsumerWidget {
 final ButtonStyle _target = IconButton.styleFrom(
   minimumSize: const Size.square(AppTokens.minTarget),
 );
-
-/// The thin line of how far the whole queue has played, like the mini
-/// player's; without a known length it has no fill.
-class _ThinProgress extends ConsumerWidget {
-  const _ThinProgress();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final value = ref.watch(
-      recitationControllerProvider.select((state) {
-        final total = state.queueDuration?.inMilliseconds ?? 0;
-        return total <= 0
-            ? 0.0
-            : (state.queuePosition.inMilliseconds / total).clamp(0.0, 1.0);
-      }),
-    );
-    final scheme = Theme.of(context).colorScheme;
-    return Semantics(
-      label: context.l10n.recBarProgress,
-      value: '${(value * 100).round()}%',
-      child: LinearProgressIndicator(
-        value: value,
-        minHeight: AppTokens.barProgressHeight,
-        color: scheme.primary,
-        backgroundColor: scheme.onPrimaryContainer.withValues(
-          alpha: AppTokens.heroTrackOpacity,
-        ),
-        borderRadius: BorderRadius.circular(AppTokens.barProgressHeight),
-      ),
-    );
-  }
-}

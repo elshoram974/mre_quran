@@ -76,3 +76,5 @@ ios/**/Flutter/ephemeral/
 
 # FVM Version Cache
 .fvm/
+# Machine-specific editor settings (personal Claude config path)
+.vscode/settings.json
