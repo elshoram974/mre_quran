@@ -10,4 +10,7 @@ enum ToolsFeature {
 
   /// The alarms before or after a prayer.
   prayerAlarms,
+
+  /// The Listen tab: the Quran recited, by surah, ayah or passage.
+  listen,
 }

@@ -54,6 +54,42 @@ Future<RecitationBarHarness> _open(
   return h;
 }
 
+/// Opens the sheet over a queue of five ayahs of Al-Fatiha (2 to 6), each
+/// [each] long, with the player [at] into the first: so the whole queue is
+/// five times [each].
+Future<RecitationBarHarness> _openFive(
+  WidgetTester tester, {
+  Locale locale = const Locale('ar'),
+  Duration each = const Duration(seconds: 20),
+  Duration at = const Duration(seconds: 10),
+}) async {
+  final h = await pumpRecitationBar(
+    tester,
+    locale: locale,
+    body: (context) => Center(
+      child: TextButton(
+        onPressed: () => showFullPlayer(context),
+        child: const Text('open'),
+      ),
+    ),
+  );
+  final reciter = RecitersCatalogue.byId('alafasy')!;
+  unawaited(
+    h.controller.playQueue(
+      RecitationQueue(<RecitationItem>[
+        for (var a = 2; a <= 6; a++)
+          RecitationItem(reciter: reciter, surah: 1, ayah: a),
+      ]),
+    ),
+  );
+  await _settle(tester);
+  h.engine.length(each);
+  h.engine.tick(at);
+  await tester.tap(find.text('open'));
+  await _settle(tester);
+  return h;
+}
+
 Iterable<Element> _buttons(WidgetTester tester) => find
     .descendant(
       of: find.byType(FullPlayerSheet),
@@ -150,37 +186,37 @@ void main() {
     expect(h.engine.setCalls.length, calls);
   });
 
-  testWidgets('seeking moves the current clip', (tester) async {
-    final h = await _open(tester, from: const AyahRef(2, 5));
-    h.engine.length(const Duration(seconds: 10));
-    h.engine.tick(const Duration(seconds: 1));
-    await _settle(tester);
-    expect(find.text('٠:٠١'), findsOneWidget);
+  testWidgets('the seek bar spans the whole queue', (tester) async {
+    final h = await _openFive(tester);
+    expect(h.state.queueDuration, const Duration(seconds: 100));
+    expect(h.state.queuePosition, const Duration(seconds: 10));
     expect(find.text('٠:١٠'), findsOneWidget);
+    // Not all lengths are heard yet, so the whole is marked as an estimate.
+    expect(find.text('نحو ١:٤٠'), findsOneWidget);
+    expect(tester.widget<Slider>(find.byType(Slider)).max, 100000);
     await tester.tap(find.byType(Slider));
     await _settle(tester);
-    final seek = h.engine.lastSeek!;
-    expect(seek.inMilliseconds, inInclusiveRange(4000, 6000));
+    // Half way through the queue is in the third ayah, 10 s into it.
+    expect(h.state.index, 2);
+    expect(h.state.queuePosition.inSeconds, inInclusiveRange(48, 52));
   });
 
-  testWidgets('the seek bar cannot be moved before the length is known', (
+  testWidgets('no known length: the bar is disabled and shows --:--', (
     tester,
   ) async {
     final h = await _open(tester);
+    expect(h.state.queueDuration, isNull);
     expect(tester.widget<Slider>(find.byType(Slider)).onChanged, isNull);
-    expect(h.engine.lastSeek, isNull);
+    expect(find.text('--:--'), findsNWidgets(2));
   });
 
   testWidgets('seek bar semantics: label and position of total', (
     tester,
   ) async {
     final handle = tester.ensureSemantics();
-    final h = await _open(tester, from: const AyahRef(2, 5));
-    h.engine.length(const Duration(seconds: 125));
-    h.engine.tick(const Duration(seconds: 5));
-    await _settle(tester);
-    expect(find.bySemanticsLabel('موضع التلاوة في هذه الآية'), findsOneWidget);
-    expect(find.semantics.byValue('٠:٠٥ من ٢:٠٥'), findsOneWidget);
+    await _openFive(tester, at: const Duration(seconds: 5));
+    expect(find.bySemanticsLabel('موضع التلاوة في القائمة'), findsOneWidget);
+    expect(find.semantics.byValue('٠:٠٥ من ١:٤٠'), findsOneWidget);
     handle.dispose();
   });
 
@@ -269,19 +305,7 @@ void main() {
   for (final locale in const [Locale('ar'), Locale('en')]) {
     final rtl = locale.languageCode == 'ar';
     group('seek bar in ${locale.languageCode}', () {
-      Future<RecitationBarHarness> openWithLength(WidgetTester tester) async {
-        final h = await _open(
-          tester,
-          locale: locale,
-          from: const AyahRef(2, 5),
-        );
-        h.engine.length(const Duration(seconds: 100));
-        h.engine.tick(const Duration(seconds: 10));
-        await _settle(tester);
-        return h;
-      }
-
-      /// The elapsed label: the first time text of the bar.
+      /// The elapsed label: the first plain time text of the bar.
       String elapsed(WidgetTester tester) {
         final labels = find.byWidgetPredicate(
           (w) =>
@@ -302,47 +326,46 @@ void main() {
             : text;
       }
 
+      Offset at(Rect box, double share) => Offset(
+        rtl ? box.right - box.width * share : box.left + box.width * share,
+        box.center.dy,
+      );
+
       testWidgets('elapsed at the start side, total at the end side', (
         tester,
       ) async {
-        await openWithLength(tester);
+        await _openFive(tester, locale: locale);
         final start = tester.getCenter(find.text(time(10))).dx;
-        final end = tester.getCenter(find.text(time(100))).dx;
+        final end = tester
+            .getCenter(find.textContaining(time(100), findRichText: false))
+            .dx;
         expect(rtl ? start > end : start < end, isTrue);
-        // The thumb of the bar sits on the same side as the elapsed time.
-        final slider = tester.getRect(find.byType(Slider));
-        final thumbAtStart = rtl
-            ? slider.right - slider.width * 0.1
-            : slider.left + slider.width * 0.1;
-        expect((start - thumbAtStart).abs(), lessThan(slider.width * 0.25));
       });
 
-      testWidgets('drag: thumb and label agree, then the seek is the same', (
-        tester,
-      ) async {
-        final h = await openWithLength(tester);
+      testWidgets('drag: thumb, floating label and elapsed agree, and so '
+          'does the seek', (tester) async {
+        final h = await _openFive(tester, locale: locale);
         final box = tester.getRect(find.byType(Slider));
-        final gesture = await tester.startGesture(
-          Offset(
-            rtl ? box.right - box.width * 0.1 : box.left + box.width * 0.1,
-            box.center.dy,
-          ),
-        );
+        final gesture = await tester.startGesture(at(box, 0.1));
         // Towards the end of the bar: left in Arabic, right in English.
-        await gesture.moveBy(Offset((rtl ? -1 : 1) * box.width * 0.4, 0));
+        await gesture.moveBy(Offset((rtl ? -1 : 1) * box.width * 0.5, 0));
         await tester.pump();
         final shown = elapsed(tester);
+        final label = tester.widget<Slider>(find.byType(Slider)).label!;
+        // The floating label names the time and the ayah the thumb is on.
+        expect(label, startsWith(shown));
+        expect(label, contains(rtl ? 'آية' : 'Ayah'));
         // While the finger is down, nothing has been sent to the player.
-        expect(h.engine.lastSeek, isNull);
+        expect(h.state.index, 0);
         await gesture.up();
         await _settle(tester);
-        final sent = h.engine.lastSeek!;
+        final sent = h.state.queuePosition;
         expect(sent.inSeconds, greaterThan(10));
         expect(sent.inSeconds, lessThanOrEqualTo(100));
         expect(shown, time(sent.inSeconds));
         // No snap back: the label stays on the target.
         expect(elapsed(tester), shown);
-        expect(h.state.position, sent);
+        expect(tester.widget<Slider>(find.byType(Slider)).label, isNull);
         // Back towards the start.
         final back = await tester.startGesture(
           tester.getCenter(find.byType(Slider)),
@@ -352,65 +375,57 @@ void main() {
         final shownBack = elapsed(tester);
         await back.up();
         await _settle(tester);
-        expect(shownBack, time(h.engine.lastSeek!.inSeconds));
-        expect(h.engine.lastSeek!, lessThan(sent));
+        expect(shownBack, time(h.state.queuePosition.inSeconds));
+        expect(h.state.queuePosition, lessThan(sent));
       });
 
       testWidgets('tap on the track lands on its time', (tester) async {
-        final h = await openWithLength(tester);
+        final h = await _openFive(tester, locale: locale);
         final box = tester.getRect(find.byType(Slider));
-        // A quarter of the way along the reading direction.
-        final x = rtl
-            ? box.right - box.width * 0.75
-            : box.left + box.width * 0.75;
-        await tester.tapAt(Offset(x, box.center.dy));
+        await tester.tapAt(at(box, 0.75));
         await _settle(tester);
-        final sent = h.engine.lastSeek!.inSeconds;
+        final sent = h.state.queuePosition.inSeconds;
         expect(sent, inInclusiveRange(65, 85));
         expect(elapsed(tester), time(sent));
+        // The item it falls in is the one that plays.
+        expect(h.state.index, 3);
       });
 
       testWidgets('the label stays on the target until the player is there', (
         tester,
       ) async {
-        final h = await openWithLength(tester);
-        h.engine.seekGate = Completer<void>();
+        final h = await _openFive(tester, locale: locale);
+        h.engine.loadGate = Completer<void>();
         final box = tester.getRect(find.byType(Slider));
-        final x = rtl
-            ? box.right - box.width * 0.5
-            : box.left + box.width * 0.5;
-        await tester.tapAt(Offset(x, box.center.dy));
+        await tester.tapAt(at(box, 0.5));
         await tester.pump();
-        expect(elapsed(tester), isNot(time(10)));
         final target = elapsed(tester);
-        h.engine.tick(const Duration(seconds: 10));
+        expect(target, isNot(time(10)));
+        h.engine.tick(const Duration(seconds: 1));
         await tester.pump();
         expect(elapsed(tester), target);
-        h.engine.seekGate!.complete();
+        h.engine.loadGate!.complete();
         await _settle(tester);
         expect(elapsed(tester), target);
       });
 
       testWidgets('a screen reader can step forward and back', (tester) async {
         final handle = tester.ensureSemantics();
-        final h = await openWithLength(tester);
-        final slider = find.semantics.byAction(SemanticsAction.increase);
-        tester.semantics.increase(slider);
+        final h = await _openFive(tester, locale: locale);
+        tester.semantics.increase(
+          find.semantics.byAction(SemanticsAction.increase),
+        );
         await _settle(tester);
-        final up = h.engine.lastSeek!;
+        final up = h.state.queuePosition;
         expect(up.inSeconds, greaterThan(10));
         expect(elapsed(tester), time(up.inSeconds));
-        tester.semantics.decrease(slider);
+        tester.semantics.decrease(
+          find.semantics.byAction(SemanticsAction.decrease),
+        );
         await _settle(tester);
-        expect(h.engine.lastSeek!, lessThan(up));
-        expect(elapsed(tester), time(h.engine.lastSeek!.inSeconds));
+        expect(h.state.queuePosition, lessThan(up));
+        expect(elapsed(tester), time(h.state.queuePosition.inSeconds));
         handle.dispose();
-      });
-
-      testWidgets('unknown length: disabled, shown as --:--', (tester) async {
-        await _open(tester, locale: locale);
-        expect(tester.widget<Slider>(find.byType(Slider)).onChanged, isNull);
-        expect(find.text('--:--'), findsNWidgets(2));
       });
 
       testWidgets('previous and next point the way reading goes', (

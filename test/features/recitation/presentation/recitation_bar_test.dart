@@ -270,8 +270,14 @@ void main() {
               find.byType(LinearProgressIndicator),
             )
             .value,
-        closeTo(0.5, 0.001),
+        // The line is the whole queue's, not the clip's.
+        closeTo(
+          h.state.queuePosition.inMilliseconds /
+              h.state.queueDuration!.inMilliseconds,
+          0.001,
+        ),
       );
+      expect(h.state.queuePosition, const Duration(seconds: 5));
     });
 
     testWidgets('pause then play', (tester) async {

@@ -16,11 +16,16 @@ import 'package:mre_quran/features/adhkar/application/reminders_provider.dart';
 import 'package:mre_quran/features/adhkar/presentation/adhkar_section_page.dart';
 import 'package:mre_quran/features/bookmarks/application/bookmarks_provider.dart';
 import 'package:mre_quran/features/mushaf/application/reading_position_provider.dart';
+import 'package:mre_quran/core/widgets/app_search_button.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
 import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
 import 'package:mre_quran/features/quran_text/application/quran_text_providers.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
 import 'package:mre_quran/features/startup/application/startup_providers.dart';
+import 'package:mre_quran/features/recitation/presentation/listen_page.dart';
+import 'package:mre_quran/features/tools/application/tools_feature_search.dart';
+import 'package:mre_quran/features/tools/application/tools_search_providers.dart';
+import 'package:mre_quran/features/tools/domain/tools_feature.dart';
 import 'package:mre_quran/features/tools/presentation/tools_page.dart';
 
 import '../helpers/adhan_fixtures.dart';
@@ -41,6 +46,7 @@ Future<ProviderContainer> _pump(
   WidgetTester tester,
   String start, {
   String locale = 'ar',
+  List<dynamic> extra = const [],
 }) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
@@ -79,6 +85,7 @@ Future<ProviderContainer> _pump(
       locationSourceProvider.overrideWithValue(FakeLocationSource()),
       reminderSchedulerProvider.overrideWithValue(FakeReminderScheduler()),
       adhanPlatformProvider.overrideWithValue(FakeAdhanPlatform()),
+      ...extra.cast(),
     ],
   );
   addTearDown(container.dispose);
@@ -90,6 +97,42 @@ Future<ProviderContainer> _pump(
 }
 
 void main() {
+  testWidgets('the Listen feature found by search opens the tab, and Back '
+      'never traps', (tester) async {
+    final container = await _pump(
+      tester,
+      AppRoute.tools.path,
+      extra: [
+        toolsSearchSourcesProvider.overrideWithValue(const [
+          FeaturesToolsSearchSource(),
+        ]),
+      ],
+    );
+    await tester.tap(find.byType(AppSearchButton));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'استماع');
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    await tester.tap(find.textContaining('الاستماع للقرآن').last);
+    await tester.pumpAndSettle();
+    expect(find.byType(ListenPage), findsOneWidget);
+    // Back leaves the Listen tab: it is a tab, nothing is stacked over it.
+    final router = container.read(routerProvider);
+    expect(router.canPop(), isFalse);
+  });
+
+  testWidgets('the Listen feature opens the Listen tab', (tester) async {
+    await _pump(tester, AppRoute.tools.path);
+    final tile = find.byKey(const ValueKey(ToolsFeature.listen));
+    await tester.ensureVisible(tile);
+    await tester.pumpAndSettle();
+    expect(find.text('الاستماع للقرآن'), findsOneWidget);
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(find.byType(ListenPage), findsOneWidget);
+  });
+
   for (final (locale, label) in [('ar', 'أدوات'), ('en', 'Tools')]) {
     testWidgets('the tab is named "$label" in the bar and over the page', (
       tester,

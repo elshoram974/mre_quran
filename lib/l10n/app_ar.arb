@@ -2095,6 +2095,60 @@
   "mosquePhotoCommons": "الصورة من ويكيميديا كومنز: صاحبها وترخيصها",
   "mosquePhotoPanoramax": "الصورة من Panoramax: صاحبها وترخيصها",
   "recitationChannelName": "تلاوة القرآن",
+  "listenToolsTitle": "الاستماع للقرآن",
+  "listenToolsTileSubtitle": "سورة أو آية أو مقطع، بصوت القارئ الذي تختاره",
+  "listenToolsKeywords": "استماع، الاستماع، تلاوة، قارئ، قراءة، صوت، سماع، سورة، قرآن",
+  "listenRangeFrom": "من الآية {number}",
+  "@listenRangeFrom": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "listenRangeTo": "إلى الآية {number}",
+  "@listenRangeTo": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "listenRangeAyah": "الآية {number}",
+  "@listenRangeAyah": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "listenRangeAyahs": "الآيات {from}–{to}",
+  "@listenRangeAyahs": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "listenOnce": "مرة",
+  "listenRepeatAyah": "تكرار الآية",
+  "listenRepeatPassage": "تكرار المقطع",
+  "listenSpeed": "السرعة",
+  "listenPassage": "مقطع",
+  "listenPassageLabel": "تشغيل مقطع: اختر أول آية وآخر آية",
+  "listenRepeatForeverMark": "∞",
+  "listenRangeHafsNote": "الترقيم هنا بترقيم حفص.",
+  "playerTotalEstimated": "نحو {time}",
+  "@playerTotalEstimated": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "listenContinueTitle": "تابع من حيث توقفت",
   "listenNowPlaying": "يُشغَّل الآن",
   "listenPlace": "{surah} · الآية {ayah}",
@@ -2161,22 +2215,11 @@
       }
     }
   },
-  "listenFromAyah": "من آية…",
-  "listenFromAyahTitle": "ابدأ {name} من آية",
+  "listenFromAyah": "تشغيل مقطع…",
+  "listenFromAyahTitle": "تشغيل مقطع من {name}",
   "@listenFromAyahTitle": {
     "placeholders": {
       "name": {
-        "type": "String"
-      }
-    }
-  },
-  "listenFromAyahNumber": "الآية {number} من {count}",
-  "@listenFromAyahNumber": {
-    "placeholders": {
-      "number": {
-        "type": "String"
-      },
-      "count": {
         "type": "String"
       }
     }
@@ -2215,7 +2258,7 @@
   "playerQueueCurrent": "يُشغَّل الآن",
   "playerQueueJump": "شغّل {title}",
   "playerPlaylistName": "قائمة التشغيل: {name}",
-  "playerSeek": "موضع التلاوة في هذه الآية",
+  "playerSeek": "موضع التلاوة في القائمة",
   "playerSeekValue": "{position} من {total}",
   "playerTimeUnknown": "--:--",
   "recPickerTitle": "القارئ",

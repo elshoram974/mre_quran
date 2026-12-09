@@ -371,13 +371,15 @@ class _Controls extends ConsumerWidget {
   }
 }
 
-/// The progress of the current recording, to drag, with its times.
+/// The progress of the whole queue, to drag, with its times.
 ///
 /// One position is shown by the thumb and by the elapsed time: the one under
-/// the finger while dragging, then the target until the player has moved
-/// there, else the player's own. The bar fills in the reading direction, the
-/// elapsed time sits at its start and the whole length at its end. A step by
-/// keyboard or by a screen reader moves the player at once.
+/// the finger while dragging (with a floating label naming the ayah it is on),
+/// then the target until the player has moved there, else the player's own.
+/// The bar fills in the reading direction, the elapsed time sits at its start
+/// and the whole length at its end (with «≈» before it while some lengths are
+/// estimates). A step by keyboard or by a screen reader moves the player at
+/// once.
 class _SeekBar extends ConsumerStatefulWidget {
   const _SeekBar();
 
@@ -397,7 +399,7 @@ class _SeekBarState extends ConsumerState<_SeekBar> {
     try {
       await ref
           .read(recitationControllerProvider.notifier)
-          .seekTo(Duration(milliseconds: milliseconds.round()));
+          .seekInQueue(Duration(milliseconds: milliseconds.round()));
     } finally {
       if (mounted && _pending == milliseconds) {
         setState(() => _pending = null);
@@ -405,12 +407,32 @@ class _SeekBarState extends ConsumerState<_SeekBar> {
     }
   }
 
+  /// The time at [target] and, when known, the ayah it falls on.
+  String _dragLabel(PlayerWords words, Duration target) {
+    final place = _placeAt(words, target);
+    final time = words.time(target);
+    return place.isEmpty ? time : '$time · $place';
+  }
+
+  /// The ayah the thumb is on at [target]: with its surah when the queue
+  /// crosses surahs.
+  String _placeAt(PlayerWords words, Duration target) {
+    final state = ref.read(recitationControllerProvider);
+    final queue = state.queue;
+    if (queue.isEmpty || state.timeline.isEmpty) return '';
+    final item = queue.items[state.timeline.itemAt(target)];
+    final crosses = queue.items.first.surah != queue.items.last.surah;
+    return crosses ? words.title(item) : words.part(item);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final (position, duration) = ref.watch(
-      recitationControllerProvider.select((s) => (s.position, s.duration)),
+    final (position, duration, estimated) = ref.watch(
+      recitationControllerProvider.select(
+        (s) => (s.queuePosition, s.queueDuration, s.queueEstimated),
+      ),
     );
     final words = PlayerWords.watch(context, ref);
     final total = (duration?.inMilliseconds ?? 0).toDouble();
@@ -422,6 +444,11 @@ class _SeekBarState extends ConsumerState<_SeekBar> {
     final labelStyle = theme.textTheme.labelMedium?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
+    final totalText = duration == null
+        ? words.time(null)
+        : estimated
+        ? l10n.playerTotalEstimated(words.time(duration))
+        : words.time(duration);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -430,30 +457,39 @@ class _SeekBarState extends ConsumerState<_SeekBar> {
           label: l10n.playerSeek,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: AppTokens.minTarget),
-            child: Slider(
-              value: shown,
-              max: seekable ? total : 1,
-              semanticFormatterCallback: (_) => l10n.playerSeekValue(
-                words.time(shownTime),
-                words.time(duration),
-              ),
-              onChangeStart: seekable ? (_) => _dragging = true : null,
-              onChanged: seekable
-                  ? (value) {
-                      if (_dragging) {
-                        setState(() => _pending = value);
-                      } else {
-                        // A step by keyboard or by a screen reader.
+            child: SliderTheme(
+              data: SliderTheme.of(context)
+                  .copyWith(showValueIndicator: ShowValueIndicator.onDrag),
+              child: Slider(
+                value: shown,
+                max: seekable ? total : 1,
+                label: _dragging && seekable
+                    ? _dragLabel(words, shownTime)
+                    : null,
+                semanticFormatterCallback: (_) => l10n.playerSeekValue(
+                  words.time(shownTime),
+                  words.time(duration),
+                ),
+                onChangeStart: seekable
+                    ? (_) => setState(() => _dragging = true)
+                    : null,
+                onChanged: seekable
+                    ? (value) {
+                        if (_dragging) {
+                          setState(() => _pending = value);
+                        } else {
+                          // A step by keyboard or by a screen reader.
+                          _commit(value);
+                        }
+                      }
+                    : null,
+                onChangeEnd: seekable
+                    ? (value) {
+                        setState(() => _dragging = false);
                         _commit(value);
                       }
-                    }
-                  : null,
-              onChangeEnd: seekable
-                  ? (value) {
-                      _dragging = false;
-                      _commit(value);
-                    }
-                  : null,
+                    : null,
+              ),
             ),
           ),
         ),
@@ -466,10 +502,10 @@ class _SeekBarState extends ConsumerState<_SeekBar> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  seekable ? words.time(shownTime) : words.time(null),
+                  words.time(seekable ? shownTime : null),
                   style: labelStyle,
                 ),
-                Text(words.time(duration), style: labelStyle),
+                Text(totalText, style: labelStyle),
               ],
             ),
           ),

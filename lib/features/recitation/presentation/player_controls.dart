@@ -29,9 +29,21 @@ IconData playerPreviousIcon(BuildContext context) =>
     ? Icons.skip_next_rounded
     : Icons.skip_previous_rounded;
 
-/// The play and pause button of the mini and full players: a spinner while
-/// loading, pause while playing, play otherwise (also the retry after an
-/// error). [size] is its width and height.
+/// The style of the one primary action of every player: the accent, with the
+/// ink the theme pairs with it. Loading keeps the same colours (a spinner in
+/// place of the icon), so the button never turns grey and unreadable.
+ButtonStyle playerPlayStyle(ColorScheme scheme, double size) =>
+    IconButton.styleFrom(
+      minimumSize: Size.square(size),
+      backgroundColor: scheme.primary,
+      foregroundColor: scheme.onPrimary,
+      disabledBackgroundColor: scheme.primary,
+      disabledForegroundColor: scheme.onPrimary,
+    );
+
+/// The play and pause button of the players: a spinner while loading, pause
+/// while playing, play otherwise (also the retry after an error). [size] is
+/// its width and height.
 class PlayerPlayPause extends ConsumerWidget {
   /// Creates the button.
   const PlayerPlayPause({super.key, required this.status, required this.size});
@@ -58,7 +70,7 @@ class PlayerPlayPause extends ConsumerWidget {
           : playing
           ? l10n.recBarPause
           : l10n.recBarPlay,
-      style: IconButton.styleFrom(minimumSize: Size.square(size)),
+      style: playerPlayStyle(scheme, size),
       onPressed: loading
           ? null
           : playing
@@ -69,7 +81,7 @@ class PlayerPlayPause extends ConsumerWidget {
               dimension: AppTokens.iconMedium,
               child: CircularProgressIndicator(
                 strokeWidth: AppTokens.barProgressHeight,
-                color: scheme.onSurfaceVariant,
+                color: scheme.onPrimary,
               ),
             )
           : Icon(

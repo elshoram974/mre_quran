@@ -92,6 +92,10 @@ abstract interface class RecitationEngine {
   /// Adds [source] after the last one.
   Future<void> append(RecitationSource source);
 
+  /// Drops every source after playlist position [index], so what is loaded
+  /// ahead can be loaded again. The current one keeps playing.
+  Future<void> removeAfter(int index);
+
   /// Starts or resumes playing.
   Future<void> play();
 
@@ -155,6 +159,14 @@ class JustAudioRecitationEngine implements RecitationEngine {
   @override
   Future<void> append(RecitationSource source) async {
     await _player.addAudioSource(_toAudio(source));
+  }
+
+  @override
+  Future<void> removeAfter(int index) async {
+    final length = _player.audioSources.length;
+    if (index + 1 < length) {
+      await _player.removeAudioSourceRange(index + 1, length);
+    }
   }
 
   @override

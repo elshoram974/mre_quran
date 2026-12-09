@@ -20,11 +20,15 @@ class FakeAyahAudioStore implements AyahAudioStore {
   static String key(String reciterId, int surah, int ayah) =>
       '$reciterId/$surah/$ayah';
 
+  /// Real files for some saved keys, so their size can be read.
+  final Map<String, File> realFiles = <String, File>{};
+
   @override
-  Future<File?> fileOf(String reciterId, int surah, int ayah) async =>
-      saved.contains(key(reciterId, surah, ayah))
-      ? File('/saved/${key(reciterId, surah, ayah)}.mp3')
-      : null;
+  Future<File?> fileOf(String reciterId, int surah, int ayah) async {
+    final k = key(reciterId, surah, ayah);
+    if (!saved.contains(k)) return null;
+    return realFiles[k] ?? File('/saved/$k.mp3');
+  }
 
   @override
   Future<File> save(

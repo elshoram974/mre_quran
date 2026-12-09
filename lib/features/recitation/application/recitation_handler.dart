@@ -67,8 +67,8 @@ abstract interface class RecitationCommands {
   /// Goes to the previous ayah, or to the start of this one.
   Future<void> previous();
 
-  /// Moves to [position] in the current ayah.
-  Future<void> seekTo(Duration position);
+  /// Moves to [position] in the whole queue.
+  Future<void> seekInQueue(Duration position);
 
   /// Stops and removes the notification.
   Future<void> stop();
@@ -169,7 +169,7 @@ class RecitationHandler extends BaseAudioHandler with SeekHandler {
   Future<void> skipToPrevious() async => commands?.previous();
 
   @override
-  Future<void> seek(Duration position) async => commands?.seekTo(position);
+  Future<void> seek(Duration position) async => commands?.seekInQueue(position);
 
   @override
   Future<void> setSpeed(double speed) async => commands?.setSpeed(speed);

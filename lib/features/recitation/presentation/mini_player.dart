@@ -177,10 +177,10 @@ class _MiniProgress extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final value = ref.watch(
       recitationControllerProvider.select((state) {
-        final total = state.duration?.inMilliseconds ?? 0;
+        final total = state.queueDuration?.inMilliseconds ?? 0;
         return total <= 0
             ? 0.0
-            : (state.position.inMilliseconds / total).clamp(0.0, 1.0);
+            : (state.queuePosition.inMilliseconds / total).clamp(0.0, 1.0);
       }),
     );
     return ExcludeSemantics(

@@ -6094,6 +6094,102 @@ abstract class AppLocalizations {
   /// **'Quran recitation'**
   String get recitationChannelName;
 
+  /// No description provided for @listenToolsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen to the Quran'**
+  String get listenToolsTitle;
+
+  /// No description provided for @listenToolsTileSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A surah, an ayah or a passage, in the voice you choose'**
+  String get listenToolsTileSubtitle;
+
+  /// No description provided for @listenToolsKeywords.
+  ///
+  /// In en, this message translates to:
+  /// **'listen, listening, recitation, recite, reciter, audio, sound, quran, surah, car, sleep'**
+  String get listenToolsKeywords;
+
+  /// No description provided for @listenRangeFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From ayah {number}'**
+  String listenRangeFrom(String number);
+
+  /// No description provided for @listenRangeTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To ayah {number}'**
+  String listenRangeTo(String number);
+
+  /// No description provided for @listenRangeAyah.
+  ///
+  /// In en, this message translates to:
+  /// **'Ayah {number}'**
+  String listenRangeAyah(String number);
+
+  /// No description provided for @listenRangeAyahs.
+  ///
+  /// In en, this message translates to:
+  /// **'Ayahs {from}–{to}'**
+  String listenRangeAyahs(String from, String to);
+
+  /// No description provided for @listenOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Once'**
+  String get listenOnce;
+
+  /// No description provided for @listenRepeatAyah.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat each ayah'**
+  String get listenRepeatAyah;
+
+  /// No description provided for @listenRepeatPassage.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat the passage'**
+  String get listenRepeatPassage;
+
+  /// No description provided for @listenSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get listenSpeed;
+
+  /// No description provided for @listenPassage.
+  ///
+  /// In en, this message translates to:
+  /// **'Passage'**
+  String get listenPassage;
+
+  /// No description provided for @listenPassageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Play a passage: choose the first and last ayah'**
+  String get listenPassageLabel;
+
+  /// No description provided for @listenRepeatForeverMark.
+  ///
+  /// In en, this message translates to:
+  /// **'∞'**
+  String get listenRepeatForeverMark;
+
+  /// No description provided for @listenRangeHafsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The numbers here follow the Hafs numbering.'**
+  String get listenRangeHafsNote;
+
+  /// No description provided for @playerTotalEstimated.
+  ///
+  /// In en, this message translates to:
+  /// **'About {time}'**
+  String playerTotalEstimated(String time);
+
   /// No description provided for @listenContinueTitle.
   ///
   /// In en, this message translates to:
@@ -6205,20 +6301,14 @@ abstract class AppLocalizations {
   /// No description provided for @listenFromAyah.
   ///
   /// In en, this message translates to:
-  /// **'From an ayah…'**
+  /// **'Play a passage…'**
   String get listenFromAyah;
 
   /// No description provided for @listenFromAyahTitle.
   ///
   /// In en, this message translates to:
-  /// **'Start {name} from an ayah'**
+  /// **'Play a passage of {name}'**
   String listenFromAyahTitle(String name);
-
-  /// No description provided for @listenFromAyahNumber.
-  ///
-  /// In en, this message translates to:
-  /// **'Ayah {number} of {count}'**
-  String listenFromAyahNumber(String number, String count);
 
   /// No description provided for @listenFromAyahPrevious.
   ///
@@ -6427,7 +6517,7 @@ abstract class AppLocalizations {
   /// No description provided for @playerSeek.
   ///
   /// In en, this message translates to:
-  /// **'Position in this ayah'**
+  /// **'Position in the playlist'**
   String get playerSeek;
 
   /// No description provided for @playerSeekValue.

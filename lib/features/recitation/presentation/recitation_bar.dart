@@ -245,7 +245,7 @@ class _PlayerPanel extends ConsumerWidget {
         onPressed: controller.previous,
         icon: Icon(playerPreviousIcon(context)),
       ),
-      _PlayPauseButton(status: status),
+      PlayerPlayPause(status: status, size: AppTokens.playButton),
       IconButton(
         tooltip: l10n.recBarNext,
         style: _targetStyle,
@@ -327,7 +327,9 @@ class _Progress extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final (position, duration) = ref.watch(
-      recitationControllerProvider.select((s) => (s.position, s.duration)),
+      recitationControllerProvider.select(
+        (s) => (s.queuePosition, s.queueDuration),
+      ),
     );
     final total = duration?.inMilliseconds ?? 0;
     final value = total <= 0
@@ -340,48 +342,6 @@ class _Progress extends ConsumerWidget {
         value: value,
         minHeight: AppTokens.barProgressHeight,
       ),
-    );
-  }
-}
-
-class _PlayPauseButton extends ConsumerWidget {
-  const _PlayPauseButton({required this.status});
-
-  final RecitationStatus status;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final controller = ref.read(recitationControllerProvider.notifier);
-    final loading = status == RecitationStatus.loading;
-    final playing = status == RecitationStatus.playing;
-    final scheme = Theme.of(context).colorScheme;
-    return IconButton.filled(
-      tooltip: loading
-          ? l10n.recBarLoading
-          : playing
-          ? l10n.recBarPause
-          : l10n.recBarPlay,
-      style: IconButton.styleFrom(
-        minimumSize: const Size.square(AppTokens.playButton),
-      ),
-      onPressed: loading
-          ? null
-          : playing
-          ? controller.pause
-          : controller.resume,
-      icon: loading
-          ? SizedBox.square(
-              dimension: AppTokens.iconMedium,
-              child: CircularProgressIndicator(
-                strokeWidth: AppTokens.barProgressHeight,
-                color: scheme.onSurfaceVariant,
-              ),
-            )
-          : Icon(
-              playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-              size: AppTokens.iconMedium + AppTokens.spaceSmall,
-            ),
     );
   }
 }

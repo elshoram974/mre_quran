@@ -17,7 +17,8 @@ class _Commands implements RecitationCommands {
   @override
   Future<void> previous() async => calls.add('previous');
   @override
-  Future<void> seekTo(Duration position) async => calls.add('seek $position');
+  Future<void> seekInQueue(Duration position) async =>
+      calls.add('seek $position');
   @override
   Future<void> stop() async => calls.add('stop');
   @override

@@ -3677,6 +3677,68 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recitationChannelName => 'Quran recitation';
 
   @override
+  String get listenToolsTitle => 'Listen to the Quran';
+
+  @override
+  String get listenToolsTileSubtitle =>
+      'A surah, an ayah or a passage, in the voice you choose';
+
+  @override
+  String get listenToolsKeywords =>
+      'listen, listening, recitation, recite, reciter, audio, sound, quran, surah, car, sleep';
+
+  @override
+  String listenRangeFrom(String number) {
+    return 'From ayah $number';
+  }
+
+  @override
+  String listenRangeTo(String number) {
+    return 'To ayah $number';
+  }
+
+  @override
+  String listenRangeAyah(String number) {
+    return 'Ayah $number';
+  }
+
+  @override
+  String listenRangeAyahs(String from, String to) {
+    return 'Ayahs $from–$to';
+  }
+
+  @override
+  String get listenOnce => 'Once';
+
+  @override
+  String get listenRepeatAyah => 'Repeat each ayah';
+
+  @override
+  String get listenRepeatPassage => 'Repeat the passage';
+
+  @override
+  String get listenSpeed => 'Speed';
+
+  @override
+  String get listenPassage => 'Passage';
+
+  @override
+  String get listenPassageLabel =>
+      'Play a passage: choose the first and last ayah';
+
+  @override
+  String get listenRepeatForeverMark => '∞';
+
+  @override
+  String get listenRangeHafsNote =>
+      'The numbers here follow the Hafs numbering.';
+
+  @override
+  String playerTotalEstimated(String time) {
+    return 'About $time';
+  }
+
+  @override
   String get listenContinueTitle => 'Continue where you stopped';
 
   @override
@@ -3744,16 +3806,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get listenFromAyah => 'From an ayah…';
+  String get listenFromAyah => 'Play a passage…';
 
   @override
   String listenFromAyahTitle(String name) {
-    return 'Start $name from an ayah';
-  }
-
-  @override
-  String listenFromAyahNumber(String number, String count) {
-    return 'Ayah $number of $count';
+    return 'Play a passage of $name';
   }
 
   @override
@@ -3875,7 +3932,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get playerSeek => 'Position in this ayah';
+  String get playerSeek => 'Position in the playlist';
 
   @override
   String playerSeekValue(String position, String total) {

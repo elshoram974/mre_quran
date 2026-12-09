@@ -61,6 +61,17 @@ class FakeRecitationEngine implements RecitationEngine {
     playlist.add(source);
   }
 
+  /// Every [removeAfter] index, in order.
+  final List<int> removedAfter = <int>[];
+
+  @override
+  Future<void> removeAfter(int index) async {
+    removedAfter.add(index);
+    if (index + 1 < playlist.length) {
+      playlist.removeRange(index + 1, playlist.length);
+    }
+  }
+
   @override
   Future<void> play() async {
     isPlaying = true;

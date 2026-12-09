@@ -1692,3 +1692,19 @@
   notification; Stop (in the notification, or the stop button) ends playback and removes it.
 - **Decision (direction):** previous and next point the way of the reading in Arabic (next to the left), and the seek bar
   fills from the start side.
+
+## D-124: Recitation: one timeline for the whole queue, passages, repeat that belongs to one queue, and آية الكرسي by Hafs number
+
+- **Decision (seek bar):** the bar spans the whole queue (the surah or the passage), not one clip. Where a clip's length is
+  not yet known it is estimated from the letters of its ayah (a seconds-per-letter rate shared by the reciter and pulled
+  gently toward a default, so one measured clip does not move the whole bar); lengths are exact once the player has
+  measured them, and the total shows «نحو» while any is an estimate. While dragging, the label shows the time and the ayah
+  under the thumb.
+- **Decision (passages):** `playRange` plays a passage of one surah in Hafs numbering (the Listen page says so under a
+  non-Hafs Mushaf). A passage does not continue into the next surah.
+- **Decision (repeat):** each-ayah repeat (1 to 99) and speed are saved. Repeating the whole queue (surah or passage,
+  ×2 to ×99 or without end) belongs to the queue being played and is forgotten with it, so a passage heard three times
+  never changes what the next surah does. A queue that repeats does not go on to the next surah.
+- **Decision (numbering):** the recordings are numbered as Hafs, and the Mushaf's ayah is converted. Anything that holds a
+  Hafs number (the quick start for آية الكرسي, 2:255) plays by `playHafsAyah`, never by the Mushaf's ayah: under Warsh the
+  same number is «لا إكراه في الدين».

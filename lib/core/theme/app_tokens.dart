@@ -83,6 +83,10 @@ abstract final class AppTokens {
   /// Thickness of the loading line on the bottom edge of a Material bar.
   static const double barProgressHeight = 3;
 
+  /// How strong the unfilled track of a progress line is on a hero card, as
+  /// a share of the card's ink.
+  static const double heroTrackOpacity = 0.2;
+
   /// Corner radius of bottom sheets.
   static const double radiusSheet = 28;
 

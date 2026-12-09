@@ -11,6 +11,7 @@ import '../application/recitation_controller.dart';
 import '../data/reciters_catalogue.dart';
 import '../domain/last_played.dart';
 import '../domain/reciter.dart';
+import 'listen_range_sheet.dart';
 import 'recitation_bar.dart';
 import 'player_controls.dart';
 
@@ -58,6 +59,40 @@ String _place(
 
 String _reciterName(BuildContext context, Reciter reciter) =>
     reciter.name(Localizations.localeOf(context).languageCode);
+
+/// A button that opens the passage sheet of [surah] (the one playing or last
+/// played).
+class _PassageButton extends ConsumerWidget {
+  const _PassageButton({required this.surah});
+
+  final int surah;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final metadata = ref.watch(quranMetadataProvider).value;
+    void open() {
+      if (metadata != null) {
+        showListenRangeSheet(context, metadata.surahs[surah - 1]);
+      }
+    }
+
+    return Semantics(
+      button: true,
+      label: l10n.listenPassageLabel,
+      excludeSemantics: true,
+      onTap: open,
+      child: TextButton.icon(
+        style: TextButton.styleFrom(
+          minimumSize: const Size(AppTokens.minTarget, AppTokens.minTarget),
+        ),
+        onPressed: open,
+        icon: const Icon(Icons.linear_scale_rounded),
+        label: Text(l10n.listenPassage),
+      ),
+    );
+  }
+}
 
 /// Nothing played yet: one line of welcome.
 class _InviteCard extends StatelessWidget {
@@ -150,6 +185,10 @@ class _ContinueCard extends ConsumerWidget {
               label: Text(l10n.listenResume),
             ),
           ),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: _PassageButton(surah: last.surah),
+          ),
         ],
       ),
     );
@@ -180,8 +219,6 @@ class _NowPlayingCard extends ConsumerWidget {
             .nameIn(language) ??
         '${item.surah}';
     final place = _place(context, ref, surah: item.surah, ayah: item.ayah);
-    final loading = status == RecitationStatus.loading;
-    final playing = status == RecitationStatus.playing;
     return AppHeroCard(
       watermark: Icons.graphic_eq_rounded,
       child: Column(
@@ -210,34 +247,7 @@ class _NowPlayingCard extends ConsumerWidget {
                 icon: Icon(playerPreviousIcon(context)),
               ),
               const SizedBox(width: AppTokens.spaceSmall),
-              IconButton.filled(
-                tooltip: loading
-                    ? l10n.recBarLoading
-                    : playing
-                    ? l10n.recBarPause
-                    : l10n.recBarPlay,
-                style: IconButton.styleFrom(
-                  minimumSize: const Size.square(AppTokens.playButton),
-                ),
-                onPressed: loading
-                    ? null
-                    : playing
-                    ? controller.pause
-                    : controller.resume,
-                icon: loading
-                    ? const SizedBox.square(
-                        dimension: AppTokens.iconMedium,
-                        child: CircularProgressIndicator(
-                          strokeWidth: AppTokens.barProgressHeight,
-                        ),
-                      )
-                    : Icon(
-                        playing
-                            ? Icons.pause_rounded
-                            : Icons.play_arrow_rounded,
-                        size: AppTokens.iconMedium + AppTokens.spaceSmall,
-                      ),
-              ),
+              PlayerPlayPause(status: status, size: AppTokens.playButton),
               const SizedBox(width: AppTokens.spaceSmall),
               IconButton(
                 tooltip: l10n.recBarNext,
@@ -248,9 +258,14 @@ class _NowPlayingCard extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: AppTokens.spaceSmall),
-          Align(
-            alignment: AlignmentDirectional.center,
-            child: RecitationReciterChip(reciter: item.reciter),
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppTokens.spaceSmall,
+            children: [
+              RecitationReciterChip(reciter: item.reciter),
+              _PassageButton(surah: item.surah),
+            ],
           ),
         ],
       ),
@@ -262,25 +277,32 @@ final ButtonStyle _target = IconButton.styleFrom(
   minimumSize: const Size.square(AppTokens.minTarget),
 );
 
-/// The thin line of how far the current recording has played.
+/// The thin line of how far the whole queue has played, like the mini
+/// player's; without a known length it has no fill.
 class _ThinProgress extends ConsumerWidget {
   const _ThinProgress();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final (position, duration) = ref.watch(
-      recitationControllerProvider.select((s) => (s.position, s.duration)),
+    final value = ref.watch(
+      recitationControllerProvider.select((state) {
+        final total = state.queueDuration?.inMilliseconds ?? 0;
+        return total <= 0
+            ? 0.0
+            : (state.queuePosition.inMilliseconds / total).clamp(0.0, 1.0);
+      }),
     );
-    final total = duration?.inMilliseconds ?? 0;
-    final value = total <= 0
-        ? 0.0
-        : (position.inMilliseconds / total).clamp(0.0, 1.0);
+    final scheme = Theme.of(context).colorScheme;
     return Semantics(
       label: context.l10n.recBarProgress,
       value: '${(value * 100).round()}%',
       child: LinearProgressIndicator(
         value: value,
         minHeight: AppTokens.barProgressHeight,
+        color: scheme.primary,
+        backgroundColor: scheme.onPrimaryContainer.withValues(
+          alpha: AppTokens.heroTrackOpacity,
+        ),
         borderRadius: BorderRadius.circular(AppTokens.barProgressHeight),
       ),
     );

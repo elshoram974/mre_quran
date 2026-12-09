@@ -108,6 +108,7 @@ Future<FakeReminderScheduler> pumpAdhkarApp(
         AppRoute.mosques,
         AppRoute.qibla,
         AppRoute.prayerAlarms,
+        AppRoute.listen,
       ])
         GoRoute(
           path: route.path,

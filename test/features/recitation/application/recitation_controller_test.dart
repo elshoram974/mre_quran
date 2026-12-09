@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -51,6 +52,8 @@ void main() {
   void build({
     RecitationPrefs initial = const RecitationPrefs(),
     ClipMap? map,
+    MushafEdition edition = MushafEditions.hafs,
+    Future<int? Function(AyahRef)> Function()? letters,
   }) {
     handlerBuilds = 0;
     labels = RecitationLabels(
@@ -83,8 +86,13 @@ void main() {
         quranMetadataSourceProvider.overrideWithValue(
           FakeQuranMetadataSource(),
         ),
-        printedEditionProvider.overrideWithValue(MushafEditions.hafs),
+        printedEditionProvider.overrideWithValue(edition),
         clipMapProvider.overrideWith((ref) => map ?? ClipMap.identity),
+        recitationLettersProvider.overrideWith(
+          (ref) => letters != null
+              ? letters()
+              : Future<int? Function(AyahRef)>.value((AyahRef a) => 100),
+        ),
       ],
     );
     addTearDown(container.dispose);
@@ -133,7 +141,7 @@ void main() {
     expect(current().status, RecitationStatus.playing);
     expect(handler.playbackState.value.playing, isTrue);
 
-    await controller().seekTo(const Duration(seconds: 2));
+    await controller().seekInQueue(const Duration(seconds: 2));
     expect(engine.lastSeek, const Duration(seconds: 2));
     expect(current().position, const Duration(seconds: 2));
 
@@ -149,27 +157,6 @@ void main() {
       handler.playbackState.value.processingState,
       AudioProcessingState.idle,
     );
-  });
-
-  test('seekTo shows the target at once and never passes the ends', () async {
-    build();
-    await controller().playQueue(ayahs(2));
-    await _pump();
-    engine.length(const Duration(seconds: 10));
-    await controller().seekTo(const Duration(seconds: 99));
-    expect(current().position, const Duration(seconds: 10));
-    expect(engine.lastSeek, const Duration(seconds: 10));
-    await controller().seekTo(const Duration(seconds: -4));
-    expect(current().position, Duration.zero);
-
-    engine.seekGate = Completer<void>();
-    final pending = controller().seekTo(const Duration(seconds: 6));
-    // The engine has not moved yet, the bar already shows the target.
-    expect(current().position, const Duration(seconds: 6));
-    engine.seekGate!.complete();
-    await pending;
-    expect(engine.lastSeek, const Duration(seconds: 6));
-    expect(current().position, const Duration(seconds: 6));
   });
 
   test('jumpTo plays that recording now and ignores a bad index', () async {
@@ -814,13 +801,13 @@ void main() {
       await _pump();
       engine.length(const Duration(seconds: 5));
 
-      await controller().seekTo(const Duration(seconds: 1));
+      await controller().seekInQueue(const Duration(seconds: 1));
       expect(
         (engine.lastSeek, engine.lastSeekIndex),
         (const Duration(seconds: 1), 0),
       );
       await _pump();
-      await controller().seekTo(const Duration(seconds: 5));
+      await controller().seekInQueue(const Duration(seconds: 5));
       expect(
         (engine.lastSeek, engine.lastSeekIndex),
         (const Duration(seconds: 2), 1),
@@ -857,4 +844,816 @@ void main() {
       expect(current().status, RecitationStatus.idle);
     },
   );
+
+  group('the whole queue', () {
+    test('is laid out from the first clips heard, then estimated', () async {
+      build();
+      await controller().playRange(surah: 113, fromAyah: 1, toAyah: 5);
+      await _pump();
+      expect(current().timeline.length, 5);
+      expect(current().queueEstimated, isTrue);
+      // 100 letters at the default rate for every ayah, and the basmala.
+      expect(current().queueDuration, isNotNull);
+
+      engine.length(const Duration(seconds: 3));
+      engine.stepTo(1);
+      await _pump();
+      engine.length(const Duration(seconds: 5));
+      // Item 0 is exact: basmala 3 s + ayah 5 s. One clip moves the rate only
+      // part of the way (5 s over 100 letters, weighed against 400 letters of
+      // the default), so the other four ayahs are 23.4 s each.
+      expect(current().timeline.lengthOf(0), const Duration(seconds: 8));
+      expect(
+        current().queueDuration!.inMilliseconds,
+        closeTo(8000 + 4 * 23400, 5),
+      );
+      expect(current().queueEstimated, isTrue);
+
+      // Hearing the others makes it exact.
+      for (var i = 1; i < 5; i++) {
+        engine.stepTo(i + 1);
+        await _pump();
+        engine.length(const Duration(seconds: 6));
+      }
+      expect(current().queueDuration, const Duration(seconds: 8 + 4 * 6));
+      expect(current().queueEstimated, isFalse);
+    });
+
+    test('is unknown only while nothing is known', () async {
+      build(letters: () => Completer<int? Function(AyahRef)>().future);
+      await controller().playQueue(ayahs(3));
+      await _pump();
+      expect(current().queueDuration, isNull);
+      expect(current().queuePosition, Duration.zero);
+
+      engine.length(const Duration(seconds: 4));
+      await _pump();
+      expect(current().queueDuration, const Duration(seconds: 12));
+      expect(current().queueEstimated, isTrue);
+    });
+
+    test(
+      'the position is the start of the item plus the place in it',
+      () async {
+        build();
+        await controller().playQueue(ayahs(3));
+        await _pump();
+        engine.length(const Duration(seconds: 10));
+        engine.stepTo(1);
+        await _pump();
+        engine.length(const Duration(seconds: 10));
+        engine.tick(const Duration(seconds: 4));
+        expect(current().queuePosition, const Duration(seconds: 14));
+        expect(
+          current().timeline.positionOf(current().index, current().position),
+          current().queuePosition,
+        );
+      },
+    );
+
+    test('the position runs through the basmala into the ayah', () async {
+      build();
+      await controller().playSurah(113);
+      await _pump();
+      engine.length(const Duration(seconds: 3));
+      engine.stepTo(1);
+      await _pump();
+      engine.length(const Duration(seconds: 5));
+      engine.tick(const Duration(seconds: 2));
+      expect(current().queuePosition, const Duration(seconds: 5));
+    });
+
+    test('a saved file is measured by its size, not estimated', () async {
+      build();
+      final dir = Directory.systemTemp.createTempSync('queue_lengths');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final file = File('${dir.path}/b.mp3')
+        ..writeAsBytesSync(List<int>.filled(160000, 1));
+      store.saved.add('alafasy/3/2');
+      store.realFiles['alafasy/3/2'] = file;
+      await controller().playQueue(ayahs(3));
+      await _pump();
+      expect(current().timeline.lengthOf(1), const Duration(seconds: 10));
+    });
+
+    test(
+      'seeking into another item jumps there and shows the target',
+      () async {
+        build();
+        await controller().playQueue(ayahs(4));
+        await _pump();
+        engine.length(const Duration(seconds: 10));
+        await _pump();
+        final timeline = current().timeline;
+        final target = timeline.offsetOf(2) + const Duration(seconds: 4);
+
+        engine.loadGate = Completer<void>();
+        final seeking = controller().seekInQueue(target);
+        await _pump();
+        // The jump is under way, and the bar is already at the target.
+        expect(current().index, 2);
+        expect(current().position, const Duration(seconds: 4));
+        expect(current().queuePosition, target);
+        engine.tick(Duration.zero);
+        expect(current().queuePosition, target, reason: 'no snap back');
+        engine.loadGate!.complete();
+        await seeking;
+        engine.length(const Duration(seconds: 10));
+        await _pump();
+        expect(engine.lastSeek, const Duration(seconds: 4));
+        // Hearing the clip refines the estimates before it: the place in the
+        // item is the same, and the bar follows the new layout.
+        expect(current().position, const Duration(seconds: 4));
+        expect(
+          current().queuePosition,
+          current().timeline.offsetOf(2) + const Duration(seconds: 4),
+        );
+      },
+    );
+
+    test('a place past the real end of the item is kept inside it', () async {
+      build();
+      await controller().playQueue(ayahs(4));
+      await _pump();
+      engine.length(const Duration(seconds: 10));
+      await controller().seekInQueue(
+        current().timeline.offsetOf(2) + const Duration(seconds: 9),
+      );
+      await _pump();
+      // The item is 8 s long in truth: the place lands inside it.
+      engine.length(const Duration(seconds: 8));
+      await _pump();
+      expect(current().index, 2);
+      expect(engine.lastSeek, const Duration(milliseconds: 7800));
+    });
+
+    test('seeking into the ayah of a pair goes to the ayah clip', () async {
+      build();
+      await controller().playSurah(113);
+      await _pump();
+      engine.length(const Duration(seconds: 3));
+      engine.stepTo(1);
+      await _pump();
+      engine.length(const Duration(seconds: 5));
+      await controller().next();
+      await _pump();
+      expect(current().index, 1);
+
+      // Back into the first item, 6 s in: after its 3 s basmala.
+      await controller().seekInQueue(const Duration(seconds: 6));
+      await _pump();
+      expect(current().index, 0);
+      engine.length(const Duration(seconds: 3));
+      await _pump();
+      expect(
+        (engine.lastSeek, engine.lastSeekIndex),
+        (const Duration(seconds: 3), 1),
+      );
+    });
+
+    test('seeking inside the current item is a seek of the engine', () async {
+      build();
+      await controller().playQueue(ayahs(3));
+      await _pump();
+      engine.length(const Duration(seconds: 10));
+      await controller().seekInQueue(const Duration(seconds: 6));
+      expect(engine.lastSeek, const Duration(seconds: 6));
+      expect(current().index, 0);
+      expect(current().queuePosition, const Duration(seconds: 6));
+    });
+
+    test('a target past the ends is clamped to the queue', () async {
+      build();
+      await controller().playQueue(ayahs(3));
+      await _pump();
+      engine.length(const Duration(seconds: 10));
+      await controller().seekInQueue(const Duration(hours: 5));
+      await _pump();
+      expect(current().index, 2);
+      await controller().seekInQueue(const Duration(seconds: -9));
+      await _pump();
+      expect(current().index, 0);
+    });
+
+    test('a newer seek wins and the older one never regresses it', () async {
+      build();
+      await controller().playQueue(ayahs(4));
+      await _pump();
+      engine.length(const Duration(seconds: 10));
+      final timeline = current().timeline;
+      engine.loadGate = Completer<void>();
+      final first = controller().seekInQueue(
+        timeline.offsetOf(1) + const Duration(seconds: 1),
+      );
+      final second = controller().seekInQueue(
+        timeline.offsetOf(3) + const Duration(seconds: 2),
+      );
+      await _pump();
+      engine.loadGate!.complete();
+      await Future.wait([first, second]);
+      await _pump();
+      expect(current().index, 3);
+      expect(current().position, const Duration(seconds: 2));
+    });
+
+    test('the notification shows the queue, not one item', () async {
+      build();
+      await controller().playQueue(ayahs(3));
+      await _pump();
+      engine.length(const Duration(seconds: 10));
+      engine.tick(const Duration(seconds: 3));
+      await controller().pause();
+      expect(handler.mediaItem.value!.duration, current().queueDuration);
+      expect(
+        handler.playbackState.value.updatePosition,
+        current().queuePosition,
+      );
+      // A seek from the notification is a seek in the queue.
+      await handler.seek(
+        current().timeline.offsetOf(2) + const Duration(seconds: 1),
+      );
+      await _pump();
+      expect(current().index, 2);
+    });
+  });
+
+  group('a range', () {
+    List<(int, int, bool)> shown() => [
+      for (final i in current().queue.items) (i.surah, i.ayah, i.hasBasmala),
+    ];
+
+    test('plays its ayahs and stops at its end', () async {
+      build();
+      await controller().playRange(
+        surah: 2,
+        fromAyah: 5,
+        toAyah: 7,
+        title: 'ثلاث',
+      );
+      await _pump();
+      expect(shown(), [(2, 5, false), (2, 6, false), (2, 7, false)]);
+      expect(current().queue.title, 'ثلاث');
+      expect(current().queue.continuesToNextSurah, isFalse);
+      for (final i in [1, 2]) {
+        engine.stepTo(i);
+        await _pump();
+      }
+      engine.finish();
+      await _pump();
+      expect(current().status, RecitationStatus.idle);
+    });
+
+    test('the first ayah of the surah brings its basmala', () async {
+      build();
+      await controller().playRange(surah: 2, fromAyah: 1, toAyah: 2);
+      await _pump();
+      expect(shown(), [(2, 1, true), (2, 2, false)]);
+    });
+
+    test(
+      'a reversed range is swapped and one past the surah is clamped',
+      () async {
+        build();
+        await controller().playRange(surah: 113, fromAyah: 9, toAyah: 4);
+        await _pump();
+        expect(shown(), [(113, 4, false), (113, 5, false)]);
+
+        await controller().playRange(surah: 113, fromAyah: 0, toAyah: 99);
+        await _pump();
+        expect(current().queue.length, 5);
+        expect(current().queue.items.first.hasBasmala, isTrue);
+      },
+    );
+
+    test('one ayah is a range of one', () async {
+      build();
+      await controller().playRange(surah: 36, fromAyah: 3, toAyah: 3);
+      await _pump();
+      expect(shown(), [(36, 3, false)]);
+    });
+
+    test('a surah past 114 is the last', () async {
+      build();
+      await controller().playRange(surah: 300, fromAyah: 1, toAyah: 2);
+      await _pump();
+      expect(current().item!.surah, 114);
+    });
+  });
+
+  group('Ayat al-Kursi', () {
+    // Under the Warsh Mushaf the edition counts 2:254 where Hafs counts 2:255.
+    final warsh = ClipMap({
+      const AyahRef(2, 254): [const AyahRef(2, 255)],
+      const AyahRef(2, 255): [const AyahRef(2, 256)],
+    });
+
+    for (final edition in [MushafEditions.hafs, MushafEditions.warsh]) {
+      test(
+        'playHafsAyah(2, 255) plays clip 002255 under ${edition.id}',
+        () async {
+          build(
+            edition: edition,
+            map: edition == MushafEditions.warsh ? warsh : null,
+          );
+          await controller().playHafsAyah(2, 255);
+          await _pump();
+          expect(current().item!.ayahRef, const AyahRef(2, 255));
+          expect(path(engine.setCalls.first), endsWith('002255.mp3'));
+        },
+      );
+    }
+
+    test(
+      'playAyah takes the edition ayah: Warsh 2:254 is clip 002255',
+      () async {
+        build(edition: MushafEditions.warsh, map: warsh);
+        await controller().playAyah(const AyahRef(2, 254));
+        await _pump();
+        expect(path(engine.setCalls.first), endsWith('002255.mp3'));
+      },
+    );
+
+    test(
+      'playAyah(2, 255) under Warsh is the next ayah, as the bug was',
+      () async {
+        build(edition: MushafEditions.warsh, map: warsh);
+        await controller().playAyah(const AyahRef(2, 255));
+        await _pump();
+        expect(path(engine.setCalls.first), endsWith('002256.mp3'));
+      },
+    );
+  });
+
+  group('repeat', () {
+    test('the queue repeats N times and then ends', () async {
+      build();
+      await controller().playQueue(ayahs(2), repeat: 2);
+      await _pump();
+      expect(current().repeatQueue, 2);
+      final seen = <int>[];
+      for (final slot in [1, 2, 3]) {
+        engine.stepTo(slot);
+        await _pump();
+        seen.add(current().index);
+      }
+      expect(seen, [1, 0, 1], reason: 'the second lap starts over');
+      engine.finish();
+      await _pump();
+      expect(current().status, RecitationStatus.idle);
+    });
+
+    test('forever never ends', () async {
+      build();
+      await controller().playQueue(ayahs(2), repeat: 0);
+      await _pump();
+      for (var slot = 1; slot <= 9; slot++) {
+        engine.stepTo(slot);
+        await _pump();
+        expect(current().index, slot.isOdd ? 1 : 0, reason: 'slot $slot');
+      }
+      expect(current().status, RecitationStatus.playing);
+    });
+
+    test('next at the end of a repeating queue starts it again', () async {
+      build();
+      await controller().playQueue(ayahs(2), repeat: 0);
+      await _pump();
+      await controller().next();
+      await _pump();
+      expect(current().index, 1);
+      await controller().next();
+      await _pump();
+      expect(current().index, 0);
+    });
+
+    test('a repeating surah plays itself again, not the next surah', () async {
+      build();
+      await controller().playRange(
+        surah: 113,
+        fromAyah: 1,
+        toAyah: 5,
+        repeat: 2,
+      );
+      await _pump();
+      // The pair takes two places, then four ayahs: six in all.
+      for (var slot = 1; slot <= 5; slot++) {
+        engine.stepTo(slot);
+        await _pump();
+      }
+      expect(current().index, 4);
+      expect(current().queue.length, 5, reason: 'not extended into 114');
+      engine.stepTo(6);
+      await _pump();
+      expect(current().index, 0);
+      expect(current().item!.surah, 113);
+    });
+
+    test('a surah played once goes on to the next one', () async {
+      build();
+      await controller().playSurah(113);
+      await _pump();
+      for (var slot = 1; slot <= 5; slot++) {
+        engine.stepTo(slot);
+        await _pump();
+      }
+      expect(current().queue.length, greaterThan(5));
+    });
+
+    test('setQueueRepeat is clamped and belongs to the active queue', () async {
+      build();
+      await controller().setQueueRepeat(3);
+      expect(current().repeatQueue, 1, reason: 'nothing is queued');
+      await controller().playQueue(ayahs(2));
+      await _pump();
+      await controller().setQueueRepeat(500);
+      expect(current().repeatQueue, RecitationState.maxRepeatQueue);
+      await controller().setQueueRepeat(0);
+      expect(current().repeatQueue, 0);
+      await controller().setQueueRepeat(-3);
+      expect(current().repeatQueue, 1);
+      await controller().setQueueRepeat(3);
+      expect(prefs.prefs, const RecitationPrefs());
+      await controller().playQueue(ayahs(2));
+      await _pump();
+      expect(current().repeatQueue, 1, reason: 'the next queue starts once');
+    });
+
+    test('every way to play starts a queue at once', () async {
+      build();
+      Future<void> check(Future<void> Function() play) async {
+        await controller().playQueue(ayahs(2), repeat: 4);
+        await _pump();
+        expect(current().repeatQueue, 4);
+        await play();
+        await _pump();
+        expect(current().repeatQueue, 1);
+      }
+
+      await check(() => controller().playSurah(113));
+      await check(() => controller().playFromAyah(const AyahRef(113, 2)));
+      await check(() => controller().playAyah(const AyahRef(113, 2)));
+      await check(() => controller().playHafsAyah(113, 2));
+      await check(() => controller().playQueue(ayahs(3)));
+      await check(
+        () => controller().playRange(surah: 113, fromAyah: 1, toAyah: 2),
+      );
+      await controller().playRange(
+        surah: 113,
+        fromAyah: 1,
+        toAyah: 2,
+        repeat: 2,
+      );
+      await _pump();
+      expect(current().repeatQueue, 2);
+      await controller().stop();
+      expect(current().repeatQueue, 1);
+    });
+
+    test('going on to the next surah works after a repeated passage', () async {
+      build();
+      await controller().playRange(
+        surah: 113,
+        fromAyah: 1,
+        toAyah: 5,
+        repeat: 2,
+      );
+      await _pump();
+      await controller().playSurah(113);
+      await _pump();
+      for (var slot = 1; slot <= 5; slot++) {
+        engine.stepTo(slot);
+        await _pump();
+      }
+      expect(current().queue.length, greaterThan(5));
+    });
+
+    test('the saved each-ayah choice is in the state of a new queue', () async {
+      build(initial: const RecitationPrefs(repeat: 3));
+      await controller().playQueue(ayahs(2));
+      await _pump();
+      expect(current().repeatEach, 3);
+      await controller().stop();
+      expect(current().repeatEach, 3);
+    });
+
+    test('a changed repeat reloads what is loaded ahead', () async {
+      build();
+      await controller().playQueue(ayahs(4));
+      await _pump();
+      expect(engine.playlist, hasLength(2));
+      await controller().setRepeat(3);
+      await _pump();
+      expect(engine.removedAfter, [0]);
+      expect(current().repeatEach, 3);
+      expect(prefs.prefs.repeat, 3);
+      engine.stepTo(1);
+      await _pump();
+      expect(
+        current().index,
+        0,
+        reason: 'the first ayah goes on to its 2nd time',
+      );
+      engine.stepTo(2);
+      await _pump();
+      expect(current().index, 0);
+      engine.stepTo(3);
+      await _pump();
+      expect(current().index, 1);
+    });
+
+    test(
+      'a changed queue repeat reaches the end that is already loaded',
+      () async {
+        build();
+        await controller().playQueue(ayahs(1));
+        await _pump();
+        expect(engine.playlist, hasLength(1), reason: 'nothing follows');
+        await controller().setQueueRepeat(0);
+        await _pump();
+        expect(engine.playlist, hasLength(2));
+      },
+    );
+  });
+
+  group('laps and races', () {
+    Future<void> toLapTwoItem1() async {
+      await controller().playQueue(ayahs(3), repeat: 3);
+      await _pump();
+      engine.length(const Duration(seconds: 10));
+      for (var slot = 1; slot <= 7; slot++) {
+        engine.stepTo(slot);
+        await _pump();
+        engine.length(const Duration(seconds: 10));
+      }
+      expect(current().index, 1);
+    }
+
+    test(
+      'previous keeps the lap, so the queue still ends on the 3rd',
+      () async {
+        build();
+        await toLapTwoItem1();
+        await controller().previous();
+        await _pump();
+        expect(current().index, 0);
+        engine.stepTo(1);
+        await _pump();
+        engine.stepTo(2);
+        await _pump();
+        engine.finish();
+        await _pump();
+        expect(current().status, RecitationStatus.idle);
+      },
+    );
+
+    test('jumpTo keeps the lap', () async {
+      build();
+      await toLapTwoItem1();
+      await controller().jumpTo(2);
+      await _pump();
+      engine.finish();
+      await _pump();
+      expect(current().status, RecitationStatus.idle);
+    });
+
+    test('seekInQueue into another item keeps the lap', () async {
+      build();
+      await toLapTwoItem1();
+      await controller().seekInQueue(
+        current().timeline.offsetOf(2) + const Duration(seconds: 1),
+      );
+      await _pump();
+      expect(current().index, 2);
+      engine.finish();
+      await _pump();
+      expect(current().status, RecitationStatus.idle);
+    });
+
+    test('a seek in the item is never undone by an older one', () async {
+      build();
+      await controller().playQueue(ayahs(4));
+      await _pump();
+      engine.length(const Duration(seconds: 10));
+      final at = current().timeline.offsetOf(2);
+      await controller().seekInQueue(at + const Duration(seconds: 4));
+      await _pump();
+      // Another seek in the same item before its length has arrived.
+      await controller().seekInQueue(at + const Duration(seconds: 1));
+      engine.length(const Duration(seconds: 10));
+      await _pump();
+      expect(engine.lastSeek, const Duration(seconds: 1));
+      expect(current().position, const Duration(seconds: 1));
+    });
+
+    test('previous also drops a place still waiting', () async {
+      build();
+      await controller().playQueue(ayahs(4));
+      await _pump();
+      engine.length(const Duration(seconds: 10));
+      await controller().seekInQueue(
+        current().timeline.offsetOf(2) + const Duration(seconds: 4),
+      );
+      await _pump();
+      await controller().previous();
+      engine.length(const Duration(seconds: 10));
+      await _pump();
+      expect(engine.lastSeek, Duration.zero);
+      expect(current().position, Duration.zero);
+    });
+
+    test(
+      'a place that cannot be reached lets the position move again',
+      () async {
+        build();
+        await controller().playQueue(
+          RecitationQueue(<RecitationItem>[
+            RecitationItem(reciter: reciter, surah: 3, ayah: 1),
+            RecitationItem(
+              reciter: reciter,
+              surah: 2,
+              ayah: 1,
+              hasBasmala: true,
+            ),
+          ]),
+        );
+        await _pump();
+        engine.length(const Duration(seconds: 10));
+        engine.appendError = StateError('no');
+        await controller().seekInQueue(
+          current().timeline.offsetOf(1) + const Duration(seconds: 20),
+        );
+        await _pump();
+        engine.length(const Duration(seconds: 3));
+        await _pump();
+        engine.tick(const Duration(seconds: 1));
+        expect(current().position, const Duration(seconds: 1));
+      },
+    );
+
+    test('a place that waits too long is given up', () async {
+      build();
+      final before = RecitationController.pendingSeekTimeout;
+      RecitationController.pendingSeekTimeout = const Duration(
+        milliseconds: 40,
+      );
+      addTearDown(() => RecitationController.pendingSeekTimeout = before);
+      await controller().playQueue(ayahs(3));
+      await _pump();
+      engine.length(const Duration(seconds: 10));
+      await controller().seekInQueue(
+        current().timeline.offsetOf(2) + const Duration(seconds: 4),
+      );
+      await _pump();
+      // The stream never says how long it is.
+      engine.tick(const Duration(seconds: 1));
+      expect(current().position, const Duration(seconds: 4), reason: 'waiting');
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+      engine.tick(const Duration(seconds: 2));
+      expect(current().position, const Duration(seconds: 2));
+    });
+
+    test('the bar does not jump when the first clip is measured', () async {
+      build();
+      await controller().playQueue(ayahs(4));
+      await _pump();
+      engine.tick(const Duration(seconds: 5));
+      final before =
+          current().queuePosition.inMilliseconds /
+          current().queueDuration!.inMilliseconds;
+      final totalBefore = current().queueDuration!;
+      engine.length(const Duration(seconds: 5));
+      final after =
+          current().queuePosition.inMilliseconds /
+          current().queueDuration!.inMilliseconds;
+      expect(current().queuePosition, const Duration(seconds: 5));
+      expect((after - before).abs(), lessThan(0.05));
+      expect(
+        current().queueDuration!.inMilliseconds,
+        greaterThan(totalBefore.inMilliseconds * 0.5),
+      );
+    });
+
+    test('a pair clamps a place past its real end to inside it', () async {
+      build();
+      await controller().playQueue(
+        RecitationQueue(<RecitationItem>[
+          RecitationItem(reciter: reciter, surah: 3, ayah: 1),
+          RecitationItem(reciter: reciter, surah: 2, ayah: 1, hasBasmala: true),
+          RecitationItem(reciter: reciter, surah: 3, ayah: 3),
+        ]),
+      );
+      await _pump();
+      engine.length(const Duration(seconds: 10));
+      final target =
+          current().timeline.offsetOf(1) + const Duration(seconds: 20);
+      await controller().seekInQueue(target);
+      await _pump();
+      expect(current().index, 1);
+      engine.length(const Duration(seconds: 3));
+      await _pump();
+      expect(engine.lastSeekIndex, 1, reason: 'sent to the ayah recording');
+      engine.length(const Duration(seconds: 5));
+      await _pump();
+      expect(current().position, const Duration(milliseconds: 7800));
+      expect(engine.lastSeek, const Duration(milliseconds: 4800));
+    });
+
+    test(
+      'each ayah repeated inside a repeated queue, with a basmala',
+      () async {
+        build(initial: const RecitationPrefs(repeat: 2));
+        await controller().playQueue(
+          RecitationQueue(<RecitationItem>[
+            RecitationItem(
+              reciter: reciter,
+              surah: 2,
+              ayah: 1,
+              hasBasmala: true,
+            ),
+            RecitationItem(reciter: reciter, surah: 2, ayah: 2),
+          ]),
+          repeat: 2,
+        );
+        await _pump();
+        const items = [0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1];
+        expect(current().index, items[0]);
+        for (var slot = 1; slot < items.length; slot++) {
+          engine.stepTo(slot);
+          await _pump();
+          expect(current().index, items[slot], reason: 'place $slot');
+        }
+        engine.finish();
+        await _pump();
+        expect(current().status, RecitationStatus.idle);
+      },
+    );
+
+    test('a changed repeat with the basmala playing keeps the pair', () async {
+      build();
+      await controller().playQueue(
+        RecitationQueue(<RecitationItem>[
+          RecitationItem(reciter: reciter, surah: 2, ayah: 1, hasBasmala: true),
+          RecitationItem(reciter: reciter, surah: 2, ayah: 2),
+        ]),
+      );
+      await _pump();
+      expect(engine.playlist, hasLength(2));
+      await controller().setRepeat(2);
+      await _pump();
+      expect(engine.removedAfter, [0]);
+      expect(engine.playlist, hasLength(2));
+      expect(path(engine.playlist[1]), endsWith('/2/1.mp3'));
+      for (final (slot, index) in [(1, 0), (2, 0), (3, 0), (4, 1)]) {
+        engine.stepTo(slot);
+        await _pump();
+        expect(current().index, index, reason: 'place $slot');
+      }
+    });
+
+    test(
+      'a reload during an append waits for it and drops the stale place',
+      () async {
+        build();
+        await controller().playQueue(ayahs(4));
+        await _pump();
+        engine.appendGate = Completer<void>();
+        engine.stepTo(1);
+        await _pump();
+        final reloading = controller().setRepeat(2);
+        await _pump();
+        engine.appendGate!.complete();
+        await reloading;
+        await _pump();
+        // The place now playing, then its own second play.
+        expect(engine.playlist, hasLength(3));
+        expect(path(engine.playlist[2]), endsWith('/3/2.mp3'));
+        engine.stepTo(2);
+        await _pump();
+        expect(current().index, 1);
+        engine.stepTo(3);
+        await _pump();
+        expect(current().index, 2);
+      },
+    );
+
+    test('a reload while a recording loads does nothing', () async {
+      build();
+      engine.loadGate = Completer<void>();
+      final playing = controller().playQueue(ayahs(3));
+      await _pump();
+      await controller().setRepeat(3);
+      expect(engine.removedAfter, isEmpty);
+      engine.loadGate!.complete();
+      await playing;
+      await _pump();
+      engine.stepTo(1);
+      await _pump();
+      expect(current().index, 0, reason: 'the new count applies');
+    });
+  });
 }
+
+String path(RecitationSource s) => switch (s) {
+  NetworkRecitationSource(:final uri) => uri.path,
+  FileRecitationSource(:final path) => path,
+};

@@ -15,6 +15,7 @@ import '../../quran_index/domain/quran_metadata.dart';
 import '../application/recitation_controller.dart';
 import '../application/recitation_providers.dart';
 import 'listen_head_card.dart';
+import 'listen_options.dart';
 import 'listen_surah_tile.dart';
 import 'recitation_picker_sheet.dart';
 
@@ -119,6 +120,8 @@ class _ListenPageState extends ConsumerState<ListenPage> {
             sliver: SliverList(
               delegate: SliverChildListDelegate([
                 const ListenHeadCard(),
+                const SizedBox(height: AppTokens.spaceMedium),
+                const ListenOptionsRow(),
                 const SizedBox(height: AppTokens.spaceMedium),
                 const _ReciterRow(),
                 const SizedBox(height: AppTokens.spaceSection),
@@ -230,7 +233,8 @@ class _QuickStarts extends ConsumerWidget {
         _Quick.kursi,
         l10n.listenQuickKursi,
         Icons.shield_moon_outlined,
-        () => controller.playAyah(const AyahRef(2, 255)),
+        // Hafs numbering: the clips' own, whatever the Mushaf's edition.
+        () => controller.playHafsAyah(2, 255),
       ),
     ];
     return LayoutBuilder(

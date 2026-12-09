@@ -5,6 +5,8 @@ import 'package:mre_quran/features/adhkar/domain/adhkar_collection.dart';
 import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
 import 'package:mre_quran/features/quran_text/application/quran_text_providers.dart';
 import 'package:mre_quran/features/tools/application/tools_search_providers.dart';
+import 'package:mre_quran/features/tools/application/tools_feature_search.dart';
+import 'package:mre_quran/features/tools/domain/tools_feature.dart';
 import 'package:mre_quran/features/tools/domain/tools_search.dart';
 import 'package:mre_quran/features/tools/domain/tools_section.dart';
 
@@ -68,6 +70,52 @@ Future<List<ToolsSearchGroup>> _search(
 );
 
 void main() {
+  group('the Listen feature is found by', () {
+    for (final (query, language) in [
+      ('استماع', 'ar'),
+      ('الاستماع للقرآن', 'ar'),
+      ('تلاوة', 'ar'),
+      ('قارئ', 'ar'),
+      ('قراءة', 'ar'),
+      ('listen', 'en'),
+      ('recitation', 'en'),
+      ('reciter', 'en'),
+      // Either language finds it, whatever the app's own.
+      ('listen', 'ar'),
+      ('تلاوة', 'en'),
+    ]) {
+      test('"$query" ($language)', () async {
+        final hits = await const FeaturesToolsSearchSource().search(
+          query,
+          languageCode: language,
+        );
+        expect(
+          hits.map((hit) => hit.target),
+          contains(
+            isA<OpenFeature>().having(
+              (t) => t.feature,
+              'feature',
+              ToolsFeature.listen,
+            ),
+          ),
+        );
+      });
+    }
+
+    test('its title is in the language of the app', () async {
+      final ar = await const FeaturesToolsSearchSource().search(
+        'استماع',
+        languageCode: 'ar',
+      );
+      final en = await const FeaturesToolsSearchSource().search(
+        'listen',
+        languageCode: 'en',
+      );
+      expect(ar.first.title, 'الاستماع للقرآن');
+      expect(en.first.title, 'Listen to the Quran');
+    });
+  });
+
   test(
     'the adhkar and the duas are searched apart, each its own section',
     () async {

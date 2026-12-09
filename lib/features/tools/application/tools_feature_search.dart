@@ -14,6 +14,7 @@ extension ToolsFeatureWords on ToolsFeature {
     ToolsFeature.mosques => l10n.mosquesTitle,
     ToolsFeature.qibla => l10n.qiblaTitle,
     ToolsFeature.prayerAlarms => l10n.alarmsTitle,
+    ToolsFeature.listen => l10n.listenToolsTitle,
   };
 
   /// The other words people look for it by, separated by commas.
@@ -21,6 +22,7 @@ extension ToolsFeatureWords on ToolsFeature {
     ToolsFeature.mosques => l10n.mosquesKeywords,
     ToolsFeature.qibla => l10n.qiblaKeywords,
     ToolsFeature.prayerAlarms => l10n.alarmsKeywords,
+    ToolsFeature.listen => l10n.listenToolsKeywords,
   };
 }
 

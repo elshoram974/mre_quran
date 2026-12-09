@@ -128,7 +128,7 @@ class _FeatureTile extends StatelessWidget {
       icon: feature.icon,
       title: feature.title(l10n),
       subtitle: feature.subtitle(l10n),
-      onTap: () => context.push(feature.route.path),
+      onTap: () => feature.open(context),
     );
   }
 }

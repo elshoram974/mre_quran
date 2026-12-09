@@ -242,7 +242,7 @@ class _HitTile extends ConsumerWidget {
         case OpenLocation(:final location):
           unawaited(context.push<void>(location));
         case OpenFeature(:final feature):
-          unawaited(context.push<void>(feature.route.path));
+          feature.open(context);
       }
     }
 

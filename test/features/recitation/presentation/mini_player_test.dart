@@ -131,7 +131,31 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
-  testWidgets('progress line follows the clip', (tester) async {
+  testWidgets('the play button keeps the accent while loading', (tester) async {
+    final h = await _pump(tester, theme: AppTheme.dark);
+    h.engine.loadGate = Completer<void>();
+    unawaited(h.controller.playFromAyah(const AyahRef(1, 1)));
+    await _settle(tester);
+    final scheme = AppTheme.dark.colorScheme;
+    final button = tester.widget<IconButton>(
+      find.ancestor(
+        of: find.byType(CircularProgressIndicator),
+        matching: find.byType(IconButton),
+      ),
+    );
+    expect(button.onPressed, isNull);
+    final disabled = <WidgetState>{WidgetState.disabled};
+    expect(button.style!.backgroundColor!.resolve(disabled), scheme.primary);
+    expect(button.style!.foregroundColor!.resolve(disabled), scheme.onPrimary);
+    final spinner = tester.widget<CircularProgressIndicator>(
+      find.byType(CircularProgressIndicator),
+    );
+    expect(spinner.color, scheme.onPrimary);
+    h.engine.loadGate!.complete();
+    await _settle(tester);
+  });
+
+  testWidgets('progress line follows the whole queue', (tester) async {
     final h = await _pump(tester);
     await _play(tester, h);
     h.engine.length(const Duration(seconds: 10));
@@ -143,7 +167,16 @@ void main() {
         matching: find.byType(LinearProgressIndicator),
       ),
     );
-    expect(line.value, 0.5);
+    expect(h.state.queuePosition, const Duration(seconds: 5));
+    expect(
+      line.value,
+      closeTo(
+        h.state.queuePosition.inMilliseconds /
+            h.state.queueDuration!.inMilliseconds,
+        0.001,
+      ),
+    );
+    expect(line.value, lessThan(0.5));
   });
 
   testWidgets('tapping the words opens the full player', (tester) async {

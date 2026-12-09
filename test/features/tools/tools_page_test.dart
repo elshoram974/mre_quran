@@ -175,6 +175,7 @@ void main() {
       (ToolsFeature.mosques, 'أقرب مسجد'),
       (ToolsFeature.qibla, 'القبلة'),
       (ToolsFeature.prayerAlarms, 'منبهات الصلاة'),
+      (ToolsFeature.listen, 'الاستماع للقرآن'),
     ]) {
       testWidgets('$title is on the tab and opens its page', (tester) async {
         await pumpAdhkarApp(tester, settings: MemorySettingsRepository());

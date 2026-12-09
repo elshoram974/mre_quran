@@ -3662,6 +3662,66 @@ class AppLocalizationsAr extends AppLocalizations {
   String get recitationChannelName => 'تلاوة القرآن';
 
   @override
+  String get listenToolsTitle => 'الاستماع للقرآن';
+
+  @override
+  String get listenToolsTileSubtitle =>
+      'سورة أو آية أو مقطع، بصوت القارئ الذي تختاره';
+
+  @override
+  String get listenToolsKeywords =>
+      'استماع، الاستماع، تلاوة، قارئ، قراءة، صوت، سماع، سورة، قرآن';
+
+  @override
+  String listenRangeFrom(String number) {
+    return 'من الآية $number';
+  }
+
+  @override
+  String listenRangeTo(String number) {
+    return 'إلى الآية $number';
+  }
+
+  @override
+  String listenRangeAyah(String number) {
+    return 'الآية $number';
+  }
+
+  @override
+  String listenRangeAyahs(String from, String to) {
+    return 'الآيات $from–$to';
+  }
+
+  @override
+  String get listenOnce => 'مرة';
+
+  @override
+  String get listenRepeatAyah => 'تكرار الآية';
+
+  @override
+  String get listenRepeatPassage => 'تكرار المقطع';
+
+  @override
+  String get listenSpeed => 'السرعة';
+
+  @override
+  String get listenPassage => 'مقطع';
+
+  @override
+  String get listenPassageLabel => 'تشغيل مقطع: اختر أول آية وآخر آية';
+
+  @override
+  String get listenRepeatForeverMark => '∞';
+
+  @override
+  String get listenRangeHafsNote => 'الترقيم هنا بترقيم حفص.';
+
+  @override
+  String playerTotalEstimated(String time) {
+    return 'نحو $time';
+  }
+
+  @override
   String get listenContinueTitle => 'تابع من حيث توقفت';
 
   @override
@@ -3728,16 +3788,11 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get listenFromAyah => 'من آية…';
+  String get listenFromAyah => 'تشغيل مقطع…';
 
   @override
   String listenFromAyahTitle(String name) {
-    return 'ابدأ $name من آية';
-  }
-
-  @override
-  String listenFromAyahNumber(String number, String count) {
-    return 'الآية $number من $count';
+    return 'تشغيل مقطع من $name';
   }
 
   @override
@@ -3858,7 +3913,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get playerSeek => 'موضع التلاوة في هذه الآية';
+  String get playerSeek => 'موضع التلاوة في القائمة';
 
   @override
   String playerSeekValue(String position, String total) {

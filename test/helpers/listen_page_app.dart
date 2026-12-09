@@ -46,6 +46,8 @@ Future<ListenPageHarness> pumpListenPage(
   Size size = const Size(390, 844),
   double textScale = 1,
   FakeAyahAudioStore? store,
+  MushafEdition edition = MushafEditions.hafs,
+  ClipMap? clipMap,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -76,8 +78,8 @@ Future<ListenPageHarness> pumpListenPage(
           ..settings = AppSettings(localeCode: locale.languageCode),
       ),
       quranMetadataSourceProvider.overrideWithValue(FakeQuranMetadataSource()),
-      printedEditionProvider.overrideWithValue(MushafEditions.hafs),
-      clipMapProvider.overrideWith((ref) => ClipMap.identity),
+      printedEditionProvider.overrideWithValue(edition),
+      clipMapProvider.overrideWith((ref) => clipMap ?? ClipMap.identity),
     ],
   );
   addTearDown(container.dispose);

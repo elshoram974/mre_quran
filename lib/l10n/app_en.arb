@@ -2561,6 +2561,60 @@
   "mosquePhotoCommons": "Photo from Wikimedia Commons: its author and licence",
   "mosquePhotoPanoramax": "Photo from Panoramax: its author and licence",
   "recitationChannelName": "Quran recitation",
+  "listenToolsTitle": "Listen to the Quran",
+  "listenToolsTileSubtitle": "A surah, an ayah or a passage, in the voice you choose",
+  "listenToolsKeywords": "listen, listening, recitation, recite, reciter, audio, sound, quran, surah, car, sleep",
+  "listenRangeFrom": "From ayah {number}",
+  "@listenRangeFrom": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "listenRangeTo": "To ayah {number}",
+  "@listenRangeTo": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "listenRangeAyah": "Ayah {number}",
+  "@listenRangeAyah": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "listenRangeAyahs": "Ayahs {from}–{to}",
+  "@listenRangeAyahs": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "listenOnce": "Once",
+  "listenRepeatAyah": "Repeat each ayah",
+  "listenRepeatPassage": "Repeat the passage",
+  "listenSpeed": "Speed",
+  "listenPassage": "Passage",
+  "listenPassageLabel": "Play a passage: choose the first and last ayah",
+  "listenRepeatForeverMark": "∞",
+  "listenRangeHafsNote": "The numbers here follow the Hafs numbering.",
+  "playerTotalEstimated": "About {time}",
+  "@playerTotalEstimated": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "listenContinueTitle": "Continue where you stopped",
   "listenNowPlaying": "Playing now",
   "listenPlace": "{surah} · ayah {ayah}",
@@ -2627,22 +2681,11 @@
       }
     }
   },
-  "listenFromAyah": "From an ayah…",
-  "listenFromAyahTitle": "Start {name} from an ayah",
+  "listenFromAyah": "Play a passage…",
+  "listenFromAyahTitle": "Play a passage of {name}",
   "@listenFromAyahTitle": {
     "placeholders": {
       "name": {
-        "type": "String"
-      }
-    }
-  },
-  "listenFromAyahNumber": "Ayah {number} of {count}",
-  "@listenFromAyahNumber": {
-    "placeholders": {
-      "number": {
-        "type": "String"
-      },
-      "count": {
         "type": "String"
       }
     }
@@ -2730,7 +2773,7 @@
       }
     }
   },
-  "playerSeek": "Position in this ayah",
+  "playerSeek": "Position in the playlist",
   "playerSeekValue": "{position} of {total}",
   "@playerSeekValue": {
     "placeholders": {

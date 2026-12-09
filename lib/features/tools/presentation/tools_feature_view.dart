@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
@@ -13,6 +16,7 @@ extension ToolsFeatureView on ToolsFeature {
     ToolsFeature.mosques => Icons.place_outlined,
     ToolsFeature.qibla => Icons.explore_outlined,
     ToolsFeature.prayerAlarms => Icons.alarm_outlined,
+    ToolsFeature.listen => Icons.headphones_outlined,
   };
 
   /// What the feature does, under its name.
@@ -20,6 +24,7 @@ extension ToolsFeatureView on ToolsFeature {
     ToolsFeature.mosques => l10n.mosquesTileSubtitle,
     ToolsFeature.qibla => l10n.qiblaTileSubtitle,
     ToolsFeature.prayerAlarms => l10n.alarmsTileSubtitle,
+    ToolsFeature.listen => l10n.listenToolsTileSubtitle,
   };
 
   /// The feature's page.
@@ -27,5 +32,13 @@ extension ToolsFeatureView on ToolsFeature {
     ToolsFeature.mosques => AppRoute.mosques,
     ToolsFeature.qibla => AppRoute.qibla,
     ToolsFeature.prayerAlarms => AppRoute.prayerAlarms,
+    ToolsFeature.listen => AppRoute.listen,
+  };
+
+  /// Opens the feature: a page over the tab, or, for a tab of the shell (the
+  /// Listen tab), the tab itself.
+  void open(BuildContext context) => switch (this) {
+    ToolsFeature.listen => context.go(route.path),
+    _ => unawaited(context.push<void>(route.path)),
   };
 }
