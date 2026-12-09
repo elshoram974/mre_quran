@@ -13,6 +13,7 @@ What the app asks for, when, and why. Check this list before each release.
 | Full-screen alarm (`USE_FULL_SCREEN_INTENT`) | Android 10+ | Not asked by the app; Android 14+ grants it only to apps Google Play lets use it, and the person may turn it off in the app's settings, where the prayer alarms page sends them with its "Allow" button (D-115) | The screen a prayer alarm the person set fills while it rings, over the lock screen (`PrayerAlarmActivity`, D-105) | **Google Play asks for a declaration** on Android 14+: the app's core use is "alarm" (the alarms the person sets before or after a prayer). Without it the alarm still rings, with a heads-up notice instead of the screen. |
 | Vibration (`VIBRATE`) | Android | Not asked (normal permission) | Counting adhkar, finishing a step | The person can switch it off in Settings |
 | Motion sensors (accelerometer, magnetometer; on iOS also Core Motion's device motion, for the calibrated magnetic field) | Android, iOS | Only while the Qibla page is open; no permission is asked | Shows which way the phone points and how it is tilted | Read on the device, never stored or sent. `sensors_plus` declares no permission on Android. On iOS `CMMotionManager` needs no authorisation, so no prompt appears; `NSMotionUsageDescription` is still in `ios/Runner/Info.plist` (Arabic · English), because `sensors_plus` also carries Core Motion's altimeter (its barometer), which iOS guards with that key and which ends the app if reached without it. The app never reads the barometer. The screen's rotation, read for the compass, needs no permission either |
+| Media playback (foreground service `mediaPlayback`, `WAKE_LOCK`) | Android | Not asked (normal permissions) | Only while a recitation plays | Keeps the recitation playing with the screen off and shows the media notification with its play, pause and skip buttons | **Google Play asks for a foreground-service declaration** for `mediaPlayback`. Use: "plays the Quran recitation the person starts". The service (audio_service) stops when playback ends. The adhan and the prayer alarms use their own `mediaPlayback` services |
 | Internet | Android | Normal permission | Downloading offline Mushaf packs, and the ayahs of a recitation when one is played | |
 
 The location plugin declares a foreground service the app never starts; `AndroidManifest.xml` removes it, so
@@ -42,8 +43,9 @@ the store sees no location foreground service.
 - **Motion:** the `NSMotionUsageDescription` text is in `ios/Runner/Info.plist`. Nothing from the sensors is collected, so nothing is declared for it.
 - **Crash data (Crashlytics):** "Crash Data" and "Other Diagnostic Data", used for App Functionality, not
   linked to the person, not used for tracking.
-- **Notifications:** local only. No push. `UIBackgroundModes` holds `fetch` only, for the background refresh
-  that plans the alerts again (D-106).
+- **Notifications:** local only. No push. `UIBackgroundModes` holds `fetch` and `audio`: `fetch` for the background refresh
+  that plans the alerts again (D-106), `audio` so a recitation the person starts keeps playing with the screen
+  off and shows in Now Playing and on the lock screen.
 - **Remote Config (Firebase):** sends the Firebase installation ID to read the app's settings from afar. Not
   linked to the person, not used for tracking; review whether App Store Connect asks for "Device ID" under App
   Functionality.

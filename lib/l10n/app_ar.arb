@@ -2090,5 +2090,7 @@
   "mosqueAbout": "عن المسجد",
   "mosquePhoto": "صورة {name}",
   "mosquePhotoCommons": "الصورة من ويكيميديا كومنز: صاحبها وترخيصها",
-  "mosquePhotoPanoramax": "الصورة من Panoramax: صاحبها وترخيصها"
+  "mosquePhotoPanoramax": "الصورة من Panoramax: صاحبها وترخيصها",
+  "recitationChannelName": "تلاوة القرآن",
+  "recitationBasmala": "البسملة"
 }

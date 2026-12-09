@@ -39,7 +39,8 @@ class StoredSurah {
     required this.lastUsed,
   });
 
-  /// The surah number, 1 to 114.
+  /// The surah number, 1 to 114, or [AyahClip.basmalaSurah] (0) for the
+  /// reciter's own basmala recording: show it as the basmala.
   final int surah;
 
   /// How many ayah files are saved.
@@ -68,6 +69,9 @@ abstract interface class AyahAudioStore {
     AyahAudioToken? token,
     void Function(double progress)? onProgress,
   });
+
+  /// Removes the saved file of the ayah, for example a broken one.
+  Future<void> delete(String reciterId, int surah, int ayah);
 
   /// Stamps the ayah as used now, so [trim] keeps it longest.
   Future<void> markUsed(String reciterId, int surah, int ayah);
@@ -304,6 +308,12 @@ class FileAyahAudioStore implements AyahAudioStore {
           ? const AyahAudioException(AyahAudioFailure.network)
           : error;
     }
+  }
+
+  @override
+  Future<void> delete(String reciterId, int surah, int ayah) async {
+    await _delete(await _file(reciterId, surah, ayah));
+    await _removeEmptyFolders();
   }
 
   @override

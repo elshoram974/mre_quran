@@ -10,6 +10,14 @@ class AyahClip {
     required this.ayah,
   });
 
+  /// The reserved surah number under which the store keeps a reciter's own
+  /// basmala recording (when it is not Al-Fatiha 1:1). It is never a real
+  /// surah: lists of saved audio show it as the basmala, apart from the 114.
+  static const int basmalaSurah = 0;
+
+  /// The reserved ayah number that goes with [basmalaSurah].
+  static const int basmalaAyah = 0;
+
   /// The [Reciter.id] that recites it.
   final String reciterId;
 

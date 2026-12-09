@@ -3663,4 +3663,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get mosquePhotoPanoramax =>
       'Photo from Panoramax: its author and licence';
+
+  @override
+  String get recitationChannelName => 'Quran recitation';
+
+  @override
+  String get recitationBasmala => 'Basmala';
 }

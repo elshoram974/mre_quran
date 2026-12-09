@@ -6069,6 +6069,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Photo from Panoramax: its author and licence'**
   String get mosquePhotoPanoramax;
+
+  /// No description provided for @recitationChannelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Quran recitation'**
+  String get recitationChannelName;
+
+  /// No description provided for @recitationBasmala.
+  ///
+  /// In en, this message translates to:
+  /// **'Basmala'**
+  String get recitationBasmala;
 }
 
 class _AppLocalizationsDelegate

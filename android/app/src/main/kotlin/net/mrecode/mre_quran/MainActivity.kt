@@ -3,11 +3,16 @@ package net.mrecode.mre_quran
 import android.content.Intent
 import android.os.Bundle
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import io.flutter.embedding.android.FlutterActivity
+import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity() {
+/**
+ * Extends audio_service's activity, which hands Flutter the engine the media
+ * service shares, so the recitation keeps playing and the notification's
+ * buttons reach Dart when the screen is off or the activity is gone.
+ */
+class MainActivity : AudioServiceActivity() {
     private val widgetChannel = "net.mrecode.mre_quran/prayer_widget"
     private val adhkarWidgetChannel = "net.mrecode.mre_quran/adhkar_widget"
     private val homeWidgetsChannel = "net.mrecode.mre_quran/home_widgets"

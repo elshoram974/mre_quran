@@ -3648,4 +3648,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get mosquePhotoPanoramax => 'الصورة من Panoramax: صاحبها وترخيصها';
+
+  @override
+  String get recitationChannelName => 'تلاوة القرآن';
+
+  @override
+  String get recitationBasmala => 'البسملة';
 }

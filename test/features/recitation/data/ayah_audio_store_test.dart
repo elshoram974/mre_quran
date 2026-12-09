@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/features/recitation/data/ayah_audio_fetcher.dart';
 import 'package:mre_quran/features/recitation/data/ayah_audio_store.dart';
+import 'package:mre_quran/features/recitation/domain/ayah_clip.dart';
 
 /// Answers each address with the stream its [answers] entry makes, or with
 /// [bytes]. Counts the requests and notes each stream that was cancelled.
@@ -369,6 +370,63 @@ void main() {
     expect(surahs[0].bytes, 10);
     expect(surahs[0].lastUsed, now.subtract(const Duration(days: 3)));
     expect(await target.totalBytes(), 25);
+  });
+
+  test(
+    'the basmala has its own entry and never mixes with real ayahs',
+    () async {
+      final target = store(_FakeFetcher());
+      await put(
+        target,
+        'a',
+        AyahClip.basmalaSurah,
+        AyahClip.basmalaAyah,
+        bytes: 4,
+      );
+      await put(target, 'a', 1, 1, bytes: 6);
+      await put(target, 'a', 2, 1, bytes: 8);
+
+      final surahs = await target.surahs('a');
+      expect(surahs.map((s) => s.surah), [0, 1, 2]);
+      expect(surahs.first.files, 1);
+      expect(surahs.first.bytes, 4);
+      expect(await target.savedAyahs('a', 0), {0});
+      expect(await target.savedAyahs('a', 1), {1});
+      expect((await target.reciters()).single.files, 3);
+
+      await target.deleteSurah('a', 2);
+      expect(await target.savedAyahs('a', 0), {0});
+      await target.deleteSurah('a', 0);
+      expect(await target.savedAyahs('a', 0), isEmpty);
+      expect(await target.savedAyahs('a', 1), {1});
+    },
+  );
+
+  test('trim treats the basmala like any other file', () async {
+    final target = store(_FakeFetcher());
+    await put(
+      target,
+      'a',
+      AyahClip.basmalaSurah,
+      AyahClip.basmalaAyah,
+      bytes: 5,
+      age: const Duration(days: 9),
+    );
+    await put(target, 'a', 1, 1, bytes: 5, age: const Duration(days: 1));
+    expect(await target.trim(5), 5);
+    expect(await target.savedAyahs('a', 0), isEmpty);
+    expect(await target.savedAyahs('a', 1), {1});
+  });
+
+  test('delete removes one file and leaves the rest', () async {
+    final target = store(_FakeFetcher());
+    await put(target, 'a', 1, 1);
+    await put(target, 'a', 1, 2);
+    await target.delete('a', 1, 1);
+    expect(await target.savedAyahs('a', 1), {2});
+    await target.delete('a', 1, 1);
+    await target.delete('a', 1, 2);
+    expect(Directory('${folder.path}/a').existsSync(), isFalse);
   });
 
   test('deletes by surah, reciter and all, removing empty folders', () async {

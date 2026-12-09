@@ -1,0 +1,205 @@
+import 'package:just_audio/just_audio.dart';
+
+/// Something the engine can play: a saved file or a network address.
+sealed class RecitationSource {
+  const RecitationSource();
+}
+
+/// A recording kept on the phone.
+final class FileRecitationSource extends RecitationSource {
+  /// Creates a source for the file at [path].
+  const FileRecitationSource(this.path);
+
+  /// Absolute path of the file.
+  final String path;
+
+  @override
+  bool operator ==(Object other) =>
+      other is FileRecitationSource && other.path == path;
+
+  @override
+  int get hashCode => path.hashCode;
+}
+
+/// A recording streamed from the network.
+final class NetworkRecitationSource extends RecitationSource {
+  /// Creates a source for [uri].
+  const NetworkRecitationSource(this.uri);
+
+  /// Where to stream it from.
+  final Uri uri;
+
+  @override
+  bool operator ==(Object other) =>
+      other is NetworkRecitationSource && other.uri == uri;
+
+  @override
+  int get hashCode => uri.hashCode;
+}
+
+/// Where the engine is in loading and playing its sources.
+enum RecitationEngineState {
+  /// Nothing loaded.
+  idle,
+
+  /// Loading the source.
+  loading,
+
+  /// Waiting for data.
+  buffering,
+
+  /// Can play.
+  ready,
+
+  /// The last source has ended.
+  completed,
+}
+
+/// A load that another load or a stop replaced before it finished. Not a
+/// failure: whoever asked for the newer one is waiting on that.
+class RecitationLoadSuperseded implements Exception {
+  /// Creates the exception.
+  const RecitationLoadSuperseded();
+
+  @override
+  String toString() => 'RecitationLoadSuperseded()';
+}
+
+/// A playback failure.
+class RecitationEngineError {
+  /// Creates the error; [index] is the playlist position that failed, when
+  /// the player says.
+  const RecitationEngineError(this.cause, {this.index});
+
+  /// What went wrong.
+  final Object cause;
+
+  /// The playlist position that failed, or null when unknown.
+  final int? index;
+}
+
+/// The thin seam over the audio player, so tests need no platform.
+///
+/// It plays a playlist: [setSource] replaces it with one source, [append]
+/// adds the next one so the change is gapless.
+abstract interface class RecitationEngine {
+  /// Replaces the playlist with [source] and loads it, paused.
+  ///
+  /// Throws when the source cannot be loaded, or [RecitationLoadSuperseded]
+  /// when a newer load or [stop] replaced it first.
+  Future<void> setSource(RecitationSource source);
+
+  /// Adds [source] after the last one.
+  Future<void> append(RecitationSource source);
+
+  /// Starts or resumes playing.
+  Future<void> play();
+
+  /// Pauses, keeping the place.
+  Future<void> pause();
+
+  /// Moves the current source to [position].
+  Future<void> seek(Duration position);
+
+  /// Stops and drops the playlist.
+  Future<void> stop();
+
+  /// Sets the speed, 1.0 being normal.
+  Future<void> setSpeed(double speed);
+
+  /// Where the current source is.
+  Stream<Duration> get positionStream;
+
+  /// How long the current source is, when known.
+  Stream<Duration?> get durationStream;
+
+  /// Whether it is playing (or about to, once data arrives).
+  Stream<bool> get playingStream;
+
+  /// The loading and playing state.
+  Stream<RecitationEngineState> get stateStream;
+
+  /// The playlist index now playing; changes at each gapless step.
+  Stream<int?> get indexStream;
+
+  /// Playback failures, for example a stream that cannot be reached.
+  Stream<RecitationEngineError> get errors;
+
+  /// Frees the player.
+  Future<void> dispose();
+}
+
+/// [RecitationEngine] over `just_audio`.
+class JustAudioRecitationEngine implements RecitationEngine {
+  /// Creates the engine. [player] is for tests that bring their own.
+  JustAudioRecitationEngine({AudioPlayer? player})
+    : _player = player ?? AudioPlayer();
+
+  final AudioPlayer _player;
+
+  static AudioSource _toAudio(RecitationSource source) => switch (source) {
+    FileRecitationSource(:final path) => AudioSource.file(path),
+    NetworkRecitationSource(:final uri) => AudioSource.uri(uri),
+  };
+
+  @override
+  Future<void> setSource(RecitationSource source) async {
+    try {
+      await _player.setAudioSources(<AudioSource>[_toAudio(source)]);
+    } on PlayerInterruptedException {
+      throw const RecitationLoadSuperseded();
+    }
+  }
+
+  @override
+  Future<void> append(RecitationSource source) async {
+    await _player.addAudioSource(_toAudio(source));
+  }
+
+  @override
+  Future<void> play() => _player.play();
+
+  @override
+  Future<void> pause() => _player.pause();
+
+  @override
+  Future<void> seek(Duration position) => _player.seek(position);
+
+  @override
+  Future<void> stop() => _player.stop();
+
+  @override
+  Future<void> setSpeed(double speed) => _player.setSpeed(speed);
+
+  @override
+  Stream<Duration> get positionStream => _player.positionStream;
+
+  @override
+  Stream<Duration?> get durationStream => _player.durationStream;
+
+  @override
+  Stream<bool> get playingStream => _player.playingStream;
+
+  @override
+  Stream<RecitationEngineState> get stateStream =>
+      _player.processingStateStream.map(
+        (state) => switch (state) {
+          ProcessingState.idle => RecitationEngineState.idle,
+          ProcessingState.loading => RecitationEngineState.loading,
+          ProcessingState.buffering => RecitationEngineState.buffering,
+          ProcessingState.ready => RecitationEngineState.ready,
+          ProcessingState.completed => RecitationEngineState.completed,
+        },
+      );
+
+  @override
+  Stream<int?> get indexStream => _player.currentIndexStream;
+
+  @override
+  Stream<RecitationEngineError> get errors => _player.errorStream.map(
+    (error) => RecitationEngineError(error, index: error.index),
+  );
+
+  @override
+  Future<void> dispose() => _player.dispose();
+}

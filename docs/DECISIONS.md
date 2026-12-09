@@ -1634,3 +1634,23 @@
   in the app support folder). A file is moved in only when complete, so a broken download never counts. The least recently
   played files go first when the cap the person sets (1 GB by default, can be off) is passed. Settings show the space by
   reading, reciter and surah, and delete at each level.
+
+## D-121: Recitation player: one gapless queue of ayah clips, started only on the first play, kept running with the screen off
+
+- **Decision (queue):** a recitation is a queue of ayah clips (`RecitationQueue`) played as one gapless playlist by
+  `just_audio` (`setAudioSources` and `addAudioSource`). The next clip is appended before the current one ends, and the
+  next three are saved in the background. A surah gets its Basmala first, except Al-Fatiha and At-Tawbah, and only for a
+  reciter whose Basmala is on the host (`Reciter.basmalaFile`). The Basmala is stored under the reserved key surah 0, ayah
+  0 (`AyahClip.basmalaSurah`). The queue goes on to the next surah by itself unless the person turned that off.
+- **Decision (start-up):** nothing audio runs at launch. `AudioService.init`, the audio session and the engine are created
+  on the first play (`recitationHandlerProvider`), so the start-up measurement does not change.
+- **Decision (background):** `audio_service` shows the media notification (title surah and ayah, artist the reciter, album
+  the playlist or the reading) with previous, play or pause, next and stop, and the lock screen and headset buttons work.
+  `androidStopForegroundOnPause` is false, so a paused recitation keeps its notification and can be resumed from it
+  without Android 12+ refusing to start the service again; swiping the app away stops a paused recitation and never a
+  playing one. The audio session is "speech" (an adhan or a call interrupts, then it resumes; unplugging headphones
+  pauses). `MainActivity` extends `AudioServiceActivity` so the service and the activity share one Flutter engine.
+- **Decision (failures):** a clip that cannot be loaded is fetched and saved once; if it fails again its file is deleted
+  and the next saved clip plays, or the player shows an error (offline, not found, busy, other) that Resume retries.
+- **Not checked:** no device run. The notification, lock screen, headset buttons, Now Playing and the shared engine after
+  the activity is recreated need a manual check, and the start-up measurement in `docs/PERFORMANCE.md` should be repeated.
