@@ -300,6 +300,36 @@ void main() {
     );
   });
 
+  testWidgets('a mosque with photos shows them, and a tap shows one whole', (
+    tester,
+  ) async {
+    final photo = MosquePhoto.commons('Mosque.jpg')!;
+    source.byRadius = {
+      3000: [
+        Mosque(
+          id: 'node/9',
+          latitude: 30.042,
+          longitude: 31.24,
+          names: const {'': 'مسجد الصور'},
+          photos: [photo],
+        ),
+      ],
+    };
+    await pump(tester);
+    await tester.tap(find.text('مسجد الصور'));
+    await tester.pumpAndSettle();
+    final strip = find.bySemanticsLabel(RegExp('مسجد الصور'));
+    expect(find.byType(Image), findsOneWidget);
+    expect(strip, findsWidgets);
+    await tester.tap(find.byType(Image));
+    await tester.pumpAndSettle();
+    expect(find.byType(InteractiveViewer), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.copyright_outlined));
+    await tester.pumpAndSettle();
+    expect(links.opened, contains(photo.page));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('details of a mosque are sent with what it has', (tester) async {
     await pump(tester);
     await tester.tap(find.text('مسجد القريب'));

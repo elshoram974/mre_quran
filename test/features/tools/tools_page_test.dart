@@ -267,6 +267,41 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('each section of the search folds away and opens again', (
+    tester,
+  ) async {
+    await pumpAdhkarApp(
+      tester,
+      catalog: fixtureCatalogWithDuas(),
+      searchPrayerGuide: false,
+    );
+    await tester.tap(find.byType(AppSearchButton));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'ال');
+    await tester.pump(searchPause);
+    await tester.pumpAndSettle();
+    final adhkar = find.widgetWithText(AppFoldHeader, 'الأذكار');
+    expect(find.text('أذكار الصباح'), findsOneWidget);
+    expect(
+      tester.getSemantics(adhkar),
+      matchesSemantics(
+        label: 'الأذكار, ${tester.widget<AppFoldHeader>(adhkar).count}',
+        isButton: true,
+        hasExpandedState: true,
+        isExpanded: true,
+        hasTapAction: true,
+      ),
+    );
+    await tester.tap(adhkar);
+    await tester.pumpAndSettle();
+    expect(find.text('أذكار الصباح'), findsNothing);
+    // The other section is untouched.
+    expect(find.text('دعاء الركوب'), findsOneWidget);
+    await tester.tap(adhkar);
+    await tester.pumpAndSettle();
+    expect(find.text('أذكار الصباح'), findsOneWidget);
+  });
+
   testWidgets('the search lays out in English, in the dark, with large text', (
     tester,
   ) async {

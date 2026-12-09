@@ -449,4 +449,96 @@ void main() {
       expect(en.single.title, 'Nearest mosque');
     });
   });
+
+  group('photos', () {
+    test('tags link to Commons and Panoramax, each photo once', () {
+      final photos = MosquePhoto.fromTags({
+        'wikimedia_commons': 'File:Al Azhar.jpg;Category:Al-Azhar',
+        'image':
+            'https://commons.wikimedia.org/wiki/File:Al_Azhar.jpg;'
+            'https://example.com/x.jpg',
+        'panoramax': '11111111-2222-3333-4444-555555555555',
+      });
+      expect(photos, hasLength(2));
+      expect(photos.first.source, PhotoSource.wikimediaCommons);
+      expect(
+        photos.first.image.toString(),
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Al_Azhar.jpg'
+        '?width=960',
+      );
+      expect(
+        photos.first.page.toString(),
+        'https://commons.wikimedia.org/wiki/File:Al_Azhar.jpg',
+      );
+      expect(photos.last.source, PhotoSource.panoramax);
+      expect(
+        photos.last.image.toString(),
+        'https://api.panoramax.xyz/api/pictures/'
+        '11111111-2222-3333-4444-555555555555/sd.jpg',
+      );
+    });
+
+    test('a link elsewhere is left out: nothing says its licence', () {
+      expect(
+        MosquePhoto.fromTags({'image': 'https://example.com/x.jpg'}),
+        isEmpty,
+      );
+      expect(MosquePhoto.fromTags(const {}), isEmpty);
+    });
+
+    test('a Wikidata item gives its P18 file, or nothing', () {
+      final item = jsonEncode({
+        'entities': {
+          'Q1': {
+            'claims': {
+              'P18': [
+                {
+                  'mainsnak': {
+                    'datavalue': {'value': 'Blue Mosque.jpg'},
+                  },
+                },
+              ],
+            },
+          },
+        },
+      });
+      expect(
+        OsmMosqueSource.parseWikidataPhoto(item)?.page.path,
+        '/wiki/File:Blue_Mosque.jpg',
+      );
+      expect(
+        OsmMosqueSource.parseWikidataPhoto(
+          jsonEncode({
+            'entities': {
+              'Q1': {'claims': <String, Object?>{}},
+            },
+          }),
+        ),
+        isNull,
+      );
+    });
+
+    test('the photos of a mosque add its Wikidata photo once', () async {
+      final own = MosquePhoto.commons('A.jpg')!;
+      final source = FakeMosqueSource()
+        ..wikidataPhotos = {'Q1': MosquePhoto.commons('B.jpg')!};
+      final container = ProviderContainer(
+        overrides: [mosqueSourceProvider.overrideWithValue(source)],
+      );
+      addTearDown(container.dispose);
+      final mosque = Mosque(
+        id: 'node/1',
+        latitude: 30,
+        longitude: 31,
+        names: const {},
+        photos: [own],
+        wikidata: 'Q1',
+      );
+      final photos = await container.read(mosquePhotosProvider(mosque).future);
+      expect(photos.map((p) => p.page.path), [
+        '/wiki/File:A.jpg',
+        '/wiki/File:B.jpg',
+      ]);
+    });
+  });
 }
