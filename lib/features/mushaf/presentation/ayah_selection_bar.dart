@@ -8,6 +8,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../quran_text/domain/ayah_range.dart';
+import '../../recitation/presentation/recitation_bar.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/ayah_selection_provider.dart';
 import 'ayah_share_format.dart';
@@ -38,6 +39,22 @@ class AyahSelectionLayer extends ConsumerStatefulWidget {
 
 class _AyahSelectionLayerState extends ConsumerState<AyahSelectionLayer> {
   bool _atTop = false;
+  final GlobalKey _bars = GlobalKey();
+
+  /// Whether the bars should sit at the top for a tap at [dy] of [height]:
+  /// away from the tap, taking the real height of the bars into account, so
+  /// a tall stack (large text, a short window) never lies over the ayah
+  /// tapped when the other end is clear.
+  bool _topFor(double dy, double height) {
+    final box = _bars.currentContext?.findRenderObject() as RenderBox?;
+    final stack = box != null && box.hasSize ? box.size.height : 0.0;
+    var atTop = dy > height / 2;
+    final coversTop = dy < widget.top + stack;
+    final coversBottom = dy > height - widget.bottom - stack;
+    if (atTop && coversTop && !coversBottom) atTop = false;
+    if (!atTop && coversBottom && !coversTop) atTop = true;
+    return atTop;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +68,7 @@ class _AyahSelectionLayerState extends ConsumerState<AyahSelectionLayer> {
         behavior: HitTestBehavior.translucent,
         onPointerDown: (event) {
           if (!choosing) return;
-          final atTop = event.localPosition.dy > constraints.maxHeight / 2;
+          final atTop = _topFor(event.localPosition.dy, constraints.maxHeight);
           if (atTop != _atTop) setState(() => _atTop = atTop);
         },
         child: IgnorePointer(
@@ -72,11 +89,38 @@ class _AyahSelectionLayerState extends ConsumerState<AyahSelectionLayer> {
                   start: 12,
                   end: 12,
                 ),
-                child: const AyahSelectionBar(),
+                child: _ChoosingBars(key: _bars),
               ),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The selection bar with the recitation bar under it: listening is one tap
+/// from choosing, from the first ayah chosen.
+class _ChoosingBars extends ConsumerWidget {
+  const _ChoosingBars({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final first = ref.watch(
+      ayahSelectionProvider.select((s) => s?.range.start),
+    );
+    return ConstrainedBox(
+      constraints: const BoxConstraints(
+        maxWidth: ShellNavigation.bottomBarMaxWidth,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppTokens.spaceSmall,
+        children: [
+          const AyahSelectionBar(),
+          if (first != null) RecitationBar(selected: first, dense: true),
+        ],
       ),
     );
   }

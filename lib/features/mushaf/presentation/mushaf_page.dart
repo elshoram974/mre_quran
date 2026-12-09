@@ -33,6 +33,7 @@ import 'reader_bar.dart';
 import 'reader_controls.dart';
 import 'reader_navigation.dart';
 import 'reader_orientation.dart';
+import 'reader_playback_layer.dart';
 import 'reader_prayer_pill.dart';
 
 /// The Mushaf tab: the pages, labelled like a printed Mushaf (surah, hizb and
@@ -154,6 +155,14 @@ class MushafPage extends ConsumerWidget {
                   start: chromeStart,
                   end: AppTokens.spaceMedium,
                   child: _ReaderControlsLayer(metadata: structure),
+                ),
+                // A recitation going on keeps its controls here once the
+                // choosing is over, above the page controls.
+                PositionedDirectional(
+                  bottom: bottom,
+                  start: chromeStart,
+                  end: AppTokens.spaceMedium,
+                  child: const ReaderPlaybackLayer(),
                 ),
                 // While ayahs are being chosen, their count and actions take
                 // the controls' place, and move out of the way of the ayahs

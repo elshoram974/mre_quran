@@ -546,4 +546,119 @@ void main() {
     await _pump();
     expect(handler.mediaItem.value!.title, 'Surah S3 · Ayah 1');
   });
+
+  test('changeReciter puts the whole queue in the new voice, same place, and '
+      'remembers it', () async {
+    build();
+    final other = RecitersCatalogue.of('hafs').last;
+    await controller().playQueue(ayahs(3), startIndex: 1);
+    await _pump();
+    await controller().changeReciter(other);
+    await _pump();
+    expect(current().status, RecitationStatus.playing);
+    expect(current().queue.length, 3);
+    expect(current().index, 1);
+    expect(current().item!.ayah, 2);
+    expect(current().queue.items.every((i) => i.reciter == other), isTrue);
+    expect(
+      container.read(recitationPrefsProvider).value!.lastReciterByQiraa['hafs'],
+      other.id,
+    );
+  });
+
+  test('changeReciter while idle only remembers the reciter', () async {
+    build();
+    final other = RecitersCatalogue.of('hafs').last;
+    await container.read(recitationPrefsProvider.future);
+    await controller().changeReciter(other);
+    await _pump();
+    expect(current().status, RecitationStatus.idle);
+    expect(engine.setCalls, isEmpty);
+    expect(container.read(currentReciterProvider), other);
+  });
+
+  test('changeReciter keeps a paused recitation paused', () async {
+    build();
+    final other = RecitersCatalogue.of('hafs').last;
+    await controller().playQueue(ayahs(3), startIndex: 1);
+    await _pump();
+    await controller().pause();
+    await _pump();
+    expect(current().status, RecitationStatus.paused);
+    await controller().changeReciter(other);
+    await _pump();
+    expect(current().status, RecitationStatus.paused);
+    expect(current().item!.reciter, other);
+    expect(engine.isPlaying, isFalse);
+  });
+
+  test('changeReciter goes on from where it was after a few seconds, else '
+      'starts again', () async {
+    build();
+    final other = RecitersCatalogue.of('hafs').last;
+    await controller().playQueue(ayahs(3));
+    await _pump();
+    engine.tick(const Duration(seconds: 8));
+    await _pump();
+    await controller().changeReciter(other);
+    await _pump();
+    expect(engine.lastSeek, const Duration(seconds: 8));
+
+    final again = RecitersCatalogue.of('hafs').first;
+    engine.lastSeek = null;
+    engine.tick(const Duration(seconds: 1));
+    await _pump();
+    await controller().changeReciter(again);
+    await _pump();
+    expect(engine.lastSeek, isNull);
+  });
+
+  test('changeReciter to the reciter already playing does nothing', () async {
+    build();
+    await controller().playQueue(ayahs(2));
+    await _pump();
+    final calls = engine.setCalls.length;
+    await controller().changeReciter(reciter);
+    await _pump();
+    expect(engine.setCalls.length, calls);
+    expect(current().status, RecitationStatus.playing);
+  });
+
+  test(
+    'changeReciter after an error changes the queue but does not retry',
+    () async {
+      build();
+      final other = RecitersCatalogue.of('hafs').last;
+      store.failure = AyahAudioFailure.network;
+      engine.failWhen = (source) => source is NetworkRecitationSource;
+      await controller().playQueue(ayahs(3));
+      await _pump();
+      expect(current().status, RecitationStatus.error);
+      final calls = engine.setCalls.length;
+      await controller().changeReciter(other);
+      await _pump();
+      expect(current().status, RecitationStatus.error);
+      expect(engine.setCalls.length, calls);
+      expect(current().queue.items.every((i) => i.reciter == other), isTrue);
+      // Retry plays in the new voice.
+      store.failure = null;
+      engine.failWhen = null;
+      await controller().resume();
+      await _pump();
+      expect(current().status, RecitationStatus.playing);
+      expect(current().item!.reciter, other);
+    },
+  );
+
+  test('a second play asked at once is ignored and the state is loading '
+      'at once', () async {
+    build();
+    final first = controller().playAyah(const AyahRef(3, 2));
+    expect(current().status, RecitationStatus.loading);
+    final second = controller().playAyah(const AyahRef(3, 2));
+    await Future.wait([first, second]);
+    await _pump();
+    expect(engine.setCalls, hasLength(1));
+    expect(current().status, RecitationStatus.playing);
+  });
 }

@@ -17,6 +17,8 @@ import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/app_surface_card.dart';
 import '../../bookmarks/application/bookmarks_provider.dart';
 import '../../quran_index/domain/quran_metadata.dart';
+import '../../recitation/application/recitation_controller.dart';
+import '../../recitation/application/recitation_providers.dart';
 import '../../quran_text/domain/ayah_range.dart';
 import '../../quran_text/domain/ayah_texts.dart';
 import '../../settings/application/digits_provider.dart';
@@ -185,6 +187,16 @@ class _AyahActions extends ConsumerWidget {
       );
     }
 
+    // Taken before the sheet closes, which takes its `ref` with it.
+    final player = ref.read(recitationControllerProvider.notifier);
+    final toEnd = ref.watch(
+      recitationPrefsProvider.select((p) => p.value?.continueToEnd ?? true),
+    );
+    void listen() {
+      Navigator.of(context).pop();
+      unawaited(toEnd ? player.playFromAyah(target) : player.playAyah(target));
+    }
+
     final edition = tafsir;
     // Either may be hidden from afar (`disabled_features`).
     final remote = ref.watch(remoteValuesProvider);
@@ -234,6 +246,11 @@ class _AyahActions extends ConsumerWidget {
         children: [
           AppActionStrip(
             actions: [
+              AppStripAction(
+                icon: Icons.play_arrow_rounded,
+                label: l10n.readerListenAction,
+                onTap: listen,
+              ),
               AppStripAction(
                 icon: Icons.copy_outlined,
                 label: l10n.copyAyah,

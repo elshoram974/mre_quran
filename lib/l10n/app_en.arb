@@ -1584,6 +1584,8 @@
       }
     }
   },
+  "readerListenFollow": "Follow along",
+  "readerListenAction": "Listen",
   "selectAyahs": "Select more ayahs",
   "selectionHint": "Tap the last ayah you want, even on another page",
   "selectionCount": "{count, plural, =1{1 ayah} other{{number} ayahs}}",
@@ -2558,5 +2560,68 @@
   "mosquePhotoCommons": "Photo from Wikimedia Commons: its author and licence",
   "mosquePhotoPanoramax": "Photo from Panoramax: its author and licence",
   "recitationChannelName": "Quran recitation",
-  "recitationBasmala": "Basmala"
+  "recitationBasmala": "Basmala",
+  "recBarListen": "Listen",
+  "recBarAyahOnly": "This ayah",
+  "recBarToEnd": "To the end",
+  "recBarModeLabel": "What to play",
+  "recBarReciterTooltip": "Change reciter",
+  "recBarReciterLabel": "Reciter: {name}",
+  "@recBarReciterLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recBarPlay": "Play",
+  "recBarPause": "Pause",
+  "recBarNext": "Next ayah",
+  "recBarPrevious": "Previous ayah",
+  "recBarStop": "Stop",
+  "recBarLoading": "Loading",
+  "recBarProgress": "Progress of this ayah",
+  "recBarRepeatTooltip": "Repeat each ayah",
+  "recBarRepeatLabel": "Repeat each ayah: {times}",
+  "@recBarRepeatLabel": {
+    "placeholders": {
+      "times": {
+        "type": "String"
+      }
+    }
+  },
+  "recBarRepeatTimes": "×{times}",
+  "@recBarRepeatTimes": {
+    "placeholders": {
+      "times": {
+        "type": "String"
+      }
+    }
+  },
+  "recBarRepeatForever": "Without end",
+  "recBarSpeedTooltip": "Playback speed",
+  "recBarSpeedLabel": "Speed: {speed}",
+  "@recBarSpeedLabel": {
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "recBarSpeedValue": "×{speed}",
+  "@recBarSpeedValue": {
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "recBarErrorOffline": "No connection, this ayah is not saved",
+  "recBarErrorNotFound": "This recording is not available for this reciter",
+  "recBarErrorBusy": "The server is busy, try again in a moment",
+  "recBarErrorOther": "This ayah could not be played",
+  "recBarRetry": "Retry",
+  "recPickerTitle": "Reciter",
+  "recPickerReadings": "Reading",
+  "recPickerAudioOnly": "The reading here is for the sound only, the Mushaf stays as it is"
 }

@@ -1,0 +1,596 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/l10n/l10n.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_notice.dart';
+import '../../../core/widgets/app_segmented_control.dart';
+import '../../mushaf/presentation/reader_bar.dart';
+import '../../quran_index/domain/quran_metadata.dart';
+import '../../settings/application/digits_provider.dart';
+import '../application/recitation_controller.dart';
+import '../application/recitation_providers.dart';
+import '../domain/recitation_prefs.dart';
+import '../domain/reciter.dart';
+import 'recitation_picker_sheet.dart';
+
+/// The recitation controls, over the reader.
+///
+/// With nothing playing and an ayah [selected] it offers to listen from it:
+/// the reciter, whether to stop at that ayah or go on to the end of the
+/// surah, and one big button. While something is queued it is the player:
+/// previous, play or pause, next, the progress of the clip, the reciter,
+/// repeat, speed and stop. A recording that cannot be played says why, with a
+/// retry. Nothing shows when nothing plays and no ayah is selected.
+class RecitationBar extends ConsumerWidget {
+  /// Creates the bar; [selected] is the Mushaf edition's selected ayah.
+  const RecitationBar({super.key, this.selected, this.dense = false});
+
+  /// The ayah the reader has selected, or null.
+  final AyahRef? selected;
+
+  /// A short, one-row form of the offer to listen, for when another bar is on
+  /// screen with it (the selection bar): the reciter, the listen button and
+  /// the mode folded into one small button. The player is the same.
+  final bool dense;
+
+  /// A bar at least this wide lays the player out on one row.
+  static const double _oneRowMinWidth = 520;
+
+  /// Repeat counts a tap goes through; the last one is without end.
+  static const List<int> repeatSteps = <int>[
+    1,
+    2,
+    3,
+    5,
+    RecitationPrefs.maxRepeat,
+  ];
+
+  /// Speeds a tap goes through.
+  static const List<double> speedSteps = <double>[0.75, 1, 1.25, 1.5];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(
+      recitationControllerProvider.select((state) => state.status),
+    );
+    final idle = status == RecitationStatus.idle;
+    final ayah = selected;
+    if (idle && ayah == null) return const SizedBox.shrink();
+    // The width is the parent's to set (the reader's layers keep it to
+    // `ShellNavigation.bottomBarMaxWidth`).
+    return Semantics(
+      container: true,
+      child: ReaderFloatingSurface(
+        padding: EdgeInsetsDirectional.zero,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final wide = constraints.maxWidth >= _oneRowMinWidth;
+            if (idle) return _IdlePanel(ayah: ayah!, wide: wide, dense: dense);
+            return _PlayerPanel(wide: wide);
+          },
+        ),
+      ),
+    );
+  }
+}
+
+const EdgeInsetsDirectional _panelPadding = EdgeInsetsDirectional.fromSTEB(
+  AppTokens.spaceMedium,
+  AppTokens.spaceSmall,
+  AppTokens.spaceMedium,
+  AppTokens.spaceSmall,
+);
+
+/// Nothing is playing and an ayah is selected: listen from it.
+class _IdlePanel extends ConsumerWidget {
+  const _IdlePanel({
+    required this.ayah,
+    required this.wide,
+    required this.dense,
+  });
+
+  final AyahRef ayah;
+  final bool wide;
+  final bool dense;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final toEnd = ref.watch(
+      recitationPrefsProvider.select(
+        (prefs) => prefs.value?.continueToEnd ?? true,
+      ),
+    );
+    final reciter = ref.watch(currentReciterProvider);
+    void flip() => ref
+        .read(recitationPrefsProvider.notifier)
+        .change((prefs) => prefs.copyWith(continueToEnd: !toEnd));
+    void play() {
+      final controller = ref.read(recitationControllerProvider.notifier);
+      if (toEnd) {
+        controller.playFromAyah(ayah);
+      } else {
+        controller.playAyah(ayah);
+      }
+    }
+
+    final mode = Semantics(
+      label: l10n.recBarModeLabel,
+      container: true,
+      child: AppSegmentedControl<bool>(
+        segments: {false: l10n.recBarAyahOnly, true: l10n.recBarToEnd},
+        value: toEnd,
+        onChanged: (value) => ref
+            .read(recitationPrefsProvider.notifier)
+            .change((prefs) => prefs.copyWith(continueToEnd: value)),
+      ),
+    );
+    final listen = FilledButton.icon(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(AppTokens.minTarget, AppTokens.playButton),
+      ),
+      onPressed: play,
+      icon: const Icon(Icons.play_arrow_rounded),
+      label: Text(l10n.recBarListen),
+    );
+    final chip = _ReciterChip(reciter: reciter);
+    if (dense) {
+      final modeName = toEnd ? l10n.recBarToEnd : l10n.recBarAyahOnly;
+      return Padding(
+        padding: _panelPadding,
+        child: Row(
+          children: [
+            Flexible(child: chip),
+            const SizedBox(width: AppTokens.spaceSmall),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.square(AppTokens.minTarget),
+              ),
+              onPressed: play,
+              child: Text(l10n.recBarListen),
+            ),
+            Semantics(
+              label: l10n.recBarModeLabel,
+              value: modeName,
+              button: true,
+              excludeSemantics: true,
+              onTap: flip,
+              child: IconButton(
+                tooltip: modeName,
+                style: _targetStyle,
+                onPressed: flip,
+                icon: Icon(
+                  toEnd
+                      ? Icons.playlist_play_rounded
+                      : Icons.looks_one_outlined,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return Padding(
+      padding: _panelPadding,
+      child: wide
+          ? Row(
+              children: [
+                Flexible(child: chip),
+                const SizedBox(width: AppTokens.spaceSmall),
+                Expanded(child: mode),
+                const SizedBox(width: AppTokens.spaceSmall),
+                listen,
+              ],
+            )
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: chip,
+                      ),
+                    ),
+                    const SizedBox(width: AppTokens.spaceSmall),
+                    listen,
+                  ],
+                ),
+                const SizedBox(height: AppTokens.spaceSmall),
+                mode,
+              ],
+            ),
+    );
+  }
+}
+
+/// Something is queued: the player.
+class _PlayerPanel extends ConsumerWidget {
+  const _PlayerPanel({required this.wide});
+
+  final bool wide;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final status = ref.watch(
+      recitationControllerProvider.select((state) => state.status),
+    );
+    final error = ref.watch(
+      recitationControllerProvider.select((state) => state.error),
+    );
+    final Reciter current = ref.watch(currentReciterProvider);
+    final Reciter? playingReciter = ref.watch(
+      recitationControllerProvider.select((s) => s.item?.reciter),
+    );
+    final reciter = playingReciter ?? current;
+    final controller = ref.read(recitationControllerProvider.notifier);
+    final failed = status == RecitationStatus.error;
+
+    final chip = _ReciterChip(reciter: reciter);
+    final stop = IconButton(
+      tooltip: l10n.recBarStop,
+      style: _targetStyle,
+      onPressed: controller.stop,
+      icon: const Icon(Icons.close_rounded),
+    );
+    final transport = <Widget>[
+      IconButton(
+        tooltip: l10n.recBarPrevious,
+        style: _targetStyle,
+        onPressed: controller.previous,
+        icon: const Icon(Icons.skip_previous_rounded),
+      ),
+      _PlayPauseButton(status: status),
+      IconButton(
+        tooltip: l10n.recBarNext,
+        style: _targetStyle,
+        onPressed: controller.next,
+        icon: const Icon(Icons.skip_next_rounded),
+      ),
+    ];
+    const options = <Widget>[_RepeatButton(), _SpeedButton()];
+    final problem = failed
+        ? _ErrorLine(
+            stacked: !wide,
+            kind: error ?? RecitationErrorKind.other,
+            onRetry: controller.resume,
+          )
+        : null;
+
+    final Widget body;
+    if (wide) {
+      body = Row(
+        children: [
+          Flexible(child: chip),
+          if (problem != null)
+            Expanded(child: problem)
+          else ...[
+            const Spacer(),
+            ...transport,
+            const Spacer(),
+            ...options,
+          ],
+          stop,
+        ],
+      );
+    } else {
+      body = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: chip,
+                ),
+              ),
+              if (!failed) ...options,
+              stop,
+            ],
+          ),
+          if (problem != null)
+            problem
+          else
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: transport,
+            ),
+        ],
+      );
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _Progress(),
+        Padding(padding: _panelPadding, child: body),
+      ],
+    );
+  }
+}
+
+final ButtonStyle _targetStyle = IconButton.styleFrom(
+  minimumSize: const Size.square(AppTokens.minTarget),
+);
+
+/// The thin line of how far the current recording has played.
+class _Progress extends ConsumerWidget {
+  const _Progress();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final (position, duration) = ref.watch(
+      recitationControllerProvider.select((s) => (s.position, s.duration)),
+    );
+    final total = duration?.inMilliseconds ?? 0;
+    final value = total <= 0
+        ? 0.0
+        : (position.inMilliseconds / total).clamp(0.0, 1.0);
+    return Semantics(
+      label: context.l10n.recBarProgress,
+      value: '${(value * 100).round()}%',
+      child: LinearProgressIndicator(
+        value: value,
+        minHeight: AppTokens.barProgressHeight,
+      ),
+    );
+  }
+}
+
+class _PlayPauseButton extends ConsumerWidget {
+  const _PlayPauseButton({required this.status});
+
+  final RecitationStatus status;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final controller = ref.read(recitationControllerProvider.notifier);
+    final loading = status == RecitationStatus.loading;
+    final playing = status == RecitationStatus.playing;
+    final scheme = Theme.of(context).colorScheme;
+    return IconButton.filled(
+      tooltip: loading
+          ? l10n.recBarLoading
+          : playing
+          ? l10n.recBarPause
+          : l10n.recBarPlay,
+      style: IconButton.styleFrom(
+        minimumSize: const Size.square(AppTokens.playButton),
+      ),
+      onPressed: loading
+          ? null
+          : playing
+          ? controller.pause
+          : controller.resume,
+      icon: loading
+          ? SizedBox.square(
+              dimension: AppTokens.iconMedium,
+              child: CircularProgressIndicator(
+                strokeWidth: AppTokens.barProgressHeight,
+                color: scheme.onSurfaceVariant,
+              ),
+            )
+          : Icon(
+              playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+              size: AppTokens.iconMedium + AppTokens.spaceSmall,
+            ),
+    );
+  }
+}
+
+/// A short word on a button: its [label] to the eye, [semantics] to a screen
+/// reader.
+class _ValueButton extends StatelessWidget {
+  const _ValueButton({
+    required this.label,
+    required this.semantics,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final String label;
+  final String semantics;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: tooltip,
+    child: Semantics(
+      button: true,
+      label: semantics,
+      excludeSemantics: true,
+      onTap: onPressed,
+      child: TextButton(
+        style: TextButton.styleFrom(
+          minimumSize: const Size.square(AppTokens.minTarget),
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: AppTokens.spaceSmall,
+          ),
+        ),
+        onPressed: onPressed,
+        child: Text(label, textAlign: TextAlign.center),
+      ),
+    ),
+  );
+}
+
+/// Repeat each ayah: 1, 2, 3, 5, without end.
+class _RepeatButton extends ConsumerWidget {
+  const _RepeatButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final digits = ref.watch(displayDigitsFormatterProvider);
+    final repeat = ref.watch(
+      recitationPrefsProvider.select(
+        (prefs) => prefs.value?.repeat ?? RecitationPrefs.defaultRepeat,
+      ),
+    );
+    final forever = repeat >= RecitationPrefs.maxRepeat;
+    final label = forever ? '∞' : l10n.recBarRepeatTimes(digits('$repeat'));
+    final spoken = forever
+        ? l10n.recBarRepeatForever
+        : l10n.recBarRepeatTimes(digits('$repeat'));
+    return _ValueButton(
+      label: label,
+      semantics: l10n.recBarRepeatLabel(spoken),
+      tooltip: l10n.recBarRepeatTooltip,
+      onPressed: () {
+        final next = RecitationBar.repeatSteps.firstWhere(
+          (step) => step > repeat,
+          orElse: () => RecitationBar.repeatSteps.first,
+        );
+        ref.read(recitationControllerProvider.notifier).setRepeat(next);
+      },
+    );
+  }
+}
+
+/// Playback speed: 0.75, 1, 1.25, 1.5.
+class _SpeedButton extends ConsumerWidget {
+  const _SpeedButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final digits = ref.watch(displayDigitsFormatterProvider);
+    final speed = ref.watch(
+      recitationPrefsProvider.select(
+        (prefs) => prefs.value?.speed ?? RecitationPrefs.defaultSpeed,
+      ),
+    );
+    final shown = l10n.recBarSpeedValue(digits(_plain(speed)));
+    return _ValueButton(
+      label: shown,
+      semantics: l10n.recBarSpeedLabel(shown),
+      tooltip: l10n.recBarSpeedTooltip,
+      onPressed: () {
+        final next = RecitationBar.speedSteps.firstWhere(
+          (step) => step > speed,
+          orElse: () => RecitationBar.speedSteps.first,
+        );
+        ref.read(recitationControllerProvider.notifier).setSpeed(next);
+      },
+    );
+  }
+
+  /// 1.0 as "1", 1.25 as "1.25".
+  static String _plain(double value) =>
+      value == value.roundToDouble() ? '${value.round()}' : '$value';
+}
+
+/// The reciter's name; tap to change it.
+class _ReciterChip extends StatelessWidget {
+  const _ReciterChip({required this.reciter});
+
+  final Reciter reciter;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final name = reciter.name(Localizations.localeOf(context).languageCode);
+    return Tooltip(
+      message: l10n.recBarReciterTooltip,
+      child: Semantics(
+        button: true,
+        label: l10n.recBarReciterLabel(name),
+        excludeSemantics: true,
+        onTap: () => showReciterPicker(context),
+        child: Material(
+          color: scheme.surfaceContainerHigh,
+          shape: const StadiumBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => showReciterPicker(context),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: AppTokens.minTarget),
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(
+                  AppTokens.spaceMedium,
+                  AppTokens.spaceSmall,
+                  AppTokens.spaceSmall,
+                  AppTokens.spaceSmall,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(name, style: theme.textTheme.labelLarge),
+                    ),
+                    const SizedBox(width: AppTokens.spaceHairline),
+                    Icon(
+                      Icons.arrow_drop_down_rounded,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Why a recording could not play, in plain words, with a retry.
+class _ErrorLine extends StatelessWidget {
+  const _ErrorLine({
+    required this.kind,
+    required this.onRetry,
+    required this.stacked,
+  });
+
+  final RecitationErrorKind kind;
+  final VoidCallback onRetry;
+
+  /// Whether the retry goes under the message, not beside it.
+  final bool stacked;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final message = switch (kind) {
+      RecitationErrorKind.offline => l10n.recBarErrorOffline,
+      RecitationErrorKind.notFound => l10n.recBarErrorNotFound,
+      RecitationErrorKind.busy => l10n.recBarErrorBusy,
+      RecitationErrorKind.other => l10n.recBarErrorOther,
+    };
+    final retry = FilledButton.tonal(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(AppTokens.minTarget, AppTokens.minTarget),
+      ),
+      onPressed: onRetry,
+      child: Text(l10n.recBarRetry),
+    );
+    final notice = AppNotice(message, error: true);
+    if (stacked) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          notice,
+          const SizedBox(height: AppTokens.spaceSmall),
+          Align(alignment: AlignmentDirectional.centerEnd, child: retry),
+        ],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(child: notice),
+        const SizedBox(width: AppTokens.spaceSmall),
+        retry,
+      ],
+    );
+  }
+}

@@ -12,6 +12,7 @@ import '../../settings/application/settings_provider.dart';
 import '../data/ayah_audio_fetcher.dart';
 import '../domain/recitation_item.dart';
 import '../domain/recitation_prefs.dart';
+import '../domain/reciter.dart';
 import 'recitation_engine.dart';
 import 'recitation_handler.dart';
 import 'recitation_providers.dart';
@@ -250,35 +251,58 @@ class RecitationController extends Notifier<RecitationState>
 
   // ---- asking for a recitation ----------------------------------------
 
+  /// Shows "loading" at once for a play asked from idle, so a second tap
+  /// finds the button already busy, then builds the queue and plays it. A
+  /// second request made while the first is still being built is ignored.
+  Future<void> _playBuilt(Future<RecitationQueue> Function() build) async {
+    final starting = state.status == RecitationStatus.idle;
+    if (state.queue.isEmpty && state.status == RecitationStatus.loading) {
+      return;
+    }
+    if (starting) {
+      state = const RecitationState(status: RecitationStatus.loading);
+    }
+    final RecitationQueue queue;
+    try {
+      queue = await build();
+    } on Object catch (e, s) {
+      AppLogger.recovered(e, s, 'Recitation could not be queued');
+      if (starting && state.queue.isEmpty) state = const RecitationState();
+      return;
+    }
+    if (queue.isEmpty) {
+      if (starting && state.queue.isEmpty) state = const RecitationState();
+      return;
+    }
+    await playQueue(queue);
+  }
+
   /// Plays one ayah of the Mushaf edition (two clips when the reading's ayah
   /// holds two Hafs ayahs).
-  Future<void> playAyah(AyahRef editionAyah) async {
+  Future<void> playAyah(AyahRef editionAyah) => _playBuilt(() async {
     final reciter = ref.read(currentReciterProvider);
     final map = await ref.read(clipMapProvider.future);
-    await playQueue(
-      RecitationQueue(<RecitationItem>[
-        for (final hafs in map.hafsOf(editionAyah))
-          RecitationItem(reciter: reciter, surah: hafs.surah, ayah: hafs.ayah),
-      ]),
-    );
-  }
+    return RecitationQueue(<RecitationItem>[
+      for (final hafs in map.hafsOf(editionAyah))
+        RecitationItem(reciter: reciter, surah: hafs.surah, ayah: hafs.ayah),
+    ]);
+  });
 
   /// Plays from [editionAyah] to the end of its surah, then on to the next
   /// surahs when the person allows it.
-  Future<void> playFromAyah(AyahRef editionAyah, {String? title}) async {
-    final reciter = ref.read(currentReciterProvider);
-    final map = await ref.read(clipMapProvider.future);
-    final metadata = await ref.read(quranMetadataProvider.future);
-    await playQueue(
-      RecitationQueue.fromAyah(
-        reciter,
-        map.hafsOf(editionAyah).first,
-        (surah) => metadata.surahs[surah - 1].ayahCount,
-        continueIntoNext: true,
-        title: title,
-      ),
-    );
-  }
+  Future<void> playFromAyah(AyahRef editionAyah, {String? title}) =>
+      _playBuilt(() async {
+        final reciter = ref.read(currentReciterProvider);
+        final map = await ref.read(clipMapProvider.future);
+        final metadata = await ref.read(quranMetadataProvider.future);
+        return RecitationQueue.fromAyah(
+          reciter,
+          map.hafsOf(editionAyah).first,
+          (surah) => metadata.surahs[surah - 1].ayahCount,
+          continueIntoNext: true,
+          title: title,
+        );
+      });
 
   /// Plays the whole of [surah], then the next ones when the person allows it.
   Future<void> playSurah(int surah, {String? title}) async {
@@ -408,6 +432,50 @@ class RecitationController extends Notifier<RecitationState>
     await ref
         .read(recitationPrefsProvider.notifier)
         .change((prefs) => prefs.copyWith(repeat: repeat));
+  }
+
+  /// Remembers [reciter] for their reading and, when something is queued,
+  /// puts the whole queue in their voice, at the same place in it.
+  ///
+  /// Playing or loading, it goes on playing; paused, it stays paused. A
+  /// recording heard for more than a few seconds goes on from where it was,
+  /// else it starts again. After an error it only changes the queue: the
+  /// retry is the person's.
+  Future<void> changeReciter(Reciter reciter) async {
+    await ref.read(recitationPrefsProvider.future);
+    await ref.read(recitationPrefsProvider.notifier).setReciter(reciter);
+    final current = state.item;
+    if (current == null || current.reciter == reciter) return;
+    final queue = state.queue;
+    var index = 0;
+    final items = <RecitationItem>[];
+    for (var i = 0; i < queue.length; i++) {
+      final item = queue.items[i];
+      if (i == state.index) index = items.length;
+      if (!item.isBasmala) {
+        items.add(
+          RecitationItem(reciter: reciter, surah: item.surah, ayah: item.ayah),
+        );
+      } else if (reciter.basmalaFile != null) {
+        items.add(RecitationItem.basmala(reciter: reciter, surah: item.surah));
+      }
+    }
+    if (items.isEmpty) return;
+    final rebuilt = RecitationQueue(
+      items,
+      title: queue.title,
+      continuesToNextSurah: queue.continuesToNextSurah,
+    );
+    final status = state.status;
+    if (status == RecitationStatus.error) {
+      state = state.copyWith(queue: rebuilt, index: index);
+      return;
+    }
+    final position = state.position;
+    await playQueue(rebuilt, startIndex: index);
+    if (_engine == null || state.item == null) return;
+    if (position > _restartBeyond) await seekTo(position);
+    if (status == RecitationStatus.paused) await pause();
   }
 
   // ---- inside -----------------------------------------------------------

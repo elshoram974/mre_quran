@@ -12,6 +12,7 @@ import '../../settings/application/settings_provider.dart';
 import '../../settings/domain/app_settings.dart';
 import '../application/highlighted_ayah_provider.dart';
 import '../application/reading_position_provider.dart';
+import '../application/recitation_follow.dart';
 import '../application/svg_page_providers.dart';
 import 'go_to_page_sheet.dart';
 import 'saved_pages_panel.dart';
@@ -133,6 +134,7 @@ bool _offlineText(AppSettings? settings) =>
     settings.readerMode == ReaderMode.text;
 
 Future<void> _go(ProviderContainer container, ReaderDestination chosen) async {
+  container.read(readerDetachedProvider.notifier).turnedByHand();
   final highlight = container.read(highlightedAyahProvider.notifier);
   if (chosen.ayah == null) {
     highlight.clear();
@@ -144,11 +146,13 @@ Future<void> _go(ProviderContainer container, ReaderDestination chosen) async {
 
 /// Goes to [page] and clears the ayah highlight.
 void goToReaderPage(WidgetRef ref, int page) {
+  ref.read(readerDetachedProvider.notifier).turnedByHand();
   ref.read(highlightedAyahProvider.notifier).clear();
   ref.read(readingPositionProvider.notifier).setPage(page);
 }
 
 void _goToPage(ProviderContainer container, int page) {
+  container.read(readerDetachedProvider.notifier).turnedByHand();
   container.read(highlightedAyahProvider.notifier).clear();
   container.read(readingPositionProvider.notifier).setPage(page);
 }

@@ -141,7 +141,7 @@ void main() {
     expect(tester.getRect(bar).center.dy, greaterThan(400));
 
     // A tap low on the page: it reaches the page, and the bar goes up.
-    await tester.tapAt(const Offset(200, 600));
+    await tester.tapAt(const Offset(200, 500));
     await tester.pumpAndSettle();
     expect(pageTaps, hasLength(1));
     expect(tester.getRect(bar).center.dy, lessThan(400));

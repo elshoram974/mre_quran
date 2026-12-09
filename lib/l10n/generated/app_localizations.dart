@@ -4000,6 +4000,18 @@ abstract class AppLocalizations {
   /// **'{surah} {ayah}'**
   String surahAyah(String surah, String ayah);
 
+  /// No description provided for @readerListenFollow.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow along'**
+  String get readerListenFollow;
+
+  /// No description provided for @readerListenAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen'**
+  String get readerListenAction;
+
   /// No description provided for @selectAyahs.
   ///
   /// In en, this message translates to:
@@ -6081,6 +6093,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Basmala'**
   String get recitationBasmala;
+
+  /// No description provided for @recBarListen.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen'**
+  String get recBarListen;
+
+  /// No description provided for @recBarAyahOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This ayah'**
+  String get recBarAyahOnly;
+
+  /// No description provided for @recBarToEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'To the end'**
+  String get recBarToEnd;
+
+  /// No description provided for @recBarModeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'What to play'**
+  String get recBarModeLabel;
+
+  /// No description provided for @recBarReciterTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Change reciter'**
+  String get recBarReciterTooltip;
+
+  /// No description provided for @recBarReciterLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reciter: {name}'**
+  String recBarReciterLabel(String name);
+
+  /// No description provided for @recBarPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get recBarPlay;
+
+  /// No description provided for @recBarPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get recBarPause;
+
+  /// No description provided for @recBarNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next ayah'**
+  String get recBarNext;
+
+  /// No description provided for @recBarPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous ayah'**
+  String get recBarPrevious;
+
+  /// No description provided for @recBarStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get recBarStop;
+
+  /// No description provided for @recBarLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get recBarLoading;
+
+  /// No description provided for @recBarProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress of this ayah'**
+  String get recBarProgress;
+
+  /// No description provided for @recBarRepeatTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat each ayah'**
+  String get recBarRepeatTooltip;
+
+  /// No description provided for @recBarRepeatLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat each ayah: {times}'**
+  String recBarRepeatLabel(String times);
+
+  /// No description provided for @recBarRepeatTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'×{times}'**
+  String recBarRepeatTimes(String times);
+
+  /// No description provided for @recBarRepeatForever.
+  ///
+  /// In en, this message translates to:
+  /// **'Without end'**
+  String get recBarRepeatForever;
+
+  /// No description provided for @recBarSpeedTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback speed'**
+  String get recBarSpeedTooltip;
+
+  /// No description provided for @recBarSpeedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed: {speed}'**
+  String recBarSpeedLabel(String speed);
+
+  /// No description provided for @recBarSpeedValue.
+  ///
+  /// In en, this message translates to:
+  /// **'×{speed}'**
+  String recBarSpeedValue(String speed);
+
+  /// No description provided for @recBarErrorOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection, this ayah is not saved'**
+  String get recBarErrorOffline;
+
+  /// No description provided for @recBarErrorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This recording is not available for this reciter'**
+  String get recBarErrorNotFound;
+
+  /// No description provided for @recBarErrorBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is busy, try again in a moment'**
+  String get recBarErrorBusy;
+
+  /// No description provided for @recBarErrorOther.
+  ///
+  /// In en, this message translates to:
+  /// **'This ayah could not be played'**
+  String get recBarErrorOther;
+
+  /// No description provided for @recBarRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get recBarRetry;
+
+  /// No description provided for @recPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reciter'**
+  String get recPickerTitle;
+
+  /// No description provided for @recPickerReadings.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading'**
+  String get recPickerReadings;
+
+  /// No description provided for @recPickerAudioOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'The reading here is for the sound only, the Mushaf stays as it is'**
+  String get recPickerAudioOnly;
 }
 
 class _AppLocalizationsDelegate

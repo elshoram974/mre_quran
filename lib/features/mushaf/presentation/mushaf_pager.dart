@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../bookmarks/application/bookmarks_provider.dart';
+import '../../recitation/application/recitation_controller.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../quran_text/domain/ayah_range.dart';
 import '../../quran_text/domain/ayah_texts.dart';
@@ -25,6 +26,7 @@ import '../application/mushaf_packs.dart';
 import '../application/page_elsewhere.dart';
 import '../application/page_prefetcher.dart';
 import '../application/printed_fallback.dart';
+import '../application/recitation_follow.dart';
 import '../application/svg_page_providers.dart';
 import '../../startup/application/startup_providers.dart';
 import '../../quran_text/application/ayah_texts_provider.dart';
@@ -349,18 +351,46 @@ class _PagerBodyState extends ConsumerState<_PagerBody> {
       );
   }
 
-  /// The ayahs to highlight on a page of [edition]: the ones being chosen,
-  /// the one whose actions are open, or the one the reader arrived at.
+  /// The ayahs to highlight on a page of [edition]: the ones being chosen
+  /// (the person's own choice wins), else the one being recited, else the
+  /// one whose actions are open or the one the reader arrived at.
   AyahRange? _highlightOn(
     MushafEdition edition,
     AyahSelection? selection,
     AyahRef? highlighted,
   ) {
+    // The ayah being recited wins: it is the one the person follows. It is
+    // the reading's own ayah, so the Warsh ayah of two Hafs clips is one.
     if (selection != null && selection.edition == edition) {
       return selection.range;
     }
+    final playing = ref.read(recitedAyahProvider);
+    if (playing != null) return AyahRange.single(playing);
     final single = _selected ?? highlighted;
     return single == null ? null : AyahRange.single(single);
+  }
+
+  /// Shows the page of the ayah being recited, unless it is in view, the
+  /// person turned a page by hand since, or they are choosing ayahs. The
+  /// book rests on the new page at once, with no turning animation, and the
+  /// saved reading position stays where the person was reading.
+  void _follow({required bool spread}) {
+    final shown = ref.read(readingPositionProvider).value;
+    final target = ref.read(recitedPageProvider);
+    if (shown == null || target == null) return;
+    final detached = ref.read(readerDetachedProvider);
+    if (detached && pageInView(shown: shown, target: target, spread: spread)) {
+      ref.read(readerDetachedProvider.notifier).follow();
+      return;
+    }
+    final turn = recitationFollowPage(
+      shown: shown,
+      target: target,
+      spread: spread,
+      detached: detached,
+      choosing: ref.read(ayahSelectionProvider) != null,
+    );
+    if (turn != null) ref.read(readingPositionProvider.notifier).showPage(turn);
   }
 
   /// Keeps the text size a pinch reached.
@@ -500,6 +530,15 @@ class _PagerBodyState extends ConsumerState<_PagerBody> {
     final bookmarked = ref.watch(bookmarkedRefsProvider);
     final highlighted = ref.watch(highlightedAyahProvider);
     final selection = ref.watch(ayahSelectionProvider);
+    // Rebuilds the pages as the recited ayah changes, so its highlight moves.
+    ref.watch(recitedAyahProvider);
+    ref.listen(currentAyahProvider, (_, ayah) {
+      if (ayah != null) _follow(spread: spread);
+    });
+    // Turning by hand onto the recited ayah's page follows again.
+    ref.listen(readingPositionProvider, (_, _) {
+      if (ref.read(readerDetachedProvider)) _follow(spread: spread);
+    });
     // While ayahs are being chosen, a tap on one takes the choice to it.
     ValueChanged<AyahRef>? tapOf(MushafEdition edition) =>
         selection == null ? null : (ayah) => _extend(edition, ayah);
@@ -516,7 +555,10 @@ class _PagerBodyState extends ConsumerState<_PagerBody> {
         nextLabel: l10n.nextPage,
         previousLabel: l10n.previousPage,
         // The bars would be in the snapshot of the sheet; put them away first.
-        onTurnStart: () => ref.read(readerImmersiveProvider.notifier).hide(),
+        onTurnStart: () {
+          ref.read(readerDetachedProvider.notifier).turnedByHand();
+          ref.read(readerImmersiveProvider.notifier).hide();
+        },
         onPageChanged: (turned) =>
             ref.read(readingPositionProvider.notifier).setPage(turned),
         pageBuilder: (context, number) => switch (mode) {

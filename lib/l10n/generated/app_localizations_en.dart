@@ -2352,6 +2352,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get readerListenFollow => 'Follow along';
+
+  @override
+  String get readerListenAction => 'Listen';
+
+  @override
   String get selectAyahs => 'Select more ayahs';
 
   @override
@@ -3669,4 +3675,100 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recitationBasmala => 'Basmala';
+
+  @override
+  String get recBarListen => 'Listen';
+
+  @override
+  String get recBarAyahOnly => 'This ayah';
+
+  @override
+  String get recBarToEnd => 'To the end';
+
+  @override
+  String get recBarModeLabel => 'What to play';
+
+  @override
+  String get recBarReciterTooltip => 'Change reciter';
+
+  @override
+  String recBarReciterLabel(String name) {
+    return 'Reciter: $name';
+  }
+
+  @override
+  String get recBarPlay => 'Play';
+
+  @override
+  String get recBarPause => 'Pause';
+
+  @override
+  String get recBarNext => 'Next ayah';
+
+  @override
+  String get recBarPrevious => 'Previous ayah';
+
+  @override
+  String get recBarStop => 'Stop';
+
+  @override
+  String get recBarLoading => 'Loading';
+
+  @override
+  String get recBarProgress => 'Progress of this ayah';
+
+  @override
+  String get recBarRepeatTooltip => 'Repeat each ayah';
+
+  @override
+  String recBarRepeatLabel(String times) {
+    return 'Repeat each ayah: $times';
+  }
+
+  @override
+  String recBarRepeatTimes(String times) {
+    return '×$times';
+  }
+
+  @override
+  String get recBarRepeatForever => 'Without end';
+
+  @override
+  String get recBarSpeedTooltip => 'Playback speed';
+
+  @override
+  String recBarSpeedLabel(String speed) {
+    return 'Speed: $speed';
+  }
+
+  @override
+  String recBarSpeedValue(String speed) {
+    return '×$speed';
+  }
+
+  @override
+  String get recBarErrorOffline => 'No connection, this ayah is not saved';
+
+  @override
+  String get recBarErrorNotFound =>
+      'This recording is not available for this reciter';
+
+  @override
+  String get recBarErrorBusy => 'The server is busy, try again in a moment';
+
+  @override
+  String get recBarErrorOther => 'This ayah could not be played';
+
+  @override
+  String get recBarRetry => 'Retry';
+
+  @override
+  String get recPickerTitle => 'Reciter';
+
+  @override
+  String get recPickerReadings => 'Reading';
+
+  @override
+  String get recPickerAudioOnly =>
+      'The reading here is for the sound only, the Mushaf stays as it is';
 }

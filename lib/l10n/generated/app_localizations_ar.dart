@@ -2340,6 +2340,12 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get readerListenFollow => 'تابِع التلاوة';
+
+  @override
+  String get readerListenAction => 'استمع';
+
+  @override
   String get selectAyahs => 'تحديد أكثر من آية';
 
   @override
@@ -3654,4 +3660,98 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get recitationBasmala => 'البسملة';
+
+  @override
+  String get recBarListen => 'استمع';
+
+  @override
+  String get recBarAyahOnly => 'آية فقط';
+
+  @override
+  String get recBarToEnd => 'كمّل للآخر';
+
+  @override
+  String get recBarModeLabel => 'ما يُشغَّل';
+
+  @override
+  String get recBarReciterTooltip => 'تغيير القارئ';
+
+  @override
+  String recBarReciterLabel(String name) {
+    return 'القارئ: $name';
+  }
+
+  @override
+  String get recBarPlay => 'تشغيل';
+
+  @override
+  String get recBarPause => 'إيقاف مؤقت';
+
+  @override
+  String get recBarNext => 'الآية التالية';
+
+  @override
+  String get recBarPrevious => 'الآية السابقة';
+
+  @override
+  String get recBarStop => 'إيقاف';
+
+  @override
+  String get recBarLoading => 'جارٍ التحميل';
+
+  @override
+  String get recBarProgress => 'تقدّم هذه الآية';
+
+  @override
+  String get recBarRepeatTooltip => 'تكرار كل آية';
+
+  @override
+  String recBarRepeatLabel(String times) {
+    return 'تكرار كل آية: $times';
+  }
+
+  @override
+  String recBarRepeatTimes(String times) {
+    return '×$times';
+  }
+
+  @override
+  String get recBarRepeatForever => 'بلا نهاية';
+
+  @override
+  String get recBarSpeedTooltip => 'سرعة التلاوة';
+
+  @override
+  String recBarSpeedLabel(String speed) {
+    return 'السرعة: $speed';
+  }
+
+  @override
+  String recBarSpeedValue(String speed) {
+    return '×$speed';
+  }
+
+  @override
+  String get recBarErrorOffline => 'لا يوجد اتصال، هذه الآية غير محفوظة';
+
+  @override
+  String get recBarErrorNotFound => 'هذه التلاوة غير متوفرة لهذا القارئ';
+
+  @override
+  String get recBarErrorBusy => 'الخادم مشغول، حاول بعد قليل';
+
+  @override
+  String get recBarErrorOther => 'تعذّر تشغيل هذه الآية';
+
+  @override
+  String get recBarRetry => 'إعادة المحاولة';
+
+  @override
+  String get recPickerTitle => 'القارئ';
+
+  @override
+  String get recPickerReadings => 'القراءة';
+
+  @override
+  String get recPickerAudioOnly => 'القراءة هنا للصوت فقط، المصحف كما هو';
 }

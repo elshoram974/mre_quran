@@ -26,6 +26,7 @@ void main() {
     expect(prefs.autoNextSurah, isTrue);
     expect(prefs.speed, 1.0);
     expect(prefs.repeat, 1);
+    expect(prefs.continueToEnd, isTrue);
   });
 
   test('every choice survives a round trip', () async {
@@ -38,6 +39,7 @@ void main() {
       autoNextSurah: false,
       speed: 1.5,
       repeat: 3,
+      continueToEnd: false,
     );
     await repository.save(saved);
     expect(await repository.load(), saved);

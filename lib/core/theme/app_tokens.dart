@@ -98,6 +98,9 @@ abstract final class AppTokens {
   /// Minimum touch target height.
   static const double minTarget = 48;
 
+  /// The play and pause button of the recitation bar.
+  static const double playButton = 56;
+
   /// Inner padding of a filled field.
   static const EdgeInsetsDirectional fieldPadding =
       EdgeInsetsDirectional.symmetric(horizontal: 18, vertical: 14);

@@ -51,6 +51,13 @@ class ReadingPositionNotifier extends AsyncNotifier<int> {
     }
   }
 
+  /// Shows [page] without saving it, as when the reader follows a recitation:
+  /// the saved place stays where the person was reading until they turn a
+  /// page themselves.
+  void showPage(int page) {
+    if (_valid(page)) state = AsyncData(page);
+  }
+
   static bool _valid(int? page) =>
       page != null && page >= 1 && page <= mushafPageCount;
 }

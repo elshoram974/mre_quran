@@ -13,6 +13,7 @@ class RecitationPrefs {
     this.autoNextSurah = true,
     this.speed = defaultSpeed,
     this.repeat = defaultRepeat,
+    this.continueToEnd = true,
   });
 
   /// Default download cap: 1 GiB.
@@ -60,6 +61,10 @@ class RecitationPrefs {
   /// Times each ayah is played, from [minRepeat] to [maxRepeat].
   final int repeat;
 
+  /// Whether playing an ayah goes on to the end of its surah, not just that
+  /// ayah.
+  final bool continueToEnd;
+
   /// Returns a copy with the given changes; [speed] and [repeat] are clamped.
   ///
   /// Set [clearQiraaOverride] to go back to following the Mushaf edition.
@@ -73,6 +78,7 @@ class RecitationPrefs {
     bool? autoNextSurah,
     double? speed,
     int? repeat,
+    bool? continueToEnd,
   }) {
     return RecitationPrefs(
       qiraaOverride: clearQiraaOverride
@@ -85,6 +91,7 @@ class RecitationPrefs {
       autoNextSurah: autoNextSurah ?? this.autoNextSurah,
       speed: (speed ?? this.speed).clamp(minSpeed, maxSpeed),
       repeat: (repeat ?? this.repeat).clamp(minRepeat, maxRepeat),
+      continueToEnd: continueToEnd ?? this.continueToEnd,
     );
   }
 
@@ -102,7 +109,8 @@ class RecitationPrefs {
       other.cellularAsked == cellularAsked &&
       other.autoNextSurah == autoNextSurah &&
       other.speed == speed &&
-      other.repeat == repeat;
+      other.repeat == repeat &&
+      other.continueToEnd == continueToEnd;
 
   @override
   int get hashCode => Object.hash(
@@ -116,5 +124,6 @@ class RecitationPrefs {
     autoNextSurah,
     speed,
     repeat,
+    continueToEnd,
   );
 }

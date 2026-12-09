@@ -1654,3 +1654,20 @@
   and the next saved clip plays, or the player shows an error (offline, not found, busy, other) that Resume retries.
 - **Not checked:** no device run. The notification, lock screen, headset buttons, Now Playing and the shared engine after
   the activity is recreated need a manual check, and the start-up measurement in `docs/PERFORMANCE.md` should be repeated.
+
+## D-122: Listening from the Mushaf: one tap on a selected ayah, the bar stays until stopped, the page follows unless the person turns away
+
+- **Decision (start):** selecting an ayah shows the recitation bar under the selection bar: the reciter, «استمع» and a
+  switch between «آية فقط» and «كمّل للآخر» (kept; the default goes to the end of the surah). «استمع» is also the first
+  action of the ayah's menu. While choosing, the bar is the one-row form so the two bars leave the page usable.
+- **Decision (bar):** once something plays, the bar stays in the reader after the selection is cleared, until stopped:
+  previous, play or pause, next, the clip's progress, the reciter, repeat (×1, 2, 3, 5, ∞) and speed. An error shows a
+  plain message with Retry; being offline on an ayah that is not saved says so. No vibration (`docs/UI_RULES.md`).
+- **Decision (reciter and reading):** the reciter chip opens a sheet with the readings (Hafs, Warsh) on top and that
+  reading's reciters below. Choosing a reading changes only what is heard, never the Mushaf, and a line says so when
+  they differ. Changing the reciter while playing keeps the place in the queue (and the position when more than 3 seconds
+  in) and keeps a pause paused.
+- **Decision (following):** the ayah playing is highlighted like a selection, except that the person's own selection
+  wins, and a paused or failed recitation draws none. The reader turns to the page of the playing ayah, but only until
+  the person turns or jumps by hand: then it stops following until they tap «تابِع التلاوة» or the recitation reaches the
+  page they are on. A followed turn is view-only: it never changes the saved reading position.
