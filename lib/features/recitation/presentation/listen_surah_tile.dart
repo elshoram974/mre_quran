@@ -8,6 +8,7 @@ import '../../../core/widgets/app_icon_badge.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import 'add_to_playlist_sheet.dart';
 import 'listen_range_sheet.dart';
+import 'listen_selection.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/listen_providers.dart';
 import '../application/recitation_controller.dart';
@@ -49,6 +50,11 @@ class ListenSurahTile extends ConsumerWidget {
       count,
       if (saved == SurahSaved.partial) l10n.listenSavedPartial,
     ].join(' · ');
+    // null: not picking; else whether this row is picked.
+    final picked = ref.watch(
+      listenSelectionProvider.select((s) => s?.contains(surah.number)),
+    );
+    final selection = ref.read(listenSelectionProvider.notifier);
     void play() =>
         ref.read(recitationControllerProvider.notifier).playSurah(surah.number);
     void fromAyah() => showListenRangeSheet(context, surah);
@@ -61,17 +67,22 @@ class ListenSurahTile extends ConsumerWidget {
       container: true,
       hint: l10n.listenPlaySurah(name),
       customSemanticsActions: {
+        CustomSemanticsAction(label: l10n.playlistSelect): () => picked == null
+            ? selection.start(surah.number)
+            : selection.toggle(surah.number),
         CustomSemanticsAction(label: l10n.listenFromAyah): fromAyah,
         CustomSemanticsAction(label: l10n.listenSpanAddToPlaylist):
             addToPlaylist,
       },
       child: GestureDetector(
-        onLongPress: fromAyah,
+        onLongPress: () => picked == null
+            ? selection.start(surah.number)
+            : selection.toggle(surah.number),
         child: AppTileCard(
           title: name,
           subtitle: subtitle,
           leading: AppIconBadge.text(digits(surah.number), emphasized: playing),
-          onTap: play,
+          onTap: picked == null ? play : () => selection.toggle(surah.number),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -87,14 +98,23 @@ class ListenSurahTile extends ConsumerWidget {
                   semanticLabel: l10n.listenSavedFull,
                   color: theme.colorScheme.primary,
                 ),
-              IconButton(
-                tooltip: l10n.listenFromAyah,
-                style: IconButton.styleFrom(
-                  minimumSize: const Size.square(AppTokens.minTarget),
+              if (picked == null)
+                IconButton(
+                  tooltip: l10n.listenFromAyah,
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size.square(AppTokens.minTarget),
+                  ),
+                  onPressed: fromAyah,
+                  icon: const Icon(Icons.more_horiz_rounded),
+                )
+              else
+                Checkbox(
+                  key: ValueKey('surah-check-${surah.number}'),
+                  value: picked,
+                  semanticLabel: name,
+                  materialTapTargetSize: MaterialTapTargetSize.padded,
+                  onChanged: (_) => selection.toggle(surah.number),
                 ),
-                onPressed: fromAyah,
-                icon: const Icon(Icons.more_horiz_rounded),
-              ),
             ],
           ),
         ),

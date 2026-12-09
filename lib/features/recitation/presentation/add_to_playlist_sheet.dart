@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,12 +5,14 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_icon_badge.dart';
 import '../../../core/widgets/app_sheet.dart';
-import '../../../core/widgets/app_snack_bar.dart';
+import '../../../core/widgets/app_notice.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../application/playlists_providers.dart';
+import '../application/recitation_providers.dart';
 import '../domain/playlist.dart';
 import 'playlist_actions.dart';
 import 'playlist_name_sheet.dart';
+import 'playlist_reciter.dart';
 import 'playlist_words.dart';
 
 /// Asks for a name (the next free «قائمة N» is filled in) and makes a
@@ -49,13 +49,13 @@ Future<Playlist?> createPlaylistWithName(
 }
 
 /// Opens a sheet of the person's playlists to add the passage [from]..[to]
-/// (Hafs numbering, may cross surahs) to. A tap on a playlist adds it at once
-/// and says so, with a way to undo; «قائمة جديدة» asks for a name first and
-/// then adds, so a new list and its first passage take two taps.
+/// (Hafs numbering, may cross surahs) to, said by [reciterId] (the current
+/// reciter when null; the sheet has a chip to change it).
 ///
-/// The confirmation is a snack bar by default. Over a sheet that would hide
-/// it (the full player), give [confirmInSheet]: the sheet then turns into the
-/// confirmation, with the same undo, and closes by itself.
+/// A tap on a playlist adds it and ticks it; a tap on a ticked one takes
+/// away what this sheet added to it. The sheet stays open, so several lists
+/// can be ticked in a row, until «تم». «قائمة جديدة» asks for a name first
+/// and then adds, so a new list and its first passage take two taps.
 ///
 /// The same passage may be added twice; it is a list of what to hear, not a
 /// set.
@@ -63,163 +63,104 @@ Future<void> showAddToPlaylistSheet(
   BuildContext context, {
   required AyahRef from,
   required AyahRef to,
-  bool confirmInSheet = false,
-}) {
-  final messenger = ScaffoldMessenger.maybeOf(context);
-  return AppSheet.show<void>(
-    context: context,
-    expandable: false,
-    builder: (_) => _AddSheet(
-      from: from,
-      to: to,
-      messenger: messenger,
-      confirmInSheet: confirmInSheet,
-    ),
-  );
-}
+  String? reciterId,
+}) => showAddRunsToPlaylistSheet(
+  context,
+  runs: [(from: from, to: to)],
+  reciterId: reciterId,
+);
 
-/// What the sheet shows instead of the lists, once it has something to say.
-typedef _Said = ({String message, String? undoLabel, VoidCallback? undo});
+/// Like [showAddToPlaylistSheet], for several runs at once (one entry each,
+/// in the order given): the surahs picked on the Listen page.
+Future<void> showAddRunsToPlaylistSheet(
+  BuildContext context, {
+  required List<({AyahRef from, AyahRef to})> runs,
+  String? reciterId,
+}) => AppSheet.show<void>(
+  context: context,
+  builder: (_) => _AddSheet(runs: runs, reciterId: reciterId),
+);
 
 class _AddSheet extends ConsumerStatefulWidget {
-  const _AddSheet({
-    required this.from,
-    required this.to,
-    required this.messenger,
-    required this.confirmInSheet,
-  });
+  const _AddSheet({required this.runs, required this.reciterId});
 
-  final AyahRef from;
-  final AyahRef to;
-  final ScaffoldMessengerState? messenger;
-  final bool confirmInSheet;
+  final List<({AyahRef from, AyahRef to})> runs;
+  final String? reciterId;
 
   @override
   ConsumerState<_AddSheet> createState() => _AddSheetState();
 }
 
 class _AddSheetState extends ConsumerState<_AddSheet> {
-  /// How long the in-sheet confirmation stays before the sheet closes.
-  static const Duration _stay = Duration(seconds: 4);
+  /// The entries this sheet added, by playlist.
+  final Map<String, List<String>> _added = {};
 
-  _Said? _said;
-  Timer? _close;
+  /// Playlists with a change under way, so a second tap waits.
+  final Set<String> _busy = {};
 
-  @override
-  void dispose() {
-    _close?.cancel();
-    super.dispose();
+  String? _error;
+  late String _reciterId =
+      widget.reciterId ?? ref.read(currentReciterProvider).id;
+
+  void _fail(String message) {
+    if (mounted) setState(() => _error = message);
   }
 
-  void _say(String message, {String? undoLabel, VoidCallback? undo}) {
-    if (widget.confirmInSheet) {
-      setState(
-        () => _said = (message: message, undoLabel: undoLabel, undo: undo),
-      );
-      _close?.cancel();
-      _close = Timer(_stay, () {
-        if (mounted) Navigator.of(context).maybePop();
-      });
-      return;
-    }
-    Navigator.of(context).pop();
-    widget.messenger
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(
-        AppSnackBar(
-          message,
-          action: undoLabel == null
-              ? null
-              : SnackBarAction(label: undoLabel, onPressed: undo!),
-        ),
-      );
-  }
-
-  Future<void> _add(Playlist playlist) async {
+  Future<void> _toggle(Playlist playlist) async {
+    if (!_busy.add(playlist.id)) return;
     final l10n = context.l10n;
     final notifier = ref.read(playlistsProvider.notifier);
-    final messenger = widget.messenger;
-    final entry = await guardPlaylist(
-      messenger,
-      l10n,
-      () => notifier.addEntry(playlist.id, from: widget.from, to: widget.to),
-      onMessage: (message) {
-        if (mounted) _say(message);
-      },
-    );
-    if (entry == null || !mounted) return;
-    _say(
-      l10n.playlistAdded(playlist.name),
-      undoLabel: l10n.undo,
-      undo: () => unawaited(
-        guardPlaylist(
-          messenger,
+    setState(() => _error = null);
+    try {
+      final held = _added[playlist.id];
+      if (held == null) {
+        final entries = await guardPlaylist(
+          null,
           l10n,
-          () => notifier.removeEntry(playlist.id, entry.id),
-        ),
-      ),
-    );
+          () => notifier.addEntries(playlist.id, [
+            for (final run in widget.runs)
+              (from: run.from, to: run.to, reciterId: _reciterId),
+          ]),
+          onMessage: _fail,
+        );
+        if (entries != null && mounted) {
+          setState(() => _added[playlist.id] = [for (final e in entries) e.id]);
+        }
+      } else {
+        final done = await guardPlaylist(null, l10n, () async {
+          for (final id in held) {
+            await notifier.removeEntry(playlist.id, id);
+          }
+          return true;
+        }, onMessage: _fail);
+        if (done != null && mounted) {
+          setState(() => _added.remove(playlist.id));
+        }
+      }
+    } finally {
+      _busy.remove(playlist.id);
+    }
   }
 
   Future<void> _addToNew() async {
-    final made = await createPlaylistWithName(
-      context,
-      ref,
-      messenger: widget.messenger,
-      onMessage: (message) {
-        if (mounted) _say(message);
-      },
-    );
+    final made = await createPlaylistWithName(context, ref, onMessage: _fail);
     if (made == null || !mounted) return;
-    await _add(made);
+    await _toggle(made);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final said = _said;
-    final padding = const EdgeInsetsDirectional.fromSTEB(
-      AppTokens.gutterCompact,
-      0,
-      AppTokens.gutterCompact,
-      AppTokens.spaceLarge,
-    );
-    if (said != null) {
-      return Padding(
-        padding: padding,
-        child: Semantics(
-          liveRegion: true,
-          child: Row(
-            children: [
-              const AppIconBadge(
-                Icons.check_rounded,
-                size: AppIconBadgeSize.small,
-              ),
-              const SizedBox(width: AppTokens.spaceMedium),
-              Expanded(
-                child: Text(said.message, style: theme.textTheme.titleMedium),
-              ),
-              if (said.undoLabel != null)
-                TextButton(
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size(0, AppTokens.minTarget),
-                  ),
-                  onPressed: () {
-                    said.undo!();
-                    Navigator.of(context).maybePop();
-                  },
-                  child: Text(said.undoLabel!),
-                ),
-            ],
-          ),
-        ),
-      );
-    }
     final words = PlaylistWords.watch(context, ref);
     final playlists = ref.watch(playlistsByRecentProvider);
     return Padding(
-      padding: padding,
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppTokens.gutterCompact,
+        0,
+        AppTokens.gutterCompact,
+        AppTokens.spaceLarge,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -232,6 +173,18 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
             ),
           ),
           const SizedBox(height: AppTokens.spaceSmall),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: PlaylistReciterChip(
+              reciterId: _reciterId,
+              onChanged: (id) => setState(() => _reciterId = id),
+            ),
+          ),
+          const SizedBox(height: AppTokens.spaceSmall),
+          if (_error != null) ...[
+            AppNotice(_error!, error: true),
+            const SizedBox(height: AppTokens.spaceSmall),
+          ],
           _Row(
             key: const ValueKey('playlist-add-new'),
             icon: Icons.add_rounded,
@@ -245,8 +198,18 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
               icon: Icons.queue_music_rounded,
               title: playlist.name,
               subtitle: words.passages(playlist),
-              onTap: () => _add(playlist),
+              checked: _added.containsKey(playlist.id),
+              onTap: () => _toggle(playlist),
             ),
+          const SizedBox(height: AppTokens.spaceMedium),
+          FilledButton(
+            key: const ValueKey('playlist-add-done'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(AppTokens.playButton),
+            ),
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.done),
+          ),
         ],
       ),
     );
@@ -261,17 +224,22 @@ class _Row extends StatelessWidget {
     required this.onTap,
     this.subtitle,
     this.emphasized = false,
+    this.checked,
   });
 
   final IconData icon;
   final String title;
   final String? subtitle;
   final bool emphasized;
+
+  /// Whether the row is ticked; null for a row that cannot be ticked.
+  final bool? checked;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
+    checked: checked,
     label: subtitle == null ? title : '$title, $subtitle',
     excludeSemantics: true,
     onTap: onTap,
@@ -280,10 +248,16 @@ class _Row extends StatelessWidget {
       leading: AppIconBadge(
         icon,
         size: AppIconBadgeSize.small,
-        emphasized: emphasized,
+        emphasized: emphasized || checked == true,
       ),
       title: Text(title),
       subtitle: subtitle == null ? null : Text(subtitle!),
+      trailing: checked == null
+          ? null
+          : Icon(
+              checked! ? Icons.check_circle_rounded : Icons.circle_outlined,
+              color: checked! ? Theme.of(context).colorScheme.primary : null,
+            ),
       onTap: onTap,
     ),
   );

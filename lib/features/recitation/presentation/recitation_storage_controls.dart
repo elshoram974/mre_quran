@@ -1,0 +1,170 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/l10n/l10n.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_confirm_sheet.dart';
+import '../../../core/widgets/app_select_field.dart';
+import '../../../core/widgets/app_snack_bar.dart';
+import '../../../core/widgets/app_tile_card.dart';
+import '../../settings/application/digits_provider.dart';
+import '../application/recitation_providers.dart';
+import '../application/recitation_storage_providers.dart';
+import '../domain/recitation_prefs.dart';
+import 'recitation_storage_format.dart';
+
+const int _mb = 1024 * 1024;
+const int _gb = 1024 * _mb;
+
+/// The caps offered, in bytes; 0 is no cap.
+const List<int> recitationStorageCaps = [
+  100 * _mb,
+  500 * _mb,
+  _gb,
+  2 * _gb,
+  5 * _gb,
+  0,
+];
+
+/// Tells how much space was freed, or that nothing was.
+void showStorageFreed(
+  BuildContext context,
+  WidgetRef ref,
+  int freed, {
+  bool clean = false,
+}) {
+  final l10n = context.l10n;
+  final digits = ref.read(displayDigitsFormatterProvider);
+  final text = freed > 0
+      ? l10n.recStorageDeleted(formatStorageSize(l10n, freed, digits))
+      : (clean ? l10n.recStorageCleanNothing : null);
+  if (text == null) return;
+  ScaffoldMessenger.maybeOf(context)?.showSnackBar(AppSnackBar(text));
+}
+
+/// «الحد الأقصى للمساحة»: the most recitation may keep on the phone.
+class RecitationStorageLimit extends ConsumerWidget {
+  /// Creates the control.
+  const RecitationStorageLimit({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final digits = ref.watch(displayDigitsFormatterProvider);
+    final cap = ref.watch(
+      recitationPrefsProvider.select(
+        (prefs) =>
+            prefs.value?.storageCapBytes ??
+            RecitationPrefs.defaultStorageCapBytes,
+      ),
+    );
+    String label(int bytes) => bytes == 0
+        ? l10n.recStorageCapNone
+        : formatStorageSize(l10n, bytes, digits);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppSelectField<int>(
+          key: const ValueKey('recStorageCap'),
+          label: l10n.recStorageLimitTitle,
+          sheetTitle: l10n.recStorageLimitTitle,
+          value: cap,
+          options: [
+            for (final bytes in recitationStorageCaps)
+              AppSelectOption<int>(value: bytes, label: label(bytes)),
+          ],
+          onChanged: (bytes) => unawaited(
+            ref
+                .read(recitationPrefsProvider.notifier)
+                .change((prefs) => prefs.copyWith(storageCapBytes: bytes)),
+          ),
+        ),
+        const SizedBox(height: AppTokens.spaceSmall),
+        Text(
+          l10n.recStorageLimitHint,
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+        ),
+      ],
+    );
+  }
+}
+
+/// «تنظيف القديم»: removes what was not played for 30 days.
+class RecitationStorageClean extends ConsumerWidget {
+  /// Creates the row.
+  const RecitationStorageClean({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final digits = ref.watch(displayDigitsFormatterProvider);
+    return AppTileCard(
+      key: const ValueKey('recStorageClean'),
+      icon: Icons.cleaning_services_outlined,
+      title: l10n.recStorageCleanTitle,
+      subtitle: l10n.recStorageCleanHint(
+        digits('${RecitationStorageActions.oldAge.inDays}'),
+      ),
+      onTap: () async {
+        final freed = await ref
+            .read(recitationStorageActionsProvider)
+            .cleanOld();
+        if (context.mounted) {
+          showStorageFreed(context, ref, freed, clean: true);
+        }
+      },
+    );
+  }
+}
+
+/// «حذف كل التلاوات المحفوظة», apart from everything else on the page.
+class RecitationStorageDeleteAll extends ConsumerWidget {
+  /// Creates the button for [storage].
+  const RecitationStorageDeleteAll({super.key, required this.storage});
+
+  /// What would be deleted.
+  final RecitationStorage storage;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    return OutlinedButton.icon(
+      key: const ValueKey('recStorageDeleteAll'),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: scheme.error,
+        side: BorderSide(color: scheme.error),
+        minimumSize: const Size.fromHeight(AppTokens.minTarget),
+      ),
+      icon: const Icon(Icons.delete_outline),
+      label: Text(l10n.recStorageDeleteAll),
+      onPressed: () async {
+        final digits = ref.read(displayDigitsFormatterProvider);
+        final confirmed = await AppConfirmSheet.show(
+          context: context,
+          title: l10n.recStorageDeleteAllTitle,
+          message: l10n.recStorageDeleteAllMessage(
+            formatStorageSize(l10n, storage.totalBytes, digits),
+          ),
+          confirmLabel: l10n.recStorageDeleteConfirm,
+          cancelLabel: l10n.recStorageCancel,
+        );
+        if (!confirmed) return;
+        try {
+          await ref.read(recitationStorageActionsProvider).deleteAll();
+          if (context.mounted) {
+            showStorageFreed(context, ref, storage.totalBytes);
+          }
+        } on Object {
+          if (context.mounted) {
+            ScaffoldMessenger.maybeOf(context)
+                ?.showSnackBar(AppSnackBar(l10n.recStorageDeleteFailed));
+          }
+        }
+      },
+    );
+  }
+}

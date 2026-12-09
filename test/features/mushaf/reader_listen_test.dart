@@ -26,7 +26,9 @@ import 'package:mre_quran/features/recitation/application/last_played_provider.d
 import 'package:mre_quran/features/recitation/application/recitation_controller.dart';
 import 'package:mre_quran/features/recitation/application/recitation_handler.dart';
 import 'package:mre_quran/features/recitation/application/recitation_providers.dart';
+import 'package:mre_quran/features/recitation/data/reciters_catalogue.dart';
 import 'package:mre_quran/features/recitation/domain/clip_map.dart';
+import 'package:mre_quran/features/recitation/domain/recitation_item.dart';
 import 'package:mre_quran/features/recitation/presentation/recitation_bar.dart';
 import 'package:mre_quran/features/settings/application/digits_provider.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
@@ -67,6 +69,14 @@ class _Rig {
     await tester.pump(const Duration(milliseconds: 400));
   }
 
+  /// The surah whose basmala each [MushafPageView] on screen highlights.
+  List<int> get basmalaHighlighted => [
+    for (final view in tester.widgetList<MushafPageView>(
+      find.byType(MushafPageView),
+    ))
+      if (view.selectedBasmala case final surah?) surah,
+  ];
+
   /// The ayah each [MushafPageView] on screen highlights.
   List<AyahRef> get highlighted => [
     for (final view in tester.widgetList<MushafPageView>(
@@ -86,6 +96,7 @@ Future<_Rig> _pump(
   ThemeData? theme,
   ClipMap? map,
   ReaderPageLayout layout = ReaderPageLayout.single,
+  MushafEdition edition = MushafEditions.hafs,
 }) async {
   tester.view.physicalSize = Size(width, height);
   tester.view.devicePixelRatio = 1;
@@ -128,11 +139,18 @@ Future<_Rig> _pump(
       lastPlayedRepositoryProvider.overrideWithValue(
         MemoryLastPlayedRepository(),
       ),
-      printedEditionProvider.overrideWithValue(MushafEditions.hafs),
+      printedEditionProvider.overrideWithValue(edition),
       clipMapProvider.overrideWith((ref) => map ?? ClipMap.identity),
     ],
   );
   addTearDown(container.dispose);
+  if (!edition.matchesAppText) {
+    // Another reading's text is read from its asset, off the test's clock.
+    container.listen(editionTextsProvider(edition), (_, _) {});
+    await tester.runAsync(
+      () => container.read(editionTextsProvider(edition).future),
+    );
+  }
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
@@ -414,6 +432,83 @@ void main() {
       reason: 'the bars are ${bars.height} high',
     );
     expect(tester.takeException(), isNull);
+  });
+
+  group('the basmala of the surah being recited', () {
+    final reciter = RecitersCatalogue.byId('alafasy')!;
+    Future<void> playSurahTwo(_Rig rig) => rig.run(
+      () => rig.player.playQueue(
+        RecitationQueue(<RecitationItem>[
+          RecitationItem(reciter: reciter, surah: 2, ayah: 1, hasBasmala: true),
+          RecitationItem(reciter: reciter, surah: 2, ayah: 2),
+        ]),
+      ),
+    );
+
+    final cases = <(String, String, ThemeData?, MushafEdition)>[
+      ('arabic', 'ar', null, MushafEditions.hafs),
+      ('english', 'en', null, MushafEditions.hafs),
+      ('dark', 'ar', AppTheme.dark, MushafEditions.hafs),
+      ('Warsh', 'ar', null, MushafEditions.warsh),
+    ];
+    for (final (name, locale, theme, edition) in cases) {
+      testWidgets('$name: lit while it plays, cleared when the ayah starts', (
+        tester,
+      ) async {
+        final rig = await _pump(
+          tester,
+          page: 2,
+          locale: locale,
+          theme: theme,
+          edition: edition,
+        );
+        expect(rig.basmalaHighlighted, isEmpty);
+        await playSurahTwo(rig);
+        expect(
+          rig.container.read(recitationControllerProvider).basmalaPlaying,
+          isTrue,
+        );
+        // ignore: avoid_print
+        print(
+          'DBG ${rig.container.read(readingPositionProvider).value} ${rig.container.read(recitationControllerProvider).basmalaSurah} ${rig.container.read(recitedBasmalaProvider)} ${tester.widgetList<MushafPageView>(find.byType(MushafPageView)).map((v) => (v.page, v.selectedBasmala, v.texts.basmalaDisplay(2) != null))}',
+        );
+        expect(rig.basmalaHighlighted, [2]);
+        // Its first ayah is not drawn as well while the basmala is.
+        expect(rig.highlighted, isEmpty);
+        // The ayah part starts: the basmala goes out, the ayah comes in.
+        rig.engine.stepTo(1);
+        await tester.pump();
+        expect(rig.basmalaHighlighted, isEmpty);
+        expect(rig.highlighted, [const AyahRef(2, 1)]);
+        await rig.run(() => rig.player.stop());
+        expect(rig.basmalaHighlighted, isEmpty);
+      });
+    }
+
+    testWidgets('a selection wins over it, and a pause clears it', (
+      tester,
+    ) async {
+      final rig = await _pump(tester, page: 2);
+      await playSurahTwo(rig);
+      expect(rig.basmalaHighlighted, [2]);
+      await _choose(rig, const AyahRef(2, 3));
+      expect(rig.basmalaHighlighted, isEmpty);
+      expect(rig.highlighted, [const AyahRef(2, 3)]);
+      rig.container.read(ayahSelectionProvider.notifier).clear();
+      await tester.pump();
+      expect(rig.basmalaHighlighted, [2]);
+      await rig.run(() => rig.player.pause());
+      expect(rig.basmalaHighlighted, isEmpty);
+    });
+
+    testWidgets('the page turns to the surah\'s first page for it', (
+      tester,
+    ) async {
+      final rig = await _pump(tester);
+      await playSurahTwo(rig);
+      expect(rig.container.read(readingPositionProvider).value, 2);
+      expect(rig.basmalaHighlighted, [2]);
+    });
   });
 
   testWidgets('the Listen action of the ayah sheet plays from the ayah', (

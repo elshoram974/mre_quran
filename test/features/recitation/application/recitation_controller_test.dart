@@ -20,6 +20,7 @@ import 'package:mre_quran/features/recitation/application/playlists_providers.da
 import 'package:mre_quran/features/recitation/domain/clip_map.dart';
 import 'package:mre_quran/features/recitation/domain/last_played.dart';
 import 'package:mre_quran/features/recitation/domain/playlist.dart';
+import 'package:mre_quran/features/recitation/domain/sleep_timer.dart';
 import 'package:mre_quran/features/recitation/domain/recitation_item.dart';
 import 'package:mre_quran/features/recitation/domain/recitation_prefs.dart';
 import 'package:mre_quran/features/settings/application/digits_provider.dart';
@@ -46,6 +47,8 @@ void main() {
   late RecitationHandler handler;
   late MemoryRecitationPrefsRepository prefs;
   late MemoryLastPlayedRepository lastPlayedRepo;
+  late DateTime now;
+  final sleepTimers = <_FakeTimer>[];
   late ProviderContainer container;
   late RecitationLabels labels;
   int handlerBuilds = 0;
@@ -65,6 +68,8 @@ void main() {
     LastPlayed? lastPlayed,
   }) {
     lastPlayedRepo = MemoryLastPlayedRepository(lastPlayed);
+    now = DateTime(2026, 1, 1, 22);
+    sleepTimers.clear();
     handlerBuilds = 0;
     labels = RecitationLabels(
       languageCode: 'ar',
@@ -91,6 +96,12 @@ void main() {
         recitationLabelsProvider.overrideWith((ref) => labels),
         recitationPrefsRepositoryProvider.overrideWithValue(prefs),
         lastPlayedRepositoryProvider.overrideWithValue(lastPlayedRepo),
+        sleepClockProvider.overrideWithValue(() => now),
+        sleepTickerProvider.overrideWithValue((period, onTick) {
+          final timer = _FakeTimer(onTick);
+          sleepTimers.add(timer);
+          return timer;
+        }),
         recitationPlaylistsRepositoryProvider.overrideWithValue(
           MemoryPlaylistsRepository(playlists),
         ),
@@ -2074,9 +2085,504 @@ void main() {
       expect(current().queue.playlistId, isNull);
     });
   });
+
+  group('the sleep timer', () {
+    /// Lets [by] of the clock pass, a second at a time, ticking the timer.
+    Future<void> advance(Duration by) async {
+      for (var left = by; left > Duration.zero;) {
+        final step = left < const Duration(seconds: 1)
+            ? left
+            : const Duration(seconds: 1);
+        now = now.add(step);
+        left -= step;
+        for (final timer in sleepTimers.where((t) => t.isActive)) {
+          timer.onTick();
+        }
+        await _pump();
+      }
+    }
+
+    SleepTimerState? sleep() => current().sleep;
+    bool ticking() => sleepTimers.any((t) => t.isActive);
+
+    Future<void> playSurahEnd() async {
+      await controller().playSpan(
+        from: const AyahRef(112, 3),
+        to: const AyahRef(113, 2),
+      );
+      await _pump();
+    }
+
+    test('does nothing when nothing is queued', () async {
+      build();
+      await controller().startSleepTimer(SleepTimerSpec.minutes(5));
+      await _pump();
+      expect(sleep(), isNull);
+      expect(sleepTimers, isEmpty);
+    });
+
+    test(
+      'minutes: counts down, fades over the last 30 s, then pauses',
+      () async {
+        build();
+        await controller().playQueue(ayahs(3));
+        await _pump();
+        await controller().startSleepTimer(SleepTimerSpec.minutes(2));
+        await _pump();
+        expect(sleep()!.remaining, const Duration(minutes: 2));
+        expect(sleep()!.fading, isFalse);
+        await advance(const Duration(seconds: 60));
+        expect(sleep()!.remaining, const Duration(seconds: 60));
+        expect(engine.volume, 1);
+        await advance(const Duration(seconds: 45));
+        expect(sleep()!.fading, isTrue);
+        expect(engine.volume, closeTo(0.5, 0.01));
+        await advance(const Duration(seconds: 14));
+        expect(engine.volume, closeTo(1 / 30, 0.01));
+        expect(engine.isPlaying, isTrue);
+        await advance(const Duration(seconds: 1));
+        // Paused, not stopped: the notification and the place stay.
+        expect(engine.isPlaying, isFalse);
+        expect(engine.stopCalls, 0);
+        expect(current().status, RecitationStatus.paused);
+        expect(current().queue.length, 3);
+        expect(handler.mediaItem.value, isNotNull);
+        expect(lastPlayedRepo.value, isNotNull);
+        expect(engine.volume, 1, reason: 'full again for the next play');
+        expect(sleep(), isNull);
+        expect(ticking(), isFalse);
+      },
+    );
+
+    test('minutes: the notification says how long is left', () async {
+      build();
+      await controller().playQueue(ayahs(3));
+      await _pump();
+      await controller().startSleepTimer(SleepTimerSpec.minutes(20));
+      await _pump();
+      expect(handler.mediaItem.value!.displaySubtitle, '٢٠ دقيقة متبقية');
+      await advance(const Duration(minutes: 5));
+      expect(handler.mediaItem.value!.displaySubtitle, '١٥ دقيقة متبقية');
+      controller().cancelSleepTimer();
+      expect(handler.mediaItem.value!.displaySubtitle, isNull);
+    });
+
+    test('extending adds time and ends a fade', () async {
+      build();
+      await controller().playQueue(ayahs(3));
+      await _pump();
+      await controller().startSleepTimer(SleepTimerSpec.minutes(1));
+      await _pump();
+      await advance(const Duration(seconds: 40));
+      expect(sleep()!.fading, isTrue);
+      expect(engine.volume, lessThan(1));
+      controller().extendSleepTimer(const Duration(minutes: 5));
+      expect(sleep()!.remaining, const Duration(minutes: 5, seconds: 20));
+      expect(sleep()!.fading, isFalse);
+      expect(engine.volume, 1);
+      await advance(const Duration(minutes: 6));
+      expect(engine.isPlaying, isFalse);
+    });
+
+    test(
+      'extending does nothing for the end kinds or without a timer',
+      () async {
+        build();
+        await controller().playQueue(ayahs(3));
+        await _pump();
+        controller().extendSleepTimer(const Duration(minutes: 5));
+        expect(sleep(), isNull);
+        await controller().startSleepTimer(SleepTimerSpec.endOfSurah);
+        await _pump();
+        controller().extendSleepTimer(const Duration(minutes: 5));
+        expect(sleep()!.remaining, isNull);
+      },
+    );
+
+    test('cancelling stops it and puts the volume back', () async {
+      build();
+      await controller().playQueue(ayahs(3));
+      await _pump();
+      await controller().startSleepTimer(SleepTimerSpec.minutes(1));
+      await _pump();
+      await advance(const Duration(seconds: 45));
+      expect(engine.volume, lessThan(1));
+      controller().cancelSleepTimer();
+      expect(sleep(), isNull);
+      expect(engine.volume, 1);
+      expect(ticking(), isFalse);
+      await advance(const Duration(minutes: 5));
+      expect(engine.isPlaying, isTrue);
+    });
+
+    test('a new timer replaces the old one', () async {
+      build();
+      await controller().playQueue(ayahs(3));
+      await _pump();
+      await controller().startSleepTimer(SleepTimerSpec.minutes(1));
+      await _pump();
+      await controller().startSleepTimer(SleepTimerSpec.minutes(10));
+      await _pump();
+      expect(sleep()!.remaining, const Duration(minutes: 10));
+      expect(sleepTimers.where((t) => t.isActive), hasLength(1));
+      await advance(const Duration(minutes: 2));
+      expect(engine.isPlaying, isTrue);
+    });
+
+    test('stop and a new queue cancel it', () async {
+      build();
+      await controller().playQueue(ayahs(3));
+      await _pump();
+      await controller().startSleepTimer(SleepTimerSpec.minutes(1));
+      await _pump();
+      await advance(const Duration(seconds: 45));
+      await controller().stop();
+      expect(sleep(), isNull);
+      expect(engine.volume, 1);
+      expect(ticking(), isFalse);
+
+      await controller().playQueue(ayahs(3));
+      await _pump();
+      await controller().startSleepTimer(SleepTimerSpec.minutes(1));
+      await _pump();
+      await advance(const Duration(seconds: 45));
+      await controller().playQueue(ayahs(2));
+      await _pump();
+      expect(sleep(), isNull);
+      expect(engine.volume, 1);
+      await advance(const Duration(minutes: 5));
+      expect(engine.isPlaying, isTrue);
+      await controller().playSurah(113);
+      await _pump();
+      expect(sleep(), isNull);
+    });
+
+    test('it keeps counting in real time through pause and resume', () async {
+      build();
+      await controller().playQueue(ayahs(3));
+      await _pump();
+      await controller().startSleepTimer(SleepTimerSpec.minutes(1));
+      await _pump();
+      await controller().pause();
+      await advance(const Duration(seconds: 30));
+      expect(sleep()!.remaining, const Duration(seconds: 30));
+      await controller().resume();
+      expect(sleep(), isNotNull);
+      await advance(const Duration(seconds: 30));
+      expect(sleep(), isNull);
+      expect(engine.isPlaying, isFalse);
+    });
+
+    test(
+      'the end of the surah: fades the last clip, pauses, never goes on',
+      () async {
+        build();
+        await playSurahEnd();
+        await controller().startSleepTimer(SleepTimerSpec.endOfSurah);
+        await _pump();
+        // 112:3 plays, 112:4 is the last of the surah: nothing after it.
+        expect(engine.playlist, hasLength(2));
+        engine.length(const Duration(seconds: 10));
+        engine.stepTo(1);
+        await _pump();
+        engine.length(const Duration(seconds: 40));
+        expect(
+          engine.playlist,
+          hasLength(2),
+          reason: 'nothing is loaded after',
+        );
+        engine.tick(const Duration(seconds: 5));
+        await advance(const Duration(seconds: 1));
+        expect(sleep()!.endsAfterItem, isTrue);
+        expect(sleep()!.fading, isFalse);
+        engine.tick(const Duration(seconds: 25));
+        await advance(const Duration(seconds: 1));
+        expect(sleep()!.fading, isTrue);
+        expect(engine.volume, closeTo(0.5, 0.05));
+        engine.finish();
+        await _pump();
+        expect(engine.isPlaying, isFalse);
+        expect(engine.stopCalls, 0);
+        expect(current().status, RecitationStatus.paused);
+        expect(current().item!.ayah, 4);
+        expect(current().item!.surah, 112);
+        expect(engine.volume, 1);
+        expect(sleep(), isNull);
+        expect(engine.setCalls, hasLength(1), reason: 'no other queue started');
+      },
+    );
+
+    test('the end of the surah without a known length just pauses', () async {
+      build();
+      await playSurahEnd();
+      await controller().startSleepTimer(SleepTimerSpec.endOfSurah);
+      await _pump();
+      engine.stepTo(1);
+      await _pump();
+      await advance(const Duration(seconds: 5));
+      expect(engine.volume, 1);
+      engine.finish();
+      await _pump();
+      expect(engine.isPlaying, isFalse);
+      expect(sleep(), isNull);
+    });
+
+    test(
+      'a timer asked for on the last clip removes what is loaded after',
+      () async {
+        build();
+        await playSurahEnd();
+        await controller().jumpTo(1);
+        await _pump();
+        expect(engine.playlist, hasLength(2), reason: 'the next one is loaded');
+        await controller().startSleepTimer(SleepTimerSpec.endOfSurah);
+        await _pump();
+        expect(engine.playlist, hasLength(1));
+        // Cancelled, the places ahead come back.
+        controller().cancelSleepTimer();
+        await _pump();
+        expect(engine.playlist, hasLength(2));
+      },
+    );
+
+    test('the end of the surah does not extend a queue that goes on', () async {
+      build();
+      await controller().playSurah(112);
+      await _pump();
+      await controller().startSleepTimer(SleepTimerSpec.endOfSurah);
+      await _pump();
+      for (var slot = 1; slot <= 4; slot++) {
+        engine.stepTo(slot);
+        await _pump();
+      }
+      expect(current().item!.ayah, 4);
+      expect(current().queue.length, 4);
+      engine.finish();
+      await _pump();
+      expect(current().queue.length, 4, reason: 'surah 113 was not added');
+      expect(current().status, RecitationStatus.paused);
+    });
+
+    test('the end of the surah does not play the queue again', () async {
+      for (final repeat in [2, 0]) {
+        build();
+        await controller().playSpan(
+          from: const AyahRef(112, 3),
+          to: const AyahRef(112, 4),
+          repeat: repeat,
+        );
+        await _pump();
+        await controller().startSleepTimer(SleepTimerSpec.endOfSurah);
+        await _pump();
+        engine.stepTo(1);
+        await _pump();
+        engine.finish();
+        await _pump();
+        expect(current().status, RecitationStatus.paused);
+        expect(current().index, 1);
+        expect(sleep(), isNull);
+      }
+    });
+
+    test(
+      'each ayah repeated: only the last play of the last ayah ends it',
+      () async {
+        build(initial: const RecitationPrefs(repeat: 2));
+        await controller().playSpan(
+          from: const AyahRef(112, 3),
+          to: const AyahRef(112, 4),
+        );
+        await _pump();
+        await controller().startSleepTimer(SleepTimerSpec.endOfSurah);
+        await _pump();
+        engine.stepTo(1);
+        await _pump();
+        engine.stepTo(2);
+        await _pump();
+        expect(current().index, 1);
+        await advance(const Duration(seconds: 1));
+        expect(sleep()!.endsAfterItem, isFalse, reason: 'its first play');
+        engine.stepTo(3);
+        await _pump();
+        await advance(const Duration(seconds: 1));
+        expect(sleep()!.endsAfterItem, isTrue);
+        engine.finish();
+        await _pump();
+        expect(current().status, RecitationStatus.paused);
+      },
+    );
+
+    test('the end of the juz stops at the last ayah of the juz', () async {
+      build();
+      await controller().playSpan(
+        from: const AyahRef(2, 140),
+        to: const AyahRef(2, 143),
+      );
+      await _pump();
+      await controller().startSleepTimer(SleepTimerSpec.endOfJuz);
+      await _pump();
+      engine.stepTo(1);
+      await _pump();
+      expect(current().item!.ayah, 141);
+      expect(engine.playlist, hasLength(2), reason: '2:142 is in the next juz');
+      engine.finish();
+      await _pump();
+      expect(current().status, RecitationStatus.paused);
+      expect(current().item!.ayah, 141);
+      expect(sleep(), isNull);
+    });
+
+    test(
+      'after the end of the surah, playing again restarts that ayah',
+      () async {
+        build();
+        await playSurahEnd();
+        await controller().startSleepTimer(SleepTimerSpec.endOfSurah);
+        await _pump();
+        engine.stepTo(1);
+        await _pump();
+        engine.finish();
+        await _pump();
+        await controller().resume();
+        await _pump();
+        expect(current().item!.ayah, 4);
+        expect(engine.setCalls, hasLength(2));
+        expect(current().status, RecitationStatus.playing);
+      },
+    );
+
+    test('the notification says until the end of the surah', () async {
+      build();
+      await playSurahEnd();
+      await controller().startSleepTimer(SleepTimerSpec.endOfSurah);
+      await _pump();
+      expect(handler.mediaItem.value!.displaySubtitle, 'حتى نهاية السورة');
+      await controller().stop();
+      expect(sleep(), isNull);
+    });
+
+    test('disposing the controller cancels the timer', () async {
+      build();
+      await controller().playQueue(ayahs(3));
+      await _pump();
+      await controller().startSleepTimer(SleepTimerSpec.minutes(5));
+      await _pump();
+      expect(ticking(), isTrue);
+      container.dispose();
+      expect(ticking(), isFalse);
+    });
+  });
+
+  group('the basmala that opens a surah', () {
+    RecitationQueue pairQueue() => RecitationQueue(<RecitationItem>[
+      RecitationItem(reciter: reciter, surah: 2, ayah: 1, hasBasmala: true),
+      RecitationItem(reciter: reciter, surah: 2, ayah: 2),
+    ]);
+
+    test('is flagged while its clip plays, then the ayah clip', () async {
+      build();
+      await controller().playQueue(pairQueue());
+      await _pump();
+      expect(current().basmalaPlaying, isTrue);
+      expect(current().basmalaSurah, 2);
+      expect(container.read(currentAyahProvider), const AyahRef(2, 1));
+      engine.stepTo(1);
+      await _pump();
+      expect(current().basmalaPlaying, isFalse);
+      expect(current().basmalaSurah, isNull);
+      expect(container.read(currentAyahProvider), const AyahRef(2, 1));
+      engine.stepTo(2);
+      await _pump();
+      expect(current().basmalaPlaying, isFalse);
+      expect(container.read(currentAyahProvider), const AyahRef(2, 2));
+    });
+
+    test('is not flagged for an item without one, nor when idle', () async {
+      build();
+      await controller().playQueue(ayahs(2));
+      await _pump();
+      expect(current().basmalaPlaying, isFalse);
+      expect(current().basmalaSurah, isNull);
+      await controller().playQueue(pairQueue());
+      await _pump();
+      expect(current().basmalaPlaying, isTrue);
+      await controller().stop();
+      expect(current().basmalaPlaying, isFalse);
+      expect(current().basmalaSurah, isNull);
+    });
+
+    test('a seek back into the basmala part flags it again', () async {
+      build();
+      await controller().playQueue(pairQueue());
+      await _pump();
+      engine.length(const Duration(seconds: 3));
+      engine.stepTo(1);
+      await _pump();
+      engine.length(const Duration(seconds: 5));
+      expect(current().basmalaPlaying, isFalse);
+      await controller().seekInQueue(const Duration(seconds: 1));
+      await _pump();
+      expect(engine.lastSeekIndex, 0);
+      expect(current().basmalaPlaying, isTrue);
+      // And forward again into the ayah.
+      await controller().seekInQueue(const Duration(seconds: 6));
+      await _pump();
+      expect(current().basmalaPlaying, isFalse);
+    });
+
+    test('each play of an ayah repeated opens with its basmala', () async {
+      build(initial: const RecitationPrefs(repeat: 2));
+      await controller().playQueue(pairQueue());
+      await _pump();
+      final seen = <bool>[current().basmalaPlaying];
+      for (final slot in [1, 2, 3, 4]) {
+        engine.stepTo(slot);
+        await _pump();
+        seen.add(current().basmalaPlaying);
+      }
+      // basmala, ayah, basmala, ayah, then the plain next item.
+      expect(seen, [true, false, true, false, false]);
+    });
+
+    test('a resume after the basmala is not flagged', () async {
+      build(
+        lastPlayed: LastPlayed(
+          reciterId: reciter.id,
+          kind: LastPlayedKind.ayahRange,
+          surah: 2,
+          ayah: 1,
+          endAyah: 2,
+          positionMs: 5000,
+        ),
+      );
+      await controller().resumeLastPlayed();
+      await _pump();
+      expect(current().basmalaPlaying, isTrue, reason: 'it starts there');
+      engine.length(const Duration(seconds: 3));
+      await _pump();
+      expect(engine.lastSeekIndex, 1);
+      expect(current().basmalaPlaying, isFalse);
+    });
+  });
 }
 
 String path(RecitationSource s) => switch (s) {
   NetworkRecitationSource(:final uri) => uri.path,
   FileRecitationSource(:final path) => path,
 };
+
+class _FakeTimer implements Timer {
+  _FakeTimer(this.onTick);
+
+  final void Function() onTick;
+  bool _active = true;
+
+  @override
+  bool get isActive => _active;
+
+  @override
+  int get tick => 0;
+
+  @override
+  void cancel() => _active = false;
+}

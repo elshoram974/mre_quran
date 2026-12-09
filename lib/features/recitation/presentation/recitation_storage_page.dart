@@ -1,0 +1,134 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/l10n/l10n.dart';
+import '../../../core/layout/adaptive_layout.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_late.dart';
+import '../../../core/widgets/app_page_scaffold.dart';
+import '../../../core/widgets/app_section_header.dart';
+import '../../../core/widgets/app_shimmer.dart';
+import '../../../core/widgets/empty_state.dart';
+import '../application/recitation_storage_providers.dart';
+import 'recitation_reciter_storage_sheet.dart';
+import 'recitation_storage_controls.dart';
+import 'recitation_storage_summary.dart';
+
+/// What recitation keeps on the phone: the space used in all, by reading and
+/// by reciter, with the delete of each and the cap on the space.
+class RecitationStoragePage extends ConsumerWidget {
+  /// Creates the page.
+  const RecitationStoragePage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final storage = ref.watch(recitationStorageProvider);
+    final padding = pagePadding(context);
+    final Widget body;
+    if (storage.hasError && !storage.hasValue) {
+      body = ListView(
+        padding: padding,
+        children: [
+          SizedBox(
+            height: AppTokens.emptyStateHeight,
+            child: EmptyState(
+              icon: Icons.error_outline,
+              title: l10n.recStorageError,
+              message: '',
+              actionLabel: l10n.retry,
+              onAction: () => ref.invalidate(recitationStorageProvider),
+            ),
+          ),
+        ],
+      );
+    } else if (storage.value case final data?) {
+      body = RefreshIndicator(
+        onRefresh: () => ref.refresh(recitationStorageProvider.future),
+        child: _Content(storage: data, padding: padding),
+      );
+    } else {
+      body = ListView(padding: padding, children: const [_Skeleton()]);
+    }
+    return AppPageScaffold(
+      title: l10n.recStorageTitle,
+      body: ContentContainer(child: body),
+    );
+  }
+}
+
+class _Content extends ConsumerWidget {
+  const _Content({required this.storage, required this.padding});
+
+  final RecitationStorage storage;
+  final EdgeInsetsDirectional padding;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final playing = ref.watch(playingReciterIdsProvider);
+    final readings = storage.readingIds;
+    return ListView(
+      padding: padding,
+      physics: const AlwaysScrollableScrollPhysics(),
+      children: [
+        if (storage.isEmpty)
+          SizedBox(
+            height: AppTokens.emptyStateHeight,
+            child: EmptyState(
+              icon: Icons.library_music_outlined,
+              title: l10n.recStorageEmptyTitle,
+              message: l10n.recStorageEmptyMessage,
+            ),
+          )
+        else ...[
+          RecitationStorageSummary(storage: storage),
+          for (final reading in readings) ...[
+            const SizedBox(height: AppTokens.spaceSection),
+            AppSectionHeader(title: readingName(context, reading)),
+            for (final reciter in storage.ofReading(reading)) ...[
+              ReciterStorageTile(
+                key: ValueKey(reciter.reciterId),
+                reciter: reciter,
+                playing: playing.contains(reciter.reciterId),
+              ),
+              const SizedBox(height: AppTokens.spaceSmall),
+            ],
+          ],
+        ],
+        const SizedBox(height: AppTokens.spaceSection),
+        const RecitationStorageLimit(),
+        if (!storage.isEmpty) ...[
+          const SizedBox(height: AppTokens.spaceMedium),
+          const RecitationStorageClean(),
+          const SizedBox(height: AppTokens.spaceSection),
+          AppSectionHeader(title: l10n.recStorageDangerTitle),
+          RecitationStorageDeleteAll(storage: storage),
+        ],
+      ],
+    );
+  }
+}
+
+/// Rows in the shape of the cards while the saved files are counted: how many
+/// readings there are is not known until they are.
+class _Skeleton extends StatelessWidget {
+  const _Skeleton();
+
+  @override
+  Widget build(BuildContext context) => AppLate(
+    child: AppShimmer(
+      child: Column(
+        children: [
+          for (var i = 0; i < 4; i++) ...[
+            const SkeletonBox(
+              height: AppTokens.skeletonTile,
+              radius: AppTokens.radiusCard,
+            ),
+            const SizedBox(height: AppTokens.spaceSmall),
+          ],
+        ],
+      ),
+    ),
+  );
+}

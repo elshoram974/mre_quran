@@ -21,6 +21,7 @@ import '../domain/recitation_item.dart';
 import '../domain/recitation_prefs.dart';
 import '../domain/qiraa.dart';
 import '../domain/reciter.dart';
+import '../domain/sleep_timer.dart';
 import '../data/reciters_catalogue.dart';
 import 'clip_lengths.dart';
 import 'last_played_provider.dart';
@@ -76,6 +77,8 @@ class RecitationState {
     this._timeline,
     this.repeatEach = RecitationPrefs.defaultRepeat,
     this.repeatQueue = defaultRepeatQueue,
+    this.sleep,
+    this.basmalaPlaying = false,
   });
 
   /// The value of [repeatQueue] that plays the queue without end.
@@ -117,6 +120,18 @@ class RecitationState {
   /// Times the whole queue is played: 1 once, 2 to 99, or 0 without end. It
   /// belongs to this queue only: every new queue starts at once.
   final int repeatQueue;
+
+  /// The running sleep timer, or null. It belongs to the queue playing: stop
+  /// and starting a new queue cancel it.
+  final SleepTimerState? sleep;
+
+  /// Whether the clip playing now is the basmala that opens the surah of
+  /// [item] (heard as part of its ayah 1, which [currentAyahProvider] still
+  /// reports).
+  final bool basmalaPlaying;
+
+  /// The surah whose opening basmala is playing, or null.
+  int? get basmalaSurah => basmalaPlaying ? item?.surah : null;
 
   /// The item now playing, or null when idle.
   RecitationItem? get item =>
@@ -162,6 +177,9 @@ class RecitationState {
     QueueTimeline? timeline,
     int? repeatEach,
     int? repeatQueue,
+    SleepTimerState? sleep,
+    bool clearSleep = false,
+    bool? basmalaPlaying,
   }) => RecitationState(
     queue: queue ?? this.queue,
     index: index ?? this.index,
@@ -172,6 +190,8 @@ class RecitationState {
     timeline: timeline ?? _timeline,
     repeatEach: repeatEach ?? this.repeatEach,
     repeatQueue: repeatQueue ?? this.repeatQueue,
+    sleep: clearSleep ? null : (sleep ?? this.sleep),
+    basmalaPlaying: basmalaPlaying ?? this.basmalaPlaying,
   );
 }
 
@@ -239,6 +259,23 @@ final recitationHandlerProvider = FutureProvider<RecitationHandler>((
     ),
   );
 });
+
+/// Starts the periodic tick of the sleep timer. Tests override it with a
+/// ticker they drive by hand.
+typedef SleepTicker = Timer Function(Duration period, void Function() onTick);
+
+/// The ticker of the sleep timer: a plain [Timer] owned by the controller, so
+/// it needs no widget and keeps running when the Activity is gone.
+final sleepTickerProvider = Provider<SleepTicker>(
+  (ref) =>
+      (period, onTick) => Timer.periodic(period, (_) => onTick()),
+);
+
+/// The clock the sleep timer counts by. Tests override it.
+final sleepClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+/// How long the volume takes to fade to silence at the end of a sleep timer.
+const Duration sleepFadeDuration = Duration(seconds: 30);
 
 /// The source of randomness for shuffling a playlist's entries. Tests
 /// override it with a seeded one.
@@ -386,6 +423,7 @@ class RecitationController extends Notifier<RecitationState>
     ref.onDispose(() {
       _disposed = true;
       _pendingTimer?.cancel();
+      _sleepTicker?.cancel();
       resolver.cancelPrefetch();
       for (final subscription in _subscriptions) {
         unawaited(subscription.cancel());
@@ -752,6 +790,8 @@ class RecitationController extends Notifier<RecitationState>
     final start = startIndex.clamp(0, queue.length - 1);
     _resolver.cancelPrefetch();
     _recovered.clear();
+    // A new queue started by the person cancels the sleep timer.
+    _endSleep();
     state = RecitationState(
       queue: queue,
       index: start,
@@ -798,6 +838,11 @@ class RecitationController extends Notifier<RecitationState>
     final engine = _engine;
     final item = state.item;
     if (engine == null || item == null) return;
+    if (_sleepEnded) {
+      // The sleep timer stopped after the last recording: play it again.
+      await _startAt(_first(state.index), ++_generation);
+      return;
+    }
     if (state.status == RecitationStatus.error || _slots.isEmpty) {
       _recovered.removeWhere((r) => r.$1 == item);
       await _startAt(_first(state.index), ++_generation);
@@ -936,6 +981,7 @@ class RecitationController extends Notifier<RecitationState>
   @override
   Future<void> stop() async {
     _saveLastPlayed(force: true);
+    _endSleep();
     _generation++;
     _playlistEpoch++;
     _resolver.cancelPrefetch();
@@ -948,6 +994,188 @@ class RecitationController extends Notifier<RecitationState>
     _handler?.clearItem();
     _publishPlayback();
     await engine?.stop();
+  }
+
+  // ---- sleep timer ------------------------------------------------------
+
+  Timer? _sleepTicker;
+  DateTime? _sleepDeadline;
+  double _sleepVolume = 1;
+  bool _sleepEnded = false;
+
+  static bool _endKind(SleepTimerSpec? spec) =>
+      spec != null && spec.kind != SleepTimerKind.minutes;
+
+  /// Starts a sleep timer for the queue playing (one at a time: a new one
+  /// replaces the old). Does nothing when nothing is queued.
+  ///
+  /// Minutes: the volume fades to silence over the last
+  /// [sleepFadeDuration], then the player pauses (it does not stop: the
+  /// notification stays and the place is saved) and the volume goes back to
+  /// full. The time runs in real time, paused or not.
+  ///
+  /// End of the surah or of the juz: after the last recording of the one now
+  /// playing the player fades the last [sleepFadeDuration] (when the length
+  /// is known), then pauses at the end; it never goes on to the next surah
+  /// nor plays the queue again.
+  ///
+  /// Stop, and any new queue the person starts, cancel it; pause and resume
+  /// do not.
+  Future<void> startSleepTimer(SleepTimerSpec spec) async {
+    if (_disposed || state.item == null) return;
+    final hadEnd = _endKind(state.sleep?.spec);
+    _sleepTicker?.cancel();
+    _sleepEnded = false;
+    _sleepDeadline = spec.kind == SleepTimerKind.minutes
+        ? ref.read(sleepClockProvider)().add(Duration(minutes: spec.minutes!))
+        : null;
+    state = state.copyWith(
+      sleep: SleepTimerState(
+        spec: spec,
+        remaining: spec.kind == SleepTimerKind.minutes
+            ? Duration(minutes: spec.minutes!)
+            : null,
+      ),
+    );
+    _setSleepVolume(1);
+    _sleepTicker = ref.read(sleepTickerProvider)(
+      const Duration(seconds: 1),
+      _sleepTick,
+    );
+    _sleepTick();
+    // What is loaded ahead may go past the end the timer waits for (or may
+    // have to be put back).
+    if (hadEnd || _endKind(spec)) await _rebuildAhead();
+  }
+
+  /// Cancels the sleep timer, putting the volume back.
+  void cancelSleepTimer() {
+    final hadEnd = _endKind(state.sleep?.spec);
+    _endSleep();
+    if (hadEnd) unawaited(_rebuildAhead());
+  }
+
+  /// Adds [by] to a timer of minutes; does nothing for the other kinds or
+  /// when no timer runs.
+  void extendSleepTimer(Duration by) {
+    final deadline = _sleepDeadline;
+    if (state.sleep?.spec.kind != SleepTimerKind.minutes || deadline == null) {
+      return;
+    }
+    _sleepDeadline = deadline.add(by);
+    _sleepTick();
+  }
+
+  /// Whether the recording after which the timer stops is [item].
+  bool _sleepEndsAfter(RecitationItem item) {
+    final spec = state.sleep?.spec;
+    final metadata = _metadata;
+    if (!_endKind(spec) || metadata == null) return false;
+    final last = item.ayah >= metadata.surahs[item.surah - 1].ayahCount;
+    if (spec!.kind == SleepTimerKind.endOfSurah) return last;
+    final AyahRef? next = last
+        ? (item.surah < metadata.surahs.length
+              ? AyahRef(item.surah + 1, 1)
+              : null)
+        : AyahRef(item.surah, item.ayah + 1);
+    return next == null || metadata.juzOf(next) != metadata.juzOf(item.ayahRef);
+  }
+
+  void _sleepTick() {
+    final sleep = state.sleep;
+    if (_disposed || sleep == null) {
+      _sleepTicker?.cancel();
+      return;
+    }
+    final SleepTimerState next;
+    double volume;
+    if (sleep.spec.kind == SleepTimerKind.minutes) {
+      final remaining = _sleepDeadline!.difference(
+        ref.read(sleepClockProvider)(),
+      );
+      if (remaining <= Duration.zero) {
+        unawaited(_sleepFinish());
+        return;
+      }
+      final fading = remaining <= sleepFadeDuration;
+      volume = fading
+          ? remaining.inMilliseconds / sleepFadeDuration.inMilliseconds
+          : 1;
+      next = SleepTimerState(
+        spec: sleep.spec,
+        remaining: remaining,
+        fading: fading,
+      );
+    } else {
+      final slot = _slots.isEmpty ? null : _slots[_slot];
+      final last =
+          slot != null &&
+          !slot.basmala &&
+          slot.round + 1 >= _prefs.repeat &&
+          _sleepEndsAfter(state.queue.items[slot.item]);
+      final length = state.duration;
+      final left = last && length != null ? length - state.position : null;
+      final fading = left != null && left <= sleepFadeDuration;
+      volume = fading
+          ? (left.inMilliseconds / sleepFadeDuration.inMilliseconds).clamp(
+              0.0,
+              1.0,
+            )
+          : 1;
+      next = SleepTimerState(
+        spec: sleep.spec,
+        fading: fading,
+        endsAfterItem: last,
+      );
+    }
+    _setSleepVolume(volume);
+    if (next != sleep) state = state.copyWith(sleep: next);
+    _publishSleep();
+  }
+
+  void _setSleepVolume(double volume) {
+    if ((volume - _sleepVolume).abs() < 0.005) return;
+    _sleepVolume = volume;
+    final engine = _engine;
+    if (engine != null) {
+      unawaited(
+        engine.setVolume(volume).then<void>((_) {}, onError: (Object _) {}),
+      );
+    }
+  }
+
+  void _publishSleep() {
+    final sleep = state.sleep;
+    final labels = _labels;
+    _handler?.showSleep(
+      sleep == null || labels == null ? null : labels.sleep(sleep),
+    );
+  }
+
+  /// The timer is over: pause (not stop), then put the volume back and forget
+  /// the timer. [ended] when the last recording has played to its end.
+  Future<void> _sleepFinish({bool ended = false}) async {
+    final engine = _engine;
+    _sleepTicker?.cancel();
+    try {
+      await engine?.pause();
+    } on Object catch (e) {
+      AppLogger.debug('Recitation: sleep pause failed (${e.runtimeType})');
+    }
+    if (_disposed || state.sleep == null) return;
+    _sleepEnded = ended;
+    _endSleep();
+    _saveLastPlayed(force: true);
+  }
+
+  /// Forgets the timer and puts the volume back.
+  void _endSleep() {
+    _sleepTicker?.cancel();
+    _sleepTicker = null;
+    _sleepDeadline = null;
+    _setSleepVolume(1);
+    if (state.sleep != null) state = state.copyWith(clearSleep: true);
+    _handler?.showSleep(null);
   }
 
   /// Sets the speed (0.5 to 2) and remembers it.
@@ -1116,6 +1344,7 @@ class RecitationController extends Notifier<RecitationState>
     final engine = _engine!;
     final item = state.queue.items[slot.item];
     _loading = generation;
+    _sleepEnded = false;
     final epoch = ++_playlistEpoch;
     _dropPendingSeek();
     _pendingClamp = clamp;
@@ -1125,6 +1354,7 @@ class RecitationController extends Notifier<RecitationState>
     try {
       state = state.copyWith(
         index: slot.item,
+        basmalaPlaying: slot.basmala,
         status: RecitationStatus.loading,
         clearError: true,
         position: shown ?? Duration.zero,
@@ -1195,6 +1425,9 @@ class RecitationController extends Notifier<RecitationState>
     if (slot.round + 1 < _prefs.repeat) {
       return _first(slot.item, slot.round + 1, slot.lap);
     }
+    // A sleep timer for the end of the surah or juz stops here: no next
+    // surah, no other lap.
+    if (_sleepEndsAfter(state.queue.items[slot.item])) return null;
     if (slot.item + 1 < state.queue.length) {
       return _first(slot.item + 1, 0, slot.lap);
     }
@@ -1302,6 +1535,9 @@ class RecitationController extends Notifier<RecitationState>
     final slot = _slots[index];
     if (index == _slot && state.index == slot.item) return;
     _slot = index;
+    if (state.basmalaPlaying != slot.basmala) {
+      state = state.copyWith(basmalaPlaying: slot.basmala);
+    }
     if (before != null && before.sameUnit(slot)) {
       // From the basmala to its ayah (or back): the same item goes on, from
       // where the first recording left off.
@@ -1319,6 +1555,7 @@ class RecitationController extends Notifier<RecitationState>
     }
     state = state.copyWith(
       index: slot.item,
+      basmalaPlaying: slot.basmala,
       position: Duration.zero,
       clearDuration: true,
       clearError: true,
@@ -1566,6 +1803,10 @@ class RecitationController extends Notifier<RecitationState>
     final next = _after(_slots.last);
     if (next != null) {
       await _startAt(next, ++_generation);
+      return;
+    }
+    if (_sleepEndsAfter(state.queue.items[_slots.last.item])) {
+      await _sleepFinish(ended: true);
       return;
     }
     // Ended: what is kept is the last recording, from its start.

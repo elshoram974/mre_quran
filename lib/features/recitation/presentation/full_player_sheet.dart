@@ -8,10 +8,11 @@ import '../../../core/widgets/app_sheet.dart';
 import '../application/recitation_controller.dart';
 import '../application/recitation_providers.dart';
 import '../domain/reciter.dart';
-import 'add_to_playlist_sheet.dart';
+import 'add_playing_to_playlist.dart';
 import 'player_controls.dart';
 import 'player_words.dart';
 import 'queue_seek_bar.dart';
+import 'sleep_timer_sheet.dart';
 import 'recitation_bar.dart';
 
 /// Opens the full player over [context]'s screen.
@@ -145,23 +146,18 @@ class _Header extends ConsumerWidget {
               Expanded(
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
-                  child: RecitationReciterChip(reciter: reciter),
+                  child: Wrap(
+                    spacing: AppTokens.spaceSmall,
+                    runSpacing: AppTokens.spaceSmall,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      RecitationReciterChip(reciter: reciter),
+                      SleepTimerChip(onTap: () => showSleepTimerSheet(context)),
+                    ],
+                  ),
                 ),
               ),
-              if (item != null)
-                IconButton(
-                  tooltip: l10n.listenSpanAddToPlaylist,
-                  style: IconButton.styleFrom(
-                    minimumSize: const Size.square(AppTokens.minTarget),
-                  ),
-                  onPressed: () => showAddToPlaylistSheet(
-                    context,
-                    from: item.ayahRef,
-                    to: item.ayahRef,
-                    confirmInSheet: true,
-                  ),
-                  icon: const Icon(Icons.playlist_add_rounded),
-                ),
+              const AddPlayingButton(),
             ],
           ),
           if (error != null) ...[
@@ -377,6 +373,14 @@ class _Controls extends ConsumerWidget {
             children: [
               const RecitationRepeatButton(),
               const RecitationSpeedButton(),
+              IconButton(
+                tooltip: l10n.playerSleep,
+                style: IconButton.styleFrom(
+                  minimumSize: const Size.square(AppTokens.minTarget),
+                ),
+                onPressed: () => showSleepTimerSheet(context),
+                icon: const Icon(Icons.bedtime_outlined),
+              ),
               IconButton(
                 tooltip: l10n.recBarStop,
                 style: IconButton.styleFrom(

@@ -11,31 +11,45 @@ import '../../mushaf/domain/mushaf_edition.dart';
 import '../../quran_index/application/quran_metadata_provider.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../settings/application/digits_provider.dart';
+import '../application/playlists_providers.dart';
 import '../application/recitation_controller.dart';
+import '../application/recitation_providers.dart';
 import 'add_to_playlist_sheet.dart';
+import 'playlist_actions.dart';
+import 'playlist_reciter.dart';
 import 'listen_choices.dart';
 import 'listen_options.dart';
 import 'listen_repeat.dart';
 
-/// Opens the «play a passage» sheet, starting on the whole of [surah]. The
-/// passage may run into other surahs.
-///
-/// [onAddToPlaylist] is called with the first and last ayah (Hafs numbering)
-/// when the person adds the passage to a playlist; by default it opens the
-/// add-to-playlist sheet.
+/// What the passage sheet is for.
+enum ListenRangeMode {
+  /// Play the passage, or add it to a playlist of the person's choice: two
+  /// buttons of equal weight.
+  play,
+
+  /// Only add passages, one after another, to the playlist [playlistId] (or,
+  /// without one, to the lists the person ticks): no play button, the sheet
+  /// stays open and counts what it added, and «تم» closes it.
+  add,
+}
+
+/// Opens the passage sheet, starting on the whole of [surah]. The passage may
+/// run into other surahs. In [ListenRangeMode.add] with a [playlistId] the
+/// passages go straight into that playlist.
 Future<void> showListenRangeSheet(
   BuildContext context,
   Surah surah, {
-  void Function(AyahRef from, AyahRef to)? onAddToPlaylist,
+  ListenRangeMode mode = ListenRangeMode.play,
+  String? playlistId,
 }) => AppSheet.show<void>(
   context: context,
   builder: (_) =>
-      ListenRangeSheet(surah: surah, onAddToPlaylist: onAddToPlaylist),
+      ListenRangeSheet(surah: surah, mode: mode, playlistId: playlistId),
 );
 
 /// Choose a passage (Hafs numbering, the clips' own) and play it, or add it to
 /// a playlist: where it starts (a surah and an ayah of it) and where it ends,
-/// possibly in a later surah.
+/// possibly in a later surah, and who says it.
 ///
 /// It starts as the whole of [surah]. The end never precedes the start:
 /// moving the start past the end pushes the end along, and moving the end
@@ -45,14 +59,18 @@ class ListenRangeSheet extends ConsumerStatefulWidget {
   const ListenRangeSheet({
     super.key,
     required this.surah,
-    this.onAddToPlaylist,
+    this.mode = ListenRangeMode.play,
+    this.playlistId,
   });
 
   /// The surah the passage starts as the whole of.
   final Surah surah;
 
-  /// Called to add the passage to a playlist; null opens the default sheet.
-  final void Function(AyahRef from, AyahRef to)? onAddToPlaylist;
+  /// What the sheet is for.
+  final ListenRangeMode mode;
+
+  /// The playlist [ListenRangeMode.add] adds to; null asks which lists.
+  final String? playlistId;
 
   @override
   ConsumerState<ListenRangeSheet> createState() => _ListenRangeSheetState();
@@ -62,6 +80,39 @@ class _ListenRangeSheetState extends ConsumerState<ListenRangeSheet> {
   late AyahRef _from = AyahRef(widget.surah.number, 1);
   late AyahRef _to = AyahRef(widget.surah.number, widget.surah.ayahCount);
   late ListenRepeat _times = ref.read(listenPassageRepeatProvider);
+
+  /// Who says the passage; null is the current reciter.
+  String? _reciterId;
+
+  /// How many passages the sheet has added to its playlist, in add mode.
+  int _added = 0;
+
+  bool get _adding => widget.mode == ListenRangeMode.add;
+
+  Future<void> _addNow() async {
+    final playlistId = widget.playlistId;
+    final reciter = _reciterId ?? ref.read(currentReciterProvider).id;
+    if (playlistId == null) {
+      await showAddToPlaylistSheet(
+        context,
+        from: _from,
+        to: _to,
+        reciterId: reciter,
+      );
+      return;
+    }
+    final l10n = context.l10n;
+    final notifier = ref.read(playlistsProvider.notifier);
+    final from = _from;
+    final to = _to;
+    final added = await guardPlaylist(
+      ScaffoldMessenger.maybeOf(context),
+      l10n,
+      () =>
+          notifier.addEntry(playlistId, from: from, to: to, reciterId: reciter),
+    );
+    if (added != null && mounted) setState(() => _added++);
+  }
 
   QuranMetadata get _metadata => ref.read(quranMetadataProvider).requireValue;
 
@@ -168,62 +219,115 @@ class _ListenRangeSheetState extends ConsumerState<ListenRangeSheet> {
               ),
             ),
           const SizedBox(height: AppTokens.spaceMedium),
-          Text(l10n.listenRepeatPassage, style: theme.textTheme.labelLarge),
-          const SizedBox(height: AppTokens.spaceSmall),
-          ListenChoices<ListenRepeat>(
-            value: _times,
-            onChanged: (v) => setState(() => _times = v),
-            choices: [
-              for (final r in ListenRepeat.queueChoices)
-                r.choice(l10n, display),
-            ],
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: PlaylistReciterChip(
+              reciterId: _reciterId,
+              onChanged: (id) => setState(() => _reciterId = id),
+            ),
           ),
+          if (!_adding) ...[
+            const SizedBox(height: AppTokens.spaceMedium),
+            Text(l10n.listenRepeatPassage, style: theme.textTheme.labelLarge),
+            const SizedBox(height: AppTokens.spaceSmall),
+            ListenChoices<ListenRepeat>(
+              value: _times,
+              onChanged: (v) => setState(() => _times = v),
+              choices: [
+                for (final r in ListenRepeat.queueChoices)
+                  r.choice(l10n, display),
+              ],
+            ),
+          ],
           const SizedBox(height: AppTokens.spaceLarge),
-          FilledButton.icon(
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(AppTokens.playButton),
+          if (_adding) ...[
+            FilledButton.icon(
+              key: const ValueKey('span-add'),
+              style: _bigButton,
+              onPressed: _addNow,
+              icon: const Icon(Icons.playlist_add_rounded),
+              label: Text(l10n.playlistAddAction),
             ),
-            onPressed: () {
-              final controller = ref.read(
-                recitationControllerProvider.notifier,
-              );
-              ref.read(listenPassageRepeatProvider.notifier).choose(_times);
-              Navigator.of(context).pop();
-              controller.playSpan(
-                from: _from,
-                to: _to,
-                repeat: _times.queueCount,
-              );
-            },
-            icon: const Icon(Icons.play_arrow_rounded),
-            label: Text(l10n.listenFromAyahStart),
-          ),
-          const SizedBox(height: AppTokens.spaceSmall),
-          OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(AppTokens.minTarget),
+            if (_added > 0)
+              Semantics(
+                liveRegion: true,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(
+                    top: AppTokens.spaceSmall,
+                  ),
+                  child: Text(
+                    l10n.playlistAddedCount(digits(_added)),
+                    key: const ValueKey('span-added'),
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                ),
+              ),
+            const SizedBox(height: AppTokens.spaceSmall),
+            OutlinedButton(
+              key: const ValueKey('span-done'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(AppTokens.minTarget),
+              ),
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(l10n.done),
             ),
-            onPressed: () {
-              final add = widget.onAddToPlaylist;
-              final from = _from;
-              final to = _to;
-              if (add != null) {
-                add(from, to);
-              } else {
+          ] else ...[
+            FilledButton.icon(
+              key: const ValueKey('span-play'),
+              style: _bigButton,
+              onPressed: () {
+                final controller = ref.read(
+                  recitationControllerProvider.notifier,
+                );
+                final current = ref.read(currentReciterProvider).id;
+                ref.read(listenPassageRepeatProvider.notifier).choose(_times);
+                Navigator.of(context).pop();
+                controller.playSpan(
+                  from: _from,
+                  to: _to,
+                  repeat: _times.queueCount,
+                  reciterId: _reciterId == current ? null : _reciterId,
+                );
+              },
+              icon: const Icon(Icons.play_arrow_rounded),
+              label: Text(l10n.playlistPlay),
+            ),
+            const SizedBox(height: AppTokens.spaceSmall),
+            FilledButton.tonalIcon(
+              key: const ValueKey('span-add'),
+              style: _bigButton,
+              onPressed: () {
                 final navigator = Navigator.of(context);
                 final root = navigator.context;
+                final from = _from;
+                final to = _to;
+                final reciter = _reciterId;
                 navigator.pop();
-                showAddToPlaylistSheet(root, from: from, to: to);
-              }
-            },
-            icon: const Icon(Icons.playlist_add_rounded),
-            label: Text(l10n.listenSpanAddToPlaylist),
-          ),
+                showAddToPlaylistSheet(
+                  root,
+                  from: from,
+                  to: to,
+                  reciterId: reciter,
+                );
+              },
+              icon: const Icon(Icons.playlist_add_rounded),
+              label: Text(l10n.listenSpanAddToPlaylist),
+            ),
+          ],
         ],
       ),
     );
   }
 }
+
+/// Both buttons of the sheet look the same size: adding is as easy as
+/// playing, and never mistaken for it.
+final ButtonStyle _bigButton = FilledButton.styleFrom(
+  minimumSize: const Size.fromHeight(AppTokens.playButton),
+);
 
 /// One end of the passage: a surah to choose from the 114, and an ayah of it
 /// by steps or a slider.

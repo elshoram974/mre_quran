@@ -15,7 +15,6 @@ import '../../../core/widgets/app_inert.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_section_header.dart';
-import '../../../core/widgets/app_select_field.dart';
 import '../../../core/widgets/app_switch_tile.dart';
 import '../../../core/widgets/app_time_picker.dart';
 import '../../adhkar/application/adhkar_providers.dart';
@@ -32,6 +31,7 @@ import '../../prayer/domain/prayer_alerts.dart';
 import '../../prayer/domain/prayer_times.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/custom_reminders_provider.dart';
+import 'after_prayer_adhkar_setting.dart';
 import 'my_reminders_section.dart';
 import 'reminder_labels.dart';
 import 'reminder_time_row.dart';
@@ -316,16 +316,10 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
                         16,
                         12,
                       ),
-                      child: AppSelectField<int>(
-                        label: l10n.adhkarPrayerAfter,
-                        value: prayer.settings.afterMinutes,
-                        options: [
-                          for (final minutes in PrayerSettings.choices)
-                            AppSelectOption(
-                              value: minutes,
-                              label: l10n.adhkarPrayerMinutes(digits(minutes)),
-                            ),
-                        ],
+                      child: AfterPrayerAdhkarSetting(
+                        afterMinutes: prayer.settings.afterMinutes,
+                        settings: prayer.settings,
+                        digits: digits,
                         onChanged: (value) => ref
                             .read(prayerProvider.notifier)
                             .setAfterMinutes(value),

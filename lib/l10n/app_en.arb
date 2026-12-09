@@ -238,6 +238,16 @@
   "adhkarPrayerSwitchHint": "Prayer times are worked out on your phone from your approximate location. Nothing is sent anywhere.",
   "adhkarPrayerMethod": "Calculation method",
   "adhkarPrayerAfter": "Reminder after the prayer",
+  "adhkarPrayerAfterAuto": "After the iqama and the prayer, about",
+  "adhkarPrayerAfterAutoHint": "Counts your iqama if you set it, otherwise a typical mosque, plus the length of the prayer. Choose a number of minutes to set it yourself.",
+  "adhkarPrayerAfterAutoRow": "About {minutes} minutes after the adhan",
+  "@adhkarPrayerAfterAutoRow": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
   "adhkarPrayerMinutes": "{minutes} minutes",
   "@adhkarPrayerMinutes": {
     "placeholders": {
@@ -1728,19 +1738,67 @@
   "packCancel": "Cancel",
   "packPause": "Pause",
   "packPausedState": "Paused · {percent}% · {size} MB on this device",
-  "@packPausedState": {"placeholders": {"percent": {"type": "String"},"size": {"type": "String"}}},
+  "@packPausedState": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "packFailedState": "The download stopped · {size} MB kept on this device",
-  "@packFailedState": {"placeholders": {"size": {"type": "String"}}},
+  "@packFailedState": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "packDownloadingSize": "Downloading · {percent}% of {size} MB",
-  "@packDownloadingSize": {"placeholders": {"percent": {"type": "String"},"size": {"type": "String"}}},
+  "@packDownloadingSize": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "packStopTitle": "Stop downloading {name}?",
-  "@packStopTitle": {"placeholders": {"name": {"type": "String"}}},
+  "@packStopTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "packStopBody": "The {pages} files ({size} MB) already downloaded are kept and still work offline. Nothing is deleted, and you can continue later from where it stopped.",
-  "@packStopBody": {"placeholders": {"pages": {"type": "String"},"size": {"type": "String"}}},
+  "@packStopBody": {
+    "placeholders": {
+      "pages": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "packStopConfirm": "Stop the download",
   "packStopKeep": "Keep downloading",
   "packProgressLabel": "{name}, {state}",
-  "@packProgressLabel": {"placeholders": {"name": {"type": "String"},"state": {"type": "String"}}},
+  "@packProgressLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
   "packDelete": "Delete",
   "packDownloadTitle": "Download {name}?",
   "@packDownloadTitle": {
@@ -2561,6 +2619,17 @@
   "mosquePhotoCommons": "Photo from Wikimedia Commons: its author and licence",
   "mosquePhotoPanoramax": "Photo from Panoramax: its author and licence",
   "recitationChannelName": "Quran recitation",
+  "recitationSleepMinutesLeft": "{minutes} min left",
+  "@recitationSleepMinutesLeft": {
+    "description": "Shown in the media notification while a sleep timer of minutes runs.",
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "recitationSleepEndOfSurah": "Until the end of the surah",
+  "recitationSleepEndOfJuz": "Until the end of the juz",
   "listenToolsTitle": "Listen to the Quran",
   "listenToolsTileSubtitle": "A surah, an ayah or a passage, in the voice you choose",
   "listenToolsKeywords": "listen, listening, recitation, recite, reciter, audio, sound, quran, surah, car, sleep",
@@ -2632,6 +2701,45 @@
     }
   },
   "listenSpanAddToPlaylist": "Add to a playlist",
+  "listenCarResume": "Continue where you stopped",
+  "listenCarStart": "Start from Al-Fatiha",
+  "listenCarBack": "−{seconds} s",
+  "@listenCarBack": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "listenCarForward": "+{seconds} s",
+  "@listenCarForward": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "listenCarBackSpoken": "Back {seconds} seconds",
+  "@listenCarBackSpoken": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "listenCarForwardSpoken": "Forward {seconds} seconds",
+  "@listenCarForwardSpoken": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "listenCarExit": "Leave car mode",
+  "listenModeCar": "Car",
+  "listenModeSleep": "Sleep",
+  "listenModeCarLabel": "Car mode: big controls for driving",
+  "listenModeSleepLabel": "Sleep: play and set a timer",
   "listenContinueTitle": "Continue where you stopped",
   "listenNowPlaying": "Playing now",
   "listenPlace": "{surah} · ayah {ayah}",
@@ -2764,6 +2872,56 @@
   "recBarErrorOther": "This ayah could not be played",
   "recBarRetry": "Retry",
   "playerOpen": "Open the player",
+  "playerSleep": "Sleep timer",
+  "playerSleepSet": "Sleep timer: {what}",
+  "@playerSleepSet": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "playerSleepMinutes": "{minutes} minutes",
+  "@playerSleepMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "playerSleepEndOfSurah": "Until the end of the surah",
+  "playerSleepEndOfJuz": "Until the end of the juz",
+  "playerSleepRemaining": "Stops in {time}",
+  "@playerSleepRemaining": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playerSleepLastAyah": "Stops after this ayah",
+  "playerSleepExtend": "+{minutes} minutes",
+  "@playerSleepExtend": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "playerSleepCancel": "Cancel the timer",
+  "playerSleepScreen": "Sleep screen",
+  "playerSleepChipMinutes": "{minutes} min",
+  "@playerSleepChipMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "playerSleepChipSurah": "End of surah",
+  "playerSleepChipJuz": "End of juz",
+  "playerSleepStop": "Stop the timer",
+  "playerSleepTapHint": "Tap anywhere to show the controls",
   "playerQueue": "Playlist",
   "playerQueueCurrent": "Playing now",
   "playerQueueJump": "Play {title}",
@@ -2933,5 +3091,235 @@
     }
   },
   "playlistFailed": "Couldn't save the change",
-  "playlistDefaultPrefix": "Playlist"
+  "playlistDefaultPrefix": "Playlist",
+  "recStorageTitle": "Recitation storage",
+  "recStorageTileSubtitle": "What is saved on your phone and the space it takes",
+  "recStorageLink": "Storage",
+  "recStorageTotalLabel": "Space used by recitation",
+  "recStorageSurahSaved": "{saved} of {total} ayahs",
+  "@recStorageSurahSaved": {
+    "placeholders": {
+      "saved": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "recStorageKb": "{n} KB",
+  "@recStorageKb": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "recStorageMb": "{n} MB",
+  "@recStorageMb": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "recStorageGb": "{n} GB",
+  "@recStorageGb": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "recStorageAgoNow": "just now",
+  "recStorageAgoMinutes": "{count, plural, =1{1 minute ago} other{{formatted} minutes ago}}",
+  "@recStorageAgoMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "formatted": {
+        "type": "String"
+      }
+    }
+  },
+  "recStorageAgoHours": "{count, plural, =1{1 hour ago} other{{formatted} hours ago}}",
+  "@recStorageAgoHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "formatted": {
+        "type": "String"
+      }
+    }
+  },
+  "recStorageAgoDays": "{count, plural, =1{1 day ago} other{{formatted} days ago}}",
+  "@recStorageAgoDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "formatted": {
+        "type": "String"
+      }
+    }
+  },
+  "recStorageAgoMonths": "{count, plural, =1{1 month ago} other{{formatted} months ago}}",
+  "@recStorageAgoMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "formatted": {
+        "type": "String"
+      }
+    }
+  },
+  "recStorageLastUsed": "Last listened: {when}",
+  "@recStorageLastUsed": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "recStorageNowPlaying": "Playing now",
+  "recStorageBasmala": "Basmala",
+  "recStorageBasmalaNote": "Removed only with the whole reciter",
+  "recStorageOtherReading": "Other",
+  "recStorageEmptyTitle": "No recitation saved yet",
+  "recStorageEmptyMessage": "Each ayah is saved automatically when you listen to it.",
+  "recStorageError": "Could not read what is saved",
+  "recStorageLimitTitle": "Space limit",
+  "recStorageLimitHint": "When it is reached, what you listened to longest ago goes first. The current reciter stays.",
+  "recStorageCapNone": "No limit",
+  "recStorageCleanTitle": "Clean up old recitation",
+  "recStorageCleanHint": "Removes what you did not listen to for {days} days",
+  "@recStorageCleanHint": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "recStorageCleanFreed": "{size} freed",
+  "@recStorageCleanFreed": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "recStorageCleanNothing": "Nothing old to remove",
+  "recStorageDangerTitle": "Delete",
+  "recStorageDeleteAll": "Delete all saved recitation",
+  "recStorageDeleteAllTitle": "Delete all saved recitation?",
+  "recStorageDeleteAllMessage": "{size} will be freed. Ayahs are saved again as you listen.",
+  "@recStorageDeleteAllMessage": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "recStorageDeleteReciter": "Delete this reciter's recitation",
+  "recStorageDeleteReciterTitle": "Delete the recitation of {name}?",
+  "@recStorageDeleteReciterTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recStorageDeleteReciterMessage": "{size} will be freed.",
+  "@recStorageDeleteReciterMessage": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "recStorageDeleteSurahTitle": "Delete {name}?",
+  "@recStorageDeleteSurahTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recStorageDeleteSurahMessage": "{size} will be freed.",
+  "@recStorageDeleteSurahMessage": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "recStorageDeleteSurahTooltip": "Delete {name}",
+  "@recStorageDeleteSurahTooltip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recStorageDeleteConfirm": "Delete",
+  "recStorageCancel": "Cancel",
+  "recStorageDeleted": "{size} freed",
+  "@recStorageDeleted": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "recStorageDeleteFailed": "Could not delete",
+  "recStorageReciterSheetHint": "Surahs saved for this reciter",
+  "playlistAddAction": "Add",
+  "playlistAddedCount": "Added ✓ ({count})",
+  "@playlistAddedCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistReciterCurrent": "{name} (current)",
+  "@playlistReciterCurrent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistReciterChip": "Reciter: {name}",
+  "@playlistReciterChip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistSelectedCount": "{count} selected",
+  "@playlistSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistSelect": "Select",
+  "playlistAddCurrentTitle": "Add what is playing",
+  "playlistCurrentSurah": "The current surah",
+  "playlistCurrentAyah": "The current ayah",
+  "playlistCurrentPassage": "The passage playing ({span})",
+  "@playlistCurrentPassage": {
+    "placeholders": {
+      "span": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistAddCurrent": "Add what is playing to a playlist"
 }

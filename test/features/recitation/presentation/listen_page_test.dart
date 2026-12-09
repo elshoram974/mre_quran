@@ -10,6 +10,7 @@ import 'package:mre_quran/features/recitation/domain/clip_map.dart';
 import 'package:mre_quran/features/recitation/domain/last_played.dart';
 import 'package:mre_quran/features/recitation/presentation/queue_seek_bar.dart';
 import 'package:mre_quran/features/recitation/presentation/listen_page.dart';
+import 'package:mre_quran/features/recitation/presentation/listen_surah_tile.dart';
 import 'package:mre_quran/features/recitation/presentation/listen_repeat.dart';
 
 import '../../../helpers/fake_ayah_audio_store.dart';
@@ -30,6 +31,17 @@ Future<void> _tapVisible(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
   await tester.pump();
   await tester.tap(finder);
+}
+
+/// Opens the passage sheet of Al-Mulk by the ⋯ at the end of its row.
+Future<void> _openPassage(WidgetTester tester) async {
+  final tile = find.ancestor(
+    of: find.text('الملك'),
+    matching: find.byType(ListenSurahTile),
+  );
+  await tester.tap(
+    find.descendant(of: tile, matching: find.byIcon(Icons.more_horiz_rounded)),
+  );
 }
 
 void main() {
@@ -182,14 +194,14 @@ void main() {
     expect(_text('محفوظ جزئيًا'), findsOneWidget);
   });
 
-  testWidgets('long press opens the passage sheet', (tester) async {
+  testWidgets('the ⋯ of a surah row opens the passage sheet', (tester) async {
     await pumpListenPage(tester);
     await tester.scrollUntilVisible(
       find.text('الملك'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.longPress(find.text('الملك'));
+    await _openPassage(tester);
     await settle(tester);
     expect(_text('تشغيل مقطع'), findsOneWidget);
     // The whole surah to begin with: 30 ayahs.
@@ -213,10 +225,10 @@ void main() {
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.longPress(find.text('الملك'));
+    await _openPassage(tester);
     await settle(tester);
     await tester.tap(find.text('×٣'));
-    await _tapVisible(tester, find.widgetWithText(FilledButton, 'ابدأ'));
+    await _tapVisible(tester, find.byKey(const ValueKey('span-play')));
     await settle(tester);
     expect(h.state.repeatQueue, 3);
   });
@@ -291,7 +303,7 @@ void main() {
         300,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.longPress(find.text('الملك'));
+      await _openPassage(tester);
       await settle(tester);
     }
 
@@ -309,7 +321,7 @@ void main() {
       expect(h.state.isActive, isFalse);
       // The sheet starts from it, and passes it to the range it plays.
       await openMulkSheet(tester);
-      await _tapVisible(tester, find.widgetWithText(FilledButton, 'ابدأ'));
+      await _tapVisible(tester, find.byKey(const ValueKey('span-play')));
       await settle(tester);
       expect(h.state.repeatQueue, 0);
     });
@@ -337,7 +349,7 @@ void main() {
       final h = await pumpListenPage(tester);
       await openMulkSheet(tester);
       await _tapVisible(tester, find.text('×٥'));
-      await _tapVisible(tester, find.widgetWithText(FilledButton, 'ابدأ'));
+      await _tapVisible(tester, find.byKey(const ValueKey('span-play')));
       await settle(tester);
       expect(h.state.repeatQueue, 5);
     });
@@ -361,7 +373,7 @@ void main() {
         300,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.longPress(find.text('الملك'));
+      await _openPassage(tester);
       await settle(tester);
       expect(_text('الترقيم هنا بترقيم حفص'), findsOneWidget);
     });
@@ -373,7 +385,7 @@ void main() {
         300,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.longPress(find.text('الملك'));
+      await _openPassage(tester);
       await settle(tester);
       expect(_text('تشغيل مقطع'), findsOneWidget);
       expect(_text('الترقيم هنا'), findsNothing);

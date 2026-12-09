@@ -100,8 +100,21 @@ abstract interface class AyahAudioStore {
   Future<void> deleteAll();
 
   /// Removes the least recently used files until at most [maxBytes] remain,
-  /// sparing the reciters in [keepReciters]. Returns the bytes freed.
-  Future<int> trim(int maxBytes, {Set<String> keepReciters = const {}});
+  /// sparing the reciters in [keepReciters] and every file used or saved
+  /// within [keepRecent] (what plays or was fetched ahead). Returns the bytes
+  /// freed.
+  Future<int> trim(
+    int maxBytes, {
+    Set<String> keepReciters = const {},
+    Duration keepRecent = Duration.zero,
+  });
+
+  /// Removes every file not used for [age]. Returns the bytes freed.
+  Future<int> trimOlderThan(Duration age);
+
+  /// Emits whenever files were saved or removed, so the cap can be kept and a
+  /// page showing the sizes can refresh.
+  Stream<void> get changes;
 
   /// Removes `.part` files left by downloads that died more than an hour ago.
   Future<void> cleanPartials();
@@ -141,6 +154,15 @@ class FileAyahAudioStore implements AyahAudioStore {
   }
 
   late final Future<Directory> _folder = _directory();
+
+  final StreamController<void> _changes = StreamController<void>.broadcast();
+
+  @override
+  Stream<void> get changes => _changes.stream;
+
+  void _changed() {
+    if (!_changes.isClosed) _changes.add(null);
+  }
 
   /// Downloads in progress, by target path, so askers share one.
   final Map<String, _SharedDownload> _inFlight = {};
@@ -296,6 +318,7 @@ class FileAyahAudioStore implements AyahAudioStore {
         throw const AyahAudioException(AyahAudioFailure.integrity);
       }
       await partial.rename(target.path);
+      _changed();
       return target;
     } on Object catch (error) {
       // Not waited for: a connection still opening must not hold the answer.
@@ -316,6 +339,7 @@ class FileAyahAudioStore implements AyahAudioStore {
   Future<void> delete(String reciterId, int surah, int ayah) async {
     await _delete(await _file(reciterId, surah, ayah));
     await _removeEmptyFolders();
+    _changed();
   }
 
   @override
@@ -383,28 +407,41 @@ class FileAyahAudioStore implements AyahAudioStore {
       if (entry.surah == surah) await _delete(entry.file);
     }
     await _removeEmptyFolders();
+    _changed();
   }
 
   @override
   Future<void> deleteReciter(String reciterId) async {
     final folder = Directory('${(await _folder).path}/${_checked(reciterId)}');
     if (await folder.exists()) await folder.delete(recursive: true);
+    _changed();
   }
 
   @override
   Future<void> deleteAll() async {
     final root = await _folder;
     if (await root.exists()) await root.delete(recursive: true);
+    _changed();
   }
 
   @override
-  Future<int> trim(int maxBytes, {Set<String> keepReciters = const {}}) async {
+  Future<int> trim(
+    int maxBytes, {
+    Set<String> keepReciters = const {},
+    Duration keepRecent = Duration.zero,
+  }) async {
     final entries = await _entries();
     var total = _bytes(entries);
     var freed = 0;
+    final newest = _clock().subtract(keepRecent);
     final candidates =
         entries
-            .where((entry) => !keepReciters.contains(entry.reciterId))
+            .where(
+              (entry) =>
+                  !keepReciters.contains(entry.reciterId) &&
+                  (keepRecent == Duration.zero ||
+                      entry.modified.isBefore(newest)),
+            )
             .toList()
           ..sort((a, b) => a.modified.compareTo(b.modified));
     for (final entry in candidates) {
@@ -414,6 +451,21 @@ class FileAyahAudioStore implements AyahAudioStore {
       freed += entry.bytes;
     }
     await _removeEmptyFolders();
+    if (freed > 0) _changed();
+    return freed;
+  }
+
+  @override
+  Future<int> trimOlderThan(Duration age) async {
+    final limit = _clock().subtract(age);
+    var freed = 0;
+    for (final entry in await _entries()) {
+      if (!entry.modified.isBefore(limit)) continue;
+      await _delete(entry.file);
+      freed += entry.bytes;
+    }
+    await _removeEmptyFolders();
+    if (freed > 0) _changed();
     return freed;
   }
 

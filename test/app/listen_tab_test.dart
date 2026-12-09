@@ -20,6 +20,9 @@ import 'package:mre_quran/features/quran_index/application/quran_metadata_provid
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
 import 'package:mre_quran/features/quran_text/application/quran_text_providers.dart';
 import 'package:mre_quran/features/recitation/application/last_played_provider.dart';
+import 'package:mre_quran/features/recitation/domain/last_played.dart';
+import 'package:mre_quran/features/recitation/presentation/car_mode_page.dart';
+import 'package:mre_quran/features/recitation/presentation/sleep_timer_sheet.dart';
 import 'package:mre_quran/features/recitation/application/playlists_providers.dart';
 import 'package:mre_quran/features/recitation/application/recitation_controller.dart';
 import 'package:mre_quran/features/recitation/application/recitation_handler.dart';
@@ -66,6 +69,7 @@ Future<_App> _pump(
   double textScale = 1,
   bool dark = false,
   bool ios = false,
+  LastPlayed? lastPlayed,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -130,7 +134,7 @@ Future<_App> _pump(
         MemoryRecitationPrefsRepository(),
       ),
       lastPlayedRepositoryProvider.overrideWithValue(
-        MemoryLastPlayedRepository(),
+        MemoryLastPlayedRepository(lastPlayed),
       ),
       printedEditionProvider.overrideWithValue(MushafEditions.hafs),
       clipMapProvider.overrideWith((ref) => ClipMap.identity),
@@ -172,6 +176,67 @@ Finder _tab(IconData icon) {
 }
 
 void main() {
+  group('quick modes', () {
+    const saved = LastPlayed(
+      reciterId: 'alafasy',
+      kind: LastPlayedKind.surah,
+      surah: 18,
+      ayah: 5,
+    );
+
+    testWidgets('the car tile continues the last recitation and opens the '
+        'car page; Back returns', (tester) async {
+      final app = await _pump(
+        tester,
+        start: AppRoute.listen.path,
+        lastPlayed: saved,
+      );
+      await tester.tap(find.byKey(const ValueKey('modeCar')));
+      await tester.pumpAndSettle();
+      expect(find.byType(CarModePage), findsOneWidget);
+      expect(app.container.read(recitationControllerProvider).item!.surah, 18);
+      expect(AppRoute.listenCar.path, '/listen/car');
+      app.container.read(routerProvider).pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(CarModePage), findsNothing);
+      expect(find.byType(ListenPage), findsOneWidget);
+    });
+
+    testWidgets('the car tile with nothing played opens the car page '
+        'without starting anything', (tester) async {
+      final app = await _pump(tester, start: AppRoute.listen.path);
+      await tester.tap(find.byKey(const ValueKey('modeCar')));
+      await tester.pumpAndSettle();
+      expect(find.byType(CarModePage), findsOneWidget);
+      expect(
+        app.container.read(recitationControllerProvider).isActive,
+        isFalse,
+      );
+    });
+
+    testWidgets('the sleep tile continues the last recitation and opens the '
+        'timer', (tester) async {
+      final app = await _pump(
+        tester,
+        start: AppRoute.listen.path,
+        lastPlayed: saved,
+      );
+      await tester.tap(find.byKey(const ValueKey('modeSleep')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SleepTimerSheet), findsOneWidget);
+      expect(app.container.read(recitationControllerProvider).item!.surah, 18);
+    });
+
+    testWidgets('the tiles use real icons and name themselves in English', (
+      tester,
+    ) async {
+      await _pump(tester, start: AppRoute.listen.path, locale: 'en');
+      expect(find.byIcon(Icons.directions_car_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.bedtime_rounded), findsOneWidget);
+      expect(find.text('Car'), findsOneWidget);
+      expect(find.text('Sleep'), findsOneWidget);
+    });
+  });
   test('Listen is the second tab, after the Mushaf', () {
     expect(AppRoute.tabs, [
       AppRoute.reader,

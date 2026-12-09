@@ -8,6 +8,7 @@ import '../application/recitation_controller.dart';
 import 'full_player_sheet.dart';
 import 'player_controls.dart';
 import 'player_words.dart';
+import 'sleep_timer_sheet.dart';
 
 /// The compact player: what is playing, play or pause, next, and a thin line
 /// of how far the current ayah has played. Tapping its body opens the full
@@ -108,6 +109,11 @@ class _MiniBody extends ConsumerWidget {
             style: theme.textTheme.bodySmall?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
+          ),
+        if (!failed)
+          const Padding(
+            padding: EdgeInsetsDirectional.only(top: AppTokens.spaceHairline),
+            child: SleepTimerChip(),
           ),
       ],
     );

@@ -107,6 +107,16 @@ class FakeRecitationEngine implements RecitationEngine {
   @override
   Future<void> setSpeed(double speed) async => this.speed = speed;
 
+  /// The volume now set, and every volume set in order.
+  double volume = 1;
+  final List<double> volumes = <double>[];
+
+  @override
+  Future<void> setVolume(double volume) async {
+    this.volume = volume;
+    volumes.add(volume);
+  }
+
   /// The engine moves on to playlist position [index] by itself.
   void stepTo(int index) => _index.add(index);
 

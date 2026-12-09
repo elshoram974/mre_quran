@@ -21,9 +21,11 @@ import '../features/prayer_guide/presentation/prayer_guide_page.dart';
 import '../features/prayer_guide/presentation/prayer_guide_topic_page.dart';
 import '../features/tools/presentation/tools_page.dart';
 import '../features/mushaf/presentation/mushaf_page.dart';
+import '../features/recitation/presentation/car_mode_page.dart';
 import '../features/recitation/presentation/listen_page.dart';
 import '../features/recitation/presentation/playlist_detail_page.dart';
 import '../features/recitation/presentation/playlists_page.dart';
+import '../features/recitation/presentation/sleep_screen.dart';
 import '../features/adhan/presentation/adhan_page.dart';
 import '../features/prayer/presentation/prayer_times_page.dart';
 import '../features/prayer/presentation/iqama_page.dart';
@@ -39,6 +41,7 @@ import '../features/mosques/presentation/mosque_map_page.dart';
 import '../features/mosques/presentation/mosques_page.dart';
 import '../features/quran_index/presentation/quran_index_page.dart';
 import '../features/quran_text/presentation/quran_search_page.dart';
+import '../features/recitation/presentation/recitation_storage_page.dart';
 import '../features/settings/presentation/offline_settings_page.dart';
 import '../features/settings/presentation/privacy_settings_page.dart';
 import '../features/settings/presentation/settings_page.dart';
@@ -116,9 +119,19 @@ final routerProvider = Provider<GoRouter>((ref) {
       for (final MapEntry(key: old, value: now) in AppRoute.moved.entries)
         GoRoute(path: old, redirect: (context, state) => now),
       GoRoute(
+        path: AppRoute.listenSleep.path,
+        pageBuilder: (context, state) =>
+            _page(context, state, const SleepScreen()),
+      ),
+      GoRoute(
         path: AppRoute.listenPlaylists.path,
         pageBuilder: (context, state) =>
             _page(context, state, const PlaylistsPage()),
+      ),
+      GoRoute(
+        path: AppRoute.listenCar.path,
+        pageBuilder: (context, state) =>
+            _page(context, state, const CarModePage()),
       ),
       GoRoute(
         path: AppRoute.listenPlaylist.path,
@@ -250,6 +263,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoute.settingsOffline.path,
         pageBuilder: (context, state) =>
             _page(context, state, const OfflineSettingsPage()),
+      ),
+      GoRoute(
+        path: AppRoute.recitationStorage.path,
+        pageBuilder: (context, state) =>
+            _page(context, state, const RecitationStoragePage()),
       ),
       GoRoute(
         path: AppRoute.settingsPrivacy.path,
@@ -449,7 +467,9 @@ enum AppRoute {
   reader('/reader'),
   listen('/listen'),
   listenPlaylists('/listen/playlists'),
+  listenSleep('/listen/sleep'),
   listenPlaylist('/listen/playlists/:id'),
+  listenCar('/listen/car'),
   tools('/tools'),
   prayerGuide('/tools/prayer'),
   toolsPrayerSearch('/tools/prayer/search'),
@@ -463,6 +483,7 @@ enum AppRoute {
   settings('/settings'),
   settingsView('/settings/view'),
   settingsOffline('/settings/offline'),
+  recitationStorage('/settings/recitation-storage'),
   settingsPrivacy('/settings/privacy'),
   licences('/licences'),
   widgets('/widgets'),

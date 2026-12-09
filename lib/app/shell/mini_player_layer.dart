@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_tokens.dart';
 import '../../features/recitation/application/recitation_controller.dart';
+import '../../features/recitation/application/recitation_storage_providers.dart';
 import '../../features/recitation/presentation/mini_player.dart';
 
 /// Lays the [MiniPlayer] at the foot of the tabs' content, above the floating
@@ -53,6 +54,8 @@ class _MiniPlayerLayerState extends ConsumerState<MiniPlayerLayer>
 
   @override
   Widget build(BuildContext context) {
+    // Keeps the saved audio under its cap once a recitation starts.
+    ref.watch(recitationStorageKeeperProvider);
     final active = ref.watch(
       recitationControllerProvider.select((s) => s.isActive),
     );

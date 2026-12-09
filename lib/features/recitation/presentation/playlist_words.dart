@@ -6,8 +6,10 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../quran_index/application/quran_metadata_provider.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../settings/application/digits_provider.dart';
+import '../application/recitation_providers.dart';
 import '../data/reciters_catalogue.dart';
 import '../domain/playlist.dart';
+import '../domain/reciter.dart';
 
 /// The words that describe a playlist and its entries, in the app's language
 /// and digits.
@@ -18,6 +20,7 @@ class PlaylistWords {
     required this.language,
     required this.digits,
     required this.metadata,
+    required this.currentReciter,
   });
 
   /// Reads the pieces from [context] and [ref], and rebuilds with them.
@@ -27,6 +30,7 @@ class PlaylistWords {
         language: Localizations.localeOf(context).languageCode,
         digits: ref.watch(digitsFormatterProvider),
         metadata: ref.watch(quranMetadataProvider).value,
+        currentReciter: ref.watch(currentReciterProvider),
       );
 
   /// The app's strings.
@@ -40,6 +44,9 @@ class PlaylistWords {
 
   /// The surah list, or null while it loads.
   final QuranMetadata? metadata;
+
+  /// The reciter that plays when a passage has none of its own.
+  final Reciter currentReciter;
 
   /// The name of surah [number].
   String surah(int number) =>
@@ -72,12 +79,18 @@ class PlaylistWords {
     );
   }
 
-  /// Who recites [entry]: its own reciter, else the current one.
+  /// Who recites [entry], always by name: the name alone for another voice
+  /// than the current one, and «الاسم (الحالي)» for the current one (an entry
+  /// with no reciter of its own is heard in it).
   String reciter(PlaylistEntry entry) {
-    final found = entry.reciterId == null
+    final own = entry.reciterId == null
         ? null
         : RecitersCatalogue.byId(entry.reciterId!);
-    return found?.name(language) ?? l10n.playlistCurrentReciter;
+    final shown = own ?? currentReciter;
+    final name = shown.name(language);
+    return shown.id == currentReciter.id
+        ? l10n.playlistReciterCurrent(name)
+        : name;
   }
 
   /// «٣ مقاطع».

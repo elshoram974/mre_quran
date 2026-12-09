@@ -1102,6 +1102,24 @@ abstract class AppLocalizations {
   /// **'Reminder after the prayer'**
   String get adhkarPrayerAfter;
 
+  /// No description provided for @adhkarPrayerAfterAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'After the iqama and the prayer, about'**
+  String get adhkarPrayerAfterAuto;
+
+  /// No description provided for @adhkarPrayerAfterAutoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts your iqama if you set it, otherwise a typical mosque, plus the length of the prayer. Choose a number of minutes to set it yourself.'**
+  String get adhkarPrayerAfterAutoHint;
+
+  /// No description provided for @adhkarPrayerAfterAutoRow.
+  ///
+  /// In en, this message translates to:
+  /// **'About {minutes} minutes after the adhan'**
+  String adhkarPrayerAfterAutoRow(String minutes);
+
   /// No description provided for @adhkarPrayerMinutes.
   ///
   /// In en, this message translates to:
@@ -6094,6 +6112,24 @@ abstract class AppLocalizations {
   /// **'Quran recitation'**
   String get recitationChannelName;
 
+  /// Shown in the media notification while a sleep timer of minutes runs.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min left'**
+  String recitationSleepMinutesLeft(String minutes);
+
+  /// No description provided for @recitationSleepEndOfSurah.
+  ///
+  /// In en, this message translates to:
+  /// **'Until the end of the surah'**
+  String get recitationSleepEndOfSurah;
+
+  /// No description provided for @recitationSleepEndOfJuz.
+  ///
+  /// In en, this message translates to:
+  /// **'Until the end of the juz'**
+  String get recitationSleepEndOfJuz;
+
   /// No description provided for @listenToolsTitle.
   ///
   /// In en, this message translates to:
@@ -6224,6 +6260,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add to a playlist'**
   String get listenSpanAddToPlaylist;
+
+  /// No description provided for @listenCarResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue where you stopped'**
+  String get listenCarResume;
+
+  /// No description provided for @listenCarStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start from Al-Fatiha'**
+  String get listenCarStart;
+
+  /// No description provided for @listenCarBack.
+  ///
+  /// In en, this message translates to:
+  /// **'−{seconds} s'**
+  String listenCarBack(String seconds);
+
+  /// No description provided for @listenCarForward.
+  ///
+  /// In en, this message translates to:
+  /// **'+{seconds} s'**
+  String listenCarForward(String seconds);
+
+  /// No description provided for @listenCarBackSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'Back {seconds} seconds'**
+  String listenCarBackSpoken(String seconds);
+
+  /// No description provided for @listenCarForwardSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward {seconds} seconds'**
+  String listenCarForwardSpoken(String seconds);
+
+  /// No description provided for @listenCarExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave car mode'**
+  String get listenCarExit;
+
+  /// No description provided for @listenModeCar.
+  ///
+  /// In en, this message translates to:
+  /// **'Car'**
+  String get listenModeCar;
+
+  /// No description provided for @listenModeSleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep'**
+  String get listenModeSleep;
+
+  /// No description provided for @listenModeCarLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Car mode: big controls for driving'**
+  String get listenModeCarLabel;
+
+  /// No description provided for @listenModeSleepLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep: play and set a timer'**
+  String get listenModeSleepLabel;
 
   /// No description provided for @listenContinueTitle.
   ///
@@ -6518,6 +6620,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open the player'**
   String get playerOpen;
+
+  /// No description provided for @playerSleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep timer'**
+  String get playerSleep;
+
+  /// No description provided for @playerSleepSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep timer: {what}'**
+  String playerSleepSet(String what);
+
+  /// No description provided for @playerSleepMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} minutes'**
+  String playerSleepMinutes(String minutes);
+
+  /// No description provided for @playerSleepEndOfSurah.
+  ///
+  /// In en, this message translates to:
+  /// **'Until the end of the surah'**
+  String get playerSleepEndOfSurah;
+
+  /// No description provided for @playerSleepEndOfJuz.
+  ///
+  /// In en, this message translates to:
+  /// **'Until the end of the juz'**
+  String get playerSleepEndOfJuz;
+
+  /// No description provided for @playerSleepRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Stops in {time}'**
+  String playerSleepRemaining(String time);
+
+  /// No description provided for @playerSleepLastAyah.
+  ///
+  /// In en, this message translates to:
+  /// **'Stops after this ayah'**
+  String get playerSleepLastAyah;
+
+  /// No description provided for @playerSleepExtend.
+  ///
+  /// In en, this message translates to:
+  /// **'+{minutes} minutes'**
+  String playerSleepExtend(String minutes);
+
+  /// No description provided for @playerSleepCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel the timer'**
+  String get playerSleepCancel;
+
+  /// No description provided for @playerSleepScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep screen'**
+  String get playerSleepScreen;
+
+  /// No description provided for @playerSleepChipMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String playerSleepChipMinutes(String minutes);
+
+  /// No description provided for @playerSleepChipSurah.
+  ///
+  /// In en, this message translates to:
+  /// **'End of surah'**
+  String get playerSleepChipSurah;
+
+  /// No description provided for @playerSleepChipJuz.
+  ///
+  /// In en, this message translates to:
+  /// **'End of juz'**
+  String get playerSleepChipJuz;
+
+  /// No description provided for @playerSleepStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop the timer'**
+  String get playerSleepStop;
+
+  /// No description provided for @playerSleepTapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap anywhere to show the controls'**
+  String get playerSleepTapHint;
 
   /// No description provided for @playerQueue.
   ///
@@ -6853,6 +7045,330 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Playlist'**
   String get playlistDefaultPrefix;
+
+  /// No description provided for @recStorageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recitation storage'**
+  String get recStorageTitle;
+
+  /// No description provided for @recStorageTileSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What is saved on your phone and the space it takes'**
+  String get recStorageTileSubtitle;
+
+  /// No description provided for @recStorageLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage'**
+  String get recStorageLink;
+
+  /// No description provided for @recStorageTotalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Space used by recitation'**
+  String get recStorageTotalLabel;
+
+  /// No description provided for @recStorageSurahSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{saved} of {total} ayahs'**
+  String recStorageSurahSaved(String saved, String total);
+
+  /// No description provided for @recStorageKb.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} KB'**
+  String recStorageKb(String n);
+
+  /// No description provided for @recStorageMb.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} MB'**
+  String recStorageMb(String n);
+
+  /// No description provided for @recStorageGb.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} GB'**
+  String recStorageGb(String n);
+
+  /// No description provided for @recStorageAgoNow.
+  ///
+  /// In en, this message translates to:
+  /// **'just now'**
+  String get recStorageAgoNow;
+
+  /// No description provided for @recStorageAgoMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 minute ago} other{{formatted} minutes ago}}'**
+  String recStorageAgoMinutes(int count, String formatted);
+
+  /// No description provided for @recStorageAgoHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour ago} other{{formatted} hours ago}}'**
+  String recStorageAgoHours(int count, String formatted);
+
+  /// No description provided for @recStorageAgoDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day ago} other{{formatted} days ago}}'**
+  String recStorageAgoDays(int count, String formatted);
+
+  /// No description provided for @recStorageAgoMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 month ago} other{{formatted} months ago}}'**
+  String recStorageAgoMonths(int count, String formatted);
+
+  /// No description provided for @recStorageLastUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Last listened: {when}'**
+  String recStorageLastUsed(String when);
+
+  /// No description provided for @recStorageNowPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing now'**
+  String get recStorageNowPlaying;
+
+  /// No description provided for @recStorageBasmala.
+  ///
+  /// In en, this message translates to:
+  /// **'Basmala'**
+  String get recStorageBasmala;
+
+  /// No description provided for @recStorageBasmalaNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed only with the whole reciter'**
+  String get recStorageBasmalaNote;
+
+  /// No description provided for @recStorageOtherReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get recStorageOtherReading;
+
+  /// No description provided for @recStorageEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No recitation saved yet'**
+  String get recStorageEmptyTitle;
+
+  /// No description provided for @recStorageEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Each ayah is saved automatically when you listen to it.'**
+  String get recStorageEmptyMessage;
+
+  /// No description provided for @recStorageError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read what is saved'**
+  String get recStorageError;
+
+  /// No description provided for @recStorageLimitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Space limit'**
+  String get recStorageLimitTitle;
+
+  /// No description provided for @recStorageLimitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When it is reached, what you listened to longest ago goes first. The current reciter stays.'**
+  String get recStorageLimitHint;
+
+  /// No description provided for @recStorageCapNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No limit'**
+  String get recStorageCapNone;
+
+  /// No description provided for @recStorageCleanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clean up old recitation'**
+  String get recStorageCleanTitle;
+
+  /// No description provided for @recStorageCleanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes what you did not listen to for {days} days'**
+  String recStorageCleanHint(String days);
+
+  /// No description provided for @recStorageCleanFreed.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} freed'**
+  String recStorageCleanFreed(String size);
+
+  /// No description provided for @recStorageCleanNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing old to remove'**
+  String get recStorageCleanNothing;
+
+  /// No description provided for @recStorageDangerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get recStorageDangerTitle;
+
+  /// No description provided for @recStorageDeleteAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all saved recitation'**
+  String get recStorageDeleteAll;
+
+  /// No description provided for @recStorageDeleteAllTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all saved recitation?'**
+  String get recStorageDeleteAllTitle;
+
+  /// No description provided for @recStorageDeleteAllMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} will be freed. Ayahs are saved again as you listen.'**
+  String recStorageDeleteAllMessage(String size);
+
+  /// No description provided for @recStorageDeleteReciter.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this reciter\'s recitation'**
+  String get recStorageDeleteReciter;
+
+  /// No description provided for @recStorageDeleteReciterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the recitation of {name}?'**
+  String recStorageDeleteReciterTitle(String name);
+
+  /// No description provided for @recStorageDeleteReciterMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} will be freed.'**
+  String recStorageDeleteReciterMessage(String size);
+
+  /// No description provided for @recStorageDeleteSurahTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String recStorageDeleteSurahTitle(String name);
+
+  /// No description provided for @recStorageDeleteSurahMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} will be freed.'**
+  String recStorageDeleteSurahMessage(String size);
+
+  /// No description provided for @recStorageDeleteSurahTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}'**
+  String recStorageDeleteSurahTooltip(String name);
+
+  /// No description provided for @recStorageDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get recStorageDeleteConfirm;
+
+  /// No description provided for @recStorageCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get recStorageCancel;
+
+  /// No description provided for @recStorageDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} freed'**
+  String recStorageDeleted(String size);
+
+  /// No description provided for @recStorageDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete'**
+  String get recStorageDeleteFailed;
+
+  /// No description provided for @recStorageReciterSheetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Surahs saved for this reciter'**
+  String get recStorageReciterSheetHint;
+
+  /// No description provided for @playlistAddAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get playlistAddAction;
+
+  /// No description provided for @playlistAddedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Added ✓ ({count})'**
+  String playlistAddedCount(String count);
+
+  /// No description provided for @playlistReciterCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (current)'**
+  String playlistReciterCurrent(String name);
+
+  /// No description provided for @playlistReciterChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Reciter: {name}'**
+  String playlistReciterChip(String name);
+
+  /// No description provided for @playlistSelectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String playlistSelectedCount(String count);
+
+  /// No description provided for @playlistSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get playlistSelect;
+
+  /// No description provided for @playlistAddCurrentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add what is playing'**
+  String get playlistAddCurrentTitle;
+
+  /// No description provided for @playlistCurrentSurah.
+  ///
+  /// In en, this message translates to:
+  /// **'The current surah'**
+  String get playlistCurrentSurah;
+
+  /// No description provided for @playlistCurrentAyah.
+  ///
+  /// In en, this message translates to:
+  /// **'The current ayah'**
+  String get playlistCurrentAyah;
+
+  /// No description provided for @playlistCurrentPassage.
+  ///
+  /// In en, this message translates to:
+  /// **'The passage playing ({span})'**
+  String playlistCurrentPassage(String span);
+
+  /// No description provided for @playlistAddCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Add what is playing to a playlist'**
+  String get playlistAddCurrent;
 }
 
 class _AppLocalizationsDelegate

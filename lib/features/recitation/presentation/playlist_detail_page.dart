@@ -11,7 +11,6 @@ import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_icon_badge.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
-import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/app_snack_bar.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -19,13 +18,12 @@ import '../../quran_index/application/quran_metadata_provider.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/playlists_providers.dart';
 import '../application/recitation_controller.dart';
-import '../data/reciters_catalogue.dart';
 import '../domain/playlist.dart';
-import '../domain/reciter.dart';
 import 'listen_choices.dart';
 import 'listen_range_sheet.dart';
 import 'listen_repeat.dart';
 import 'playlist_actions.dart';
+import 'playlist_reciter.dart';
 import 'playlist_words.dart';
 
 /// One playlist: its name (a tap renames it), big «تشغيل» and «عشوائي»
@@ -73,40 +71,11 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
   Future<void> _addPassage(Playlist playlist) async {
     final metadata = await ref.read(quranMetadataProvider.future);
     if (!mounted) return;
-    final notifier = ref.read(playlistsProvider.notifier);
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    final l10n = context.l10n;
-    final navigator = Navigator.of(context, rootNavigator: true);
     await showListenRangeSheet(
       context,
       metadata.surahs.first,
-      onAddToPlaylist: (from, to) async {
-        // The range sheet is the top route of the root navigator.
-        navigator.pop();
-        final added = await guardPlaylist(
-          messenger,
-          l10n,
-          () => notifier.addEntry(playlist.id, from: from, to: to),
-        );
-        if (added == null) return;
-        messenger
-          ?..hideCurrentSnackBar()
-          ..showSnackBar(
-            AppSnackBar(
-              l10n.playlistAdded(playlist.name),
-              action: SnackBarAction(
-                label: l10n.undo,
-                onPressed: () => unawaited(
-                  guardPlaylist(
-                    messenger,
-                    l10n,
-                    () => notifier.removeEntry(playlist.id, added.id),
-                  ),
-                ),
-              ),
-            ),
-          );
-      },
+      mode: ListenRangeMode.add,
+      playlistId: playlist.id,
     );
   }
 
@@ -154,10 +123,10 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
     final notifier = ref.read(playlistsProvider.notifier);
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.maybeOf(context);
-    final chosen = await AppSheet.show<_ReciterChoice>(
-      context: context,
-      expandable: true,
-      builder: (_) => _ReciterSheet(current: entry.reciterId),
+    final chosen = await showPlaylistReciterSheet(
+      context,
+      current: entry.reciterId,
+      allowCurrent: true,
     );
     if (chosen == null) return;
     await guardPlaylist(
@@ -490,53 +459,6 @@ class _EntryRow extends ConsumerWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// What the reciter sheet answers: [id] null is the current reciter.
-typedef _ReciterChoice = ({String? id});
-
-class _ReciterSheet extends StatelessWidget {
-  const _ReciterSheet({required this.current});
-
-  final String? current;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final language = Localizations.localeOf(context).languageCode;
-    Widget row(String? id, String name) => ListTile(
-      minTileHeight: AppTokens.minTarget + AppTokens.spaceMedium,
-      selected: id == current,
-      title: Text(name),
-      trailing: id == current ? const Icon(Icons.check_circle_rounded) : null,
-      onTap: () => Navigator.of(context).pop<_ReciterChoice>((id: id)),
-    );
-    return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(
-        AppTokens.gutterCompact,
-        0,
-        AppTokens.gutterCompact,
-        AppTokens.spaceLarge,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(
-              l10n.playlistReciterTitle,
-              style: theme.textTheme.titleLarge,
-            ),
-          ),
-          const SizedBox(height: AppTokens.spaceSmall),
-          row(null, l10n.playlistCurrentReciter),
-          for (final Reciter r in RecitersCatalogue.all)
-            row(r.id, r.name(language)),
-        ],
       ),
     );
   }

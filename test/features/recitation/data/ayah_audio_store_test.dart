@@ -484,6 +484,43 @@ void main() {
     expect(await _saved(target, 'other', 1), isEmpty);
   });
 
+  test('trim spares what was used within keepRecent', () async {
+    final target = store(_FakeFetcher());
+    await put(target, 'a', 1, 1, age: const Duration(seconds: 20));
+    await put(target, 'a', 1, 2, age: const Duration(days: 1));
+    expect(await target.trim(0, keepRecent: const Duration(minutes: 1)), 4);
+    expect(await _saved(target, 'a', 1), {1});
+  });
+
+  test('trimOlderThan removes what was not used for the age', () async {
+    final target = store(_FakeFetcher());
+    await put(target, 'a', 1, 1, age: const Duration(days: 40));
+    await put(target, 'a', 1, 2, age: const Duration(days: 29));
+    await put(target, 'b', 2, 1, age: const Duration(days: 31));
+    expect(await target.trimOlderThan(const Duration(days: 30)), 8);
+    expect(await _saved(target, 'a', 1), {2});
+    expect(await target.reciters().then((r) => r.map((e) => e.reciterId)), [
+      'a',
+    ]);
+    expect(await target.trimOlderThan(const Duration(days: 30)), 0);
+  });
+
+  test('changes tells of a save, a delete and a trim that freed', () async {
+    final target = store(_FakeFetcher());
+    var heard = 0;
+    final sub = target.changes.listen((_) => heard++);
+    await put(target, 'a', 1, 1);
+    await Future<void>.delayed(Duration.zero);
+    expect(heard, 1);
+    await target.trim(100);
+    await Future<void>.delayed(Duration.zero);
+    expect(heard, 1, reason: 'nothing freed');
+    await target.deleteSurah('a', 1);
+    await Future<void>.delayed(Duration.zero);
+    expect(heard, 2);
+    await sub.cancel();
+  });
+
   test('markUsed moves an ayah to the back of the line', () async {
     final target = store(_FakeFetcher());
     await put(target, 'a', 1, 1, age: const Duration(days: 3));

@@ -530,6 +530,10 @@ class _PagerBodyState extends ConsumerState<_PagerBody> {
     final bookmarked = ref.watch(bookmarkedRefsProvider);
     final highlighted = ref.watch(highlightedAyahProvider);
     final selection = ref.watch(ayahSelectionProvider);
+    // The basmala chosen wins over the one recited, as an ayah does.
+    final recitedBasmala = ref.watch(recitedBasmalaProvider);
+    final basmala =
+        _selectedBasmala ?? (selection == null ? recitedBasmala : null);
     // Rebuilds the pages as the recited ayah changes, so its highlight moves.
     ref.watch(recitedAyahProvider);
     ref.listen(currentAyahProvider, (_, ayah) {
@@ -583,7 +587,7 @@ class _PagerBodyState extends ConsumerState<_PagerBody> {
             onAyahLongPress: _actionsOf(edition),
             onAyahTap: tapOf(edition),
             onBasmalaLongPress: _basmalaActionsOf(edition),
-            selectedBasmala: _selectedBasmala,
+            selectedBasmala: basmala,
             onFontScaleChanged: _saveFontScale,
             onTap: _onTap,
             spread: spread,
@@ -603,7 +607,7 @@ class _PagerBodyState extends ConsumerState<_PagerBody> {
             onAyahLongPress: hasText ? _actionsOf(edition) : null,
             onAyahTap: tapOf(edition),
             onBasmalaLongPress: _basmalaActionsOf(edition),
-            selectedBasmala: _selectedBasmala,
+            selectedBasmala: basmala,
             onTap: _onTap,
             // Its page cannot be had: its own typeset text may be read in
             // its place, if the person asks.
@@ -631,7 +635,7 @@ class _PagerBodyState extends ConsumerState<_PagerBody> {
             onAyahLongPress: _actionsOf(MushafEditions.hafs),
             onAyahTap: tapOf(MushafEditions.hafs),
             onBasmalaLongPress: _basmalaActionsOf(MushafEditions.hafs),
-            selectedBasmala: _selectedBasmala,
+            selectedBasmala: basmala,
             onTap: _onTap,
             // Offline, the whole Mushaf turns to text, and says so.
             onOffline: () => _printedOffline(number),
@@ -657,7 +661,7 @@ class _PagerBodyState extends ConsumerState<_PagerBody> {
                     onAyahLongPress: _actionsOf(MushafEditions.hafs),
                     onAyahTap: tapOf(MushafEditions.hafs),
                     onBasmalaLongPress: _basmalaActionsOf(MushafEditions.hafs),
-                    selectedBasmala: _selectedBasmala,
+                    selectedBasmala: basmala,
                     onTap: _onTap,
                     framed: false,
                     spread: spread,

@@ -525,8 +525,8 @@ void main() {
         'method': 'x',
         'alerts': ['zz'],
       });
-      expect(bad.afterMinutes, 30);
-      expect(const PrayerSettings().afterMinutes, 30);
+      expect(bad.afterMinutes, isNull);
+      expect(const PrayerSettings().afterMinutes, isNull);
       expect(bad.method, isNull);
       expect(bad.alerts, isEmpty);
       expect(PrayerSettings.fromJson(null).needsSchedule, isFalse);

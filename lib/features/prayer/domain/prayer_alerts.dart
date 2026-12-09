@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import 'after_prayer_adhkar_timing.dart';
 import 'prayer_times.dart';
 import 'prayer_tuning.dart';
 
@@ -11,7 +12,7 @@ class PrayerSettings {
   const PrayerSettings({
     this.adhkarReminder = false,
     this.method,
-    this.afterMinutes = defaultAfterMinutes,
+    this.afterMinutes,
     this.alerts = const {},
     this.beforeReminder = true,
     this.beforeMinutes = 15,
@@ -41,9 +42,7 @@ class PrayerSettings {
     return PrayerSettings(
       adhkarReminder: json['on'] == true,
       method: PrayerMethod.tryParse(json['method']),
-      afterMinutes: after is int && choices.contains(after)
-          ? after
-          : defaultAfterMinutes,
+      afterMinutes: _readAfter(after, json['afterManual']),
       beforeReminder: json['beforeOn'] != false,
       beforeMinutes: before is int && beforeChoices.contains(before)
           ? before
@@ -96,6 +95,16 @@ class PrayerSettings {
     );
   }
 
+  /// The delay saved in [after]. A setting saved with `afterManual` says
+  /// whether the person chose it; one saved before it did not, and 30 was then
+  /// the default every setting carried, so 30 is taken as never chosen (it
+  /// follows the smart default) and any other valid delay as the person's own.
+  static int? _readAfter(Object? after, Object? manual) {
+    if (after is! int || !choices.contains(after)) return null;
+    if (manual is bool) return manual ? after : null;
+    return after == legacyAfterMinutes ? null : after;
+  }
+
   /// The most days the Hijri date may be moved, either way.
   static const int maxHijriShift = 2;
 
@@ -117,12 +126,12 @@ class PrayerSettings {
     DailyPrayer.isha: 15,
   };
 
-  /// Minutes after the prayer time the after-prayer adhkar reminder comes until
-  /// the person says: the adhan, the usual wait for the iqama and the prayer.
-  static const int defaultAfterMinutes = 30;
+  /// What every setting carried before the delay could follow the iqama and
+  /// the prayer (D-126): saved as 30, it is taken as never chosen.
+  static const int legacyAfterMinutes = 30;
 
-  /// Minutes after the prayer time an adhkar reminder may come.
-  static const List<int> choices = [10, 15, 20, 30];
+  /// Minutes after the prayer time an adhkar reminder may be put by hand.
+  static const List<int> choices = [10, 15, 20, 30, 45, 60];
 
   /// Minutes before the prayer time its reminder may come.
   static const List<int> beforeChoices = [5, 10, 15, 20, 30, 45];
@@ -133,8 +142,22 @@ class PrayerSettings {
   /// The method the person chose, or null to follow the place.
   final PrayerMethod? method;
 
-  /// Minutes after each prayer time for the adhkar reminder.
-  final int afterMinutes;
+  /// Minutes after each prayer's adhan the person chose for the adhkar
+  /// reminder, or null (never chosen): it then comes after the iqama and the
+  /// prayer, as [AfterPrayerAdhkarTiming] estimates.
+  final int? afterMinutes;
+
+  /// Minutes after [prayer]'s adhan on [day] the adhkar reminder comes by the
+  /// estimate (the iqama as set in the app, else the usual gap, plus the length
+  /// of the prayer), or the person's own [afterMinutes]. Not clamped before the
+  /// next prayer; see [PrayerAlertPlan.compute].
+  int afterMinutesFor(DailyPrayer prayer, DateTime day) =>
+      afterMinutes ??
+      AfterPrayerAdhkarTiming.estimate(
+        prayer,
+        iqamaDelay: iqamaFor(prayer) ? iqamaAfter(prayer) : null,
+        isFriday: prayer.isJumuahOn(day),
+      ).inMinutes;
 
   /// The prayers that alert at their time.
   final Set<DailyPrayer> alerts;
@@ -224,6 +247,7 @@ class PrayerSettings {
     PrayerMethod? method,
     bool automaticMethod = false,
     int? afterMinutes,
+    bool automaticAfter = false,
     Set<DailyPrayer>? alerts,
     bool? beforeReminder,
     int? beforeMinutes,
@@ -242,7 +266,7 @@ class PrayerSettings {
   }) => PrayerSettings(
     adhkarReminder: adhkarReminder ?? this.adhkarReminder,
     method: automaticMethod ? null : (method ?? this.method),
-    afterMinutes: afterMinutes ?? this.afterMinutes,
+    afterMinutes: automaticAfter ? null : (afterMinutes ?? this.afterMinutes),
     alerts: alerts ?? this.alerts,
     beforeReminder: beforeReminder ?? this.beforeReminder,
     beforeMinutes: beforeMinutes ?? this.beforeMinutes,
@@ -263,7 +287,8 @@ class PrayerSettings {
   Map<String, Object?> toJson() => {
     'on': adhkarReminder,
     'method': method?.name,
-    'after': afterMinutes,
+    'after': ?afterMinutes,
+    'afterManual': afterMinutes != null,
     'alerts': [for (final prayer in alerts) prayer.name],
     'beforeOn': beforeReminder,
     'before': beforeMinutes,
@@ -400,6 +425,41 @@ abstract final class PrayerAlertPlan {
     return kept..sort((a, b) => a.at.compareTo(b.at));
   }
 
+  /// When the adhkar reminder of [prayer] on [date] comes: the person's own
+  /// delay from the adhan, else the estimate of the iqama and the prayer
+  /// (`AfterPrayerAdhkarTiming`) held back before the next prayer's adhan.
+  static DateTime _afterAt({
+    required PrayerSettings settings,
+    required DailyPrayer prayer,
+    required DateTime date,
+    required PrayerDay times,
+    required PrayerPlace place,
+    required PrayerMethod method,
+    required PrayerTuning tuning,
+  }) {
+    final adhan = times.of(prayer);
+    final chosen = settings.afterMinutes;
+    if (chosen != null) return adhan.add(Duration(minutes: chosen));
+    final index = prayer.index + 1;
+    final DateTime next;
+    if (index < DailyPrayer.values.length) {
+      next = times.of(DailyPrayer.values[index]);
+    } else {
+      final tomorrow = DateTime(date.year, date.month, date.day + 1);
+      next = PrayerDay.compute(place, method, tomorrow, tuning: tuning).fajr;
+    }
+    final iqama = settings.iqamaFor(prayer)
+        ? settings.iqamaAfter(prayer)
+        : null;
+    return AfterPrayerAdhkarTiming.at(
+      prayer,
+      adhan: adhan,
+      nextAdhan: next,
+      iqamaDelay: iqama,
+      isFriday: prayer.isJumuahOn(date),
+    );
+  }
+
   /// The notifications after [now] at [place], by time, for [days] days.
   /// With [sunrise], a notice at each sunrise too, while Fajr's alert is on.
   static List<PrayerAlert> compute({
@@ -484,7 +544,17 @@ abstract final class PrayerAlertPlan {
             ),
           );
         }
-        final after = start.add(Duration(minutes: settings.afterMinutes));
+        final after = settings.adhkarReminder
+            ? _afterAt(
+                settings: settings,
+                prayer: prayer,
+                date: date,
+                times: times,
+                place: place,
+                method: method,
+                tuning: tuning,
+              )
+            : start;
         if (settings.adhkarReminder && after.isAfter(now)) {
           alerts.add(
             PrayerAlert(

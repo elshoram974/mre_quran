@@ -1,0 +1,276 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mre_quran/core/theme/app_theme.dart';
+import 'package:mre_quran/features/recitation/application/recitation_providers.dart';
+import 'package:mre_quran/features/recitation/application/recitation_storage_providers.dart';
+import 'package:mre_quran/features/recitation/presentation/listen_page.dart';
+import 'package:mre_quran/features/recitation/presentation/recitation_storage_page.dart';
+
+import '../../../helpers/fake_ayah_audio_store.dart';
+import '../../../helpers/listen_page_app.dart';
+
+const int _mb = 1024 * 1024;
+
+/// A store with alafasy (3 + 2 ayahs of surahs 1 and 2, and a basmala),
+/// husary (4 of surah 1, the biggest) and a warsh reciter.
+FakeAyahAudioStore _store() {
+  final now = DateTime.now();
+  return FakeAyahAudioStore()
+    ..now = now
+    ..bytesPerFile = _mb
+    ..put('alafasy', 1, 3, used: now.subtract(const Duration(days: 3)))
+    ..put('alafasy', 2, 2, used: now.subtract(const Duration(days: 40)))
+    ..put('alafasy', 0, 1, used: now.subtract(const Duration(days: 3)))
+    ..put('husary', 1, 4, used: now.subtract(const Duration(hours: 5)))
+    ..put('warsh-dosary', 1, 1, used: now.subtract(const Duration(days: 2)));
+}
+
+Future<ListenPageHarness> _pump(
+  WidgetTester tester, {
+  FakeAyahAudioStore? store,
+  Locale locale = const Locale('ar'),
+  ThemeData? theme,
+  Size size = const Size(390, 844),
+  double textScale = 1,
+}) => pumpListenPage(
+  tester,
+  store: store ?? _store(),
+  locale: locale,
+  theme: theme,
+  size: size,
+  textScale: textScale,
+  home: const RecitationStoragePage(),
+);
+
+Finder _text(String text) => find.textContaining(text);
+
+/// Scrolls the page until [finder], which a lazy list builds only when near.
+Future<void> _reveal(WidgetTester tester, Finder finder) async {
+  await tester.scrollUntilVisible(
+    finder,
+    300,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await tester.ensureVisible(finder);
+  await tester.pump();
+}
+
+void main() {
+  testWidgets('shows the total, the readings and the reciters by size', (
+    tester,
+  ) async {
+    await _pump(tester);
+    // 3+2+1+4+1 = 11 files of 1 MB.
+    expect(_text('١١ ميجا'), findsWidgets);
+    expect(find.byKey(const ValueKey('recStorageSplit')), findsOneWidget);
+    // Hafs 10 MB, Warsh 1 MB.
+    expect(_text('حفص عن عاصم · ١٠ ميجا'), findsOneWidget);
+    expect(_text('ورش عن نافع · ١ ميجا'), findsOneWidget);
+    expect(_text('٤ آيات · ٤ ميجا'), findsOneWidget);
+    expect(_text('٦ آيات · ٦ ميجا'), findsOneWidget);
+    expect(_text('منذ ٥ ساعات'), findsOneWidget);
+    expect(_text('منذ ٤٠ يومًا'), findsNothing, reason: 'a month at most');
+    // Husary is smaller than alafasy only when alafasy has 6: it has 6.
+    final alafasy = tester.getTopLeft(_text('مشاري راشد العفاسي'));
+    final husary = tester.getTopLeft(_text('محمود خليل الحصري (مرتل)'));
+    expect(alafasy.dy, lessThan(husary.dy), reason: 'biggest first');
+  });
+
+  testWidgets('English and the sizes in English units', (tester) async {
+    await _pump(tester, locale: const Locale('en'));
+    expect(_text('11 MB'), findsWidgets);
+    expect(_text('Hafs from Asim · 10 MB'), findsOneWidget);
+    expect(_text('Last listened: 5 hours ago'), findsOneWidget);
+    await _reveal(tester, find.byKey(const ValueKey('recStorageCap')));
+    expect(_text('Space limit'), findsWidgets);
+  });
+
+  testWidgets('empty: the invitation, no delete', (tester) async {
+    await _pump(tester, store: FakeAyahAudioStore());
+    expect(_text('لا توجد تلاوات محفوظة بعد'), findsOneWidget);
+    expect(_text('تُحفظ الآية تلقائيًا عند سماعها'), findsOneWidget);
+    expect(find.byKey(const ValueKey('recStorageDeleteAll')), findsNothing);
+    expect(find.byKey(const ValueKey('recStorageCap')), findsOneWidget);
+  });
+
+  testWidgets('a failure reads as an error with retry', (tester) async {
+    final store = _store()..failListing = true;
+    await _pump(tester, store: store);
+    expect(_text('تعذّرت قراءة المحفوظ'), findsOneWidget);
+    store.failListing = false;
+    await tester.tap(find.text('إعادة المحاولة'));
+    await settle(tester);
+    expect(_text('١١ ميجا'), findsWidgets);
+  });
+
+  testWidgets('a reciter opens its surahs with the basmala apart', (
+    tester,
+  ) async {
+    await _pump(tester);
+    await tester.tap(_text('مشاري راشد العفاسي'));
+    await settle(tester);
+    expect(_text('البسملة'), findsOneWidget);
+    expect(_text('تُحذف مع القارئ كله فقط'), findsOneWidget);
+    expect(_text('٣ ميجا'), findsWidgets);
+    // Two surahs have a delete, the basmala none.
+    expect(find.byIcon(Icons.delete_outline), findsNWidgets(3));
+  });
+
+  testWidgets('deleting a surah asks first and says what it frees', (
+    tester,
+  ) async {
+    final store = _store();
+    await _pump(tester, store: store);
+    await tester.tap(_text('مشاري راشد العفاسي'));
+    await settle(tester);
+    final first = find.byIcon(Icons.delete_outline).first;
+    await tester.tap(first);
+    await settle(tester);
+    expect(_text('سيتحرر ٣ ميجا'), findsOneWidget);
+    // Keeping is the big button.
+    await tester.tap(find.widgetWithText(FilledButton, 'إلغاء'));
+    await settle(tester);
+    expect(store.deletedSurahs, isEmpty);
+    await tester.tap(first);
+    await settle(tester);
+    await tester.tap(find.widgetWithText(TextButton, 'حذف'));
+    await settle(tester);
+    expect(store.deletedSurahs, ['alafasy/1']);
+    // Surah 2 and the whole-reciter button are what is left to delete.
+    expect(find.byIcon(Icons.delete_outline), findsNWidgets(2));
+  });
+
+  testWidgets('deleting a reciter takes the basmala too', (tester) async {
+    final store = _store();
+    await _pump(tester, store: store);
+    await tester.tap(_text('مشاري راشد العفاسي'));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('recStorageDeleteReciter')));
+    await settle(tester);
+    expect(_text('سيتحرر ٦ ميجا'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'حذف'));
+    await settle(tester);
+    expect(store.deletedReciters, ['alafasy']);
+    expect(store.saved.where((k) => k.startsWith('alafasy/')), isEmpty);
+    expect(_text('مشاري راشد العفاسي'), findsNothing);
+    expect(_text('٥ ميجا'), findsWidgets);
+  });
+
+  testWidgets('delete all asks first, then empties the page', (tester) async {
+    final store = _store();
+    await _pump(tester, store: store);
+    final all = find.byKey(const ValueKey('recStorageDeleteAll'));
+    await _reveal(tester, all);
+    await tester.tap(all);
+    await settle(tester);
+    expect(_text('سيتحرر ١١ ميجا'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'إلغاء'));
+    await settle(tester);
+    expect(store.deletedAll, 0);
+    await _reveal(tester, all);
+    await tester.tap(all);
+    await settle(tester);
+    await tester.tap(find.widgetWithText(TextButton, 'حذف'));
+    await settle(tester);
+    expect(store.deletedAll, 1);
+    expect(_text('لا توجد تلاوات محفوظة بعد'), findsOneWidget);
+  });
+
+  testWidgets('the cap is chosen from the list and saved', (tester) async {
+    final h = await _pump(tester);
+    expect(
+      h.container.read(recitationPrefsProvider).value?.storageCapBytes ??
+          1024 * _mb,
+      1024 * _mb,
+    );
+    await _reveal(tester, find.byKey(const ValueKey('recStorageCap')));
+    await tester.tap(find.byKey(const ValueKey('recStorageCap')));
+    await settle(tester);
+    for (final label in ['١٠٠ ميجا', '٥٠٠ ميجا', '٥ جيجا', 'بلا حد']) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+    await tester.tap(find.text('٢ جيجا'));
+    await settle(tester);
+    expect(
+      h.container.read(recitationPrefsProvider).value?.storageCapBytes,
+      2 * 1024 * _mb,
+    );
+    await tester.tap(find.byKey(const ValueKey('recStorageCap')));
+    await settle(tester);
+    await tester.tap(find.text('بلا حد'));
+    await settle(tester);
+    expect(h.container.read(recitationPrefsProvider).value?.storageCapBytes, 0);
+  });
+
+  testWidgets('clean up removes what is old and says what it freed', (
+    tester,
+  ) async {
+    final store = _store();
+    await _pump(tester, store: store);
+    final clean = find.byKey(const ValueKey('recStorageClean'));
+    await _reveal(tester, clean);
+    await tester.tap(clean);
+    await settle(tester);
+    // Alafasy's surah 2 was last played 40 days ago: 2 MB.
+    expect(store.saved.where((k) => k.startsWith('alafasy/2/')), isEmpty);
+    expect(_text('تحرّر ٢ ميجا'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.tap(clean);
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 1));
+    expect(_text('لا شيء قديم لحذفه'), findsOneWidget);
+  });
+
+  testWidgets('the reciter that plays now is tagged', (tester) async {
+    final h = await _pump(tester);
+    expect(_text('يشغل الآن'), findsNothing);
+    await h.controller.playSurah(1);
+    await settle(tester);
+    expect(_text('يشغل الآن'), findsOneWidget);
+    // Deleting it does not touch the player.
+    await tester.tap(_text('مشاري راشد العفاسي'));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('recStorageDeleteReciter')));
+    await settle(tester);
+    await tester.tap(find.widgetWithText(TextButton, 'حذف'));
+    await settle(tester);
+    expect(h.state.isActive, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'the Listen page footer leads to the page and starts the keeper',
+    (tester) async {
+      final h = await pumpListenPage(tester, store: _store());
+      final link = find.byKey(const ValueKey('listenStorageLink'));
+      await tester.scrollUntilVisible(
+        link,
+        400,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.descendant(of: link, matching: _text('التخزين')), findsOne);
+      expect(h.container.read(recitationStorageKeeperProvider).started, isTrue);
+      expect(h.store.trims, isNotEmpty);
+      expect(h.store.trims.first.$2, {'alafasy'});
+      expect(find.byType(ListenPage), findsOneWidget);
+    },
+  );
+
+  for (final (name, theme, size, scale) in [
+    ('dark', AppTheme.dark, const Size(390, 844), 1.0),
+    ('large text', AppTheme.light, const Size(390, 844), 2.0),
+    ('medium', AppTheme.light, const Size(700, 900), 1.0),
+    ('expanded', AppTheme.light, const Size(1200, 900), 1.0),
+  ]) {
+    testWidgets('lays out without overflow: $name', (tester) async {
+      await _pump(tester, theme: theme, size: size, textScale: scale);
+      expect(tester.takeException(), isNull);
+      expect(_text('مشاري راشد العفاسي'), findsOneWidget);
+      await _reveal(tester, _text('مشاري راشد العفاسي'));
+      await tester.tap(_text('مشاري راشد العفاسي'));
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      expect(_text('البسملة'), findsOneWidget);
+    });
+  }
+}

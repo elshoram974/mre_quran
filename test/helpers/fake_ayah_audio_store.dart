@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:mre_quran/features/recitation/data/ayah_audio_fetcher.dart';
@@ -77,6 +78,154 @@ class FakeAyahAudioStore implements AyahAudioStore {
       counts.update(int.parse(parts[1]), (n) => n + 1, ifAbsent: () => 1);
     }
     return counts;
+  }
+
+  /// Size of every saved file, unless [sizes] says otherwise.
+  int bytesPerFile = 1000;
+
+  /// Sizes of some saved keys.
+  final Map<String, int> sizes = <String, int>{};
+
+  /// When a saved key was last used; the default is [now].
+  final Map<String, DateTime> usedAt = <String, DateTime>{};
+
+  /// The time "now" for [usedAt] and [trimOlderThan].
+  DateTime now = DateTime(2026, 12, 9, 12);
+
+  /// Every [trim] request: the cap and the reciters kept.
+  final List<(int, Set<String>, Duration)> trims = [];
+
+  /// How many times [reciters] was asked.
+  int listings = 0;
+
+  /// When set, [reciters] throws.
+  bool failListing = false;
+
+  final StreamController<void> _changes = StreamController<void>.broadcast();
+
+  @override
+  Stream<void> get changes => _changes.stream;
+
+  /// Adds saved files `1..count` of [surah] for [reciterId].
+  void put(String reciterId, int surah, int count, {DateTime? used}) {
+    for (var ayah = 1; ayah <= count; ayah++) {
+      final k = key(reciterId, surah, ayah);
+      saved.add(k);
+      if (used != null) usedAt[k] = used;
+    }
+  }
+
+  int _size(String k) => sizes[k] ?? bytesPerFile;
+  DateTime _used(String k) => usedAt[k] ?? now;
+
+  Iterable<List<String>> get _parts => saved.map((k) => k.split('/'));
+
+  @override
+  Future<List<StoredReciter>> reciters() async {
+    listings++;
+    if (failListing) throw StateError('listing failed');
+    final ids = <String>{for (final p in _parts) p[0]}.toList()..sort();
+    return [
+      for (final id in ids)
+        () {
+          final keys = saved.where((k) => k.startsWith('$id/')).toList();
+          return StoredReciter(
+            reciterId: id,
+            files: keys.length,
+            bytes: keys.fold(0, (sum, k) => sum + _size(k)),
+            lastUsed: keys.map(_used).reduce((a, b) => a.isAfter(b) ? a : b),
+          );
+        }(),
+    ];
+  }
+
+  @override
+  Future<List<StoredSurah>> surahs(String reciterId) async {
+    final numbers = <int>{
+      for (final p in _parts)
+        if (p[0] == reciterId) int.parse(p[1]),
+    }.toList()..sort();
+    return [
+      for (final n in numbers)
+        () {
+          final keys = saved.where((k) => k.startsWith('$reciterId/$n/'));
+          return StoredSurah(
+            surah: n,
+            files: keys.length,
+            bytes: keys.fold(0, (sum, k) => sum + _size(k)),
+            lastUsed: keys.map(_used).reduce((a, b) => a.isAfter(b) ? a : b),
+          );
+        }(),
+    ];
+  }
+
+  @override
+  Future<int> totalBytes() async =>
+      saved.fold<int>(0, (sum, k) => sum + _size(k));
+
+  /// Every [deleteSurah], as `reciter/surah`.
+  final List<String> deletedSurahs = <String>[];
+
+  /// Every [deleteReciter].
+  final List<String> deletedReciters = <String>[];
+
+  /// How many times [deleteAll] was called.
+  int deletedAll = 0;
+
+  @override
+  Future<void> deleteSurah(String reciterId, int surah) async {
+    deletedSurahs.add('$reciterId/$surah');
+    saved.removeWhere((k) => k.startsWith('$reciterId/$surah/'));
+    _changes.add(null);
+  }
+
+  @override
+  Future<void> deleteReciter(String reciterId) async {
+    deletedReciters.add(reciterId);
+    saved.removeWhere((k) => k.startsWith('$reciterId/'));
+    _changes.add(null);
+  }
+
+  @override
+  Future<void> deleteAll() async {
+    deletedAll++;
+    saved.clear();
+    _changes.add(null);
+  }
+
+  @override
+  Future<int> trim(
+    int maxBytes, {
+    Set<String> keepReciters = const {},
+    Duration keepRecent = Duration.zero,
+  }) async {
+    trims.add((maxBytes, keepReciters, keepRecent));
+    var total = await totalBytes();
+    var freed = 0;
+    final order =
+        saved.where((k) => !keepReciters.contains(k.split('/')[0])).toList()
+          ..sort((a, b) => _used(a).compareTo(_used(b)));
+    for (final k in order) {
+      if (total <= maxBytes) break;
+      saved.remove(k);
+      total -= _size(k);
+      freed += _size(k);
+    }
+    if (freed > 0) _changes.add(null);
+    return freed;
+  }
+
+  @override
+  Future<int> trimOlderThan(Duration age) async {
+    final limit = now.subtract(age);
+    var freed = 0;
+    for (final k in saved.toList()) {
+      if (!_used(k).isBefore(limit)) continue;
+      saved.remove(k);
+      freed += _size(k);
+    }
+    if (freed > 0) _changes.add(null);
+    return freed;
   }
 
   @override

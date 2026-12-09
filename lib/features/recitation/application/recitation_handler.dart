@@ -6,6 +6,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../domain/qiraa.dart';
 import '../domain/recitation_item.dart';
 import '../domain/reciter.dart';
+import '../domain/sleep_timer.dart';
 
 /// The words the media notification shows, in the app's language.
 ///
@@ -36,6 +37,19 @@ class RecitationLabels {
   /// The notification channel name (Android).
   static String channelName(String languageCode) =>
       lookupAppLocalizations(Locale(languageCode)).recitationChannelName;
+
+  /// The notification's line for a running sleep timer, for example «٢٠ دقيقة
+  /// متبقية» or «حتى نهاية السورة».
+  String sleep(SleepTimerState sleep) {
+    final l10n = _l10n;
+    return switch (sleep.spec.kind) {
+      SleepTimerKind.minutes => l10n.recitationSleepMinutesLeft(
+        formatNumber(((sleep.remaining ?? Duration.zero).inSeconds + 59) ~/ 60),
+      ),
+      SleepTimerKind.endOfSurah => l10n.recitationSleepEndOfSurah,
+      SleepTimerKind.endOfJuz => l10n.recitationSleepEndOfJuz,
+    };
+  }
 
   /// Title of [item], for example «سورة البقرة · آية ٢٥٥».
   String title(RecitationItem item) {
@@ -84,6 +98,7 @@ MediaItem recitationMediaItem(
   required RecitationQueue queue,
   int? juz,
   Duration? duration,
+  String? sleepNote,
 }) {
   return MediaItem(
     id: '${item.reciterId}/${item.surah}/${item.ayah}',
@@ -91,6 +106,7 @@ MediaItem recitationMediaItem(
     artist: labels.artist(item.reciter),
     album: labels.album(queue, item.reciter),
     duration: duration,
+    displaySubtitle: sleepNote,
     extras: <String, Object?>{
       'surah': item.surah,
       'ayah': item.ayah,
@@ -111,6 +127,29 @@ class RecitationHandler extends BaseAudioHandler with SeekHandler {
   /// Who answers the buttons; set by the controller.
   RecitationCommands? commands;
 
+  /// The sleep timer line shown with the item, or null.
+  String? _sleepNote;
+
+  /// Shows [note] (a running sleep timer) with the item in the notification;
+  /// null removes it.
+  void showSleep(String? note) {
+    if (note == _sleepNote) return;
+    _sleepNote = note;
+    final shown = mediaItem.value;
+    if (shown == null) return;
+    mediaItem.add(
+      MediaItem(
+        id: shown.id,
+        title: shown.title,
+        artist: shown.artist,
+        album: shown.album,
+        duration: shown.duration,
+        displaySubtitle: note,
+        extras: shown.extras,
+      ),
+    );
+  }
+
   /// Shows [item] in the notification.
   void showItem(
     RecitationItem item, {
@@ -126,6 +165,7 @@ class RecitationHandler extends BaseAudioHandler with SeekHandler {
         queue: queue,
         juz: juz,
         duration: duration,
+        sleepNote: _sleepNote,
       ),
     );
   }

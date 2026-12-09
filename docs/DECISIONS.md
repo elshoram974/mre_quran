@@ -1724,3 +1724,38 @@
 - **Decision (making them):** a list is made in two taps (the name is filled in), a passage is added from the surah row's
   passage sheet, the reader's ayah menu (the ayah is converted to Hafs) or the full player, and removing an entry can be
   undone. A failed save or a full list shows a plain message and never fails silently.
+
+## D-126: The adhkar after the prayer come after the iqama and the prayer, not at a fixed distance from the adhan
+
+- **Asked:** the owner wanted the adhkar said after the prayer to be reminded once the prayer is over, not at a fixed
+  offset from the adhan (the earlier 30 minutes, D-116 amended, was too soon at Fajr and long after the prayer at
+  Maghrib).
+- **What existed:** one switch («أذكار بعد الصلاة») reminds after each of the five prayers (`PrayerAlertKind.afterPrayer`),
+  opens the `after_prayer` collection, and was planned with the prayer alerts (7 days, 3 on iOS, up to 31 in the month on
+  Android), with the same ids, budget and priority (adhkar) as D-117. Nothing was added to the budget: the five
+  reminders a day are the same five.
+- **Decision:** when the person never chose a delay (`PrayerSettings.afterMinutes` is null) the reminder comes at the
+  adhan, plus the wait for the iqama, plus the length of the prayer (`AfterPrayerAdhkarTiming`,
+  `lib/features/prayer/domain/after_prayer_adhkar_timing.dart`). The wait is the person's own when the iqama is on for
+  that prayer (`iqamaFor`, `iqamaAfter`), and otherwise the usual gaps the iqama page already starts from
+  (`PrayerSettings.defaultIqamaMinutes`: Fajr 20, Dhuhr 15, Asr 15, Maghrib 10, Isha 15), so the two never disagree. The
+  owner's examples (Fajr 25, Maghrib 7) are within a few minutes of those and were not adopted, to keep one source.
+- **Prayer length** (`prayerMinutes`, from the iqama to the salam, with the sunnah prayed right after it in
+  congregation; fard rak'ahs at about 2 minutes each): Fajr 6, Dhuhr 12, Asr 10, Maghrib 7, Isha 12. An estimate for a
+  typical mosque, not a rule. So without an iqama set the reminder comes 26, 27, 25, 17 and 27 minutes after the adhan.
+- **Friday:** the Friday prayer replaces Dhuhr (`DailyPrayer.isJumuahOn`; the app already has no iqama for it, the
+  sermons begin at the adhan). The reminder comes 35 minutes after the adhan (`jumuahMinutes`: the prayer ends 30 to 40
+  minutes after it in most mosques), whatever the iqama settings say.
+- **Ramadan:** nothing changes; Maghrib's gap and length stay.
+- **Held back:** the reminder never comes later than 10 minutes before the next prayer's adhan (Isha counts the next
+  day's Fajr), and never before the adhan itself. Normal times never reach this; it guards odd places and times.
+- **The person's choice wins:** a number of minutes (10 to 60 after the adhan, from the list `PrayerSettings.choices`)
+  is used as it is, from the adhan, with no estimate and no hold-back, as the `d` flag of D-116 does for the other
+  reminders. The reminders page says «بعد الإقامة والصلاة تقريبًا» with the minutes each prayer gets, and offers the
+  minutes to choose instead (`AfterPrayerAdhkarSetting`). Going back to the first option is "smart" again.
+- **Migration:** `after` is saved only when chosen, with `afterManual`. A setting saved before has neither `afterManual`
+  nor a way to tell a chosen 30 from the old default every setting carried: 30 (or no value) is taken as never chosen
+  and follows the estimate; 10, 15 or 20 are the person's own and stay. A person who had chosen 30 by hand moves to the
+  estimate and can choose 30 again. The on/off switch is unchanged.
+- **Not verified:** the minutes are estimates, not measured in mosques; no device run. Covered by unit tests
+  (`after_prayer_adhkar_timing_test.dart`) and a widget test (`after_prayer_adhkar_setting_test.dart`).

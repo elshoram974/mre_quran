@@ -508,10 +508,13 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
     change: (settings) => settings.copyWith(beforeMinutes: minutes),
   );
 
-  /// Changes how long after the prayer the adhkar reminder comes.
-  Future<void> setAfterMinutes(int minutes) => _change(
+  /// Changes how long after the adhan the adhkar reminder comes; null goes
+  /// back to the smart default, after the iqama and the prayer (D-126).
+  Future<void> setAfterMinutes(int? minutes) => _change(
     needsPermission: false,
-    change: (settings) => settings.copyWith(afterMinutes: minutes),
+    change: (settings) => minutes == null
+        ? settings.copyWith(automaticAfter: true)
+        : settings.copyWith(afterMinutes: minutes),
   );
 
   /// Moves the time of [prayer] by [minutes], at most

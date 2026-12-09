@@ -37,16 +37,33 @@ class ReaderDetachedNotifier extends Notifier<bool> {
   void follow() => state = false;
 }
 
-/// The ayah to draw as the one being recited: the one playing or loading now.
-/// A paused or failed recitation draws nothing, so it never covers the ayah
-/// the person arrived at.
+bool _sounding(RecitationStatus status) =>
+    status == RecitationStatus.playing || status == RecitationStatus.loading;
+
+/// The surah whose opening basmala is being recited now, or null. A paused or
+/// failed recitation draws nothing. Al-Fatiha's basmala is its first ayah and
+/// is drawn as that ayah.
+final recitedBasmalaProvider = Provider<int?>((ref) {
+  final surah = ref.watch(
+    recitationControllerProvider.select(
+      (s) => _sounding(s.status) ? s.basmalaSurah : null,
+    ),
+  );
+  return surah == null || surah == 1 ? null : surah;
+});
+
+/// The ayah to draw as the one being recited: the one playing or loading now,
+/// and none while its surah's basmala is, which is drawn on its own. A paused
+/// or failed recitation draws nothing, so it never covers the ayah the person
+/// arrived at.
 final recitedAyahProvider = Provider<AyahRef?>((ref) {
   final status = ref.watch(
     recitationControllerProvider.select((s) => s.status),
   );
-  final sounding =
-      status == RecitationStatus.playing || status == RecitationStatus.loading;
-  return sounding ? ref.watch(currentAyahProvider) : null;
+  if (!_sounding(status) || ref.watch(recitedBasmalaProvider) != null) {
+    return null;
+  }
+  return ref.watch(currentAyahProvider);
 });
 
 /// The Mushaf page of the ayah being recited (playing, paused or loading), or

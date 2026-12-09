@@ -73,6 +73,13 @@ class SettingsPage extends ConsumerWidget {
         ),
         const SizedBox(height: AppTokens.spaceMedium),
         AppTileCard(
+          icon: Icons.library_music_outlined,
+          title: l10n.recStorageTitle,
+          subtitle: l10n.recStorageTileSubtitle,
+          onTap: () => context.push(AppRoute.recitationStorage.path),
+        ),
+        const SizedBox(height: AppTokens.spaceMedium),
+        AppTileCard(
           icon: Icons.widgets_outlined,
           title: l10n.widgetsTitle,
           subtitle: l10n.widgetsIntro,

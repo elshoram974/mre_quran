@@ -112,6 +112,9 @@ abstract interface class RecitationEngine {
   /// Sets the speed, 1.0 being normal.
   Future<void> setSpeed(double speed);
 
+  /// Sets the volume, 0 (silent) to 1 (full).
+  Future<void> setVolume(double volume);
+
   /// Where the current source is.
   Stream<Duration> get positionStream;
 
@@ -184,6 +187,9 @@ class JustAudioRecitationEngine implements RecitationEngine {
 
   @override
   Future<void> setSpeed(double speed) => _player.setSpeed(speed);
+
+  @override
+  Future<void> setVolume(double volume) => _player.setVolume(volume);
 
   @override
   Stream<Duration> get positionStream => _player.positionStream;

@@ -11,6 +11,7 @@ import '../application/recitation_controller.dart';
 import '../data/reciters_catalogue.dart';
 import '../domain/last_played.dart';
 import '../domain/reciter.dart';
+import 'add_playing_to_playlist.dart';
 import 'listen_range_sheet.dart';
 import 'recitation_bar.dart';
 import 'player_controls.dart';
@@ -266,6 +267,7 @@ class _NowPlayingCard extends ConsumerWidget {
             children: [
               RecitationReciterChip(reciter: item.reciter),
               _PassageButton(surah: item.surah),
+              const AddPlayingButton(),
             ],
           ),
         ],

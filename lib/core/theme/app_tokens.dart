@@ -87,6 +87,16 @@ abstract final class AppTokens {
   /// a share of the card's ink.
   static const double heroTrackOpacity = 0.2;
 
+  /// Least side of a button in car mode, for a glance and a thumb in a moving
+  /// car.
+  static const double carButton = 88;
+
+  /// The play and pause button of car mode.
+  static const double carPlay = 120;
+
+  /// The glyph of the big buttons of car mode.
+  static const double carIcon = 64;
+
   /// Corner radius of bottom sheets.
   static const double radiusSheet = 28;
 
@@ -110,6 +120,21 @@ abstract final class AppTokens {
 
   /// Widest the full player's content grows on a wide window.
   static const double fullPlayerMaxWidth = 560;
+
+  /// Opacity of the main text of the sleep screen: dim, for a dark room.
+  static const double sleepDimOpacity = 0.55;
+
+  /// Opacity of the secondary text of the sleep screen.
+  static const double sleepFaintOpacity = 0.38;
+
+  /// Opacity of the fill of the sleep screen's buttons.
+  static const double sleepButtonOpacity = 0.2;
+
+  /// The play and pause button of the sleep screen.
+  static const double sleepPlayButton = 96;
+
+  /// How long the sleep screen's controls stay after a tap.
+  static const Duration sleepControlsFor = Duration(seconds: 5);
 
   /// Size of the previous and next icons of the full player.
   static const double playerStepIcon = 32;
@@ -166,6 +191,9 @@ abstract final class AppTokens {
 
   /// Room around the message of an empty list.
   static const double emptyStatePadding = 32;
+
+  /// Room given to an empty or error state shown inside a scrolling list.
+  static const double emptyStateHeight = 280;
 
   /// Between a title and the line under it.
   static const double spaceHairline = 2;

@@ -15,7 +15,10 @@ import '../../quran_index/domain/quran_metadata.dart';
 import '../application/recitation_controller.dart';
 import '../application/recitation_providers.dart';
 import 'listen_head_card.dart';
+import 'listen_modes.dart';
 import 'listen_options.dart';
+import 'listen_storage_footer.dart';
+import 'listen_selection.dart';
 import 'listen_surah_tile.dart';
 import 'playlists_section.dart';
 import 'recitation_picker_sheet.dart';
@@ -108,59 +111,64 @@ class _ListenPageState extends ConsumerState<ListenPage> {
             );
     }
     return ContentContainer(
-      child: CustomScrollView(
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        slivers: [
-          SliverPadding(
-            padding: EdgeInsetsDirectional.fromSTEB(
-              padding.start,
-              padding.top,
-              padding.end,
-              0,
-            ),
-            sliver: SliverList(
-              delegate: SliverChildListDelegate([
-                const ListenHeadCard(),
-                const SizedBox(height: AppTokens.spaceMedium),
-                const ListenOptionsRow(),
-                const SizedBox(height: AppTokens.spaceMedium),
-                const _ReciterRow(),
-                const SizedBox(height: AppTokens.spaceSection),
-                AppSectionHeader(title: l10n.listenQuickTitle),
-                const _QuickStarts(),
-                const SizedBox(height: AppTokens.spaceSection),
-                const PlaylistsSection(),
-                const SizedBox(height: AppTokens.spaceSection),
-                AppSectionHeader(title: l10n.listenSurahsTitle),
-                MRETextField(
-                  controller: _search,
-                  hintText: l10n.listenSearchHint,
-                  prefixIcon: const Icon(Icons.search),
-                  showClearButton: true,
-                  textInputAction: TextInputAction.search,
-                  onChanged: (_) => setState(() {}),
+      child: Stack(
+        children: [
+          CustomScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsetsDirectional.fromSTEB(
+                  padding.start,
+                  padding.top,
+                  padding.end,
+                  0,
                 ),
-                const SizedBox(height: AppTokens.spaceMedium),
-              ]),
-            ),
-          ),
-          list,
-          SliverPadding(
-            padding: EdgeInsetsDirectional.fromSTEB(
-              padding.start,
-              AppTokens.spaceLarge,
-              padding.end,
-              padding.bottom + AppTokens.pageEdge,
-            ),
-            sliver: SliverToBoxAdapter(
-              child: Text(
-                l10n.listenStorage,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
+                    const ListenHeadCard(),
+                    const SizedBox(height: AppTokens.spaceMedium),
+                    const ListenQuickModes(),
+                    const SizedBox(height: AppTokens.spaceMedium),
+                    const ListenOptionsRow(),
+                    const SizedBox(height: AppTokens.spaceMedium),
+                    const _ReciterRow(),
+                    const SizedBox(height: AppTokens.spaceSection),
+                    AppSectionHeader(title: l10n.listenQuickTitle),
+                    const _QuickStarts(),
+                    const SizedBox(height: AppTokens.spaceSection),
+                    const PlaylistsSection(),
+                    const SizedBox(height: AppTokens.spaceSection),
+                    AppSectionHeader(title: l10n.listenSurahsTitle),
+                    MRETextField(
+                      controller: _search,
+                      hintText: l10n.listenSearchHint,
+                      prefixIcon: const Icon(Icons.search),
+                      showClearButton: true,
+                      textInputAction: TextInputAction.search,
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: AppTokens.spaceMedium),
+                  ]),
                 ),
               ),
-            ),
+              list,
+              SliverPadding(
+                padding: EdgeInsetsDirectional.fromSTEB(
+                  padding.start,
+                  AppTokens.spaceLarge,
+                  padding.end,
+                  padding.bottom + AppTokens.pageEdge,
+                ),
+                sliver: const SliverToBoxAdapter(child: ListenStorageFooter()),
+              ),
+            ],
+          ),
+          // Floats over the top while surahs are picked.
+          PositionedDirectional(
+            top: padding.top,
+            start: padding.start,
+            end: padding.end,
+            child: const ListenSelectionBar(),
           ),
         ],
       ),

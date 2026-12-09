@@ -1,0 +1,319 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/l10n/l10n.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/time/ticking_clock.dart';
+import '../../../core/widgets/app_confirm_sheet.dart';
+import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/app_snack_bar.dart';
+import '../../../core/widgets/app_tag.dart';
+import '../../../core/widgets/app_tile_card.dart';
+import '../../quran_index/application/quran_metadata_provider.dart';
+import '../../settings/application/digits_provider.dart';
+import '../application/recitation_storage_providers.dart';
+import '../data/ayah_audio_store.dart';
+import '../data/reciters_catalogue.dart';
+import '../domain/ayah_clip.dart';
+import 'recitation_storage_format.dart';
+
+/// The name of the reciter with [id], or the id for one no longer listed.
+String reciterNameOf(BuildContext context, String id) =>
+    RecitersCatalogue.byId(id)?.name(context.l10n.localeName) ?? id;
+
+/// One reciter's saved audio: their name, ayahs, size and last use. A tap
+/// opens the sheet of their surahs.
+class ReciterStorageTile extends ConsumerWidget {
+  /// Creates the tile.
+  const ReciterStorageTile({
+    super.key,
+    required this.reciter,
+    required this.playing,
+  });
+
+  /// What is saved for the reciter.
+  final ReciterStorage reciter;
+
+  /// Whether the player uses this reciter now.
+  final bool playing;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final digits = ref.watch(displayDigitsFormatterProvider);
+    final now = ref.watch(clockProvider)();
+    final stored = reciter.stored;
+    final subtitle = [
+      '${l10n.ayahCount(stored.files, digits('${stored.files}'))} · '
+          '${formatStorageSize(l10n, stored.bytes, digits)}',
+      l10n.recStorageLastUsed(
+        formatStorageAgo(l10n, stored.lastUsed, now, digits),
+      ),
+    ].join('\n');
+    return AppTileCard(
+      icon: Icons.record_voice_over_outlined,
+      title: reciterNameOf(context, reciter.reciterId),
+      subtitle: subtitle,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (playing) ...[
+            AppTag(l10n.recStorageNowPlaying, icon: Icons.graphic_eq),
+            const SizedBox(width: AppTokens.spaceSmall),
+          ],
+          const Icon(Icons.expand_less),
+        ],
+      ),
+      onTap: () => AppSheet.showFilling<void>(
+        context: context,
+        builder: (_, scroll) =>
+            ReciterStorageSheet(reciterId: reciter.reciterId, scroll: scroll),
+      ),
+    );
+  }
+}
+
+/// The surahs one reciter has saved, each deletable, and the delete of the
+/// whole reciter. The basmala goes only with the whole reciter.
+class ReciterStorageSheet extends ConsumerWidget {
+  /// Creates the sheet body.
+  const ReciterStorageSheet({
+    super.key,
+    required this.reciterId,
+    required this.scroll,
+  });
+
+  /// The reciter.
+  final String reciterId;
+
+  /// The sheet's scroll controller, for the list.
+  final ScrollController scroll;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final surahs = ref.watch(reciterSurahsProvider(reciterId));
+    final playing = ref.watch(playingReciterIdsProvider).contains(reciterId);
+    final digits = ref.watch(displayDigitsFormatterProvider);
+    final metadata = ref.watch(quranMetadataProvider).value;
+    final now = ref.watch(clockProvider)();
+    final list = surahs.value;
+    // Everything was deleted from here: nothing is left to show.
+    if (list != null && list.isEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        // Only while this sheet is the top one, so a closing sheet never
+        // pops the page under it.
+        if (context.mounted && (ModalRoute.of(context)?.isCurrent ?? false)) {
+          Navigator.of(context).pop();
+        }
+      });
+    }
+    final totalBytes = (list ?? const <StoredSurah>[]).fold<int>(
+      0,
+      (sum, surah) => sum + surah.bytes,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppSheetDragArea(
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(
+              AppTokens.gutterCompact,
+              AppTokens.spaceTiny,
+              AppTokens.gutterCompact,
+              AppTokens.spaceSmall,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  reciterNameOf(context, reciterId),
+                  style: theme.textTheme.titleLarge,
+                ),
+                const SizedBox(height: AppTokens.spaceTiny),
+                Wrap(
+                  spacing: AppTokens.spaceSmall,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      '${l10n.recStorageReciterSheetHint} · '
+                      '${formatStorageSize(l10n, totalBytes, digits)}',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    if (playing)
+                      AppTag(l10n.recStorageNowPlaying, icon: Icons.graphic_eq),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        Expanded(
+          child: list == null
+              ? Center(
+                  child: surahs.hasError
+                      ? Text(l10n.recStorageError)
+                      : const SizedBox.shrink(),
+                )
+              : ListView.builder(
+                  controller: scroll,
+                  padding: const EdgeInsetsDirectional.symmetric(
+                    horizontal: AppTokens.gutterCompact,
+                  ),
+                  itemCount: list.length,
+                  itemBuilder: (context, i) {
+                    final surah = list[i];
+                    final number = surah.surah;
+                    final isBasmala = number == AyahClip.basmalaSurah;
+                    final info = isBasmala || metadata == null
+                        ? null
+                        : metadata.surahs[number - 1];
+                    final name = isBasmala
+                        ? l10n.recStorageBasmala
+                        : info?.nameIn(l10n.localeName) ?? digits('$number');
+                    final saved = isBasmala || info == null
+                        ? l10n.ayahCount(surah.files, digits('${surah.files}'))
+                        : l10n.recStorageSurahSaved(
+                            digits('${surah.files}'),
+                            digits('${info.ayahCount}'),
+                          );
+                    return Padding(
+                      key: ValueKey(number),
+                      padding: const EdgeInsetsDirectional.only(
+                        bottom: AppTokens.spaceSmall,
+                      ),
+                      child: AppTileCard(
+                        title: name,
+                        subtitle: [
+                          '$saved · '
+                              '${formatStorageSize(l10n, surah.bytes, digits)}',
+                          l10n.recStorageLastUsed(
+                            formatStorageAgo(l10n, surah.lastUsed, now, digits),
+                          ),
+                          if (isBasmala) l10n.recStorageBasmalaNote,
+                        ].join('\n'),
+                        trailing: isBasmala
+                            ? null
+                            : IconButton(
+                                tooltip: l10n.recStorageDeleteSurahTooltip(
+                                  name,
+                                ),
+                                color: theme.colorScheme.error,
+                                constraints: const BoxConstraints(
+                                  minWidth: AppTokens.minTarget,
+                                  minHeight: AppTokens.minTarget,
+                                ),
+                                icon: const Icon(Icons.delete_outline),
+                                onPressed: () => _deleteSurah(
+                                  context,
+                                  ref,
+                                  number,
+                                  name,
+                                  surah.bytes,
+                                ),
+                              ),
+                      ),
+                    );
+                  },
+                ),
+        ),
+        Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(
+            AppTokens.gutterCompact,
+            AppTokens.spaceSmall,
+            AppTokens.gutterCompact,
+            AppTokens.sheetEndPadding,
+          ),
+          child: OutlinedButton.icon(
+            key: const ValueKey('recStorageDeleteReciter'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: theme.colorScheme.error,
+              side: BorderSide(color: theme.colorScheme.error),
+              minimumSize: const Size.fromHeight(AppTokens.minTarget),
+            ),
+            icon: const Icon(Icons.delete_outline),
+            label: Text(l10n.recStorageDeleteReciter),
+            onPressed: list == null
+                ? null
+                : () => _deleteReciter(context, ref, totalBytes),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _deleteSurah(
+    BuildContext context,
+    WidgetRef ref,
+    int surah,
+    String name,
+    int bytes,
+  ) async {
+    final l10n = context.l10n;
+    final digits = ref.read(displayDigitsFormatterProvider);
+    final confirmed = await AppConfirmSheet.show(
+      context: context,
+      title: l10n.recStorageDeleteSurahTitle(name),
+      message: l10n.recStorageDeleteSurahMessage(
+        formatStorageSize(l10n, bytes, digits),
+      ),
+      confirmLabel: l10n.recStorageDeleteConfirm,
+      cancelLabel: l10n.recStorageCancel,
+    );
+    if (!confirmed || !context.mounted) return;
+    await _run(
+      context,
+      () => ref
+          .read(recitationStorageActionsProvider)
+          .deleteSurah(reciterId, surah),
+    );
+  }
+
+  Future<void> _deleteReciter(
+    BuildContext context,
+    WidgetRef ref,
+    int bytes,
+  ) async {
+    final l10n = context.l10n;
+    final digits = ref.read(displayDigitsFormatterProvider);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final confirmed = await AppConfirmSheet.show(
+      context: context,
+      title: l10n.recStorageDeleteReciterTitle(
+        reciterNameOf(context, reciterId),
+      ),
+      message: l10n.recStorageDeleteReciterMessage(
+        formatStorageSize(l10n, bytes, digits),
+      ),
+      confirmLabel: l10n.recStorageDeleteConfirm,
+      cancelLabel: l10n.recStorageCancel,
+    );
+    if (!confirmed) return;
+    try {
+      await ref.read(recitationStorageActionsProvider).deleteReciter(reciterId);
+      messenger?.showSnackBar(
+        AppSnackBar(
+          l10n.recStorageDeleted(formatStorageSize(l10n, bytes, digits)),
+        ),
+      );
+    } on Object {
+      messenger?.showSnackBar(AppSnackBar(l10n.recStorageDeleteFailed));
+    }
+  }
+
+  Future<void> _run(
+    BuildContext context,
+    Future<void> Function() action,
+  ) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final failed = context.l10n.recStorageDeleteFailed;
+    try {
+      await action();
+    } on Object {
+      messenger?.showSnackBar(AppSnackBar(failed));
+    }
+  }
+}

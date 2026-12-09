@@ -6,9 +6,11 @@ import 'package:mre_quran/core/theme/app_tokens.dart';
 import 'package:mre_quran/features/mushaf/domain/mushaf_edition.dart';
 import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
+import 'package:mre_quran/features/recitation/domain/playlist.dart';
 import 'package:mre_quran/features/recitation/presentation/listen_range_sheet.dart';
 
 import '../../../helpers/listen_page_app.dart';
+import '../../../helpers/playlists_app.dart' show testPlaylist;
 
 Finder _text(String text) => find.textContaining(text);
 
@@ -30,7 +32,9 @@ Future<ListenPageHarness> _pumpSheet(
   Size size = const Size(390, 1800),
   double textScale = 1,
   MushafEdition edition = MushafEditions.hafs,
-  void Function(AyahRef, AyahRef)? onAdd,
+  ListenRangeMode mode = ListenRangeMode.play,
+  String? playlistId,
+  List<Playlist> playlists = const [],
 }) async {
   // The metadata is read by the page's providers: wrap the sheet in a
   // builder that finds the surah after it loaded.
@@ -41,6 +45,7 @@ Future<ListenPageHarness> _pumpSheet(
     size: size,
     textScale: textScale,
     edition: edition,
+    playlists: playlists,
     home: Scaffold(
       body: Consumer(
         builder: (context, ref, _) {
@@ -49,7 +54,8 @@ Future<ListenPageHarness> _pumpSheet(
           return SingleChildScrollView(
             child: ListenRangeSheet(
               surah: metadata.surahs[surah - 1],
-              onAddToPlaylist: onAdd,
+              mode: mode,
+              playlistId: playlistId,
             ),
           );
         },
@@ -83,7 +89,7 @@ void main() {
     await _tap(tester, _in('spanFrom', find.byTooltip('رقم الآية التالية')));
     await _tap(tester, _in('spanTo', find.byTooltip('رقم الآية السابقة')));
     expect(_text('الآيات ٣–٢٩'), findsOneWidget);
-    await _tap(tester, find.widgetWithText(FilledButton, 'ابدأ'));
+    await _tap(tester, find.byKey(const ValueKey('span-play')));
     expect(h.state.item!.surah, 67);
     expect(h.state.item!.ayah, 3);
     expect(h.state.queue.items.last.ayah, 29);
@@ -97,7 +103,7 @@ void main() {
     // Al-Mulk 30 ayahs, then Al-Qalam 52.
     expect(_text('من الملك ١ إلى القلم ٥٢'), findsOneWidget);
     expect(_text('٨٢ آية'), findsOneWidget);
-    await _tap(tester, find.widgetWithText(FilledButton, 'ابدأ'));
+    await _tap(tester, find.byKey(const ValueKey('span-play')));
     expect(h.state.queue.items.first.surah, 67);
     expect(h.state.queue.items.last.surah, 68);
     expect(h.state.queue.items.last.ayah, 52);
@@ -146,26 +152,51 @@ void main() {
   testWidgets('the repeat choice goes to the queue', (tester) async {
     final h = await _pumpSheet(tester);
     await _tap(tester, find.text('×٣'));
-    await _tap(tester, find.widgetWithText(FilledButton, 'ابدأ'));
+    await _tap(tester, find.byKey(const ValueKey('span-play')));
     expect(h.state.repeatQueue, 3);
   });
 
-  testWidgets('add to a playlist gives the passage to the callback', (
+  testWidgets('play mode: «تشغيل» and «أضف إلى قائمة» are equal buttons', (
     tester,
   ) async {
-    AyahRef? from;
-    AyahRef? to;
-    await _pumpSheet(
-      tester,
-      onAdd: (f, t) {
-        from = f;
-        to = t;
-      },
+    await _pumpSheet(tester);
+    final play = tester.getSize(find.byKey(const ValueKey('span-play')));
+    final add = tester.getSize(find.byKey(const ValueKey('span-add')));
+    expect(play, add);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('span-play')),
+        matching: find.text('تشغيل'),
+      ),
+      findsOneWidget,
     );
+    expect(find.byKey(const ValueKey('span-add')), findsOneWidget);
+  });
+
+  testWidgets('add mode: no play button, stays open, counts what it added', (
+    tester,
+  ) async {
+    final h = await _pumpSheet(
+      tester,
+      mode: ListenRangeMode.add,
+      playlistId: 'p',
+      playlists: [testPlaylist('p', 'قائمة', const [])],
+    );
+    expect(find.byKey(const ValueKey('span-play')), findsNothing);
+    expect(_text('تكرار المقطع'), findsNothing);
     await _pickSurah(tester, 'spanTo', 'القلم');
-    await _tap(tester, find.widgetWithText(OutlinedButton, 'أضف إلى قائمة'));
-    expect(from, const AyahRef(67, 1));
-    expect(to, const AyahRef(68, 52));
+    await _tap(tester, find.byKey(const ValueKey('span-add')));
+    expect(_text('أُضيف ✓ (١)'), findsOneWidget);
+    await _tap(tester, find.byKey(const ValueKey('span-add')));
+    expect(_text('أُضيف ✓ (٢)'), findsOneWidget);
+    final entries = h.playlists.value.single.entries;
+    expect(entries, hasLength(2));
+    expect(entries.first.from, const AyahRef(67, 1));
+    expect(entries.first.to, const AyahRef(68, 52));
+    // The reciter is stored: the current one by default.
+    expect(entries.first.reciterId, isNotNull);
+    expect(h.state.status.name, 'idle');
+    expect(find.byKey(const ValueKey('span-done')), findsOneWidget);
   });
 
   testWidgets('the Hafs note shows only under another edition', (tester) async {

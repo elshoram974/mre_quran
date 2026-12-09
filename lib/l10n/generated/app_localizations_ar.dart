@@ -564,6 +564,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adhkarPrayerAfter => 'التذكير بعد الصلاة';
 
   @override
+  String get adhkarPrayerAfterAuto => 'بعد الإقامة والصلاة تقريبًا';
+
+  @override
+  String get adhkarPrayerAfterAutoHint =>
+      'تُحسب الإقامة التي ضبطتها، وإلا فمتوسط المساجد، مع مدة الصلاة. اختر عددًا من الدقائق لتضبطه بنفسك.';
+
+  @override
+  String adhkarPrayerAfterAutoRow(String minutes) {
+    return 'بعد الأذان بنحو $minutes دقيقة';
+  }
+
+  @override
   String adhkarPrayerMinutes(String minutes) {
     return '$minutes دقيقة';
   }
@@ -3662,6 +3674,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get recitationChannelName => 'تلاوة القرآن';
 
   @override
+  String recitationSleepMinutesLeft(String minutes) {
+    return '$minutes دقيقة متبقية';
+  }
+
+  @override
+  String get recitationSleepEndOfSurah => 'حتى نهاية السورة';
+
+  @override
+  String get recitationSleepEndOfJuz => 'حتى نهاية الجزء';
+
+  @override
   String get listenToolsTitle => 'الاستماع للقرآن';
 
   @override
@@ -3740,6 +3763,47 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get listenSpanAddToPlaylist => 'أضف إلى قائمة';
+
+  @override
+  String get listenCarResume => 'تابع من حيث توقفت';
+
+  @override
+  String get listenCarStart => 'ابدأ من الفاتحة';
+
+  @override
+  String listenCarBack(String seconds) {
+    return '−$seconds ث';
+  }
+
+  @override
+  String listenCarForward(String seconds) {
+    return '+$seconds ث';
+  }
+
+  @override
+  String listenCarBackSpoken(String seconds) {
+    return 'ارجع $seconds ثانية';
+  }
+
+  @override
+  String listenCarForwardSpoken(String seconds) {
+    return 'تقدم $seconds ثانية';
+  }
+
+  @override
+  String get listenCarExit => 'الخروج من وضع السيارة';
+
+  @override
+  String get listenModeCar => 'السيارة';
+
+  @override
+  String get listenModeSleep => 'النوم';
+
+  @override
+  String get listenModeCarLabel => 'وضع السيارة: أزرار كبيرة للقيادة';
+
+  @override
+  String get listenModeSleepLabel => 'وضع النوم: شغّل واضبط مؤقتًا';
 
   @override
   String get listenContinueTitle => 'تابع من حيث توقفت';
@@ -3910,6 +3974,61 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get playerOpen => 'افتح المشغّل';
+
+  @override
+  String get playerSleep => 'مؤقت النوم';
+
+  @override
+  String playerSleepSet(String what) {
+    return 'مؤقت النوم: $what';
+  }
+
+  @override
+  String playerSleepMinutes(String minutes) {
+    return '$minutes دقيقة';
+  }
+
+  @override
+  String get playerSleepEndOfSurah => 'حتى نهاية السورة';
+
+  @override
+  String get playerSleepEndOfJuz => 'حتى نهاية الجزء';
+
+  @override
+  String playerSleepRemaining(String time) {
+    return 'يتوقف بعد $time';
+  }
+
+  @override
+  String get playerSleepLastAyah => 'يتوقف بعد هذه الآية';
+
+  @override
+  String playerSleepExtend(String minutes) {
+    return '+$minutes دقائق';
+  }
+
+  @override
+  String get playerSleepCancel => 'إلغاء المؤقت';
+
+  @override
+  String get playerSleepScreen => 'شاشة النوم';
+
+  @override
+  String playerSleepChipMinutes(String minutes) {
+    return '$minutes د';
+  }
+
+  @override
+  String get playerSleepChipSurah => 'نهاية السورة';
+
+  @override
+  String get playerSleepChipJuz => 'نهاية الجزء';
+
+  @override
+  String get playerSleepStop => 'إيقاف المؤقت';
+
+  @override
+  String get playerSleepTapHint => 'المس أي مكان لإظهار الأزرار';
 
   @override
   String get playerQueue => 'قائمة التشغيل';
@@ -4117,4 +4236,245 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get playlistDefaultPrefix => 'قائمة';
+
+  @override
+  String get recStorageTitle => 'تخزين التلاوة';
+
+  @override
+  String get recStorageTileSubtitle => 'ما حُفظ على هاتفك وكم يشغل من مساحة';
+
+  @override
+  String get recStorageLink => 'التخزين';
+
+  @override
+  String get recStorageTotalLabel => 'المساحة التي تشغلها التلاوة';
+
+  @override
+  String recStorageSurahSaved(String saved, String total) {
+    return '$saved من $total آية';
+  }
+
+  @override
+  String recStorageKb(String n) {
+    return '$n كيلوبايت';
+  }
+
+  @override
+  String recStorageMb(String n) {
+    return '$n ميجا';
+  }
+
+  @override
+  String recStorageGb(String n) {
+    return '$n جيجا';
+  }
+
+  @override
+  String get recStorageAgoNow => 'الآن';
+
+  @override
+  String recStorageAgoMinutes(int count, String formatted) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'منذ $formatted دقيقة',
+      few: 'منذ $formatted دقائق',
+      two: 'منذ دقيقتين',
+      one: 'منذ دقيقة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recStorageAgoHours(int count, String formatted) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'منذ $formatted ساعة',
+      few: 'منذ $formatted ساعات',
+      two: 'منذ ساعتين',
+      one: 'منذ ساعة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recStorageAgoDays(int count, String formatted) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'منذ $formatted يومًا',
+      few: 'منذ $formatted أيام',
+      two: 'منذ يومين',
+      one: 'منذ يوم',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recStorageAgoMonths(int count, String formatted) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'منذ $formatted شهرًا',
+      few: 'منذ $formatted أشهر',
+      two: 'منذ شهرين',
+      one: 'منذ شهر',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recStorageLastUsed(String when) {
+    return 'آخر استماع: $when';
+  }
+
+  @override
+  String get recStorageNowPlaying => 'يشغل الآن';
+
+  @override
+  String get recStorageBasmala => 'البسملة';
+
+  @override
+  String get recStorageBasmalaNote => 'تُحذف مع القارئ كله فقط';
+
+  @override
+  String get recStorageOtherReading => 'أخرى';
+
+  @override
+  String get recStorageEmptyTitle => 'لا توجد تلاوات محفوظة بعد';
+
+  @override
+  String get recStorageEmptyMessage => 'تُحفظ الآية تلقائيًا عند سماعها.';
+
+  @override
+  String get recStorageError => 'تعذّرت قراءة المحفوظ';
+
+  @override
+  String get recStorageLimitTitle => 'الحد الأقصى للمساحة';
+
+  @override
+  String get recStorageLimitHint =>
+      'عند بلوغه يُحذف أقدم ما استمعت إليه أولًا، ويبقى القارئ الحالي.';
+
+  @override
+  String get recStorageCapNone => 'بلا حد';
+
+  @override
+  String get recStorageCleanTitle => 'تنظيف القديم';
+
+  @override
+  String recStorageCleanHint(String days) {
+    return 'يحذف ما لم تستمع إليه منذ $days يومًا';
+  }
+
+  @override
+  String recStorageCleanFreed(String size) {
+    return 'تحرّر $size';
+  }
+
+  @override
+  String get recStorageCleanNothing => 'لا شيء قديم لحذفه';
+
+  @override
+  String get recStorageDangerTitle => 'الحذف';
+
+  @override
+  String get recStorageDeleteAll => 'حذف كل التلاوات المحفوظة';
+
+  @override
+  String get recStorageDeleteAllTitle => 'حذف كل التلاوات المحفوظة؟';
+
+  @override
+  String recStorageDeleteAllMessage(String size) {
+    return 'سيتحرر $size. تُحفظ الآيات من جديد كلما استمعت إليها.';
+  }
+
+  @override
+  String get recStorageDeleteReciter => 'حذف تلاوات هذا القارئ';
+
+  @override
+  String recStorageDeleteReciterTitle(String name) {
+    return 'حذف تلاوات $name؟';
+  }
+
+  @override
+  String recStorageDeleteReciterMessage(String size) {
+    return 'سيتحرر $size.';
+  }
+
+  @override
+  String recStorageDeleteSurahTitle(String name) {
+    return 'حذف $name؟';
+  }
+
+  @override
+  String recStorageDeleteSurahMessage(String size) {
+    return 'سيتحرر $size.';
+  }
+
+  @override
+  String recStorageDeleteSurahTooltip(String name) {
+    return 'حذف $name';
+  }
+
+  @override
+  String get recStorageDeleteConfirm => 'حذف';
+
+  @override
+  String get recStorageCancel => 'إلغاء';
+
+  @override
+  String recStorageDeleted(String size) {
+    return 'تحرّر $size';
+  }
+
+  @override
+  String get recStorageDeleteFailed => 'تعذّر الحذف';
+
+  @override
+  String get recStorageReciterSheetHint => 'السور المحفوظة لهذا القارئ';
+
+  @override
+  String get playlistAddAction => 'إضافة';
+
+  @override
+  String playlistAddedCount(String count) {
+    return 'أُضيف ✓ ($count)';
+  }
+
+  @override
+  String playlistReciterCurrent(String name) {
+    return '$name (الحالي)';
+  }
+
+  @override
+  String playlistReciterChip(String name) {
+    return 'القارئ: $name';
+  }
+
+  @override
+  String playlistSelectedCount(String count) {
+    return '$count محدد';
+  }
+
+  @override
+  String get playlistSelect => 'تحديد';
+
+  @override
+  String get playlistAddCurrentTitle => 'أضف ما يُشغَّل الآن';
+
+  @override
+  String get playlistCurrentSurah => 'السورة الحالية';
+
+  @override
+  String get playlistCurrentAyah => 'الآية الحالية';
+
+  @override
+  String playlistCurrentPassage(String span) {
+    return 'المقطع الجاري ($span)';
+  }
+
+  @override
+  String get playlistAddCurrent => 'أضف ما يُشغَّل إلى قائمة';
 }

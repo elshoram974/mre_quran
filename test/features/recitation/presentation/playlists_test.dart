@@ -12,6 +12,7 @@ import 'package:mre_quran/features/quran_text/domain/quran_text.dart';
 import 'package:mre_quran/features/mushaf/domain/mushaf_edition.dart';
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
 import 'package:mre_quran/features/recitation/application/recitation_controller.dart';
+import 'package:mre_quran/features/recitation/data/reciters_catalogue.dart';
 import 'package:mre_quran/features/recitation/domain/clip_map.dart';
 import 'package:mre_quran/features/recitation/domain/playlist.dart';
 import 'package:mre_quran/features/recitation/presentation/add_to_playlist_sheet.dart';
@@ -114,21 +115,23 @@ void main() {
   });
 
   group('adding', () {
-    testWidgets('from a surah row: one tap on a list, with undo', (
+    testWidgets('from a surah row: tick a list, untick takes it back', (
       tester,
     ) async {
       final h = await pumpPlaylistsApp(tester, playlists: [_kursi]);
       await _tapListed(tester, find.byTooltip('تشغيل مقطع…'));
-      await _tap(tester, find.text('أضف إلى قائمة'));
+      await _tap(tester, find.byKey(const ValueKey('span-add')));
       await _tap(tester, find.byKey(const ValueKey('a')));
       final added = h.repo.value.single.entries.last;
       expect(h.repo.value.single.entries, hasLength(4));
       expect(added.from, const AyahRef(1, 1));
       expect(added.to, const AyahRef(1, 7));
-      expect(find.textContaining('أُضيف إلى «قائمة الليل»'), findsOneWidget);
-      await tester.tap(find.text('تراجع'));
-      await settlePlaylists(tester);
+      expect(added.reciterId, isNotNull);
+      expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+      // The sheet stays open; unticking removes only what it added.
+      await _tap(tester, find.byKey(const ValueKey('a')));
       expect(h.repo.value.single.entries, hasLength(3));
+      expect(find.byIcon(Icons.check_circle_rounded), findsNothing);
     });
 
     testWidgets('the ⋯ of a surah row opens the passage sheet in one tap', (
@@ -139,51 +142,82 @@ void main() {
       expect(find.text('أضف إلى قائمة'), findsOneWidget);
     });
 
-    testWidgets(
-      'confirmInSheet shows the confirmation in the sheet, with undo',
-      (tester) async {
-        late BuildContext context;
-        final h = await pumpPlaylistsApp(
-          tester,
-          playlists: [_kursi],
-          home: Scaffold(
-            body: Builder(
-              builder: (c) {
-                context = c;
-                return const SizedBox();
-              },
-            ),
+    testWidgets('several lists in one go, then «تم» closes the sheet', (
+      tester,
+    ) async {
+      late BuildContext context;
+      final h = await pumpPlaylistsApp(
+        tester,
+        playlists: [
+          _kursi,
+          testPlaylist('b', 'قائمة ب', const [], at: DateTime(2026, 2, 1)),
+        ],
+        home: Scaffold(
+          body: Builder(
+            builder: (c) {
+              context = c;
+              return const SizedBox();
+            },
           ),
-        );
-        showAddToPlaylistSheet(
-          context,
-          from: const AyahRef(2, 255),
-          to: const AyahRef(2, 255),
-          confirmInSheet: true,
-        );
-        await settlePlaylists(tester);
-        await _tap(tester, find.byKey(const ValueKey('a')));
-        expect(find.byType(SnackBar), findsNothing);
-        expect(find.textContaining('أُضيف إلى «قائمة الليل»'), findsOneWidget);
-        expect(h.repo.value.single.entries, hasLength(4));
-        await _tap(tester, find.text('تراجع'));
-        expect(h.repo.value.single.entries, hasLength(3));
-        expect(find.textContaining('أُضيف إلى'), findsNothing);
-      },
-    );
+        ),
+      );
+      showAddToPlaylistSheet(
+        context,
+        from: const AyahRef(2, 255),
+        to: const AyahRef(2, 255),
+      );
+      await settlePlaylists(tester);
+      await _tap(tester, find.byKey(const ValueKey('a')));
+      await _tap(tester, find.byKey(const ValueKey('b')));
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.byIcon(Icons.check_circle_rounded), findsNWidgets(2));
+      expect(h.repo.value.first.entries, hasLength(4));
+      expect(h.repo.value.last.entries, hasLength(1));
+      await _tap(tester, find.byKey(const ValueKey('playlist-add-done')));
+      expect(find.byKey(const ValueKey('a')), findsNothing);
+    });
+
+    testWidgets('the reciter chosen in the sheet is the one stored', (
+      tester,
+    ) async {
+      late BuildContext context;
+      final h = await pumpPlaylistsApp(
+        tester,
+        playlists: [_kursi],
+        home: Scaffold(
+          body: Builder(
+            builder: (c) {
+              context = c;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      showAddToPlaylistSheet(
+        context,
+        from: const AyahRef(2, 255),
+        to: const AyahRef(2, 255),
+      );
+      await settlePlaylists(tester);
+      await _tap(tester, find.byKey(const ValueKey('playlist-reciter-chip')));
+      await _tap(tester, find.byType(ListTile).at(2));
+      final chosen = RecitersCatalogue.all[2].id;
+      await _tap(tester, find.byKey(const ValueKey('a')));
+      expect(h.repo.value.single.entries.last.reciterId, chosen);
+    });
 
     testWidgets('a new list from the sheet: two taps, then it holds it', (
       tester,
     ) async {
       final h = await pumpPlaylistsApp(tester);
       await _tapListed(tester, find.byTooltip('تشغيل مقطع…'));
-      await _tap(tester, find.text('أضف إلى قائمة'));
+      await _tap(tester, find.byKey(const ValueKey('span-add')));
       await _tap(tester, find.byKey(const ValueKey('playlist-add-new')));
       await _tap(tester, find.widgetWithText(FilledButton, 'إنشاء'));
       final list = h.repo.value.single;
       expect(list.name, 'قائمة 1');
       expect(list.entries.single.to, const AyahRef(1, 7));
-      expect(find.textContaining('أُضيف إلى «قائمة 1»'), findsOneWidget);
+      expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
     });
 
     testWidgets('showAddToPlaylistSheet saves the span it is given', (
@@ -224,7 +258,7 @@ void main() {
       expect(find.text('البقرة ٢٥٥'), findsOneWidget);
       expect(find.text('البقرة ٢٥٥ ← آل عمران ٣'), findsOneWidget);
       expect(find.text('الملك'), findsOneWidget);
-      expect(find.text('القارئ الحالي'), findsNWidgets(3));
+      expect(find.textContaining('(الحالي)'), findsNWidgets(3));
       await _tap(tester, find.byKey(const ValueKey('playlist-play')));
       expect(h.state.queue.playlistId, 'a');
       expect(h.state.item!.entryId, 'a-e0');
@@ -343,9 +377,9 @@ void main() {
       );
       await _tap(tester, find.byTooltip('المزيد عن الملك'));
       await _tap(tester, find.text('تغيير القارئ').last);
-      await _tap(tester, find.byType(ListTile).at(1));
+      await _tap(tester, find.byType(ListTile).at(2));
       expect(h.repo.value.single.entries.last.reciterId, isNotNull);
-      expect(find.text('القارئ الحالي'), findsNWidgets(2));
+      expect(find.textContaining('(الحالي)'), findsNWidgets(2));
     });
 
     testWidgets('reorder by dragging the handle', (tester) async {
@@ -438,8 +472,10 @@ void main() {
         location: '/listen/playlists/e',
       );
       await _tap(tester, find.byKey(const ValueKey('playlist-add-passage')));
-      await _tap(tester, find.text('أضف إلى قائمة'));
+      await _tap(tester, find.byKey(const ValueKey('span-add')));
       expect(h.repo.value.single.entries.single.from, const AyahRef(1, 1));
+      expect(find.text('أُضيف ✓ (١)'), findsOneWidget);
+      await _tap(tester, find.byKey(const ValueKey('span-done')));
       expect(find.byKey(const ValueKey('playlist-play')), findsOneWidget);
     });
 
@@ -478,7 +514,7 @@ void main() {
       await pumpPlaylistsApp(tester, repository: repo);
       repo.failing = true;
       await _tapListed(tester, find.byTooltip('تشغيل مقطع…'));
-      await _tap(tester, find.text('أضف إلى قائمة'));
+      await _tap(tester, find.byKey(const ValueKey('span-add')));
       await _tap(tester, find.byKey(const ValueKey('a')));
       expect(find.text('تعذّر حفظ التغيير'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -493,7 +529,7 @@ void main() {
       ]);
       await pumpPlaylistsApp(tester, playlists: [full]);
       await _tapListed(tester, find.byTooltip('تشغيل مقطع…'));
-      await _tap(tester, find.text('أضف إلى قائمة'));
+      await _tap(tester, find.byKey(const ValueKey('span-add')));
       await _tap(tester, find.byKey(const ValueKey('f')));
       expect(find.text('هذه القائمة ممتلئة'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -592,7 +628,7 @@ void main() {
       expect(find.text('Play'), findsOneWidget);
       expect(find.text('Shuffle'), findsOneWidget);
       expect(find.textContaining('→'), findsOneWidget);
-      expect(find.text('Current reciter'), findsNWidgets(3));
+      expect(find.textContaining('(current)'), findsNWidgets(3));
     });
   });
 
@@ -631,7 +667,7 @@ void main() {
         const AyahRef(2, 5),
       );
       await settlePlaylists(tester);
-      await _tap(tester, find.text('أضف إلى قائمة'));
+      await _tap(tester, find.byKey(const ValueKey('span-add')));
       await _tap(tester, find.byKey(const ValueKey('a')));
       final added = h.repo.value.single.entries.last;
       expect(added.from, const AyahRef(2, 5));

@@ -196,6 +196,9 @@
   "adhkarPrayerSwitchHint": "تُحسب مواقيت الصلاة على هاتفك من موقعك التقريبي. لا يُرسَل شيء إلى أي جهة.",
   "adhkarPrayerMethod": "طريقة الحساب",
   "adhkarPrayerAfter": "التذكير بعد الصلاة",
+  "adhkarPrayerAfterAuto": "بعد الإقامة والصلاة تقريبًا",
+  "adhkarPrayerAfterAutoHint": "تُحسب الإقامة التي ضبطتها، وإلا فمتوسط المساجد، مع مدة الصلاة. اختر عددًا من الدقائق لتضبطه بنفسك.",
+  "adhkarPrayerAfterAutoRow": "بعد الأذان بنحو {minutes} دقيقة",
   "adhkarPrayerMinutes": "{minutes} دقيقة",
   "reminderDelayMinutes": "{count, plural, =1{دقيقة} =2{دقيقتين} few{{number} دقائق} other{{number} دقيقة}}",
   "@reminderDelayMinutes": {
@@ -1351,19 +1354,67 @@
   "packCancel": "إلغاء",
   "packPause": "إيقاف مؤقت",
   "packPausedState": "متوقف مؤقتًا · {percent}٪ · {size} م.ب على الجهاز",
-  "@packPausedState": {"placeholders": {"percent": {"type": "String"},"size": {"type": "String"}}},
+  "@packPausedState": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "packFailedState": "توقف التحميل · {size} م.ب محفوظة على الجهاز",
-  "@packFailedState": {"placeholders": {"size": {"type": "String"}}},
+  "@packFailedState": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "packDownloadingSize": "جارٍ التحميل · {percent}٪ من {size} م.ب",
-  "@packDownloadingSize": {"placeholders": {"percent": {"type": "String"},"size": {"type": "String"}}},
+  "@packDownloadingSize": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "packStopTitle": "إيقاف تحميل {name}؟",
-  "@packStopTitle": {"placeholders": {"name": {"type": "String"}}},
+  "@packStopTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "packStopBody": "الملفات التي نزلت ({pages} ملفًا، {size} م.ب) تبقى محفوظة وتعمل دون اتصال. لا يُحذف شيء، ويمكنك المتابعة لاحقًا من حيث توقف التحميل.",
-  "@packStopBody": {"placeholders": {"pages": {"type": "String"},"size": {"type": "String"}}},
+  "@packStopBody": {
+    "placeholders": {
+      "pages": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "packStopConfirm": "إيقاف التحميل",
   "packStopKeep": "متابعة التحميل",
   "packProgressLabel": "{name}، {state}",
-  "@packProgressLabel": {"placeholders": {"name": {"type": "String"},"state": {"type": "String"}}},
+  "@packProgressLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
   "packDelete": "حذف",
   "packDownloadTitle": "تحميل {name}؟",
   "@packDownloadTitle": {
@@ -2095,6 +2146,9 @@
   "mosquePhotoCommons": "الصورة من ويكيميديا كومنز: صاحبها وترخيصها",
   "mosquePhotoPanoramax": "الصورة من Panoramax: صاحبها وترخيصها",
   "recitationChannelName": "تلاوة القرآن",
+  "recitationSleepMinutesLeft": "{minutes} دقيقة متبقية",
+  "recitationSleepEndOfSurah": "حتى نهاية السورة",
+  "recitationSleepEndOfJuz": "حتى نهاية الجزء",
   "listenToolsTitle": "الاستماع للقرآن",
   "listenToolsTileSubtitle": "سورة أو آية أو مقطع، بصوت القارئ الذي تختاره",
   "listenToolsKeywords": "استماع، الاستماع، تلاوة، قارئ، قراءة، صوت، سماع، سورة، قرآن",
@@ -2166,6 +2220,45 @@
     }
   },
   "listenSpanAddToPlaylist": "أضف إلى قائمة",
+  "listenCarResume": "تابع من حيث توقفت",
+  "listenCarStart": "ابدأ من الفاتحة",
+  "listenCarBack": "−{seconds} ث",
+  "@listenCarBack": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "listenCarForward": "+{seconds} ث",
+  "@listenCarForward": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "listenCarBackSpoken": "ارجع {seconds} ثانية",
+  "@listenCarBackSpoken": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "listenCarForwardSpoken": "تقدم {seconds} ثانية",
+  "@listenCarForwardSpoken": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "listenCarExit": "الخروج من وضع السيارة",
+  "listenModeCar": "السيارة",
+  "listenModeSleep": "النوم",
+  "listenModeCarLabel": "وضع السيارة: أزرار كبيرة للقيادة",
+  "listenModeSleepLabel": "وضع النوم: شغّل واضبط مؤقتًا",
   "listenContinueTitle": "تابع من حيث توقفت",
   "listenNowPlaying": "يُشغَّل الآن",
   "listenPlace": "{surah} · الآية {ayah}",
@@ -2263,6 +2356,21 @@
   "recBarErrorOther": "تعذّر تشغيل هذه الآية",
   "recBarRetry": "إعادة المحاولة",
   "playerOpen": "افتح المشغّل",
+  "playerSleep": "مؤقت النوم",
+  "playerSleepSet": "مؤقت النوم: {what}",
+  "playerSleepMinutes": "{minutes} دقيقة",
+  "playerSleepEndOfSurah": "حتى نهاية السورة",
+  "playerSleepEndOfJuz": "حتى نهاية الجزء",
+  "playerSleepRemaining": "يتوقف بعد {time}",
+  "playerSleepLastAyah": "يتوقف بعد هذه الآية",
+  "playerSleepExtend": "+{minutes} دقائق",
+  "playerSleepCancel": "إلغاء المؤقت",
+  "playerSleepScreen": "شاشة النوم",
+  "playerSleepChipMinutes": "{minutes} د",
+  "playerSleepChipSurah": "نهاية السورة",
+  "playerSleepChipJuz": "نهاية الجزء",
+  "playerSleepStop": "إيقاف المؤقت",
+  "playerSleepTapHint": "المس أي مكان لإظهار الأزرار",
   "playerQueue": "قائمة التشغيل",
   "playerQueueCurrent": "يُشغَّل الآن",
   "playerQueueJump": "شغّل {title}",
@@ -2317,5 +2425,59 @@
   "playlistLoadError": "تعذّر تحميل قوائمك",
   "playlistDefaultName": "قائمة {number}",
   "playlistFailed": "تعذّر حفظ التغيير",
-  "playlistDefaultPrefix": "قائمة"
+  "playlistDefaultPrefix": "قائمة",
+  "recStorageTitle": "تخزين التلاوة",
+  "recStorageTileSubtitle": "ما حُفظ على هاتفك وكم يشغل من مساحة",
+  "recStorageLink": "التخزين",
+  "recStorageTotalLabel": "المساحة التي تشغلها التلاوة",
+  "recStorageSurahSaved": "{saved} من {total} آية",
+  "recStorageKb": "{n} كيلوبايت",
+  "recStorageMb": "{n} ميجا",
+  "recStorageGb": "{n} جيجا",
+  "recStorageAgoNow": "الآن",
+  "recStorageAgoMinutes": "{count, plural, =1{منذ دقيقة} =2{منذ دقيقتين} few{منذ {formatted} دقائق} other{منذ {formatted} دقيقة}}",
+  "recStorageAgoHours": "{count, plural, =1{منذ ساعة} =2{منذ ساعتين} few{منذ {formatted} ساعات} other{منذ {formatted} ساعة}}",
+  "recStorageAgoDays": "{count, plural, =1{منذ يوم} =2{منذ يومين} few{منذ {formatted} أيام} other{منذ {formatted} يومًا}}",
+  "recStorageAgoMonths": "{count, plural, =1{منذ شهر} =2{منذ شهرين} few{منذ {formatted} أشهر} other{منذ {formatted} شهرًا}}",
+  "recStorageLastUsed": "آخر استماع: {when}",
+  "recStorageNowPlaying": "يشغل الآن",
+  "recStorageBasmala": "البسملة",
+  "recStorageBasmalaNote": "تُحذف مع القارئ كله فقط",
+  "recStorageOtherReading": "أخرى",
+  "recStorageEmptyTitle": "لا توجد تلاوات محفوظة بعد",
+  "recStorageEmptyMessage": "تُحفظ الآية تلقائيًا عند سماعها.",
+  "recStorageError": "تعذّرت قراءة المحفوظ",
+  "recStorageLimitTitle": "الحد الأقصى للمساحة",
+  "recStorageLimitHint": "عند بلوغه يُحذف أقدم ما استمعت إليه أولًا، ويبقى القارئ الحالي.",
+  "recStorageCapNone": "بلا حد",
+  "recStorageCleanTitle": "تنظيف القديم",
+  "recStorageCleanHint": "يحذف ما لم تستمع إليه منذ {days} يومًا",
+  "recStorageCleanFreed": "تحرّر {size}",
+  "recStorageCleanNothing": "لا شيء قديم لحذفه",
+  "recStorageDangerTitle": "الحذف",
+  "recStorageDeleteAll": "حذف كل التلاوات المحفوظة",
+  "recStorageDeleteAllTitle": "حذف كل التلاوات المحفوظة؟",
+  "recStorageDeleteAllMessage": "سيتحرر {size}. تُحفظ الآيات من جديد كلما استمعت إليها.",
+  "recStorageDeleteReciter": "حذف تلاوات هذا القارئ",
+  "recStorageDeleteReciterTitle": "حذف تلاوات {name}؟",
+  "recStorageDeleteReciterMessage": "سيتحرر {size}.",
+  "recStorageDeleteSurahTitle": "حذف {name}؟",
+  "recStorageDeleteSurahMessage": "سيتحرر {size}.",
+  "recStorageDeleteSurahTooltip": "حذف {name}",
+  "recStorageDeleteConfirm": "حذف",
+  "recStorageCancel": "إلغاء",
+  "recStorageDeleted": "تحرّر {size}",
+  "recStorageDeleteFailed": "تعذّر الحذف",
+  "recStorageReciterSheetHint": "السور المحفوظة لهذا القارئ",
+  "playlistAddAction": "إضافة",
+  "playlistAddedCount": "أُضيف ✓ ({count})",
+  "playlistReciterCurrent": "{name} (الحالي)",
+  "playlistReciterChip": "القارئ: {name}",
+  "playlistSelectedCount": "{count} محدد",
+  "playlistSelect": "تحديد",
+  "playlistAddCurrentTitle": "أضف ما يُشغَّل الآن",
+  "playlistCurrentSurah": "السورة الحالية",
+  "playlistCurrentAyah": "الآية الحالية",
+  "playlistCurrentPassage": "المقطع الجاري ({span})",
+  "playlistAddCurrent": "أضف ما يُشغَّل إلى قائمة"
 }
