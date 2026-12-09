@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
 import 'core/diagnostics/app_logger.dart';
+import 'core/notifications/planned_reminder_scheduler.dart';
 import 'core/notifications/reminder_scheduler.dart';
 import 'core/notifications/reminder_scheduler_provider.dart';
 import 'features/adhkar/application/reminders_provider.dart';
@@ -15,7 +16,9 @@ import 'features/prayer/application/prayer_alarms_provider.dart';
 import 'features/prayer/application/prayer_provider.dart';
 import 'features/prayer/data/location_source.dart';
 import 'features/prayer/data/prayer_soon_platform.dart';
+import 'features/prayer/domain/prayer_alerts.dart';
 import 'features/prayer/domain/prayer_times.dart';
+import 'features/reminders/application/custom_reminders_provider.dart';
 
 /// Where the background re-plan starts the app's Dart code, with no screen,
 /// so the adhan, the prayer notices, the prayer alarms and the fasting
@@ -33,13 +36,18 @@ Future<void> backgroundReplan() async {
   // Plug-ins written in Dart register themselves only for `main`.
   DartPluginRegistrant.ensureInitialized();
   try {
-    final scheduler = await LocalReminderScheduler.create();
+    final scheduler = PlannedReminderScheduler.forDevice(
+      await LocalReminderScheduler.create(),
+      renewalIds: {PrayerAlertPlan.renewId},
+    );
     await replanWithSavedPlace([
       reminderSchedulerProvider.overrideWithValue(scheduler),
       prayerSoonPlatformProvider.overrideWithValue(
         const ChannelPrayerSoonPlatform(),
       ),
     ]);
+    // What was held back and the phone can take now, and the plan saved.
+    await scheduler.replan();
   } on Object catch (error) {
     AppLogger.debug('Background re-plan failed: ${error.runtimeType}');
   } finally {
@@ -79,6 +87,10 @@ Future<void> replanWithSavedPlace(List<Override> overrides) async {
     await step(
       'adhkar',
       () => container.read(remindersProvider.notifier).reschedule(),
+    );
+    await step(
+      'custom reminders',
+      () => container.read(customRemindersProvider.notifier).reschedule(),
     );
     await step(
       'fasts',

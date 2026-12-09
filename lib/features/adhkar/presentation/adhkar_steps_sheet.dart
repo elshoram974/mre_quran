@@ -17,6 +17,7 @@ import '../application/dhikr_counter.dart';
 import '../domain/adhkar_collection.dart';
 import '../../settings/presentation/reading_text_pinch.dart';
 import 'adhkar_complete_card.dart';
+import 'adhkar_finish_button.dart';
 import 'adhkar_progress_strip.dart';
 import 'dhikr_card.dart';
 import 'dhikr_counter.dart';
@@ -251,6 +252,15 @@ class _StepsBodyState extends ConsumerState<_StepsBody> {
                       },
                       child: Text(l10n.adhkarShowList),
                     ),
+                    if (!complete)
+                      AdhkarFinishButton(
+                        collection: collection,
+                        onFinished: () {
+                          _pending?.cancel();
+                          _pending = null;
+                          if (mounted) setState(() => _finished = true);
+                        },
+                      ),
                   ],
                 ),
                 const SizedBox(height: AppTokens.spaceSmall),

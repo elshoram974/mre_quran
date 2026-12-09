@@ -10,7 +10,8 @@
         </shape>
     </item>
     <item android:id="@android:id/progress">
-        <clip>
+        <!-- Fills from the reading start: the right in Arabic. -->
+        <clip android:clipOrientation="horizontal" android:gravity="start">
             <shape android:shape="rectangle">
                 <corners android:radius="3dp" />
                 <solid android:color="@color/widget_accent" />

@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/diagnostics/app_logger.dart';
+import '../../../core/notifications/planned_reminder_scheduler.dart';
 import '../../../core/notifications/reminder_scheduler_provider.dart';
 import '../../../core/time/ticking_clock.dart';
 import '../../adhkar/application/reminders_provider.dart';
@@ -102,9 +103,25 @@ class ReminderClockWatcher extends Notifier<ClockReading?> {
       zone ?? last?.zone,
     );
     state = reading;
-    if (last == null || !reading.movedFrom(last)) return false;
+    // The notifications held back for want of room, and what fired since,
+    // are looked at on every start and return, moved clock or not.
+    final moved = last != null && reading.movedFrom(last);
+    if (!moved) {
+      await _replanNotices();
+      return false;
+    }
     _planAgain();
     return true;
+  }
+
+  Future<void> _replanNotices() async {
+    final scheduler = ref.read(reminderSchedulerProvider);
+    if (scheduler is! PlannedReminderScheduler) return;
+    try {
+      await scheduler.replan();
+    } on Object catch (error) {
+      AppLogger.debug('Notices not re-planned: ${error.runtimeType}');
+    }
   }
 
   void _planAgain() {
@@ -120,7 +137,7 @@ class ReminderClockWatcher extends Notifier<ClockReading?> {
     if (ref.exists(tickingNowProvider)) {
       ref.read(tickingNowProvider.notifier).refresh();
     }
-    unawaited(_planPrayers());
+    unawaited(_planPrayers().whenComplete(_replanNotices));
   }
 
   Future<void> _planPrayers() async {

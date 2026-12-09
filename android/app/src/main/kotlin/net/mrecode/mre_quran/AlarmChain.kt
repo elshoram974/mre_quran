@@ -167,6 +167,31 @@ internal class AlarmChain(
         return SystemClock.elapsedRealtime() + JUMP_TOLERANCE_MILLIS < preferences.getLong(ARMED_ELAPSED, 0)
     }
 
+    /** Every stored alarm, or none when nothing is stored. */
+    fun entries(context: Context): List<JSONObject> {
+        val alarms = read(context)?.getJSONArray("alarms") ?: return emptyList()
+        return List(alarms.length()) { alarms.getJSONObject(it) }
+    }
+
+    /**
+     * Takes the stored alarm [id] away, so it never comes (the person skipped
+     * that one). When it was the one armed, the next is armed in its place.
+     */
+    fun drop(context: Context, id: Int) {
+        val stored = read(context) ?: return
+        val alarms = stored.getJSONArray("alarms")
+        val kept = JSONArray()
+        for (index in 0 until alarms.length()) {
+            val alarm = alarms.getJSONObject(index)
+            if (alarm.getInt("id") != id) kept.put(alarm)
+        }
+        if (kept.length() == alarms.length()) return
+        val preferences = preferences(context)
+        val armed = preferences.getInt(ARMED, -1) == id
+        preferences.edit().putString(STORED, stored.put("alarms", kept).toString()).apply()
+        if (armed) rearm(context)
+    }
+
     /** The config the stored alarms share, or null when none is stored. */
     fun config(context: Context): JSONObject? = read(context)?.optJSONObject("config")
 

@@ -21,10 +21,11 @@ import '../domain/tools_section.dart';
 import 'tools_feature_view.dart';
 import 'tools_section_view.dart';
 
-/// The Tools tab: a search through every section, the sections as tiles (the
-/// prayer guide, the adhkar, the duas), the features under them (the
-/// nearest mosques, the Qibla, the prayer alarms), which fold away, what
-/// the adhkar offer now, and the reminders.
+/// The Tools tab: a search through every section, what the adhkar offer now
+/// (first, as it is what people come for), the sections as tiles (the prayer
+/// guide, the adhkar, the duas), the features under them (the nearest
+/// mosques, the Qibla, the prayer alarms), which fold away, and the
+/// reminders.
 class ToolsPage extends StatelessWidget {
   /// Creates the tab.
   const ToolsPage({super.key});
@@ -41,6 +42,9 @@ class ToolsPage extends StatelessWidget {
             onTap: () => context.push(AppRoute.toolsSearch.path),
           ),
           const SizedBox(height: AppTokens.spaceLarge),
+          // What to read now leads the tab, under the search.
+          const AdhkarNow(),
+          const SizedBox(height: AppTokens.spaceSection),
           // Two across on a phone, the odd one first and across the row.
           AppTileGrid(
             columns: AppTileGrid.tiles,
@@ -52,8 +56,6 @@ class ToolsPage extends StatelessWidget {
           ),
           const SizedBox(height: AppTokens.spaceLarge),
           const _Features(),
-          const SizedBox(height: AppTokens.spaceSection),
-          const AdhkarNow(),
           const SizedBox(height: AppTokens.spaceSection),
           const RemindersTile(),
         ],

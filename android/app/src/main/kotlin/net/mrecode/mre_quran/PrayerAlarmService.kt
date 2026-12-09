@@ -164,7 +164,7 @@ class PrayerAlarmService : Service() {
         private const val SCREEN_REQUEST = 7_005_996
 
         /** How long it rings before it stops by itself. */
-        private const val RING_MILLIS = 5 * 60_000L
+        private const val RING_MILLIS = 10 * 60_000L
 
         private val VIBRATION = longArrayOf(0, 800, 800)
 

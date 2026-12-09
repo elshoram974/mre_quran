@@ -129,6 +129,20 @@ class AdhkarProgress {
     );
   }
 
+  /// Progress with every entry of [collection] said in full, as when the
+  /// person marks the whole list as read. Counts only go up, so nothing said
+  /// is lost; "start over" brings the list back to zero.
+  AdhkarProgress finish(AdhkarCollection collection, {required DateTime now}) =>
+      AdhkarProgress(
+        day: day,
+        counts: {
+          ...counts,
+          for (final entry in collection.entries)
+            key(collection, entry): entry.repeat,
+        },
+        touched: {...touched, collection.id: now.millisecondsSinceEpoch},
+      );
+
   /// One repeat less of [dhikr], never below zero.
   AdhkarProgress decrement(
     AdhkarCollection collection,

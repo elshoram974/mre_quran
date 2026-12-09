@@ -14,6 +14,8 @@ class PrayerAlarmRing {
     required this.title,
     required this.body,
     this.tone = AlarmTone.takbir,
+    this.noticeAt,
+    this.noticeBody = '',
   });
 
   /// Identifies the ring.
@@ -34,6 +36,13 @@ class PrayerAlarmRing {
   /// The sound it rings with.
   final AlarmTone tone;
 
+  /// When its quiet «upcoming alarm» notice comes; null for none. Already
+  /// past when the ring is sooner than the lead: the notice is shown at once.
+  final DateTime? noticeAt;
+
+  /// What that notice says.
+  final String noticeBody;
+
   /// The form the platform reads.
   Map<String, Object> toMap() => {
     'id': id,
@@ -42,6 +51,10 @@ class PrayerAlarmRing {
     'title': title,
     'body': body,
     'tone': tone.toJson(),
+    if (noticeAt case final notice?) ...{
+      'noticeAt': notice.millisecondsSinceEpoch,
+      'noticeBody': noticeBody,
+    },
   };
 }
 
@@ -62,6 +75,8 @@ class PrayerAlarmConfig {
     this.snoozeMinutes = 10,
     this.volumeKeys = AlarmVolumeKeys.snooze,
     this.vibrate = true,
+    this.noticeTitle = '',
+    this.skipLabel = '',
   });
 
   /// The button that stops it.
@@ -105,6 +120,12 @@ class PrayerAlarmConfig {
   /// Whether the phone vibrates while it rings.
   final bool vibrate;
 
+  /// The title of the quiet «upcoming alarm» notice.
+  final String noticeTitle;
+
+  /// That notice's button that skips the one ring.
+  final String skipLabel;
+
   /// The form the platform reads.
   Map<String, Object> toMap() => {
     'stopLabel': stopLabel,
@@ -120,6 +141,8 @@ class PrayerAlarmConfig {
     'snoozeMinutes': snoozeMinutes,
     'volumeKeys': volumeKeys.name,
     'vibrate': vibrate,
+    'noticeTitle': noticeTitle,
+    'skipLabel': skipLabel,
   };
 }
 

@@ -1156,6 +1156,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alarmSnoozeLength => 'Snooze length';
 
   @override
+  String get alarmUpcomingLabel => 'Notice before an alarm';
+
+  @override
+  String get alarmUpcomingHint =>
+      'A quiet notice that the next alarm is coming, with a button to skip that one ring.';
+
+  @override
+  String get alarmUpcomingOff => 'Off';
+
+  @override
+  String get alarmUpcomingTitle => 'Upcoming alarm';
+
+  @override
+  String get alarmUpcomingSkip => 'Skip this ring';
+
+  @override
+  String alarmUpcomingBody(String name, String time, String left) {
+    return '$name alarm at $time · rings in $left';
+  }
+
+  @override
   String get alarmVolumeKeysLabel => 'Volume buttons while it rings';
 
   @override
@@ -1831,6 +1852,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adhkarRestart => 'Start over';
+
+  @override
+  String get adhkarFinish => 'Mark all as read';
+
+  @override
+  String get adhkarAllDoneToday => 'Today\'s adhkar are done';
+
+  @override
+  String get adhkarAllDoneHint =>
+      'Nothing left to suggest now. Open the adhkar to read any list again.';
 
   @override
   String get adhkarLoadError => 'Could not load the adhkar. Try again.';
@@ -3246,7 +3277,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get iqamaIntro =>
-      'At the iqama you get a notice with «قد قامت الصلاة، قد قامت الصلاة» (the prayer is established), not the whole iqama. Set here how many minutes after the adhan each prayer is established at your mosque.';
+      'At the iqama you get a notice with «قد قامت الصلاة، قد قامت الصلاة» (the prayer is established), not the whole iqama. Set here how many minutes after the adhan each prayer is established at your mosque, counted from the time of the adhan, not from when its sound ends.';
 
   @override
   String get iqamaSwitch => 'Iqama notice';

@@ -135,8 +135,22 @@ class PrayerAlarm {
   final int minutes;
 
   /// The days of the week it rings on, 1 Monday to 7 Sunday, by the day of
-  /// its prayer; empty for every day.
+  /// its prayer; empty for every day (see [effectiveWeekdays]).
   final Set<int> weekdays;
+
+  /// The days it really rings on: [weekdays], or all seven when none are
+  /// chosen. The one place that says what an empty choice means; the phone's
+  /// alarm clocks are handed dated rings, so they never see it.
+  Set<int> get effectiveWeekdays => weekdays.isEmpty ? allWeekdays : weekdays;
+
+  /// Whether it rings every day of the week: none chosen, or all seven.
+  bool get everyDay => effectiveWeekdays.length == allWeekdays.length;
+
+  /// Whether it rings for a prayer on a day of the week [weekday], 1 to 7.
+  bool ringsOn(int weekday) => effectiveWeekdays.contains(weekday);
+
+  /// Monday to Sunday, as `DateTime.weekday` numbers them.
+  static const Set<int> allWeekdays = {1, 2, 3, 4, 5, 6, 7};
 
   /// What it says when it rings; empty for words the app chooses.
   final String label;
@@ -317,10 +331,18 @@ class PrayerAlarmOptions {
     this.snoozeMinutes = 10,
     this.volumeKeys = AlarmVolumeKeys.snooze,
     this.vibrate = true,
+    this.upcomingMinutes = defaultUpcomingMinutes,
   });
 
   /// The snooze lengths offered, in minutes.
   static const List<int> snoozeChoices = [5, 10, 15, 20, 30];
+
+  /// How long before an alarm its quiet notice may come, in minutes: 0 for
+  /// none.
+  static const List<int> upcomingChoices = [0, 10, 30, 60, 120];
+
+  /// The lead the notice has until the person changes it.
+  static const int defaultUpcomingMinutes = 30;
 
   /// Reads options saved by [toJson]; anything unreadable takes its default.
   factory PrayerAlarmOptions.fromJson(Object? json) {
@@ -336,6 +358,10 @@ class PrayerAlarmOptions {
               .firstOrNull ??
           AlarmVolumeKeys.snooze,
       vibrate: json['vibrate'] != false,
+      upcomingMinutes: switch (json['upcomingMinutes']) {
+        final int minutes when upcomingChoices.contains(minutes) => minutes,
+        _ => defaultUpcomingMinutes,
+      },
     );
   }
 
@@ -348,15 +374,21 @@ class PrayerAlarmOptions {
   /// Whether the phone vibrates while it rings.
   final bool vibrate;
 
+  /// How many minutes before an alarm rings the quiet «upcoming alarm»
+  /// notice comes, one of [upcomingChoices]; 0 for none.
+  final int upcomingMinutes;
+
   /// A copy with the given fields replaced.
   PrayerAlarmOptions copyWith({
     int? snoozeMinutes,
     AlarmVolumeKeys? volumeKeys,
     bool? vibrate,
+    int? upcomingMinutes,
   }) => PrayerAlarmOptions(
     snoozeMinutes: snoozeMinutes ?? this.snoozeMinutes,
     volumeKeys: volumeKeys ?? this.volumeKeys,
     vibrate: vibrate ?? this.vibrate,
+    upcomingMinutes: upcomingMinutes ?? this.upcomingMinutes,
   );
 
   /// The form [PrayerAlarmOptions.fromJson] reads.
@@ -364,6 +396,7 @@ class PrayerAlarmOptions {
     'snoozeMinutes': snoozeMinutes,
     'volumeKeys': volumeKeys.name,
     'vibrate': vibrate,
+    'upcomingMinutes': upcomingMinutes,
   };
 
   @override
@@ -371,10 +404,12 @@ class PrayerAlarmOptions {
       other is PrayerAlarmOptions &&
       other.snoozeMinutes == snoozeMinutes &&
       other.volumeKeys == volumeKeys &&
-      other.vibrate == vibrate;
+      other.vibrate == vibrate &&
+      other.upcomingMinutes == upcomingMinutes;
 
   @override
-  int get hashCode => Object.hash(snoozeMinutes, volumeKeys, vibrate);
+  int get hashCode =>
+      Object.hash(snoozeMinutes, volumeKeys, vibrate, upcomingMinutes);
 }
 
 /// Reads a saved list of alarms, skipping what cannot be read.
@@ -411,6 +446,19 @@ class AlarmRing {
 
   /// When its prayer (or moment) is.
   final DateTime prayerAt;
+
+  /// When the quiet «upcoming alarm» notice comes, [lead] minutes before the
+  /// ring (through midnight too); null for a [lead] of 0. It may be already
+  /// past: the ring is sooner than the lead.
+  DateTime? noticeAt(int lead) =>
+      lead <= 0 ? null : at.subtract(Duration(minutes: lead));
+
+  /// The minutes the notice says are left at [now]: the [lead], or what
+  /// remains when the ring is sooner, rounded up and never below one.
+  int minutesLeft(DateTime now, int lead) {
+    final remaining = (at.difference(now).inSeconds + 59) ~/ 60;
+    return remaining.clamp(1, lead < 1 ? 1 : lead);
+  }
 }
 
 /// Works out when the alarms ring.
@@ -423,9 +471,15 @@ abstract final class PrayerAlarmPlan {
   /// the day before it.
   static const int _perAlarm = PrayerAlertPlan.maxDays + 1;
 
-  /// Whether [id] belongs to an alarm's ring.
+  /// The ids of the rings' notices (iOS): the same shape, after the rings'.
+  static const int firstNoticeId = firstId + PrayerAlarm.maxAlarms * _perAlarm;
+
+  /// Whether [id] belongs to an alarm's ring or to its «upcoming» notice.
   static bool owns(int id) =>
-      id >= firstId && id < firstId + PrayerAlarm.maxAlarms * _perAlarm;
+      id >= firstId && id < firstNoticeId + PrayerAlarm.maxAlarms * _perAlarm;
+
+  /// The id of the «upcoming» notice (iOS) of the ring [ring].
+  static int noticeId(AlarmRing ring) => ring.id + (firstNoticeId - firstId);
 
   /// The rings of the [alarms] that are on, after [now], at [place], for
   /// [days] days, by time. The day before is looked at too: an alarm hours
@@ -453,10 +507,7 @@ abstract final class PrayerAlarmPlan {
           '${date.year}-${date.month.toString().padLeft(2, '0')}-'
           '${date.day.toString().padLeft(2, '0')}';
       for (final (index, alarm) in on) {
-        if (alarm.weekdays.isNotEmpty &&
-            !alarm.weekdays.contains(date.weekday)) {
-          continue;
-        }
+        if (!alarm.ringsOn(date.weekday)) continue;
         final prayerAt = alarm.anchor.on(
           times,
           date,

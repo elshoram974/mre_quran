@@ -14,6 +14,7 @@ internal object AdhkarWidgetRenderer {
     private const val PREFERENCES = "adhkar_widget"
     private const val PAYLOAD = "payload"
     private const val REQUEST_CODE = 402
+    private const val PROGRESS_STEPS = 1000
 
     fun save(context: Context, values: Map<String, Any?>?) {
         val before = read(context)
@@ -67,7 +68,8 @@ internal object AdhkarWidgetRenderer {
             R.id.adhkar_widget_count,
             model.progressLabel ?: context.getString(R.string.adhkar_widget_progress, model.done, model.total),
         )
-        views.setProgressBar(R.id.adhkar_widget_progress, model.total.coerceAtLeast(1), model.done.coerceAtLeast(0), false)
+        // Thousandths, so a long list fills smoothly and rounds once.
+        views.setProgressBar(R.id.adhkar_widget_progress, PROGRESS_STEPS, Math.round(model.fraction * PROGRESS_STEPS).toInt(), false)
         views.setInt(
             R.id.adhkar_widget_root,
             "setLayoutDirection",

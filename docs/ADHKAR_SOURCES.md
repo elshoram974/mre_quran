@@ -190,7 +190,7 @@ general duas for the deceased and every feminine form (D-098).
    `group` is the id of a group in `manifest.json` (a new group says its `section`: `adhkar` or `duas`);
    `sessionWindowMinutes` makes counts last that long after the
    last tap (the after-prayer list uses 30); `reminderTime` (`HH:mm`) gives it a reminder: the time it comes at while no prayer times are
-   known, or when the person chose a fixed time. The morning, evening and sleep lists come by default after a
+   known, or when the person chose a fixed time. The morning (Fajr +30 min), evening (Asr +30) and sleep (Isha +60) lists come by default after a
    prayer instead (`AdhkarReminderDefaults`, D-116).
 4. Run `flutter test test/features/adhkar`.
 

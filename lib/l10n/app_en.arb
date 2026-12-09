@@ -685,6 +685,25 @@
   "alarmOptionsTitle": "Alarm settings",
   "alarmOptionsHint": "For every prayer alarm.",
   "alarmSnoozeLength": "Snooze length",
+  "alarmUpcomingLabel": "Notice before an alarm",
+  "alarmUpcomingHint": "A quiet notice that the next alarm is coming, with a button to skip that one ring.",
+  "alarmUpcomingOff": "Off",
+  "alarmUpcomingTitle": "Upcoming alarm",
+  "alarmUpcomingSkip": "Skip this ring",
+  "alarmUpcomingBody": "{name} alarm at {time} · rings in {left}",
+  "@alarmUpcomingBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      },
+      "left": {
+        "type": "String"
+      }
+    }
+  },
   "alarmVolumeKeysLabel": "Volume buttons while it rings",
   "alarmVolumeKeysSnooze": "Snooze",
   "alarmVolumeKeysStop": "Stop",
@@ -1131,6 +1150,9 @@
     }
   },
   "adhkarRestart": "Start over",
+  "adhkarFinish": "Mark all as read",
+  "adhkarAllDoneToday": "Today's adhkar are done",
+  "adhkarAllDoneHint": "Nothing left to suggest now. Open the adhkar to read any list again.",
   "adhkarLoadError": "Could not load the adhkar. Try again.",
   "adhkarReminders": "Reminders",
   "adhkarRemindersNone": "No reminder is on",
@@ -2239,7 +2261,7 @@
   "iqamaChannelName": "The iqama",
   "iqamaPageTitle": "The iqama",
   "iqamaTileSubtitle": "A notice at each prayer's iqama, set to a time after the adhan",
-  "iqamaIntro": "At the iqama you get a notice with «قد قامت الصلاة، قد قامت الصلاة» (the prayer is established), not the whole iqama. Set here how many minutes after the adhan each prayer is established at your mosque.",
+  "iqamaIntro": "At the iqama you get a notice with «قد قامت الصلاة، قد قامت الصلاة» (the prayer is established), not the whole iqama. Set here how many minutes after the adhan each prayer is established at your mosque, counted from the time of the adhan, not from when its sound ends.",
   "iqamaSwitch": "Iqama notice",
   "iqamaSwitchHint": "It comes at the iqama of the five prayers.",
   "iqamaSoundSwitch": "Notice sound",

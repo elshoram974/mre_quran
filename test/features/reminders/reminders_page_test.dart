@@ -9,6 +9,7 @@ import 'package:mre_quran/core/widgets/app_inert.dart';
 import 'package:mre_quran/core/widgets/app_group_card.dart';
 import 'package:mre_quran/core/widgets/app_section_header.dart';
 import 'package:mre_quran/core/widgets/app_shimmer.dart';
+import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
 import 'package:mre_quran/features/reminders/domain/custom_reminder.dart';
 
 import '../../helpers/adhkar_app.dart';
@@ -60,7 +61,11 @@ Future<void> _tapChip(WidgetTester tester, String day) async {
 
 Future<void> _save(WidgetTester tester) async {
   final button = find.text('حفظ التذكير');
-  await tester.ensureVisible(button);
+  await tester.scrollUntilVisible(
+    button,
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
   await tester.pumpAndSettle();
   await tester.tap(button);
   await tester.pumpAndSettle();
@@ -444,6 +449,135 @@ void main() {
       }
       expect(tester.takeException(), isNull);
     });
+  });
+
+  group('around the prayers', () {
+    Future<void> pick(WidgetTester tester, String shown, String option) async {
+      final field = find.text(shown).first;
+      await tester.scrollUntilVisible(
+        field,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      final choice = find.text(option).last;
+      await tester.ensureVisible(choice);
+      await tester.pumpAndSettle();
+      await tester.tap(choice);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a new one can follow a prayer, and the list says so', (
+      tester,
+    ) async {
+      final repository = MemoryCustomRemindersRepository();
+      await pumpAdhkarApp(
+        tester,
+        customReminders: repository,
+        weeklyReminders: const [],
+      );
+      await _openPage(tester);
+      await _tapAdd(tester);
+      await _type(tester, 0, 'أذكار المغرب');
+      expect(find.text('الفجر'), findsNothing);
+      await pick(tester, 'في وقت ثابت', 'مرتبط بصلاة');
+      // The fixed times are not asked for while it follows a prayer, and a
+      // day of the month has no prayer.
+      expect(find.text('أضف وقتًا'), findsNothing);
+      expect(find.text('شهريًا'), findsNothing);
+      await pick(tester, 'الفجر', 'المغرب');
+      await pick(tester, 'عند الصلاة', 'قبل ١٠ دقائق');
+      await _save(tester);
+      final saved = repository.reminders.single;
+      expect(saved.prayer, DailyPrayer.maghrib);
+      expect(saved.offset, -10);
+      expect(find.textContaining('كل يوم · قبل المغرب بـ ١٠ دقائق'), findsOne);
+    });
+
+    testWidgets('one saved with fixed times opens as fixed, and a prayer one '
+        'opens on its prayer, in English', (tester) async {
+      final repository = MemoryCustomRemindersRepository()
+        ..reminders = [
+          _saved(title: 'fixed'),
+          const CustomReminder(
+            id: 'b',
+            title: 'tied',
+            times: [540],
+            repeat: ReminderRepeat.weekly,
+            weekdays: {DateTime.friday},
+            prayer: DailyPrayer.fajr,
+            offset: 30,
+          ),
+        ];
+      await pumpAdhkarApp(
+        tester,
+        locale: 'en',
+        customReminders: repository,
+        weeklyReminders: const [],
+      );
+      await tapVisible(tester, find.text('Reminders'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('٨:٠٠'), findsOneWidget);
+      expect(
+        find.textContaining('Every Friday · ٣٠ minutes after Fajr'),
+        findsOne,
+      );
+      await tester.tap(find.text('tied'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tied to a prayer'), findsOneWidget);
+      expect(find.text('Fajr'), findsOneWidget);
+      expect(find.text('٣٠ minutes after'), findsOneWidget);
+      expect(find.text('Add a time'), findsNothing);
+    });
+
+    for (final (name, size, scale, locale, theme) in [
+      ('compact, large text', const Size(320, 640), 2.0, 'ar', null),
+      ('English, dark', const Size(390, 844), 1.0, 'en', AppTheme.dark),
+      ('expanded', const Size(1100, 800), 1.0, 'ar', null),
+    ]) {
+      testWidgets('the form of one that follows a prayer fits: $name', (
+        tester,
+      ) async {
+        final repository = MemoryCustomRemindersRepository()
+          ..reminders = [
+            const CustomReminder(
+              id: 'b',
+              title: 'ورد بعد الفجر',
+              times: [540],
+              repeat: ReminderRepeat.weekly,
+              weekdays: {1, 2, 3, 4, 5, 6, 7},
+              prayer: DailyPrayer.isha,
+              offset: -120,
+            ),
+          ];
+        await pumpAdhkarApp(
+          tester,
+          size: size,
+          textScale: scale,
+          locale: locale,
+          theme: theme,
+          customReminders: repository,
+        );
+        final entry = find.text(locale == 'ar' ? 'التذكيرات' : 'Reminders');
+        await tester.scrollUntilVisible(
+          entry,
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tapVisible(tester, entry);
+        await tester.pumpAndSettle();
+        await tapVisible(tester, find.text('ورد بعد الفجر'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        await tester.scrollUntilVisible(
+          find.text(locale == 'ar' ? 'حفظ التذكير' : 'Save the reminder'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 
   group('layout', () {

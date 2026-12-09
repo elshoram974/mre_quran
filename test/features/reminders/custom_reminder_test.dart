@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mre_quran/features/adhkar/domain/adhkar_reminder_plan.dart';
+import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
+import 'package:mre_quran/features/prayer/domain/prayer_tuning.dart';
 import 'package:mre_quran/features/reminders/domain/custom_reminder.dart';
 
 CustomReminder _reminder({
@@ -211,6 +214,132 @@ void main() {
           },
       ]);
       expect(list, hasLength(CustomReminder.maxReminders));
+    });
+  });
+
+  group('a reminder that follows a prayer', () {
+    final cairo = PrayerPlace(30.0444, 31.2357);
+    const method = PrayerMethod.egyptian;
+    final now = DateTime(2026, 10, 8, 9);
+
+    PrayerDay day(DateTime date) => PrayerDay.compute(cairo, method, date);
+
+    List<PlannedReminder> plan(CustomReminder reminder, {DateTime? at}) =>
+        reminder.planFromPrayer(
+          place: cairo,
+          method: method,
+          tuning: PrayerTuning.none,
+          now: at ?? now,
+          days: 7,
+        );
+
+    CustomReminder tied(
+      DailyPrayer prayer,
+      int offset, {
+      ReminderRepeat repeat = ReminderRepeat.daily,
+      Set<int> weekdays = const {},
+    }) => CustomReminder(
+      id: 'a',
+      title: 'ورد',
+      times: const [540],
+      prayer: prayer,
+      offset: offset,
+      repeat: repeat,
+      weekdays: weekdays,
+    );
+
+    test('saved and read back with its prayer and offset', () {
+      final back = CustomReminder.tryFromJson(
+        tied(DailyPrayer.maghrib, -10).toJson(),
+      )!;
+      expect(back.prayer, DailyPrayer.maghrib);
+      expect(back.offset, -10);
+      expect(back.times, [540]);
+    });
+
+    test('one saved before it could follow a prayer reads as fixed times', () {
+      final old = CustomReminder.tryFromJson({
+        'id': 'a',
+        'title': 'الدواء',
+        'repeat': 'weekly',
+        'weekdays': [1, 3],
+        'times': [480, 1260],
+        'on': true,
+      })!;
+      expect(old.prayer, isNull);
+      expect(old.offset, 0);
+      expect(old.times, [480, 1260]);
+      expect(old.slots, hasLength(4));
+      expect(old.toJson().containsKey('p'), isFalse);
+      expect(plan(old), isEmpty);
+    });
+
+    test('an offset out of range is cut, and a monthly one follows none', () {
+      expect(tied(DailyPrayer.fajr, 999).normalized().offset, 180);
+      expect(
+        tied(
+          DailyPrayer.fajr,
+          5,
+          repeat: ReminderRepeat.monthly,
+        ).normalized().prayer,
+        isNull,
+      );
+    });
+
+    for (final (prayer, pick) in <(DailyPrayer, DateTime Function(PrayerDay))>[
+      (DailyPrayer.fajr, (d) => d.fajr),
+      (DailyPrayer.dhuhr, (d) => d.dhuhr),
+      (DailyPrayer.asr, (d) => d.asr),
+      (DailyPrayer.maghrib, (d) => d.maghrib),
+      (DailyPrayer.isha, (d) => d.isha),
+    ]) {
+      test('${prayer.name}: 10 minutes before, every day after now', () {
+        final moments = plan(tied(prayer, -10));
+        expect(moments, isNotEmpty);
+        for (final moment in moments) {
+          final date = DateTime(2026, 10, 8 + moment.dayOffset);
+          expect(
+            moment.at,
+            pick(day(date)).subtract(const Duration(minutes: 10)),
+          );
+          expect(moment.at.isAfter(now), isTrue);
+        }
+      });
+    }
+
+    test('30 minutes after Fajr: today\'s is past, so it starts tomorrow', () {
+      final moments = plan(tied(DailyPrayer.fajr, 30));
+      expect(moments.first.dayOffset, 1);
+      expect(moments, hasLength(6));
+    });
+
+    test('past midnight after Isha is kept for the night before', () {
+      final isha = day(DateTime(2026, 10, 7)).isha;
+      final moments = plan(
+        tied(DailyPrayer.isha, 480),
+        at: isha.add(const Duration(hours: 7)),
+      );
+      expect(moments.first.dayOffset, -1);
+      expect(moments.first.at, isha.add(const Duration(hours: 8)));
+    });
+
+    test('a weekly one comes only on its days', () {
+      // 8 October 2026 is a Thursday: Monday and Thursday.
+      final moments = plan(
+        tied(
+          DailyPrayer.maghrib,
+          0,
+          repeat: ReminderRepeat.weekly,
+          weekdays: const {DateTime.monday, DateTime.thursday},
+        ),
+      );
+      expect(moments.map((moment) => moment.at.weekday).toSet(), {
+        DateTime.monday,
+        DateTime.thursday,
+      });
+      expect(moments.first.dayOffset, 0);
+      // Thursday the 8th and Monday the 12th, inside the week ahead.
+      expect(moments, hasLength(2));
     });
   });
 }

@@ -52,12 +52,20 @@ String reminderSummaryLine(
 ) {
   final locale = Localizations.localeOf(context).toString();
   final l10n = AppLocalizations.of(context);
+  final prayer = reminder.prayer;
   return l10n.reminderSummary(
     reminderWhen(l10n, reminder, locale, formatDigits),
-    [
-      for (final time in reminder.times)
-        formatReminderTime(context, time, formatDigits),
-    ].join(locale.startsWith('ar') ? '، ' : ', '),
+    prayer != null
+        ? reminderPrayerTiming(
+            l10n,
+            prayer,
+            reminder.offset,
+            (value) => formatDigits('$value'),
+          )
+        : [
+            for (final time in reminder.times)
+              formatReminderTime(context, time, formatDigits),
+          ].join(locale.startsWith('ar') ? '، ' : ', '),
   );
 }
 
@@ -81,6 +89,28 @@ String reminderOffsetLabel(
       : l10n.reminderOffsetBefore(delay);
 }
 
+/// When a reminder tied to [prayer] comes, in words: "20 minutes after Fajr",
+/// "At Fajr" for no offset.
+String reminderPrayerTiming(
+  AppLocalizations l10n,
+  DailyPrayer prayer,
+  int offset,
+  String Function(int) formatNumber,
+) {
+  final name = prayerName(l10n, prayer);
+  return offset == 0
+      ? l10n.reminderAtPrayer(name)
+      : offset > 0
+      ? l10n.reminderAfterPrayer(
+          name,
+          reminderDelay(l10n, offset, formatNumber),
+        )
+      : l10n.reminderBeforePrayer(
+          name,
+          reminderDelay(l10n, offset, formatNumber),
+        );
+}
+
 /// When an adhkar reminder comes, in words: "20 minutes after Fajr" for one
 /// tied to a prayer, the time of day for a fixed one. A reminder the person
 /// never set says it is the default.
@@ -95,19 +125,7 @@ String adhkarReminderTiming(
   if (prayer == null) {
     return formatReminderTime(context, setting.minutes, formatClock);
   }
-  final name = prayerName(l10n, prayer);
-  final offset = setting.offset;
-  final text = offset == 0
-      ? l10n.reminderAtPrayer(name)
-      : offset > 0
-      ? l10n.reminderAfterPrayer(
-          name,
-          reminderDelay(l10n, offset, formatNumber),
-        )
-      : l10n.reminderBeforePrayer(
-          name,
-          reminderDelay(l10n, offset, formatNumber),
-        );
+  final text = reminderPrayerTiming(l10n, prayer, setting.offset, formatNumber);
   return setting.usesDefault ? l10n.reminderTimingDefault(text) : text;
 }
 

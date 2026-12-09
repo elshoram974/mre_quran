@@ -14,6 +14,11 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             PrayerAlarmScheduler.ALARM_ACTION -> fire(context, intent.getIntExtra(PrayerAlarmScheduler.EXTRA_ID, -1))
+            // The quiet notice that an alarm is coming, and its Skip button.
+            PrayerAlarmScheduler.NOTICE_ACTION ->
+                PrayerAlarmScheduler.noticeDue(context, intent.getIntExtra(PrayerAlarmScheduler.EXTRA_ID, -1))
+            PrayerAlarmScheduler.SKIP_ACTION ->
+                PrayerAlarmScheduler.skip(context, intent.getIntExtra(PrayerAlarmScheduler.EXTRA_ID, -1))
             // Its snooze ended, or the person asked for it now.
             PrayerAlarmScheduler.SNOOZE_ACTION, PrayerAlarmScheduler.RING_NOW_ACTION ->
                 PrayerAlarmScheduler.takeSnooze(context)?.let { (alarm, config) ->
@@ -36,6 +41,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         }
         // Its twin came first, or it rang before a plan moved it later.
         if (!chain.claim(context, id, alarm)) return
+        PrayerAlarmScheduler.cancelNotice(context, id)
         val jumped = chain.clockJumped(context, id)
         chain.armAfter(context, now)
         Replan.afterAlarm(context)

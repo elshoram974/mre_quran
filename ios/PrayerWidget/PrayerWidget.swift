@@ -83,13 +83,14 @@ private struct Entry: TimelineEntry {
   var awaitingReload = false
 }
 private struct AdhkarPayload {
-  let label: String; let title: String; let done: Int; let total: Int; let payload: String; let rtl: Bool; let progressLabel: String?; let arabicDigits: Bool
+  let label: String; let title: String; let done: Int; let total: Int; let fraction: Double; let payload: String; let rtl: Bool; let progressLabel: String?; let arabicDigits: Bool
   static func read() -> AdhkarPayload? {
     guard let raw = UserDefaults(suiteName: appGroup)?.dictionary(forKey: "adhkarWidgetPayload"),
       let label = raw["label"] as? String, let title = raw["title"] as? String,
       let done = raw["done"] as? NSNumber, let total = raw["total"] as? NSNumber,
       let payload = raw["payload"] as? String else { return nil }
-    return AdhkarPayload(label: label, title: title, done: done.intValue, total: total.intValue, payload: payload, rtl: (raw["rtl"] as? Bool) ?? true, progressLabel: raw["progressLabel"] as? String, arabicDigits: (raw["useArabicDigits"] as? Bool) ?? true)
+    let share = (raw["fraction"] as? NSNumber)?.doubleValue ?? (total.intValue > 0 ? Double(done.intValue) / Double(total.intValue) : 0)
+    return AdhkarPayload(label: label, title: title, done: done.intValue, total: total.intValue, fraction: min(max(share, 0), 1), payload: payload, rtl: (raw["rtl"] as? Bool) ?? true, progressLabel: raw["progressLabel"] as? String, arabicDigits: (raw["useArabicDigits"] as? Bool) ?? true)
   }
 }
 private struct Provider: TimelineProvider {
@@ -343,13 +344,13 @@ private struct SuggestedDhikrView: View {
       VStack(alignment:.leading,spacing:6) {
         Text(data.label).font(.caption).foregroundStyle(.secondary)
         Text(data.title).font(.headline).lineLimit(family == .systemSmall ? 2 : 3)
-        ProgressView(value: Double(data.done), total: Double(max(data.total, 1)))
+        ProgressView(value: data.fraction)
         if family != .systemSmall { Text(data.progressLabel ?? "\(data.done) / \(data.total)").font(.caption2).foregroundStyle(.secondary) }
       }.frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.leading)
     } else {
       Text("Open Mushafi to load your adhkar.").font(.caption).frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.leading)
     } }.environment(\.layoutDirection, (entry.payload?.rtl ?? (systemIsArabic)) ? .rightToLeft : .leftToRight)
-      .widgetURL(URL(string: entry.payload.map { "mrequran://mre-quran/adhkar/\($0.payload.replacingOccurrences(of: "adhkar:", with: ""))" } ?? "mrequran://mre-quran/tools/adhkar"))
+      .widgetURL(URL(string: entry.payload.flatMap { $0.payload.hasPrefix("adhkar:") ? "mrequran://mre-quran/adhkar/\($0.payload.dropFirst("adhkar:".count))" : nil } ?? "mrequran://mre-quran/tools/adhkar"))
   }
 }
 private let tasbihKey = "tasbihWidgetCount"

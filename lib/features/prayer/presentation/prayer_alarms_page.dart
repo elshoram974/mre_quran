@@ -79,6 +79,8 @@ class PrayerAlarmsPage extends ConsumerWidget {
     );
     final number = ref.watch(digitsFormatterProvider);
     final list = alarms ?? const <PrayerAlarm>[];
+    final next = _nextRings(ref, list);
+    final displayDigits = ref.watch(displayDigitsFormatterProvider);
     final full = list.length >= PrayerAlarm.maxAlarms;
     final abilities = ref.watch(prayerAlarmAbilitiesProvider).value;
     final ringsAsAlarm = abilities?.ringsAsAlarm ?? false;
@@ -157,6 +159,7 @@ class PrayerAlarmsPage extends ConsumerWidget {
                         alarm: alarm,
                         when: alarmWhen(l10n, alarm, number),
                         days: _daysLine(context, alarm),
+                        next: _nextLine(context, displayDigits, next[alarm.id]),
                         onTap: () => _open(context, alarm.id),
                         onChanged: (on) => _toggle(context, ref, alarm, on),
                       ),
@@ -174,9 +177,9 @@ class PrayerAlarmsPage extends ConsumerWidget {
                   icon: const Icon(Icons.add_alarm),
                   label: Text(l10n.alarmAdd),
                 ),
-              // Only where the phone rings them as an alarm clock: a notice
-              // has no snooze, no volume buttons and no vibration of its own.
-              if (abilities != null && ringsAsAlarm) ...[
+              // The snooze, volume buttons and vibration only where the phone
+              // rings them as an alarm clock: a notice has none of its own.
+              if (abilities != null && list.isNotEmpty) ...[
                 const SizedBox(height: AppTokens.spaceSection),
                 _AlarmOptions(abilities: abilities),
               ],
@@ -218,6 +221,38 @@ class PrayerAlarmsPage extends ConsumerWidget {
     ];
   }
 
+  /// When each alarm in [list] that is on rings next, by its id: the line on
+  /// its row. None for one that is off, or when there is no place.
+  static Map<String, DateTime> _nextRings(
+    WidgetRef ref,
+    List<PrayerAlarm> list,
+  ) {
+    final prayer = ref.watch(prayerProvider).value;
+    final place = prayer?.place;
+    if (place == null || !list.any((alarm) => alarm.enabled)) return const {};
+    final rings = PrayerAlarmPlan.compute(
+      alarms: list,
+      place: place,
+      settings: prayer!.settings,
+      now: ref.watch(clockProvider)(),
+      days: 30,
+    );
+    return {for (final ring in rings.reversed) ring.alarm.id: ring.at};
+  }
+
+  static String? _nextLine(
+    BuildContext context,
+    String Function(String) displayDigits,
+    DateTime? at,
+  ) {
+    if (at == null) return null;
+    final locale = Localizations.localeOf(context).toString();
+    return context.l10n.alarmNextRing(
+      '${displayDigits(DateFormat.MMMEd(locale).format(at))} · '
+      '${formatPrayerTime(context, at, displayDigits)}',
+    );
+  }
+
   /// The days [alarm] rings on, in words.
   static String _daysLine(BuildContext context, PrayerAlarm alarm) {
     final l10n = context.l10n;
@@ -225,8 +260,7 @@ class PrayerAlarmsPage extends ConsumerWidget {
     return switch (alarm.anchor) {
       AlarmAnchor.jumuah => l10n.alarmJumuahOnly,
       AlarmAnchor.eid => l10n.alarmEidOnly,
-      _ when alarm.weekdays.isEmpty || alarm.weekdays.length == 7 =>
-        l10n.alarmEveryDay,
+      _ when alarm.everyDay => l10n.alarmEveryDay,
       _ => [
         for (final day in (alarm.weekdays.toList()..sort()))
           weekdayName(locale, day),
@@ -268,6 +302,7 @@ class _AlarmRow extends StatelessWidget {
     required this.alarm,
     required this.when,
     required this.days,
+    required this.next,
     required this.onTap,
     required this.onChanged,
   });
@@ -275,6 +310,9 @@ class _AlarmRow extends StatelessWidget {
   final PrayerAlarm alarm;
   final String when;
   final String days;
+
+  /// «Next rings …»; null when it is off or has no ring ahead.
+  final String? next;
   final VoidCallback onTap;
   final ValueChanged<bool> onChanged;
 
@@ -288,6 +326,7 @@ class _AlarmRow extends StatelessWidget {
       if (alarm.label.isNotEmpty) when,
       days,
     ].join(' · ');
+    final next = alarm.enabled ? this.next : null;
     // The row opens the form; only the switch turns it on and off.
     return ListTile(
       onTap: onTap,
@@ -299,12 +338,16 @@ class _AlarmRow extends StatelessWidget {
             : theme.colorScheme.onSurfaceVariant,
       ),
       title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
-      subtitle: Text(subtitle),
+      subtitle: Text(next == null ? subtitle : '$subtitle\n$next'),
       textColor: alarm.enabled ? null : theme.colorScheme.onSurfaceVariant,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Switch.adaptive(value: alarm.enabled, onChanged: onChanged),
+          // Named by its alarm, so a screen reader says which one it turns.
+          Semantics(
+            label: title,
+            child: Switch.adaptive(value: alarm.enabled, onChanged: onChanged),
+          ),
           const AppForwardChevron(),
         ],
       ),
@@ -335,19 +378,52 @@ class _AlarmOptions extends ConsumerWidget {
           subtitle: l10n.alarmOptionsHint,
         ),
         AppSelectField<int>(
-          label: l10n.alarmSnoozeLength,
-          value: options.snoozeMinutes,
+          label: l10n.alarmUpcomingLabel,
+          value: options.upcomingMinutes,
           options: [
-            for (final minutes in PrayerAlarmOptions.snoozeChoices)
+            for (final minutes in PrayerAlarmOptions.upcomingChoices)
               AppSelectOption(
                 value: minutes,
-                label: l10n.minutesCount(minutes, number(minutes)),
-                icon: Icons.snooze,
+                label: minutes == 0
+                    ? l10n.alarmUpcomingOff
+                    : alarmLength(l10n, minutes ~/ 60, minutes % 60, number),
+                icon: minutes == 0
+                    ? Icons.notifications_off_outlined
+                    : Icons.notifications_active_outlined,
               ),
           ],
           onChanged: (minutes) =>
-              notifier.save(options.copyWith(snoozeMinutes: minutes)),
+              notifier.save(options.copyWith(upcomingMinutes: minutes)),
         ),
+        Padding(
+          padding: const EdgeInsetsDirectional.only(
+            top: AppTokens.spaceSmall,
+            start: AppTokens.spaceSmall,
+          ),
+          child: Text(
+            l10n.alarmUpcomingHint,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        if (abilities.ringsAsAlarm) ...[
+          const SizedBox(height: AppTokens.spaceMedium),
+          AppSelectField<int>(
+            label: l10n.alarmSnoozeLength,
+            value: options.snoozeMinutes,
+            options: [
+              for (final minutes in PrayerAlarmOptions.snoozeChoices)
+                AppSelectOption(
+                  value: minutes,
+                  label: l10n.minutesCount(minutes, number(minutes)),
+                  icon: Icons.snooze,
+                ),
+            ],
+            onChanged: (minutes) =>
+                notifier.save(options.copyWith(snoozeMinutes: minutes)),
+          ),
+        ],
         if (abilities.volumeKeys) ...[
           const SizedBox(height: AppTokens.spaceMedium),
           AppSelectField<AlarmVolumeKeys>(

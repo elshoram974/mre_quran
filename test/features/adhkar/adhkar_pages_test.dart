@@ -414,12 +414,12 @@ void main() {
       GoRouter.of(tester.element(find.byType(AdhkarSectionPage))).pop();
       await tester.pumpAndSettle();
       expect(find.text('المفضلة'), findsOneWidget);
-      // The sections, then what to say now, then the favourites.
+      // What to say now leads, then its favourites, then the sections.
       final sectionsTop = tester.getTopLeft(find.text('الأدعية')).dy;
       final nowTop = tester.getTopLeft(find.text('المقترح الآن')).dy;
       final favoritesTop = tester.getTopLeft(find.text('المفضلة')).dy;
-      expect(sectionsTop, lessThan(nowTop));
       expect(nowTop, lessThan(favoritesTop));
+      expect(favoritesTop, lessThan(sectionsTop));
       expect(
         find.descendant(
           of: find.byType(CollectionCard),

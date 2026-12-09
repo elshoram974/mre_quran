@@ -281,6 +281,70 @@ void main() {
       expect(settings.iqamaAfter(DailyPrayer.asr), 15);
     });
 
+    test('the usual gaps are per prayer, counted from the adhan', () {
+      expect(PrayerSettings.defaultIqamaMinutes, {
+        DailyPrayer.fajr: 20,
+        DailyPrayer.dhuhr: 15,
+        DailyPrayer.asr: 15,
+        DailyPrayer.maghrib: 10,
+        DailyPrayer.isha: 15,
+      });
+    });
+
+    test('Friday has no Dhuhr iqama, the other prayers keep theirs', () {
+      final friday = DateTime(2026, 10, 9, 3);
+      final iqamas = PrayerAlertPlan.compute(
+        place: _cairo,
+        settings: const PrayerSettings(iqamaReminder: true),
+        now: friday,
+        days: 1,
+      ).where((alert) => alert.kind == PrayerAlertKind.iqama);
+      expect(iqamas.map((alert) => alert.prayer), [
+        DailyPrayer.fajr,
+        DailyPrayer.asr,
+        DailyPrayer.maghrib,
+        DailyPrayer.isha,
+      ]);
+    });
+
+    test('the wait runs from the adhan to the iqama, and ends there', () {
+      const settings = PrayerSettings(iqamaReminder: true);
+      final day = PrayerDay.compute(_cairo, PrayerMethod.egyptian, _day);
+      IqamaWait? at(DateTime now) => IqamaClock.waiting(
+        place: _cairo,
+        method: PrayerMethod.egyptian,
+        settings: settings,
+        now: now,
+      );
+      expect(at(day.fajr.subtract(const Duration(seconds: 1))), isNull);
+      final wait = at(day.fajr)!;
+      expect(wait.adhan, day.fajr);
+      expect(wait.at, day.fajr.add(const Duration(minutes: 20)));
+      expect(at(wait.at.subtract(const Duration(seconds: 1))), isNotNull);
+      expect(at(wait.at), isNull);
+    });
+
+    test('an iqama after midnight still belongs to the evening before', () {
+      // In Moscow in June Isha is called after midnight.
+      final moscow = PrayerPlace(55.75, 37.6);
+      const settings = PrayerSettings(iqamaReminder: true);
+      final eve = DateTime(2026, 6, 21);
+      final isha = PrayerDay.compute(
+        moscow,
+        PrayerMethod.forPlace(moscow),
+        eve,
+      ).isha;
+      expect(isha.day, 22);
+      final wait = IqamaClock.waiting(
+        place: moscow,
+        method: PrayerMethod.forPlace(moscow),
+        settings: settings,
+        now: isha.add(const Duration(minutes: 1)),
+      );
+      expect(wait?.prayer, DailyPrayer.isha);
+      expect(wait?.at, isha.add(const Duration(minutes: 15)));
+    });
+
     test('a gap already past is not planned', () {
       final late = PrayerAlertPlan.compute(
         place: _cairo,

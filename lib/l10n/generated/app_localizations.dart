@@ -2038,6 +2038,42 @@ abstract class AppLocalizations {
   /// **'Snooze length'**
   String get alarmSnoozeLength;
 
+  /// No description provided for @alarmUpcomingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Notice before an alarm'**
+  String get alarmUpcomingLabel;
+
+  /// No description provided for @alarmUpcomingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A quiet notice that the next alarm is coming, with a button to skip that one ring.'**
+  String get alarmUpcomingHint;
+
+  /// No description provided for @alarmUpcomingOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get alarmUpcomingOff;
+
+  /// No description provided for @alarmUpcomingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming alarm'**
+  String get alarmUpcomingTitle;
+
+  /// No description provided for @alarmUpcomingSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip this ring'**
+  String get alarmUpcomingSkip;
+
+  /// No description provided for @alarmUpcomingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} alarm at {time} · rings in {left}'**
+  String alarmUpcomingBody(String name, String time, String left);
+
   /// No description provided for @alarmVolumeKeysLabel.
   ///
   /// In en, this message translates to:
@@ -3171,6 +3207,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Start over'**
   String get adhkarRestart;
+
+  /// No description provided for @adhkarFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all as read'**
+  String get adhkarFinish;
+
+  /// No description provided for @adhkarAllDoneToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s adhkar are done'**
+  String get adhkarAllDoneToday;
+
+  /// No description provided for @adhkarAllDoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing left to suggest now. Open the adhkar to read any list again.'**
+  String get adhkarAllDoneHint;
 
   /// No description provided for @adhkarLoadError.
   ///
@@ -5401,7 +5455,7 @@ abstract class AppLocalizations {
   /// No description provided for @iqamaIntro.
   ///
   /// In en, this message translates to:
-  /// **'At the iqama you get a notice with «قد قامت الصلاة، قد قامت الصلاة» (the prayer is established), not the whole iqama. Set here how many minutes after the adhan each prayer is established at your mosque.'**
+  /// **'At the iqama you get a notice with «قد قامت الصلاة، قد قامت الصلاة» (the prayer is established), not the whole iqama. Set here how many minutes after the adhan each prayer is established at your mosque, counted from the time of the adhan, not from when its sound ends.'**
   String get iqamaIntro;
 
   /// No description provided for @iqamaSwitch.

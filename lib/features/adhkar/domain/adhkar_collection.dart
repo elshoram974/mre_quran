@@ -212,16 +212,75 @@ extension AdhkarSuggestion on AdhkarCatalog {
     AdhkarCollection? best;
     var bestDistance = 1 << 30;
     for (final collection in collections) {
-      final at = collection.reminderMinutes;
-      if (at == null) continue;
-      final gap = (at - minutesNow).abs();
-      final distance = gap > 720 ? 1440 - gap : gap;
+      final distance = _distanceTo(collection, minutesNow);
+      if (distance == null) continue;
       if (distance < bestDistance) {
         best = collection;
         bestDistance = distance;
       }
     }
     return best ?? (collections.isEmpty ? null : collections.first);
+  }
+
+  /// Minutes between [collection]'s reminder time and [minutesNow], round the
+  /// clock; null when it has no time.
+  static int? _distanceTo(AdhkarCollection collection, int minutesNow) {
+    final at = collection.reminderMinutes;
+    if (at == null) return null;
+    final gap = (at - minutesNow).abs();
+    return gap > 720 ? 1440 - gap : gap;
+  }
+
+  /// The lists to offer, best first: the one for this time of day (by the
+  /// prayer times when [fajr], [dhuhr] and [isha] are all given, else by the
+  /// hour), then the other timed lists, nearest in time first.
+  List<AdhkarCollection> suggestionOrder({
+    required DateTime now,
+    DateTime? fajr,
+    DateTime? dhuhr,
+    DateTime? isha,
+  }) {
+    final minutes = now.hour * 60 + now.minute;
+    final first = fajr != null && dhuhr != null && isha != null
+        ? suggestedBetweenPrayers(
+            now: now,
+            fajr: fajr,
+            dhuhr: dhuhr,
+            isha: isha,
+          )
+        : suggestedAt(minutes);
+    if (first == null) return const [];
+    final rest =
+        [
+          for (final collection in collections)
+            if (collection != first && collection.reminderMinutes != null)
+              collection,
+        ]..sort(
+          (a, b) =>
+              _distanceTo(a, minutes)!.compareTo(_distanceTo(b, minutes)!),
+        );
+    return [first, ...rest];
+  }
+
+  /// The list to offer now that skips the ones [isDone] says are finished
+  /// for the current day or prayer: the morning list done at 09:00 moves the
+  /// suggestion to the evening list. Null when every one is done.
+  AdhkarCollection? suggestedOpen({
+    required DateTime now,
+    required bool Function(AdhkarCollection collection) isDone,
+    DateTime? fajr,
+    DateTime? dhuhr,
+    DateTime? isha,
+  }) {
+    for (final collection in suggestionOrder(
+      now: now,
+      fajr: fajr,
+      dhuhr: dhuhr,
+      isha: isha,
+    )) {
+      if (!isDone(collection)) return collection;
+    }
+    return null;
   }
 
   /// The collection for the part of the day the prayer times put [now] in:

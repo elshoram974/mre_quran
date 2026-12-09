@@ -7,6 +7,7 @@ import 'package:mre_quran/core/widgets/app_search_button.dart';
 import 'package:mre_quran/core/widgets/app_fold_header.dart';
 import 'package:mre_quran/core/widgets/app_tag.dart';
 import 'package:mre_quran/features/adhkar/presentation/adhkar_section_page.dart';
+import 'package:mre_quran/features/adhkar/presentation/collection_card.dart';
 import 'package:mre_quran/features/prayer_guide/presentation/prayer_guide_page.dart';
 import 'package:mre_quran/features/tools/domain/tools_feature.dart';
 import 'package:mre_quran/features/tools/domain/tools_section.dart';
@@ -86,9 +87,12 @@ void main() {
         theme: AppTheme.dark,
       );
       expect(tester.takeException(), isNull);
+      // The suggestion above them pushes the tiles down the tab.
       for (final section in ToolsSection.pages) {
+        await scrollToFind(tester, _tile(section));
         expect(_tile(section), findsOneWidget);
       }
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('iOS glass lays out without error', (tester) async {
@@ -111,6 +115,33 @@ void main() {
       );
       semantics.dispose();
     });
+  });
+
+  group('the order of the tab', () {
+    for (final (name, size) in [
+      ('compact', const Size(320, 2400)),
+      ('medium', const Size(700, 2400)),
+      ('expanded', const Size(1100, 2400)),
+    ]) {
+      // Tall, so the whole tab is built and its order can be read.
+      testWidgets('$name: what to read now leads, then the sections, then '
+          'the features', (tester) async {
+        await pumpAdhkarApp(
+          tester,
+          size: size,
+          settings: MemorySettingsRepository(),
+        );
+        expect(tester.takeException(), isNull);
+        final now = tester.getTopLeft(find.byType(CollectionCard).first).dy;
+        final sections = tester.getTopLeft(_tile(ToolsSection.prayer)).dy;
+        final features = tester
+            .getTopLeft(find.byKey(const ValueKey('toolsFeaturesHeader')))
+            .dy;
+        expect(now, lessThan(sections));
+        expect(sections, lessThan(features));
+        expect(find.text('المقترح الآن'), findsOneWidget);
+      });
+    }
   });
 
   group('each tile opens its section', () {

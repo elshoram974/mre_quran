@@ -1,5 +1,10 @@
 import 'package:meta/meta.dart';
 
+import '../../adhkar/domain/adhkar_reminder_plan.dart';
+import '../../adhkar/domain/reminder_setting.dart';
+import '../../prayer/domain/prayer_times.dart';
+import '../../prayer/domain/prayer_tuning.dart';
+
 /// How often a reminder the person made comes.
 enum ReminderRepeat {
   /// Every day.
@@ -40,7 +45,10 @@ class ReminderSlot {
 /// A reminder the person made for themselves, with their own words.
 ///
 /// It repeats daily, on chosen days of the week, or on a day of the month,
-/// and may come at several times of the day.
+/// and may come at several times of the day. A daily or weekly one may instead
+/// follow a prayer: [offset] minutes from its time ([prayer]), planned from the
+/// prayer times of the person's place; [times] are then the fixed times it
+/// falls back on while no place is known.
 @immutable
 class CustomReminder {
   /// Creates a reminder. Prefer [normalized] for what the person typed.
@@ -52,6 +60,8 @@ class CustomReminder {
     this.repeat = ReminderRepeat.daily,
     this.weekdays = const {},
     this.dayOfMonth = 1,
+    this.prayer,
+    this.offset = 0,
     this.enabled = true,
   });
 
@@ -72,6 +82,7 @@ class CustomReminder {
       return null;
     }
     final weekdays = json['weekdays'];
+    final prayerName = json['p'];
     final reminder = CustomReminder(
       id: id,
       title: title,
@@ -88,6 +99,10 @@ class CustomReminder {
               day,
       },
       dayOfMonth: json['day'] is int ? json['day']! as int : 1,
+      prayer: DailyPrayer.values
+          .where((value) => value.name == prayerName)
+          .firstOrNull,
+      offset: json['o'] is int ? json['o']! as int : 0,
       enabled: json['on'] != false,
     ).normalized();
     return reminder.problem == null ? reminder : null;
@@ -131,8 +146,16 @@ class CustomReminder {
   /// The day of the month of a monthly reminder, 1 to [maxDayOfMonth].
   final int dayOfMonth;
 
-  /// Times of the day, minutes after midnight, earliest first.
+  /// Times of the day, minutes after midnight, earliest first. For one that
+  /// follows a [prayer], the times it comes at while no place is known.
   final List<int> times;
+
+  /// The prayer a daily or weekly reminder follows, or null for fixed times.
+  final DailyPrayer? prayer;
+
+  /// Minutes after [prayer]'s time, negative for before it, within
+  /// `-ReminderSetting.maxOffset` to `ReminderSetting.maxOffset`.
+  final int offset;
 
   /// Whether it comes.
   final bool enabled;
@@ -157,6 +180,12 @@ class CustomReminder {
           if (day >= DateTime.monday && day <= DateTime.sunday) day,
       },
       dayOfMonth: dayOfMonth.clamp(1, maxDayOfMonth),
+      // A day of the month has no prayer to follow.
+      prayer: repeat == ReminderRepeat.monthly ? null : prayer,
+      offset: offset.clamp(
+        -ReminderSetting.maxOffset,
+        ReminderSetting.maxOffset,
+      ),
       times: ({...times}.where((time) => time >= 0 && time < 1440).toList()
         ..sort()),
       enabled: enabled,
@@ -173,6 +202,42 @@ class CustomReminder {
     }
     if (slots.length > maxSlots) return ReminderProblem.tooManyMoments;
     return null;
+  }
+
+  /// Where the prayer times come from: the moments of a reminder that follows
+  /// a prayer on the days after [now], for [days] days from today, one a day
+  /// (see [AdhkarReminderPlan.compute]). The days of a weekly one are those of
+  /// the day its prayer belongs to. Empty when it follows no prayer.
+  List<PlannedReminder> planFromPrayer({
+    required PrayerPlace place,
+    required PrayerMethod method,
+    required PrayerTuning tuning,
+    required DateTime now,
+    required int days,
+  }) {
+    final prayer = this.prayer;
+    if (prayer == null) return const [];
+    final planned = AdhkarReminderPlan.compute(
+      setting: ReminderSetting(
+        enabled: true,
+        minutes: 0,
+        prayer: prayer,
+        offset: offset,
+      ),
+      place: place,
+      method: method,
+      tuning: tuning,
+      now: now,
+      days: days,
+    );
+    if (repeat != ReminderRepeat.weekly) return planned;
+    return [
+      for (final moment in planned)
+        if (weekdays.contains(
+          DateTime(now.year, now.month, now.day + moment.dayOffset).weekday,
+        ))
+          moment,
+    ];
   }
 
   /// Every moment it comes at, which the system is given one by one.
@@ -237,6 +302,8 @@ class CustomReminder {
     Set<int>? weekdays,
     int? dayOfMonth,
     List<int>? times,
+    DailyPrayer? prayer,
+    int? offset,
     bool? enabled,
   }) => CustomReminder(
     id: id,
@@ -246,6 +313,8 @@ class CustomReminder {
     weekdays: weekdays ?? this.weekdays,
     dayOfMonth: dayOfMonth ?? this.dayOfMonth,
     times: times ?? this.times,
+    prayer: prayer ?? this.prayer,
+    offset: offset ?? this.offset,
     enabled: enabled ?? this.enabled,
   );
 
@@ -258,6 +327,7 @@ class CustomReminder {
     if (repeat == ReminderRepeat.weekly) 'weekdays': weekdays.toList()..sort(),
     if (repeat == ReminderRepeat.monthly) 'day': dayOfMonth,
     'times': times,
+    if (prayer != null) ...{'p': prayer!.name, 'o': offset},
     'on': enabled,
   };
 }

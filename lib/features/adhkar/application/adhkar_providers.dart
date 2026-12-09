@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:meta/meta.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/diagnostics/app_logger.dart';
@@ -64,6 +65,12 @@ class AdhkarProgressNotifier extends AsyncNotifier<AdhkarProgress> {
   Future<void> resetDhikr(AdhkarCollection collection, Dhikr dhikr) =>
       _apply(_current.resetDhikr(collection, dhikr));
 
+  /// Marks every dhikr of [collection] as said in full for today, so the
+  /// list counts as read: the progress bar, the suggestion and the home
+  /// widget all follow at once.
+  Future<void> finish(AdhkarCollection collection) =>
+      _apply(_current.finish(collection, now: _now));
+
   /// Clears today's counts of [collection].
   Future<void> reset(AdhkarCollection collection) =>
       _apply(_current.reset(collection));
@@ -111,18 +118,98 @@ final afterPrayerProvider = Provider<String?>((ref) {
 });
 
 /// The list to offer first: by the prayer times at the person's place when
-/// there is one, else by the hour (`AdhkarSuggestion`).
+/// there is one, else by the hour (`AdhkarSuggestion`), moving on past the
+/// lists already finished today. Null when the catalog is empty or every
+/// timed list is finished.
 final suggestedCollectionProvider = Provider<AdhkarCollection?>((ref) {
   final catalog = ref.watch(adhkarCatalogProvider).value;
   if (catalog == null) return null;
   final now = ref.watch(tickingNowProvider);
   final day = ref.watch(prayerDayProvider);
-  if (day == null) return catalog.suggestedAt(now.hour * 60 + now.minute);
-  return catalog.suggestedBetweenPrayers(
+  final progress = _today(ref);
+  final after = ref.watch(afterPrayerProvider);
+  return catalog.suggestedOpen(
     now: now,
-    fajr: day.fajr,
-    dhuhr: day.dhuhr,
-    isha: day.isha,
+    fajr: day?.fajr,
+    dhuhr: day?.dhuhr,
+    isha: day?.isha,
+    isDone: (collection) =>
+        progress?.isComplete(collection, afterPrayer: after) ?? false,
+  );
+});
+
+/// What the suggested-dhikr home widget shows: the list being said, else the
+/// suggested one, with today's numbers; the same state the Tools tab shows.
+@immutable
+class AdhkarWidgetTarget {
+  /// Creates the target.
+  const AdhkarWidgetTarget({
+    required this.collection,
+    required this.resuming,
+    required this.doneEntries,
+    required this.totalEntries,
+    required this.fraction,
+  });
+
+  /// Every list is finished for now: the widget shows a done state.
+  const AdhkarWidgetTarget.allDone()
+    : collection = null,
+      resuming = false,
+      doneEntries = 0,
+      totalEntries = 0,
+      fraction = 1;
+
+  /// The list to show; null when everything is finished.
+  final AdhkarCollection? collection;
+
+  /// Whether it is a list begun and not finished, not a suggestion.
+  final bool resuming;
+
+  /// Entries finished in it.
+  final int doneEntries;
+
+  /// Entries it needs.
+  final int totalEntries;
+
+  /// Share of its repeats said, 0 to 1; 0 when it needs none.
+  final double fraction;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AdhkarWidgetTarget &&
+      other.collection == collection &&
+      other.resuming == resuming &&
+      other.doneEntries == doneEntries &&
+      other.totalEntries == totalEntries &&
+      other.fraction == fraction;
+
+  @override
+  int get hashCode =>
+      Object.hash(collection, resuming, doneEntries, totalEntries, fraction);
+}
+
+/// The widget's list and numbers. Null while the adhkar are not loaded or the
+/// catalog is empty.
+final adhkarWidgetTargetProvider = Provider<AdhkarWidgetTarget?>((ref) {
+  final catalog = ref.watch(adhkarCatalogProvider).value;
+  if (catalog == null || catalog.collections.isEmpty) return null;
+  final progress = _today(ref) ?? const AdhkarProgress(day: '');
+  final after = ref.watch(afterPrayerProvider);
+  final resuming =
+      ref.watch(activeSessionProvider) ??
+      progress.lastInProgress(catalog.collections, afterPrayer: after);
+  final collection = resuming ?? ref.watch(suggestedCollectionProvider);
+  if (collection == null) return const AdhkarWidgetTarget.allDone();
+  final repeats = collection.requiredRepeats(afterPrayer: after);
+  return AdhkarWidgetTarget(
+    collection: collection,
+    resuming: resuming != null,
+    doneEntries: progress.doneEntries(collection, afterPrayer: after),
+    totalEntries: collection.requiredEntries(afterPrayer: after).length,
+    fraction: repeats == 0
+        ? 0
+        : (progress.doneRepeats(collection, afterPrayer: after) / repeats)
+              .clamp(0.0, 1.0),
   );
 });
 

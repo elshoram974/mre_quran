@@ -16,6 +16,7 @@ import '../application/dhikr_counter.dart';
 import '../domain/adhkar_collection.dart';
 import 'adhkar_complete_card.dart';
 import '../../settings/presentation/reading_text_pinch.dart';
+import 'adhkar_finish_button.dart';
 import 'adhkar_progress_strip.dart';
 import 'dhikr_card.dart';
 
@@ -139,10 +140,20 @@ class _SessionState extends ConsumerState<_Session> {
             padding.end,
             8,
           ),
-          child: AdhkarProgressStrip(
-            done: progress.doneEntries,
-            total: progress.totalEntries,
-            fraction: progress.fraction,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AdhkarProgressStrip(
+                done: progress.doneEntries,
+                total: progress.totalEntries,
+                fraction: progress.fraction,
+              ),
+              if (!progress.complete)
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: AdhkarFinishButton(collection: collection),
+                ),
+            ],
           ),
         ),
         Expanded(

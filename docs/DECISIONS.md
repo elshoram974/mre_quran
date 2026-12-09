@@ -719,6 +719,10 @@
   earlier set in Egyptian pronunciation was dropped); permission is asked for (`AUDIO_PENDING_LICENCES.md`, W6).
 - **Limit:** with the iqama's notices Android is now given up to 300 notifications at once (it was 150), well below the
   alarms a phone allows an app; the plan still covers 30 days and is made again at each start.
+- **Amended (2026-12-09):** the gap is counted from the adhan's time (when the muadhdhin calls, as in mosques and in
+  prayer apps), never from the end of the adhan's recording, so a long adhan does not delay it, and the notice is a
+  scheduled time that the adhan's sound does not cancel. Friday's Dhuhr has none. The per-prayer usual gaps above stay.
+  Tests: `test/features/prayer/prayer_tuning_test.dart`.
 
 ## D-064: One dua after the adhan ships with the app; the other is downloaded
 
@@ -1472,6 +1476,17 @@
 - **Why:** the alarm must ring on the minute, with the phone locked, and show itself, as the phone's own clock does.
   Store declarations are unchanged: `SCHEDULE_EXACT_ALARM` and `USE_FULL_SCREEN_INTENT` as in
   `docs/STORE_COMPLIANCE.md`; `USE_EXACT_ALARM` stays unused. Not verified on a real Huawei or Android 14 phone.
+- **Amended 2026-12-09:** the weekday rule is now one place: `PrayerAlarm.effectiveWeekdays` (empty means all
+  seven), with `everyDay` and `ringsOn`, used by `PrayerAlarmPlan.compute` and the list's days line. Checked layer by
+  layer: the form text, the default (`{}`), `toJson`/`tryFromJson`/`copyWith` and the repository keep an empty
+  choice as empty (an old save without the field reads the same); the plan makes one dated ring a day for 30 days;
+  Android (`PrayerAlarmScheduler`, `AlarmChain`, `PrayerAlarmReceiver`, `AlarmRestoreReceiver`) and iOS AlarmKit
+  (`PrayerAlarmClock.schedule`, `.fixed(date)`) only ever receive dated rings, never weekdays, so they cannot read
+  empty as none, and a ring, a boot, a clock or zone change, or a snooze arms the next stored ring whatever the
+  days; no native change was needed. Unit tests: empty equals all seven for every prayer over 30 days, a subset
+  is kept, the midnight and clock-change edges, the next ring after a snooze, storage round trip; a widget test
+  holds the list's «كل يوم» and the form's next ring. Not run on a device or the iOS simulator. The prayer tests
+  assume a Cairo-like time zone, as the existing ones do.
 
 ## D-116: The daily adhkar reminders follow the prayers by default: morning after Fajr, evening after Asr, sleep after Isha
 
@@ -1496,3 +1511,105 @@
   stays. A person who had picked exactly the old default time by hand cannot be told apart, and moves to the new default.
 - **Why:** the owner asked that morning adhkar come after Fajr, evening adhkar after Asr and sleep adhkar an hour after
   Isha, unless the person sets otherwise (2026-12-09).
+- **Amended (2026-12-09):** the owner asked that the prayer-linked adhkar come about half an hour after the prayer,
+  not 20 minutes: the morning adhkar now default to 30 minutes after Fajr and the evening adhkar to 30 after Asr (sleep
+  stays 60 after Isha). A setting saved as «default» (`d`, which stores no prayer or offset) follows the new default,
+  so nobody who only saw the 20-minute one stays on it; one the person chose keeps its value. The after-prayer adhkar
+  reminder (`PrayerSettings.afterMinutes`) was already tied to each prayer's time; its default goes from 15 to 30
+  minutes (`defaultAfterMinutes`) for the same reason (the adhan, the usual wait for the iqama and the prayer). It
+  cannot tell a saved 15 chosen by hand from the old default, so someone who already saved the setting keeps what is
+  saved. The Friday Kahf reminder stays at 09:00: it belongs to the day, not to a prayer.
+
+## D-117: One planner for every scheduled notification: priority, a budget, and a saved plan
+
+- **Before:** each feature planned on its own and capped itself for iOS (prayer alerts 47 plus a renewal notice, alarms
+  6, fasts 8, adhkar 3 days), but nothing held the total to iOS's 64 pending: the person's own reminders (up to 20
+  reminders with 14 moments each, all repeating) and the weekly ones were not counted at all, so iOS could drop
+  notifications by its own rule (the farthest in time), whatever they were. Nothing was saved about the plan. What
+  re-planned already: the app's start and return (`ReminderClockWatcher`), a moved clock, zone or date, the place, method
+  and tuning, a settings change, the Android background job (boot, package replaced, time, zone, date, daily) and iOS's
+  background refresh (about every 6 hours at best).
+- **Decision:** `PlannedReminderScheduler` (`lib/core/notifications/`) wraps the plugin scheduler, so every notification
+  that goes through `ReminderScheduler` (adhan and prayer alerts, alarms as notices, iqama, before-prayer, sunrise,
+  adhkar after prayers, morning/evening/sleep, weekly, Friday, fasts, custom reminders, any new one) is a *wanted*
+  entry (`NoticeEntry`), and the phone is given only the best `NoticeBudget` of them (iOS 64 minus one slot for the
+  "open the app" notice; Android 300, only to keep the plugin's list sane, as the adhan and the notice before a prayer
+  run on native alarms that do not count).
+- **Order (`NoticePlan.select`):** what is due in the next 24 hours first, then the rest, each by priority and then
+  time. Priority: alarm, adhan (alert at prayer time), before-prayer, iqama, adhkar (including after-prayer and weekly),
+  the person's reminders, sunrise, fasts. A repeating entry counts at its next firing. So a tomorrow-morning adhkar is
+  not pushed out by an adhan six days away, and a flood of low-priority ones never takes an adhan's place.
+- **Nothing lost:** an entry that did not fit stays wanted (and saved). `replan()` hands it to the phone when earlier
+  ones have fired: on the app's start and every return, after a moved clock/zone/date, at the end of the background
+  re-plan. A feature that plans again replaces its own entries by their stable ids; an unchanged entry is not touched.
+  An entry whose time has passed is dropped and never given again (re-plan, reboot, restore). The notice to open the app
+  (iOS) comes one minute after the last notification the phone was given, while some are held back.
+- **Saved** (`notifications.plan.v1`): the wanted entries, the stamp of each one the phone holds, the end of the plan
+  and the UTC offset it was made in. After a kill or a reboot nothing is doubled (same id, same stamp: no call); a
+  phone that lost its list is given it again; a changed offset gives every repeating entry again, as the phone keeps
+  them at the hour of the zone they were given in.
+- **Kept as it was:** each feature's own reach (days ahead, its own iOS cap) stays and now serves as its share; the
+  alarm-clock (AlarmKit/native) and the native adhan paths are outside it. The 3-second test notice of the adhan page
+  goes through it too and is dropped when it has fired.
+- **Not possible:** iOS runs no code when a notification fires, so held-back entries wait for the app, or iOS's
+  background refresh, whichever comes first. Huawei without Google services: nothing here uses them.
+
+## D-118: The reminders the person makes can follow a prayer, like the adhkar's
+
+- **Why:** a person who makes his own dhikr reminder wants it around the prayers ("10 minutes before Maghrib", "30
+  minutes after Fajr"), not only at a clock time, as the built-in adhkar reminders already allow (D-116).
+- **Decision:** a daily or weekly `CustomReminder` has a mode: fixed times (as before) or tied to a prayer
+  (`prayer`: Fajr, Dhuhr, Asr, Maghrib, Isha; the app has no sunrise anchor), with `offset` minutes before (negative) or
+  after (positive), chosen from `AdhkarReminderDefaults.offsets` (-120 to +120 in steps; stored values are cut to
+  `ReminderSetting.maxOffset`, 180). A monthly reminder follows no prayer. Weekly keeps its days; daily is every day.
+  The model has no repeat count, so none is added.
+- **One implementation:** the planner is `AdhkarReminderPlan.compute` (prayer times of the saved place, method and
+  tuning, yesterday included for a time past midnight), reached through `CustomReminder.planFromPrayer`, which only
+  adds the weekday filter (the day the prayer belongs to). The editor is the shared `ReminderTimingEditor` (mode,
+  prayer, offset selects), used by the adhkar rows and the reminder form; the words come from
+  `reminderPrayerTiming`, so the list shows "every day · 10 minutes before Maghrib" in the app's digits.
+- **Planning:** one `scheduleOnce` per day for the coming days (7, 3 on iOS, as D-116), id
+  `custom:<id>:<dayOffset+1>`, so an edit replaces by id; every id goes through the central planner (D-117), which keeps
+  the budget. It plans again when the place, method or tuning changes (the provider watches the prayer state), at the
+  app's start and return and on a moved date, zone or offset (`ReminderClockWatcher` rebuilds it), and in the Android
+  background re-plan and iOS background refresh (`reschedule()`).
+- **No place yet:** it comes at its stored fixed `times` (9:00 for a new one), repeating, until the place is known, as in
+  D-116. Those times are kept while it is tied, and not asked for in the form.
+- **Migration:** nothing to migrate: `p` and `o` are absent in what was saved before, which reads as fixed times, and
+  toJson writes them only when tied.
+- **Not verified:** no device or iOS run; the plan is covered by unit and widget tests with a fake scheduler only.
+
+## D-119: Prayer alarms: a quiet notice before each ring with a way to skip it, a ten-minute timeout, and a check of what ringing needs
+
+- **Asked:** the owner wanted the alarm complete: a notice before it, as the phone's clock shows, real alarm behaviour when
+  it rings, and each alarm able to be switched off without deleting it.
+- **Decision (notice):** a setting for every alarm, «إشعار قبل المنبه»: off, 10, 30 (default), 60 or 120 minutes
+  (`PrayerAlarmOptions.upcomingMinutes`). That long before a ring a quiet notification says «منبه الفجر الساعة ٤:٥٠ ·
+  يرنّ بعد ٣٠ دقيقة» (app language and digits). It goes at the ring, by a time-out as well, and when the alarm is
+  switched off, deleted or the ring skipped. A ring planned when already inside the window (made sooner than the lead)
+  shows the notice at once, with the minutes that are left, rounded up (`AlarmRing.minutesLeft`).
+- **Android:** native, with the alarms, no Google services. A second `AlarmChain` (`prayer_alarm_notices`, one system alarm
+  armed at a time) fires at each notice's moment; `PrayerAlarmScheduler` posts it on a low-importance channel with the
+  button «تخطّي هذه المرة». Skip takes that one ring out of the alarm chain (`AlarmChain.drop`) and remembers its key and
+  moment (`prayer_alarm_skipped`, in boot-safe storage), so a re-plan of the app does not bring it back; the next day's
+  ring is not touched; editing the alarm to another time rings it (the remembered moment no longer matches). After a
+  restart, a new clock or zone, `AlarmRestoreReceiver` arms the notices again and shows the ones whose window has begun.
+- **iOS:** one notification per ring for the soonest four (`upcomingLimit`) through `PlannedReminderScheduler` (alarm
+  priority, silent), ids `PrayerAlarmPlan.firstNoticeId` and after, cancelled with the rings. Not possible on iOS: a Skip
+  button (no code runs when a notification's button is pressed, so it could not take the ring out of AlarmKit), removing
+  the notice when the ring comes (it stays until swiped away), and a notice for a ring already inside its window. Also
+  used where the alarms come only as notices (iOS before 26).
+- **Real alarm, checked by reading the code (no change):** full-screen screen over the lock screen with the screen on
+  (`PrayerAlarmActivity`, `setShowWhenLocked`/`setTurnScreenOn`, full-screen intent); alarm audio stream
+  (`USAGE_ALARM`, so it plays in silent and vibrate, on the alarm's volume), looping player with a wake lock; vibration
+  loop; Stop and Snooze buttons and volume keys; `setAlarmClock` (status-bar icon, next alarm in the system clock,
+  survives Doze); a twin inexact alarm if exact alarms are taken away; boot, update, clock and zone re-arm
+  (`AlarmRestoreReceiver`, also before unlock). **Changed:** the ring went quiet by itself after 5 minutes; it is now 10,
+  as the phone's clock does, and the notice stays silent as a missed alarm.
+- **Switch per alarm:** the model already had `enabled`, the list a switch on each row. Now the switch is named by its
+  alarm for screen readers, an off alarm reads «متوقف», and an alarm that is on shows «يرن بعد ذلك …» (its next ring in
+  30 days) on its row, none on an off one. A disabled alarm plans nothing: no ring, no notice, nothing handed to
+  Android or iOS; switching on plans again at once. An empty weekday choice means every day, as before.
+- **Not verified:** no device or iOS run. Android Kotlin compiles (`compileDebugKotlin`); the notice chain, Skip, restore
+  and the time-out have no Kotlin test. Dart: the lead maths (midnight, sooner than the lead), disabled alarms,
+  the setting and the switch (ar/en, dark, large text, compact/medium/expanded) and iOS notices are unit and widget tests.

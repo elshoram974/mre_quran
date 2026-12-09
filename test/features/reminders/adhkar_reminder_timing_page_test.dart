@@ -23,8 +23,8 @@ void main() {
       catalog: fixtureCatalogWithSleep(),
       reminders: _allOnByDefault(),
     );
-    expect(find.textContaining('بعد الفجر بـ ٢٠ دقيقة'), findsOneWidget);
-    expect(find.textContaining('بعد العصر بـ ٢٠ دقيقة'), findsOneWidget);
+    expect(find.textContaining('بعد الفجر بـ ٣٠ دقيقة'), findsOneWidget);
+    expect(find.textContaining('بعد العصر بـ ٣٠ دقيقة'), findsOneWidget);
     expect(find.textContaining('بعد العشاء بـ ٦٠ دقيقة'), findsOneWidget);
     expect(find.textContaining('الافتراضي'), findsNWidgets(3));
     expect(find.textContaining('بعد المغرب'), findsNothing);
@@ -39,8 +39,8 @@ void main() {
       reminders: _allOnByDefault(),
     );
     // The digits are the app's own, Arabic-Indic here by default.
-    expect(find.textContaining('٢٠ minutes after Fajr'), findsOneWidget);
-    expect(find.textContaining('٢٠ minutes after Asr'), findsOneWidget);
+    expect(find.textContaining('٣٠ minutes after Fajr'), findsOneWidget);
+    expect(find.textContaining('٣٠ minutes after Asr'), findsOneWidget);
     expect(find.textContaining('٦٠ minutes after Isha'), findsOneWidget);
     expect(find.textContaining('default'), findsNWidgets(3));
   });

@@ -3,7 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/core/notifications/reminder_payload.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler_provider.dart';
+import 'package:mre_quran/core/time/ticking_clock.dart';
 import 'package:mre_quran/features/adhkar/application/reminders_provider.dart';
+import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
+import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
 import 'package:mre_quran/features/reminders/application/custom_reminders_provider.dart';
 import 'package:mre_quran/features/reminders/domain/custom_reminder.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
@@ -209,5 +212,112 @@ void main() {
     expect(sent.title, 'مذاكرة');
     expect(sent.body, 'A reminder you made.');
     expect(sent.settingsLabel, 'Settings');
+  });
+
+  group('one that follows a prayer', () {
+    final cairo = PrayerPlace(30.0444, 31.2357);
+    final now = DateTime(2026, 10, 8, 9);
+
+    ProviderContainer makeWithPlace(PrayerPlace? place) {
+      final made = ProviderContainer(
+        overrides: [
+          reminderSchedulerProvider.overrideWithValue(scheduler),
+          customRemindersRepositoryProvider.overrideWithValue(repository),
+          settingsRepositoryProvider.overrideWithValue(
+            MemorySettingsRepository(),
+          ),
+          prayerRepositoryProvider.overrideWithValue(
+            MemoryPrayerRepository()..place = place,
+          ),
+          locationSourceProvider.overrideWithValue(FakeLocationSource()),
+          clockProvider.overrideWithValue(() => now),
+        ],
+      );
+      addTearDown(made.dispose);
+      return made;
+    }
+
+    CustomReminder tied({
+      String id = 'a',
+      ReminderRepeat repeat = ReminderRepeat.daily,
+      Set<int> weekdays = const {},
+    }) => CustomReminder(
+      id: id,
+      title: 'أذكار المغرب',
+      times: const [1080],
+      prayer: DailyPrayer.maghrib,
+      offset: -10,
+      repeat: repeat,
+      weekdays: weekdays,
+    );
+
+    test('is planned day by day from the real prayer times, with stable ids, '
+        'replacing an older plan on a change', () async {
+      container = makeWithPlace(cairo);
+      await container.read(prayerProvider.future);
+      final owner = await notifier();
+      expect(await owner.save(tied()), ReminderSaveResult.saved);
+
+      expect(scheduler.scheduled, isEmpty, reason: 'not a repeating time');
+      expect(scheduler.once, hasLength(RemindersNotifier.androidDays));
+      final today =
+          scheduler.once[CustomRemindersNotifier.notificationId('a', 1)]!;
+      expect(
+        today.at,
+        PrayerDay.compute(
+          cairo,
+          PrayerMethod.egyptian,
+          now,
+        ).maghrib.subtract(const Duration(minutes: 10)),
+      );
+      expect(today.title, 'أذكار المغرب');
+      expect(today.channel, ReminderChannel.custom);
+
+      await owner.setEnabled('a', false);
+      expect(scheduler.once, isEmpty);
+    });
+
+    test('a weekly one is planned only on its days', () async {
+      container = makeWithPlace(cairo);
+      await container.read(prayerProvider.future);
+      final owner = await notifier();
+      // Thursday the 8th and Monday the 12th are inside the week ahead.
+      await owner.save(
+        tied(
+          repeat: ReminderRepeat.weekly,
+          weekdays: const {DateTime.monday, DateTime.thursday},
+        ),
+      );
+      expect(scheduler.once.values.map((notice) => notice.at.weekday).toSet(), {
+        DateTime.monday,
+        DateTime.thursday,
+      });
+    });
+
+    test('until a place is known it comes at its fixed times', () async {
+      container = makeWithPlace(null);
+      final owner = await notifier();
+      await owner.save(tied());
+      expect(scheduler.once, isEmpty);
+      expect(
+        scheduler
+            .scheduled[CustomRemindersNotifier.notificationId('a', 0)]!
+            .minutes,
+        1080,
+      );
+    });
+
+    test('switched back to fixed times it drops the planned days', () async {
+      container = makeWithPlace(cairo);
+      await container.read(prayerProvider.future);
+      final owner = await notifier();
+      await owner.save(tied());
+      expect(scheduler.once, isNotEmpty);
+      await owner.save(
+        const CustomReminder(id: 'a', title: 'أذكار المغرب', times: [1080]),
+      );
+      expect(scheduler.once, isEmpty);
+      expect(scheduler.scheduled, hasLength(1));
+    });
   });
 }

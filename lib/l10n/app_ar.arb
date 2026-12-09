@@ -584,6 +584,25 @@
   "alarmOptionsTitle": "إعدادات المنبه",
   "alarmOptionsHint": "لكل منبهات الصلاة.",
   "alarmSnoozeLength": "مدة الغفوة",
+  "alarmUpcomingLabel": "إشعار قبل المنبه",
+  "alarmUpcomingHint": "إشعار هادئ بأن المنبه القادم قريب، وفيه زر لتخطّي هذه المرة فقط.",
+  "alarmUpcomingOff": "بدون",
+  "alarmUpcomingTitle": "منبه قادم",
+  "alarmUpcomingSkip": "تخطّي هذه المرة",
+  "alarmUpcomingBody": "منبه {name} الساعة {time} · يرنّ بعد {left}",
+  "@alarmUpcomingBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      },
+      "left": {
+        "type": "String"
+      }
+    }
+  },
   "alarmVolumeKeysLabel": "أزرار الصوت أثناء الرنين",
   "alarmVolumeKeysSnooze": "غفوة",
   "alarmVolumeKeysStop": "إيقاف",
@@ -944,6 +963,9 @@
   "adhkarCompleteTitle": "تقبّل الله منك",
   "adhkarCompleteBody": "أتممت {title} لليوم.",
   "adhkarRestart": "ابدأ من جديد",
+  "adhkarFinish": "اعتبارها مقروءة كلها",
+  "adhkarAllDoneToday": "أتممت أذكار اليوم",
+  "adhkarAllDoneHint": "لا شيء آخر لاقتراحه الآن. افتح الأذكار لتقرأ أي قائمة مرة أخرى.",
   "adhkarLoadError": "تعذّر تحميل الأذكار. حاول مرة أخرى.",
   "adhkarReminders": "التذكيرات",
   "adhkarRemindersNone": "لا يوجد تذكير مفعّل",
@@ -1873,7 +1895,7 @@
   "iqamaChannelName": "إقامة الصلاة",
   "iqamaPageTitle": "الإقامة",
   "iqamaTileSubtitle": "تنبيه عند إقامة كل صلاة، تضبط وقته بعد الأذان",
-  "iqamaIntro": "عند الإقامة يصلك تنبيه بعبارة «قد قامت الصلاة، قد قامت الصلاة»، لا الإقامة كاملة. تضبط هنا كم دقيقة بعد الأذان تقام كل صلاة في مسجدك.",
+  "iqamaIntro": "عند الإقامة يصلك تنبيه بعبارة «قد قامت الصلاة، قد قامت الصلاة»، لا الإقامة كاملة. تضبط هنا كم دقيقة بعد الأذان تقام كل صلاة في مسجدك، وتُحسب من وقت الأذان لا من انتهاء صوته.",
   "iqamaSwitch": "تنبيه الإقامة",
   "iqamaSwitchHint": "يأتيك عند إقامة الصلوات الخمس.",
   "iqamaSoundSwitch": "صوت التنبيه",

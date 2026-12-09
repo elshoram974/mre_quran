@@ -17,10 +17,13 @@ import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_segmented_control.dart';
 import '../../../core/widgets/app_select_field.dart';
 import '../../../core/widgets/app_time_picker.dart';
+import '../../adhkar/domain/adhkar_reminder_plan.dart';
+import '../../prayer/domain/prayer_times.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/custom_reminders_provider.dart';
 import '../domain/custom_reminder.dart';
 import 'reminder_labels.dart';
+import 'reminder_timing_editor.dart';
 
 /// The form to make a reminder or change one: its words, how often it comes,
 /// the days, and one or more times, with when it will first come.
@@ -83,7 +86,13 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
   late Set<int> _weekdays;
   late int _dayOfMonth;
   late List<int> _times;
+  DailyPrayer? _prayer;
+  late int _offset;
   late final String _id;
+  static const ReminderAnchor _firstPrayer = (
+    prayer: DailyPrayer.fajr,
+    offset: 0,
+  );
   bool _tried = false;
   bool _saving = false;
 
@@ -101,6 +110,8 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
     _weekdays = {...?initial?.weekdays};
     _dayOfMonth = initial?.dayOfMonth ?? 1;
     _times = [...?initial?.times];
+    _prayer = initial?.prayer;
+    _offset = initial?.offset ?? 0;
     if (initial == null) _times = [_defaultTime];
   }
 
@@ -119,6 +130,8 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
     weekdays: _weekdays,
     dayOfMonth: _dayOfMonth,
     times: _times,
+    prayer: _prayer,
+    offset: _offset,
     enabled: widget.initial?.enabled ?? true,
   ).normalized();
 
@@ -205,7 +218,8 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
     final displayDigits = ref.watch(displayDigitsFormatterProvider);
     final draft = _draft;
     final problem = _problemText(draft);
-    final next = draft.problem == null
+    // A reminder that follows a prayer has no time until the place is known.
+    final next = draft.problem == null && draft.prayer == null
         ? draft.nextAfter(ref.watch(clockProvider)())
         : null;
     return ListView(
@@ -237,7 +251,9 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
           segments: {
             ReminderRepeat.daily: l10n.reminderRepeatDaily,
             ReminderRepeat.weekly: l10n.reminderRepeatWeekly,
-            ReminderRepeat.monthly: l10n.reminderRepeatMonthly,
+            // A day of the month has no prayer to follow.
+            if (_prayer == null)
+              ReminderRepeat.monthly: l10n.reminderRepeatMonthly,
           },
           value: _repeat,
           onChanged: (value) => setState(() => _repeat = value),
@@ -280,50 +296,67 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
           ),
         ],
         const SizedBox(height: 24),
-        AppSectionHeader(
-          title: l10n.reminderTimesLabel,
-          subtitle: l10n.reminderTimesHint,
-        ),
-        for (var index = 0; index < _times.length; index++) ...[
-          AppCard(
-            padding: const EdgeInsetsDirectional.only(start: 16, end: 4),
-            onTap: () => _changeTime(index),
-            child: Row(
-              children: [
-                const Icon(Icons.access_time_rounded),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    formatReminderTime(context, _times[index], displayDigits),
-                    // The accent says the time can be changed by a tap.
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: theme.colorScheme.primary,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: l10n.reminderRemoveTime,
-                  onPressed: _times.length > 1
-                      ? () => setState(() => _times.removeAt(index))
-                      : null,
-                  icon: const Icon(Icons.delete_outline),
-                ),
-              ],
-            ),
+        if (_repeat != ReminderRepeat.monthly) ...[
+          AppSectionHeader(title: l10n.reminderModeLabel),
+          ReminderTimingEditor(
+            prayer: _prayer,
+            offset: _offset,
+            fallback: _firstPrayer,
+            formatNumber: digits,
+            onPrayer: (prayer, offset) => setState(() {
+              _prayer = prayer;
+              _offset = offset;
+            }),
+            onFixed: () => setState(() => _prayer = null),
           ),
           const SizedBox(height: 8),
         ],
-        if (_times.length < CustomReminder.maxTimes)
-          OutlinedButton.icon(
-            onPressed: _addTime,
-            icon: const Icon(Icons.add),
-            label: Text(l10n.reminderAddTime),
-          )
-        else
-          AppNotice(
-            l10n.reminderTimesLimit(digits(CustomReminder.maxTimes)),
-            icon: Icons.info_outline,
+        if (_prayer == null) ...[
+          AppSectionHeader(
+            title: l10n.reminderTimesLabel,
+            subtitle: l10n.reminderTimesHint,
           ),
+          for (var index = 0; index < _times.length; index++) ...[
+            AppCard(
+              padding: const EdgeInsetsDirectional.only(start: 16, end: 4),
+              onTap: () => _changeTime(index),
+              child: Row(
+                children: [
+                  const Icon(Icons.access_time_rounded),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      formatReminderTime(context, _times[index], displayDigits),
+                      // The accent says the time can be changed by a tap.
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: l10n.reminderRemoveTime,
+                    onPressed: _times.length > 1
+                        ? () => setState(() => _times.removeAt(index))
+                        : null,
+                    icon: const Icon(Icons.delete_outline),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+          if (_times.length < CustomReminder.maxTimes)
+            OutlinedButton.icon(
+              onPressed: _addTime,
+              icon: const Icon(Icons.add),
+              label: Text(l10n.reminderAddTime),
+            )
+          else
+            AppNotice(
+              l10n.reminderTimesLimit(digits(CustomReminder.maxTimes)),
+              icon: Icons.info_outline,
+            ),
+        ],
         const SizedBox(height: 24),
         if (next != null)
           AppNotice(

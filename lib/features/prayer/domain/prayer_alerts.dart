@@ -11,7 +11,7 @@ class PrayerSettings {
   const PrayerSettings({
     this.adhkarReminder = false,
     this.method,
-    this.afterMinutes = 15,
+    this.afterMinutes = defaultAfterMinutes,
     this.alerts = const {},
     this.beforeReminder = true,
     this.beforeMinutes = 15,
@@ -41,7 +41,9 @@ class PrayerSettings {
     return PrayerSettings(
       adhkarReminder: json['on'] == true,
       method: PrayerMethod.tryParse(json['method']),
-      afterMinutes: after is int && choices.contains(after) ? after : 15,
+      afterMinutes: after is int && choices.contains(after)
+          ? after
+          : defaultAfterMinutes,
       beforeReminder: json['beforeOn'] != false,
       beforeMinutes: before is int && beforeChoices.contains(before)
           ? before
@@ -104,7 +106,9 @@ class PrayerSettings {
   static const int maxIqama = 60;
 
   /// How long after the adhan the iqama comes, until the person says: the
-  /// usual gap in mosques, longer at Fajr and shorter at Maghrib.
+  /// usual gap in mosques, longer at Fajr and shorter at Maghrib. It is counted
+  /// from the prayer's time, when the adhan is called, never from the end of
+  /// the adhan's recording, so a long adhan does not move it.
   static const Map<DailyPrayer, int> defaultIqamaMinutes = {
     DailyPrayer.fajr: 20,
     DailyPrayer.dhuhr: 15,
@@ -112,6 +116,10 @@ class PrayerSettings {
     DailyPrayer.maghrib: 10,
     DailyPrayer.isha: 15,
   };
+
+  /// Minutes after the prayer time the after-prayer adhkar reminder comes until
+  /// the person says: the adhan, the usual wait for the iqama and the prayer.
+  static const int defaultAfterMinutes = 30;
 
   /// Minutes after the prayer time an adhkar reminder may come.
   static const List<int> choices = [10, 15, 20, 30];

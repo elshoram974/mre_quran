@@ -1143,6 +1143,27 @@ class AppLocalizationsAr extends AppLocalizations {
   String get alarmSnoozeLength => 'مدة الغفوة';
 
   @override
+  String get alarmUpcomingLabel => 'إشعار قبل المنبه';
+
+  @override
+  String get alarmUpcomingHint =>
+      'إشعار هادئ بأن المنبه القادم قريب، وفيه زر لتخطّي هذه المرة فقط.';
+
+  @override
+  String get alarmUpcomingOff => 'بدون';
+
+  @override
+  String get alarmUpcomingTitle => 'منبه قادم';
+
+  @override
+  String get alarmUpcomingSkip => 'تخطّي هذه المرة';
+
+  @override
+  String alarmUpcomingBody(String name, String time, String left) {
+    return 'منبه $name الساعة $time · يرنّ بعد $left';
+  }
+
+  @override
   String get alarmVolumeKeysLabel => 'أزرار الصوت أثناء الرنين';
 
   @override
@@ -1815,6 +1836,16 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get adhkarRestart => 'ابدأ من جديد';
+
+  @override
+  String get adhkarFinish => 'اعتبارها مقروءة كلها';
+
+  @override
+  String get adhkarAllDoneToday => 'أتممت أذكار اليوم';
+
+  @override
+  String get adhkarAllDoneHint =>
+      'لا شيء آخر لاقتراحه الآن. افتح الأذكار لتقرأ أي قائمة مرة أخرى.';
 
   @override
   String get adhkarLoadError => 'تعذّر تحميل الأذكار. حاول مرة أخرى.';
@@ -3234,7 +3265,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get iqamaIntro =>
-      'عند الإقامة يصلك تنبيه بعبارة «قد قامت الصلاة، قد قامت الصلاة»، لا الإقامة كاملة. تضبط هنا كم دقيقة بعد الأذان تقام كل صلاة في مسجدك.';
+      'عند الإقامة يصلك تنبيه بعبارة «قد قامت الصلاة، قد قامت الصلاة»، لا الإقامة كاملة. تضبط هنا كم دقيقة بعد الأذان تقام كل صلاة في مسجدك، وتُحسب من وقت الأذان لا من انتهاء صوته.';
 
   @override
   String get iqamaSwitch => 'تنبيه الإقامة';

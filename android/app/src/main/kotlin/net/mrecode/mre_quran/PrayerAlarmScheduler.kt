@@ -1,5 +1,6 @@
 package net.mrecode.mre_quran
 
+import android.annotation.SuppressLint
 import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -9,6 +10,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -28,6 +30,8 @@ internal object PrayerAlarmScheduler {
     const val EXTRA_ID = AlarmChain.EXTRA_ID
 
     private const val SHOW_ID = 7_009_995
+    const val NOTICE_ACTION = "net.mrecode.mre_quran.PRAYER_ALARM_NOTICE"
+    const val SKIP_ACTION = "net.mrecode.mre_quran.PRAYER_ALARM_SKIP"
     const val RING_NOW_ACTION = "net.mrecode.mre_quran.PRAYER_ALARM_RING_NOW"
     const val SNOOZE_STOP_ACTION = "net.mrecode.mre_quran.PRAYER_ALARM_SNOOZE_STOP"
 
@@ -35,11 +39,22 @@ internal object PrayerAlarmScheduler {
     private const val RING_NOW_ID = 7_009_993
     private const val SNOOZE_STOP_ID = 7_009_992
     private const val SNOOZE_NOTICE_ID = 7_009_991
+    private const val NOTICE_CHANNEL = "prayer_alarm_upcoming"
+    private const val NOTICE_TAG = "prayer_alarm_upcoming"
+    private const val SKIPPED_PREFERENCES = "prayer_alarm_skipped"
+
+    /** How long a skipped ring is remembered after its time, so a re-plan never brings it back. */
+    private const val SKIPPED_KEPT_MILLIS = 24 * 60 * 60_000L
     private const val SNOOZE_CHANNEL = "prayer_alarm_snoozed"
     private const val SNOOZE_PREFERENCES = "prayer_alarm_snooze"
     private const val SNOOZED_ALARM = "alarm"
     private const val SNOOZED_CONFIG = "config"
     private const val SNOOZED_AT = "at"
+
+    private const val SKIPPED = "skipped"
+
+    /** How early the system may hand an alarm over. */
+    private const val EARLY_MILLIS = 60_000L
 
     /** How late a snooze may come and still ring. */
     private const val LATE_MILLIS = 10 * 60_000L
@@ -53,13 +68,187 @@ internal object PrayerAlarmScheduler {
         manager.setAlarmClock(AlarmManager.AlarmClockInfo(at, show(context)), intent)
     }
 
-    /** Replaces every alarm with [alarms] (a JSON array) sharing [config]. */
-    fun schedule(context: Context, alarms: JSONArray, config: JSONObject) = chain.schedule(context, alarms, config)
+    /**
+     * The notice «upcoming alarm», a list of its own: each entry is `{id, at,
+     * ringAt, key, body}` for the ring [id], armed at its notice's moment.
+     */
+    private val noticeChain = AlarmChain(
+        preferencesName = "prayer_alarm_notices",
+        receiver = PrayerAlarmReceiver::class.java,
+        action = NOTICE_ACTION,
+        scheme = "prayeralarmnotice",
+    ) { _, manager, at, intent ->
+        manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
+    }
 
-    /** Removes every alarm, and a snooze with them. */
+    /**
+     * Replaces every alarm with [alarms] (a JSON array) sharing [config]. A
+     * ring the person skipped stays skipped. A ring that carries a `noticeAt`
+     * (and a `noticeBody`) also gets a quiet notice at that moment, which goes
+     * when the ring comes, is skipped, switched off or deleted; one already
+     * inside its window is shown now.
+     */
+    fun schedule(context: Context, alarms: JSONArray, config: JSONObject) {
+        val skipped = skipped(context)
+        val kept = JSONArray()
+        val notices = JSONArray()
+        val now = System.currentTimeMillis()
+        val showing = HashSet<Int>()
+        for (index in 0 until alarms.length()) {
+            val alarm = alarms.getJSONObject(index)
+            if (skipped.optLong(alarm.optString("key"), -1L) == alarm.getLong("at")) continue
+            kept.put(alarm)
+            val noticeAt = alarm.optLong("noticeAt", 0L)
+            if (noticeAt <= 0L) continue
+            val entry = noticeEntry(alarm, noticeAt)
+            if (noticeAt > now) {
+                notices.put(entry)
+            } else if (postNotice(context, entry, config)) {
+                showing.add(entry.getInt("id"))
+            }
+        }
+        chain.schedule(context, kept, config)
+        noticeChain.schedule(context, notices, config)
+        cancelNotices(context) { it !in showing }
+    }
+
+    /** Removes every alarm, and a snooze and the notices with them. */
     fun cancelAll(context: Context) {
         chain.cancelAll(context)
+        noticeChain.cancelAll(context)
+        cancelNotices(context) { true }
         takeSnooze(context)
+    }
+
+    /** Arms the notices' next alarm again, and shows those whose window has begun (a restart took them away). */
+    fun rearmNotices(context: Context) {
+        noticeChain.rearm(context)
+        val config = chain.config(context) ?: return
+        val now = System.currentTimeMillis()
+        for (alarm in chain.entries(context)) {
+            val noticeAt = alarm.optLong("noticeAt", 0L)
+            if (noticeAt in 1..now) postNotice(context, noticeEntry(alarm, noticeAt), config)
+        }
+    }
+
+    /** The notice's moment came: shows it (once; a twin or a re-plan does not repeat it). */
+    fun noticeDue(context: Context, id: Int) {
+        val (entry, config) = noticeChain.find(context, id) ?: return
+        val at = entry.getLong("at")
+        val now = System.currentTimeMillis()
+        // Early (the clock was moved back): armed again for its time.
+        if (now < at - EARLY_MILLIS) {
+            noticeChain.armAll(context)
+            return
+        }
+        if (!noticeChain.claim(context, id, entry)) return
+        val jumped = noticeChain.clockJumped(context, id)
+        noticeChain.armAfter(context, if (jumped) now else at)
+        if (!jumped) postNotice(context, entry, config)
+    }
+
+    /** Takes the notice of the ring [id] away: it rang, or went by another way. */
+    fun cancelNotice(context: Context, id: Int) {
+        context.getSystemService(NotificationManager::class.java).cancel(NOTICE_TAG, id)
+    }
+
+    /**
+     * The person skipped the ring [id] from its notice: that one ring is
+     * taken away, remembered so a re-plan does not bring it back, and its
+     * notice goes. The next day's ring is not touched.
+     */
+    fun skip(context: Context, id: Int) {
+        chain.find(context, id)?.let { (alarm, _) ->
+            val key = alarm.optString("key")
+            if (key.isNotEmpty()) {
+                val skipped = skipped(context)
+                skipped.put(key, alarm.getLong("at"))
+                skippedPreferences(context).edit().putString(SKIPPED, skipped.toString()).apply()
+            }
+            chain.drop(context, id)
+            noticeChain.drop(context, id)
+        }
+        cancelNotice(context, id)
+    }
+
+    private fun noticeEntry(alarm: JSONObject, noticeAt: Long): JSONObject = JSONObject()
+        .put("id", alarm.getInt("id"))
+        .put("at", noticeAt)
+        .put("ringAt", alarm.getLong("at"))
+        .put("key", "notice:" + alarm.optString("key"))
+        .put("body", alarm.optString("noticeBody"))
+
+    /** The skipped rings, `{key: moment}`, without those long past. */
+    private fun skipped(context: Context): JSONObject {
+        val raw = skippedPreferences(context).getString(SKIPPED, null)
+        val all = if (raw == null) JSONObject() else JSONObject(raw)
+        val limit = System.currentTimeMillis() - SKIPPED_KEPT_MILLIS
+        val kept = JSONObject()
+        for (key in all.keys()) if (all.getLong(key) > limit) kept.put(key, all.getLong(key))
+        return kept
+    }
+
+    private fun skippedPreferences(context: Context) = BootSafeStorage.preferences(context, SKIPPED_PREFERENCES)
+
+    /**
+     * Shows the quiet notice «upcoming alarm» of [entry] with a Skip button;
+     * it times out at the ring. Returns whether it is shown (not when the ring
+     * has come, or the phone allows no notifications).
+     */
+    @SuppressLint("MissingPermission")
+    private fun postNotice(context: Context, entry: JSONObject, config: JSONObject): Boolean {
+        val left = entry.getLong("ringAt") - System.currentTimeMillis()
+        if (left <= 0 || !NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
+        val manager = context.getSystemService(NotificationManager::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            manager.createNotificationChannel(
+                NotificationChannel(
+                    NOTICE_CHANNEL,
+                    config.optString("channelName", "Prayer alarms"),
+                    NotificationManager.IMPORTANCE_LOW,
+                ),
+            )
+        }
+        val id = entry.getInt("id")
+        manager.notify(
+            NOTICE_TAG,
+            id,
+            NotificationCompat.Builder(context, NOTICE_CHANNEL)
+                .setSmallIcon(R.drawable.ic_stat_mre)
+                .setContentTitle(config.optString("noticeTitle", "Upcoming alarm"))
+                .setContentText(entry.optString("body"))
+                .setCategory(NotificationCompat.CATEGORY_EVENT)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setWhen(entry.getLong("ringAt"))
+                .setShowWhen(true)
+                .setSilent(true)
+                .setOnlyAlertOnce(true)
+                .setTimeoutAfter(left)
+                .setContentIntent(show(context))
+                .addAction(
+                    0,
+                    config.optString("skipLabel", "Skip this ring"),
+                    PendingIntent.getBroadcast(
+                        context,
+                        id,
+                        Intent(context, PrayerAlarmReceiver::class.java)
+                            .setAction(SKIP_ACTION)
+                            .setData(Uri.parse("prayeralarm://skip/$id"))
+                            .putExtra(EXTRA_ID, id),
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                    ),
+                )
+                .build(),
+        )
+        return true
+    }
+
+    /** Takes away the notices posted that [matching] says to. */
+    private fun cancelNotices(context: Context, matching: (Int) -> Boolean) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        for (active in manager.activeNotifications) {
+            if (active.tag == NOTICE_TAG && matching(active.id)) manager.cancel(NOTICE_TAG, active.id)
+        }
     }
 
     /**

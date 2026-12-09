@@ -13,6 +13,7 @@ import 'core/assets/app_assets.dart';
 import 'core/crash/crash_reporter.dart';
 import 'core/diagnostics/app_logger.dart';
 import 'core/haptics/haptics.dart';
+import 'core/notifications/planned_reminder_scheduler.dart';
 import 'core/notifications/reminder_scheduler.dart';
 import 'core/theme/app_tokens.dart';
 import 'firebase_options.dart';
@@ -28,6 +29,7 @@ import 'features/startup/data/startup_trace.dart';
 import 'features/startup/data/last_tab_repository.dart';
 import 'features/startup/domain/launch_stall.dart';
 import 'core/notifications/reminder_scheduler_provider.dart';
+import 'features/prayer/domain/prayer_alerts.dart';
 import 'core/remote_config/firebase_remote_config_source.dart';
 import 'core/remote_config/remote_values_provider.dart';
 import 'l10n/generated/app_localizations.dart';
@@ -159,7 +161,13 @@ Future<void> _start(Stopwatch sinceMain) async {
                 ? const NoRemoteConfigSource()
                 : FirebaseRemoteConfigSource(),
           ),
-          reminderSchedulerProvider.overrideWithValue(reminderScheduler),
+          reminderSchedulerProvider.overrideWithValue(
+            // Every scheduled notification goes through the one planner.
+            PlannedReminderScheduler.forDevice(
+              reminderScheduler,
+              renewalIds: {PrayerAlertPlan.renewId},
+            ),
+          ),
           prayerSoonPlatformProvider.overrideWithValue(
             const ChannelPrayerSoonPlatform(),
           ),

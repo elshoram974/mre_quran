@@ -8,6 +8,7 @@ void main() {
       title: 'أذكار الصباح',
       done: 12,
       total: 33,
+      fraction: 0.36,
       payload: 'adhkar:morning',
       rtl: true,
     );
@@ -17,6 +18,7 @@ void main() {
       'title': 'أذكار الصباح',
       'done': 12,
       'total': 33,
+      'fraction': 0.36,
       'payload': 'adhkar:morning',
       'rtl': true,
     });
@@ -28,6 +30,7 @@ void main() {
       title: 'أذكار الصباح',
       done: 12,
       total: 33,
+      fraction: 0.36,
       payload: 'adhkar:morning',
       rtl: true,
       progressLabel: '١٢ من ٣٣',

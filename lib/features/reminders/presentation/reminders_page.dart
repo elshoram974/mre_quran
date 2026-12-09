@@ -22,18 +22,20 @@ import '../../adhkar/application/adhkar_providers.dart';
 import '../../adhkar/application/reminders_provider.dart';
 import '../../adhkar/application/weekly_reminders_provider.dart';
 import '../../adhkar/domain/adhkar_collection.dart';
+import '../../adhkar/domain/adhkar_reminder_plan.dart';
 import '../../adhkar/domain/reminder_setting.dart';
 import '../../adhkar/domain/weekly_reminder.dart';
 import '../../fasting/application/fasting_reminders_provider.dart';
 import '../../fasting/presentation/fasting_reminders_section.dart';
 import '../../prayer/application/prayer_provider.dart';
 import '../../prayer/domain/prayer_alerts.dart';
+import '../../prayer/domain/prayer_times.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/custom_reminders_provider.dart';
-import 'adhkar_reminder_timing_editor.dart';
 import 'my_reminders_section.dart';
 import 'reminder_labels.dart';
 import 'reminder_time_row.dart';
+import 'reminder_timing_editor.dart';
 
 /// Why a switch stayed off.
 enum _Notice { notifications, location }
@@ -222,22 +224,34 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
                         icon: Icons.notifications_outlined,
                       ),
                       if (settings[collection.id]!.enabled)
-                        AdhkarReminderTimingEditor(
-                          collectionId: collection.id,
-                          setting: settings[collection.id]!,
+                        ReminderTimingEditor(
+                          prayer: settings[collection.id]!.prayer,
+                          offset: settings[collection.id]!.offset,
+                          fallback:
+                              AdhkarReminderDefaults.of(collection.id) ??
+                              (prayer: DailyPrayer.fajr, offset: 0),
                           formatNumber: digits,
-                          formatClock: displayDigits,
                           onPrayer: (prayer, offset) => ref
                               .read(remindersProvider.notifier)
                               .setAfterPrayer(collection, prayer, offset),
-                          onFixedTime: (minutes) => ref
+                          onFixed: () => ref
                               .read(remindersProvider.notifier)
-                              .setTime(collection, minutes),
-                          onPickTime: () => _pickTime(
-                            settings[collection.id]!.minutes,
-                            (picked) => ref
-                                .read(remindersProvider.notifier)
-                                .setTime(collection, picked),
+                              .setTime(
+                                collection,
+                                settings[collection.id]!.minutes,
+                              ),
+                          fixed: ReminderTimeRow(
+                            time: formatReminderTime(
+                              context,
+                              settings[collection.id]!.minutes,
+                              displayDigits,
+                            ),
+                            onTap: () => _pickTime(
+                              settings[collection.id]!.minutes,
+                              (picked) => ref
+                                  .read(remindersProvider.notifier)
+                                  .setTime(collection, picked),
+                            ),
                           ),
                         ),
                     ],

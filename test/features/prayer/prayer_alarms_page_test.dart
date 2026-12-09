@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mre_quran/core/notifications/reminder_scheduler.dart';
+import 'package:mre_quran/features/prayer/application/prayer_alarms_provider.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_alarm.dart';
 import 'package:mre_quran/features/prayer/presentation/prayer_alarms_page.dart';
 
@@ -28,6 +31,33 @@ void main() {
     expect(find.textContaining('قبل الفجر'), findsOneWidget);
     expect(h.alarmClock.rings, isNotEmpty);
     expect(h.alarmClock.rings.first.title, startsWith('قبل الفجر'));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('with no day chosen the list says every day, the form says '
+      'when it rings next, and the phone gets a month of rings', (
+    tester,
+  ) async {
+    final h = await pumpPrayerPage(
+      tester,
+      home: const PrayerAlarmsPage(),
+      now: DateTime(2026, 10, 8, 3),
+      alarms: const [
+        PrayerAlarm(id: 'a', anchor: AlarmAnchor.isha, minutes: 0),
+      ],
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('كل يوم'), findsWidgets);
+    final days = {
+      for (final ring in h.alarmClock.rings)
+        DateTime(ring.at.year, ring.at.month, ring.at.day),
+    };
+    expect(h.alarmClock.rings, hasLength(30));
+    expect(days, hasLength(30));
+    await tester.tap(find.textContaining('عند العشاء').first);
+    await tester.pumpAndSettle();
+    await revealOnPage(tester, find.textContaining('يرن بعد ذلك'));
+    expect(find.textContaining('يرن بعد ذلك'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -285,6 +315,151 @@ void main() {
     });
   });
 
+  group('the notice before an alarm, and the switch of each alarm', () {
+    const fajr = PrayerAlarm(id: 'a', anchor: AlarmAnchor.fajr);
+
+    testWidgets('each ring carries a quiet notice thirty minutes before it, '
+        'in the app\'s words and digits', (tester) async {
+      final h = await pumpPrayerPage(
+        tester,
+        home: const PrayerAlarmsPage(),
+        alarms: const [fajr],
+      );
+      await tester.pumpAndSettle();
+      final ring = h.alarmClock.rings.first;
+      expect(ring.noticeAt, ring.at.subtract(const Duration(minutes: 30)));
+      expect(ring.noticeBody, startsWith('منبه الفجر الساعة '));
+      expect(ring.noticeBody, endsWith(' · يرنّ بعد ٣٠ دقيقة'));
+      expect(h.alarmClock.config?.noticeTitle, 'منبه قادم');
+      expect(h.alarmClock.config?.skipLabel, 'تخطّي هذه المرة');
+    });
+
+    testWidgets('an alarm that rings sooner than the lead is told at once '
+        'with what is left', (tester) async {
+      final h = await pumpPrayerPage(
+        tester,
+        home: const PrayerAlarmsPage(),
+        alarms: const [
+          PrayerAlarm(id: 'a', anchor: AlarmAnchor.dhuhr, hours: 2, minutes: 0),
+        ],
+      );
+      h.alarms.options = const PrayerAlarmOptions(upcomingMinutes: 120);
+      await tester.pumpAndSettle();
+      await h.alarms.saveOptions(h.alarms.options);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(PrayerAlarmsPage)),
+      );
+      await container.read(prayerAlarmsProvider.notifier).reschedule();
+      final ring = h.alarmClock.rings.first;
+      expect(ring.noticeAt!.isBefore(DateTime(2026, 10, 8, 9)), isTrue);
+      expect(ring.noticeBody, contains('يرنّ بعد'));
+      expect(ring.noticeBody, isNot(contains('ساعتين')));
+      expect(ring.noticeBody, endsWith('ساعة و٤٤ دقيقة'));
+    });
+
+    for (final (name, locale, theme, scale, size) in [
+      ('Arabic, compact', 'ar', AppTheme.light, 1.0, const Size(360, 640)),
+      (
+        'English, dark, large text',
+        'en',
+        AppTheme.dark,
+        2.0,
+        const Size(390, 844),
+      ),
+      ('Arabic, medium', 'ar', AppTheme.dark, 1.0, const Size(700, 900)),
+      ('English, expanded', 'en', AppTheme.light, 1.0, const Size(1200, 900)),
+    ]) {
+      testWidgets('the setting changes the lead and the notice follows, in '
+          '$name', (tester) async {
+        final h = await pumpPrayerPage(
+          tester,
+          home: const PrayerAlarmsPage(),
+          locale: locale,
+          theme: theme,
+          textScale: scale,
+          size: size,
+          alarms: const [fajr],
+        );
+        await tester.pumpAndSettle();
+        final label = locale == 'ar'
+            ? 'إشعار قبل المنبه'
+            : 'Notice before an alarm';
+        await revealOnPage(tester, find.text(label));
+        expect(
+          find.text(locale == 'ar' ? '٣٠ دقيقة' : '30 minutes'),
+          findsWidgets,
+        );
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(locale == 'ar' ? 'بدون' : 'Off').last);
+        await tester.pumpAndSettle();
+        expect(h.alarms.options.upcomingMinutes, 0);
+        expect(h.alarmClock.rings.first.noticeAt, isNull);
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(locale == 'ar' ? 'ساعة' : '1 hour').last);
+        await tester.pumpAndSettle();
+        expect(h.alarms.options.upcomingMinutes, 60);
+        final ring = h.alarmClock.rings.first;
+        expect(ring.noticeAt, ring.at.subtract(const Duration(hours: 1)));
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('a switched-off alarm hands nothing over and shows no next '
+        'ring; switched on again it is planned at once', (tester) async {
+      final h = await pumpPrayerPage(
+        tester,
+        home: const PrayerAlarmsPage(),
+        alarms: const [
+          fajr,
+          PrayerAlarm(id: 'b', anchor: AlarmAnchor.isha),
+        ],
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('يرن بعد ذلك'), findsNWidgets(2));
+      final before = h.alarmClock.rings.length;
+      await tester.tap(find.byType(Switch).first);
+      await tester.pumpAndSettle();
+      expect(h.alarms.alarms.first.enabled, isFalse);
+      expect(h.alarms.alarms.last.enabled, isTrue);
+      expect(find.textContaining('يرن بعد ذلك'), findsOneWidget);
+      expect(h.alarmClock.rings.length, lessThan(before));
+      expect(
+        h.alarmClock.rings.every((ring) => ring.key.contains('alarm:b:')),
+        isTrue,
+      );
+      // Off with its sole sibling off too: nothing at all.
+      await tester.tap(find.byType(Switch).at(1));
+      await tester.pumpAndSettle();
+      expect(h.alarmClock.rings, isEmpty);
+      expect(find.textContaining('يرن بعد ذلك'), findsNothing);
+      await tester.tap(find.byType(Switch).first);
+      await tester.pumpAndSettle();
+      expect(h.alarms.alarms.first.enabled, isTrue);
+      expect(h.alarmClock.rings, isNotEmpty);
+      expect(find.textContaining('يرن بعد ذلك'), findsOneWidget);
+    });
+
+    testWidgets('an alarm with no weekday chosen can be switched off and '
+        'on', (tester) async {
+      final h = await pumpPrayerPage(
+        tester,
+        home: const PrayerAlarmsPage(),
+        now: DateTime(2026, 10, 8, 3),
+        alarms: const [fajr],
+      );
+      await tester.pumpAndSettle();
+      expect(fajr.weekdays, isEmpty);
+      await tester.tap(find.byType(Switch).first);
+      await tester.pumpAndSettle();
+      expect(h.alarmClock.rings, isEmpty);
+      await tester.tap(find.byType(Switch).first);
+      await tester.pumpAndSettle();
+      expect(h.alarmClock.rings, hasLength(30));
+    });
+  });
+
   group('on iPhone', () {
     testWidgets('iOS 26 rings them as its alarm clock: the takbir or its '
         'own sound, only the snooze to set, and asked once tapped', (
@@ -314,6 +489,33 @@ void main() {
       expect(find.text('أزرار الصوت أثناء الرنين'), findsNothing);
       expect(find.text('الاهتزاز'), findsNothing);
       expect(tester.takeException(), isNull);
+    }, variant: _iPhone);
+
+    testWidgets('the next alarms get a quiet notice through the planner, '
+        'none while an alarm is off', (tester) async {
+      final h = await pumpPrayerPage(
+        tester,
+        home: const PrayerAlarmsPage(),
+        alarms: const [PrayerAlarm(id: 'a', anchor: AlarmAnchor.fajr)],
+      );
+      await tester.pumpAndSettle();
+      final rings = h.alarmClock.rings;
+      expect(rings.first.noticeAt, isNull, reason: 'iOS shows it as a notice');
+      final notices = {
+        for (final entry in h.scheduler.once.entries)
+          if (entry.key >= PrayerAlarmPlan.firstNoticeId)
+            entry.key: entry.value,
+      };
+      expect(notices, hasLength(PrayerAlarmsNotifier.upcomingLimit));
+      final first = notices.entries.first.value;
+      expect(first.at, rings.first.at.subtract(const Duration(minutes: 30)));
+      expect(first.silent, isTrue);
+      expect(first.channel, ReminderChannel.alarm);
+      expect(first.title, 'منبه قادم');
+      expect(first.body, contains('يرنّ بعد ٣٠ دقيقة'));
+      await tester.tap(find.byType(Switch).first);
+      await tester.pumpAndSettle();
+      expect(h.scheduler.once.keys.any(PrayerAlarmPlan.owns), isFalse);
     }, variant: _iPhone);
 
     testWidgets('a refused alarm clock is said, and opens the settings', (

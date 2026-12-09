@@ -1,8 +1,14 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mre_quran/features/prayer/data/prayer_alarms_repository.dart';
 import 'package:mre_quran/features/prayer/domain/eid.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_alarm.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_alerts.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 final _cairo = PrayerPlace(30.0444, 31.2357);
 
@@ -96,6 +102,132 @@ void main() {
     expect(back!.weekdays, isEmpty);
   });
 
+  test('none chosen is every day, all seven is the same, a subset is kept: '
+      'each prayer over a 30-day window', () {
+    const everyDay = [
+      AlarmAnchor.fajr,
+      AlarmAnchor.sunrise,
+      AlarmAnchor.dhuhr,
+      AlarmAnchor.asr,
+      AlarmAnchor.maghrib,
+      AlarmAnchor.isha,
+    ];
+    for (final anchor in everyDay) {
+      List<AlarmRing> ringsFor(Set<int> days) => plan([
+        PrayerAlarm(id: 'a', anchor: anchor, minutes: 10, weekdays: days),
+      ], days: 30);
+      final none = ringsFor({});
+      final all = ringsFor(PrayerAlarm.allWeekdays);
+      expect(none, hasLength(30), reason: anchor.name);
+      expect(
+        none.map((ring) => ring.at),
+        all.map((ring) => ring.at),
+        reason: anchor.name,
+      );
+      expect(none.map((ring) => ring.key), all.map((ring) => ring.key));
+      final days = {
+        for (final ring in none)
+          DateTime(ring.at.year, ring.at.month, ring.at.day),
+      };
+      expect(days, hasLength(30), reason: 'one ring a calendar day');
+      final subset = ringsFor({DateTime.saturday, DateTime.sunday});
+      expect(subset.map((ring) => ring.prayerAt.weekday).toSet(), {
+        DateTime.saturday,
+        DateTime.sunday,
+      }, reason: anchor.name);
+      expect(subset.length, inInclusiveRange(8, 9));
+    }
+    const empty = PrayerAlarm(id: 'a', anchor: AlarmAnchor.fajr);
+    expect(empty.everyDay, isTrue);
+    expect(empty.effectiveWeekdays, PrayerAlarm.allWeekdays);
+    expect(empty.copyWith(weekdays: {1}).everyDay, isFalse);
+    expect(empty.copyWith(weekdays: {1}).ringsOn(2), isFalse);
+  });
+
+  test('the day edges: an alarm hours after Isha rings past midnight on '
+      'the day of its prayer, and the 30 days cross a clock change', () {
+    // Eight hours after Isha is after midnight; asked for just after
+    // midnight, last evening's Isha still has one to ring.
+    const late = PrayerAlarm(
+      id: 'l',
+      anchor: AlarmAnchor.isha,
+      before: false,
+      hours: 8,
+      minutes: 0,
+    );
+    final first = plan([late], at: DateTime(2026, 10, 8, 0, 5)).first;
+    expect(first.prayerAt.day, 7);
+    expect(first.at.day, 8);
+    expect(first.at.isAfter(DateTime(2026, 10, 8, 0, 5)), isTrue);
+    // Saturday's Isha with Saturday only: rings early on Sunday morning
+    // even though Sunday is not chosen; Sunday's prayer day is not.
+    const saturdayOnly = PrayerAlarm(
+      id: 's',
+      anchor: AlarmAnchor.isha,
+      before: false,
+      hours: 8,
+      minutes: 0,
+      weekdays: {DateTime.saturday},
+    );
+    final rings = plan([saturdayOnly], at: DateTime(2026, 10, 8), days: 7);
+    expect(rings.single.prayerAt.weekday, DateTime.saturday);
+    expect(rings.single.at.weekday, DateTime.sunday);
+    // 30 days over the end of European summer time (25 October 2026) and
+    // the American one (1 November): still one ring a calendar day.
+    final across = plan(
+      [const PrayerAlarm(id: 'z', anchor: AlarmAnchor.fajr)],
+      at: DateTime(2026, 10, 20, 1),
+      days: 30,
+    );
+    expect(across, hasLength(30));
+    expect(across.map((ring) => ring.key).toSet(), hasLength(30));
+  });
+
+  test('after a ring (or its snooze) the next one is the next day, with '
+      'no day chosen', () {
+    const alarm = PrayerAlarm(id: 'a', anchor: AlarmAnchor.fajr, minutes: 30);
+    final ring = plan([alarm]).first;
+    // The snooze ends ten minutes after the ring; planned again then, the
+    // next ring is tomorrow's, not skipped and not today's again.
+    final afterSnooze = plan([
+      alarm,
+    ], at: ring.at.add(const Duration(minutes: 10))).first;
+    expect(
+      afterSnooze.at.difference(ring.at).inHours,
+      inInclusiveRange(23, 25),
+    );
+    expect(afterSnooze.key, isNot(ring.key));
+    // Planned in the minute it rings: it is not planned twice.
+    expect(plan([alarm], at: ring.at).first.key, isNot(ring.key));
+  });
+
+  test('an alarm with no day chosen keeps it through storage and the '
+      'repository, and rings every day afterwards', () async {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    final repository = LocalPrayerAlarmsRepository(SharedPreferencesAsync());
+    const alarm = PrayerAlarm(id: 'a', anchor: AlarmAnchor.dhuhr);
+    await repository.save([alarm]);
+    final loaded = await repository.load();
+    expect(loaded, [alarm]);
+    expect(loaded.single.weekdays, isEmpty);
+    expect(jsonEncode(alarm.toJson()), contains('"weekdays":[]'));
+    // Saved by an older version without the field: the same.
+    final old = PrayerAlarm.tryFromJson({
+      'id': 'o',
+      'anchor': 'asr',
+      'hours': 0,
+      'minutes': 30,
+    });
+    expect(old!.everyDay, isTrue);
+    // A subset survives too, sorted.
+    await repository.save([
+      alarm.copyWith(weekdays: {5, 1}),
+    ]);
+    expect((await repository.load()).single.weekdays, {1, 5});
+    expect(plan(loaded, days: 14), hasLength(14));
+  });
+
   test('the Eid prayer alarm rings on the Eid only', () {
     final rings = plan(
       [const PrayerAlarm(id: 'e', anchor: AlarmAnchor.eid, minutes: 30)],
@@ -123,6 +255,82 @@ void main() {
     final tomorrow = plan(alarms, at: DateTime(2026, 10, 9, 3));
     final key = plan(alarms).firstWhere((r) => r.at.day == 10).key;
     expect(tomorrow.map((ring) => ring.key), contains(key));
+  });
+
+  group('the notice before a ring', () {
+    test('comes the lead before it, through midnight too', () {
+      final ring = AlarmRing(
+        id: PrayerAlarmPlan.firstId,
+        key: 'k',
+        at: DateTime(2026, 10, 9, 0, 10),
+        alarm: const PrayerAlarm(id: 'n', anchor: AlarmAnchor.isha),
+        prayerAt: DateTime(2026, 10, 8, 18, 30),
+      );
+      expect(ring.noticeAt(30), DateTime(2026, 10, 8, 23, 40));
+      expect(ring.noticeAt(120), DateTime(2026, 10, 8, 22, 10));
+      expect(ring.noticeAt(0), isNull, reason: 'off');
+    });
+
+    test('says the lead, or what is left when the ring is sooner', () {
+      final ring = plan([
+        const PrayerAlarm(id: 'n', anchor: AlarmAnchor.fajr, minutes: 0),
+      ]).first;
+      expect(
+        ring.minutesLeft(ring.at.subtract(const Duration(hours: 3)), 30),
+        30,
+      );
+      expect(
+        ring.minutesLeft(ring.at.subtract(const Duration(minutes: 30)), 30),
+        30,
+      );
+      // Sooner than the lead: the notice is already due, and says what is left.
+      final soon = ring.at.subtract(const Duration(minutes: 12, seconds: 20));
+      expect(ring.noticeAt(30)!.isBefore(soon), isTrue);
+      expect(ring.minutesLeft(soon, 30), 13);
+      expect(
+        ring.minutesLeft(ring.at.subtract(const Duration(seconds: 5)), 30),
+        1,
+      );
+    });
+
+    test('has ids of its own, owned by the alarms and no one else', () {
+      final alarms = [
+        for (var i = 0; i < PrayerAlarm.maxAlarms; i++)
+          PrayerAlarm(id: '$i', anchor: AlarmAnchor.values[i % 7]),
+      ];
+      final rings = plan(alarms, days: PrayerAlertPlan.maxDays);
+      final ids = {
+        for (final ring in rings) ring.id,
+        for (final ring in rings) PrayerAlarmPlan.noticeId(ring),
+      };
+      expect(ids, hasLength(rings.length * 2));
+      expect(ids.every(PrayerAlarmPlan.owns), isTrue);
+      expect(ids.any(PrayerAlertPlan.owns), isFalse);
+    });
+
+    test('the lead is saved, and an unknown one is the default', () {
+      const options = PrayerAlarmOptions(upcomingMinutes: 60);
+      expect(PrayerAlarmOptions.fromJson(options.toJson()).upcomingMinutes, 60);
+      expect(const PrayerAlarmOptions().upcomingMinutes, 30);
+      expect(
+        PrayerAlarmOptions.fromJson({'upcomingMinutes': 7}).upcomingMinutes,
+        30,
+      );
+      expect(PrayerAlarmOptions.fromJson({}).upcomingMinutes, 30);
+      expect(
+        PrayerAlarmOptions.fromJson({'upcomingMinutes': 0}).upcomingMinutes,
+        0,
+      );
+    });
+  });
+
+  test('an alarm that is off has no ring, so no notice either', () {
+    expect(
+      plan([
+        const PrayerAlarm(id: 'o', anchor: AlarmAnchor.fajr, enabled: false),
+      ]),
+      isEmpty,
+    );
   });
 
   test('an alarm survives storage; bad entries are skipped', () {

@@ -57,11 +57,11 @@ void main() {
     test('morning follows Fajr, evening Asr, sleep Isha an hour after', () {
       expect(AdhkarReminderDefaults.of('morning'), (
         prayer: DailyPrayer.fajr,
-        offset: 20,
+        offset: 30,
       ));
       expect(AdhkarReminderDefaults.of('evening'), (
         prayer: DailyPrayer.asr,
-        offset: 20,
+        offset: 30,
       ));
       expect(AdhkarReminderDefaults.of('sleep'), (
         prayer: DailyPrayer.isha,
@@ -77,10 +77,31 @@ void main() {
         expect(setting.enabled, isFalse);
         expect(setting.usesDefault, isTrue);
         expect(setting.prayer, DailyPrayer.asr);
-        expect(setting.offset, 20);
+        expect(setting.offset, 30);
         expect(setting.minutes, 1050);
       },
     );
+
+    test('one saved while the default was 20 minutes reaches the new 30', () {
+      // What the earlier default saved: the default flag, no prayer or offset.
+      final saved = ReminderSetting.tryFromJson({
+        'on': true,
+        'm': 330,
+        'd': true,
+      })!;
+      expect(saved.usesDefault, isTrue);
+      final morning = AdhkarReminderDefaults.resolve('morning', 330, saved);
+      expect(morning.enabled, isTrue);
+      expect(morning.prayer, DailyPrayer.fajr);
+      expect(morning.offset, 30);
+      // A person who picked 20 minutes by hand keeps it.
+      final chosen = const ReminderSetting(
+        enabled: true,
+        minutes: 330,
+      ).afterPrayer(DailyPrayer.fajr, 20);
+      final back = ReminderSetting.tryFromJson(chosen.toJson())!;
+      expect(AdhkarReminderDefaults.resolve('morning', 330, back).offset, 20);
+    });
 
     test('one saved as default follows a changed default, and stays on', () {
       const saved = ReminderSetting(
@@ -257,7 +278,7 @@ void main() {
         final container = _container();
         final settings = await container.read(remindersProvider.future);
         expect(settings['morning']!.prayer, DailyPrayer.fajr);
-        expect(settings['morning']!.offset, 20);
+        expect(settings['morning']!.offset, 30);
         expect(settings['evening']!.prayer, DailyPrayer.asr);
         expect(settings['sleep']!.prayer, DailyPrayer.isha);
         expect(settings['sleep']!.offset, 60);
@@ -278,7 +299,7 @@ void main() {
       final base = ReminderPayload.notificationId('evening');
       expect(scheduler.scheduled, isEmpty, reason: 'not a repeating time');
       final first = scheduler.once[base + 1]!;
-      expect(first.at, _day(_cairo, _now).asr.add(const Duration(minutes: 20)));
+      expect(first.at, _day(_cairo, _now).asr.add(const Duration(minutes: 30)));
       expect(first.payload, 'adhkar:evening');
       expect(scheduler.once, hasLength(RemindersNotifier.androidDays));
     });
@@ -392,7 +413,7 @@ void main() {
             _london,
             PrayerMethod.forPlace(_london),
             DateTime(2026, 10, 9),
-          ).fajr.add(const Duration(minutes: 20)),
+          ).fajr.add(const Duration(minutes: 30)),
         );
       },
     );

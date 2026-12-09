@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -9,7 +11,10 @@ import '../../../core/notifications/reminder_payload.dart';
 import '../../../core/notifications/reminder_scheduler.dart';
 import '../../../core/notifications/reminder_scheduler_provider.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../../core/time/ticking_clock.dart';
 import '../../adhkar/application/reminders_provider.dart';
+import '../../prayer/application/prayer_provider.dart';
+import '../../prayer/domain/prayer_tuning.dart';
 import '../../settings/application/settings_provider.dart';
 import '../data/custom_reminders_repository.dart';
 import '../domain/custom_reminder.dart';
@@ -40,16 +45,33 @@ enum ReminderSaveResult {
 
 /// Owns the reminders the person made, and keeps the device's schedule in step
 /// with them.
+///
+/// One that follows a prayer is planned from the prayer times of the person's
+/// place, one notification a day for the coming days ([RemindersNotifier]
+/// shares the horizon of the adhkar's: 7 days, 3 on iOS), and planned again
+/// when the place, the method or the tuning changes, when the date or the zone
+/// turns ([ReminderClockWatcher]) and in the background re-plan. Until the
+/// place is known it comes at its fixed times.
 class CustomRemindersNotifier extends AsyncNotifier<List<CustomReminder>> {
   CustomRemindersRepository get _repository =>
       ref.read(customRemindersRepositoryProvider);
   ReminderScheduler get _scheduler => ref.read(reminderSchedulerProvider);
+  Future<void> _queue = Future.value();
 
   @override
   Future<List<CustomReminder>> build() async {
     // A language change rebuilds this, so the scheduled words follow it.
     final language = ref.watch(
       settingsProvider.select((value) => value.value?.localeCode ?? 'ar'),
+    );
+    // The prayer times move with the place, the method and the tuning, and so
+    // do the reminders that follow a prayer. Not waited for: a reminder at
+    // fixed times needs none, and this builds again when they are known.
+    ref.watch(
+      prayerProvider.select((value) {
+        final state = value.value;
+        return state == null ? null : (state.place, state.method, state.tuning);
+      }),
     );
     final reminders = await _repository.load();
     for (final reminder in reminders) {
@@ -106,6 +128,21 @@ class CustomRemindersNotifier extends AsyncNotifier<List<CustomReminder>> {
         : ReminderToggleResult.disabled;
   }
 
+  /// Plans every reminder that is on again, from the prayer times as they are
+  /// now: in the background re-plan.
+  Future<void> reschedule() async {
+    final reminders = await future;
+    try {
+      await ref.read(prayerProvider.future);
+    } on Object catch (error) {
+      AppLogger.debug('Prayer times unread: ${error.runtimeType}');
+    }
+    final language = ref.read(settingsProvider).value?.localeCode ?? 'ar';
+    for (final reminder in reminders) {
+      await _sync(reminder, language);
+    }
+  }
+
   /// Deletes the reminder [id] and takes it off the schedule.
   Future<void> remove(String id) async {
     final current = state.value;
@@ -145,13 +182,55 @@ class CustomRemindersNotifier extends AsyncNotifier<List<CustomReminder>> {
     }
   }
 
+  /// How many days ahead a reminder that follows a prayer is planned.
+  static int get _days => defaultTargetPlatform == TargetPlatform.iOS
+      ? RemindersNotifier.iosDays
+      : RemindersNotifier.androidDays;
+
   /// Puts the schedule of [reminder] right: all its moments cleared, and its
-  /// current ones set when it is on.
-  Future<void> _sync(CustomReminder reminder, String language) async {
+  /// current ones set when it is on. One change at a time, so an older plan
+  /// never lands after a newer one.
+  Future<void> _sync(CustomReminder reminder, String language) {
+    final next = _queue.then((_) => _replace(reminder, language));
+    _queue = next;
+    return next;
+  }
+
+  Future<void> _replace(CustomReminder reminder, String language) async {
     try {
       await _cancelAll(reminder.id);
       if (!reminder.enabled) return;
       final l10n = lookupAppLocalizations(Locale(language));
+      final body = reminder.note.isEmpty
+          ? l10n.customReminderBody
+          : reminder.note;
+      final prayers = ref.read(prayerProvider).value;
+      final place = prayers?.place;
+      final method = prayers?.method;
+      if (reminder.prayer != null && place != null && method != null) {
+        final planned = reminder.planFromPrayer(
+          place: place,
+          method: method,
+          tuning: prayers?.tuning ?? PrayerTuning.none,
+          now: ref.read(clockProvider)(),
+          days: _days,
+        );
+        for (final moment in planned) {
+          await _scheduler.scheduleOnce(
+            // One per day, by its distance from today: planned again, a day
+            // takes the place of the same one.
+            id: notificationId(reminder.id, moment.dayOffset + 1),
+            at: moment.at,
+            title: reminder.title,
+            body: body,
+            channel: ReminderChannel.custom,
+            channelName: l10n.customReminderChannel,
+            payload: ReminderPayload.remindersSettings,
+            settingsLabel: l10n.notificationSettings,
+          );
+        }
+        return;
+      }
       final slots = reminder.slots;
       for (var index = 0; index < slots.length; index++) {
         final slot = slots[index];
@@ -161,7 +240,7 @@ class CustomRemindersNotifier extends AsyncNotifier<List<CustomReminder>> {
           weekday: slot.weekday,
           dayOfMonth: slot.dayOfMonth,
           title: reminder.title,
-          body: reminder.note.isEmpty ? l10n.customReminderBody : reminder.note,
+          body: body,
           channel: ReminderChannel.custom,
           channelName: l10n.customReminderChannel,
           payload: ReminderPayload.remindersSettings,

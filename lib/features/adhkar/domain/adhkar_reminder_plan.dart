@@ -9,25 +9,33 @@ typedef ReminderAnchor = ({DailyPrayer prayer, int offset});
 
 /// When each daily adhkar reminder comes if the person never chose.
 ///
-/// The morning adhkar come shortly after Fajr, the evening adhkar shortly
-/// after Asr (their time begins then, and ends at sunset, so after Maghrib
-/// would be late), and the sleep adhkar an hour after Isha. The offsets are
-/// small on purpose: far enough that the person has prayed, near enough that
-/// the reminder still meets the time of the adhkar.
+/// The morning adhkar come about half an hour after Fajr, the evening adhkar
+/// about half an hour after Asr (their time begins then, and ends at sunset,
+/// so after Maghrib would be late), and the sleep adhkar an hour after Isha.
+/// Half an hour is the adhan, the usual wait for the iqama and the prayer
+/// itself: the person has prayed, and the reminder still meets the time of the
+/// adhkar.
 abstract final class AdhkarReminderDefaults {
   /// Minutes after Fajr for the morning adhkar.
-  static const int morningAfterFajr = 20;
+  static const int morningAfterFajr = 30;
 
   /// Minutes after Asr for the evening adhkar.
-  static const int eveningAfterAsr = 20;
+  static const int eveningAfterAsr = 30;
 
   /// Minutes after Isha for the sleep adhkar.
   static const int sleepAfterIsha = 60;
 
   /// The offsets (minutes, negative for before) the person may choose.
   static const List<int> offsets = [
+    -120,
+    -90,
+    -60,
+    -45,
     -30,
+    -20,
     -15,
+    -10,
+    -5,
     0,
     5,
     10,

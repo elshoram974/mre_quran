@@ -313,6 +313,11 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
   /// alerts take most of its 64.
   static const int notificationLimit = 6;
 
+  /// The most «upcoming alarm» notices handed to the notifications plugin
+  /// (iOS, and Android where the alarm clock was not taken): the soonest
+  /// rings only, for the 64 pending notifications are shared.
+  static const int upcomingLimit = 4;
+
   /// The shared choices as saved; the defaults when they cannot be read, so
   /// the alarms still ring.
   Future<PrayerAlarmOptions> _options() async {
@@ -321,6 +326,33 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
     } on Object catch (error) {
       AppLogger.debug('Prayer alarm options unread: ${error.runtimeType}');
       return const PrayerAlarmOptions();
+    }
+  }
+
+  /// The quiet notices that the next alarms are coming, as notifications
+  /// through the planner (iOS: no code runs when one comes, so it has no Skip
+  /// button and stays after the ring until swiped away). Only a ring whose
+  /// notice time is still ahead gets one: iOS cannot show one in the past.
+  Future<void> _planUpcoming(
+    List<AlarmRing> rings,
+    DateTime now,
+    int lead,
+    AppLocalizations l10n,
+    String Function(AlarmRing) body,
+  ) async {
+    for (final ring in rings.take(upcomingLimit)) {
+      final at = ring.noticeAt(lead);
+      if (at == null || !at.isAfter(now)) continue;
+      await _scheduler.scheduleOnce(
+        id: PrayerAlarmPlan.noticeId(ring),
+        at: at,
+        title: l10n.alarmUpcomingTitle,
+        body: body(ring),
+        channel: ReminderChannel.alarm,
+        channelName: l10n.alarmChannelName,
+        payload: ReminderPayload.prayerTimes,
+        silent: true,
+      );
     }
   }
 
@@ -360,8 +392,23 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
         alarmAnchorName(l10n, ring.alarm.anchor),
         clock(ring.prayerAt),
       );
+      final options = await _options();
+      final now = ref.read(clockProvider)();
+      final lead = options.upcomingMinutes;
+      // The quiet «upcoming alarm» notice, as one line, in the app's words.
+      String upcoming(AlarmRing ring) {
+        final minutes = ring.minutesLeft(now, lead);
+        final name = ring.alarm.label.isNotEmpty
+            ? ring.alarm.label
+            : alarmAnchorName(l10n, ring.alarm.anchor);
+        return l10n.alarmUpcomingBody(
+          name,
+          clock(ring.at),
+          alarmLength(l10n, minutes ~/ 60, minutes % 60, number),
+        );
+      }
+
       if (alarmClock) {
-        final options = await _options();
         final taken = await platform.schedule(
           [
             for (final ring
@@ -375,6 +422,11 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
                 title: title(ring),
                 body: body(ring),
                 tone: ring.alarm.tone,
+                // Only Android shows it by itself (see below for the rest).
+                noticeAt: defaultTargetPlatform == TargetPlatform.android
+                    ? ring.noticeAt(lead)
+                    : null,
+                noticeBody: upcoming(ring),
               ),
           ],
           PrayerAlarmConfig(
@@ -396,9 +448,15 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
             snoozeMinutes: options.snoozeMinutes,
             volumeKeys: options.volumeKeys,
             vibrate: options.vibrate,
+            noticeTitle: l10n.alarmUpcomingTitle,
+            skipLabel: l10n.alarmUpcomingSkip,
           ),
         );
-        if (taken) return;
+        if (taken && defaultTargetPlatform == TargetPlatform.android) return;
+        if (taken) {
+          await _planUpcoming(rings, now, lead, l10n, upcoming);
+          return;
+        }
       }
       // Elsewhere, or when Android did not take them: notices that cut
       // through Focus, the nearest only.
@@ -415,6 +473,7 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
           settingsLabel: l10n.notificationSettings,
         );
       }
+      await _planUpcoming(rings, now, lead, l10n, upcoming);
     } on Object catch (error) {
       AppLogger.debug('Prayer alarm schedule failed: ${error.runtimeType}');
     }
@@ -434,6 +493,18 @@ String alarmAnchorName(AppLocalizations l10n, AlarmAnchor anchor) =>
       AlarmAnchor.eid => l10n.alarmAnchorEid,
     };
 
+/// A length of time in words: «ساعة و٣٠ دقيقة», «٣٠ دقيقة». [number] writes a
+/// number in the app's digits.
+String alarmLength(
+  AppLocalizations l10n,
+  int hours,
+  int minutes,
+  String Function(int) number,
+) => [
+  if (hours > 0) l10n.hoursCount(hours, number(hours)),
+  if (minutes > 0) l10n.minutesCount(minutes, number(minutes)),
+].join(l10n.alarmAnd);
+
 /// When [alarm] rings, in words: «قبل الفجر بـ ساعة و٣٠ دقيقة», «عند المغرب».
 /// [number] writes a number in the app's digits.
 String alarmWhen(
@@ -443,12 +514,7 @@ String alarmWhen(
 ) {
   final prayer = alarmAnchorName(l10n, alarm.anchor);
   if (alarm.hours == 0 && alarm.minutes == 0) return l10n.alarmAt(prayer);
-  final parts = [
-    if (alarm.hours > 0) l10n.hoursCount(alarm.hours, number(alarm.hours)),
-    if (alarm.minutes > 0)
-      l10n.minutesCount(alarm.minutes, number(alarm.minutes)),
-  ];
-  final length = parts.join(l10n.alarmAnd);
+  final length = alarmLength(l10n, alarm.hours, alarm.minutes, number);
   return alarm.before
       ? l10n.alarmBefore(prayer, length)
       : l10n.alarmAfter(prayer, length);

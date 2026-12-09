@@ -275,6 +275,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(_counter('١ من ٢'));
       await tester.pumpAndSettle();
+      // The closing message comes after a pause to see the list done.
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
       expect(find.text('ابدأ من جديد'), findsOneWidget);
       await tester.tap(find.text('ابدأ من جديد'));
       await tester.pumpAndSettle();
@@ -432,6 +435,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('الخطوة ٣ من ٣'), findsOneWidget);
       await tester.tap(_counter('٠ من ١'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 500));
       await tester.pumpAndSettle();
       expect(find.text('تقبّل الله منك'), findsOneWidget);
       // The tab no longer offers to resume it.

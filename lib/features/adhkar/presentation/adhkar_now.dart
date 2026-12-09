@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_tile_grid.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -71,6 +72,11 @@ class _Now extends ConsumerWidget {
           CollectionCard(collection: featured, featured: true),
           const SizedBox(height: AppTokens.spaceMedium),
         ],
+        if (featured == null && catalog.collections.isNotEmpty) ...[
+          AppSectionHeader(title: l10n.adhkarSuggested),
+          const _AllDone(),
+          const SizedBox(height: AppTokens.spaceMedium),
+        ],
         QuickAccessRow(catalog: catalog, except: featured?.id),
         if (starred.isNotEmpty) ...[
           const SizedBox(height: AppTokens.spaceLarge),
@@ -86,6 +92,49 @@ class _Now extends ConsumerWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// Shown in the suggestion's place once every list for today is finished.
+class _AllDone extends StatelessWidget {
+  const _AllDone();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return AppCard(
+      padding: const EdgeInsetsDirectional.all(AppTokens.cardPadding),
+      child: Semantics(
+        container: true,
+        label: '${l10n.adhkarAllDoneToday}. ${l10n.adhkarAllDoneHint}',
+        excludeSemantics: true,
+        child: Row(
+          children: [
+            Icon(Icons.check_circle_rounded, color: scheme.primary),
+            const SizedBox(width: AppTokens.spaceMedium),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.adhkarAllDoneToday,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  Text(
+                    l10n.adhkarAllDoneHint,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
