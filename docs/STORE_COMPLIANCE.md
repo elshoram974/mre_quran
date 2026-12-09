@@ -13,7 +13,7 @@ What the app asks for, when, and why. Check this list before each release.
 | Full-screen alarm (`USE_FULL_SCREEN_INTENT`) | Android 10+ | Not asked by the app; Android 14+ grants it only to apps Google Play lets use it, and the person may turn it off in the app's settings, where the prayer alarms page sends them with its "Allow" button (D-115) | The screen a prayer alarm the person set fills while it rings, over the lock screen (`PrayerAlarmActivity`, D-105) | **Google Play asks for a declaration** on Android 14+: the app's core use is "alarm" (the alarms the person sets before or after a prayer). Without it the alarm still rings, with a heads-up notice instead of the screen. |
 | Vibration (`VIBRATE`) | Android | Not asked (normal permission) | Counting adhkar, finishing a step | The person can switch it off in Settings |
 | Motion sensors (accelerometer, magnetometer; on iOS also Core Motion's device motion, for the calibrated magnetic field) | Android, iOS | Only while the Qibla page is open; no permission is asked | Shows which way the phone points and how it is tilted | Read on the device, never stored or sent. `sensors_plus` declares no permission on Android. On iOS `CMMotionManager` needs no authorisation, so no prompt appears; `NSMotionUsageDescription` is still in `ios/Runner/Info.plist` (Arabic · English), because `sensors_plus` also carries Core Motion's altimeter (its barometer), which iOS guards with that key and which ends the app if reached without it. The app never reads the barometer. The screen's rotation, read for the compass, needs no permission either |
-| Internet | Android | Normal permission | Downloading offline Mushaf packs | |
+| Internet | Android | Normal permission | Downloading offline Mushaf packs, and the ayahs of a recitation when one is played | |
 
 The location plugin declares a foreground service the app never starts; `AndroidManifest.xml` removes it, so
 the store sees no location foreground service.
@@ -30,6 +30,7 @@ the store sees no location foreground service.
   sends its Firebase installation ID, the app's version and the platform. Declare it under "Device or other
   IDs" (already declared for Crashlytics), purpose App functionality. Collected: Yes. Shared: No. Required: Yes
   (it cannot be turned off; nothing is read about the person). See `docs/REMOTE_CONFIG_PLAN.md`.
+- **Recitation (D-120):** playing an ayah that is not on the phone requests its MP3 from everyayah.com, which can see the phone's IP address and the reciter and ayah asked for. Nothing else is sent, there is no account or identifier, and nothing is sent for an ayah already kept. Declare nothing new if the IP address alone is not collected by the app itself; mention the third party in the privacy policy.
 - **No analytics, no ads, no accounts.**
 - **Downloads** (`background_downloader`): its `UIDTJobService` (user-initiated data transfer) and the
   `FOREGROUND_SERVICE` permission come from the Mushaf pack downloads. Play may ask for a foreground-service

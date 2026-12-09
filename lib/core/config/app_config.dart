@@ -19,6 +19,11 @@ abstract final class AppConfig {
   static const String mediaBase =
       'https://elshoram974.github.io/mre_quran_global/';
 
+  /// Where the recitation's ayah recordings come from: EveryAyah, one MP3
+  /// per ayah under each reciter's folder. Not hosted in [mediaBase] by the
+  /// owner's choice (D-120); change it here to point at a mirror.
+  static const String recitationBase = 'https://everyayah.com/data/';
+
   /// The privacy policy, in the same place. Both stores ask for it too.
   static const String privacyPolicy = '${mediaBase}privacy/';
 

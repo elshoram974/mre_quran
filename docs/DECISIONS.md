@@ -1613,3 +1613,24 @@
 - **Not verified:** no device or iOS run. Android Kotlin compiles (`compileDebugKotlin`); the notice chain, Skip, restore
   and the time-out have no Kotlin test. Dart: the lead maths (midnight, sooner than the lead), disabled alarms,
   the setting and the switch (ar/en, dark, large text, compact/medium/expanded) and iOS notices are unit and widget tests.
+
+## D-120: Recitation: one ayah at a time from EveryAyah, kept on the phone only once heard, by reading (qira'a) and reciter
+
+- **Asked:** the owner wanted the Quran read aloud, ayah by ayah or as a whole, with many reciters and readings, working in
+  the background with a media notification, usable offline, and easy above all (in a car, before sleep).
+- **Source:** [EveryAyah.com](https://everyayah.com), one MP3 per ayah (`data/<folder>/SSSAAA.mp3`), with every reciter's
+  folder listed in `data/recitations.js`. The owner chose it over hosting the audio in `mre_quran_global` (a whole Quran
+  is about a gigabyte for one reciter, too much for GitHub Pages) and set the licence check aside for this feature. This is
+  an exception to "host every file the app downloads in `mre_quran_global`" in `AGENTS.md`; the address is kept in
+  `AppConfig`, so a mirror can replace it. No file is checked by SHA-256, because none is catalogued: a download is
+  accepted only when its byte count equals the server's `Content-Length`.
+- **Numbering:** the files follow Hafs's count of ayahs even for the Warsh reciters (checked: surah 2 has 286 files,
+  Al-Fatiha 7). A Mushaf edition's ayah is turned into its Hafs ayah or ayahs with the same map the tafsir uses
+  (`hafsMapProvider`), so a Warsh ayah that holds two Hafs ayahs plays both clips in order.
+- **Readings:** the reading you listen to is separate from the Mushaf edition. It follows the edition when that reading
+  has reciters, and the person can choose another one anywhere a recitation is controlled. Only Hafs and Warsh have
+  reciters now; a reading with none is not shown. Each reading remembers its last reciter.
+- **Storage:** playing an ayah that is not on the phone streams it and keeps the file (`recitation/<reciter>/SSSAAA.mp3`
+  in the app support folder). A file is moved in only when complete, so a broken download never counts. The least recently
+  played files go first when the cap the person sets (1 GB by default, can be off) is passed. Settings show the space by
+  reading, reciter and surah, and delete at each level.
