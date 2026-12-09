@@ -1,0 +1,55 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../quran_index/application/quran_metadata_provider.dart';
+import 'recitation_controller.dart';
+import 'recitation_providers.dart';
+
+/// How much of a surah a reciter has saved on the phone.
+enum SurahSaved {
+  /// No ayah of it.
+  none,
+
+  /// Some ayahs, not all.
+  partial,
+
+  /// Every ayah.
+  full,
+}
+
+/// How many ayahs of each surah [reciterId] has saved, by surah number.
+///
+/// One listing of the reciter's folder serves every row of the Listen list.
+/// It is read again when playback starts or stops and when the playing ayah
+/// changes (a clip may have been saved).
+final savedCountsProvider = FutureProvider.family<Map<int, int>, String>((
+  ref,
+  reciterId,
+) {
+  ref.watch(
+    recitationControllerProvider.select(
+      (state) => (state.isActive, state.item?.surah, state.index),
+    ),
+  );
+  return ref.watch(ayahAudioStoreProvider).savedCounts(reciterId);
+});
+
+/// A surah of a reciter, the key of [savedSurahProvider].
+typedef SavedSurahKey = ({String reciterId, int surah});
+
+/// How much of [SavedSurahKey.surah] is saved for the reciter, from
+/// [savedCountsProvider]: a row only rebuilds when its own answer changes.
+final savedSurahProvider = Provider.family<SurahSaved, SavedSurahKey>((
+  ref,
+  key,
+) {
+  final total = ref
+      .watch(quranMetadataProvider)
+      .value
+      ?.surahs[key.surah - 1]
+      .ayahCount;
+  final count = ref.watch(
+    savedCountsProvider(key.reciterId).select((c) => c.value?[key.surah] ?? 0),
+  );
+  if (total == null || count == 0) return SurahSaved.none;
+  return count >= total ? SurahSaved.full : SurahSaved.partial;
+});

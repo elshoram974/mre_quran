@@ -76,15 +76,55 @@ void main() {
   });
 
   test('basmala uses the shared key of the reciter file', () {
-    final own = RecitationItem.basmala(reciter: reciter, surah: 3);
-    expect(RecitationSourceResolver.storeKey(own), (0, 0));
-    final fatiha = RecitationItem.basmala(
+    final own = RecitationItem(
+      reciter: reciter,
+      surah: 3,
+      ayah: 1,
+      hasBasmala: true,
+    );
+    expect(RecitationSourceResolver.storeKey(own, basmala: true), (0, 0));
+    expect(RecitationSourceResolver.storeKey(own), (3, 1));
+    final fatiha = RecitationItem(
       reciter: RecitersCatalogue.all.firstWhere(
         (r) => r.basmalaFile == '001001.mp3',
       ),
       surah: 3,
+      ayah: 1,
+      hasBasmala: true,
     );
-    expect(RecitationSourceResolver.storeKey(fatiha), (1, 1));
+    expect(RecitationSourceResolver.storeKey(fatiha, basmala: true), (1, 1));
+  });
+
+  test('an opening ayah plays its basmala first, saved apart', () async {
+    final opening = RecitationItem(
+      reciter: reciter,
+      surah: 3,
+      ayah: 1,
+      hasBasmala: true,
+    );
+    final basmala = await resolver.resolve(opening, basmala: true);
+    expect(
+      (basmala as NetworkRecitationSource).uri.path,
+      endsWith('/Alafasy_128kbps/bismillah.mp3'),
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(store.saves, ['alafasy/0/0']);
+    expect(await resolver.isSaved(opening), isFalse);
+    await resolver.resolve(opening);
+    await Future<void>.delayed(Duration.zero);
+    expect(await resolver.isSaved(opening), isTrue);
+  });
+
+  test('prefetch saves the basmala of an opening ayah too', () async {
+    final opening = RecitationItem(
+      reciter: reciter,
+      surah: 3,
+      ayah: 1,
+      hasBasmala: true,
+    );
+    resolver.prefetch([opening]);
+    await Future<void>.delayed(Duration.zero);
+    expect(store.saved, {'alafasy/0/0', 'alafasy/3/1'});
   });
 
   test('recover throws why the clip cannot be had', () async {

@@ -44,9 +44,15 @@ void main() {
     final ayah = RecitationItem(reciter: reciter, surah: 2, ayah: 255);
     expect(ar.title(ayah), 'سورة البقرة · آية ٢٥٥');
     expect(en.title(ayah), 'Surah Al-Baqarah · Ayah 255');
-    final basmala = RecitationItem.basmala(reciter: reciter, surah: 2);
-    expect(ar.title(basmala), 'سورة البقرة · البسملة');
-    expect(en.title(basmala), 'Surah Al-Baqarah · Basmala');
+    // The basmala that opens ayah 1 is not named: it is the same item.
+    final first = RecitationItem(
+      reciter: reciter,
+      surah: 2,
+      ayah: 1,
+      hasBasmala: true,
+    );
+    expect(ar.title(first), 'سورة البقرة · آية ١');
+    expect(en.title(first), 'Surah Al-Baqarah · Ayah 1');
     expect(
       RecitationLabels(
         languageCode: 'ar',
@@ -143,7 +149,36 @@ void main() {
     ]);
   });
 
-  test('swiping the app away keeps a playing recitation going', () async {
+  test(
+    'swiping the app away leaves it playing, or paused with its notification',
+    () async {
+      final commands = _Commands();
+      final handler = RecitationHandler()
+        ..commands = commands
+        ..showPlayback(
+          processing: AudioProcessingState.ready,
+          playing: true,
+          position: Duration.zero,
+        );
+      await handler.onTaskRemoved();
+      expect(commands.calls, isEmpty);
+      expect(handler.playbackState.value.playing, isTrue);
+
+      handler.showPlayback(
+        processing: AudioProcessingState.ready,
+        playing: false,
+        position: Duration.zero,
+      );
+      await handler.onTaskRemoved();
+      expect(commands.calls, isEmpty, reason: 'a paused one can be resumed');
+      expect(
+        handler.playbackState.value.processingState,
+        AudioProcessingState.ready,
+      );
+    },
+  );
+
+  test('stop asks the controller and leaves the state idle', () async {
     final commands = _Commands();
     final handler = RecitationHandler()
       ..commands = commands
@@ -152,15 +187,33 @@ void main() {
         playing: true,
         position: Duration.zero,
       );
-    await handler.onTaskRemoved();
-    expect(commands.calls, isEmpty);
-
-    handler.showPlayback(
-      processing: AudioProcessingState.ready,
-      playing: false,
-      position: Duration.zero,
-    );
-    await handler.onTaskRemoved();
+    await handler.stop();
     expect(commands.calls, ['stop']);
+    expect(
+      handler.playbackState.value.processingState,
+      AudioProcessingState.idle,
+    );
+  });
+
+  test('the notification has an explicit stop control', () {
+    final handler = RecitationHandler()
+      ..showPlayback(
+        processing: AudioProcessingState.ready,
+        playing: false,
+        position: Duration.zero,
+      );
+    expect(handler.playbackState.value.controls, contains(MediaControl.stop));
+  });
+
+  test('clearItem removes the item from the notification', () {
+    final handler = RecitationHandler()
+      ..showItem(
+        RecitationItem(reciter: reciter, surah: 2, ayah: 1),
+        labels: ar,
+        queue: queue,
+      );
+    expect(handler.mediaItem.value, isNotNull);
+    handler.clearItem();
+    expect(handler.mediaItem.value, isNull);
   });
 }

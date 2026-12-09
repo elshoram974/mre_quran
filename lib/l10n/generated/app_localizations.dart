@@ -113,6 +113,12 @@ abstract class AppLocalizations {
   /// **'Adhan'**
   String get prayerTab;
 
+  /// No description provided for @listenTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen'**
+  String get listenTab;
+
   /// No description provided for @bookmarks.
   ///
   /// In en, this message translates to:
@@ -6088,11 +6094,155 @@ abstract class AppLocalizations {
   /// **'Quran recitation'**
   String get recitationChannelName;
 
-  /// No description provided for @recitationBasmala.
+  /// No description provided for @listenContinueTitle.
   ///
   /// In en, this message translates to:
-  /// **'Basmala'**
-  String get recitationBasmala;
+  /// **'Continue where you stopped'**
+  String get listenContinueTitle;
+
+  /// No description provided for @listenNowPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing now'**
+  String get listenNowPlaying;
+
+  /// No description provided for @listenPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'{surah} · ayah {ayah}'**
+  String listenPlace(String surah, String ayah);
+
+  /// No description provided for @listenResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue listening'**
+  String get listenResume;
+
+  /// No description provided for @listenResumeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue listening: {place}'**
+  String listenResumeLabel(String place);
+
+  /// No description provided for @listenInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick something to hear, and your place will be kept here.'**
+  String get listenInvite;
+
+  /// No description provided for @listenReadingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading and reciter: {reading}, {reciter}. Tap to change'**
+  String listenReadingLabel(String reading, String reciter);
+
+  /// No description provided for @listenQuickTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick start'**
+  String get listenQuickTitle;
+
+  /// No description provided for @listenQuickBeginning.
+  ///
+  /// In en, this message translates to:
+  /// **'From the beginning'**
+  String get listenQuickBeginning;
+
+  /// No description provided for @listenQuickSurah.
+  ///
+  /// In en, this message translates to:
+  /// **'Surah {name}'**
+  String listenQuickSurah(String name);
+
+  /// No description provided for @listenQuickKursi.
+  ///
+  /// In en, this message translates to:
+  /// **'Ayat al-Kursi'**
+  String get listenQuickKursi;
+
+  /// No description provided for @listenQuickLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen now: {what}'**
+  String listenQuickLabel(String what);
+
+  /// No description provided for @listenSurahsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Surahs'**
+  String get listenSurahsTitle;
+
+  /// No description provided for @listenSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for a surah'**
+  String get listenSearchHint;
+
+  /// No description provided for @listenNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No surah has this name.'**
+  String get listenNoMatch;
+
+  /// No description provided for @listenSavedFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone'**
+  String get listenSavedFull;
+
+  /// No description provided for @listenSavedPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Partly saved'**
+  String get listenSavedPartial;
+
+  /// No description provided for @listenPlaySurah.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen to {name}'**
+  String listenPlaySurah(String name);
+
+  /// No description provided for @listenFromAyah.
+  ///
+  /// In en, this message translates to:
+  /// **'From an ayah…'**
+  String get listenFromAyah;
+
+  /// No description provided for @listenFromAyahTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start {name} from an ayah'**
+  String listenFromAyahTitle(String name);
+
+  /// No description provided for @listenFromAyahNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Ayah {number} of {count}'**
+  String listenFromAyahNumber(String number, String count);
+
+  /// No description provided for @listenFromAyahPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous ayah number'**
+  String get listenFromAyahPrevious;
+
+  /// No description provided for @listenFromAyahNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next ayah number'**
+  String get listenFromAyahNext;
+
+  /// No description provided for @listenFromAyahStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get listenFromAyahStart;
+
+  /// No description provided for @listenStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'What you listen to is kept on this phone, so it plays again without a connection.'**
+  String get listenStorage;
 
   /// No description provided for @recBarListen.
   ///
@@ -6243,6 +6393,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Retry'**
   String get recBarRetry;
+
+  /// No description provided for @playerOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the player'**
+  String get playerOpen;
+
+  /// No description provided for @playerQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist'**
+  String get playerQueue;
+
+  /// No description provided for @playerQueueCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing now'**
+  String get playerQueueCurrent;
+
+  /// No description provided for @playerQueueJump.
+  ///
+  /// In en, this message translates to:
+  /// **'Play {title}'**
+  String playerQueueJump(String title);
+
+  /// No description provided for @playerPlaylistName.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist: {name}'**
+  String playerPlaylistName(String name);
+
+  /// No description provided for @playerSeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Position in this ayah'**
+  String get playerSeek;
+
+  /// No description provided for @playerSeekValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{position} of {total}'**
+  String playerSeekValue(String position, String total);
+
+  /// No description provided for @playerTimeUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'--:--'**
+  String get playerTimeUnknown;
 
   /// No description provided for @recPickerTitle.
   ///

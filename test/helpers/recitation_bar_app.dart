@@ -9,6 +9,7 @@ import 'package:mre_quran/features/quran_index/application/quran_metadata_provid
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
 import 'package:mre_quran/features/recitation/application/recitation_controller.dart';
 import 'package:mre_quran/features/recitation/application/recitation_handler.dart';
+import 'package:mre_quran/features/recitation/application/last_played_provider.dart';
 import 'package:mre_quran/features/recitation/application/recitation_providers.dart';
 import 'package:mre_quran/features/recitation/domain/clip_map.dart';
 import 'package:mre_quran/features/recitation/domain/recitation_prefs.dart';
@@ -20,6 +21,7 @@ import 'package:mre_quran/l10n/generated/app_localizations.dart';
 import 'fake_ayah_audio_store.dart';
 import 'fake_quran_metadata_source.dart';
 import 'fake_recitation_engine.dart';
+import 'memory_last_played_repository.dart';
 import 'memory_recitation_prefs_repository.dart';
 import 'memory_settings_repository.dart';
 
@@ -50,6 +52,7 @@ Future<RecitationBarHarness> pumpRecitationBar(
   MushafEdition edition = MushafEditions.hafs,
   bool dense = false,
   RecitationPrefs prefs = const RecitationPrefs(),
+  Widget Function(BuildContext context)? body,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -72,6 +75,9 @@ Future<RecitationBarHarness> pumpRecitationBar(
         ),
       ),
       recitationPrefsRepositoryProvider.overrideWithValue(memory),
+      lastPlayedRepositoryProvider.overrideWithValue(
+        MemoryLastPlayedRepository(),
+      ),
       settingsRepositoryProvider.overrideWithValue(
         MemorySettingsRepository()
           ..settings = AppSettings(localeCode: locale.languageCode),
@@ -96,15 +102,17 @@ Future<RecitationBarHarness> pumpRecitationBar(
           child: child!,
         ),
         home: Scaffold(
-          body: Align(
-            alignment: AlignmentDirectional.bottomCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: ShellNavigation.bottomBarMaxWidth,
-              ),
-              child: RecitationBar(selected: selected, dense: dense),
-            ),
-          ),
+          body: body != null
+              ? Builder(builder: body)
+              : Align(
+                  alignment: AlignmentDirectional.bottomCenter,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: ShellNavigation.bottomBarMaxWidth,
+                    ),
+                    child: RecitationBar(selected: selected, dense: dense),
+                  ),
+                ),
         ),
       ),
     ),

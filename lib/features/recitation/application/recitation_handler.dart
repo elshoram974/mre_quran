@@ -41,10 +41,7 @@ class RecitationLabels {
   String title(RecitationItem item) {
     final l10n = _l10n;
     final surah = l10n.surahTitle(surahName(item.surah));
-    final part = item.isBasmala
-        ? l10n.recitationBasmala
-        : l10n.ayahNumber(formatNumber(item.ayah));
-    return '$surah · $part';
+    return '$surah · ${l10n.ayahNumber(formatNumber(item.ayah))}';
   }
 
   /// The reciter's name.
@@ -89,7 +86,7 @@ MediaItem recitationMediaItem(
   Duration? duration,
 }) {
   return MediaItem(
-    id: '${item.reciterId}/${item.surah}/${item.isBasmala ? 'basmala' : item.ayah}',
+    id: '${item.reciterId}/${item.surah}/${item.ayah}',
     title: labels.title(item),
     artist: labels.artist(item.reciter),
     album: labels.album(queue, item.reciter),
@@ -177,16 +174,32 @@ class RecitationHandler extends BaseAudioHandler with SeekHandler {
   @override
   Future<void> setSpeed(double speed) async => commands?.setSpeed(speed);
 
+  /// Removes the item from the notification, ahead of the idle state that
+  /// ends the service.
+  void clearItem() => mediaItem.add(null);
+
+  /// Stops for good: the controller drops the queue and publishes the idle
+  /// state, then the base class makes sure the state is idle. On Android the
+  /// plugin reacts to the change from a live state to idle by cancelling the
+  /// notification, deactivating the media session and stopping the service
+  /// (`AudioService.java`, `setState`), so nothing is left in the foreground.
   @override
   Future<void> stop() async {
     await commands?.stop();
     await super.stop();
   }
 
-  /// Swiping the app away keeps the recitation playing, as the person asked.
-  /// A paused one has nothing left to keep, so it is stopped.
+  /// Swiping the app away from the recents list changes nothing: it goes on
+  /// playing, or stays paused with its notification, ready to resume. Only
+  /// [stop] (the notification's stop button, a headset's stop key or the
+  /// player) ends it.
+  ///
+  /// Why this holds, from the `audio_service` source: the service is a
+  /// foreground service that lives apart from the activity, and the plugin
+  /// only forwards the event here. The Dart side runs in the Flutter engine
+  /// the service keeps warm, so the controller, its providers and this
+  /// handler (none of which touch a widget or a `BuildContext`) go on. There
+  /// are no timers: the place is saved from the player's position events.
   @override
-  Future<void> onTaskRemoved() async {
-    if (!playbackState.value.playing) await stop();
-  }
+  Future<void> onTaskRemoved() async {}
 }

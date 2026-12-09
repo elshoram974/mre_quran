@@ -64,6 +64,16 @@ Matcher _failure(AyahAudioFailure failure) => throwsA(
   isA<AyahAudioException>().having((e) => e.failure, 'failure', failure),
 );
 
+/// The ayah numbers (0 to 9) of [surah] saved for [reciter], by file.
+Future<Set<int>> _saved(
+  AyahAudioStore store,
+  String reciter,
+  int surah,
+) async => {
+  for (var a = 0; a < 10; a++)
+    if (await store.fileOf(reciter, surah, a) != null) a,
+};
+
 void main() {
   late Directory folder;
   late DateTime now;
@@ -248,7 +258,7 @@ void main() {
       await expectLater(target.fileOf(bad, 1, 1), throwsArgumentError);
       await expectLater(target.save(bad, 1, 1, _url), throwsArgumentError);
       await expectLater(target.markUsed(bad, 1, 1), throwsArgumentError);
-      await expectLater(target.savedAyahs(bad, 1), throwsArgumentError);
+      await expectLater(target.savedCounts(bad), throwsArgumentError);
       await expectLater(target.surahs(bad), throwsArgumentError);
       await expectLater(target.deleteSurah(bad, 1), throwsArgumentError);
       await expectLater(target.deleteReciter(bad), throwsArgumentError);
@@ -304,7 +314,7 @@ void main() {
     final target = store(_FakeFetcher());
     await target.save('r1', 1, 1, _url);
     Link('${folder.path}/r1/001002.mp3').createSync('${folder.path}/nowhere');
-    expect(await target.savedAyahs('r1', 1), {1});
+    expect(await _saved(target, 'r1', 1), {1});
     expect(await target.totalBytes(), 4);
   });
 
@@ -345,9 +355,9 @@ void main() {
     await target.save('r2', 2, 7, _url);
     File('${folder.path}/r1/002099.mp3.part').writeAsBytesSync([1]);
     File('${folder.path}/r1/notes.txt').writeAsBytesSync([1]);
-    expect(await target.savedAyahs('r1', 2), {1, 5});
-    expect(await target.savedAyahs('r1', 4), isEmpty);
-    expect(await target.savedAyahs('nobody', 2), isEmpty);
+    expect(await _saved(target, 'r1', 2), {1, 5});
+    expect(await _saved(target, 'r1', 4), isEmpty);
+    expect(await _saved(target, 'nobody', 2), isEmpty);
   });
 
   test('says what each reciter and surah uses', () async {
@@ -390,15 +400,15 @@ void main() {
       expect(surahs.map((s) => s.surah), [0, 1, 2]);
       expect(surahs.first.files, 1);
       expect(surahs.first.bytes, 4);
-      expect(await target.savedAyahs('a', 0), {0});
-      expect(await target.savedAyahs('a', 1), {1});
+      expect(await _saved(target, 'a', 0), {0});
+      expect(await _saved(target, 'a', 1), {1});
       expect((await target.reciters()).single.files, 3);
 
       await target.deleteSurah('a', 2);
-      expect(await target.savedAyahs('a', 0), {0});
+      expect(await _saved(target, 'a', 0), {0});
       await target.deleteSurah('a', 0);
-      expect(await target.savedAyahs('a', 0), isEmpty);
-      expect(await target.savedAyahs('a', 1), {1});
+      expect(await _saved(target, 'a', 0), isEmpty);
+      expect(await _saved(target, 'a', 1), {1});
     },
   );
 
@@ -414,8 +424,8 @@ void main() {
     );
     await put(target, 'a', 1, 1, bytes: 5, age: const Duration(days: 1));
     expect(await target.trim(5), 5);
-    expect(await target.savedAyahs('a', 0), isEmpty);
-    expect(await target.savedAyahs('a', 1), {1});
+    expect(await _saved(target, 'a', 0), isEmpty);
+    expect(await _saved(target, 'a', 1), {1});
   });
 
   test('delete removes one file and leaves the rest', () async {
@@ -423,7 +433,7 @@ void main() {
     await put(target, 'a', 1, 1);
     await put(target, 'a', 1, 2);
     await target.delete('a', 1, 1);
-    expect(await target.savedAyahs('a', 1), {2});
+    expect(await _saved(target, 'a', 1), {2});
     await target.delete('a', 1, 1);
     await target.delete('a', 1, 2);
     expect(Directory('${folder.path}/a').existsSync(), isFalse);
@@ -437,8 +447,8 @@ void main() {
     await put(target, 'c', 1, 1);
 
     await target.deleteSurah('a', 1);
-    expect(await target.savedAyahs('a', 1), isEmpty);
-    expect(await target.savedAyahs('a', 2), {1});
+    expect(await _saved(target, 'a', 1), isEmpty);
+    expect(await _saved(target, 'a', 2), {1});
 
     await target.deleteSurah('a', 2);
     expect(Directory('${folder.path}/a').existsSync(), isFalse);
@@ -459,7 +469,7 @@ void main() {
     await put(target, 'a', 1, 2, age: const Duration(days: 1));
     await put(target, 'a', 1, 3, age: const Duration(days: 2));
     expect(await target.trim(8), 4);
-    expect(await target.savedAyahs('a', 1), {2, 3});
+    expect(await _saved(target, 'a', 1), {2, 3});
     expect(await target.trim(100), 0);
     expect(await target.trim(0), 8);
     expect(Directory('${folder.path}/a').existsSync(), isFalse);
@@ -470,8 +480,8 @@ void main() {
     await put(target, 'keep', 1, 1, age: const Duration(days: 9));
     await put(target, 'other', 1, 1, age: const Duration(days: 1));
     expect(await target.trim(0, keepReciters: {'keep'}), 4);
-    expect(await target.savedAyahs('keep', 1), {1});
-    expect(await target.savedAyahs('other', 1), isEmpty);
+    expect(await _saved(target, 'keep', 1), {1});
+    expect(await _saved(target, 'other', 1), isEmpty);
   });
 
   test('markUsed moves an ayah to the back of the line', () async {
@@ -482,7 +492,7 @@ void main() {
     expect((await target.fileOf('a', 1, 1))!.lastModifiedSync(), now);
     await target.markUsed('a', 9, 9); // not saved: no error
     expect(await target.trim(4), 4);
-    expect(await target.savedAyahs('a', 1), {1});
+    expect(await _saved(target, 'a', 1), {1});
   });
 
   test('an empty file counts as missing and is removed', () async {

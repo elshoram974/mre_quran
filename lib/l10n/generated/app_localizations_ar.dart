@@ -19,6 +19,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get prayerTab => 'الأذان';
 
   @override
+  String get listenTab => 'استماع';
+
+  @override
   String get bookmarks => 'العلامات';
 
   @override
@@ -3659,7 +3662,96 @@ class AppLocalizationsAr extends AppLocalizations {
   String get recitationChannelName => 'تلاوة القرآن';
 
   @override
-  String get recitationBasmala => 'البسملة';
+  String get listenContinueTitle => 'تابع من حيث توقفت';
+
+  @override
+  String get listenNowPlaying => 'يُشغَّل الآن';
+
+  @override
+  String listenPlace(String surah, String ayah) {
+    return '$surah · الآية $ayah';
+  }
+
+  @override
+  String get listenResume => 'تابع الاستماع';
+
+  @override
+  String listenResumeLabel(String place) {
+    return 'تابع الاستماع: $place';
+  }
+
+  @override
+  String get listenInvite => 'اختر ما تسمعه الآن، وسنحفظ لك مكانك هنا.';
+
+  @override
+  String listenReadingLabel(String reading, String reciter) {
+    return 'القراءة والقارئ: $reading، $reciter. اضغط للتغيير';
+  }
+
+  @override
+  String get listenQuickTitle => 'ابدأ بسرعة';
+
+  @override
+  String get listenQuickBeginning => 'من البداية';
+
+  @override
+  String listenQuickSurah(String name) {
+    return 'سورة $name';
+  }
+
+  @override
+  String get listenQuickKursi => 'آية الكرسي';
+
+  @override
+  String listenQuickLabel(String what) {
+    return 'استمع الآن: $what';
+  }
+
+  @override
+  String get listenSurahsTitle => 'السور';
+
+  @override
+  String get listenSearchHint => 'ابحث عن سورة';
+
+  @override
+  String get listenNoMatch => 'لا توجد سورة بهذا الاسم.';
+
+  @override
+  String get listenSavedFull => 'محفوظة على الهاتف';
+
+  @override
+  String get listenSavedPartial => 'محفوظ جزئيًا';
+
+  @override
+  String listenPlaySurah(String name) {
+    return 'استمع إلى $name';
+  }
+
+  @override
+  String get listenFromAyah => 'من آية…';
+
+  @override
+  String listenFromAyahTitle(String name) {
+    return 'ابدأ $name من آية';
+  }
+
+  @override
+  String listenFromAyahNumber(String number, String count) {
+    return 'الآية $number من $count';
+  }
+
+  @override
+  String get listenFromAyahPrevious => 'رقم الآية السابقة';
+
+  @override
+  String get listenFromAyahNext => 'رقم الآية التالية';
+
+  @override
+  String get listenFromAyahStart => 'ابدأ';
+
+  @override
+  String get listenStorage =>
+      'ما تستمع إليه يُحفظ على هاتفك، فيعمل من جديد دون اتصال.';
 
   @override
   String get recBarListen => 'استمع';
@@ -3745,6 +3837,36 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get recBarRetry => 'إعادة المحاولة';
+
+  @override
+  String get playerOpen => 'افتح المشغّل';
+
+  @override
+  String get playerQueue => 'قائمة التشغيل';
+
+  @override
+  String get playerQueueCurrent => 'يُشغَّل الآن';
+
+  @override
+  String playerQueueJump(String title) {
+    return 'شغّل $title';
+  }
+
+  @override
+  String playerPlaylistName(String name) {
+    return 'قائمة التشغيل: $name';
+  }
+
+  @override
+  String get playerSeek => 'موضع التلاوة في هذه الآية';
+
+  @override
+  String playerSeekValue(String position, String total) {
+    return '$position من $total';
+  }
+
+  @override
+  String get playerTimeUnknown => '--:--';
 
   @override
   String get recPickerTitle => 'القارئ';

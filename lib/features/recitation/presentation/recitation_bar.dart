@@ -12,6 +12,7 @@ import '../application/recitation_controller.dart';
 import '../application/recitation_providers.dart';
 import '../domain/recitation_prefs.dart';
 import '../domain/reciter.dart';
+import 'player_controls.dart';
 import 'recitation_picker_sheet.dart';
 
 /// The recitation controls, over the reader.
@@ -134,7 +135,7 @@ class _IdlePanel extends ConsumerWidget {
       icon: const Icon(Icons.play_arrow_rounded),
       label: Text(l10n.recBarListen),
     );
-    final chip = _ReciterChip(reciter: reciter);
+    final chip = RecitationReciterChip(reciter: reciter);
     if (dense) {
       final modeName = toEnd ? l10n.recBarToEnd : l10n.recBarAyahOnly;
       return Padding(
@@ -230,7 +231,7 @@ class _PlayerPanel extends ConsumerWidget {
     final controller = ref.read(recitationControllerProvider.notifier);
     final failed = status == RecitationStatus.error;
 
-    final chip = _ReciterChip(reciter: reciter);
+    final chip = RecitationReciterChip(reciter: reciter);
     final stop = IconButton(
       tooltip: l10n.recBarStop,
       style: _targetStyle,
@@ -242,17 +243,17 @@ class _PlayerPanel extends ConsumerWidget {
         tooltip: l10n.recBarPrevious,
         style: _targetStyle,
         onPressed: controller.previous,
-        icon: const Icon(Icons.skip_previous_rounded),
+        icon: Icon(playerPreviousIcon(context)),
       ),
       _PlayPauseButton(status: status),
       IconButton(
         tooltip: l10n.recBarNext,
         style: _targetStyle,
         onPressed: controller.next,
-        icon: const Icon(Icons.skip_next_rounded),
+        icon: Icon(playerNextIcon(context)),
       ),
     ];
-    const options = <Widget>[_RepeatButton(), _SpeedButton()];
+    const options = <Widget>[RecitationRepeatButton(), RecitationSpeedButton()];
     final problem = failed
         ? _ErrorLine(
             stacked: !wide,
@@ -423,8 +424,8 @@ class _ValueButton extends StatelessWidget {
 }
 
 /// Repeat each ayah: 1, 2, 3, 5, without end.
-class _RepeatButton extends ConsumerWidget {
-  const _RepeatButton();
+class RecitationRepeatButton extends ConsumerWidget {
+  const RecitationRepeatButton({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -456,8 +457,8 @@ class _RepeatButton extends ConsumerWidget {
 }
 
 /// Playback speed: 0.75, 1, 1.25, 1.5.
-class _SpeedButton extends ConsumerWidget {
-  const _SpeedButton();
+class RecitationSpeedButton extends ConsumerWidget {
+  const RecitationSpeedButton({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -489,8 +490,8 @@ class _SpeedButton extends ConsumerWidget {
 }
 
 /// The reciter's name; tap to change it.
-class _ReciterChip extends StatelessWidget {
-  const _ReciterChip({required this.reciter});
+class RecitationReciterChip extends StatelessWidget {
+  const RecitationReciterChip({super.key, required this.reciter});
 
   final Reciter reciter;
 

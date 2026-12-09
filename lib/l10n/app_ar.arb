@@ -2,6 +2,7 @@
   "appTitle": "مصحفي",
   "reader": "المصحف",
   "prayerTab": "الأذان",
+  "listenTab": "استماع",
   "bookmarks": "العلامات",
   "settings": "الإعدادات",
   "search": "بحث",
@@ -2094,7 +2095,96 @@
   "mosquePhotoCommons": "الصورة من ويكيميديا كومنز: صاحبها وترخيصها",
   "mosquePhotoPanoramax": "الصورة من Panoramax: صاحبها وترخيصها",
   "recitationChannelName": "تلاوة القرآن",
-  "recitationBasmala": "البسملة",
+  "listenContinueTitle": "تابع من حيث توقفت",
+  "listenNowPlaying": "يُشغَّل الآن",
+  "listenPlace": "{surah} · الآية {ayah}",
+  "@listenPlace": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "ayah": {
+        "type": "String"
+      }
+    }
+  },
+  "listenResume": "تابع الاستماع",
+  "listenResumeLabel": "تابع الاستماع: {place}",
+  "@listenResumeLabel": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "listenInvite": "اختر ما تسمعه الآن، وسنحفظ لك مكانك هنا.",
+  "listenReadingLabel": "القراءة والقارئ: {reading}، {reciter}. اضغط للتغيير",
+  "@listenReadingLabel": {
+    "placeholders": {
+      "reading": {
+        "type": "String"
+      },
+      "reciter": {
+        "type": "String"
+      }
+    }
+  },
+  "listenQuickTitle": "ابدأ بسرعة",
+  "listenQuickBeginning": "من البداية",
+  "listenQuickSurah": "سورة {name}",
+  "@listenQuickSurah": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "listenQuickKursi": "آية الكرسي",
+  "listenQuickLabel": "استمع الآن: {what}",
+  "@listenQuickLabel": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "listenSurahsTitle": "السور",
+  "listenSearchHint": "ابحث عن سورة",
+  "listenNoMatch": "لا توجد سورة بهذا الاسم.",
+  "listenSavedFull": "محفوظة على الهاتف",
+  "listenSavedPartial": "محفوظ جزئيًا",
+  "listenPlaySurah": "استمع إلى {name}",
+  "@listenPlaySurah": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "listenFromAyah": "من آية…",
+  "listenFromAyahTitle": "ابدأ {name} من آية",
+  "@listenFromAyahTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "listenFromAyahNumber": "الآية {number} من {count}",
+  "@listenFromAyahNumber": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "listenFromAyahPrevious": "رقم الآية السابقة",
+  "listenFromAyahNext": "رقم الآية التالية",
+  "listenFromAyahStart": "ابدأ",
+  "listenStorage": "ما تستمع إليه يُحفظ على هاتفك، فيعمل من جديد دون اتصال.",
   "recBarListen": "استمع",
   "recBarAyahOnly": "آية فقط",
   "recBarToEnd": "كمّل للآخر",
@@ -2120,6 +2210,14 @@
   "recBarErrorBusy": "الخادم مشغول، حاول بعد قليل",
   "recBarErrorOther": "تعذّر تشغيل هذه الآية",
   "recBarRetry": "إعادة المحاولة",
+  "playerOpen": "افتح المشغّل",
+  "playerQueue": "قائمة التشغيل",
+  "playerQueueCurrent": "يُشغَّل الآن",
+  "playerQueueJump": "شغّل {title}",
+  "playerPlaylistName": "قائمة التشغيل: {name}",
+  "playerSeek": "موضع التلاوة في هذه الآية",
+  "playerSeekValue": "{position} من {total}",
+  "playerTimeUnknown": "--:--",
   "recPickerTitle": "القارئ",
   "recPickerReadings": "القراءة",
   "recPickerAudioOnly": "القراءة هنا للصوت فقط، المصحف كما هو"

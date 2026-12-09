@@ -1,0 +1,340 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mre_quran/app/quran_app.dart';
+import 'package:mre_quran/app/router.dart';
+import 'package:mre_quran/app/shell/expanding_nav_bar.dart';
+import 'package:mre_quran/app/shell/expanding_nav_rail.dart';
+import 'package:mre_quran/core/notifications/reminder_scheduler_provider.dart';
+import 'package:mre_quran/features/adhan/application/adhan_providers.dart';
+import 'package:mre_quran/features/bookmarks/application/bookmarks_provider.dart';
+import 'package:mre_quran/features/mushaf/domain/mushaf_edition.dart';
+import 'package:mre_quran/features/mushaf/application/reading_position_provider.dart';
+import 'package:mre_quran/features/mushaf/application/svg_page_providers.dart';
+import 'package:mre_quran/features/mushaf/presentation/reader_bar.dart';
+import 'package:mre_quran/features/prayer/application/prayer_alarms_provider.dart';
+import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
+import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
+import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
+import 'package:mre_quran/features/quran_text/application/quran_text_providers.dart';
+import 'package:mre_quran/features/recitation/application/last_played_provider.dart';
+import 'package:mre_quran/features/recitation/application/recitation_controller.dart';
+import 'package:mre_quran/features/recitation/application/recitation_handler.dart';
+import 'package:mre_quran/features/recitation/application/recitation_providers.dart';
+import 'package:mre_quran/features/recitation/domain/clip_map.dart';
+import 'package:mre_quran/features/recitation/presentation/listen_page.dart';
+import 'package:mre_quran/features/recitation/presentation/mini_player.dart';
+import 'package:mre_quran/features/settings/application/settings_provider.dart';
+import 'package:mre_quran/features/startup/application/startup_providers.dart';
+
+import '../helpers/adhan_fixtures.dart';
+import '../helpers/adhkar_fixtures.dart';
+import '../helpers/fake_ayah_audio_store.dart';
+import '../helpers/fake_quran_metadata_source.dart';
+import '../helpers/fake_quran_text_source.dart';
+import '../helpers/fake_recitation_engine.dart';
+import '../helpers/memory_bookmarks_repository.dart';
+import '../helpers/memory_last_played_repository.dart';
+import '../helpers/memory_last_tab_repository.dart';
+import '../helpers/memory_reading_position_repository.dart';
+import '../helpers/memory_recitation_prefs_repository.dart';
+import '../helpers/memory_settings_repository.dart';
+import '../helpers/prayer_alarm_fixtures.dart';
+
+class _App {
+  _App(this.container, this.lastTab, this.engine);
+  final ProviderContainer container;
+  final MemoryLastTabRepository lastTab;
+  final FakeRecitationEngine engine;
+
+  RecitationController get controller =>
+      container.read(recitationControllerProvider.notifier);
+}
+
+Future<_App> _pump(
+  WidgetTester tester, {
+  Size size = const Size(390, 844),
+  String locale = 'ar',
+  String start = '/reader',
+  double textScale = 1,
+  bool dark = false,
+  bool ios = false,
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  if (textScale != 1) {
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  }
+  if (ios) {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+  }
+  if (dark) {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+  }
+  final settings = MemorySettingsRepository();
+  settings.settings = settings.settings.copyWith(localeCode: locale);
+  final lastTab = MemoryLastTabRepository();
+  final engine = FakeRecitationEngine();
+  final container = ProviderContainer(
+    overrides: [
+      settingsRepositoryProvider.overrideWithValue(settings),
+      lastTabRepositoryProvider.overrideWithValue(lastTab),
+      initialLocationProvider.overrideWithValue(start),
+      quranMetadataSourceProvider.overrideWithValue(FakeQuranMetadataSource()),
+      readingPositionRepositoryProvider.overrideWithValue(
+        MemoryReadingPositionRepository(),
+      ),
+      quranTextSourceProvider.overrideWithValue(FakeQuranTextSource()),
+      bookmarksRepositoryProvider.overrideWithValue(
+        MemoryBookmarksRepository(),
+      ),
+      prayerAlarmsRepositoryProvider.overrideWithValue(
+        MemoryPrayerAlarmsRepository(),
+      ),
+      prayerAlarmPlatformProvider.overrideWithValue(FakePrayerAlarmPlatform()),
+      prayerRepositoryProvider.overrideWithValue(MemoryPrayerRepository()),
+      locationSourceProvider.overrideWithValue(FakeLocationSource()),
+      reminderSchedulerProvider.overrideWithValue(FakeReminderScheduler()),
+      adhanPlatformProvider.overrideWithValue(FakeAdhanPlatform()),
+      recitationEngineProvider.overrideWithValue(engine),
+      ayahAudioStoreProvider.overrideWithValue(FakeAyahAudioStore()),
+      recitationHandlerProvider.overrideWith(
+        (ref) async => RecitationHandler(),
+      ),
+      recitationLabelsProvider.overrideWith(
+        (ref) => RecitationLabels(
+          languageCode: locale,
+          surahName: (s) => 'S$s',
+          formatNumber: (n) => '$n',
+        ),
+      ),
+      recitationPrefsRepositoryProvider.overrideWithValue(
+        MemoryRecitationPrefsRepository(),
+      ),
+      lastPlayedRepositoryProvider.overrideWithValue(
+        MemoryLastPlayedRepository(),
+      ),
+      printedEditionProvider.overrideWithValue(MushafEditions.hafs),
+      clipMapProvider.overrideWith((ref) => ClipMap.identity),
+    ],
+  );
+  addTearDown(container.dispose);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(container: container, child: const QuranApp()),
+  );
+  await tester.pumpAndSettle();
+  return _App(container, lastTab, engine);
+}
+
+Future<void> _startPlaying(WidgetTester tester, _App app) async {
+  await app.controller.playAyah(const AyahRef(1, 1));
+  await tester.pumpAndSettle();
+}
+
+/// A tab of the bar or the rail, found by its outlined icon or its filled
+/// one (the chosen tab's).
+Finder _tab(IconData icon) {
+  final bar = find.byType(ExpandingNavBar);
+  final nav = bar.evaluate().isNotEmpty ? bar : find.byType(ExpandingNavRail);
+  final filled = {
+    Icons.headphones_outlined: Icons.headphones_rounded,
+    Icons.grid_view_outlined: Icons.grid_view_rounded,
+    Icons.mosque_outlined: Icons.mosque_rounded,
+    Icons.settings_outlined: Icons.settings_rounded,
+    Icons.auto_stories_outlined: Icons.auto_stories_rounded,
+  }[icon];
+  return find
+      .descendant(
+        of: nav,
+        matching: find.byWidgetPredicate(
+          (w) => w is Icon && (w.icon == icon || w.icon == filled),
+        ),
+      )
+      .first;
+}
+
+void main() {
+  test('Listen is the second tab, after the Mushaf', () {
+    expect(AppRoute.tabs, [
+      AppRoute.reader,
+      AppRoute.listen,
+      AppRoute.tools,
+      AppRoute.prayerTimes,
+      AppRoute.settings,
+    ]);
+  });
+
+  for (final (locale, label) in [('ar', 'استماع'), ('en', 'Listen')]) {
+    testWidgets('the Listen tab opens the Listen page in $locale', (
+      tester,
+    ) async {
+      final app = await _pump(tester, locale: locale);
+      await tester.tap(_tab(Icons.headphones_outlined));
+      await tester.pumpAndSettle();
+      expect(find.byType(ListenPage).hitTestable(), findsOneWidget);
+      expect(
+        find.descendant(of: find.byType(AppBar), matching: find.text(label)),
+        findsOneWidget,
+      );
+      expect(app.lastTab.path, AppRoute.listen.path);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('the app opens on the saved Listen tab', (tester) async {
+    await _pump(tester, start: AppRoute.listen.path);
+    expect(find.byType(ListenPage).hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('back from Listen returns to the Mushaf', (tester) async {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async => null,
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await _pump(tester, start: AppRoute.listen.path);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(ListenPage).hitTestable(), findsNothing);
+    expect(find.text('إغلاق التطبيق؟'), findsNothing);
+  });
+
+  for (final ios in [false, true]) {
+    testWidgets(
+      'five destinations fit a phone on its side, ${ios ? 'glass' : 'Material'}',
+      (tester) async {
+        final app = await _pump(
+          tester,
+          size: const Size(852, 393),
+          start: AppRoute.tools.path,
+          ios: ios,
+          textScale: 2,
+        );
+        await _startPlaying(tester, app);
+        expect(_miniPlayerBox(), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  group('the mini player', () {
+    testWidgets('shows on Tools, Adhan and Settings only while a recitation '
+        'is active', (tester) async {
+      final app = await _pump(tester, start: AppRoute.tools.path);
+      expect(find.byType(MiniPlayer), findsNothing);
+      expect(_miniPlayerBox(), findsNothing);
+      for (final icon in [
+        Icons.grid_view_outlined,
+        Icons.mosque_outlined,
+        Icons.settings_outlined,
+      ]) {
+        await tester.tap(_tab(icon));
+        await tester.pumpAndSettle();
+        expect(_miniPlayerBox(), findsNothing);
+      }
+      await _startPlaying(tester, app);
+      for (final icon in [
+        Icons.settings_outlined,
+        Icons.mosque_outlined,
+        Icons.grid_view_outlined,
+      ]) {
+        await tester.tap(_tab(icon));
+        await tester.pumpAndSettle();
+        expect(_miniPlayerBox(), findsOneWidget, reason: '$icon');
+      }
+      await app.controller.stop();
+      await tester.pumpAndSettle();
+      expect(_miniPlayerBox(), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('is hidden on the Mushaf and on Listen', (tester) async {
+      final app = await _pump(tester);
+      await _startPlaying(tester, app);
+      expect(_miniPlayerBox(), findsNothing);
+      await tester.tap(_tab(Icons.headphones_outlined));
+      await tester.pumpAndSettle();
+      expect(_miniPlayerBox(), findsNothing);
+      await tester.tap(_tab(Icons.grid_view_outlined));
+      await tester.pumpAndSettle();
+      expect(_miniPlayerBox(), findsOneWidget);
+      await tester.tap(_tab(Icons.auto_stories_outlined));
+      await tester.pumpAndSettle();
+      expect(_miniPlayerBox(), findsNothing);
+    });
+
+    for (final (name, size) in [
+      ('compact', const Size(390, 844)),
+      ('medium', const Size(700, 900)),
+      ('expanded', const Size(1194, 834)),
+    ]) {
+      for (final (variant, ios, dark, locale, scale) in [
+        ('Material ar', false, false, 'ar', 1.0),
+        ('Material en dark 2.0x', false, true, 'en', 2.0),
+        ('glass ar', true, false, 'ar', 1.0),
+        ('glass en dark 2.0x', true, true, 'en', 2.0),
+      ]) {
+        testWidgets('does not overlap the page or the navigation: $name, '
+            '$variant', (tester) async {
+          final app = await _pump(
+            tester,
+            size: size,
+            start: AppRoute.settings.path,
+            ios: ios,
+            dark: dark,
+            locale: locale,
+            textScale: scale,
+          );
+          await _startPlaying(tester, app);
+          final player = tester.getRect(find.byType(MiniPlayer));
+          expect(player.left, greaterThanOrEqualTo(0));
+          expect(player.top, greaterThanOrEqualTo(0));
+          expect(player.right, lessThanOrEqualTo(size.width));
+          expect(player.bottom, lessThanOrEqualTo(size.height));
+          // The page's scroll view ends where the player begins.
+          final page = tester.getRect(
+            find.byType(Scrollable).hitTestable().first,
+          );
+          expect(page.bottom, lessThanOrEqualTo(player.top + 0.01));
+          // The bar sits below it.
+          final bar = find.byType(ExpandingNavBar);
+          if (bar.evaluate().isNotEmpty) {
+            expect(
+              player.bottom,
+              lessThanOrEqualTo(tester.getRect(bar).top + 0.01),
+            );
+          }
+          final rail = find.byType(ExpandingNavRail);
+          if (rail.evaluate().isNotEmpty) {
+            // Beside the rail: aligned to the content, not under it.
+            final railBox = tester.getRect(rail);
+            expect(
+              locale == 'ar'
+                  ? player.right <= railBox.left + 0.01
+                  : player.left >= railBox.right - 0.01,
+              isTrue,
+            );
+          }
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+  });
+}
+
+/// The player's body: nothing when it draws nothing.
+Finder _miniPlayerBox() => find.descendant(
+  of: find.byType(MiniPlayer),
+  matching: find.byType(ReaderFloatingSurface),
+);

@@ -22,6 +22,7 @@ import 'package:mre_quran/features/quran_text/application/ayah_texts_provider.da
 import 'package:mre_quran/features/quran_text/application/quran_text_providers.dart';
 import 'package:mre_quran/features/quran_text/domain/ayah_texts.dart';
 import 'package:mre_quran/features/quran_text/domain/quran_text.dart';
+import 'package:mre_quran/features/recitation/application/last_played_provider.dart';
 import 'package:mre_quran/features/recitation/application/recitation_controller.dart';
 import 'package:mre_quran/features/recitation/application/recitation_handler.dart';
 import 'package:mre_quran/features/recitation/application/recitation_providers.dart';
@@ -37,6 +38,7 @@ import '../../helpers/fake_quran_metadata_source.dart';
 import '../../helpers/fake_quran_text_source.dart';
 import '../../helpers/fake_recitation_engine.dart';
 import '../../helpers/memory_bookmarks_repository.dart';
+import '../../helpers/memory_last_played_repository.dart';
 import '../../helpers/memory_reading_position_repository.dart';
 import '../../helpers/memory_recitation_prefs_repository.dart';
 import '../../helpers/memory_settings_repository.dart';
@@ -122,6 +124,9 @@ Future<_Rig> _pump(
       ),
       recitationPrefsRepositoryProvider.overrideWithValue(
         MemoryRecitationPrefsRepository(),
+      ),
+      lastPlayedRepositoryProvider.overrideWithValue(
+        MemoryLastPlayedRepository(),
       ),
       printedEditionProvider.overrideWithValue(MushafEditions.hafs),
       clipMapProvider.overrideWith((ref) => map ?? ClipMap.identity),
@@ -438,6 +443,9 @@ void main() {
         ),
         recitationPrefsRepositoryProvider.overrideWithValue(
           MemoryRecitationPrefsRepository(),
+        ),
+        lastPlayedRepositoryProvider.overrideWithValue(
+          MemoryLastPlayedRepository(),
         ),
         printedEditionProvider.overrideWithValue(MushafEditions.hafs),
         clipMapProvider.overrideWith((ref) => ClipMap.identity),

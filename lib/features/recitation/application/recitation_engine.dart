@@ -98,8 +98,9 @@ abstract interface class RecitationEngine {
   /// Pauses, keeping the place.
   Future<void> pause();
 
-  /// Moves the current source to [position].
-  Future<void> seek(Duration position);
+  /// Moves to [position] in the source at playlist [index], or in the current
+  /// one when null.
+  Future<void> seek(Duration position, {int? index});
 
   /// Stops and drops the playlist.
   Future<void> stop();
@@ -163,7 +164,8 @@ class JustAudioRecitationEngine implements RecitationEngine {
   Future<void> pause() => _player.pause();
 
   @override
-  Future<void> seek(Duration position) => _player.seek(position);
+  Future<void> seek(Duration position, {int? index}) =>
+      _player.seek(position, index: index);
 
   @override
   Future<void> stop() => _player.stop();

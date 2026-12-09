@@ -1671,3 +1671,20 @@
   wins, and a paused or failed recitation draws none. The reader turns to the page of the playing ayah, but only until
   the person turns or jumps by hand: then it stops following until they tap «تابِع التلاوة» or the recitation reaches the
   page they are on. A followed turn is view-only: it never changes the saved reading position.
+
+## D-123: Listen is a tab of its own, with a mini player on the other tabs, the basmala with the first ayah, and a player that outlives the app's window
+
+- **Decision (tab):** «استماع» is the second destination of the bottom navigation (Reader, Listen, Tools, Prayer,
+  Settings). It opens with where the person stopped, a row for the reading and reciter, quick starts, and the 114
+  surahs (tap plays at once; «من آية…» starts inside). What was last played is kept (`LastPlayed`, saved at most every five
+  seconds and at each pause, skip and stop).
+- **Decision (mini player):** on every tab except the Mushaf (which has its own bar) and Listen (which has its own card),
+  a mini player sits above the navigation while a recitation is active; tapping it opens the full player with the seek
+  bar, the queue, the reciter, repeat and speed. It hides while the keyboard is open.
+- **Decision (basmala):** a surah's basmala (except Al-Fatiha's and At-Tawbah's, and for a reciter that has none) is
+  played before its first ayah and is one item with it: it is not a row of the queue and the notification names the
+  surah and ayah 1.
+- **Decision (when the app is closed):** swiping the app away keeps playing, and a paused recitation keeps its
+  notification; Stop (in the notification, or the stop button) ends playback and removes it.
+- **Decision (direction):** previous and next point the way of the reading in Arabic (next to the left), and the seek bar
+  fills from the start side.

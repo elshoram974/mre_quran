@@ -7,6 +7,7 @@ import 'package:mre_quran/features/mushaf/application/svg_page_providers.dart';
 import 'package:mre_quran/features/mushaf/domain/mushaf_edition.dart';
 import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
+import 'package:mre_quran/features/recitation/application/last_played_provider.dart';
 import 'package:mre_quran/features/recitation/application/recitation_controller.dart';
 import 'package:mre_quran/features/recitation/application/recitation_engine.dart';
 import 'package:mre_quran/features/recitation/application/recitation_handler.dart';
@@ -21,6 +22,7 @@ import 'package:mre_quran/features/settings/application/digits_provider.dart';
 import '../../../helpers/fake_ayah_audio_store.dart';
 import '../../../helpers/fake_quran_metadata_source.dart';
 import '../../../helpers/fake_recitation_engine.dart';
+import '../../../helpers/memory_last_played_repository.dart';
 import '../../../helpers/memory_recitation_prefs_repository.dart';
 
 Future<void> _pump() async {
@@ -75,6 +77,9 @@ void main() {
         }),
         recitationLabelsProvider.overrideWith((ref) => labels),
         recitationPrefsRepositoryProvider.overrideWithValue(prefs),
+        lastPlayedRepositoryProvider.overrideWithValue(
+          MemoryLastPlayedRepository(),
+        ),
         quranMetadataSourceProvider.overrideWithValue(
           FakeQuranMetadataSource(),
         ),
@@ -86,12 +91,10 @@ void main() {
     container.listen(recitationControllerProvider, (_, _) {});
   }
 
-  RecitationQueue ayahs(int count, {bool basmalaFirst = false}) =>
-      RecitationQueue(<RecitationItem>[
-        if (basmalaFirst) RecitationItem.basmala(reciter: reciter, surah: 3),
-        for (var a = 1; a <= count; a++)
-          RecitationItem(reciter: reciter, surah: 3, ayah: a),
-      ]);
+  RecitationQueue ayahs(int count) => RecitationQueue(<RecitationItem>[
+    for (var a = 1; a <= count; a++)
+      RecitationItem(reciter: reciter, surah: 3, ayah: a),
+  ]);
 
   test('nothing starts before the first play', () async {
     build();
@@ -148,6 +151,53 @@ void main() {
     );
   });
 
+  test('seekTo shows the target at once and never passes the ends', () async {
+    build();
+    await controller().playQueue(ayahs(2));
+    await _pump();
+    engine.length(const Duration(seconds: 10));
+    await controller().seekTo(const Duration(seconds: 99));
+    expect(current().position, const Duration(seconds: 10));
+    expect(engine.lastSeek, const Duration(seconds: 10));
+    await controller().seekTo(const Duration(seconds: -4));
+    expect(current().position, Duration.zero);
+
+    engine.seekGate = Completer<void>();
+    final pending = controller().seekTo(const Duration(seconds: 6));
+    // The engine has not moved yet, the bar already shows the target.
+    expect(current().position, const Duration(seconds: 6));
+    engine.seekGate!.complete();
+    await pending;
+    expect(engine.lastSeek, const Duration(seconds: 6));
+    expect(current().position, const Duration(seconds: 6));
+  });
+
+  test('jumpTo plays that recording now and ignores a bad index', () async {
+    build();
+    await controller().playQueue(ayahs(5));
+    await _pump();
+    await controller().jumpTo(3);
+    await _pump();
+    expect(current().index, 3);
+    expect(current().item!.ayah, 4);
+    expect(current().status, RecitationStatus.playing);
+    expect(engine.setCalls, hasLength(2));
+
+    await controller().jumpTo(3);
+    await controller().jumpTo(-1);
+    await controller().jumpTo(5);
+    await _pump();
+    expect(current().index, 3);
+    expect(engine.setCalls, hasLength(2));
+  });
+
+  test('jumpTo does nothing when nothing is queued', () async {
+    build();
+    await controller().jumpTo(0);
+    expect(current().status, RecitationStatus.idle);
+    expect(engine.setCalls, isEmpty);
+  });
+
   test('next and previous', () async {
     build();
     await controller().playQueue(ayahs(3));
@@ -202,15 +252,16 @@ void main() {
     build();
     await controller().playSurah(113);
     await _pump();
-    expect(current().queue.length, 6);
+    expect(current().queue.length, 5, reason: 'the basmala is not an item');
+    // Ayah 1 takes two places in the engine's playlist: basmala, ayah.
     for (var i = 1; i <= 5; i++) {
       engine.stepTo(i);
       await _pump();
     }
-    expect(current().index, 5);
-    expect(current().queue.length, greaterThan(6));
-    final after = current().queue.items[6];
-    expect((after.surah, after.isBasmala), (114, true));
+    expect(current().index, 4);
+    expect(current().queue.length, greaterThan(5));
+    final after = current().queue.items[5];
+    expect((after.surah, after.ayah, after.hasBasmala), (114, 1, true));
 
     engine.stepTo(6);
     await _pump();
@@ -225,7 +276,7 @@ void main() {
       engine.stepTo(i);
       await _pump();
     }
-    expect(current().queue.length, 6);
+    expect(current().queue.length, 5);
     engine.finish();
     await _pump();
     expect(current().status, RecitationStatus.idle);
@@ -308,10 +359,17 @@ void main() {
     );
     expect(container.read(currentAyahProvider), isNull);
     await container.read(clipMapProvider.future);
-    await controller().playQueue(ayahs(3, basmalaFirst: true));
+    await controller().playQueue(
+      RecitationQueue(<RecitationItem>[
+        RecitationItem(reciter: reciter, surah: 3, ayah: 1, hasBasmala: true),
+        for (var a = 2; a <= 3; a++)
+          RecitationItem(reciter: reciter, surah: 3, ayah: a),
+      ]),
+    );
     await _pump();
-    expect(current().item!.isBasmala, isTrue);
-    expect(container.read(currentAyahProvider), isNull);
+    // While the basmala plays, ayah 1 is the one shown.
+    expect(current().item!.hasBasmala, isTrue);
+    expect(container.read(currentAyahProvider), const AyahRef(3, 1));
 
     engine.stepTo(1);
     await _pump();
@@ -661,4 +719,142 @@ void main() {
     expect(engine.setCalls, hasLength(1));
     expect(current().status, RecitationStatus.playing);
   });
+
+  group('the basmala is part of ayah 1', () {
+    // The first plays stream; once heard they are on the phone.
+    String url(RecitationSource s) => switch (s) {
+      NetworkRecitationSource(:final uri) => uri.path,
+      FileRecitationSource(:final path) => path,
+    };
+
+    test(
+      'a surah opens as one item whose audio is basmala then ayah',
+      () async {
+        build();
+        await controller().playSurah(113);
+        await _pump();
+        expect(current().queue.length, 5);
+        expect(current().index, 0);
+        expect(url(engine.setCalls.first), endsWith('/bismillah.mp3'));
+        expect(engine.playlist, hasLength(2));
+        expect(url(engine.playlist.last), endsWith('/113001.mp3'));
+        expect(handler.mediaItem.value!.title, 'سورة س113 · آية ١');
+
+        engine.stepTo(1);
+        await _pump();
+        expect(current().index, 0, reason: 'still the same item');
+        expect(handler.mediaItem.value!.title, 'سورة س113 · آية ١');
+        engine.stepTo(2);
+        await _pump();
+        expect(current().index, 1);
+      },
+    );
+
+    test('position and length are those of both recordings', () async {
+      build();
+      await controller().playSurah(113);
+      await _pump();
+      engine.length(const Duration(seconds: 3));
+      engine.tick(const Duration(seconds: 1));
+      expect(current().position, const Duration(seconds: 1));
+      expect(current().duration, isNull, reason: 'the ayah is not known yet');
+
+      engine.stepTo(1);
+      await _pump();
+      expect(current().position, const Duration(seconds: 3));
+      engine.length(const Duration(seconds: 5));
+      engine.tick(const Duration(seconds: 2));
+      expect(current().duration, const Duration(seconds: 8));
+      expect(current().position, const Duration(seconds: 5));
+    });
+
+    test('next and previous take the pair as one step', () async {
+      build();
+      await controller().playSurah(113);
+      await _pump();
+      engine.stepTo(1);
+      await _pump();
+      await controller().next();
+      await _pump();
+      expect(current().index, 1);
+      expect(
+        url(engine.setCalls.last),
+        matches(RegExp(r'(113002|113/2)\.mp3$')),
+      );
+
+      await controller().previous();
+      await _pump();
+      expect(current().index, 0);
+      expect(
+        url(engine.setCalls.last),
+        matches(RegExp(r'(bismillah|0/0)\.mp3$')),
+      );
+    });
+
+    test('repeat plays the pair each time', () async {
+      build(initial: const RecitationPrefs(repeat: 2));
+      await controller().playSurah(113);
+      await _pump();
+      for (final slot in [1, 2, 3]) {
+        engine.stepTo(slot);
+        await _pump();
+        expect(current().index, 0, reason: 'slot $slot');
+      }
+      engine.stepTo(4);
+      await _pump();
+      expect(current().index, 1);
+    });
+
+    test('seeking crosses from one recording to the other', () async {
+      build();
+      await controller().playSurah(113);
+      await _pump();
+      engine.length(const Duration(seconds: 3));
+      engine.stepTo(1);
+      await _pump();
+      engine.length(const Duration(seconds: 5));
+
+      await controller().seekTo(const Duration(seconds: 1));
+      expect(
+        (engine.lastSeek, engine.lastSeekIndex),
+        (const Duration(seconds: 1), 0),
+      );
+      await _pump();
+      await controller().seekTo(const Duration(seconds: 5));
+      expect(
+        (engine.lastSeek, engine.lastSeekIndex),
+        (const Duration(seconds: 2), 1),
+      );
+    });
+
+    test('surah 9 and a reciter with no basmala have no pair', () async {
+      build();
+      await controller().playSurah(9);
+      await _pump();
+      expect(engine.playlist, hasLength(2), reason: 'ayah 1 and ayah 2');
+      expect(url(engine.setCalls.first), endsWith('/009001.mp3'));
+    });
+  });
+
+  test('stop removes the item and the notification state', () async {
+    build();
+    await controller().playQueue(ayahs(2));
+    await _pump();
+    expect(handler.mediaItem.value, isNotNull);
+    await controller().stop();
+    expect(handler.mediaItem.value, isNull);
+    expect(
+      handler.playbackState.value.processingState,
+      AudioProcessingState.idle,
+    );
+    expect(handler.playbackState.value.playing, isFalse);
+  });
+
+  test(
+    'the controller needs no widget: a second container-less read works',
+    () {
+      build();
+      expect(current().status, RecitationStatus.idle);
+    },
+  );
 }

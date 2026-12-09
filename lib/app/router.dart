@@ -21,6 +21,7 @@ import '../features/prayer_guide/presentation/prayer_guide_page.dart';
 import '../features/prayer_guide/presentation/prayer_guide_topic_page.dart';
 import '../features/tools/presentation/tools_page.dart';
 import '../features/mushaf/presentation/mushaf_page.dart';
+import '../features/recitation/presentation/listen_page.dart';
 import '../features/adhan/presentation/adhan_page.dart';
 import '../features/prayer/presentation/prayer_times_page.dart';
 import '../features/prayer/presentation/iqama_page.dart';
@@ -71,6 +72,14 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoute.reader.path,
                 builder: (context, state) => const MushafPage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoute.listen.path,
+                builder: (context, state) => const ListenPage(),
               ),
             ],
           ),
@@ -423,6 +432,7 @@ Page<void> _page(BuildContext context, GoRouterState state, Widget child) {
 /// Stable paths used by navigation and tests.
 enum AppRoute {
   reader('/reader'),
+  listen('/listen'),
   tools('/tools'),
   prayerGuide('/tools/prayer'),
   toolsPrayerSearch('/tools/prayer/search'),
@@ -488,5 +498,11 @@ enum AppRoute {
   static String adhkarGroupPath(String id) => '/adhkar-group/$id';
 
   /// Top-level tabs in navigation order. Must match the shell branches.
-  static const List<AppRoute> tabs = [reader, tools, prayerTimes, settings];
+  static const List<AppRoute> tabs = [
+    reader,
+    listen,
+    tools,
+    prayerTimes,
+    settings,
+  ];
 }

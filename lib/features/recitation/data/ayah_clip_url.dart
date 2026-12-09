@@ -15,7 +15,8 @@ Uri basmalaClipUri(Reciter reciter) {
   return Uri.parse('${AppConfig.recitationBase}${reciter.folder}/$file');
 }
 
-/// Where [item] is on the server.
-Uri recitationItemUri(RecitationItem item) => item.isBasmala
+/// Where [item] is on the server: its ayah, or with [basmala] the basmala
+/// that opens it.
+Uri recitationItemUri(RecitationItem item, {bool basmala = false}) => basmala
     ? basmalaClipUri(item.reciter)
-    : ayahClipUri(item.reciter, item.clip!);
+    : ayahClipUri(item.reciter, item.clip);

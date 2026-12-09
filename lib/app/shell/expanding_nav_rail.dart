@@ -97,59 +97,66 @@ class ExpandingNavRail extends StatelessWidget {
       // liquid glass physics; the chosen tab shows its name under its icon.
       return SizedBox(
         width: width,
-        // The text size the rail's width was measured for.
-        child: MediaQuery.withClampedTextScaling(
-          maxScaleFactor: AppTokens.navMaxTextScale,
-          child: GlassSegmentedControl(
-            direction: Axis.vertical,
-            height: width,
-            segmentExtent: _stackedExtent,
-            useOwnLayer: true,
-            quality: GlassQuality.premium,
-            borderRadius: width / 2,
-            selectedIconColor: scheme.primary,
-            unselectedIconColor: scheme.onSurfaceVariant,
-            selectedTextStyle: Theme.of(context).textTheme.labelMedium
-                ?.copyWith(color: scheme.primary, fontWeight: FontWeight.w700),
-            segments: [
-              for (final (i, destination) in destinations.indexed)
-                GlassSegment(
-                  icon: Icon(
-                    i == index ? destination.activeIcon : destination.icon,
+        // A short window scrolls the destinations instead of overflowing.
+        child: SingleChildScrollView(
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: AppTokens.navMaxTextScale,
+            child: GlassSegmentedControl(
+              direction: Axis.vertical,
+              height: width,
+              segmentExtent: _stackedExtent,
+              useOwnLayer: true,
+              quality: GlassQuality.premium,
+              borderRadius: width / 2,
+              selectedIconColor: scheme.primary,
+              unselectedIconColor: scheme.onSurfaceVariant,
+              selectedTextStyle: Theme.of(context).textTheme.labelMedium
+                  ?.copyWith(
+                    color: scheme.primary,
+                    fontWeight: FontWeight.w700,
                   ),
-                  label: i == index ? destination.label : null,
-                  semanticLabel: destination.label,
-                ),
-            ],
-            selectedIndex: index,
-            onSegmentSelected: (i) {
-              if (i != index) onSelected(i);
-            },
+              segments: [
+                for (final (i, destination) in destinations.indexed)
+                  GlassSegment(
+                    icon: Icon(
+                      i == index ? destination.activeIcon : destination.icon,
+                    ),
+                    label: i == index ? destination.label : null,
+                    semanticLabel: destination.label,
+                  ),
+              ],
+              selectedIndex: index,
+              onSegmentSelected: (i) {
+                if (i != index) onSelected(i);
+              },
+            ),
           ),
         ),
       );
     }
     final items = Padding(
       padding: const EdgeInsets.all(_padding),
-      child: MediaQuery.withClampedTextScaling(
-        maxScaleFactor: AppTokens.navMaxTextScale,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (var i = 0; i < destinations.length; i++) ...[
-              if (i > 0) const SizedBox(height: AppTokens.spaceTiny),
-              _RailItem(
-                destination: destinations[i],
-                selected: i == index,
-                beside: labelsBeside,
-                duration: duration,
-                onTap: () {
-                  if (i != index) onSelected(i);
-                },
-              ),
+      child: SingleChildScrollView(
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: AppTokens.navMaxTextScale,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < destinations.length; i++) ...[
+                if (i > 0) const SizedBox(height: AppTokens.spaceTiny),
+                _RailItem(
+                  destination: destinations[i],
+                  selected: i == index,
+                  beside: labelsBeside,
+                  duration: duration,
+                  onTap: () {
+                    if (i != index) onSelected(i);
+                  },
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

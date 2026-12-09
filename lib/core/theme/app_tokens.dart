@@ -101,6 +101,18 @@ abstract final class AppTokens {
   /// The play and pause button of the recitation bar.
   static const double playButton = 56;
 
+  /// Least height of the mini player.
+  static const double miniPlayerHeight = 64;
+
+  /// Widest the full player's content grows on a wide window.
+  static const double fullPlayerMaxWidth = 560;
+
+  /// Size of the previous and next icons of the full player.
+  static const double playerStepIcon = 32;
+
+  /// The big play and pause button of the full player.
+  static const double fullPlayButton = 72;
+
   /// Inner padding of a filled field.
   static const EdgeInsetsDirectional fieldPadding =
       EdgeInsetsDirectional.symmetric(horizontal: 18, vertical: 14);

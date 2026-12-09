@@ -24,32 +24,46 @@ class RecitationSourceResolver {
   final AyahAudioStore _store;
   AyahAudioToken? _prefetchToken;
 
-  /// The store's key of [item]: its ayah, or for a basmala the recording of
-  /// Al-Fatiha 1 when the reciter uses it (shared with that ayah), else the
-  /// reserved basmala key ([AyahClip.basmalaSurah], [AyahClip.basmalaAyah]).
-  static (int surah, int ayah) storeKey(RecitationItem item) {
-    if (!item.isBasmala) return (item.surah, item.ayah);
+  /// The store's key of [item]'s ayah, or with [basmala] of the basmala that
+  /// opens it: the recording of Al-Fatiha 1 when the reciter uses it (shared
+  /// with that ayah), else the reserved basmala key ([AyahClip.basmalaSurah],
+  /// [AyahClip.basmalaAyah]).
+  static (int surah, int ayah) storeKey(
+    RecitationItem item, {
+    bool basmala = false,
+  }) {
+    if (!basmala) return (item.surah, item.ayah);
     return item.reciter.basmalaFile == '001001.mp3'
         ? (1, 1)
         : (AyahClip.basmalaSurah, AyahClip.basmalaAyah);
   }
 
-  /// Removes the saved file of [item], for example when it will not play.
-  Future<void> discard(RecitationItem item) {
-    final (surah, ayah) = storeKey(item);
+  /// Removes the saved file of [item] (or its basmala), for example when it
+  /// will not play.
+  Future<void> discard(RecitationItem item, {bool basmala = false}) {
+    final (surah, ayah) = storeKey(item, basmala: basmala);
     return _store.delete(item.reciterId, surah, ayah);
   }
 
-  /// The saved file of [item], or null.
-  Future<File?> savedFile(RecitationItem item) {
-    final (surah, ayah) = storeKey(item);
+  /// The saved file of [item] (or its basmala), or null.
+  Future<File?> savedFile(RecitationItem item, {bool basmala = false}) {
+    final (surah, ayah) = storeKey(item, basmala: basmala);
     return _store.fileOf(item.reciterId, surah, ayah);
   }
 
-  /// The source to play [item] from: its saved file, else its address (which
-  /// is also saved in the background).
-  Future<RecitationSource> resolve(RecitationItem item) async {
-    final (surah, ayah) = storeKey(item);
+  /// Whether everything [item] plays, its basmala too, is saved.
+  Future<bool> isSaved(RecitationItem item) async {
+    if (await savedFile(item) == null) return false;
+    return !item.hasBasmala || await savedFile(item, basmala: true) != null;
+  }
+
+  /// The source to play [item] (or the basmala that opens it) from: its saved
+  /// file, else its address (which is also saved in the background).
+  Future<RecitationSource> resolve(
+    RecitationItem item, {
+    bool basmala = false,
+  }) async {
+    final (surah, ayah) = storeKey(item, basmala: basmala);
     final file = await _store.fileOf(item.reciterId, surah, ayah);
     if (file != null) {
       unawaited(
@@ -63,20 +77,25 @@ class RecitationSourceResolver {
       );
       return FileRecitationSource(file.path);
     }
-    final uri = recitationItemUri(item);
-    unawaited(_saveQuietly(item, uri));
+    final uri = recitationItemUri(item, basmala: basmala);
+    unawaited(_saveQuietly(item, uri, basmala));
     return NetworkRecitationSource(uri);
   }
 
   /// Saves [item] and returns its file, or throws an [AyahAudioException]:
   /// the reason a stream could not be played.
-  Future<File> recover(RecitationItem item) {
-    final (surah, ayah) = storeKey(item);
-    return _store.save(item.reciterId, surah, ayah, recitationItemUri(item));
+  Future<File> recover(RecitationItem item, {bool basmala = false}) {
+    final (surah, ayah) = storeKey(item, basmala: basmala);
+    return _store.save(
+      item.reciterId,
+      surah,
+      ayah,
+      recitationItemUri(item, basmala: basmala),
+    );
   }
 
-  /// Saves the first [prefetchCount] of [upcoming] that are not saved yet,
-  /// replacing the previous prefetch.
+  /// Saves the first [prefetchCount] of [upcoming] that are not saved yet
+  /// (a basmala included), replacing the previous prefetch.
   void prefetch(List<RecitationItem> upcoming) {
     cancelPrefetch();
     final token = _prefetchToken = AyahAudioToken();
@@ -86,26 +105,28 @@ class RecitationSourceResolver {
   }
 
   Future<void> _prefetchOne(RecitationItem item, AyahAudioToken token) async {
-    try {
-      final (surah, ayah) = storeKey(item);
-      if (await _store.fileOf(item.reciterId, surah, ayah) != null) return;
-      if (token.isCancelled) return;
-      await _store.save(
-        item.reciterId,
-        surah,
-        ayah,
-        recitationItemUri(item),
-        token: token,
-      );
-    } on AyahAudioException catch (e) {
-      AppLogger.debug('Recitation: prefetch failed (${e.failure.name})');
-    } on Object catch (e, s) {
-      AppLogger.recovered(e, s, 'Recitation prefetch failed');
+    for (final basmala in <bool>[if (item.hasBasmala) true, false]) {
+      try {
+        final (surah, ayah) = storeKey(item, basmala: basmala);
+        if (await _store.fileOf(item.reciterId, surah, ayah) != null) continue;
+        if (token.isCancelled) return;
+        await _store.save(
+          item.reciterId,
+          surah,
+          ayah,
+          recitationItemUri(item, basmala: basmala),
+          token: token,
+        );
+      } on AyahAudioException catch (e) {
+        AppLogger.debug('Recitation: prefetch failed (${e.failure.name})');
+      } on Object catch (e, s) {
+        AppLogger.recovered(e, s, 'Recitation prefetch failed');
+      }
     }
   }
 
-  Future<void> _saveQuietly(RecitationItem item, Uri uri) async {
-    final (surah, ayah) = storeKey(item);
+  Future<void> _saveQuietly(RecitationItem item, Uri uri, bool basmala) async {
+    final (surah, ayah) = storeKey(item, basmala: basmala);
     try {
       await _store.save(item.reciterId, surah, ayah, uri);
     } on AyahAudioException catch (e) {

@@ -1,0 +1,110 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mre_quran/core/l10n/l10n.dart';
+import 'package:mre_quran/core/theme/app_theme.dart';
+import 'package:mre_quran/features/mushaf/application/svg_page_providers.dart';
+import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
+import 'package:mre_quran/features/recitation/application/last_played_provider.dart';
+import 'package:mre_quran/features/recitation/application/recitation_controller.dart';
+import 'package:mre_quran/features/recitation/application/recitation_handler.dart';
+import 'package:mre_quran/features/recitation/application/recitation_providers.dart';
+import 'package:mre_quran/features/recitation/domain/clip_map.dart';
+import 'package:mre_quran/features/recitation/domain/last_played.dart';
+import 'package:mre_quran/features/recitation/presentation/listen_page.dart';
+import 'package:mre_quran/features/settings/application/settings_provider.dart';
+import 'package:mre_quran/features/settings/domain/app_settings.dart';
+import 'package:mre_quran/l10n/generated/app_localizations.dart';
+
+import 'fake_ayah_audio_store.dart';
+import 'fake_quran_metadata_source.dart';
+import 'fake_recitation_engine.dart';
+import 'memory_last_played_repository.dart';
+import 'memory_recitation_prefs_repository.dart';
+import 'memory_settings_repository.dart';
+
+/// What [pumpListenPage] built, for a test to drive and inspect.
+class ListenPageHarness {
+  ListenPageHarness(this.container, this.engine, this.store, this.last);
+
+  final ProviderContainer container;
+  final FakeRecitationEngine engine;
+  final FakeAyahAudioStore store;
+  final MemoryLastPlayedRepository last;
+
+  RecitationController get controller =>
+      container.read(recitationControllerProvider.notifier);
+  RecitationState get state => container.read(recitationControllerProvider);
+}
+
+/// Pumps the [ListenPage] with every outside thing faked.
+Future<ListenPageHarness> pumpListenPage(
+  WidgetTester tester, {
+  LastPlayed? lastPlayed,
+  Locale locale = const Locale('ar'),
+  ThemeData? theme,
+  Size size = const Size(390, 844),
+  double textScale = 1,
+  FakeAyahAudioStore? store,
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final engine = FakeRecitationEngine();
+  final audio = store ?? FakeAyahAudioStore();
+  final last = MemoryLastPlayedRepository(lastPlayed);
+  final container = ProviderContainer(
+    overrides: [
+      recitationEngineProvider.overrideWithValue(engine),
+      ayahAudioStoreProvider.overrideWithValue(audio),
+      recitationHandlerProvider.overrideWith(
+        (ref) async => RecitationHandler(),
+      ),
+      recitationLabelsProvider.overrideWith(
+        (ref) => RecitationLabels(
+          languageCode: locale.languageCode,
+          surahName: (s) => 'S$s',
+          formatNumber: (n) => '$n',
+        ),
+      ),
+      recitationPrefsRepositoryProvider.overrideWithValue(
+        MemoryRecitationPrefsRepository(),
+      ),
+      lastPlayedRepositoryProvider.overrideWithValue(last),
+      settingsRepositoryProvider.overrideWithValue(
+        MemorySettingsRepository()
+          ..settings = AppSettings(localeCode: locale.languageCode),
+      ),
+      quranMetadataSourceProvider.overrideWithValue(FakeQuranMetadataSource()),
+      printedEditionProvider.overrideWithValue(MushafEditions.hafs),
+      clipMapProvider.overrideWith((ref) => ClipMap.identity),
+    ],
+  );
+  addTearDown(container.dispose);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(
+        theme: theme ?? AppTheme.light,
+        locale: locale,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: appLocalizationsDelegates,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
+        home: const Scaffold(body: ListenPage()),
+      ),
+    ),
+  );
+  await settle(tester);
+  return ListenPageHarness(container, engine, audio, last);
+}
+
+/// Lets loading providers and short animations finish.
+Future<void> settle(WidgetTester tester) async {
+  for (var i = 0; i < 8; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}

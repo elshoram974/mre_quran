@@ -2,6 +2,7 @@
   "appTitle": "Mushafi",
   "reader": "Mushaf",
   "prayerTab": "Adhan",
+  "listenTab": "Listen",
   "bookmarks": "Bookmarks",
   "settings": "Settings",
   "search": "Search",
@@ -2560,7 +2561,96 @@
   "mosquePhotoCommons": "Photo from Wikimedia Commons: its author and licence",
   "mosquePhotoPanoramax": "Photo from Panoramax: its author and licence",
   "recitationChannelName": "Quran recitation",
-  "recitationBasmala": "Basmala",
+  "listenContinueTitle": "Continue where you stopped",
+  "listenNowPlaying": "Playing now",
+  "listenPlace": "{surah} · ayah {ayah}",
+  "@listenPlace": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "ayah": {
+        "type": "String"
+      }
+    }
+  },
+  "listenResume": "Continue listening",
+  "listenResumeLabel": "Continue listening: {place}",
+  "@listenResumeLabel": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "listenInvite": "Pick something to hear, and your place will be kept here.",
+  "listenReadingLabel": "Reading and reciter: {reading}, {reciter}. Tap to change",
+  "@listenReadingLabel": {
+    "placeholders": {
+      "reading": {
+        "type": "String"
+      },
+      "reciter": {
+        "type": "String"
+      }
+    }
+  },
+  "listenQuickTitle": "Quick start",
+  "listenQuickBeginning": "From the beginning",
+  "listenQuickSurah": "Surah {name}",
+  "@listenQuickSurah": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "listenQuickKursi": "Ayat al-Kursi",
+  "listenQuickLabel": "Listen now: {what}",
+  "@listenQuickLabel": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "listenSurahsTitle": "Surahs",
+  "listenSearchHint": "Search for a surah",
+  "listenNoMatch": "No surah has this name.",
+  "listenSavedFull": "Saved on this phone",
+  "listenSavedPartial": "Partly saved",
+  "listenPlaySurah": "Listen to {name}",
+  "@listenPlaySurah": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "listenFromAyah": "From an ayah…",
+  "listenFromAyahTitle": "Start {name} from an ayah",
+  "@listenFromAyahTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "listenFromAyahNumber": "Ayah {number} of {count}",
+  "@listenFromAyahNumber": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "listenFromAyahPrevious": "Previous ayah number",
+  "listenFromAyahNext": "Next ayah number",
+  "listenFromAyahStart": "Start",
+  "listenStorage": "What you listen to is kept on this phone, so it plays again without a connection.",
   "recBarListen": "Listen",
   "recBarAyahOnly": "This ayah",
   "recBarToEnd": "To the end",
@@ -2621,6 +2711,38 @@
   "recBarErrorBusy": "The server is busy, try again in a moment",
   "recBarErrorOther": "This ayah could not be played",
   "recBarRetry": "Retry",
+  "playerOpen": "Open the player",
+  "playerQueue": "Playlist",
+  "playerQueueCurrent": "Playing now",
+  "playerQueueJump": "Play {title}",
+  "@playerQueueJump": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "playerPlaylistName": "Playlist: {name}",
+  "@playerPlaylistName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "playerSeek": "Position in this ayah",
+  "playerSeekValue": "{position} of {total}",
+  "@playerSeekValue": {
+    "placeholders": {
+      "position": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "playerTimeUnknown": "--:--",
   "recPickerTitle": "Reciter",
   "recPickerReadings": "Reading",
   "recPickerAudioOnly": "The reading here is for the sound only, the Mushaf stays as it is"

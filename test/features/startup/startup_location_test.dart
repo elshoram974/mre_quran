@@ -19,6 +19,13 @@ void main() {
       );
     });
 
+    test('reopens the Listen tab', () {
+      expect(
+        resolveInitialLocation(StartupBehavior.lastTab, AppRoute.listen.path),
+        AppRoute.listen.path,
+      );
+    });
+
     test('reopens the Tools tab saved when it was the Adhkar tab', () {
       expect(
         resolveInitialLocation(StartupBehavior.lastTab, '/duas'),

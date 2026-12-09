@@ -23,6 +23,7 @@ class FakeRecitationEngine implements RecitationEngine {
   bool isPlaying = false;
   double speed = 1;
   Duration? lastSeek;
+  int? lastSeekIndex;
   int stopCalls = 0;
 
   /// Holds [setSource] back until completed, when set.
@@ -72,8 +73,16 @@ class FakeRecitationEngine implements RecitationEngine {
     _playing.add(false);
   }
 
+  /// Holds [seek] back until completed, when set.
+  Completer<void>? seekGate;
+
   @override
-  Future<void> seek(Duration position) async => lastSeek = position;
+  Future<void> seek(Duration position, {int? index}) async {
+    await seekGate?.future;
+    lastSeek = position;
+    lastSeekIndex = index;
+    if (index != null) _index.add(index);
+  }
 
   @override
   Future<void> stop() async {

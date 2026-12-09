@@ -92,6 +92,7 @@ void main() {
   test('the Adhan tab sits between the Tools and the settings', () {
     expect(AppRoute.tabs, [
       AppRoute.reader,
+      AppRoute.listen,
       AppRoute.tools,
       AppRoute.prayerTimes,
       AppRoute.settings,

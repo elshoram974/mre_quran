@@ -76,8 +76,10 @@ abstract interface class AyahAudioStore {
   /// Stamps the ayah as used now, so [trim] keeps it longest.
   Future<void> markUsed(String reciterId, int surah, int ayah);
 
-  /// The ayah numbers of [surah] saved for [reciterId].
-  Future<Set<int>> savedAyahs(String reciterId, int surah);
+  /// How many ayahs of each surah are saved for [reciterId], by surah number
+  /// (0 for the basmala recording). One listing of the reciter's folder by
+  /// file name, without looking at any file.
+  Future<Map<int, int>> savedCounts(String reciterId);
 
   /// What each reciter has saved, by reciter id.
   Future<List<StoredReciter>> reciters();
@@ -323,10 +325,18 @@ class FileAyahAudioStore implements AyahAudioStore {
   }
 
   @override
-  Future<Set<int>> savedAyahs(String reciterId, int surah) async => {
-    for (final entry in await _entries(reciterId: reciterId))
-      if (entry.surah == surah) entry.ayah,
-  };
+  Future<Map<int, int>> savedCounts(String reciterId) async {
+    final folder = Directory('${(await _folder).path}/${_checked(reciterId)}');
+    if (!await folder.exists()) return const <int, int>{};
+    final counts = <int, int>{};
+    await for (final entity in folder.list()) {
+      if (entity is! File) continue;
+      final clip = AyahClip.parseFileName(reciterId, _baseName(entity.path));
+      if (clip == null) continue;
+      counts[clip.surah] = (counts[clip.surah] ?? 0) + 1;
+    }
+    return counts;
+  }
 
   @override
   Future<List<StoredReciter>> reciters() async {

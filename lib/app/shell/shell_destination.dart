@@ -27,6 +27,11 @@ class ShellDestination {
         Icons.auto_stories_rounded,
       ),
       ShellDestination(
+        l10n.listenTab,
+        Icons.headphones_outlined,
+        Icons.headphones_rounded,
+      ),
+      ShellDestination(
         l10n.tools,
         Icons.grid_view_outlined,
         Icons.grid_view_rounded,

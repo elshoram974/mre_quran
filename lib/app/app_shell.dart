@@ -16,6 +16,7 @@ import '../features/startup/application/startup_providers.dart';
 import 'router.dart';
 import 'shell/glass_shell.dart';
 import 'shell/material_shell.dart';
+import 'shell/mini_player_layer.dart';
 import 'shell/shell_destination.dart';
 
 /// Top-level scaffold. Picks native chrome for the current platform.
@@ -29,13 +30,20 @@ class AppShell extends ConsumerWidget {
       final bottomBar = ShellNavigation.bottomBarIn(constraints.biggest);
       final destinations = ShellDestination.of(context);
       final index = navigationShell.currentIndex;
-      final reader = AppRoute.tabs[index] == AppRoute.reader;
+      final tab = AppRoute.tabs[index];
+      final reader = tab == AppRoute.reader;
       final immersive = reader && ref.watch(readerImmersiveProvider);
       // The prayer times tab is drawn inert until its choices and place are
       // read; the shell's bar says it is loading meanwhile.
       final loading =
-          AppRoute.tabs[index] == AppRoute.prayerTimes &&
+          tab == AppRoute.prayerTimes &&
           ref.watch(prayerProvider.select((s) => !s.hasValue && !s.hasError));
+      // The Mushaf and Listen show their own player; the others carry the
+      // mini player above the navigation.
+      final tabs = MiniPlayerLayer(
+        enabled: !reader && tab != AppRoute.listen,
+        child: navigationShell,
+      );
       final shell = context.isCupertino
           ? GlassShell(
               bottomBar: bottomBar,
@@ -46,7 +54,7 @@ class AppShell extends ConsumerWidget {
               loading: loading,
               showNavigation: !immersive,
               overContent: reader,
-              child: navigationShell,
+              child: tabs,
             )
           : MaterialShell(
               bottomBar: bottomBar,
@@ -57,7 +65,7 @@ class AppShell extends ConsumerWidget {
               loading: loading,
               showNavigation: !immersive,
               overContent: reader,
-              child: navigationShell,
+              child: tabs,
             );
 
       return PopScope(

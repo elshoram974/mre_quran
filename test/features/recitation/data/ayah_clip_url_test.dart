@@ -24,8 +24,10 @@ void main() {
       'https://everyayah.com/data/Alafasy_128kbps/bismillah.mp3',
     );
     expect(
-      recitationItemUri(RecitationItem.basmala(reciter: alafasy, surah: 3))
-          .path,
+      recitationItemUri(
+        RecitationItem(reciter: alafasy, surah: 3, ayah: 1, hasBasmala: true),
+        basmala: true,
+      ).path,
       endsWith('/Alafasy_128kbps/bismillah.mp3'),
     );
   });

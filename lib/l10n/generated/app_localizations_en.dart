@@ -19,6 +19,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get prayerTab => 'Adhan';
 
   @override
+  String get listenTab => 'Listen';
+
+  @override
   String get bookmarks => 'Bookmarks';
 
   @override
@@ -3674,7 +3677,97 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recitationChannelName => 'Quran recitation';
 
   @override
-  String get recitationBasmala => 'Basmala';
+  String get listenContinueTitle => 'Continue where you stopped';
+
+  @override
+  String get listenNowPlaying => 'Playing now';
+
+  @override
+  String listenPlace(String surah, String ayah) {
+    return '$surah · ayah $ayah';
+  }
+
+  @override
+  String get listenResume => 'Continue listening';
+
+  @override
+  String listenResumeLabel(String place) {
+    return 'Continue listening: $place';
+  }
+
+  @override
+  String get listenInvite =>
+      'Pick something to hear, and your place will be kept here.';
+
+  @override
+  String listenReadingLabel(String reading, String reciter) {
+    return 'Reading and reciter: $reading, $reciter. Tap to change';
+  }
+
+  @override
+  String get listenQuickTitle => 'Quick start';
+
+  @override
+  String get listenQuickBeginning => 'From the beginning';
+
+  @override
+  String listenQuickSurah(String name) {
+    return 'Surah $name';
+  }
+
+  @override
+  String get listenQuickKursi => 'Ayat al-Kursi';
+
+  @override
+  String listenQuickLabel(String what) {
+    return 'Listen now: $what';
+  }
+
+  @override
+  String get listenSurahsTitle => 'Surahs';
+
+  @override
+  String get listenSearchHint => 'Search for a surah';
+
+  @override
+  String get listenNoMatch => 'No surah has this name.';
+
+  @override
+  String get listenSavedFull => 'Saved on this phone';
+
+  @override
+  String get listenSavedPartial => 'Partly saved';
+
+  @override
+  String listenPlaySurah(String name) {
+    return 'Listen to $name';
+  }
+
+  @override
+  String get listenFromAyah => 'From an ayah…';
+
+  @override
+  String listenFromAyahTitle(String name) {
+    return 'Start $name from an ayah';
+  }
+
+  @override
+  String listenFromAyahNumber(String number, String count) {
+    return 'Ayah $number of $count';
+  }
+
+  @override
+  String get listenFromAyahPrevious => 'Previous ayah number';
+
+  @override
+  String get listenFromAyahNext => 'Next ayah number';
+
+  @override
+  String get listenFromAyahStart => 'Start';
+
+  @override
+  String get listenStorage =>
+      'What you listen to is kept on this phone, so it plays again without a connection.';
 
   @override
   String get recBarListen => 'Listen';
@@ -3761,6 +3854,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recBarRetry => 'Retry';
+
+  @override
+  String get playerOpen => 'Open the player';
+
+  @override
+  String get playerQueue => 'Playlist';
+
+  @override
+  String get playerQueueCurrent => 'Playing now';
+
+  @override
+  String playerQueueJump(String title) {
+    return 'Play $title';
+  }
+
+  @override
+  String playerPlaylistName(String name) {
+    return 'Playlist: $name';
+  }
+
+  @override
+  String get playerSeek => 'Position in this ayah';
+
+  @override
+  String playerSeekValue(String position, String total) {
+    return '$position of $total';
+  }
+
+  @override
+  String get playerTimeUnknown => '--:--';
 
   @override
   String get recPickerTitle => 'Reciter';

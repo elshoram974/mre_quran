@@ -60,6 +60,21 @@ class FakeAyahAudioStore implements AyahAudioStore {
   Future<void> markUsed(String reciterId, int surah, int ayah) async =>
       used.add(key(reciterId, surah, ayah));
 
+  /// How many times [savedCounts] was asked.
+  int scans = 0;
+
+  @override
+  Future<Map<int, int>> savedCounts(String reciterId) async {
+    scans++;
+    final counts = <int, int>{};
+    for (final k in saved) {
+      final parts = k.split('/');
+      if (parts[0] != reciterId) continue;
+      counts.update(int.parse(parts[1]), (n) => n + 1, ifAbsent: () => 1);
+    }
+    return counts;
+  }
+
   @override
   dynamic noSuchMethod(Invocation invocation) =>
       throw UnimplementedError('${invocation.memberName}');
