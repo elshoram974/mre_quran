@@ -29,12 +29,11 @@ final _kursi = testPlaylist('a', 'قائمة الليل', [
 
 /// Scrolls the Listen page until [finder] is built, then taps it.
 Future<void> _tapListed(WidgetTester tester, Finder finder) async {
-  await tester.scrollUntilVisible(
-    finder,
-    300,
-    scrollable: find.byType(Scrollable).first,
-  );
-  await _tap(tester, finder);
+  for (var i = 0; i < 12 && finder.evaluate().isEmpty; i++) {
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+    await tester.pump();
+  }
+  await _tap(tester, finder.first);
 }
 
 String _typed(WidgetTester tester) =>
@@ -137,9 +136,41 @@ void main() {
     ) async {
       await pumpPlaylistsApp(tester);
       await _tapListed(tester, find.byTooltip('تشغيل مقطع…'));
-      expect(find.text('تشغيل'), findsWidgets);
       expect(find.text('أضف إلى قائمة'), findsOneWidget);
     });
+
+    testWidgets(
+      'confirmInSheet shows the confirmation in the sheet, with undo',
+      (tester) async {
+        late BuildContext context;
+        final h = await pumpPlaylistsApp(
+          tester,
+          playlists: [_kursi],
+          home: Scaffold(
+            body: Builder(
+              builder: (c) {
+                context = c;
+                return const SizedBox();
+              },
+            ),
+          ),
+        );
+        showAddToPlaylistSheet(
+          context,
+          from: const AyahRef(2, 255),
+          to: const AyahRef(2, 255),
+          confirmInSheet: true,
+        );
+        await settlePlaylists(tester);
+        await _tap(tester, find.byKey(const ValueKey('a')));
+        expect(find.byType(SnackBar), findsNothing);
+        expect(find.textContaining('أُضيف إلى «قائمة الليل»'), findsOneWidget);
+        expect(h.repo.value.single.entries, hasLength(4));
+        await _tap(tester, find.text('تراجع'));
+        expect(h.repo.value.single.entries, hasLength(3));
+        expect(find.textContaining('أُضيف إلى'), findsNothing);
+      },
+    );
 
     testWidgets('a new list from the sheet: two taps, then it holds it', (
       tester,

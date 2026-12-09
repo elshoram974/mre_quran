@@ -1708,3 +1708,19 @@
 - **Decision (numbering):** the recordings are numbered as Hafs, and the Mushaf's ayah is converted. Anything that holds a
   Hafs number (the quick start for آية الكرسي, 2:255) plays by `playHafsAyah`, never by the Mushaf's ayah: under Warsh the
   same number is «لا إكراه في الدين».
+
+## D-125: Passages across surahs and the person's own playlists
+
+- **Asked:** the owner wanted a passage that can run over more than one surah, and playlists the person makes.
+- **Decision (passages):** `playSpan` plays from one ayah to another (Hafs numbering) across any number of surahs, with
+  each surah's basmala where the surah starts, and does not go on after the last ayah. The passage sheet picks the start
+  and the end by surah and ayah, shows how many ayahs it is, and can repeat it or add it to a playlist.
+- **Decision (playlists):** a playlist is a name and entries; an entry is a passage (Hafs numbering, may cross surahs)
+  with an optional reciter, so one list can mix reciters. Playlists are kept on the device only (one JSON value, at most
+  100 lists of 500 entries). Playing one makes a single gapless queue named after the list (the notification's album);
+  the queue is a copy, so editing the list while it plays changes nothing. Shuffle shuffles the entries, not the ayahs.
+  Entries are told apart by id, so reordering or removing while one plays never marks the wrong row. What was last played
+  remembers the playlist and entry; if the list or entry is gone, the surah and ayah are resumed without the name.
+- **Decision (making them):** a list is made in two taps (the name is filled in), a passage is added from the surah row's
+  passage sheet, the reader's ayah menu (the ayah is converted to Hafs) or the full player, and removing an entry can be
+  undone. A failed save or a full list shows a plain message and never fails silently.
