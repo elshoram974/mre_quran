@@ -56,6 +56,10 @@ Future<void> openReminder(
     await router.push<void>(AppRoute.adhan.path);
     return;
   }
+  if (payload == ReminderPayload.prayerAlarms) {
+    await router.push<void>(AppRoute.prayerAlarms.path);
+    return;
+  }
   // A prayer alert's settings live with the prayer times.
   if (payload == ReminderPayload.prayerTimes ||
       payload == ReminderPayload.prayerSettings) {
@@ -85,6 +89,7 @@ const Set<String> _screens = {
   ReminderPayload.adhkarHome,
   ReminderPayload.adhanSettings,
   ReminderPayload.prayerTimes,
+  ReminderPayload.prayerAlarms,
   ReminderPayload.prayerSettings,
   ReminderPayload.remindersSettings,
 };

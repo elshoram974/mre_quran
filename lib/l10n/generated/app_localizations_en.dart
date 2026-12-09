@@ -1163,7 +1163,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alarmUpcomingHint =>
-      'A quiet notice that the next alarm is coming, with a button to skip that one ring.';
+      'A quiet notice that the next alarm is coming, with no status-bar icon. It has a button to stop today\'s alarm only, and a tap opens the alarms page.';
 
   @override
   String get alarmUpcomingOff => 'Off';
@@ -1172,7 +1172,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alarmUpcomingTitle => 'Upcoming alarm';
 
   @override
-  String get alarmUpcomingSkip => 'Skip this ring';
+  String get alarmUpcomingSkip => 'Stop today\'s alarm';
 
   @override
   String alarmUpcomingBody(String name, String time, String left) {

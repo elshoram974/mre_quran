@@ -158,6 +158,27 @@ void main() {
       expect(find.text('Prayer times'), findsOneWidget);
     });
 
+    testWidgets('of an alarm\'s notice opens the alarms page', (tester) async {
+      final routes = GoRouter(
+        initialLocation: AppRoute.reader.path,
+        routes: [
+          GoRoute(
+            path: AppRoute.reader.path,
+            builder: (_, _) => const Scaffold(body: Text('Reader')),
+          ),
+          GoRoute(
+            path: AppRoute.prayerAlarms.path,
+            builder: (_, _) => const Scaffold(body: Text('Prayer alarms')),
+          ),
+        ],
+      );
+      addTearDown(routes.dispose);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: routes));
+      unawaited(openReminder(routes, ReminderPayload.prayerAlarms));
+      await tester.pumpAndSettle();
+      expect(find.text('Prayer alarms'), findsOneWidget);
+    });
+
     test('the reminder before each prayer, the iqama and sunrise have a '
         'sound of their own; no other channel does', () {
       final soon = ReminderChannel.values

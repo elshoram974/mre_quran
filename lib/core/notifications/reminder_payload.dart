@@ -5,6 +5,9 @@ abstract final class ReminderPayload {
   /// Payload that opens the prayer times.
   static const String prayerTimes = 'prayer:times';
 
+  /// Payload that opens the prayer alarms.
+  static const String prayerAlarms = 'prayer:alarms';
+
   /// Opens the adhkar section of the Tools tab, when a widget has no suggested
   /// list yet.
   static const String adhkarHome = 'adhkar-home';

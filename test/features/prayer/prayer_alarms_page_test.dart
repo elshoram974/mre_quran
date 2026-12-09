@@ -331,7 +331,7 @@ void main() {
       expect(ring.noticeBody, startsWith('منبه الفجر الساعة '));
       expect(ring.noticeBody, endsWith(' · يرنّ بعد ٣٠ دقيقة'));
       expect(h.alarmClock.config?.noticeTitle, 'منبه قادم');
-      expect(h.alarmClock.config?.skipLabel, 'تخطّي هذه المرة');
+      expect(h.alarmClock.config?.skipLabel, 'إيقاف المنبه اليوم');
     });
 
     testWidgets('an alarm that rings sooner than the lead is told at once '

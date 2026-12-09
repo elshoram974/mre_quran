@@ -350,7 +350,7 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
         body: body(ring),
         channel: ReminderChannel.alarm,
         channelName: l10n.alarmChannelName,
-        payload: ReminderPayload.prayerTimes,
+        payload: ReminderPayload.prayerAlarms,
         silent: true,
       );
     }
@@ -438,7 +438,7 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
               ),
             ),
             channelName: l10n.alarmChannelName,
-            payload: ReminderPayload.prayerTimes,
+            payload: ReminderPayload.prayerAlarms,
             rtl: language == 'ar',
             snoozedText: l10n.alarmSnoozedUntil('{time}'),
             ringNowLabel: l10n.alarmRingNow,
@@ -468,7 +468,7 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
           body: body(ring),
           channel: ReminderChannel.alarm,
           channelName: l10n.alarmChannelName,
-          payload: ReminderPayload.prayerTimes,
+          payload: ReminderPayload.prayerAlarms,
           exact: true,
           settingsLabel: l10n.notificationSettings,
         );

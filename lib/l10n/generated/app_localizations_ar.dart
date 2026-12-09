@@ -1150,7 +1150,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get alarmUpcomingHint =>
-      'إشعار هادئ بأن المنبه القادم قريب، وفيه زر لتخطّي هذه المرة فقط.';
+      'إشعار هادئ بأن المنبه القادم قريب، بلا أيقونة في شريط الحالة. فيه زر لإيقاف المنبه اليوم فقط، والضغط عليه يفتح صفحة المنبهات.';
 
   @override
   String get alarmUpcomingOff => 'بدون';
@@ -1159,7 +1159,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get alarmUpcomingTitle => 'منبه قادم';
 
   @override
-  String get alarmUpcomingSkip => 'تخطّي هذه المرة';
+  String get alarmUpcomingSkip => 'إيقاف المنبه اليوم';
 
   @override
   String alarmUpcomingBody(String name, String time, String left) {

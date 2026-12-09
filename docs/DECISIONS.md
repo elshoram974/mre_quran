@@ -1589,11 +1589,15 @@
   switched off, deleted or the ring skipped. A ring planned when already inside the window (made sooner than the lead)
   shows the notice at once, with the minutes that are left, rounded up (`AlarmRing.minutesLeft`).
 - **Android:** native, with the alarms, no Google services. A second `AlarmChain` (`prayer_alarm_notices`, one system alarm
-  armed at a time) fires at each notice's moment; `PrayerAlarmScheduler` posts it on a low-importance channel with the
-  button «تخطّي هذه المرة». Skip takes that one ring out of the alarm chain (`AlarmChain.drop`) and remembers its key and
+  armed at a time) fires at each notice's moment; `PrayerAlarmScheduler` posts it on a minimum-importance channel
+  (`prayer_alarm_upcoming_quiet`: in the shade, no status-bar icon) with the button «إيقاف المنبه اليوم». Skip takes that one ring out of the alarm chain (`AlarmChain.drop`) and remembers its key and
   moment (`prayer_alarm_skipped`, in boot-safe storage), so a re-plan of the app does not bring it back; the next day's
   ring is not touched; editing the alarm to another time rings it (the remembered moment no longer matches). After a
   restart, a new clock or zone, `AlarmRestoreReceiver` arms the notices again and shows the ones whose window has begun.
+- **Amended 2026-12-09:** the notice puts no icon in the status bar (minimum importance; the first channel is removed, since
+  a channel's importance cannot be changed); its button reads «إيقاف المنبه اليوم» (it is the same one-ring skip: the next
+  day still rings); a tap on it, on the snooze notice and on the system clock's next alarm opens the alarms page
+  (`ReminderPayload.prayerAlarms`).
 - **iOS:** one notification per ring for the soonest four (`upcomingLimit`) through `PlannedReminderScheduler` (alarm
   priority, silent), ids `PrayerAlarmPlan.firstNoticeId` and after, cancelled with the rings. Not possible on iOS: a Skip
   button (no code runs when a notification's button is pressed, so it could not take the ring out of AlarmKit), removing
