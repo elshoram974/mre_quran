@@ -68,6 +68,17 @@ class AdhkarCollectionSpec {
     if (entries.isEmpty) {
       throw AdhkarDataException('Collection $id has no entries in $file');
     }
+    // The adhkar are attributed to the Sunnah, so each needs its evidence; a
+    // dua may be asked without one.
+    if (group.section == AdhkarSection.adhkar) {
+      for (final entry in entries) {
+        if (entry.source == null) {
+          throw AdhkarDataException(
+            'Dhikr ${entry.order} of collection $id has no evidence',
+          );
+        }
+      }
+    }
     return AdhkarCollection(
       id: id,
       titles: titles,
@@ -185,7 +196,8 @@ abstract final class AdhkarParser {
     );
   }
 
-  /// Parses one entry file. Every entry must carry its evidence.
+  /// Parses one entry file. Evidence is optional here; a collection of adhkar
+  /// refuses an entry without it when it is built ([AdhkarCollectionSpec.build]).
   static List<Dhikr> parseEntries(String json) {
     final raw = jsonDecode(json);
     if (raw is! List<Object?>) {
@@ -249,7 +261,7 @@ abstract final class AdhkarParser {
     if (feminine != null && (quran != null || feminine == text)) {
       throw AdhkarDataException('Entry $order has bad feminine words');
     }
-    final source = _string(json, 'source');
+    final source = _optional(json['source']);
     return Dhikr(
       order: order,
       text: text,

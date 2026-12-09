@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:mre_quran/features/prayer/application/prayer_widget_sync.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
 
@@ -92,5 +93,50 @@ void main() {
         ],
       },
     ]);
+  });
+
+  test(
+    'widgetClock keeps the language, the clock and the digits asked',
+    () async {
+      await initializeDateFormatting('ar');
+      await initializeDateFormatting('en');
+      final afternoon = DateTime(2026, 10, 8, 15, 5);
+      expect(
+        widgetClock(language: 'en', arabicDigits: false, use24Hour: false)(
+          afternoon,
+        ),
+        matches(RegExp(r'^3:05\sPM$')),
+      );
+      expect(
+        widgetClock(language: 'en', arabicDigits: false, use24Hour: true)(
+          afternoon,
+        ),
+        '15:05',
+      );
+      expect(
+        widgetClock(language: 'ar', arabicDigits: true, use24Hour: true)(
+          afternoon,
+        ),
+        '١٥:٠٥',
+      );
+      expect(
+        widgetClock(language: 'ar', arabicDigits: false, use24Hour: false)(
+          afternoon,
+        ),
+        matches(RegExp(r'^3:05\s.$')),
+      );
+    },
+  );
+
+  test('the labels carry the widgets\' own title when given one', () {
+    const labels = PrayerWidgetLabels(
+      next: 'a',
+      remaining: 'b',
+      hours: 'c',
+      minutes: 'd',
+      empty: 'e',
+      title: 'f',
+    );
+    expect(labels.toMap()['title'], 'f');
   });
 }

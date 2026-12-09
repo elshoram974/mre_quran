@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_ar.dart';
@@ -78,8 +78,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -1105,6 +1102,84 @@ abstract class AppLocalizations {
   /// **'{minutes} minutes'**
   String adhkarPrayerMinutes(String minutes);
 
+  /// No description provided for @reminderDelayMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 minute} other{{number} minutes}}'**
+  String reminderDelayMinutes(int count, String number);
+
+  /// No description provided for @reminderAtPrayer.
+  ///
+  /// In en, this message translates to:
+  /// **'At {prayer}'**
+  String reminderAtPrayer(String prayer);
+
+  /// No description provided for @reminderAfterPrayer.
+  ///
+  /// In en, this message translates to:
+  /// **'{delay} after {prayer}'**
+  String reminderAfterPrayer(String prayer, String delay);
+
+  /// No description provided for @reminderBeforePrayer.
+  ///
+  /// In en, this message translates to:
+  /// **'{delay} before {prayer}'**
+  String reminderBeforePrayer(String prayer, String delay);
+
+  /// No description provided for @reminderTimingDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'{timing} · default'**
+  String reminderTimingDefault(String timing);
+
+  /// No description provided for @reminderOffsetAt.
+  ///
+  /// In en, this message translates to:
+  /// **'At the prayer'**
+  String get reminderOffsetAt;
+
+  /// No description provided for @reminderOffsetAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'{delay} after'**
+  String reminderOffsetAfter(String delay);
+
+  /// No description provided for @reminderOffsetBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'{delay} before'**
+  String reminderOffsetBefore(String delay);
+
+  /// No description provided for @reminderModeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'When it comes'**
+  String get reminderModeLabel;
+
+  /// No description provided for @reminderModePrayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Tied to a prayer'**
+  String get reminderModePrayer;
+
+  /// No description provided for @reminderModeFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'At a fixed time'**
+  String get reminderModeFixed;
+
+  /// No description provided for @reminderPrayerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer'**
+  String get reminderPrayerLabel;
+
+  /// No description provided for @reminderOffsetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Time from the prayer'**
+  String get reminderOffsetLabel;
+
   /// No description provided for @adhkarLocationDenied.
   ///
   /// In en, this message translates to:
@@ -1854,6 +1929,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Snooze {length}'**
   String alarmSnoozeFor(String length);
+
+  /// No description provided for @alarmSnoozedUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Snoozed. It rings again at {time}'**
+  String alarmSnoozedUntil(String time);
+
+  /// No description provided for @alarmRingNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Ring now'**
+  String get alarmRingNow;
+
+  /// No description provided for @alarmSnoozeDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel snooze'**
+  String get alarmSnoozeDismiss;
+
+  /// No description provided for @alarmNotificationsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are off for the app, so a ringing alarm cannot show its screen or its Stop and Snooze buttons. Allow notifications.'**
+  String get alarmNotificationsOff;
+
+  /// No description provided for @alarmNotificationsAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notifications'**
+  String get alarmNotificationsAllow;
+
+  /// No description provided for @alarmExactOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Without the exact-alarm permission the alarm may ring a few minutes late, and on some phones it comes only as a notification. Allow it so the alarm rings on the minute, like the phone\'s clock.'**
+  String get alarmExactOff;
+
+  /// No description provided for @alarmExactAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow exact alarms'**
+  String get alarmExactAllow;
 
   /// No description provided for @alarmToneLabel.
   ///
@@ -4195,6 +4312,60 @@ abstract class AppLocalizations {
   /// **'Cancel'**
   String get packCancel;
 
+  /// No description provided for @packPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get packPause;
+
+  /// No description provided for @packPausedState.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused · {percent}% · {size} MB on this device'**
+  String packPausedState(String percent, String size);
+
+  /// No description provided for @packFailedState.
+  ///
+  /// In en, this message translates to:
+  /// **'The download stopped · {size} MB kept on this device'**
+  String packFailedState(String size);
+
+  /// No description provided for @packDownloadingSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading · {percent}% of {size} MB'**
+  String packDownloadingSize(String percent, String size);
+
+  /// No description provided for @packStopTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop downloading {name}?'**
+  String packStopTitle(String name);
+
+  /// No description provided for @packStopBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The {pages} files ({size} MB) already downloaded are kept and still work offline. Nothing is deleted, and you can continue later from where it stopped.'**
+  String packStopBody(String pages, String size);
+
+  /// No description provided for @packStopConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop the download'**
+  String get packStopConfirm;
+
+  /// No description provided for @packStopKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep downloading'**
+  String get packStopKeep;
+
+  /// No description provided for @packProgressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {state}'**
+  String packProgressLabel(String name, String state);
+
   /// No description provided for @packDelete.
   ///
   /// In en, this message translates to:
@@ -5662,7 +5833,7 @@ abstract class AppLocalizations {
   /// No description provided for @mosqueRadiusAutoHint.
   ///
   /// In en, this message translates to:
-  /// **'Starts at 1 km and widens until it finds 3 mosques'**
+  /// **'Starts at 500 m and widens until it finds 3 mosques'**
   String get mosqueRadiusAutoHint;
 
   /// No description provided for @mosqueNotesTitle.
@@ -5766,6 +5937,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Move the map until the pin is on the mosque'**
   String get mosqueAddPinHint;
+
+  /// No description provided for @mosquesWithin.
+  ///
+  /// In en, this message translates to:
+  /// **'Within {distance}'**
+  String mosquesWithin(String distance);
+
+  /// No description provided for @mosquesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No mosques} =1{1 mosque} other{{formatted} mosques}}'**
+  String mosquesCount(int count, String formatted);
+
+  /// No description provided for @mosqueMyLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'My location'**
+  String get mosqueMyLocation;
+
+  /// No description provided for @mosqueLocationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read your location. Move the map by hand instead.'**
+  String get mosqueLocationFailed;
+
+  /// No description provided for @mosqueMapExpand.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the map full screen'**
+  String get mosqueMapExpand;
+
+  /// No description provided for @mosqueMapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the place'**
+  String get mosqueMapTitle;
+
+  /// No description provided for @mosqueMapConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this place'**
+  String get mosqueMapConfirm;
 
   /// No description provided for @mosqueAddNameLabel.
   ///

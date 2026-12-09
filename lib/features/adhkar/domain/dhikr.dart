@@ -22,7 +22,7 @@ class Dhikr {
     required this.text,
     required this.repeat,
     required this.repeatLabel,
-    required this.source,
+    this.source,
     required this.variant,
     this.label,
     this.feminineText,
@@ -61,7 +61,13 @@ class Dhikr {
   final String repeatLabel;
 
   /// The evidence: the Quran reference or the hadith reference and its grading.
-  final String source;
+  ///
+  /// Required of an adhkar entry (the parser refuses one without it); a dua
+  /// may have none, and then it is null.
+  final String? source;
+
+  /// Whether there is evidence to show: a source line or Quran ayahs.
+  bool get hasEvidence => source != null || quran != null;
 
   /// Which part of a shared file this belongs to. The collection filters by it
   /// (for the morning and evening file: 0 both, 1 morning only, 2 evening only).

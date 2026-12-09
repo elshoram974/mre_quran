@@ -89,6 +89,48 @@ class AlarmFillsScreen extends AsyncNotifier<bool> {
   }
 }
 
+/// Whether the phone lets the app show notifications (a ringing alarm needs
+/// them for its screen and its buttons). Asked again when the app comes back,
+/// for the person may have allowed them in the phone's settings meanwhile.
+final alarmNotificationsAllowedProvider =
+    AsyncNotifierProvider.autoDispose<AlarmNotificationsAllowed, bool>(
+      AlarmNotificationsAllowed.new,
+    );
+
+/// Owns [alarmNotificationsAllowedProvider].
+class AlarmNotificationsAllowed extends AsyncNotifier<bool> {
+  @override
+  Future<bool> build() {
+    final lifecycle = AppLifecycleListener(
+      onResume: () => unawaited(_refresh()),
+    );
+    ref.onDispose(lifecycle.dispose);
+    return ref.read(prayerAlarmPlatformProvider).canNotify();
+  }
+
+  Future<void> _refresh() async {
+    final allowed = await ref.read(prayerAlarmPlatformProvider).canNotify();
+    if (ref.mounted) state = AsyncData(allowed);
+  }
+
+  /// Asks for the permission where the phone still asks; where it no longer
+  /// does (the person refused for good), opens the app's notification
+  /// settings. Call it from the person's tap.
+  Future<void> allow() async {
+    final granted = await ref
+        .read(reminderSchedulerProvider)
+        .requestPermission();
+    if (!ref.mounted) return;
+    if (granted) {
+      state = const AsyncData(true);
+      // The alarms the person set while it was off may be planned now.
+      unawaited(ref.read(prayerAlarmsProvider.notifier).reschedule());
+      return;
+    }
+    await ref.read(prayerAlarmPlatformProvider).openNotificationSettings();
+  }
+}
+
 /// What the phone's alarm clock does for the prayer alarms.
 @immutable
 class PrayerAlarmAbilities {
@@ -346,6 +388,11 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
             channelName: l10n.alarmChannelName,
             payload: ReminderPayload.prayerTimes,
             rtl: language == 'ar',
+            snoozedText: l10n.alarmSnoozedUntil('{time}'),
+            ringNowLabel: l10n.alarmRingNow,
+            snoozeStopLabel: l10n.alarmSnoozeDismiss,
+            language: language,
+            digits: ref.read(displayDigitsFormatterProvider)('0123456789'),
             snoozeMinutes: options.snoozeMinutes,
             volumeKeys: options.volumeKeys,
             vibrate: options.vibrate,

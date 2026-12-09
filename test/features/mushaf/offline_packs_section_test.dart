@@ -159,11 +159,92 @@ void main() {
       downloader.texts[MushafPack.groupOf(MushafEditions.hafs)]!.runningTitle,
       'جارٍ تحميل حفص عن عاصم',
     );
-    expect(find.text('جارٍ التحميل · ٠٪'), findsOneWidget);
+    expect(find.textContaining('جارٍ التحميل · ٠٪'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
-    await tester.tap(find.text('إلغاء'));
+    expect(find.byTooltip('إيقاف مؤقت'), findsOneWidget);
+    expect(find.byTooltip('إلغاء'), findsOneWidget);
+  });
+
+  /// Starts the Hafs download through the sheet.
+  Future<void> startDownload(
+    WidgetTester tester, {
+    String label = 'تحميل',
+  }) async {
+    await tester.tap(inHafs(find.text(label)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, label).last);
+    await until(tester, () => downloader.enqueued.isNotEmpty);
+  }
+
+  final hafsGroup = MushafPack.groupOf(MushafEditions.hafs);
+
+  testWidgets('pause keeps the pages and resume carries on', (tester) async {
+    await pump(tester);
+    await startDownload(tester);
+    await tester.tap(find.byTooltip('إيقاف مؤقت'));
+    await until(tester, () => find.text('متابعة').evaluate().isNotEmpty);
+    expect(downloader.cancelled, [hafsGroup]);
+    expect(find.textContaining('متوقف مؤقتًا'), findsOneWidget);
+    expect(find.byTooltip('حذف'), findsOneWidget);
+    downloader.enqueued.clear();
+    await tester.tap(find.text('متابعة'));
+    await until(tester, () => downloader.enqueued.isNotEmpty);
+    expect(find.byTooltip('إيقاف مؤقت'), findsOneWidget);
+    expect(downloader.notificationRequests, 2);
+  });
+
+  testWidgets('cancel confirms what is kept, then stops', (tester) async {
+    await pump(tester);
+    await startDownload(tester);
+    await tester.tap(find.byTooltip('إلغاء'));
+    await tester.pumpAndSettle();
+    expect(find.text('إيقاف تحميل حفص عن عاصم؟'), findsOneWidget);
+    expect(find.textContaining('تبقى محفوظة'), findsOneWidget);
+    // Keeping the download changes nothing.
+    await tester.tap(find.text('متابعة التحميل'));
+    await tester.pumpAndSettle();
+    expect(downloader.cancelled, isEmpty);
+    await tester.tap(find.byTooltip('إلغاء'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('إيقاف التحميل'));
     await until(tester, () => downloader.cancelled.isNotEmpty);
-    expect(downloader.cancelled, [MushafPack.groupOf(MushafEditions.hafs)]);
+    expect(downloader.cancelled, [hafsGroup]);
+    await until(tester, () => inHafs(find.text('تحميل')).evaluate().isNotEmpty);
+    expect(inHafs(find.text('تحميل')), findsOneWidget);
+  });
+
+  testWidgets('a failed download offers a retry', (tester) async {
+    await pump(tester);
+    await startDownload(tester);
+    for (final part in downloader.enqueued[hafsGroup]!) {
+      downloader.finish(hafsGroup, part.path, ok: false);
+    }
+    await until(
+      tester,
+      () => find.textContaining('توقف التحميل').evaluate().isNotEmpty,
+    );
+    downloader.enqueued.clear();
+    await tester.tap(find.text('إعادة المحاولة'));
+    await until(tester, () => downloader.enqueued.isNotEmpty);
+    expect(find.byTooltip('إيقاف مؤقت'), findsOneWidget);
+  });
+
+  testWidgets('controls keep 48 dp targets, in English and large text', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      locale: const Locale('en'),
+      textScale: 2,
+      size: const Size(390, 4000),
+    );
+    await startDownload(tester, label: 'Download');
+    for (final tooltip in ['Pause', 'Cancel']) {
+      final size = tester.getSize(find.byTooltip(tooltip));
+      expect(size.width, greaterThanOrEqualTo(48));
+      expect(size.height, greaterThanOrEqualTo(48));
+    }
+    expect(tester.takeException(), isNull);
   });
 
   /// Puts the pack's archives on the device, as the system downloader

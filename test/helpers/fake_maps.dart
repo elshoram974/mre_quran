@@ -9,9 +9,10 @@ class FakeMaps extends GoogleMapsFlutterPlatform {
   final _started = StreamController<CameraMoveStartedEvent>.broadcast();
   final _moved = StreamController<CameraMoveEvent>.broadcast();
   final _idle = StreamController<CameraIdleEvent>.broadcast();
+  final Set<int> _created = {};
   int _mapId = -1;
 
-  /// Pans the map until its middle is over [target], then lets go.
+  /// Pans the newest map until its middle is over [target], then lets go.
   void pan(LatLng target) {
     _started.add(CameraMoveStartedEvent(_mapId));
     _moved.add(
@@ -28,8 +29,8 @@ class FakeMaps extends GoogleMapsFlutterPlatform {
     MapConfiguration mapConfiguration = const MapConfiguration(),
     MapObjects mapObjects = const MapObjects(),
   }) {
-    // Built again at every change; the view is created once.
-    if (_mapId != creationId) {
+    // Built again at every change; each view is created once.
+    if (_created.add(creationId)) {
       _mapId = creationId;
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => onPlatformViewCreated(creationId),
@@ -112,13 +113,15 @@ class FakeMaps extends GoogleMapsFlutterPlatform {
 
   @override
   Stream<CameraMoveStartedEvent> onCameraMoveStarted({required int mapId}) =>
-      _started.stream;
+      _started.stream.where((event) => event.mapId == mapId);
 
   @override
-  Stream<CameraMoveEvent> onCameraMove({required int mapId}) => _moved.stream;
+  Stream<CameraMoveEvent> onCameraMove({required int mapId}) =>
+      _moved.stream.where((event) => event.mapId == mapId);
 
   @override
-  Stream<CameraIdleEvent> onCameraIdle({required int mapId}) => _idle.stream;
+  Stream<CameraIdleEvent> onCameraIdle({required int mapId}) =>
+      _idle.stream.where((event) => event.mapId == mapId);
 
   @override
   Stream<MarkerTapEvent> onMarkerTap({required int mapId}) =>

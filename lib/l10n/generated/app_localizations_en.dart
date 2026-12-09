@@ -575,6 +575,65 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String reminderDelayMinutes(int count, String number) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$number minutes',
+      one: '1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reminderAtPrayer(String prayer) {
+    return 'At $prayer';
+  }
+
+  @override
+  String reminderAfterPrayer(String prayer, String delay) {
+    return '$delay after $prayer';
+  }
+
+  @override
+  String reminderBeforePrayer(String prayer, String delay) {
+    return '$delay before $prayer';
+  }
+
+  @override
+  String reminderTimingDefault(String timing) {
+    return '$timing · default';
+  }
+
+  @override
+  String get reminderOffsetAt => 'At the prayer';
+
+  @override
+  String reminderOffsetAfter(String delay) {
+    return '$delay after';
+  }
+
+  @override
+  String reminderOffsetBefore(String delay) {
+    return '$delay before';
+  }
+
+  @override
+  String get reminderModeLabel => 'When it comes';
+
+  @override
+  String get reminderModePrayer => 'Tied to a prayer';
+
+  @override
+  String get reminderModeFixed => 'At a fixed time';
+
+  @override
+  String get reminderPrayerLabel => 'Prayer';
+
+  @override
+  String get reminderOffsetLabel => 'Time from the prayer';
+
+  @override
   String get adhkarLocationDenied =>
       'Location is off for this app, so prayer times cannot be worked out. Allow it in the system settings.';
 
@@ -1036,6 +1095,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String alarmSnoozeFor(String length) {
     return 'Snooze $length';
   }
+
+  @override
+  String alarmSnoozedUntil(String time) {
+    return 'Snoozed. It rings again at $time';
+  }
+
+  @override
+  String get alarmRingNow => 'Ring now';
+
+  @override
+  String get alarmSnoozeDismiss => 'Cancel snooze';
+
+  @override
+  String get alarmNotificationsOff =>
+      'Notifications are off for the app, so a ringing alarm cannot show its screen or its Stop and Snooze buttons. Allow notifications.';
+
+  @override
+  String get alarmNotificationsAllow => 'Allow notifications';
+
+  @override
+  String get alarmExactOff =>
+      'Without the exact-alarm permission the alarm may ring a few minutes late, and on some phones it comes only as a notification. Allow it so the alarm rings on the minute, like the phone\'s clock.';
+
+  @override
+  String get alarmExactAllow => 'Allow exact alarms';
 
   @override
   String get alarmToneLabel => 'Sound';
@@ -2453,6 +2537,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get packCancel => 'Cancel';
 
   @override
+  String get packPause => 'Pause';
+
+  @override
+  String packPausedState(String percent, String size) {
+    return 'Paused · $percent% · $size MB on this device';
+  }
+
+  @override
+  String packFailedState(String size) {
+    return 'The download stopped · $size MB kept on this device';
+  }
+
+  @override
+  String packDownloadingSize(String percent, String size) {
+    return 'Downloading · $percent% of $size MB';
+  }
+
+  @override
+  String packStopTitle(String name) {
+    return 'Stop downloading $name?';
+  }
+
+  @override
+  String packStopBody(String pages, String size) {
+    return 'The $pages files ($size MB) already downloaded are kept and still work offline. Nothing is deleted, and you can continue later from where it stopped.';
+  }
+
+  @override
+  String get packStopConfirm => 'Stop the download';
+
+  @override
+  String get packStopKeep => 'Keep downloading';
+
+  @override
+  String packProgressLabel(String name, String state) {
+    return '$name, $state';
+  }
+
+  @override
   String get packDelete => 'Delete';
 
   @override
@@ -3393,7 +3516,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mosqueRadiusAutoHint =>
-      'Starts at 1 km and widens until it finds 3 mosques';
+      'Starts at 500 m and widens until it finds 3 mosques';
 
   @override
   String get mosqueNotesTitle => 'Reports not yet on the map';
@@ -3454,6 +3577,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mosqueAddPinHint => 'Move the map until the pin is on the mosque';
+
+  @override
+  String mosquesWithin(String distance) {
+    return 'Within $distance';
+  }
+
+  @override
+  String mosquesCount(int count, String formatted) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$formatted mosques',
+      one: '1 mosque',
+      zero: 'No mosques',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mosqueMyLocation => 'My location';
+
+  @override
+  String get mosqueLocationFailed =>
+      'Couldn\'t read your location. Move the map by hand instead.';
+
+  @override
+  String get mosqueMapExpand => 'Open the map full screen';
+
+  @override
+  String get mosqueMapTitle => 'Choose the place';
+
+  @override
+  String get mosqueMapConfirm => 'Use this place';
 
   @override
   String get mosqueAddNameLabel => 'The mosque\'s name';

@@ -27,6 +27,24 @@
 - Keep derived search keys separate from verbatim Quran text.
 - Do not add images, page scans, fonts, audio, tafsir, or translations without recording source, licence, checksum, and attribution.
 
+## Platforms and stores
+
+- The app ships to three kinds of phone: Android with Google Mobile Services (GMS), Huawei without it (AppGallery),
+  and Apple. Every feature must work on all three.
+- A feature that depends on GMS (Google Maps, the Android geocoder, Play services APIs, Play Integrity, anything
+  that needs Google Play) needs a working fallback for phones without it, chosen at run time by asking the platform
+  whether the service is there, never by device name. Keep the choice inside core code (see `AppPinMap` and
+  `googleMapsAvailableProvider`, D-113) so feature screens never know which one they got. If no fallback exists,
+  the feature hides or says plainly that it is unavailable; it never fails silently or crashes.
+- Prefer open or platform-neutral services (OpenStreetMap, `geo:` links, plain HTTPS) for the fallback, record
+  what leaves the phone in `docs/STORE_COMPLIANCE.md` and the privacy policy, and test both paths by overriding
+  the availability provider.
+- Updates follow the store the app was installed from: `appStoreProvider` reads the installer (AppGallery, Google
+  Play, or Apple) and the update rule and store link come from that store's entry in Remote Config. Never send a
+  Huawei user to Google Play or the reverse; a build with no known installer is treated as Google Play.
+- Any new store-specific behaviour (updates, reviews, sharing links, in-app purchases) is keyed by `AppStore`, not
+  by `Platform` checks scattered in features.
+
 ## Media and app facts
 
 - Host every file the app downloads (audio, images, any media) in `mre_quran_global`, the folder beside this

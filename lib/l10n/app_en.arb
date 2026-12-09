@@ -245,6 +245,77 @@
       }
     }
   },
+  "reminderDelayMinutes": "{count, plural, =1{1 minute} other{{number} minutes}}",
+  "@reminderDelayMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderAtPrayer": "At {prayer}",
+  "@reminderAtPrayer": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderAfterPrayer": "{delay} after {prayer}",
+  "@reminderAfterPrayer": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      },
+      "delay": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderBeforePrayer": "{delay} before {prayer}",
+  "@reminderBeforePrayer": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      },
+      "delay": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderTimingDefault": "{timing} · default",
+  "@reminderTimingDefault": {
+    "placeholders": {
+      "timing": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderOffsetAt": "At the prayer",
+  "reminderOffsetAfter": "{delay} after",
+  "@reminderOffsetAfter": {
+    "placeholders": {
+      "delay": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderOffsetBefore": "{delay} before",
+  "@reminderOffsetBefore": {
+    "placeholders": {
+      "delay": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderModeLabel": "When it comes",
+  "reminderModePrayer": "Tied to a prayer",
+  "reminderModeFixed": "At a fixed time",
+  "reminderPrayerLabel": "Prayer",
+  "reminderOffsetLabel": "Time from the prayer",
   "adhkarLocationDenied": "Location is off for this app, so prayer times cannot be worked out. Allow it in the system settings.",
   "adhkarPrayerReminderTitle": "Time for adhkar after prayer",
   "adhkarPrayerReminderBody": "After the {prayer} prayer. Tap to read.",
@@ -589,6 +660,20 @@
       }
     }
   },
+  "alarmSnoozedUntil": "Snoozed. It rings again at {time}",
+  "@alarmSnoozedUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "alarmRingNow": "Ring now",
+  "alarmSnoozeDismiss": "Cancel snooze",
+  "alarmNotificationsOff": "Notifications are off for the app, so a ringing alarm cannot show its screen or its Stop and Snooze buttons. Allow notifications.",
+  "alarmNotificationsAllow": "Allow notifications",
+  "alarmExactOff": "Without the exact-alarm permission the alarm may ring a few minutes late, and on some phones it comes only as a notification. Allow it so the alarm rings on the minute, like the phone's clock.",
+  "alarmExactAllow": "Allow exact alarms",
   "alarmToneLabel": "Sound",
   "alarmToneTakbir": "Takbir (default)",
   "alarmTonePhoneDefault": "The phone's alarm sound",
@@ -1616,6 +1701,21 @@
   "packDownload": "Download",
   "packResume": "Resume",
   "packCancel": "Cancel",
+  "packPause": "Pause",
+  "packPausedState": "Paused · {percent}% · {size} MB on this device",
+  "@packPausedState": {"placeholders": {"percent": {"type": "String"},"size": {"type": "String"}}},
+  "packFailedState": "The download stopped · {size} MB kept on this device",
+  "@packFailedState": {"placeholders": {"size": {"type": "String"}}},
+  "packDownloadingSize": "Downloading · {percent}% of {size} MB",
+  "@packDownloadingSize": {"placeholders": {"percent": {"type": "String"},"size": {"type": "String"}}},
+  "packStopTitle": "Stop downloading {name}?",
+  "@packStopTitle": {"placeholders": {"name": {"type": "String"}}},
+  "packStopBody": "The {pages} files ({size} MB) already downloaded are kept and still work offline. Nothing is deleted, and you can continue later from where it stopped.",
+  "@packStopBody": {"placeholders": {"pages": {"type": "String"},"size": {"type": "String"}}},
+  "packStopConfirm": "Stop the download",
+  "packStopKeep": "Keep downloading",
+  "packProgressLabel": "{name}, {state}",
+  "@packProgressLabel": {"placeholders": {"name": {"type": "String"},"state": {"type": "String"}}},
   "packDelete": "Delete",
   "packDownloadTitle": "Download {name}?",
   "@packDownloadTitle": {
@@ -2356,7 +2456,7 @@
   "mosqueAddOnWeb": "Open OpenStreetMap",
   "mosqueRadius": "Search radius",
   "mosqueRadiusAuto": "Automatic",
-  "mosqueRadiusAutoHint": "Starts at 1 km and widens until it finds 3 mosques",
+  "mosqueRadiusAutoHint": "Starts at 500 m and widens until it finds 3 mosques",
   "mosqueNotesTitle": "Reports not yet on the map",
   "mosqueNotesHint": "Public notes on OpenStreetMap about mosques here, which the volunteers have not added yet.",
   "mosqueNoteLine": "{distance} · {date}",
@@ -2398,6 +2498,30 @@
   "mosqueFacilityParking": "Parking",
   "mosqueFacilityFriday": "Friday prayer",
   "mosqueAddPinHint": "Move the map until the pin is on the mosque",
+  "mosquesWithin": "Within {distance}",
+  "@mosquesWithin": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "mosquesCount": "{count, plural, =0{No mosques} =1{1 mosque} other{{formatted} mosques}}",
+  "@mosquesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "formatted": {
+        "type": "String"
+      }
+    }
+  },
+  "mosqueMyLocation": "My location",
+  "mosqueLocationFailed": "Couldn't read your location. Move the map by hand instead.",
+  "mosqueMapExpand": "Open the map full screen",
+  "mosqueMapTitle": "Choose the place",
+  "mosqueMapConfirm": "Use this place",
   "mosqueAddNameLabel": "The mosque's name",
   "mosqueCommentLabel": "A word for the volunteers",
   "mosqueAbout": "About the mosque",

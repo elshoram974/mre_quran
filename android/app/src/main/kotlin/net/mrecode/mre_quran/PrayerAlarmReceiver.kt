@@ -3,10 +3,10 @@ package net.mrecode.mre_quran
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import org.json.JSONObject
 
 /**
- * Rings a prayer alarm when it fires, or a snoozed one when its snooze ends.
+ * Rings a prayer alarm when it fires, or a snoozed one when its snooze ends
+ * (or when the person asks for it at once from its notice).
  * It runs before the phone is first unlocked too (`directBootAware`), so an
  * alarm before Fajr rings after a night-time restart.
  */
@@ -14,11 +14,13 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             PrayerAlarmScheduler.ALARM_ACTION -> fire(context, intent.getIntExtra(PrayerAlarmScheduler.EXTRA_ID, -1))
-            PrayerAlarmScheduler.SNOOZE_ACTION -> {
-                val alarm = intent.getStringExtra(PrayerAlarmService.EXTRA_ALARM) ?: return
-                val config = intent.getStringExtra(PrayerAlarmService.EXTRA_CONFIG) ?: "{}"
-                ring(context, JSONObject(alarm), JSONObject(config))
-            }
+            // Its snooze ended, or the person asked for it now.
+            PrayerAlarmScheduler.SNOOZE_ACTION, PrayerAlarmScheduler.RING_NOW_ACTION ->
+                PrayerAlarmScheduler.takeSnooze(context)?.let { (alarm, config) ->
+                    PrayerAlarmService.ringOrFallback(context, alarm, config)
+                }
+            // The person put the snooze away: the alarm will not ring again.
+            PrayerAlarmScheduler.SNOOZE_STOP_ACTION -> PrayerAlarmScheduler.takeSnooze(context)
         }
     }
 
@@ -40,16 +42,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         // The clock was set forward past it, or it comes too late to wake
         // anyone for what it was set for.
         if (jumped || now - at > LATE_MILLIS) return
-        ring(context, alarm, config)
-    }
-
-    private fun ring(context: Context, alarm: JSONObject, config: JSONObject) {
-        try {
-            PrayerAlarmService.start(context, alarm, config)
-        } catch (_: Exception) {
-            // The system would not let it start: its notice comes, silent.
-            PrayerAlarmService.postMissed(context, alarm, config)
-        }
+        PrayerAlarmService.ringOrFallback(context, alarm, config)
     }
 
     private companion object {

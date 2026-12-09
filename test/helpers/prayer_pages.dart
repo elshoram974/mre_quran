@@ -68,6 +68,7 @@ class PrayerPageHarness {
 /// are read only once it completes, and the page is pumped once, unsettled.
 /// Without [fillsScreen] a ringing alarm may not fill the screen; without
 /// [alarmClock] the phone has no alarm clock for the app (iOS before 26).
+/// [location] is the phone's location, finding nothing unless given.
 /// [overrides] are added to the fakes, and [routes] to the pages routed.
 Future<PrayerPageHarness> pumpPrayerPage(
   WidgetTester tester, {
@@ -86,6 +87,7 @@ Future<PrayerPageHarness> pumpPrayerPage(
   List<PrayerAlarm> alarms = const [],
   bool fillsScreen = true,
   bool alarmClock = true,
+  FakeLocationSource? location,
   List<Override> overrides = const [],
   List<RouteBase> routes = const [],
 }) async {
@@ -143,7 +145,9 @@ Future<PrayerPageHarness> pumpPrayerPage(
         adhanPlatformProvider.overrideWithValue(
           FakeAdhanPlatform(supported: false),
         ),
-        locationSourceProvider.overrideWithValue(FakeLocationSource()),
+        locationSourceProvider.overrideWithValue(
+          location ?? FakeLocationSource(),
+        ),
         prayerRepositoryProvider.overrideWithValue(harness.repository),
         prayerAlarmsRepositoryProvider.overrideWithValue(harness.alarms),
         prayerAlarmPlatformProvider.overrideWithValue(harness.alarmClock),

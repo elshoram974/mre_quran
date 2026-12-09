@@ -8,10 +8,15 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/links/link_opener.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_icon_badge.dart';
+import '../../../core/widgets/app_late.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_select_field.dart';
+import '../../../core/widgets/app_shimmer.dart';
+import '../../../core/widgets/app_tag.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../prayer/application/prayer_provider.dart';
@@ -146,15 +151,25 @@ class _Mosques extends ConsumerWidget {
       child: ListView(
         padding: pagePadding(context),
         children: [
-          AppNotice(l10n.mosquesPrivacyNote, icon: Icons.info_outline),
-          const SizedBox(height: AppTokens.spaceMedium),
-          _PlaceRow(place: place, locating: locating, onLocate: onLocate),
+          _PlaceCard(
+            place: place,
+            radius: search.radius,
+            found: found,
+            locating: locating,
+            onLocate: onLocate,
+          ),
           if (locateFailed) ...[
             const SizedBox(height: AppTokens.spaceSmall),
             LocationProblemNotice(fallback: l10n.adhkarLocationDenied),
           ],
-          const SizedBox(height: AppTokens.spaceSmall),
-          _RadiusField(radius: search.radius),
+          const SizedBox(height: AppTokens.spaceMedium),
+          // First, where it is seen: the mosque the map lacks.
+          AppTileCard(
+            icon: Icons.add_location_alt_outlined,
+            title: l10n.mosqueAddTitle,
+            subtitle: l10n.mosqueAddTileSubtitle,
+            onTap: () => context.push(AppRoute.mosqueAdd.path),
+          ),
           const SizedBox(height: AppTokens.spaceLarge),
           if (error != null && found == null)
             EmptyState(
@@ -166,7 +181,9 @@ class _Mosques extends ConsumerWidget {
               actionLabel: l10n.retry,
               onAction: retry,
             )
-          else if (found != null && found.mosques.isEmpty)
+          else if (found == null)
+            const _MosquesSkeleton()
+          else if (found.mosques.isEmpty)
             EmptyState(
               icon: Icons.location_off_outlined,
               title: l10n.mosquesNoneTitle,
@@ -174,7 +191,7 @@ class _Mosques extends ConsumerWidget {
                 mosqueDistance(context, ref, found.radius.toDouble()),
               ),
             )
-          else if (found != null)
+          else
             for (final mosque in found.mosques) ...[
               _MosqueTile(mosque: mosque, nearby: found),
               const SizedBox(height: AppTokens.spaceSmall),
@@ -192,12 +209,7 @@ class _Mosques extends ConsumerWidget {
           ],
           if (found != null || error != null) ...[
             const SizedBox(height: AppTokens.spaceMedium),
-            AppTileCard(
-              icon: Icons.add_location_alt_outlined,
-              title: l10n.mosqueAddTitle,
-              subtitle: l10n.mosqueAddTileSubtitle,
-              onTap: () => context.push(AppRoute.mosqueAdd.path),
-            ),
+            AppNotice(l10n.mosquesPrivacyNote, icon: Icons.info_outline),
             const SizedBox(height: AppTokens.spaceMedium),
             Text(
               l10n.mosquesAttribution,
@@ -213,44 +225,108 @@ class _Mosques extends ConsumerWidget {
   }
 }
 
-/// Where the mosques are looked for around, and a button that reads the
-/// phone's place again.
-class _PlaceRow extends StatelessWidget {
-  const _PlaceRow({
+/// Rows in the shape of the mosques' tiles while they are searched for: how
+/// many there will be is not known until they come.
+class _MosquesSkeleton extends StatelessWidget {
+  const _MosquesSkeleton();
+
+  @override
+  Widget build(BuildContext context) => AppLate(
+    child: AppShimmer(
+      child: Column(
+        children: [
+          for (var i = 0; i < 4; i++) ...[
+            const SkeletonBox(
+              height: AppTokens.skeletonTile,
+              radius: AppTokens.radiusCard,
+            ),
+            const SizedBox(height: AppTokens.spaceSmall),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+/// Where the mosques are looked for around, the way to read the phone's place
+/// again, how far the search goes, and what it found.
+class _PlaceCard extends ConsumerWidget {
+  const _PlaceCard({
     required this.place,
+    required this.radius,
+    required this.found,
     required this.locating,
     required this.onLocate,
   });
 
   final PrayerPlace place;
+  final int radius;
+  final NearbyMosques? found;
   final bool locating;
   final VoidCallback onLocate;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final name = place.name;
-    return Row(
-      children: [
-        Icon(
-          Icons.my_location,
-          size: AppTokens.iconInButton,
-          color: theme.colorScheme.primary,
-        ),
-        const SizedBox(width: AppTokens.spaceSmall),
-        Expanded(
-          child: Text(
-            name == null ? l10n.mosquesNearYou : l10n.mosquesNear(name),
-            style: theme.textTheme.titleSmall,
+    final result = found;
+    return AppCard(
+      padding: const EdgeInsetsDirectional.all(AppTokens.cardPadding),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const AppIconBadge(Icons.my_location, emphasized: true),
+              const SizedBox(width: AppTokens.spaceMedium),
+              Expanded(
+                child: Text(
+                  name == null ? l10n.mosquesNearYou : l10n.mosquesNear(name),
+                  style: theme.textTheme.titleMedium,
+                ),
+              ),
+              const SizedBox(width: AppTokens.spaceSmall),
+              if (locating)
+                const LocatingIndicator()
+              else
+                IconButton(
+                  onPressed: onLocate,
+                  tooltip: l10n.mosquesLocate,
+                  icon: const Icon(Icons.refresh),
+                ),
+            ],
           ),
-        ),
-        const SizedBox(width: AppTokens.spaceSmall),
-        if (locating)
-          const LocatingIndicator()
-        else
-          TextButton(onPressed: onLocate, child: Text(l10n.mosquesLocate)),
-      ],
+          const SizedBox(height: AppTokens.spaceMedium),
+          _RadiusField(radius: radius),
+          if (result != null && result.mosques.isNotEmpty) ...[
+            const SizedBox(height: AppTokens.spaceMedium),
+            Wrap(
+              spacing: AppTokens.spaceSmall,
+              runSpacing: AppTokens.spaceSmall,
+              children: [
+                AppTag(
+                  l10n.mosquesCount(
+                    result.mosques.length,
+                    ref.watch(displayDigitsFormatterProvider)(
+                      '${result.mosques.length}',
+                    ),
+                  ),
+                  icon: Icons.mosque_outlined,
+                  tone: AppTagTone.primary,
+                ),
+                AppTag(
+                  l10n.mosquesWithin(
+                    mosqueDistance(context, ref, result.radius.toDouble()),
+                  ),
+                  icon: Icons.radar,
+                  tone: AppTagTone.neutral,
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -325,7 +401,7 @@ class _NoteTile extends ConsumerWidget {
   }
 }
 
-/// One mosque: its name, how far it is, and where.
+/// One mosque: its name and address, a tag with how far it is, and where.
 class _MosqueTile extends ConsumerWidget {
   const _MosqueTile({required this.mosque, required this.nearby});
 
@@ -335,11 +411,15 @@ class _MosqueTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final distance = mosqueDistance(context, ref, nearby.metresTo(mosque));
-    final address = mosque.address;
     return AppTileCard(
       icon: Icons.mosque_outlined,
       title: mosqueName(context, mosque),
-      subtitle: address == null ? distance : '$distance · $address',
+      subtitle: mosque.address,
+      trailing: AppTag(
+        distance,
+        icon: Icons.near_me_outlined,
+        tone: AppTagTone.primary,
+      ),
       onTap: () => MosqueSheet.show(context, mosque: mosque, nearby: nearby),
     );
   }

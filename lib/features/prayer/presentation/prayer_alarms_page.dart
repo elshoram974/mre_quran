@@ -25,8 +25,11 @@ import '../../../core/widgets/app_select_field.dart';
 import '../../../core/widgets/app_snack_bar.dart';
 import '../../../core/widgets/app_stepper.dart';
 import '../../../core/widgets/app_switch_tile.dart';
+import '../../../core/notifications/reminder_scheduler_provider.dart';
+import '../../adhan/presentation/adhan_battery_notice.dart';
 import '../../reminders/presentation/reminder_labels.dart';
 import '../../settings/application/digits_provider.dart';
+import '../application/exact_alarms_provider.dart';
 import '../application/prayer_alarms_provider.dart';
 import '../application/prayer_provider.dart';
 import '../domain/prayer_alarm.dart';
@@ -98,6 +101,8 @@ class PrayerAlarmsPage extends ConsumerWidget {
                 const SizedBox(height: AppTokens.spaceSmall),
                 AppNotice(l10n.alarmNoPlace, important: true),
               ],
+              if (ringsAsAlarm && list.any((alarm) => alarm.enabled))
+                ..._permissionCards(context, ref),
               if (ringsAsAlarm &&
                   list.any((alarm) => alarm.enabled) &&
                   ref.watch(alarmFillsScreenProvider).value == false) ...[
@@ -182,6 +187,37 @@ class PrayerAlarmsPage extends ConsumerWidget {
     );
   }
 
+  /// One notice for each thing the phone has not allowed that a real alarm
+  /// clock needs, each with the button that asks or opens its setting. Each
+  /// goes by itself once allowed: the providers ask again as the app comes
+  /// back. Never asked at launch: only these taps ask.
+  static List<Widget> _permissionCards(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final notifications =
+        ref.watch(alarmNotificationsAllowedProvider).value == false;
+    final exact = ref.watch(exactAlarmsAllowedProvider).value == false;
+    return [
+      if (notifications)
+        _PermissionCard(
+          message: l10n.alarmNotificationsOff,
+          icon: Icons.notifications_off_outlined,
+          action: l10n.alarmNotificationsAllow,
+          onAllow: ref.read(alarmNotificationsAllowedProvider.notifier).allow,
+        ),
+      if (exact)
+        _PermissionCard(
+          message: l10n.alarmExactOff,
+          icon: Icons.alarm_off_outlined,
+          action: l10n.alarmExactAllow,
+          onAllow: () async {
+            await ref.read(reminderSchedulerProvider).requestExact();
+            ref.invalidate(exactAlarmsAllowedProvider);
+          },
+        ),
+      const AdhanBatteryNotice(forAlarms: true),
+    ];
+  }
+
   /// The days [alarm] rings on, in words.
   static String _daysLine(BuildContext context, PrayerAlarm alarm) {
     final l10n = context.l10n;
@@ -196,6 +232,34 @@ class PrayerAlarmsPage extends ConsumerWidget {
           weekdayName(locale, day),
       ].join('، '),
     };
+  }
+}
+
+/// A red notice that says what the phone has not allowed, with a button.
+class _PermissionCard extends StatelessWidget {
+  const _PermissionCard({
+    required this.message,
+    required this.icon,
+    required this.action,
+    required this.onAllow,
+  });
+
+  final String message;
+  final IconData icon;
+  final String action;
+  final Future<void> Function() onAllow;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(top: AppTokens.spaceSmall),
+      child: AppNotice(
+        message,
+        important: true,
+        icon: icon,
+        action: FilledButton(onPressed: onAllow, child: Text(action)),
+      ),
+    );
   }
 }
 

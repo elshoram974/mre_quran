@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
@@ -5,15 +7,22 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/app/router.dart';
 import 'package:mre_quran/core/config/app_config.dart';
 import 'package:mre_quran/core/links/link_opener.dart';
+import 'package:mre_quran/core/theme/app_tokens.dart';
+import 'package:mre_quran/core/widgets/app_shimmer.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/features/mosques/application/mosque_providers.dart';
 import 'package:mre_quran/features/mosques/data/mosque_source.dart';
 import 'package:mre_quran/features/mosques/domain/mosque.dart';
+import 'package:mre_quran/core/widgets/app_pin_map.dart';
 import 'package:mre_quran/features/mosques/presentation/mosque_add_page.dart';
+import 'package:mre_quran/features/mosques/presentation/mosque_map_page.dart';
+import 'package:mre_quran/features/prayer/data/location_source.dart';
+import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
 import 'package:mre_quran/features/mosques/presentation/mosques_page.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
+import '../../helpers/adhkar_fixtures.dart';
 import '../../helpers/fake_maps.dart';
 import '../../helpers/mosque_fixtures.dart';
 import '../../helpers/prayer_pages.dart';
@@ -63,6 +72,8 @@ void main() {
     Size size = const Size(390, 844),
     double textScale = 1,
     ThemeData? theme,
+    FakeLocationSource? location,
+    Future<void>? hold,
   }) => pumpPrayerPage(
     tester,
     home: const MosquesPage(),
@@ -70,11 +81,17 @@ void main() {
     size: size,
     textScale: textScale,
     theme: theme,
+    hold: hold,
+    location: location,
     overrides: [
       mosqueSourceProvider.overrideWithValue(source),
       linkOpenerProvider.overrideWithValue(links),
     ],
     routes: [
+      GoRoute(
+        path: AppRoute.mosqueMap.path,
+        builder: (_, state) => MosqueMapPage(initial: state.extra! as MapPoint),
+      ),
       GoRoute(
         path: AppRoute.mosqueAdd.path,
         builder: (_, state) => MosqueAddPage(
@@ -88,14 +105,20 @@ void main() {
     tester,
   ) async {
     await pump(tester);
-    expect(source.asked, [(30.04, 31.24, 1000), (30.04, 31.24, 3000)]);
+    expect(source.asked, [
+      (30.04, 31.24, 500),
+      (30.04, 31.24, 1000),
+      (30.04, 31.24, 3000),
+    ]);
     final nearAt = tester.getTopLeft(find.text('مسجد القريب')).dy;
     final unnamedAt = tester.getTopLeft(find.text('مسجد')).dy;
     final farAt = tester.getTopLeft(find.text('جامع البعيد')).dy;
     expect(nearAt, lessThan(unnamedAt));
     expect(unnamedAt, lessThan(farAt));
-    // 222 m, rounded to ten, in the app's digits, with the address.
-    expect(find.text('٢٢٠ م · شارع النيل'), findsOneWidget);
+    // 222 m, rounded to ten, in the app's digits, as a tag; the address
+    // stays under the name.
+    expect(find.text('٢٢٠ م'), findsOneWidget);
+    expect(find.text('شارع النيل'), findsOneWidget);
     // A kilometre and more is told in kilometres.
     expect(find.text('١.١ كم'), findsOneWidget);
     expect(find.textContaining('OpenStreetMap'), findsWidgets);
@@ -131,7 +154,7 @@ void main() {
       3000: [near, far, unnamed],
     };
     await pump(tester);
-    expect(source.asked.map((asked) => asked.$3), [1000, 3000]);
+    expect(source.asked.map((asked) => asked.$3), [500, 1000, 3000]);
     expect(find.text('جامع البعيد'), findsOneWidget);
   });
 
@@ -161,7 +184,6 @@ void main() {
 
   testWidgets('reports a missing mosque where the pin is', (tester) async {
     await pump(tester);
-    await revealOnPage(tester, find.text('أضِف مسجدًا ناقصًا'));
     await tester.tap(find.text('أضِف مسجدًا ناقصًا'));
     await tester.pumpAndSettle();
     final send = find.widgetWithText(FilledButton, 'أرسِل');
@@ -190,7 +212,6 @@ void main() {
   ) async {
     source.reportFailure = const MosqueSourceException('HTTP 500');
     await pump(tester);
-    await revealOnPage(tester, find.text('أضِف مسجدًا ناقصًا'));
     await tester.tap(find.text('أضِف مسجدًا ناقصًا'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'مسجد');
@@ -361,6 +382,194 @@ void main() {
     expect(report.comment, 'بجوار السوق');
   });
 
+  testWidgets('adding a missing mosque comes before the list', (tester) async {
+    await pump(tester);
+    final addAt = tester.getTopLeft(find.text('أضِف مسجدًا ناقصًا')).dy;
+    expect(addAt, lessThan(tester.getTopLeft(find.text('مسجد القريب')).dy));
+    // The count and the reach of the search are told as tags.
+    expect(find.text('٣ مساجد'), findsOneWidget);
+    expect(find.text('في حدود ٣ كم'), findsOneWidget);
+  });
+
+  testWidgets('shows rows in the shape of the tiles while it searches', (
+    tester,
+  ) async {
+    final slow = Completer<void>();
+    source = _SlowSource(slow.future)..byRadius = source.byRadius;
+    // The page is pumped once, not settled: the shimmer never rests.
+    final harness = await pump(tester, hold: Future.value());
+    await tester.pump(AppTokens.loaderDelay + const Duration(milliseconds: 50));
+    await tester.pump(AppTokens.loaderDelay + const Duration(milliseconds: 50));
+    expect(find.byType(SkeletonBox), findsWidgets);
+    expect(find.text('أضِف مسجدًا ناقصًا'), findsOneWidget);
+    slow.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(SkeletonBox), findsNothing);
+    expect(find.text('مسجد القريب'), findsOneWidget);
+    expect(harness.appSettings.settings.mosqueRadius, 0);
+  });
+
+  testWidgets('a short radius can be chosen and is saved', (tester) async {
+    source.byRadius = {
+      300: [near],
+    };
+    final harness = await pump(tester);
+    await revealOnPage(tester, find.text('تلقائي'));
+    await tester.tap(find.text('تلقائي'));
+    await tester.pumpAndSettle();
+    expect(find.text('٣٠٠ م'), findsOneWidget);
+    expect(find.text('٥٠٠ م'), findsOneWidget);
+    expect(find.text('يبدأ بـ ٥٠٠ م ويتّسع حتى يجد ٣ مساجد'), findsOneWidget);
+    await tester.tap(find.text('٣٠٠ م'));
+    await tester.pumpAndSettle();
+    expect(source.asked.last.$3, 300);
+    expect(find.text('مسجد القريب'), findsOneWidget);
+    expect(find.text('جامع البعيد'), findsNothing);
+    expect(harness.appSettings.settings.mosqueRadius, 300);
+  });
+
+  group('the map of the add page', () {
+    Future<FakeLocationSource> openAdd(
+      WidgetTester tester, {
+      PrayerPlace? at,
+      LocationProblem problem = LocationProblem.none,
+      Size size = const Size(390, 844),
+      String locale = 'ar',
+      double textScale = 1,
+      ThemeData? theme,
+    }) async {
+      final location = FakeLocationSource(requestResult: at)
+        ..blocking = problem;
+      await pump(
+        tester,
+        location: location,
+        size: size,
+        locale: locale,
+        textScale: textScale,
+        theme: theme,
+      );
+      await tester.tap(find.text('أضِف مسجدًا ناقصًا'));
+      await tester.pumpAndSettle();
+      return location;
+    }
+
+    Future<void> sendNamed(WidgetTester tester) async {
+      await tester.enterText(find.byType(TextField).first, 'مسجد');
+      await tester.pump();
+      final send = find.widgetWithText(FilledButton, 'أرسِل');
+      await tester.ensureVisible(send);
+      await tester.pumpAndSettle();
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('my location moves the pin, asking only when tapped', (
+      tester,
+    ) async {
+      final location = await openAdd(tester, at: PrayerPlace(30.1, 31.3));
+      expect(location.requests, 0);
+      await tester.tap(find.byTooltip('موقعي'));
+      await tester.pumpAndSettle();
+      expect(location.requests, 1);
+      await sendNamed(tester);
+      final report = source.reported.single;
+      expect((report.latitude, report.longitude), (30.1, 31.3));
+    });
+
+    testWidgets('a refused location is said, and the pin stays', (
+      tester,
+    ) async {
+      final location = await openAdd(tester, problem: LocationProblem.denied);
+      await tester.tap(find.byTooltip('موقعي'));
+      await tester.pumpAndSettle();
+      expect(location.requests, 1);
+      expect(find.textContaining('لازم تسمح للتطبيق'), findsOneWidget);
+      // The snack bar goes by itself.
+      await tester.pump(const Duration(seconds: 8));
+      await tester.pumpAndSettle();
+      await sendNamed(tester);
+      final report = source.reported.single;
+      expect((report.latitude, report.longitude), (30.04, 31.24));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the full page takes the pin back to the form', (tester) async {
+      await openAdd(tester);
+      await tester.tap(find.byTooltip('افتح الخريطة في صفحة كاملة'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MosqueMapPage), findsOneWidget);
+      maps.pan(const LatLng(30.2, 31.4));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('استخدم هذا المكان'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MosqueMapPage), findsNothing);
+      await sendNamed(tester);
+      final report = source.reported.single;
+      expect((report.latitude, report.longitude), (30.2, 31.4));
+    });
+
+    testWidgets('the full page leaves the pin alone without confirming', (
+      tester,
+    ) async {
+      await openAdd(tester);
+      await tester.tap(find.byTooltip('افتح الخريطة في صفحة كاملة'));
+      await tester.pumpAndSettle();
+      maps.pan(const LatLng(30.2, 31.4));
+      await tester.pumpAndSettle();
+      Navigator.of(tester.element(find.byType(MosqueMapPage))).pop();
+      await tester.pumpAndSettle();
+      await sendNamed(tester);
+      final report = source.reported.single;
+      expect((report.latitude, report.longitude), (30.04, 31.24));
+    });
+
+    testWidgets('the full page can read my location too', (tester) async {
+      await openAdd(tester, at: PrayerPlace(30.3, 31.5));
+      await tester.tap(find.byTooltip('افتح الخريطة في صفحة كاملة'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('موقعي'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('استخدم هذا المكان'));
+      await tester.pumpAndSettle();
+      await sendNamed(tester);
+      final report = source.reported.single;
+      expect((report.latitude, report.longitude), (30.3, 31.5));
+    });
+
+    for (final (name, size, scale, locale, dark) in [
+      ('English, compact', const Size(320, 640), 1.0, 'en', false),
+      ('Arabic, dark, large text', const Size(390, 844), 2.0, 'ar', true),
+      ('medium', const Size(700, 1000), 1.0, 'ar', false),
+      ('expanded', const Size(1200, 800), 1.0, 'en', true),
+    ]) {
+      testWidgets('fits: $name', (tester) async {
+        await pump(
+          tester,
+          locale: locale,
+          size: size,
+          textScale: scale,
+          theme: dark ? AppTheme.dark : AppTheme.light,
+        );
+        final add = find.text(
+          locale == 'en' ? 'Add a missing mosque' : 'أضِف مسجدًا ناقصًا',
+        );
+        await tester.tap(add);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        await tester.tap(
+          find.byTooltip(
+            locale == 'en'
+                ? 'Open the map full screen'
+                : 'افتح الخريطة في صفحة كاملة',
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(MosqueMapPage), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
   for (final (name, size, scale, locale, dark) in [
     ('English, compact', const Size(320, 640), 1.0, 'en', false),
     ('Arabic, dark, large text', const Size(390, 844), 2.0, 'ar', true),
@@ -385,5 +594,22 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });
+  }
+}
+
+/// A source whose searches wait for [_gate].
+class _SlowSource extends FakeMosqueSource {
+  _SlowSource(this._gate);
+
+  final Future<void> _gate;
+
+  @override
+  Future<List<Mosque>> around(
+    double latitude,
+    double longitude,
+    int radius,
+  ) async {
+    await _gate;
+    return super.around(latitude, longitude, radius);
   }
 }

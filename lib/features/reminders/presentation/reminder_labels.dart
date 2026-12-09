@@ -2,6 +2,9 @@ import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
+import '../../adhkar/domain/reminder_setting.dart';
+import '../../prayer/application/prayer_provider.dart';
+import '../../prayer/domain/prayer_times.dart';
 import '../domain/custom_reminder.dart';
 
 /// A time of day as the device formats it.
@@ -57,3 +60,56 @@ String reminderSummaryLine(
     ].join(locale.startsWith('ar') ? '، ' : ', '),
   );
 }
+
+/// How long from a prayer, in words: "20 minutes". The sign is left out.
+String reminderDelay(
+  AppLocalizations l10n,
+  int offset,
+  String Function(int) formatNumber,
+) => l10n.reminderDelayMinutes(offset.abs(), formatNumber(offset.abs()));
+
+/// The choice of [offset] minutes from a prayer: "20 minutes after".
+String reminderOffsetLabel(
+  AppLocalizations l10n,
+  int offset,
+  String Function(int) formatNumber,
+) {
+  if (offset == 0) return l10n.reminderOffsetAt;
+  final delay = reminderDelay(l10n, offset, formatNumber);
+  return offset > 0
+      ? l10n.reminderOffsetAfter(delay)
+      : l10n.reminderOffsetBefore(delay);
+}
+
+/// When an adhkar reminder comes, in words: "20 minutes after Fajr" for one
+/// tied to a prayer, the time of day for a fixed one. A reminder the person
+/// never set says it is the default.
+String adhkarReminderTiming(
+  BuildContext context,
+  ReminderSetting setting,
+  String Function(int) formatNumber,
+  String Function(String) formatClock,
+) {
+  final l10n = AppLocalizations.of(context);
+  final prayer = setting.prayer;
+  if (prayer == null) {
+    return formatReminderTime(context, setting.minutes, formatClock);
+  }
+  final name = prayerName(l10n, prayer);
+  final offset = setting.offset;
+  final text = offset == 0
+      ? l10n.reminderAtPrayer(name)
+      : offset > 0
+      ? l10n.reminderAfterPrayer(
+          name,
+          reminderDelay(l10n, offset, formatNumber),
+        )
+      : l10n.reminderBeforePrayer(
+          name,
+          reminderDelay(l10n, offset, formatNumber),
+        );
+  return setting.usesDefault ? l10n.reminderTimingDefault(text) : text;
+}
+
+/// The prayers an adhkar reminder may follow, in the order of the day.
+const List<DailyPrayer> reminderPrayers = DailyPrayer.values;

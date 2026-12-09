@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_tokens.dart';
 
-/// The heading of a group that folds away: its title, how many rows it
-/// holds when given, and a chevron that turns as it opens and closes.
+/// The heading of a group that folds away, drawn as a rounded surface so it
+/// reads as a control: its title, how many rows it holds when given, and a
+/// chevron at the end of the row (left in Arabic, right in English) that turns
+/// as it opens and closes. The ripple stays inside the surface's corners.
 ///
 /// A screen reader hears it as a button that is expanded or collapsed.
 class AppFoldHeader extends StatelessWidget {
@@ -39,33 +41,59 @@ class AppFoldHeader extends StatelessWidget {
       label: count == null ? title : '$title, $count',
       onTap: onToggle,
       excludeSemantics: true,
-      child: InkWell(
-        onTap: onToggle,
-        borderRadius: BorderRadius.circular(AppTokens.radiusField),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: AppTokens.minTarget),
-          child: Row(
-            children: [
-              Flexible(child: Text(title, style: theme.textTheme.titleMedium)),
-              if (count != null) ...[
-                const SizedBox(width: AppTokens.spaceSmall),
-                Text(
-                  count,
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-              const Spacer(),
-              AnimatedRotation(
-                turns: open ? 0.5 : 0,
-                duration: still ? Duration.zero : AppTokens.motionMedium,
-                child: Icon(
-                  Icons.expand_more,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+      child: Material(
+        color: theme.colorScheme.surfaceContainerHigh,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadiusDirectional.all(
+            Radius.circular(AppTokens.radiusField),
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onToggle,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: AppTokens.minTarget),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: AppTokens.spaceMedium,
+                vertical: AppTokens.spaceSmall,
               ),
-            ],
+              child: Row(
+                children: [
+                  // Expanded, not Flexible beside a Spacer: the two would split
+                  // the free room and leave the chevron short of the end.
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            title,
+                            style: theme.textTheme.titleMedium,
+                          ),
+                        ),
+                        if (count != null) ...[
+                          const SizedBox(width: AppTokens.spaceSmall),
+                          Text(
+                            count,
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  AnimatedRotation(
+                    turns: open ? 0.5 : 0,
+                    duration: still ? Duration.zero : AppTokens.motionMedium,
+                    child: Icon(
+                      Icons.expand_more,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),

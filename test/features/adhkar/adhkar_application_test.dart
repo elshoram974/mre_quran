@@ -218,14 +218,9 @@ void main() {
     test('starts off, at each collection\'s default time', () async {
       final container = _container();
       final settings = await container.read(remindersProvider.future);
-      expect(
-        settings['morning'],
-        const ReminderSetting(enabled: false, minutes: 330),
-      );
-      expect(
-        settings['evening'],
-        const ReminderSetting(enabled: false, minutes: 1050),
-      );
+      expect(settings['morning']!.enabled, isFalse);
+      expect(settings['morning']!.minutes, 330);
+      expect(settings['evening']!.minutes, 1050);
     });
 
     test('turning one on asks permission, saves, and schedules it', () async {

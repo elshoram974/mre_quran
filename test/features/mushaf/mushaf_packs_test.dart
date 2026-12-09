@@ -334,4 +334,111 @@ void main() {
     expect(downloader.resumes, 1);
     expect((await progress()).complete, isTrue);
   });
+
+  void controls() {
+    Future<MushafPack> started() async {
+      await progress();
+      final notifier = container.read(
+        mushafPackProvider(MushafEditions.hafs).notifier,
+      );
+      await notifier.start(_text);
+      return notifier;
+    }
+
+    test(
+      'pause stops the system tasks, keeps arrived parts, and says so',
+      () async {
+        final notifier = await started();
+        final [svg, _] = parts();
+        arrivedPart(svg);
+        downloader.finish(group, svg.path);
+        await settled();
+        await notifier.pause();
+        expect(downloader.cancelled, [group]);
+        final state = await progress();
+        expect(
+          (state.active, state.paused, state.failed),
+          (false, true, false),
+        );
+        expect(state.partial, isFalse);
+        expect(state.done, 3);
+      },
+    );
+
+    test('resume asks only for the parts still missing', () async {
+      final notifier = await started();
+      final [svg, json] = parts();
+      arrivedPart(svg);
+      downloader.finish(group, svg.path);
+      await settled();
+      await notifier.pause();
+      await notifier.start(_text);
+      expect(downloader.notificationRequests, 2);
+      expect(parts().map((part) => part.path), isNot(contains(svg.path)));
+      expect(parts(), isNotEmpty);
+      expect(json.path, startsWith('svg/hafs-kfqc/pack/hafs-kfqc-json.zip@'));
+      final state = await progress();
+      expect((state.active, state.paused), (true, false));
+    });
+
+    test('pause does nothing when no download runs', () async {
+      await progress();
+      await container
+          .read(mushafPackProvider(MushafEditions.hafs).notifier)
+          .pause();
+      expect(downloader.cancelled, isEmpty);
+      expect((await progress()).paused, isFalse);
+    });
+
+    test('cancel leaves no paused, failed or active state behind', () async {
+      final notifier = await started();
+      await notifier.pause();
+      await notifier.cancel();
+      var state = await progress();
+      expect((state.active, state.paused, state.failed), (false, false, false));
+      // Cancel while running, then start again: not stuck.
+      await notifier.start(_text);
+      await notifier.cancel();
+      state = await progress();
+      expect(state.active, isFalse);
+      await notifier.start(_text);
+      expect((await progress()).active, isTrue);
+    });
+
+    test(
+      'a part that could not be fetched ends as failed, and retry works',
+      () async {
+        final notifier = await started();
+        for (final part in parts()) {
+          downloader.finish(group, part.path, ok: false);
+        }
+        await settled();
+        final state = await progress();
+        expect(
+          (state.active, state.failed, state.partial),
+          (false, true, false),
+        );
+        await notifier.start(_text);
+        final again = await progress();
+        expect((again.active, again.failed), (true, false));
+      },
+    );
+
+    test(
+      'a restart reads a paused download as a partly downloaded one',
+      () async {
+        final notifier = await started();
+        final [svg, _] = parts();
+        arrivedPart(svg);
+        downloader.finish(group, svg.path);
+        await settled();
+        await notifier.pause();
+        container.invalidate(mushafPackProvider(MushafEditions.hafs));
+        final state = await progress();
+        expect((state.paused, state.partial, state.done), (false, true, 3));
+      },
+    );
+  }
+
+  controls();
 }

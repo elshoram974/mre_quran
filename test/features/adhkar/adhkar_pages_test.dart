@@ -623,7 +623,7 @@ void main() {
       final scheduler = await pumpAdhkarApp(tester, fasting: fasting);
       await tapVisible(tester, find.text('التذكيرات'));
       await tester.pumpAndSettle();
-      await _scrollTo(tester, find.text('صيام السنة').first);
+      await _scrollTo(tester, find.text('صيام السنة'));
       expect(find.textContaining('تقويم أم القرى'), findsOneWidget);
       for (final title in [
         'الاثنين والخميس',
@@ -964,6 +964,32 @@ void main() {
       expect(find.text('المصدر 1'), findsOneWidget);
       expect(find.text('فضل'), findsOneWidget);
       expect(find.text('الفضل'), findsOneWidget);
+    });
+
+    testWidgets('a dua with no evidence shows no evidence button', (
+      tester,
+    ) async {
+      await pumpAdhkarApp(
+        tester,
+        catalog: AdhkarCatalog(
+          [
+            AdhkarCollection(
+              id: 'ride',
+              titles: const {'ar': 'دعاء الركوب'},
+              icon: AdhkarIcon.travel,
+              group: kTravel,
+              entries: [dhikr(1, evidence: false), dhikr(2)],
+            ),
+          ],
+          groups: [kTravel],
+        ),
+      );
+      await openList(tester, id: 'ride');
+      expect(find.text('ذكر 1'), findsOneWidget);
+      expect(find.text('ذكر 2'), findsOneWidget);
+      // Only the dua that has evidence offers it.
+      expect(find.text('الدليل'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('an unknown collection id shows the error state', (

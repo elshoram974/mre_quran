@@ -8,6 +8,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.os.Build
 import android.os.Handler
@@ -16,6 +17,7 @@ import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import org.json.JSONObject
@@ -41,8 +43,12 @@ class PrayerAlarmService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_STOP -> finish(missed = false)
-            ACTION_SNOOZE -> snooze()
+            ACTION_STOP -> {
+                // Also takes away the notice of an alarm that could only come as one.
+                extras(intent)?.let { (alarm, _) -> cancelNotice(this, alarm) }
+                finish(missed = false)
+            }
+            ACTION_SNOOZE -> snooze(extras(intent))
             else -> {
                 val alarm = JSONObject(intent?.getStringExtra(EXTRA_ALARM) ?: "{}")
                 val config = JSONObject(intent?.getStringExtra(EXTRA_CONFIG) ?: "{}")
@@ -63,12 +69,21 @@ class PrayerAlarmService : Service() {
         return START_NOT_STICKY
     }
 
-    /** Puts the ringing alarm off for the snooze length, and stops it. */
-    private fun snooze() {
-        ringing?.let { (alarm, config) ->
+    /**
+     * Puts the ringing alarm off for the snooze length, and stops it. [fallback]
+     * is the alarm of a notice that rang with no service (see [postFallback]).
+     */
+    private fun snooze(fallback: Pair<JSONObject, JSONObject>? = null) {
+        (ringing ?: fallback)?.let { (alarm, config) ->
+            cancelNotice(this, alarm)
             PrayerAlarmScheduler.snooze(this, alarm, config, config.optInt("snoozeMinutes", 10))
         }
         finish(missed = false)
+    }
+
+    private fun extras(intent: Intent?): Pair<JSONObject, JSONObject>? {
+        val alarm = intent?.getStringExtra(EXTRA_ALARM) ?: return null
+        return JSONObject(alarm) to JSONObject(intent.getStringExtra(EXTRA_CONFIG) ?: "{}")
     }
 
     private fun ring(alarm: JSONObject, config: JSONObject) {
@@ -142,6 +157,7 @@ class PrayerAlarmService : Service() {
         const val ACTION_SNOOZE = "net.mrecode.mre_quran.PRAYER_ALARM_SNOOZE"
 
         private const val CHANNEL_ID = "prayer_alarm_ring"
+        private const val FALLBACK_CHANNEL_ID = "prayer_alarm_fallback"
         private const val NOTICE_ID = 7_005_999
         private const val STOP_REQUEST = 7_005_998
         private const val SNOOZE_REQUEST = 7_005_997
@@ -165,9 +181,62 @@ class PrayerAlarmService : Service() {
             )
         }
 
-        /** The intent that asks the ringing service to stop, or to snooze. */
-        fun command(context: Context, action: String): Intent =
-            Intent(context, PrayerAlarmService::class.java).setAction(action)
+        /**
+         * The intent that asks the ringing service to stop, or to snooze
+         * [alarm] (which it needs when the alarm came as a notice only).
+         */
+        fun command(context: Context, action: String, alarm: JSONObject, config: JSONObject): Intent =
+            Intent(context, PrayerAlarmService::class.java)
+                .setAction(action)
+                .putExtra(EXTRA_ALARM, alarm.toString())
+                .putExtra(EXTRA_CONFIG, config.toString())
+
+        /** Rings [alarm], or when the system will not let a service start, as the loudest notice there is. */
+        fun ringOrFallback(context: Context, alarm: JSONObject, config: JSONObject) {
+            try {
+                start(context, alarm, config)
+            } catch (_: Exception) {
+                postFallback(context, alarm, config)
+            }
+        }
+
+        /**
+         * The alarm could not start its service (the phone gave the app no
+         * exact-alarm permission, so a service may not start from the
+         * background): it comes as a notice on the alarm sound that fills the
+         * screen where it may, with Stop and Snooze, until it is answered.
+         */
+        fun postFallback(context: Context, alarm: JSONObject, config: JSONObject) {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                manager.createNotificationChannel(
+                    NotificationChannel(
+                        FALLBACK_CHANNEL_ID,
+                        config.optString("channelName", "Prayer alarms"),
+                        NotificationManager.IMPORTANCE_HIGH,
+                    ).apply {
+                        setSound(
+                            Settings.System.DEFAULT_ALARM_ALERT_URI,
+                            AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_ALARM)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                .build(),
+                        )
+                        enableVibration(config.optBoolean("vibrate", true))
+                        vibrationPattern = VIBRATION
+                    },
+                )
+            }
+            manager.notify(
+                alarm.optInt("id", NOTICE_ID),
+                notice(context, alarm, config, ringing = true, channel = FALLBACK_CHANNEL_ID),
+            )
+        }
+
+        /** Takes [alarm]'s notice away. */
+        fun cancelNotice(context: Context, alarm: JSONObject) {
+            context.getSystemService(NotificationManager::class.java).cancel(alarm.optInt("id", NOTICE_ID))
+        }
 
         /** Shows [alarm]'s notice without sound: it rang out, or could not ring. */
         fun postMissed(context: Context, alarm: JSONObject, config: JSONObject) {
@@ -175,9 +244,15 @@ class PrayerAlarmService : Service() {
                 .notify(alarm.optInt("id", NOTICE_ID), notice(context, alarm, config, ringing = false))
         }
 
-        private fun notice(context: Context, alarm: JSONObject, config: JSONObject, ringing: Boolean): Notification {
+        private fun notice(
+            context: Context,
+            alarm: JSONObject,
+            config: JSONObject,
+            ringing: Boolean,
+            channel: String = CHANNEL_ID,
+        ): Notification {
             val manager = context.getSystemService(NotificationManager::class.java)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            if (channel == CHANNEL_ID && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 // The sound is the player's, on the alarm's volume.
                 manager.createNotificationChannel(
                     NotificationChannel(
@@ -195,7 +270,7 @@ class PrayerAlarmService : Service() {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
-            val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+            val builder = NotificationCompat.Builder(context, channel)
                 .setSmallIcon(R.drawable.ic_stat_mre)
                 .setContentTitle(alarm.optString("title"))
                 .setContentText(alarm.optString("body"))
@@ -207,6 +282,7 @@ class PrayerAlarmService : Service() {
                 .setOnlyAlertOnce(true)
                 .setSilent(!ringing)
                 .setOngoing(ringing)
+                .apply { if (channel == FALLBACK_CHANNEL_ID) setTimeoutAfter(RING_MILLIS) }
                 .setAutoCancel(!ringing)
                 .setContentIntent(open)
             if (ringing) {
@@ -225,7 +301,7 @@ class PrayerAlarmService : Service() {
                         PendingIntent.getService(
                             context,
                             STOP_REQUEST,
-                            command(context, ACTION_STOP),
+                            command(context, ACTION_STOP, alarm, config),
                             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                         ),
                     )
@@ -235,7 +311,7 @@ class PrayerAlarmService : Service() {
                         PendingIntent.getService(
                             context,
                             SNOOZE_REQUEST,
-                            command(context, ACTION_SNOOZE),
+                            command(context, ACTION_SNOOZE, alarm, config),
                             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                         ),
                     )

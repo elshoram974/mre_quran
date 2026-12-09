@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:background_downloader/background_downloader.dart';
 import 'package:meta/meta.dart';
 
@@ -64,6 +66,10 @@ abstract interface class PackDownloader {
   /// the platform wants it. Called when a download starts, never at launch.
   Future<void> requestNotifications();
 
+  /// Fires each time the person taps the download's notification. Listening
+  /// to it also makes the downloader ready to hear a tap that opened the app.
+  Stream<void> get notificationTaps;
+
   /// Starts downloading [files] as one [group], several at a time, under one
   /// notification: its progress bar counts the files that have ended (on
   /// Android), and it says the download is complete only when the last one
@@ -81,7 +87,10 @@ abstract interface class PackDownloader {
   /// How many files of [group] are waiting or running.
   Future<int> pending(String group);
 
-  /// Stops [group].
+  /// Stops [group]. What already arrived stays on the device. Pausing is the
+  /// same call: the system's own pause cannot carry on a part fetched as an
+  /// HTTP range, and the download keeps every arrived part, so carrying on
+  /// asks only for what is missing.
   Future<void> cancel(String group);
 }
 
@@ -134,7 +143,11 @@ class BackgroundPackDownloader implements PackDownloader {
   Stream<PackFileResult> get results => _updates
       .where((update) => update is TaskStatusUpdate)
       .cast<TaskStatusUpdate>()
-      .where((update) => update.status.isFinalState)
+      // A cancelled file is the person's choice, not a failure.
+      .where(
+        (update) =>
+            update.status.isFinalState && update.status != TaskStatus.canceled,
+      )
       .map(
         (update) => (
           group: update.task.group,
@@ -156,6 +169,24 @@ class BackgroundPackDownloader implements PackDownloader {
           fraction: update.progress,
         ),
       );
+
+  final StreamController<void> _taps = StreamController<void>.broadcast();
+
+  @override
+  Stream<void> get notificationTaps {
+    // The callback is registered as soon as the stream is first asked for, so
+    // a tap that started the app is heard.
+    unawaited(
+      _configure()
+          .then((_) {
+            _downloader.registerCallbacks(
+              taskNotificationTapCallback: (task, type) => _taps.add(null),
+            );
+          })
+          .catchError((Object _) {}),
+    );
+    return _taps.stream;
+  }
 
   @override
   Future<void> requestNotifications() async {

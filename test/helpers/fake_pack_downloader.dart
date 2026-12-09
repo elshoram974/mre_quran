@@ -19,6 +19,14 @@ class FakePackDownloader implements PackDownloader {
   /// How often notifications were asked for.
   int notificationRequests = 0;
 
+  final StreamController<void> _taps = StreamController.broadcast();
+
+  /// Reports a tap on the notification.
+  void tapNotification() => _taps.add(null);
+
+  @override
+  Stream<void> get notificationTaps => _taps.stream;
+
   /// Cancelled groups.
   final List<String> cancelled = [];
 

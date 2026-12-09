@@ -17,7 +17,7 @@ topic (`/tools/prayer/topic/<id>`). The tab's own search finds its topics too.
 | File | What it is | SHA-256 |
 |---|---|---|
 | `tool/prayer_guide_spec.json` | The guide as written: sections, topics, text blocks, and for each topic its evidence (Quran surah and ayahs; hadith collection, number, a phrase the hadith must contain, and the two phrases a quote is cut between). Edit this file | not checked |
-| `assets/prayer_guide/guide.ar.json` | Built from the spec by `tool/build_prayer_guide.py`. Never edit by hand | `9eaf7a595892a66a6e5b1d3e652918b22143e8be3905c52f55b7564e9ddc5629` |
+| `assets/prayer_guide/guide.ar.json` | Built from the spec by `tool/build_prayer_guide.py`. Never edit by hand | `fc3e889a64ca89d3068f2047bb12d9effa94a53e95924cde23b81337ab56ecbf` |
 
 The app refuses the asset when its SHA-256 differs from `PrayerGuideSource.sha256Hex`, and a test fails when
 a topic has no evidence, an id is used twice, an ayah does not exist, or an adhkar link is unknown.
@@ -66,13 +66,26 @@ a topic has no evidence, an id is used twice, an ayah does not exist, or an adhk
 | tarawih | — | Bukhari 37, Muslim 759; Bukhari 2012, Muslim 761; Bukhari 2010; Bukhari 1147, Muslim 738; Bukhari 990, Muslim 749 |
 | qiyam | 73:2–4; 32:16; 17:79 | Muslim 1163; Bukhari 1145, Muslim 758; Muslim 768; Bukhari 990, Muslim 749; Bukhari 1147, Muslim 738 |
 | eid | 2:185 | Muslim 887; Bukhari 963, Muslim 888; Abu Dawud 1135; Tirmidhi 536, Ibn Majah 1279, Abu Dawud 1151; Muslim 878; Muslim 891; Bukhari 964; Bukhari 953; Bukhari 986; Muslim 890, Bukhari 974 |
-| janazah | — | Bukhari 1333, Muslim 951; Bukhari 1335; Bukhari 3370, Muslim 406; Muslim 963; Abu Dawud 3201, Ibn Majah 1498; Abu Dawud 3199, Ibn Majah 1497; Bukhari 1325, Muslim 945; Bukhari 1315, Muslim 944 |
+| janazah | — | Bukhari 1333, Muslim 951; Bukhari 1335; Bukhari 3370, Muslim 406; Muslim 963; Abu Dawud 3201, Ibn Majah 1498; Abu Dawud 3199, Ibn Majah 1497; Bukhari 1331; Ibn Majah 1503; Bukhari 1325, Muslim 945; Bukhari 1315, Muslim 944 |
 | travel | 4:101 | Bukhari 1090, Muslim 685; Bukhari 1081; Bukhari 1111, Muslim 704; Bukhari 1101; Bukhari 999 |
 | sick | 2:286; 64:16; 5:6 | Bukhari 1117 |
 
 Links to the adhkar: the steps of the prayer (`hisn_21`, `hisn_25`, `after_prayer`), prostration of
 recitation (`hisn_23`), Istikhara (`hisn_28`), the qunut of Witr (`hisn_32`), and the funeral prayer
 (`hisn_55`).
+
+## Funeral prayer (janazah), step by step
+
+The topic gives the method in six steps (conditions and the imam's place, four takbirs with Al-Fatiha after
+the first, the salawat after the second, the dua for the deceased after the third, a short pause with dua
+after the fourth, one taslim), and says it has no ruku', sujud, tashahhud, adhan or iqama. It was added on
+the owner's request (2026-12-09) by editing `tool/prayer_guide_spec.json` and rebuilding, like every other
+topic; the new evidence was checked by the build: Bukhari 1331 (the imam stands at the middle of a woman)
+and Ibn Majah 1503 (Ibn Abi Awfa: four takbirs, then a pause for dua, then the taslim; graded hasan by
+Al-Albani in the data). The dua of 'Awf ibn Malik is Muslim 963 and the dua "اللهم اغفر لحيّنا وميّتنا" is
+Abu Dawud 3201 / Ibn Majah 1498, both already cited. The man's place (at the head, the majority) and the
+words "no adhan, no iqama" are stated without a hadith of their own (as consensus of the schools); the
+scholar should confirm them. Still pending scholar review like the rest of the guide.
 
 ## What the scholar should check first
 

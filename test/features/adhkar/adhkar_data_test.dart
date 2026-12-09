@@ -72,7 +72,7 @@ void main() {
       expect(
         prophetic.entries.any(
           (entry) =>
-              entry.source.contains('مسلم (2719)') &&
+              (entry.source?.contains('مسلم (2719)') ?? false) &&
               entry.text.contains('خَطِيئَتِي'),
         ),
         isTrue,
@@ -138,13 +138,13 @@ void main() {
           'البخاري (5675)',
         ]) {
           expect(
-            ruqya.entries.any((entry) => entry.source.contains(source)),
+            ruqya.entries.any((entry) => entry.source!.contains(source)),
             isTrue,
             reason: source,
           );
         }
         expect(
-          ruqya.entries.firstWhere((e) => e.source.contains('2202')).repeat,
+          ruqya.entries.firstWhere((e) => e.source!.contains('2202')).repeat,
           7,
         );
       },
@@ -265,7 +265,11 @@ void main() {
             reason: '${entry.order}',
           );
           expect(entry.repeat, greaterThanOrEqualTo(1));
-          expect(entry.source.trim(), isNotEmpty, reason: '${entry.order}');
+          // The adhkar must have evidence; a dua may have none.
+          if (collection.group.section == AdhkarSection.adhkar) {
+            expect(entry.hasEvidence, isTrue, reason: '${entry.order}');
+            expect(entry.source!.trim(), isNotEmpty, reason: '${entry.order}');
+          }
         }
       }
     });
@@ -359,11 +363,33 @@ void main() {
       },
     );
 
-    test('rejects an entry without evidence', () {
+    test('an adhkar entry needs evidence, a dua entry may have none', () {
+      final entries = AdhkarParser.parseEntries(
+        jsonEncode([_entry(source: ''), _entry(order: 2)]),
+      );
+      expect(entries.first.source, isNull);
+      expect(entries.first.hasEvidence, isFalse);
+      expect(entries.last.hasEvidence, isTrue);
+      const spec = AdhkarCollectionSpec(
+        id: 'a',
+        titles: {'ar': 'س'},
+        icon: AdhkarIcon.generic,
+        file: 'a.json',
+        sha256: 'x',
+        variants: {0},
+      );
+      const adhkar = AdhkarGroup(id: 'g', titles: {'ar': 'س'});
+      const duas = AdhkarGroup(
+        id: 'd',
+        titles: {'ar': 'س'},
+        section: AdhkarSection.duas,
+      );
       expect(
-        () => AdhkarParser.parseEntries(jsonEncode([_entry(source: '')])),
+        () => spec.build(entries, adhkar),
         throwsA(isA<AdhkarDataException>()),
       );
+      expect(spec.build([entries.last], adhkar).entries, hasLength(1));
+      expect(spec.build(entries, duas).entries, hasLength(2));
     });
 
     test('rejects a repeat count below one and duplicate orders', () {

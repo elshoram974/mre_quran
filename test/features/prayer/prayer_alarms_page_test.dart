@@ -163,6 +163,128 @@ void main() {
     expect(h.alarmClock.fillScreenSettingsOpened, 1);
   });
 
+  testWidgets('the phone is told what a snoozed alarm says, in the app\'s '
+      'language and digits', (tester) async {
+    final h = await pumpPrayerPage(
+      tester,
+      home: const PrayerAlarmsPage(),
+      alarms: const [PrayerAlarm(id: 'a', anchor: AlarmAnchor.fajr)],
+    );
+    await tester.pumpAndSettle();
+    final config = h.alarmClock.config!;
+    expect(config.snoozedText, 'مؤجّل — سيرنّ الساعة {time}');
+    expect(config.ringNowLabel, 'رنّ الآن');
+    expect(config.snoozeStopLabel, 'إلغاء الغفوة');
+    expect(config.language, 'ar');
+    expect(config.digits, '٠١٢٣٤٥٦٧٨٩');
+    expect(config.toMap()['snoozedText'], contains('{time}'));
+  });
+
+  group('what a real alarm clock needs from the phone', () {
+    const alarm = [PrayerAlarm(id: 'a', anchor: AlarmAnchor.fajr)];
+
+    testWidgets('nothing is asked or said while no alarm is on', (
+      tester,
+    ) async {
+      final h = await pumpPrayerPage(
+        tester,
+        home: const PrayerAlarmsPage(),
+        alarms: const [
+          PrayerAlarm(id: 'a', anchor: AlarmAnchor.fajr, enabled: false),
+        ],
+        exact: false,
+      );
+      h.alarmClock.notifies = false;
+      await tester.pumpAndSettle();
+      expect(find.text('السماح بالإشعارات'), findsNothing);
+      expect(find.text('السماح بالمنبهات الدقيقة'), findsNothing);
+      expect(h.scheduler.permissionRequests, 0);
+      expect(h.scheduler.exactRequests, 0);
+    });
+
+    testWidgets('notifications off: a card asks, and goes once allowed', (
+      tester,
+    ) async {
+      final h = await pumpPrayerPage(
+        tester,
+        home: const PrayerAlarmsPage(),
+        alarms: alarm,
+      );
+      h.alarmClock.notifies = false;
+      _comeBack(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('السماح بالإشعارات'), findsOneWidget);
+      await tester.tap(find.text('السماح بالإشعارات'));
+      await tester.pumpAndSettle();
+      expect(find.text('السماح بالإشعارات'), findsNothing);
+      expect(h.alarmClock.notificationSettingsOpened, 0);
+    });
+
+    testWidgets('notifications refused for good: the button opens the '
+        'phone\'s settings, and the card goes when the app comes back '
+        'allowed', (tester) async {
+      final h = await pumpPrayerPage(
+        tester,
+        home: const PrayerAlarmsPage(),
+        alarms: alarm,
+        allowNotifications: false,
+      );
+      h.alarmClock.notifies = false;
+      _comeBack(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('السماح بالإشعارات'));
+      await tester.pumpAndSettle();
+      expect(h.alarmClock.notificationSettingsOpened, 1);
+      expect(find.text('السماح بالإشعارات'), findsOneWidget);
+      h.alarmClock.notifies = true;
+      _comeBack(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('السماح بالإشعارات'), findsNothing);
+    });
+
+    testWidgets('exact alarms off: a card opens the setting and goes once '
+        'allowed', (tester) async {
+      final h = await pumpPrayerPage(
+        tester,
+        home: const PrayerAlarmsPage(),
+        alarms: alarm,
+        exact: false,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('السماح بالمنبهات الدقيقة'), findsOneWidget);
+      // The person allows it in the phone's page the button opens.
+      h.scheduler.exactAllowed = true;
+      await tester.tap(find.text('السماح بالمنبهات الدقيقة'));
+      await tester.pumpAndSettle();
+      expect(h.scheduler.exactRequests, 1);
+      expect(find.text('السماح بالمنبهات الدقيقة'), findsNothing);
+    });
+
+    testWidgets('the cards draw in English, dark, large text, compact', (
+      tester,
+    ) async {
+      await pumpPrayerPage(
+        tester,
+        home: const PrayerAlarmsPage(),
+        alarms: alarm,
+        exact: false,
+        fillsScreen: false,
+        locale: 'en',
+        theme: AppTheme.dark,
+        textScale: 2,
+      ).then((h) async {
+        h.alarmClock.notifies = false;
+        _comeBack(tester);
+      });
+      await tester.pumpAndSettle();
+      await revealOnPage(tester, find.text('Allow notifications'));
+      expect(find.text('Allow notifications'), findsOneWidget);
+      await revealOnPage(tester, find.text('Allow exact alarms'));
+      expect(find.text('Allow exact alarms'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('on iPhone', () {
     testWidgets('iOS 26 rings them as its alarm clock: the takbir or its '
         'own sound, only the snooze to set, and asked once tapped', (
@@ -234,3 +356,18 @@ void main() {
 
 /// iOS, where the page offers only what iOS lets the app choose.
 final _iPhone = TargetPlatformVariant.only(TargetPlatform.iOS);
+
+/// The app goes away and comes back, as when the person visits the phone's
+/// settings.
+void _comeBack(WidgetTester tester) {
+  for (final state in [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]) {
+    tester.binding.handleAppLifecycleStateChanged(state);
+  }
+}

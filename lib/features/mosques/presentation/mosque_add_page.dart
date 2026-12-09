@@ -7,6 +7,7 @@ import '../../../core/config/app_config.dart';
 import '../../../core/diagnostics/app_logger.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/links/link_opener.dart';
+import '../../../app/router.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_pin_map.dart';
 import '../../../core/widgets/app_notice.dart';
@@ -17,6 +18,7 @@ import '../application/mosque_providers.dart';
 import '../data/mosque_source.dart';
 import '../domain/mosque.dart';
 import 'mosque_labels.dart';
+import 'mosque_map_controls.dart';
 
 /// Reports a mosque OpenStreetMap's map lacks, or what one it has offers
 /// ([existing]): the person moves the map until the pin is on it, writes
@@ -47,18 +49,42 @@ class _MosqueAddPageState extends ConsumerState<MosqueAddPage> {
   );
   final TextEditingController _comment = TextEditingController();
   final Set<MosqueFacility> _facilities = {};
+  final AppPinMapController _map = AppPinMapController();
   MapPoint? _target;
   bool _sending = false;
   bool _failed = false;
-
-  /// Close enough to put the pin on one building.
-  static const double _zoom = 18;
+  bool _locating = false;
 
   @override
   void dispose() {
     _name.dispose();
     _comment.dispose();
     super.dispose();
+  }
+
+  /// Puts the pin on the phone's place, asked for by the person's tap.
+  Future<void> _locate() async {
+    if (_locating) return;
+    setState(() => _locating = true);
+    final point = await readPlaceForMap(context, ref);
+    if (!mounted) return;
+    setState(() => _locating = false);
+    if (point != null) await _moveTo(point);
+  }
+
+  /// Opens the map on a page of its own, and moves the pin where the person
+  /// confirmed there.
+  Future<void> _openFullMap(MapPoint at) async {
+    final point = await context.push<MapPoint>(
+      AppRoute.mosqueMap.path,
+      extra: at,
+    );
+    if (point != null && mounted) await _moveTo(point);
+  }
+
+  Future<void> _moveTo(MapPoint point) async {
+    setState(() => _target = point);
+    await _map.moveTo(point, mosqueMapZoom);
   }
 
   Future<void> _send(MapPoint at) async {
@@ -111,7 +137,7 @@ class _MosqueAddPageState extends ConsumerState<MosqueAddPage> {
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     return AppPageScaffold(
       title: existing == null ? l10n.mosqueAddTitle : l10n.mosqueDetailsAdd,
-      loading: _sending,
+      loading: _sending || _locating,
       body: LayoutBuilder(
         builder: (context, constraints) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -126,7 +152,8 @@ class _MosqueAddPageState extends ConsumerState<MosqueAddPage> {
                       children: [
                         AppPinMap(
                           initial: start,
-                          zoom: _zoom,
+                          zoom: mosqueMapZoom,
+                          controller: _map,
                           onMove: (target) => _target = target,
                           // The button and the link read the pin's place
                           // when the map settles.
@@ -138,8 +165,30 @@ class _MosqueAddPageState extends ConsumerState<MosqueAddPage> {
                           end: AppTokens.gutterCompact,
                           child: IgnorePointer(
                             child: Center(
-                              child: _MapHint(l10n.mosqueAddPinHint),
+                              child: MosqueMapHint(l10n.mosqueAddPinHint),
                             ),
+                          ),
+                        ),
+                        PositionedDirectional(
+                          bottom: AppTokens.spaceMedium,
+                          end: AppTokens.gutterCompact,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              MosqueMapButton(
+                                icon: Icons.open_in_full,
+                                tooltip: l10n.mosqueMapExpand,
+                                onPressed: at == null
+                                    ? null
+                                    : () => _openFullMap(at),
+                              ),
+                              const SizedBox(height: AppTokens.spaceSmall),
+                              MosqueMapButton(
+                                icon: Icons.my_location,
+                                tooltip: l10n.mosqueMyLocation,
+                                onPressed: _locating ? null : _locate,
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -219,26 +268,11 @@ class _MosqueAddPageState extends ConsumerState<MosqueAddPage> {
               ),
             ),
             // The button stays in sight under the form, however long it is.
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: scheme.surface,
-                border: BorderDirectional(
-                  top: BorderSide(color: scheme.outlineVariant),
-                ),
-              ),
-              child: SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.symmetric(
-                    horizontal: AppTokens.gutterCompact,
-                    vertical: AppTokens.spaceMedium,
-                  ),
-                  child: FilledButton.icon(
-                    onPressed: canSend ? () => _send(at) : null,
-                    icon: const Icon(Icons.send_outlined),
-                    label: Text(l10n.mosqueAddSend),
-                  ),
-                ),
+            MosqueBottomBar(
+              child: FilledButton.icon(
+                onPressed: canSend ? () => _send(at) : null,
+                icon: const Icon(Icons.send_outlined),
+                label: Text(l10n.mosqueAddSend),
               ),
             ),
           ],
@@ -259,46 +293,4 @@ class _Label extends StatelessWidget {
     padding: const EdgeInsetsDirectional.only(bottom: AppTokens.spaceSmall),
     child: Text(text, style: Theme.of(context).textTheme.titleSmall),
   );
-}
-
-/// What to do with the map, in a small card over it.
-class _MapHint extends StatelessWidget {
-  const _MapHint(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface.withValues(alpha: AppTokens.mapCreditOpacity),
-        borderRadius: BorderRadius.circular(AppTokens.radiusField),
-      ),
-      child: Padding(
-        padding: const EdgeInsetsDirectional.symmetric(
-          horizontal: AppTokens.spaceMedium,
-          vertical: AppTokens.spaceSmall,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.pan_tool_alt_outlined,
-              size: AppTokens.iconSmall,
-              color: scheme.primary,
-            ),
-            const SizedBox(width: AppTokens.spaceSmall),
-            Flexible(
-              child: Text(
-                text,
-                style: Theme.of(context).textTheme.labelLarge,
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

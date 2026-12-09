@@ -63,5 +63,6 @@ class AlarmRestoreReceiver : BroadcastReceiver() {
         AdhanScheduler.chain.rearm(context)
         PrayerSoonScheduler.chain.rearm(context)
         PrayerAlarmScheduler.chain.rearm(context)
+        PrayerAlarmScheduler.restoreSnooze(context)
     }
 }

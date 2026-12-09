@@ -1,10 +1,11 @@
-import 'package:flutter/widgets.dart' show Locale;
+import 'package:flutter/widgets.dart' show Locale, WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart' show initializeDateFormatting;
 import 'package:intl/intl.dart' show DateFormat;
 
 import '../../../l10n/generated/app_localizations.dart';
 import '../../prayer/application/prayer_provider.dart';
+import '../../prayer/application/prayer_widget_sync.dart';
 import '../../prayer/domain/hijri_date.dart';
 import '../../prayer/domain/prayer_times.dart';
 import '../../prayer/presentation/prayer_labels.dart';
@@ -24,7 +25,12 @@ final widgetPreviewDataProvider = FutureProvider.autoDispose<WidgetPreviewData>(
     final l10n = lookupAppLocalizations(Locale(language));
     String digits(String value) =>
         formatDisplayDigits(value, arabic: settings.widgetArabicDigits);
-    String clock(DateTime at) => digits(DateFormat.jm(language).format(at));
+    final clock = widgetClock(
+      language: language,
+      arabicDigits: settings.widgetArabicDigits,
+      use24Hour:
+          WidgetsBinding.instance.platformDispatcher.alwaysUse24HourFormat,
+    );
 
     final now = ref.read(clockProvider)();
     final day = ref.watch(prayerDayProvider);
@@ -44,7 +50,11 @@ final widgetPreviewDataProvider = FutureProvider.autoDispose<WidgetPreviewData>(
       rows: [
         row('fajr', l10n.prayerFajr, today.fajr),
         row('sunrise', l10n.prayerSunrise, today.sunrise),
-        row('dhuhr', l10n.prayerDhuhr, today.dhuhr),
+        row(
+          'dhuhr',
+          prayerNameOn(l10n, DailyPrayer.dhuhr, today.dhuhr),
+          today.dhuhr,
+        ),
         row('asr', l10n.prayerAsr, today.asr),
         row('maghrib', l10n.prayerMaghrib, today.maghrib),
         row('isha', l10n.prayerIsha, today.isha),

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_confirm_sheet.dart';
 import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -119,6 +120,39 @@ class PackTile extends ConsumerWidget {
     if (confirmed == true) await notifier.delete();
   }
 
+  /// Carries on a paused or failed download from the pages that arrived,
+  /// without asking again: the person already agreed to it.
+  Future<void> _carryOn(BuildContext context, WidgetRef ref) async {
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final text = packNotificationText(edition, l10n);
+    try {
+      await ref.read(mushafPackProvider(edition).notifier).start(text);
+    } on Object {
+      messenger?.showSnackBar(AppSnackBar(l10n.packStartError));
+    }
+  }
+
+  /// Asks before stopping a running download, saying what is kept.
+  Future<void> _stop(BuildContext context, WidgetRef ref) async {
+    final l10n = context.l10n;
+    final digits = ref.read(digitsFormatterProvider);
+    final notifier = ref.read(mushafPackProvider(edition).notifier);
+    final progress = ref.read(mushafPackProvider(edition)).value;
+    if (progress == null) return;
+    final confirmed = await AppConfirmSheet.show(
+      context: context,
+      title: l10n.packStopTitle(edition.name(l10n.localeName)),
+      message: l10n.packStopBody(
+        digits(progress.done),
+        digits(megabytesOf(progress.bytes)),
+      ),
+      confirmLabel: l10n.packStopConfirm,
+      cancelLabel: l10n.packStopKeep,
+    );
+    if (confirmed) await notifier.cancel();
+  }
+
   /// Makes this the reading the reader shows.
   void _use(WidgetRef ref) {
     final settings = ref.read(settingsProvider).value;
@@ -154,7 +188,17 @@ class PackTile extends ConsumerWidget {
       PackProgress(installing: true) => l10n.packInstallingProgress(
         digits((progress.fraction * 100).floor()),
       ),
-      PackProgress(active: true) => l10n.packDownloading(percent),
+      PackProgress(active: true) =>
+        packed > 0
+            ? l10n.packDownloadingSize(percent, digits(megabytesOf(packed)))
+            : l10n.packDownloading(percent),
+      PackProgress(paused: true) => l10n.packPausedState(
+        percent,
+        digits(megabytesOf(progress.bytes)),
+      ),
+      PackProgress(failed: true) => l10n.packFailedState(
+        digits(megabytesOf(progress.bytes)),
+      ),
       PackProgress(complete: true) =>
         '${l10n.packReady} · ${l10n.packOnDevice(digits(megabytesOf(progress.bytes)))}',
       PackProgress(partial: true)
@@ -170,10 +214,43 @@ class PackTile extends ConsumerWidget {
         child: Text(l10n.retry),
       ),
       null || PackProgress(installing: true) => null,
-      PackProgress(active: true) => TextButton(
-        onPressed: () =>
-            ref.read(mushafPackProvider(edition).notifier).cancel(),
-        child: Text(l10n.packCancel),
+      PackProgress(active: true) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            style: _roundTarget,
+            tooltip: l10n.packPause,
+            icon: const Icon(Icons.pause_rounded),
+            onPressed: () =>
+                ref.read(mushafPackProvider(edition).notifier).pause(),
+          ),
+          IconButton(
+            style: _roundTarget,
+            tooltip: l10n.packCancel,
+            icon: const Icon(Icons.close_rounded),
+            onPressed: () => _stop(context, ref),
+          ),
+        ],
+      ),
+      PackProgress(paused: true) || PackProgress(failed: true) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            style: _roundTarget,
+            tooltip: l10n.packDelete,
+            color: scheme.error,
+            icon: const Icon(Icons.delete_outline_rounded),
+            onPressed: () => _delete(context, ref),
+          ),
+          FilledButton.tonal(
+            onPressed: () => _carryOn(context, ref),
+            child: Text(
+              progress.failed && !progress.paused
+                  ? l10n.retry
+                  : l10n.packResume,
+            ),
+          ),
+        ],
       ),
       PackProgress(complete: true) => TextButton(
         onPressed: () => _delete(context, ref),
@@ -184,6 +261,7 @@ class PackTile extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           IconButton(
+            style: _roundTarget,
             tooltip: l10n.packDelete,
             color: scheme.error,
             icon: const Icon(Icons.delete_outline_rounded),
@@ -202,7 +280,10 @@ class PackTile extends ConsumerWidget {
     };
     final installing = progress?.installing ?? false;
     // The ring tells how much is on the phone; the bar what is moving now.
-    final showBar = progress != null && (progress.active || installing);
+    final showBar =
+        progress != null &&
+        (progress.active || installing || progress.paused || progress.failed);
+    final still = MediaQuery.disableAnimationsOf(context);
     final inUse = ref.watch(printedEditionProvider) == edition;
     return AppCard(
       onTap: inUse ? null : () => _use(ref),
@@ -243,11 +324,19 @@ class PackTile extends ConsumerWidget {
           ),
           if (showBar)
             Padding(
-              padding: const EdgeInsetsDirectional.only(top: 10, end: 8),
+              padding: const EdgeInsetsDirectional.only(
+                top: AppTokens.spaceMedium,
+                end: AppTokens.spaceSmall,
+              ),
               // Unpacking shows how many pages are ready; before the first
               // one lands, while the archive itself is checked, it runs free.
               child: LinearProgressIndicator(
-                value: installing && shown <= 0 ? null : shown,
+                // Without motion the bar never runs free; it rests at zero.
+                value: installing && shown <= 0 && !still ? null : shown,
+                semanticsLabel: l10n.packProgressLabel(
+                  edition.name(l10n.localeName),
+                  subtitle,
+                ),
               ),
             ),
         ],
@@ -255,6 +344,11 @@ class PackTile extends ConsumerWidget {
     );
   }
 }
+
+/// Keeps an icon button at the minimum touch target.
+final ButtonStyle _roundTarget = IconButton.styleFrom(
+  minimumSize: const Size.square(AppTokens.minTarget),
+);
 
 /// Asks before downloading the whole of [edition], saying what it costs,
 /// and starts the download in the background when the person agrees. A

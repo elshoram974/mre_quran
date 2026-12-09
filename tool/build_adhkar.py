@@ -276,8 +276,14 @@ def entry_for(editions, spec, item, order):
         note = item.get("note", "")
         out["source"] = GENERAL_SOURCE + (" " + note if note else "")
         return out
+    if item.get("noEvidence"):
+        # A dua may be asked without evidence; the app then shows no evidence
+        # button. An adhkar entry never may: the app refuses one without it.
+        if refs or "quran" in item or "text" not in item:
+            raise SystemExit(f"{item['id']}: noEvidence is for a typed dua with no reference")
+        return out
     if not refs and "quran" not in item:
-        raise SystemExit(f"{item['id']}: no evidence")
+        raise SystemExit(f"{item['id']}: no evidence (a dua may say \"noEvidence\": true)")
     if refs:
         out["source"] = evidence_line(editions, refs, item.get("note", ""))
         out["hadith_text"] = clean(editions.hadith(refs[0])["text"])

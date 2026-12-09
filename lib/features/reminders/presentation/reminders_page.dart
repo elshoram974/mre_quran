@@ -30,6 +30,7 @@ import '../../prayer/application/prayer_provider.dart';
 import '../../prayer/domain/prayer_alerts.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/custom_reminders_provider.dart';
+import 'adhkar_reminder_timing_editor.dart';
 import 'my_reminders_section.dart';
 import 'reminder_labels.dart';
 import 'reminder_time_row.dart';
@@ -212,19 +213,32 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
                         value: settings[collection.id]!.enabled,
                         onChanged: (value) => _toggle(collection, value),
                         title: collection.title(language),
-                        subtitle: formatReminderTime(
+                        subtitle: adhkarReminderTiming(
                           context,
-                          settings[collection.id]!.minutes,
+                          settings[collection.id]!,
+                          digits,
                           displayDigits,
                         ),
                         icon: Icons.notifications_outlined,
                       ),
                       if (settings[collection.id]!.enabled)
-                        timeRow(
-                          settings[collection.id]!.minutes,
-                          (picked) => ref
+                        AdhkarReminderTimingEditor(
+                          collectionId: collection.id,
+                          setting: settings[collection.id]!,
+                          formatNumber: digits,
+                          formatClock: displayDigits,
+                          onPrayer: (prayer, offset) => ref
                               .read(remindersProvider.notifier)
-                              .setTime(collection, picked),
+                              .setAfterPrayer(collection, prayer, offset),
+                          onFixedTime: (minutes) => ref
+                              .read(remindersProvider.notifier)
+                              .setTime(collection, minutes),
+                          onPickTime: () => _pickTime(
+                            settings[collection.id]!.minutes,
+                            (picked) => ref
+                                .read(remindersProvider.notifier)
+                                .setTime(collection, picked),
+                          ),
                         ),
                     ],
                   ],

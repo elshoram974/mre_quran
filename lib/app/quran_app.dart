@@ -21,6 +21,7 @@ import '../features/reminders/application/custom_reminders_provider.dart';
 import '../features/reminders/application/reminder_clock_watcher.dart';
 import '../features/adhkar/application/reminders_provider.dart';
 import '../features/adhkar/application/weekly_reminders_provider.dart';
+import '../features/mushaf/application/mushaf_packs.dart';
 import '../features/settings/application/settings_provider.dart';
 import '../features/settings/domain/app_settings.dart';
 import '../l10n/generated/app_localizations.dart';
@@ -79,6 +80,18 @@ class QuranApp extends ConsumerWidget {
               openSurah: ref.read(reminderSurahOpenerProvider),
             ),
           );
+        }
+      })
+      ..listen(packNotificationTapsProvider, (_, next) {
+        // The download's notification opens the page where it is controlled.
+        if (next.value != null) {
+          ref.read(opensOnReaderProvider.notifier).openedElsewhere();
+          final router = ref.read(routerProvider);
+          closeOpenSheets(router);
+          router.go(AppRoute.settings.path);
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            unawaited(router.push<void>(AppRoute.settingsOffline.path));
+          });
         }
       })
       ..listen(adhanTapsProvider, (_, next) {

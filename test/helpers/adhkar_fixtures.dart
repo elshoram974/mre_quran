@@ -33,19 +33,21 @@ const AdhkarGroup kPrayer = AdhkarGroup(
   icon: AdhkarIcon.prayer,
 );
 
-/// A dhikr with the given repeat count and a source.
+/// A dhikr with the given repeat count and a source, or with none when
+/// [evidence] is false (a dua may have no evidence).
 Dhikr dhikr(
   int order, {
   int repeat = 1,
   int variant = 0,
   String? virtue,
   Set<String> onlyAfter = const {},
+  bool evidence = true,
 }) => Dhikr(
   order: order,
   text: 'ذكر $order',
   repeat: repeat,
   repeatLabel: 'مرة',
-  source: 'المصدر $order',
+  source: evidence ? 'المصدر $order' : null,
   variant: variant,
   virtue: virtue,
   onlyAfter: onlyAfter,
@@ -72,6 +74,23 @@ AdhkarCatalog fixtureCatalog() => AdhkarCatalog(
       group: kDaily,
       reminderMinutes: 1050,
       entries: [dhikr(1), dhikr(2, repeat: 2)],
+    ),
+  ],
+  groups: [kDaily],
+);
+
+/// Morning, evening and sleep, the three lists with a reminder time as the
+/// bundled catalog has them.
+AdhkarCatalog fixtureCatalogWithSleep() => AdhkarCatalog(
+  [
+    ...fixtureCatalog().collections,
+    AdhkarCollection(
+      id: 'sleep',
+      titles: const {'ar': 'أذكار النوم', 'en': 'Sleep adhkar'},
+      icon: AdhkarIcon.sleep,
+      group: kDaily,
+      reminderMinutes: 1350,
+      entries: [dhikr(1)],
     ),
   ],
   groups: [kDaily],

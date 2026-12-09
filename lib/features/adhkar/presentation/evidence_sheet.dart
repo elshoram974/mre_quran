@@ -57,10 +57,11 @@ class _EvidenceBody extends ConsumerWidget {
     // A source that only says where the dhikr is found («أخرجه مسلم (591).»)
     // is the hadith's reference: it goes muted under it. One that quotes
     // words itself is read as a section of its own.
+    final source = dhikr.source;
     final citation =
         hadith != null &&
-        readingRuns(dhikr.source)
-            .every((run) => run.mark != ReadingMark.spoken);
+        source != null &&
+        readingRuns(source).every((run) => run.mark != ReadingMark.spoken);
     Widget prose(String text, {String? spoken, TextStyle? style}) =>
         AppReadingText(
           text,
@@ -74,7 +75,7 @@ class _EvidenceBody extends ConsumerWidget {
     // is found under it.
     final sections = <(String, Widget)>[
       if (quran != null) (l10n.adhkarQuranLabel, prose(quran)),
-      if (!citation) (l10n.adhkarSourceLabel, prose(dhikr.source)),
+      if (!citation && source != null) (l10n.adhkarSourceLabel, prose(source)),
       if (dhikr.virtue case final virtue?)
         (l10n.adhkarVirtueLabel, prose(virtue)),
       if (hadith != null)
@@ -90,7 +91,7 @@ class _EvidenceBody extends ConsumerWidget {
                   Semantics(
                     label: l10n.adhkarSourceLabel,
                     child: prose(
-                      dhikr.source,
+                      source,
                       style: body.copyWith(
                         fontSize: body.fontSize! * AppTokens.readingAsideScale,
                         color: theme.colorScheme.onSurfaceVariant,

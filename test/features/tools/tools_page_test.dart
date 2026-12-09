@@ -188,6 +188,45 @@ void main() {
       expect(settings.settings.toolsFeaturesOpen, isTrue);
     });
 
+    for (final (locale, title, rtl) in [
+      ('ar', 'المزايا', true),
+      ('en', 'Features', false),
+    ]) {
+      testWidgets('the fold header is a card with its chevron at the end: '
+          '$locale', (tester) async {
+        await pumpAdhkarApp(tester, locale: locale);
+        final header = find.byKey(const ValueKey('toolsFeaturesHeader'));
+        final card = find.descendant(
+          of: header,
+          matching: find.byType(Material),
+        );
+        expect(card, findsWidgets);
+        final material = tester.widget<Material>(card.first);
+        expect(material.clipBehavior, Clip.antiAlias);
+        expect(material.shape, isA<RoundedRectangleBorder>());
+        final chevron = find.descendant(
+          of: header,
+          matching: find.byIcon(Icons.expand_more),
+        );
+        final words = find.descendant(of: header, matching: find.text(title));
+        final box = tester.getRect(header);
+        if (rtl) {
+          expect(tester.getCenter(chevron).dx, lessThan(box.left + 48));
+          expect(
+            tester.getCenter(chevron).dx,
+            lessThan(tester.getCenter(words).dx),
+          );
+        } else {
+          expect(tester.getCenter(chevron).dx, greaterThan(box.right - 48));
+          expect(
+            tester.getCenter(chevron).dx,
+            greaterThan(tester.getCenter(words).dx),
+          );
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets('the search finds them by the words people use', (
       tester,
     ) async {

@@ -196,6 +196,77 @@
   "adhkarPrayerMethod": "طريقة الحساب",
   "adhkarPrayerAfter": "التذكير بعد الصلاة",
   "adhkarPrayerMinutes": "{minutes} دقيقة",
+  "reminderDelayMinutes": "{count, plural, =1{دقيقة} =2{دقيقتين} few{{number} دقائق} other{{number} دقيقة}}",
+  "@reminderDelayMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderAtPrayer": "عند {prayer}",
+  "@reminderAtPrayer": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderAfterPrayer": "بعد {prayer} بـ {delay}",
+  "@reminderAfterPrayer": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      },
+      "delay": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderBeforePrayer": "قبل {prayer} بـ {delay}",
+  "@reminderBeforePrayer": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      },
+      "delay": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderTimingDefault": "{timing} · الافتراضي",
+  "@reminderTimingDefault": {
+    "placeholders": {
+      "timing": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderOffsetAt": "عند الصلاة",
+  "reminderOffsetAfter": "بعد {delay}",
+  "@reminderOffsetAfter": {
+    "placeholders": {
+      "delay": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderOffsetBefore": "قبل {delay}",
+  "@reminderOffsetBefore": {
+    "placeholders": {
+      "delay": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderModeLabel": "وقت التذكير",
+  "reminderModePrayer": "مرتبط بصلاة",
+  "reminderModeFixed": "في وقت ثابت",
+  "reminderPrayerLabel": "الصلاة",
+  "reminderOffsetLabel": "المدة من الصلاة",
   "adhkarLocationDenied": "الموقع متوقف لهذا التطبيق فلا يمكن حساب مواقيت الصلاة. اسمح به من إعدادات الجهاز.",
   "adhkarPrayerReminderTitle": "حان وقت أذكار بعد الصلاة",
   "adhkarPrayerReminderBody": "بعد صلاة {prayer}. اضغط للقراءة.",
@@ -488,6 +559,20 @@
       }
     }
   },
+  "alarmSnoozedUntil": "مؤجّل — سيرنّ الساعة {time}",
+  "@alarmSnoozedUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "alarmRingNow": "رنّ الآن",
+  "alarmSnoozeDismiss": "إلغاء الغفوة",
+  "alarmNotificationsOff": "الإشعارات متوقفة للتطبيق، فلا يظهر المنبه حين يرن على الشاشة ولا زرّا الإيقاف والغفوة. اسمح بالإشعارات.",
+  "alarmNotificationsAllow": "السماح بالإشعارات",
+  "alarmExactOff": "من دون إذن المنبهات الدقيقة قد يرن المنبه متأخرًا بضع دقائق، وفي بعض الهواتف يأتي إشعارًا فقط. اسمح به ليرن المنبه في دقيقته مثل ساعة الهاتف.",
+  "alarmExactAllow": "السماح بالمنبهات الدقيقة",
   "alarmToneLabel": "صوت المنبه",
   "alarmToneTakbir": "التكبير (الافتراضي)",
   "alarmTonePhoneDefault": "نغمة المنبه في الهاتف",
@@ -1239,6 +1324,21 @@
   "packDownload": "تحميل",
   "packResume": "متابعة",
   "packCancel": "إلغاء",
+  "packPause": "إيقاف مؤقت",
+  "packPausedState": "متوقف مؤقتًا · {percent}٪ · {size} م.ب على الجهاز",
+  "@packPausedState": {"placeholders": {"percent": {"type": "String"},"size": {"type": "String"}}},
+  "packFailedState": "توقف التحميل · {size} م.ب محفوظة على الجهاز",
+  "@packFailedState": {"placeholders": {"size": {"type": "String"}}},
+  "packDownloadingSize": "جارٍ التحميل · {percent}٪ من {size} م.ب",
+  "@packDownloadingSize": {"placeholders": {"percent": {"type": "String"},"size": {"type": "String"}}},
+  "packStopTitle": "إيقاف تحميل {name}؟",
+  "@packStopTitle": {"placeholders": {"name": {"type": "String"}}},
+  "packStopBody": "الملفات التي نزلت ({pages} ملفًا، {size} م.ب) تبقى محفوظة وتعمل دون اتصال. لا يُحذف شيء، ويمكنك المتابعة لاحقًا من حيث توقف التحميل.",
+  "@packStopBody": {"placeholders": {"pages": {"type": "String"},"size": {"type": "String"}}},
+  "packStopConfirm": "إيقاف التحميل",
+  "packStopKeep": "متابعة التحميل",
+  "packProgressLabel": "{name}، {state}",
+  "@packProgressLabel": {"placeholders": {"name": {"type": "String"},"state": {"type": "String"}}},
   "packDelete": "حذف",
   "packDownloadTitle": "تحميل {name}؟",
   "@packDownloadTitle": {
@@ -1938,7 +2038,7 @@
   "mosqueAddOnWeb": "افتح موقع OpenStreetMap",
   "mosqueRadius": "نطاق البحث",
   "mosqueRadiusAuto": "تلقائي",
-  "mosqueRadiusAutoHint": "يبدأ بكيلومتر ويتّسع حتى يجد ٣ مساجد",
+  "mosqueRadiusAutoHint": "يبدأ بـ ٥٠٠ م ويتّسع حتى يجد ٣ مساجد",
   "mosqueNotesTitle": "بلاغات لم تُضَف بعد",
   "mosqueNotesHint": "ملاحظات عامة على OpenStreetMap عن مساجد هنا، لم يضفها المتطوعون بعد.",
   "mosqueNoteLine": "{distance} · {date}",
@@ -1956,6 +2056,13 @@
   "mosqueFacilityParking": "موقف سيارات",
   "mosqueFacilityFriday": "تُقام فيه الجمعة",
   "mosqueAddPinHint": "حرّك الخريطة حتى يقف الدبوس على المسجد",
+  "mosquesWithin": "في حدود {distance}",
+  "mosquesCount": "{count, plural, =0{لا مساجد} =1{مسجد واحد} =2{مسجدان} few{{formatted} مساجد} many{{formatted} مسجدًا} other{{formatted} مسجد}}",
+  "mosqueMyLocation": "موقعي",
+  "mosqueLocationFailed": "تعذّر قراءة موقعك. حرّك الخريطة بيدك.",
+  "mosqueMapExpand": "افتح الخريطة في صفحة كاملة",
+  "mosqueMapTitle": "اختر المكان",
+  "mosqueMapConfirm": "استخدم هذا المكان",
   "mosqueAddNameLabel": "اسم المسجد",
   "mosqueCommentLabel": "كلمة للمتطوعين",
   "mosqueAbout": "عن المسجد",

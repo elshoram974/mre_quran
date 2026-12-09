@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.Resources
 import android.os.Build
 import android.os.SystemClock
 import android.util.TypedValue
@@ -217,7 +218,7 @@ internal object PrayerWidgetRenderer {
         val next = model?.nextAfter(now)
         if (model == null || next == null) {
             views.setViewVisibility(R.id.prayer_widget_label, View.VISIBLE)
-            views.setTextViewText(R.id.prayer_widget_label, context.getString(R.string.prayer_widget_name))
+            views.setTextViewText(R.id.prayer_widget_label, model?.labels?.title ?: context.getString(R.string.prayer_widget_name))
             views.setTextViewText(R.id.prayer_widget_name, model?.labels?.empty ?: context.getString(R.string.prayer_widget_empty))
             views.setViewVisibility(R.id.prayer_widget_times, View.GONE)
             views.setViewVisibility(R.id.prayer_widget_time, View.GONE)
@@ -245,7 +246,7 @@ internal object PrayerWidgetRenderer {
         val next = model?.nextAfter(now)
         val day = model?.dayAt(now)
         if (model == null || next == null || day == null) {
-            views.setTextViewText(R.id.card_label, context.getString(R.string.prayer_widget_name))
+            views.setTextViewText(R.id.card_label, model?.labels?.title ?: context.getString(R.string.prayer_widget_name))
             views.setTextViewText(R.id.card_name, model?.labels?.empty ?: context.getString(R.string.prayer_widget_empty))
             listOf(R.id.card_time, R.id.card_remaining, R.id.card_seconds, R.id.card_date, R.id.card_hijri)
                 .forEach { views.setViewVisibility(it, View.GONE) }
@@ -301,7 +302,11 @@ internal object PrayerWidgetRenderer {
         next: WidgetRow,
         now: Long,
     ) {
-        val seconds = model.seconds && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N
+        // The chronometer writes its digits in the launcher's own locale, so
+        // it is used only when those match the app's choice; otherwise the
+        // countdown is text the app writes, in minutes.
+        val seconds = model.seconds && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N &&
+            systemWritesArabicDigits() == model.arabicDigits
         views.setViewVisibility(minutesId, if (seconds) View.GONE else View.VISIBLE)
         views.setViewVisibility(secondsId, if (seconds) View.VISIBLE else View.GONE)
         if (seconds) {
@@ -379,7 +384,7 @@ internal object PrayerWidgetRenderer {
         val views = RemoteViews(context.packageName, R.layout.prayer_schedule_widget)
         val day = model?.dayAt(now)
         if (model == null || day == null) {
-            views.setTextViewText(R.id.schedule_date, context.getString(R.string.prayer_widget_name))
+            views.setTextViewText(R.id.schedule_date, model?.labels?.title ?: context.getString(R.string.prayer_widget_name))
             views.setTextViewText(R.id.schedule_hijri, model?.labels?.empty ?: context.getString(R.string.prayer_widget_empty))
             views.setViewVisibility(R.id.schedule_header, View.VISIBLE)
             // Nothing under the message to set it apart from.
@@ -452,6 +457,10 @@ internal object PrayerWidgetRenderer {
         }
     }
 
+    /** Whether the phone's own language writes numbers with Arabic-Indic digits. */
+    private fun systemWritesArabicDigits(): Boolean =
+        String.format(Resources.getSystem().configuration.locales[0], "%d", 1) == "١"
+
     private fun digits(value: String, arabic: Boolean): String =
         if (!arabic) value else value.map { if (it in '0'..'9') '٠' + (it - '0') else it }.joinToString("")
 
@@ -467,7 +476,7 @@ internal object PrayerWidgetRenderer {
         val minute = now - now % MINUTE + MINUTE
         val at = when {
             // Nothing to count down: the app's next data redraws them.
-            model == null -> null
+            model == null || model.days.isEmpty() -> null
             !model.seconds || Build.VERSION.SDK_INT < Build.VERSION_CODES.N -> minute
             else -> listOfNotNull(model.nextAfter(now)?.at, model.dayAt(now)?.end).minOrNull()
         }

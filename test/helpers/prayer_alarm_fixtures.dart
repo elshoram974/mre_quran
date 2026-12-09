@@ -93,4 +93,16 @@ class FakePrayerAlarmPlatform implements PrayerAlarmPlatform {
 
   @override
   Future<void> openFillScreenSettings() async => fillScreenSettingsOpened++;
+
+  /// What [canNotify] answers.
+  bool notifies = true;
+
+  /// How many times the notification settings were opened.
+  int notificationSettingsOpened = 0;
+
+  @override
+  Future<bool> canNotify() async => notifies;
+
+  @override
+  Future<void> openNotificationSettings() async => notificationSettingsOpened++;
 }

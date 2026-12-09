@@ -110,14 +110,17 @@ class DhikrCard extends ConsumerWidget {
                     ],
                   ],
                 ),
-                TextButton.icon(
-                  onPressed: () => EvidenceSheet.show(context, dhikr),
-                  icon: const Icon(
-                    Icons.menu_book_outlined,
-                    size: AppTokens.iconInButton,
+                // A dua may have no evidence; the button is left out, not
+                // opened on an empty sheet.
+                if (dhikr.hasEvidence)
+                  TextButton.icon(
+                    onPressed: () => EvidenceSheet.show(context, dhikr),
+                    icon: const Icon(
+                      Icons.menu_book_outlined,
+                      size: AppTokens.iconInButton,
+                    ),
+                    label: Text(l10n.adhkarEvidence),
                   ),
-                  label: Text(l10n.adhkarEvidence),
-                ),
               ],
             ),
             const SizedBox(height: AppTokens.spaceSmall),

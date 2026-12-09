@@ -566,6 +566,67 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String reminderDelayMinutes(int count, String number) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$number دقيقة',
+      few: '$number دقائق',
+      two: 'دقيقتين',
+      one: 'دقيقة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reminderAtPrayer(String prayer) {
+    return 'عند $prayer';
+  }
+
+  @override
+  String reminderAfterPrayer(String prayer, String delay) {
+    return 'بعد $prayer بـ $delay';
+  }
+
+  @override
+  String reminderBeforePrayer(String prayer, String delay) {
+    return 'قبل $prayer بـ $delay';
+  }
+
+  @override
+  String reminderTimingDefault(String timing) {
+    return '$timing · الافتراضي';
+  }
+
+  @override
+  String get reminderOffsetAt => 'عند الصلاة';
+
+  @override
+  String reminderOffsetAfter(String delay) {
+    return 'بعد $delay';
+  }
+
+  @override
+  String reminderOffsetBefore(String delay) {
+    return 'قبل $delay';
+  }
+
+  @override
+  String get reminderModeLabel => 'وقت التذكير';
+
+  @override
+  String get reminderModePrayer => 'مرتبط بصلاة';
+
+  @override
+  String get reminderModeFixed => 'في وقت ثابت';
+
+  @override
+  String get reminderPrayerLabel => 'الصلاة';
+
+  @override
+  String get reminderOffsetLabel => 'المدة من الصلاة';
+
+  @override
   String get adhkarLocationDenied =>
       'الموقع متوقف لهذا التطبيق فلا يمكن حساب مواقيت الصلاة. اسمح به من إعدادات الجهاز.';
 
@@ -1021,6 +1082,31 @@ class AppLocalizationsAr extends AppLocalizations {
   String alarmSnoozeFor(String length) {
     return 'غفوة $length';
   }
+
+  @override
+  String alarmSnoozedUntil(String time) {
+    return 'مؤجّل — سيرنّ الساعة $time';
+  }
+
+  @override
+  String get alarmRingNow => 'رنّ الآن';
+
+  @override
+  String get alarmSnoozeDismiss => 'إلغاء الغفوة';
+
+  @override
+  String get alarmNotificationsOff =>
+      'الإشعارات متوقفة للتطبيق، فلا يظهر المنبه حين يرن على الشاشة ولا زرّا الإيقاف والغفوة. اسمح بالإشعارات.';
+
+  @override
+  String get alarmNotificationsAllow => 'السماح بالإشعارات';
+
+  @override
+  String get alarmExactOff =>
+      'من دون إذن المنبهات الدقيقة قد يرن المنبه متأخرًا بضع دقائق، وفي بعض الهواتف يأتي إشعارًا فقط. اسمح به ليرن المنبه في دقيقته مثل ساعة الهاتف.';
+
+  @override
+  String get alarmExactAllow => 'السماح بالمنبهات الدقيقة';
 
   @override
   String get alarmToneLabel => 'صوت المنبه';
@@ -2440,6 +2526,45 @@ class AppLocalizationsAr extends AppLocalizations {
   String get packCancel => 'إلغاء';
 
   @override
+  String get packPause => 'إيقاف مؤقت';
+
+  @override
+  String packPausedState(String percent, String size) {
+    return 'متوقف مؤقتًا · $percent٪ · $size م.ب على الجهاز';
+  }
+
+  @override
+  String packFailedState(String size) {
+    return 'توقف التحميل · $size م.ب محفوظة على الجهاز';
+  }
+
+  @override
+  String packDownloadingSize(String percent, String size) {
+    return 'جارٍ التحميل · $percent٪ من $size م.ب';
+  }
+
+  @override
+  String packStopTitle(String name) {
+    return 'إيقاف تحميل $name؟';
+  }
+
+  @override
+  String packStopBody(String pages, String size) {
+    return 'الملفات التي نزلت ($pages ملفًا، $size م.ب) تبقى محفوظة وتعمل دون اتصال. لا يُحذف شيء، ويمكنك المتابعة لاحقًا من حيث توقف التحميل.';
+  }
+
+  @override
+  String get packStopConfirm => 'إيقاف التحميل';
+
+  @override
+  String get packStopKeep => 'متابعة التحميل';
+
+  @override
+  String packProgressLabel(String name, String state) {
+    return '$name، $state';
+  }
+
+  @override
   String get packDelete => 'حذف';
 
   @override
@@ -3376,7 +3501,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get mosqueRadiusAuto => 'تلقائي';
 
   @override
-  String get mosqueRadiusAutoHint => 'يبدأ بكيلومتر ويتّسع حتى يجد ٣ مساجد';
+  String get mosqueRadiusAutoHint => 'يبدأ بـ ٥٠٠ م ويتّسع حتى يجد ٣ مساجد';
 
   @override
   String get mosqueNotesTitle => 'بلاغات لم تُضَف بعد';
@@ -3437,6 +3562,41 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get mosqueAddPinHint => 'حرّك الخريطة حتى يقف الدبوس على المسجد';
+
+  @override
+  String mosquesWithin(String distance) {
+    return 'في حدود $distance';
+  }
+
+  @override
+  String mosquesCount(int count, String formatted) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$formatted مسجد',
+      many: '$formatted مسجدًا',
+      few: '$formatted مساجد',
+      two: 'مسجدان',
+      one: 'مسجد واحد',
+      zero: 'لا مساجد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mosqueMyLocation => 'موقعي';
+
+  @override
+  String get mosqueLocationFailed => 'تعذّر قراءة موقعك. حرّك الخريطة بيدك.';
+
+  @override
+  String get mosqueMapExpand => 'افتح الخريطة في صفحة كاملة';
+
+  @override
+  String get mosqueMapTitle => 'اختر المكان';
+
+  @override
+  String get mosqueMapConfirm => 'استخدم هذا المكان';
 
   @override
   String get mosqueAddNameLabel => 'اسم المسجد';

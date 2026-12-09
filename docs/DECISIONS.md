@@ -1429,3 +1429,70 @@
   OpenStreetMap; the privacy policy in `mre_quran_global/privacy/` still has to say so.
 - **Why:** the app is to be published on Huawei AppGallery, where Google's maps and geocoder do not work (owner's
   request, 2026-12-03).
+
+## D-114: Pause, resume and stop for the offline Mushaf download
+
+- **Decision:** a running reading download shows its percent and size, a Pause button and a Stop button (48 dp
+  targets, tooltips, a semantic label on the bar). Stop asks first (`AppConfirmSheet`) and says the pages
+  already downloaded are kept; the default button is "Keep downloading". Pause drops the system tasks but
+  keeps every arrived part; Resume (and Retry after a failure) asks only for the parts still missing, with no
+  second question, and asks for the notification permission again only then (never at launch). States: idle,
+  downloading, installing, paused, failed (with retry), partial, ready. A paused or failed state lives in
+  memory only: after the app restarts the same download reads as "partly downloaded" with a Resume button, as
+  the kept parts are the real record. A cancelled file is not counted as a failure. The bar never runs free
+  when animations are disabled.
+- **Notification:** tapping it opens Settings > Offline Mushaf (`packNotificationTapsProvider`, a callback
+  registered by the downloader when the app listens at start, with no Play services or FCM). Limit: the plugin's
+  group notification (D-110) cannot carry Pause/Cancel buttons on Android, and the plugin's own pause cannot
+  carry on an HTTP range part, so the buttons are in the app only. A notification with its own buttons would
+  need a native foreground service; not built. iOS: a background URLSession notification has no buttons; a tap
+  opens the app on the same page.
+- **Why:** the owner asked for cancel and pause to exist for pages and readings, in the app and on the
+  notification, with the best UI (2026-12-09).
+
+## D-115: Prayer alarms ring like the phone's clock: what they need is asked on their page, and a snooze is shown and kept
+
+- **Decision:** the owner found the alarms not ringing on time (2026-12-09). Cause found by reading the code: on
+  Android 14 and later `SCHEDULE_EXACT_ALARM` is off until the person allows it, and nothing on the alarms page
+  said so. Without it the chain was armed only with the inexact twin, and a service may not start from the
+  background for it, so the alarm came as a silent notice. The alarms page now shows one red card for each thing
+  missing, only while an alarm is on, each with the button that asks or opens the right setting, and each goes by
+  itself when the app comes back allowed (lifecycle resume): notifications (the permission, then the app's
+  notification settings once the phone stops asking), exact alarms, the screen over the lock screen
+  (`USE_FULL_SCREEN_INTENT`, D-108), and the battery notice with the maker's auto-start page for Huawei and
+  similar phones (D-054). Nothing is asked at launch. When the service still cannot start, the alarm comes as a
+  notice on the phone's alarm sound with the full-screen screen, Stop and Snooze, until answered, not a silent one.
+- **Decision:** a snooze shows a notice «مؤجّل — سيرنّ الساعة ٥:١٢» (the app's language and digits, written by the
+  phone from a template and the ten digits the app sends) with Ring now and Cancel snooze. It is kept in
+  device-protected storage and armed again after a restart, a new clock or time zone, or the exact-alarm
+  permission given; one that came due while the phone was off rings if it is under 10 minutes late. The notice goes
+  when it rings, is cancelled, or the alarms are turned off.
+- **Decision:** a prayer alarm with no weekday chosen rings every day, as the form says («بدون اختيار يرن كل يوم»).
+  The plan already did this (a test now holds it); the missing rings the owner saw were the permission above.
+- **Why:** the alarm must ring on the minute, with the phone locked, and show itself, as the phone's own clock does.
+  Store declarations are unchanged: `SCHEDULE_EXACT_ALARM` and `USE_FULL_SCREEN_INTENT` as in
+  `docs/STORE_COMPLIANCE.md`; `USE_EXACT_ALARM` stays unused. Not verified on a real Huawei or Android 14 phone.
+
+## D-116: The daily adhkar reminders follow the prayers by default: morning after Fajr, evening after Asr, sleep after Isha
+
+- **Decision:** when the person never chose, the morning adhkar reminder comes 20 minutes after Fajr, the evening
+  adhkar 20 minutes after Asr (not after Maghrib: the evening list's time begins at Asr), and the sleep adhkar 60
+  minutes after Isha (`AdhkarReminderDefaults`, `lib/features/adhkar/domain/adhkar_reminder_plan.dart`). The offsets are
+  small: far enough that the person has prayed, near enough to the time of the adhkar. All three reminders stay off
+  until turned on.
+- **Decision:** each reminder may be changed to another prayer and another distance from it (30 minutes before to 2
+  hours after), or to a fixed time of day; the reminders page offers both ("Tied to a prayer" / "At a fixed time").
+  A reminder tied to a prayer says so in words ("بعد الفجر بـ 20 دقيقة"), with "الافتراضي" while the person has not
+  chosen.
+- **Decision:** a reminder tied to a prayer is planned from the real prayer times of the person's place (the method and
+  tuning in use) as one notification a day: 7 days ahead on Android, 3 on iOS (which keeps 64 and shares them with the
+  prayer alerts). It is planned again when the place, the method or the tuning changes, when the date or time zone turns
+  (`ReminderClockWatcher`), and in the background re-plan. A fixed time repeats daily and needs no plan. Until the place
+  is known, a prayer-tied reminder comes at the collection's fixed time (`reminderTime` in the manifest).
+- **Migration:** what the person chose and what nobody chose must differ. A saved setting now carries `d` (true: the
+  default applies; a later change of the default reaches it) and, when chosen, `p`/`o` (prayer, offset) or a fixed `m`.
+  A setting saved before has no `d`: if its time is still the old default of the collection (05:30, 17:30, 22:30) it is
+  taken as never chosen and follows the new default, keeping its on/off state; any other time is the person's choice and
+  stays. A person who had picked exactly the old default time by hand cannot be told apart, and moves to the new default.
+- **Why:** the owner asked that morning adhkar come after Fajr, evening adhkar after Asr and sleep adhkar an hour after
+  Isha, unless the person sets otherwise (2026-12-09).

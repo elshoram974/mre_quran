@@ -81,6 +81,21 @@ void main() {
     expect(late.first.at.day, 9);
   });
 
+  test('with no day chosen it rings every day, as the form says', () {
+    final rings = plan([
+      const PrayerAlarm(id: 'a', anchor: AlarmAnchor.asr, weekdays: {}),
+    ], days: 14);
+    expect(rings.map((ring) => ring.at.weekday).toSet(), {
+      for (var day = DateTime.monday; day <= DateTime.sunday; day++) day,
+    });
+    expect(rings, hasLength(14));
+    // Saved and read back with an empty list: still every day.
+    final back = PrayerAlarm.tryFromJson(
+      const PrayerAlarm(id: 'a', anchor: AlarmAnchor.asr).toJson(),
+    );
+    expect(back!.weekdays, isEmpty);
+  });
+
   test('the Eid prayer alarm rings on the Eid only', () {
     final rings = plan(
       [const PrayerAlarm(id: 'e', anchor: AlarmAnchor.eid, minutes: 30)],

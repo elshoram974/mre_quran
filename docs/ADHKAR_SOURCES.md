@@ -189,7 +189,9 @@ general duas for the deceased and every feminine form (D-098).
 3. **Add a collection:** a block in the manifest. `variants` picks entries by their `type` number;
    `group` is the id of a group in `manifest.json` (a new group says its `section`: `adhkar` or `duas`);
    `sessionWindowMinutes` makes counts last that long after the
-   last tap (the after-prayer list uses 30); `reminderTime` (`HH:mm`) gives it a reminder.
+   last tap (the after-prayer list uses 30); `reminderTime` (`HH:mm`) gives it a reminder: the time it comes at while no prayer times are
+   known, or when the person chose a fixed time. The morning, evening and sleep lists come by default after a
+   prayer instead (`AdhkarReminderDefaults`, D-116).
 4. Run `flutter test test/features/adhkar`.
 
 Check that the generated file is current: `python3 tool/build_adhkar.py --cache <folder> --check`.
@@ -209,3 +211,12 @@ Two kinds of notification are scheduled from it: an alert at each prayer the per
 adhkar reminder. The next seven days are scheduled as one-time notifications and scheduled again each time the
 app opens, so opening the app at least once a week keeps them going. Starting the app never asks for a
 permission. See `docs/STORE_COMPLIANCE.md`.
+
+## Evidence: adhkar need it, duas may go without (owner's rule, 2026-12-09)
+
+- An entry of the **adhkar** section must carry its evidence (`source`, or Quran ayahs): `AdhkarCollectionSpec.build`
+  refuses a collection of adhkar with an entry that has none, so the app does not load it.
+- An entry of the **duas** section may have none. `"source": ""` in a data file reads as no evidence; the card shows no
+  «الدليل» button for it. In `tool/adhkar_spec.json` such a dua is an item with a typed `text.literal` and
+  `"noEvidence": true` (no `evidence`, no `quran`); any other item without evidence still stops the build. No existing
+  entry uses it: nothing was added or changed in the religious text.

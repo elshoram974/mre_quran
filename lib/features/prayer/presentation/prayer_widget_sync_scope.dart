@@ -74,6 +74,8 @@ class _PrayerWidgetSyncScopeState extends ConsumerState<PrayerWidgetSyncScope> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     Localizations.maybeLocaleOf(context);
+    // The phone's 12/24-hour choice: a change redraws the widgets' clocks.
+    MediaQuery.maybeAlwaysUse24HourFormatOf(context);
     _scheduleSync();
   }
 
@@ -115,10 +117,6 @@ class _PrayerWidgetSyncScopeState extends ConsumerState<PrayerWidgetSyncScope> {
     // would blank a correct widget every time the app opens.
     if (settings == null || !prayer.hasValue) return;
     final day = ref.read(prayerDayProvider);
-    if (next == null || day == null) {
-      // Loaded, and there is no place to compute times for.
-      return PrayerWidgetSync.update(null);
-    }
     // The widgets speak their own language when one was chosen for them: the
     // words, the dates and the clock, and the way the text reads.
     final language = settings.widgetLanguage;
@@ -132,7 +130,29 @@ class _PrayerWidgetSyncScopeState extends ConsumerState<PrayerWidgetSyncScope> {
     final arabicDigits = settings.widgetArabicDigits;
     String digits(String value) =>
         formatDisplayDigits(value, arabic: arabicDigits);
-    String clock(DateTime at) => digits(DateFormat.jm(language).format(at));
+    final labels = PrayerWidgetLabels(
+      next: l10n.prayerNext,
+      remaining: l10n.prayerIn(r'%1$s'),
+      hours: l10n.prayerDuration(r'%1$s', r'%2$s'),
+      minutes: l10n.prayerDurationMinutes(r'%1$s'),
+      empty: l10n.prayerWidgetEmpty,
+      title: l10n.prayerTimesTitle,
+    );
+    if (next == null || day == null) {
+      // Loaded, and there is no place to compute times for: the hint, in
+      // the widgets' language.
+      return PrayerWidgetSync.updateNoPlace(
+        labels: labels,
+        rtl: language == 'ar',
+        useArabicDigits: arabicDigits,
+      );
+    }
+    final clock = widgetClock(
+      language: language,
+      arabicDigits: arabicDigits,
+      use24Hour:
+          WidgetsBinding.instance.platformDispatcher.alwaysUse24HourFormat,
+    );
     final state = prayer.value;
     final place = state?.place;
     final method = state?.method;
@@ -147,13 +167,7 @@ class _PrayerWidgetSyncScopeState extends ConsumerState<PrayerWidgetSyncScope> {
         useArabicDigits: arabicDigits,
         rtl: language == 'ar',
         seconds: settings.widgetSeconds,
-        labels: PrayerWidgetLabels(
-          next: l10n.prayerNext,
-          remaining: l10n.prayerIn(r'%1$s'),
-          hours: l10n.prayerDuration(r'%1$s', r'%2$s'),
-          minutes: l10n.prayerDurationMinutes(r'%1$s'),
-          empty: l10n.prayerWidgetEmpty,
-        ),
+        labels: labels,
         days: place == null || method == null
             ? const []
             : _days(

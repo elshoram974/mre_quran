@@ -54,6 +54,11 @@ class PrayerAlarmConfig {
     required this.channelName,
     required this.payload,
     required this.rtl,
+    this.snoozedText = '{time}',
+    this.ringNowLabel = '',
+    this.snoozeStopLabel = '',
+    this.language = 'ar',
+    this.digits = '0123456789',
     this.snoozeMinutes = 10,
     this.volumeKeys = AlarmVolumeKeys.snooze,
     this.vibrate = true,
@@ -74,6 +79,23 @@ class PrayerAlarmConfig {
   /// Whether the app's language reads right to left.
   final bool rtl;
 
+  /// What the notice of a snoozed alarm says, with `{time}` where the time it
+  /// rings again goes («مؤجّل — سيرنّ الساعة {time}»).
+  final String snoozedText;
+
+  /// The notice's button that rings the snoozed alarm at once.
+  final String ringNowLabel;
+
+  /// The notice's button that lets the snoozed alarm go.
+  final String snoozeStopLabel;
+
+  /// The app's language code, for writing that time.
+  final String language;
+
+  /// The ten digits 0 to 9 as the app writes them (Arabic-Indic or Western),
+  /// for writing that time in the app's digits.
+  final String digits;
+
   /// How long the snooze button puts it off.
   final int snoozeMinutes;
 
@@ -90,6 +112,11 @@ class PrayerAlarmConfig {
     'channelName': channelName,
     'payload': payload,
     'rtl': rtl,
+    'snoozedText': snoozedText,
+    'ringNowLabel': ringNowLabel,
+    'snoozeStopLabel': snoozeStopLabel,
+    'language': language,
+    'digits': digits,
     'snoozeMinutes': snoozeMinutes,
     'volumeKeys': volumeKeys.name,
     'vibrate': vibrate,
@@ -132,6 +159,15 @@ abstract interface class PrayerAlarmPlatform {
 
   /// Opens the phone's setting for [canFillScreen].
   Future<void> openFillScreenSettings();
+
+  /// Whether the phone lets the app show notifications: without them a
+  /// ringing alarm has no screen and no buttons. True where the phone does
+  /// not say.
+  Future<bool> canNotify();
+
+  /// Opens the app's notification settings, for when the person turned them
+  /// off and the phone no longer asks.
+  Future<void> openNotificationSettings();
 }
 
 /// The Android implementation, over a method channel.
@@ -233,5 +269,22 @@ class ChannelPrayerAlarmPlatform implements PrayerAlarmPlatform {
   @override
   Future<void> openFillScreenSettings() async {
     await _call('openFillScreenSettings');
+  }
+
+  @override
+  Future<bool> canNotify() async {
+    try {
+      return await _channel.invokeMethod<bool>('canNotify') ?? true;
+    } on MissingPluginException {
+      return true;
+    } on Object catch (error) {
+      AppLogger.debug('Prayer alarm canNotify failed: ${error.runtimeType}');
+      return true;
+    }
+  }
+
+  @override
+  Future<void> openNotificationSettings() async {
+    await _call('openNotificationSettings');
   }
 }

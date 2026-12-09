@@ -294,7 +294,11 @@ void main() {
           radius: 0,
         )).future,
       );
-      expect(source.asked, [(30.0, 31.0, 1000), (30.0, 31.0, 3000)]);
+      expect(source.asked, [
+        (30.0, 31.0, 500),
+        (30.0, 31.0, 1000),
+        (30.0, 31.0, 3000),
+      ]);
       expect(found.radius, 3000);
       expect(found.mosques.map((m) => m.id), ['node/1', 'node/3', 'node/2']);
     });
@@ -364,6 +368,7 @@ void main() {
         );
         expect(source.asked.map(((double, double, int) a) => a.$3), [
           10000,
+          500,
           1000,
           3000,
         ]);

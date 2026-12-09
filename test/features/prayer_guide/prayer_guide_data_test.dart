@@ -77,6 +77,29 @@ void main() {
       expect(ids.toSet(), hasLength(ids.length));
     });
 
+    test('the funeral prayer gives its method with its evidence', () {
+      final topic = guide.topicById('janazah')!;
+      final steps = topic.blocks.whereType<GuideSteps>().single.items;
+      expect(steps, hasLength(6));
+      expect(steps[1], contains('الفاتحة'));
+      expect(steps[2], contains('على النبي'));
+      expect(steps[3], contains('اللهم اغفر له وارحمه'));
+      expect(steps[5], contains('يسلّم'));
+      expect(topic.plainText, contains('ولا ركوع فيها ولا سجود'));
+      final refs = [
+        for (final e in topic.evidence.whereType<HadithEvidence>()) ...e.refs,
+      ];
+      expect(
+        refs,
+        containsAll(const [
+          HadithRef(HadithBook.bukhari, 1333),
+          HadithRef(HadithBook.bukhari, 1335),
+          HadithRef(HadithBook.muslim, 963),
+          HadithRef(HadithBook.ibnmajah, 1503),
+        ]),
+      );
+    });
+
     test('every topic has text and evidence', () {
       for (final topic in guide.topics) {
         expect(topic.blocks, isNotEmpty, reason: topic.id);

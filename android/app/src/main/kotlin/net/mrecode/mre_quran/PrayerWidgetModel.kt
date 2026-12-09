@@ -27,6 +27,8 @@ internal data class WidgetLabels(
     val hours: String,
     val minutes: String,
     val empty: String,
+    /** The widgets' own name; null from an older payload. */
+    val title: String? = null,
 )
 
 /**
@@ -83,6 +85,7 @@ internal class WidgetModel(
                         hours = labels.getString("hours"),
                         minutes = labels.getString("minutes"),
                         empty = labels.getString("empty"),
+                        title = labels.optString("title").takeIf { it.isNotEmpty() },
                     ),
                     arabicDigits = root.optBoolean("useArabicDigits", true),
                     rtl = root.optBoolean("rtl", true),

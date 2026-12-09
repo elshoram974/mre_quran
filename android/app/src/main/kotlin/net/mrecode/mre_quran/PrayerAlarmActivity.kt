@@ -27,6 +27,8 @@ import java.util.Date
 class PrayerAlarmActivity : Activity() {
     /** What the volume buttons do here: "snooze", "stop" or "none". */
     private var volumeKeys = "snooze"
+    private var alarm = JSONObject()
+    private var config = JSONObject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -41,8 +43,8 @@ class PrayerAlarmActivity : Activity() {
             )
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        val alarm = JSONObject(intent.getStringExtra(PrayerAlarmService.EXTRA_ALARM) ?: "{}")
-        val config = JSONObject(intent.getStringExtra(PrayerAlarmService.EXTRA_CONFIG) ?: "{}")
+        alarm = JSONObject(intent.getStringExtra(PrayerAlarmService.EXTRA_ALARM) ?: "{}")
+        config = JSONObject(intent.getStringExtra(PrayerAlarmService.EXTRA_CONFIG) ?: "{}")
         volumeKeys = config.optString("volumeKeys", "snooze")
         setContentView(layout(alarm, config))
     }
@@ -106,7 +108,7 @@ class PrayerAlarmActivity : Activity() {
     }
 
     private fun command(action: String) {
-        startService(PrayerAlarmService.command(this, action))
+        startService(PrayerAlarmService.command(this, action, alarm, config))
         finish()
     }
 

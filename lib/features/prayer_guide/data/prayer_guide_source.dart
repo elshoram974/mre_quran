@@ -35,7 +35,7 @@ class PrayerGuideSource {
 
   /// SHA-256 of the guide. The build tool rewrites it.
   static const String sha256Hex =
-      '9eaf7a595892a66a6e5b1d3e652918b22143e8be3905c52f55b7564e9ddc5629';
+      'fc3e889a64ca89d3068f2047bb12d9effa94a53e95924cde23b81337ab56ecbf';
 
   final AssetBundle _bundle;
 

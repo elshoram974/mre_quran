@@ -1,7 +1,23 @@
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart' show DateFormat;
 
 import '../../../core/diagnostics/app_logger.dart';
+import '../../settings/application/digits_provider.dart';
 import '../domain/prayer_times.dart';
+
+/// Writes a time of day the way the widgets show it: in [language] (so AM/PM
+/// or ص/م), on the 24-hour clock when the phone is set to it, and with the
+/// digit shapes of [arabicDigits], never the platform's own.
+///
+/// `initializeDateFormatting(language)` must have run.
+String Function(DateTime) widgetClock({
+  required String language,
+  required bool arabicDigits,
+  required bool use24Hour,
+}) {
+  final format = use24Hour ? DateFormat.Hm(language) : DateFormat.jm(language);
+  return (at) => formatDisplayDigits(format.format(at), arabic: arabicDigits);
+}
 
 /// One prayer row in the daily home-screen widget.
 class PrayerWidgetTime {
@@ -90,6 +106,7 @@ class PrayerWidgetLabels {
     required this.hours,
     required this.minutes,
     required this.empty,
+    this.title,
   });
 
   /// "Next prayer".
@@ -107,7 +124,11 @@ class PrayerWidgetLabels {
   /// What to say before there is a place.
   final String empty;
 
+  /// The widgets' own name ("Prayer times"), shown over [empty].
+  final String? title;
+
   Map<String, String> toMap() => {
+    'title': ?title,
     'next': next,
     'remaining': remaining,
     'hours': hours,
@@ -177,10 +198,26 @@ final class PrayerWidgetSync {
 
   static const _channel = MethodChannel('net.mrecode.mre_quran/prayer_widget');
 
-  /// Replaces the widget's data, or clears it when no prayer place exists.
-  static Future<void> update(PrayerWidgetData? data) async {
+  /// Replaces the widget's data.
+  static Future<void> update(PrayerWidgetData data) => _send(data.toMap());
+
+  /// Tells the widgets there is no place to compute times for. They keep the
+  /// app's language, direction and digits for their hint, rather than
+  /// falling back to the phone's.
+  static Future<void> updateNoPlace({
+    required PrayerWidgetLabels labels,
+    required bool rtl,
+    required bool useArabicDigits,
+  }) => _send({
+    'labels': labels.toMap(),
+    'days': const <Object>[],
+    'rtl': rtl,
+    'useArabicDigits': useArabicDigits,
+  });
+
+  static Future<void> _send(Map<String, Object> values) async {
     try {
-      await _channel.invokeMethod<void>('update', data?.toMap());
+      await _channel.invokeMethod<void>('update', values);
     } on MissingPluginException {
       // Widgets exist only on Android and iOS.
     } on PlatformException catch (error) {

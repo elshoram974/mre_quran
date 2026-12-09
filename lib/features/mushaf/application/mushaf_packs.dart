@@ -21,6 +21,8 @@ class PackProgress {
     this.bytes = 0,
     this.transfer = 0,
     this.installing = false,
+    this.paused = false,
+    this.failed = false,
   });
 
   /// Bytes the files take on the device.
@@ -41,6 +43,13 @@ class PackProgress {
   /// Whether downloaded archives are being checked and unpacked.
   final bool installing;
 
+  /// Whether the person paused the download: nothing runs, the pages that
+  /// arrived are kept, and [MushafPack.start] carries on from them.
+  final bool paused;
+
+  /// Whether the last download ended with a part that could not be fetched.
+  final bool failed;
+
   /// Share of the pages on the device, 0–1.
   double get fraction => total == 0 ? 0 : done / total;
 
@@ -48,7 +57,8 @@ class PackProgress {
   bool get complete => done >= total;
 
   /// Whether nothing is running and only some pages are there.
-  bool get partial => !active && !installing && done > 0 && !complete;
+  bool get partial =>
+      !active && !installing && done > 0 && !complete && !paused && !failed;
 
   /// A copy with the given fields replaced.
   PackProgress copyWith({
@@ -57,6 +67,8 @@ class PackProgress {
     int? bytes,
     double? transfer,
     bool? installing,
+    bool? paused,
+    bool? failed,
   }) => PackProgress(
     done: done ?? this.done,
     total: total,
@@ -64,6 +76,8 @@ class PackProgress {
     bytes: bytes ?? this.bytes,
     transfer: transfer ?? this.transfer,
     installing: installing ?? this.installing,
+    paused: paused ?? this.paused,
+    failed: failed ?? this.failed,
   );
 
   @override
@@ -74,17 +88,34 @@ class PackProgress {
       other.active == active &&
       other.bytes == bytes &&
       other.transfer == transfer &&
-      other.installing == installing;
+      other.installing == installing &&
+      other.paused == paused &&
+      other.failed == failed;
 
   @override
-  int get hashCode =>
-      Object.hash(done, total, active, bytes, transfer, installing);
+  int get hashCode => Object.hash(
+    done,
+    total,
+    active,
+    bytes,
+    transfer,
+    installing,
+    paused,
+    failed,
+  );
 }
 
 /// Provides the downloader of Mushaf packs. Tests override it.
 final packDownloaderProvider = Provider<PackDownloader>(
   (ref) => BackgroundPackDownloader(),
 );
+
+/// Counts the taps on a download's notification, so the app can open the
+/// downloads page. Listened to from the start of the app.
+final packNotificationTapsProvider = StreamProvider<int>((ref) {
+  var taps = 0;
+  return ref.watch(packDownloaderProvider).notificationTaps.map((_) => ++taps);
+});
 
 /// The state of the offline pack of each edition of the printed Mushaf.
 final mushafPackProvider =
@@ -148,6 +179,12 @@ class MushafPack extends AsyncNotifier<PackProgress> {
   bool _dirty = false;
   bool _installing = false;
 
+  /// Set by [pause]; kept until the download starts again or is stopped.
+  bool _paused = false;
+
+  /// Set when a part ended without arriving; kept until the next start.
+  bool _failed = false;
+
   /// How far each part of the running download has come, by its path.
   final Map<String, double> _transfers = {};
 
@@ -156,6 +193,9 @@ class MushafPack extends AsyncNotifier<PackProgress> {
 
   @override
   Future<PackProgress> build() async {
+    // The notifier object outlives a refresh; what it knew of a past run does not.
+    _paused = false;
+    _failed = false;
     final results = _downloader.results.listen(_onResult);
     final transfers = _downloader.transfers.listen(_onTransfer);
     ref.onDispose(() {
@@ -186,6 +226,8 @@ class MushafPack extends AsyncNotifier<PackProgress> {
       active: active,
       bytes: await _store.bytesOnDevice(),
       transfer: _transfer,
+      paused: _paused && !active,
+      failed: _failed && !active,
     );
   }
 
@@ -230,7 +272,11 @@ class MushafPack extends AsyncNotifier<PackProgress> {
   /// A file ended: note it, and read the disk once things have settled.
   void _onResult(PackFileResult result) {
     if (result.group != group) return;
-    if (result.ok) _transfers[result.path] = 1;
+    if (result.ok) {
+      _transfers[result.path] = 1;
+    } else {
+      _failed = true;
+    }
     _dirty = true;
     if (_timer?.isActive ?? false) return;
     _timer = Timer(settleDelay, _settle);
@@ -287,7 +333,11 @@ class MushafPack extends AsyncNotifier<PackProgress> {
   Future<void> start(PackNotificationText text) async {
     final current = state.value;
     if (current == null || current.active || current.installing) return;
-    _set(current.copyWith(active: true, transfer: 0));
+    _paused = false;
+    _failed = false;
+    _set(
+      current.copyWith(active: true, transfer: 0, paused: false, failed: false),
+    );
     try {
       await _downloader.requestNotifications();
       final missing = await _store.missing();
@@ -306,14 +356,30 @@ class MushafPack extends AsyncNotifier<PackProgress> {
     }
   }
 
-  /// Stops the download, keeping the pages already on the device.
+  /// Pauses the download. The parts that arrived are kept and counted; the
+  /// ones still on the way are dropped, and [start] asks only for what is
+  /// missing, so a pause also survives the app being closed (it then reads as
+  /// a partly downloaded reading).
+  Future<void> pause() async {
+    final current = state.value;
+    if (current == null || !current.active) return;
+    _paused = true;
+    await _downloader.cancel(group);
+    await _install();
+  }
+
+  /// Stops the download for good, keeping the pages already on the device.
   Future<void> cancel() async {
+    _paused = false;
+    _failed = false;
     await _downloader.cancel(group);
     _set(await _read());
   }
 
   /// Stops the download and deletes the pages.
   Future<void> delete() async {
+    _paused = false;
+    _failed = false;
     await _downloader.cancel(group);
     await _store.deleteAll();
     _set(await _read());

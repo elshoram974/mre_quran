@@ -123,6 +123,25 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a dua with no evidence opens a sheet with no empty section', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      dhikr: const Dhikr(
+        order: 1,
+        text: 'رَبِّ اغْفِرْ لِي',
+        repeat: 1,
+        repeatLabel: 'مرة',
+        variant: 0,
+      ),
+    );
+    expect(find.text('الدليل'), findsOneWidget);
+    expect(find.text('المصدر'), findsNothing);
+    expect(find.byType(AppReadingQuote), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a source that quotes words is a section of its own', (
     tester,
   ) async {

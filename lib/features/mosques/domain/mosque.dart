@@ -407,10 +407,19 @@ class NearbyMosques {
 
   /// The radii searched in turn, in metres, until enough mosques are found,
   /// when the person has not chosen one.
-  static const List<int> radii = [1000, 3000, 10000];
+  static const List<int> radii = [500, 1000, 3000, 10000];
 
   /// The radii a person can choose, in metres; 0 is [radii] in turn.
-  static const List<int> choices = [0, 1000, 2000, 5000, 10000, 20000];
+  static const List<int> choices = [
+    0,
+    300,
+    500,
+    1000,
+    2000,
+    5000,
+    10000,
+    20000,
+  ];
 
   /// How many mosques are enough to stop widening the search.
   static const int enough = 3;

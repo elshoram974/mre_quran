@@ -9,6 +9,7 @@ import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.core.app.NotificationManagerCompat
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 import org.json.JSONObject
@@ -38,6 +39,8 @@ internal class PrayerAlarmChannel(private val activity: Activity, messenger: Bin
                     result.success(null)
                 }
                 "canFillScreen" -> result.success(canFillScreen())
+                "canNotify" -> result.success(NotificationManagerCompat.from(activity).areNotificationsEnabled())
+                "openNotificationSettings" -> result.success(openNotificationSettings())
                 "openFillScreenSettings" -> result.success(openFillScreenSettings())
                 else -> result.notImplemented()
             }
@@ -132,6 +135,18 @@ internal class PrayerAlarmChannel(private val activity: Activity, messenger: Bin
     private fun canFillScreen(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
             activity.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
+
+    /** Opens the app's notification settings, where notifications are turned back on. */
+    private fun openNotificationSettings(): Boolean {
+        val target = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName)
+        return try {
+            activity.startActivity(target)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        }
+    }
 
     /** Opens the phone's setting that lets the app fill the screen; the app's own page when there is none. */
     private fun openFillScreenSettings(): Boolean {

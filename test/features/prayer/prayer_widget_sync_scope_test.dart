@@ -84,10 +84,50 @@ void main() {
     expect(await sent(tester, _Loading.new), isEmpty);
   });
 
-  testWidgets('once loaded with no place, the widgets are cleared', (
+  testWidgets('once loaded with no place, the widgets get the hint in the '
+      'app\'s language, direction and digits, with no days', (tester) async {
+    final updates = await sent(tester, _NoPlace.new);
+    final payload = updates.whereType<Map<Object?, Object?>>().single;
+    expect(payload['days'], isEmpty);
+    expect(payload['rtl'], isTrue);
+    expect(payload['useArabicDigits'], isTrue);
+    final labels = payload['labels'] as Map<Object?, Object?>;
+    expect(labels['title'], 'مواقيت الصلاة');
+    expect(labels['empty'], contains('مصحفي'));
+  });
+
+  testWidgets('the no-place hint follows an English widget language', (
     tester,
   ) async {
-    expect(await sent(tester, _NoPlace.new), contains(null));
+    final updates = await sent(
+      tester,
+      _NoPlace.new,
+      settings: const AppSettings(widgetLocaleCode: 'en'),
+    );
+    final payload = updates.whereType<Map<Object?, Object?>>().single;
+    expect(payload['rtl'], isFalse);
+    expect(payload['useArabicDigits'], isFalse);
+    final labels = payload['labels'] as Map<Object?, Object?>;
+    expect(labels['title'], 'Prayer times');
+  });
+
+  testWidgets('with the phone on a 24-hour clock the widgets write 24-hour '
+      'times, in the widgets\' digits', (tester) async {
+    tester.platformDispatcher.alwaysUse24HourFormatTestValue = true;
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    final updates = await sent(
+      tester,
+      _WithPlace.new,
+      settings: const AppSettings(widgetLocaleCode: 'en'),
+    );
+    final payload = updates.whereType<Map<Object?, Object?>>().last;
+    final times = payload['times'] as List<Object?>;
+    for (final time in times) {
+      expect(
+        (time as Map<Object?, Object?>)['time'],
+        matches(RegExp(r'^\d{2}:\d{2}$')),
+      );
+    }
   });
 
   testWidgets('sends sunrise and both calendar dates for every widget day', (

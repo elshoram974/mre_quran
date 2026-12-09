@@ -7,8 +7,8 @@ import '../../../core/widgets/app_notice.dart';
 import '../../prayer/application/prayer_provider.dart';
 import '../application/adhan_providers.dart';
 
-/// Says, in red, that battery saving can stop the adhan and the prayer's
-/// alerts, while any of them is on and the phone restricts the app's battery
+/// Says, in red, that battery saving can stop the adhan, the prayer's alerts
+/// and the prayer alarms, while any of them is on and the phone restricts the app's battery
 /// use; with a button to the app's settings, where the person makes it
 /// unrestricted, and on a phone whose maker has its own autostart page
 /// (Huawei, Xiaomi…), a button to that too. It looks again each time the app
@@ -18,7 +18,15 @@ import '../application/adhan_providers.dart';
 /// when unrestricted, in a quiet notice: no app can read that setting.
 class AdhanBatteryNotice extends ConsumerStatefulWidget {
   /// Creates the notice.
-  const AdhanBatteryNotice({super.key, this.autostartTip = false});
+  const AdhanBatteryNotice({
+    super.key,
+    this.autostartTip = false,
+    this.forAlarms = false,
+  });
+
+  /// Whether a prayer alarm is on, which battery saving can hold back as
+  /// well: the notice shows for that too.
+  final bool forAlarms;
 
   /// Whether the quiet reminder of the maker's autostart page shows.
   final bool autostartTip;
@@ -54,7 +62,9 @@ class _AdhanBatteryNoticeState extends ConsumerState<AdhanBatteryNotice> {
         (state) => state.value?.settings.needsSchedule ?? false,
       ),
     );
-    if (!playing && !alerting) return const SizedBox.shrink();
+    if (!playing && !alerting && !widget.forAlarms) {
+      return const SizedBox.shrink();
+    }
     final unrestricted =
         ref.watch(adhanBatteryUnrestrictedProvider).value ?? true;
     final autostart = ref.watch(adhanAutostartProvider).value ?? false;

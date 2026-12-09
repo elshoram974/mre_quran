@@ -33,6 +33,9 @@ abstract final class AppTokens {
   /// Inner padding of cards that hold free content.
   static const double cardPadding = 16;
 
+  /// Height of a placeholder standing for one tile card while a list loads.
+  static const double skeletonTile = 76;
+
   /// Inner padding of hero panels.
   static const double heroPadding = 20;
 

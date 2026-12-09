@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 
 import '../core/diagnostics/app_logger.dart';
 import '../core/theme/app_tokens.dart';
+import '../core/widgets/app_pin_map.dart';
 import '../features/about/presentation/licences_page.dart';
 import '../features/home_widgets/presentation/home_widgets_page.dart';
 import '../features/adhkar/presentation/adhkar_group_page.dart';
@@ -31,6 +32,7 @@ import '../features/reminders/presentation/reminders_page.dart';
 import '../features/prayer/presentation/qibla_page.dart';
 import '../features/mosques/domain/mosque.dart';
 import '../features/mosques/presentation/mosque_add_page.dart';
+import '../features/mosques/presentation/mosque_map_page.dart';
 import '../features/mosques/presentation/mosques_page.dart';
 import '../features/quran_index/presentation/quran_index_page.dart';
 import '../features/quran_text/presentation/quran_search_page.dart';
@@ -199,6 +201,21 @@ final routerProvider = Provider<GoRouter>((ref) {
             existing: state.extra is Mosque ? state.extra! as Mosque : null,
           ),
         ),
+      ),
+      GoRoute(
+        path: AppRoute.mosqueMap.path,
+        pageBuilder: (context, state) {
+          final start = state.extra;
+          return _page(
+            context,
+            state,
+            MosqueMapPage(
+              initial: start is MapPoint
+                  ? start
+                  : (latitude: 0.0, longitude: 0.0),
+            ),
+          );
+        },
       ),
       GoRoute(
         path: AppRoute.settingsView.path,
@@ -431,6 +448,7 @@ enum AppRoute {
   qibla('/qibla'),
   mosques('/mosques'),
   mosqueAdd('/mosques/add'),
+  mosqueMap('/mosques/map'),
   adhan('/adhan'),
   prayerTuning('/prayer-tuning'),
   iqama('/iqama'),
