@@ -39,7 +39,13 @@ internal object PrayerAlarmScheduler {
     private const val RING_NOW_ID = 7_009_993
     private const val SNOOZE_STOP_ID = 7_009_992
     private const val SNOOZE_NOTICE_ID = 7_009_991
-    private const val NOTICE_CHANNEL = "prayer_alarm_upcoming"
+    /**
+     * A channel of the lowest importance: the notice sits in the shade and puts no
+     * icon in the status bar. A channel's importance cannot be changed once made, so
+     * this has its own id, and the first one is removed.
+     */
+    private const val NOTICE_CHANNEL = "prayer_alarm_upcoming_quiet"
+    private const val OLD_NOTICE_CHANNEL = "prayer_alarm_upcoming"
     private const val NOTICE_TAG = "prayer_alarm_upcoming"
     private const val SKIPPED_PREFERENCES = "prayer_alarm_skipped"
 
@@ -201,11 +207,12 @@ internal object PrayerAlarmScheduler {
         if (left <= 0 || !NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
         val manager = context.getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            manager.deleteNotificationChannel(OLD_NOTICE_CHANNEL)
             manager.createNotificationChannel(
                 NotificationChannel(
                     NOTICE_CHANNEL,
                     config.optString("channelName", "Prayer alarms"),
-                    NotificationManager.IMPORTANCE_LOW,
+                    NotificationManager.IMPORTANCE_MIN,
                 ),
             )
         }
@@ -218,6 +225,7 @@ internal object PrayerAlarmScheduler {
                 .setContentTitle(config.optString("noticeTitle", "Upcoming alarm"))
                 .setContentText(entry.optString("body"))
                 .setCategory(NotificationCompat.CATEGORY_EVENT)
+                .setPriority(NotificationCompat.PRIORITY_MIN)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setWhen(entry.getLong("ringAt"))
                 .setShowWhen(true)
@@ -227,7 +235,7 @@ internal object PrayerAlarmScheduler {
                 .setContentIntent(show(context))
                 .addAction(
                     0,
-                    config.optString("skipLabel", "Skip this ring"),
+                    config.optString("skipLabel", "Stop today's alarm"),
                     PendingIntent.getBroadcast(
                         context,
                         id,

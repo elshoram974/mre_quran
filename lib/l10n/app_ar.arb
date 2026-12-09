@@ -585,10 +585,10 @@
   "alarmOptionsHint": "لكل منبهات الصلاة.",
   "alarmSnoozeLength": "مدة الغفوة",
   "alarmUpcomingLabel": "إشعار قبل المنبه",
-  "alarmUpcomingHint": "إشعار هادئ بأن المنبه القادم قريب، وفيه زر لتخطّي هذه المرة فقط.",
+  "alarmUpcomingHint": "إشعار هادئ بأن المنبه القادم قريب، بلا أيقونة في شريط الحالة. فيه زر لإيقاف المنبه اليوم فقط، والضغط عليه يفتح صفحة المنبهات.",
   "alarmUpcomingOff": "بدون",
   "alarmUpcomingTitle": "منبه قادم",
-  "alarmUpcomingSkip": "تخطّي هذه المرة",
+  "alarmUpcomingSkip": "إيقاف المنبه اليوم",
   "alarmUpcomingBody": "منبه {name} الساعة {time} · يرنّ بعد {left}",
   "@alarmUpcomingBody": {
     "placeholders": {

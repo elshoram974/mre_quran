@@ -686,10 +686,10 @@
   "alarmOptionsHint": "For every prayer alarm.",
   "alarmSnoozeLength": "Snooze length",
   "alarmUpcomingLabel": "Notice before an alarm",
-  "alarmUpcomingHint": "A quiet notice that the next alarm is coming, with a button to skip that one ring.",
+  "alarmUpcomingHint": "A quiet notice that the next alarm is coming, with no status-bar icon. It has a button to stop today's alarm only, and a tap opens the alarms page.",
   "alarmUpcomingOff": "Off",
   "alarmUpcomingTitle": "Upcoming alarm",
-  "alarmUpcomingSkip": "Skip this ring",
+  "alarmUpcomingSkip": "Stop today's alarm",
   "alarmUpcomingBody": "{name} alarm at {time} · rings in {left}",
   "@alarmUpcomingBody": {
     "placeholders": {
