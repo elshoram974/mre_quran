@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/time/clock_text.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../quran_index/application/quran_metadata_provider.dart';
@@ -63,12 +64,9 @@ class PlayerWords {
     return l10n.juzTitle(digits('${data.juzOf(item.ayahRef)}'));
   }
 
-  /// A time as minutes and seconds, «٢:٠٥».
-  String time(Duration? value) {
-    if (value == null) return l10n.playerTimeUnknown;
-    final seconds = value.inSeconds;
-    final text =
-        '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
-    return digits(text);
-  }
+  /// A running time, «٢:٠٥», with hours and days once it is that long;
+  /// shaped like [widest] when that is the total beside it.
+  String time(Duration? value, {Duration? widest}) => value == null
+      ? l10n.playerTimeUnknown
+      : digits(clockText(value, widest: widest));
 }

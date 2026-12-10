@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../core/widgets/app_snack_bar.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -29,8 +31,6 @@ import 'ayah_share_format.dart';
 import 'ayah_share_sheet.dart';
 import 'asbab_sheet.dart';
 import 'tafsir_sheet.dart';
-import '../../../core/remote_config/remote_values.dart';
-import '../../../core/remote_config/remote_values_provider.dart';
 
 /// Opens the actions for [target]: copy with its reference, read its tafsir
 /// (the reading [tafsir] it is from; none when null), share, choose more ayahs with it when
@@ -206,8 +206,10 @@ class _AyahActions extends ConsumerWidget {
         .name(Localizations.localeOf(context).languageCode);
 
     final edition = tafsir;
-    // Either may be hidden from afar (`disabled_features`).
-    final remote = ref.watch(remoteValuesProvider);
+    // Either may be turned off from afar (`enabled_features`).
+    final features = ref.watch(featuresProvider);
+    final listening = features.has(AppFeature.readerListening);
+    final sharing = features.has(AppFeature.ayahSharing);
     final rows = <Widget>[
       _ActionRow(
         key: const ValueKey('ayahReciter'),
@@ -219,7 +221,7 @@ class _AyahActions extends ConsumerWidget {
       ),
       // Both always offered: each sheet says when it has nothing recorded.
       if (edition != null) ...[
-        if (remote.allows(RemoteFeature.tafsir))
+        if (features.has(AppFeature.tafsir))
           _ActionRow(
             icon: Icons.menu_book_outlined,
             title: l10n.tafsirAction,
@@ -227,7 +229,7 @@ class _AyahActions extends ConsumerWidget {
             onTap: () =>
                 then((root) => showTafsir(root, edition, text, target)),
           ),
-        if (remote.allows(RemoteFeature.asbab))
+        if (features.has(AppFeature.asbab))
           _ActionRow(
             icon: Icons.history_edu_outlined,
             title: l10n.asbabAction,
@@ -236,22 +238,23 @@ class _AyahActions extends ConsumerWidget {
                 then((root) => showAyahAsbab(root, edition, text, target)),
           ),
       ],
-      _ActionRow(
-        icon: Icons.playlist_add_rounded,
-        title: l10n.listenSpanAddToPlaylist,
-        opens: true,
-        onTap: () async {
-          // The recordings are numbered as Hafs: an edition's ayah may be
-          // two of Hafs's.
-          final map = await ref.read(clipMapProvider.future);
-          if (!context.mounted) return;
-          final hafs = map.hafsOf(target);
-          then(
-            (root) =>
-                showAddToPlaylistSheet(root, from: hafs.first, to: hafs.last),
-          );
-        },
-      ),
+      if (listening && features.has(AppFeature.playlists))
+        _ActionRow(
+          icon: Icons.playlist_add_rounded,
+          title: l10n.listenSpanAddToPlaylist,
+          opens: true,
+          onTap: () async {
+            // The recordings are numbered as Hafs: an edition's ayah may be
+            // two of Hafs's.
+            final map = await ref.read(clipMapProvider.future);
+            if (!context.mounted) return;
+            final hafs = map.hafsOf(target);
+            then(
+              (root) =>
+                  showAddToPlaylistSheet(root, from: hafs.first, to: hafs.last),
+            );
+          },
+        ),
       if (selectMore != null)
         _ActionRow(
           icon: Icons.playlist_add_check_rounded,
@@ -278,24 +281,28 @@ class _AyahActions extends ConsumerWidget {
         children: [
           AppActionStrip(
             actions: [
-              AppStripAction(
-                icon: Icons.play_arrow_rounded,
-                label: l10n.readerListenAction,
-                onTap: listen,
-              ),
-              AppStripAction(
-                icon: Icons.copy_outlined,
-                label: l10n.copyAyah,
-                onTap: copy,
-              ),
-              AppStripAction(
-                icon: Icons.share_outlined,
-                label: l10n.shareAyah,
-                onTap: () => then(
-                  (root) => showAyahShare(root, text, AyahRange.single(target)),
+              if (listening)
+                AppStripAction(
+                  icon: Icons.play_arrow_rounded,
+                  label: l10n.readerListenAction,
+                  onTap: listen,
                 ),
-              ),
-              if (bookmarks)
+              if (sharing)
+                AppStripAction(
+                  icon: Icons.copy_outlined,
+                  label: l10n.copyAyah,
+                  onTap: copy,
+                ),
+              if (sharing)
+                AppStripAction(
+                  icon: Icons.share_outlined,
+                  label: l10n.shareAyah,
+                  onTap: () => then(
+                    (root) =>
+                        showAyahShare(root, text, AyahRange.single(target)),
+                  ),
+                ),
+              if (bookmarks && features.has(AppFeature.bookmarks))
                 AppStripAction(
                   icon: bookmarked
                       ? Icons.bookmark_rounded

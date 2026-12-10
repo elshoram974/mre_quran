@@ -63,7 +63,7 @@ class AdhanVoice {
     required this.bytes,
     required this.sha256,
     required this.sourceUrl,
-    required this.license,
+    this.license,
     required this.credit,
     this.url,
     this.extension = 'audio',
@@ -106,7 +106,7 @@ class AdhanVoice {
   final String sourceUrl;
 
   /// The terms it is shared under.
-  final AdhanLicense license;
+  final AdhanLicense? license;
 
   /// Who to credit.
   final String credit;

@@ -2,6 +2,7 @@ import '../../../core/config/app_config.dart';
 import '../domain/ayah_clip.dart';
 import '../domain/recitation_item.dart';
 import '../domain/reciter.dart';
+import 'reciters_catalogue.dart';
 
 /// Where [clip] of [reciter] is on the server.
 Uri ayahClipUri(Reciter reciter, AyahClip clip) =>
@@ -20,3 +21,158 @@ Uri basmalaClipUri(Reciter reciter) {
 Uri recitationItemUri(RecitationItem item, {bool basmala = false}) => basmala
     ? basmalaClipUri(item.reciter)
     : ayahClipUri(item.reciter, item.clip);
+
+/// Every address of the recording at [url]: [url] itself, then the same
+/// reciter's mirrors. Just [url] when it is not a reciter's file.
+List<Uri> clipUriCandidates(Uri url) {
+  final address = url.toString();
+  for (final reciter in RecitersCatalogue.all) {
+    final folder = '${AppConfig.recitationBase}${reciter.folder}/';
+    if (!address.startsWith(folder)) continue;
+    final name = address.substring(folder.length);
+    // A mirror has no basmala file of its own: the reciter's Al-Fatiha 1 is
+    // the same words in the same voice.
+    final clip = AyahClip.parseFileName(
+      reciter.id,
+      name == reciter.basmalaFile && !name.startsWith('0')
+          ? '001001.mp3'
+          : name,
+    );
+    if (clip == null) break;
+    return [
+      url,
+      for (final mirror in reciter.mirrors)
+        Uri.parse(switch (mirror) {
+          QuranicAudioMirror() =>
+            '${AppConfig.quranicAudioBase}${reciter.folder}/${clip.fileName}',
+          IslamicNetworkMirror(:final edition) =>
+            '${AppConfig.islamicNetworkAudioBase}${reciter.kbps}/$edition/'
+                '${ayahNumberInMushaf(clip.surah, clip.ayah)}.mp3',
+        }),
+    ];
+  }
+  return [url];
+}
+
+/// The ayah's number counted from the start of the Mushaf, 1 to 6236, in
+/// Hafs numbering.
+int ayahNumberInMushaf(int surah, int ayah) => _surahStarts[surah - 1] + ayah;
+
+/// How many ayahs come before each surah, as in `assets/quran/quran-data.xml`
+/// (a test holds the two together).
+const List<int> _surahStarts = <int>[
+  0,
+  7,
+  293,
+  493,
+  669,
+  789,
+  954,
+  1160,
+  1235,
+  1364,
+  1473,
+  1596,
+  1707,
+  1750,
+  1802,
+  1901,
+  2029,
+  2140,
+  2250,
+  2348,
+  2483,
+  2595,
+  2673,
+  2791,
+  2855,
+  2932,
+  3159,
+  3252,
+  3340,
+  3409,
+  3469,
+  3503,
+  3533,
+  3606,
+  3660,
+  3705,
+  3788,
+  3970,
+  4058,
+  4133,
+  4218,
+  4272,
+  4325,
+  4414,
+  4473,
+  4510,
+  4545,
+  4583,
+  4612,
+  4630,
+  4675,
+  4735,
+  4784,
+  4846,
+  4901,
+  4979,
+  5075,
+  5104,
+  5126,
+  5150,
+  5163,
+  5177,
+  5188,
+  5199,
+  5217,
+  5229,
+  5241,
+  5271,
+  5323,
+  5375,
+  5419,
+  5447,
+  5475,
+  5495,
+  5551,
+  5591,
+  5622,
+  5672,
+  5712,
+  5758,
+  5800,
+  5829,
+  5848,
+  5884,
+  5909,
+  5931,
+  5948,
+  5967,
+  5993,
+  6023,
+  6043,
+  6058,
+  6079,
+  6090,
+  6098,
+  6106,
+  6125,
+  6130,
+  6138,
+  6146,
+  6157,
+  6168,
+  6176,
+  6179,
+  6188,
+  6193,
+  6197,
+  6204,
+  6207,
+  6213,
+  6216,
+  6221,
+  6225,
+  6230,
+];

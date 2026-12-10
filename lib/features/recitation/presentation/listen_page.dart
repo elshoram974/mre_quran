@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_fields/mre_fields.dart';
 
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../core/layout/adaptive_layout.dart';
@@ -197,9 +199,16 @@ class _ListenPageState extends ConsumerState<ListenPage> {
                       AppSectionHeader(title: l10n.listenQuickTitle),
                       const _QuickStarts(),
                       const SizedBox(height: AppTokens.spaceSection),
-                      const PlaylistsSection(),
-                      const SizedBox(height: AppTokens.spaceMedium),
-                      const DownloadsTile(),
+                      if (ref
+                          .watch(featuresProvider)
+                          .has(AppFeature.playlists)) ...[
+                        const PlaylistsSection(),
+                        const SizedBox(height: AppTokens.spaceMedium),
+                      ],
+                      if (ref
+                          .watch(featuresProvider)
+                          .has(AppFeature.recitationDownloads))
+                        const DownloadsTile(),
                       const SizedBox(height: AppTokens.spaceSection),
                       AppSectionHeader(title: l10n.listenSurahsTitle),
                       MRETextField(

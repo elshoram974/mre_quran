@@ -12,7 +12,6 @@ import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_tag.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../adhan/application/adhan_providers.dart';
-import '../../../l10n/generated/app_localizations.dart';
 
 /// On what terms something in the app is used.
 enum _Terms {
@@ -21,17 +20,17 @@ enum _Terms {
 
   /// The publisher's own terms, which allow digital use with credit.
   publisher,
-
-  /// Put online by its publisher for anyone to use, with no licence named.
-  publicUse,
 }
 
 /// One source: what it is and where it comes from, and on what terms.
 class _Entry {
-  const _Entry(this.text, this.terms, [this.licence]);
+  const _Entry(this.text, [this.terms, this.licence]);
 
   final String text;
-  final _Terms terms;
+
+  /// Null when there is no licence to name: the entry then says only where
+  /// it comes from.
+  final _Terms? terms;
 
   /// The licence's name, for [_Terms.open].
   final String? licence;
@@ -42,9 +41,9 @@ class _Entry {
 /// and dua recording (listed from the catalogue itself, so a new voice is
 /// never left out), the reminder sounds, the prayer-time libraries, the
 /// magnetic model behind the Qibla compass, the fonts and the icons; and the
-/// licences of the software libraries. Each entry says on a tag whether it
-/// is under an open licence or in the public domain, on the publisher's
-/// terms, or still waiting for permission. Reached from the privacy settings.
+/// licences of the software libraries. An entry with a licence or publisher's
+/// terms names it on a tag; one with none says only where it comes from.
+/// Reached from the privacy settings.
 class LicencesPage extends ConsumerWidget {
   /// Creates the page.
   const LicencesPage({super.key});
@@ -114,24 +113,31 @@ class LicencesPage extends ConsumerWidget {
                       )
                     : null,
                 entries: [
-                  _Entry(l10n.creditsAudioIntro, _Terms.publicUse),
+                  _Entry(l10n.creditsAudioIntro),
                   for (final voice in voices)
-                    _Entry(
-                      l10n.creditsAudioVoice(
-                        voice.title(language),
-                        voice.credit,
-                        voice.sourceUrl,
-                        _licence(l10n, voice.license.name),
+                    if (voice.license case final license?)
+                      _Entry(
+                        l10n.creditsAudioVoice(
+                          voice.title(language),
+                          voice.credit,
+                          voice.sourceUrl,
+                          license.name,
+                        ),
+                        _Terms.open,
+                        license.name,
+                      )
+                    else
+                      _Entry(
+                        l10n.creditsAudioVoicePlain(
+                          voice.title(language),
+                          voice.credit,
+                          voice.sourceUrl,
+                        ),
                       ),
-                      voice.license.name == _publicUseName
-                          ? _Terms.publicUse
-                          : _Terms.open,
-                      voice.license.name,
-                    ),
-                  _Entry(l10n.creditsAudioDuaMishary, _Terms.publicUse),
-                  _Entry(l10n.creditsAudioDuaShaarawy, _Terms.publicUse),
-                  _Entry(l10n.creditsAudioIqama, _Terms.publicUse),
-                  _Entry(l10n.creditsAudioNear, _Terms.publicUse),
+                  _Entry(l10n.creditsAudioDuaMishary),
+                  _Entry(l10n.creditsAudioDuaShaarawy),
+                  _Entry(l10n.creditsAudioIqama),
+                  _Entry(l10n.creditsAudioNear),
                   _Entry(l10n.creditsAudioSunrise, _Terms.open, 'CC0 1.0'),
                 ],
               ),
@@ -170,14 +176,6 @@ class LicencesPage extends ConsumerWidget {
       ),
     );
   }
-
-  /// How the catalogue marks a recording published for public use, with no
-  /// licence named.
-  static const String _publicUseName = 'Permission pending';
-
-  /// A recording's licence, or that it is published for public use.
-  static String _licence(AppLocalizations l10n, String name) =>
-      name == _publicUseName ? l10n.creditsPublicUse : name;
 }
 
 /// A heading and its sources, one paragraph each with its terms, in a card.
@@ -205,23 +203,21 @@ class _Section extends StatelessWidget {
             children: [
               for (final (index, entry) in entries.indexed) ...[
                 if (index > 0) const Divider(height: 24),
-                switch (entry.terms) {
-                  _Terms.open => AppTag(
-                    entry.licence ?? l10n.licenceOpen,
-                    icon: Icons.verified_outlined,
-                    tone: AppTagTone.primary,
-                  ),
-                  _Terms.publisher => AppTag(
-                    l10n.licencePublisher,
-                    icon: Icons.handshake_outlined,
-                    tone: AppTagTone.secondary,
-                  ),
-                  _Terms.publicUse => AppTag(
-                    l10n.creditsPublicUse,
-                    icon: Icons.public_rounded,
-                  ),
-                },
-                const SizedBox(height: AppTokens.spaceSmall),
+                if (entry.terms case final terms?) ...[
+                  switch (terms) {
+                    _Terms.open => AppTag(
+                      entry.licence ?? l10n.licenceOpen,
+                      icon: Icons.verified_outlined,
+                      tone: AppTagTone.primary,
+                    ),
+                    _Terms.publisher => AppTag(
+                      l10n.licencePublisher,
+                      icon: Icons.handshake_outlined,
+                      tone: AppTagTone.secondary,
+                    ),
+                  },
+                  const SizedBox(height: AppTokens.spaceSmall),
+                ],
                 Text(entry.text),
               ],
               if (status case final status?) ...[

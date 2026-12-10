@@ -130,10 +130,9 @@
       }
     }
   },
-  "creditsPublicUse": "Published for public use",
   "licencesTitle": "Licences and sources",
   "licencesTileHint": "Where every text, page, sound and font comes from, and under what licence",
-  "licencesLegend": "Each source carries a tag: an open licence by name; «Publisher's terms» for what its publisher allows in digital use with credit; or «Published for public use» for recordings their publishers put online for anyone to use, without naming a licence.",
+  "licencesLegend": "A tag names a source's open licence, or «Publisher's terms» for what its publisher allows in digital use with credit.",
   "licenceOpen": "Open licence",
   "licencePublisher": "Publisher's terms",
   "licencePublicDomain": "Public domain",
@@ -164,6 +163,14 @@
       }
     }
   },
+  "creditsAudioVoicePlain": "{title}: {credit}. Source: {source}.",
+  "@creditsAudioVoicePlain": {
+    "placeholders": {
+      "title": {"type": "String"},
+      "credit": {"type": "String"},
+      "source": {"type": "String"}
+    }
+  },
   "creditsAudioVoice": "{title}: {credit}. Source: {source}. Licence: {license}.",
   "creditsAudioDuaMishary": "The dua after the adhan by Sheikh Mishary Alafasy: from his adhan recording on archive.org.",
   "creditsAudioDuaShaarawy": "The dua after the adhan by Sheikh Muhammad Metwalli Al-Shaarawy (downloaded when chosen): archive.org (Sheikh Al-Shaarawy's duas, first file).",
@@ -176,7 +183,7 @@
   "sourcesAdhkar": "Adhkar and duas",
   "sourcesMushaf": "Printed Mushaf and the readings",
   "sourcesQuran": "The Quran",
-  "sourcesIntro": "Every text, font, page and sound in the app: where it comes from, and on what terms. Every file is checked against its checksum before it is used.",
+  "sourcesIntro": "Every text, font, page and sound in the app, and where it comes from. Every file is checked against its checksum before it is used.",
   "creditsTanzil": "Quran text and index data (surahs, juz, page starts): Tanzil Project, CC BY 3.0, https://tanzil.net. The files are bundled unmodified, with their copyright notice, and verified by checksum.",
   "creditsImages": "Printed Mushaf pages: artwork from the digital Madinah Mushaf (Hafs, 1441 AH) of the King Fahd Glorious Quran Printing Complex, https://qurancomplex.gov.sa; all rights remain with the Complex. Vector pages and ayah positions: the Quran.ws project (quran-svg), CC BY 4.0, https://quran.ws. Every page was compared with the Complex's master file, and the Complex's source files are kept with them, at https://github.com/elshoram974/mre_quran_mushaf. Pages are downloaded when needed, and every file is verified by checksum before it is shown.",
   "done": "Done",
@@ -235,7 +242,7 @@
   },
   "adhkarPrayerSection": "After each prayer",
   "adhkarPrayerSwitch": "Remind me after each prayer",
-  "adhkarPrayerSwitchHint": "Prayer times are worked out on your phone from your approximate location. Nothing is sent anywhere.",
+  "adhkarPrayerSwitchHint": "Prayer times are worked out on your phone from your saved place.",
   "adhkarPrayerMethod": "Calculation method",
   "adhkarPrayerAfter": "Reminder after the prayer",
   "adhkarPrayerAfterAuto": "After the iqama and the prayer, about",
@@ -906,7 +913,7 @@
       }
     }
   },
-  "qiblaPlaceNote": "Worked out on your phone from your approximate place. Nothing is sent anywhere.",
+  "qiblaPlaceNote": "Worked out on your phone from your saved place.",
   "compassNorth": "north",
   "compassNorthEast": "north-east",
   "compassEast": "east",
@@ -1019,7 +1026,7 @@
       }
     }
   },
-  "adhanInfo": "Source and licence",
+  "adhanInfo": "About the recording",
   "adhanCreditLine": "Credit: {credit}",
   "@adhanCreditLine": {
     "placeholders": {
@@ -1060,7 +1067,6 @@
     }
   },
   "adhanUnsupported": "On iPhone, the system lets no app start a long sound by itself. So the prayer-time alert rings with the first 30 seconds of the adhan (the Fajr adhan at Fajr), and it comes through Focus.",
-  "adhanLicenseNote": "Recordings of well-known muezzins are not included because none is freely licensed. Every voice here is shared under the licence shown.",
   "adhanStopAction": "Stop the adhan",
   "adhanChannelName": "Adhan",
   "settingsHaptics": "Vibration",
@@ -3376,5 +3382,17 @@
   "dlNoticeTitle": "Downloading the recitation",
   "dlNoticeBody": "It goes on while you use your phone.",
   "dlNoticeFailedTitle": "The recitation download stopped",
-  "dlNoticeFailedBody": "Open the app to try again."
+  "dlNoticeFailedBody": "Open the app to try again.",
+  "privacyPolicyOpenBrowser": "Open in browser",
+  "consentTitle": "Before you start",
+  "consentIntro": "Read the privacy policy and agree to it to use the app. Apart from fetching this page, nothing is sent before you agree.",
+  "consentAgree": "Agree and continue",
+  "consentDecline": "I do not agree",
+  "consentDeclinedTitle": "We cannot go on without your agreement",
+  "consentDeclinedBody": "The app can only be used once you agree to the privacy policy. You can close it now and come back whenever you like.",
+  "consentReadAgain": "Back to the policy",
+  "consentCloseApp": "Close the app",
+  "consentOtherLanguage": "العربية",
+  "policyUpdatedTitle": "The privacy policy was updated",
+  "policyUpdatedIntro": "Please read the new text and agree to it to go on."
 }

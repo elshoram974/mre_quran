@@ -6,10 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../quran_index/domain/quran_metadata.dart';
+import '../../recitation/application/recitation_controller.dart';
 import '../application/reader_immersive_provider.dart';
 import 'hizb_label.dart';
 import 'page_scrubber.dart';
 import 'reader_bar.dart';
+import 'reader_playback_layer.dart';
 
 /// The reader's bottom controls: where the reader is, and the display
 /// options.
@@ -52,6 +54,15 @@ class ReaderControls extends ConsumerStatefulWidget {
 
   /// Opens the index to browse surahs.
   final VoidCallback onSurah;
+
+  /// Where the docked player starts: past the surah and page pills.
+  static const double dockStart =
+      AppTokens.readerPlacePillMaxWidth +
+      AppTokens.readerDockedPillWidth +
+      2 * AppTokens.spaceSmall;
+
+  /// Room the docked player leaves at the end, for the display options.
+  static const double dockEnd = ReaderPlacePill.extent + AppTokens.spaceSmall;
 
   @override
   ConsumerState<ReaderControls> createState() => _ReaderControlsState();
@@ -137,14 +148,21 @@ class _ReaderControlsState extends ConsumerState<ReaderControls>
     final open = ref.watch(readerScrubberProvider);
     final scrubber = ref.read(readerScrubberProvider.notifier);
     // The pills have fixed room, like the toolbar above the page.
-    final pills = MediaQuery.withClampedTextScaling(
+    // While a recitation plays on a wide window the player sits in this row,
+    // between the page pill and the display options.
+    final playing = ref.watch(
+      recitationControllerProvider.select((s) => s.isActive),
+    );
+    Widget pills(bool docked) => MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.3,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Flexible(
+            flex: docked ? 0 : 1,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(
+              constraints: BoxConstraints(
+                minWidth: docked ? AppTokens.readerPlacePillMaxWidth : 0,
                 maxWidth: AppTokens.readerPlacePillMaxWidth,
               ),
               child: ReaderFloatingSurface(
@@ -165,16 +183,22 @@ class _ReaderControlsState extends ConsumerState<ReaderControls>
             ),
           ),
           const SizedBox(width: AppTokens.spaceSmall),
-          Expanded(
-            child: ReaderPlacePill(
-              key: _pill,
-              title: _title(widget.page),
-              subtitle: _place(widget.page),
-              progress: widget.page / widget.metadata.pageCount,
-              tooltip: l10n.scrubberOpen,
-              onPressed: scrubber.open,
+          Flexible(
+            flex: docked ? 0 : 1,
+            fit: docked ? FlexFit.loose : FlexFit.tight,
+            child: SizedBox(
+              width: docked ? AppTokens.readerDockedPillWidth : null,
+              child: ReaderPlacePill(
+                key: _pill,
+                title: _title(widget.page),
+                subtitle: _place(widget.page),
+                progress: widget.page / widget.metadata.pageCount,
+                tooltip: l10n.scrubberOpen,
+                onPressed: scrubber.open,
+              ),
             ),
           ),
+          if (docked) const Spacer(),
           const SizedBox(width: AppTokens.spaceSmall),
           ReaderFloatingSurface(
             padding: EdgeInsets.zero,
@@ -217,7 +241,12 @@ class _ReaderControlsState extends ConsumerState<ReaderControls>
                   excluding: showing,
                   child: Opacity(
                     opacity: (1 - 2 * t).clamp(0.0, 1.0),
-                    child: pills,
+                    child: LayoutBuilder(
+                      builder: (context, constraints) => pills(
+                        playing &&
+                            ReaderPlaybackLayer.docksAt(constraints.maxWidth),
+                      ),
+                    ),
                   ),
                 ),
               ),

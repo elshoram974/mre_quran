@@ -179,7 +179,7 @@ class _MiniPlayerLayerState extends ConsumerState<MiniPlayerLayer>
 
   Widget _player(double bottom) {
     final player = ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: AppTokens.contentMaxWidth),
+      constraints: const BoxConstraints(maxWidth: AppTokens.playerBarMaxWidth),
       child: Padding(
         padding: EdgeInsetsDirectional.only(
           start: AppTokens.gutterCompact,

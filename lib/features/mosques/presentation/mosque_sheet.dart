@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../app/router.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/l10n/l10n.dart';
@@ -120,17 +122,18 @@ class MosqueSheet extends ConsumerWidget {
           AppSectionHeader(title: l10n.mosqueAbout),
           _Details(mosque: mosque, open: open),
           const SizedBox(height: AppTokens.spaceSmall),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
-              onPressed: () {
-                Navigator.of(context).pop();
-                context.push(AppRoute.mosqueAdd.path, extra: mosque);
-              },
-              icon: const Icon(Icons.edit_note_outlined),
-              label: Text(l10n.mosqueDetailsAdd),
+          if (ref.watch(featuresProvider).has(AppFeature.mosqueReports))
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  context.push(AppRoute.mosqueAdd.path, extra: mosque);
+                },
+                icon: const Icon(Icons.edit_note_outlined),
+                label: Text(l10n.mosqueDetailsAdd),
+              ),
             ),
-          ),
         ],
       ),
     );

@@ -2,6 +2,9 @@ import 'dart:convert';
 
 import 'package:meta/meta.dart';
 
+import '../config/app_config.dart';
+import '../features/app_feature.dart';
+
 /// The store an install came from, and so where its updates come from. Its
 /// [key] names its rules in `app_update_config`.
 enum AppStore {
@@ -115,16 +118,6 @@ class MediaHost {
   int get hashCode => Object.hash(base, archives);
 }
 
-/// The parts of the app that can be turned off from afar, by their names in
-/// `disabled_features`.
-abstract final class RemoteFeature {
-  /// The tafsir of an ayah.
-  static const String tafsir = 'tafsir';
-
-  /// The occasions of revelation (asbab al-nuzul).
-  static const String asbab = 'asbab';
-}
-
 /// What Firebase Remote Config says, read with a fallback for every key: a
 /// value missing, of the wrong type, or not well-formed gives the default,
 /// so nothing sent from afar can stop the app.
@@ -139,9 +132,13 @@ class RemoteValues {
     this.storeLinks = const {},
     this.mediaHosts = const {},
     this.disabledEditions = const {},
-    this.disabledFeatures = const {},
+    this.features = Features.all,
+    this.contactEmail = '',
+    this.contactWhatsApp = '',
+    this.received = false,
     this.privacyPolicyUrl = '',
     this.privacyPolicyVersion = 0,
+    this.recitationMirrors = false,
   });
 
   /// Reads the values through [value], which gives a key's text, empty when
@@ -177,9 +174,17 @@ class RemoteValues {
             key: ?_host(host),
       },
       disabledEditions: _names(json(disabledEditionsKey)),
-      disabledFeatures: _names(json(disabledFeaturesKey)),
+      features: switch (json(enabledFeaturesKey)) {
+        final List<Object?> names => Features.of(names),
+        _ => Features.all,
+      },
+      contactEmail: _email(value(contactEmailKey)),
+      contactWhatsApp: _phone(value(contactWhatsAppKey)),
+      received: true,
       privacyPolicyUrl: _webAddress(value(privacyPolicyUrlKey)) ?? '',
       privacyPolicyVersion: int.tryParse(value(privacyPolicyVersionKey)) ?? 0,
+      recitationMirrors:
+          value(recitationMirrorsKey).trim().toLowerCase() == 'true',
     );
   }
 
@@ -199,14 +204,25 @@ class RemoteValues {
   /// The editions hidden from everyone (`disabled_mushaf_editions`).
   static const String disabledEditionsKey = 'disabled_mushaf_editions';
 
-  /// The features hidden from everyone (`disabled_features`).
-  static const String disabledFeaturesKey = 'disabled_features';
+  /// The features that are on (`enabled_features`, D-133).
+  static const String enabledFeaturesKey = 'enabled_features';
+
+  /// The address people can write to (`contact_email`).
+  static const String contactEmailKey = 'contact_email';
+
+  /// The WhatsApp number people can write to (`contact_whatsapp`).
+  static const String contactWhatsAppKey = 'contact_whatsapp';
 
   /// The privacy policy's address (`privacy_policy_url`).
   static const String privacyPolicyUrlKey = 'privacy_policy_url';
 
-  /// The privacy policy's version (`privacy_policy_version`), kept for later.
+  /// The privacy policy's version (`privacy_policy_version`). Raised above
+  /// the one a person agreed to, the app shows the new text and asks again.
   static const String privacyPolicyVersionKey = 'privacy_policy_version';
+
+  /// Whether a recitation may come from a mirror when everyayah.com fails
+  /// (`use_recitation_mirrors`, D-135).
+  static const String recitationMirrorsKey = 'use_recitation_mirrors';
 
   /// The values the app holds before any arrive, and keeps for a key that
   /// arrives unreadable: no update asked for, nothing hidden, nothing moved.
@@ -218,9 +234,14 @@ class RemoteValues {
     for (final key in storeLinkKeys.values) key: '',
     mediaHostsKey: '{}',
     disabledEditionsKey: '[]',
-    disabledFeaturesKey: '[]',
+    enabledFeaturesKey: jsonEncode([
+      for (final feature in AppFeature.values) feature.id,
+    ]),
+    contactEmailKey: '',
+    contactWhatsAppKey: '',
     privacyPolicyUrlKey: '',
-    privacyPolicyVersionKey: 0,
+    privacyPolicyVersionKey: AppConfig.privacyPolicyVersion,
+    recitationMirrorsKey: false,
   };
 
   /// The update rules sent, by store; a store not here has none.
@@ -236,21 +257,30 @@ class RemoteValues {
   /// The ids of the editions hidden from everyone.
   final Set<String> disabledEditions;
 
-  /// The names of the features hidden from everyone ([RemoteFeature]).
-  final Set<String> disabledFeatures;
+  /// The features that are on.
+  final Features features;
+
+  /// The address to write to; empty hides it.
+  final String contactEmail;
+
+  /// The WhatsApp number to write to, digits only; empty hides it.
+  final String contactWhatsApp;
+
+  /// Whether these were read from Remote Config, rather than being the
+  /// values the app holds before it answers.
+  final bool received;
 
   /// The privacy policy's address, or empty for the app's own.
   final String privacyPolicyUrl;
 
-  /// The privacy policy's version, 0 when none was sent. Not used yet: the
-  /// app asks no one to agree to it.
+  /// The privacy policy's version, 0 when none was sent (D-132).
   final int privacyPolicyVersion;
+
+  /// Whether the recitation's mirrors may be asked; off until sent.
+  final bool recitationMirrors;
 
   /// The rule of [store]; none when it was sent none.
   UpdateRule ruleOf(AppStore store) => updateRules[store] ?? UpdateRule.none;
-
-  /// Whether [feature] is on.
-  bool allows(String feature) => !disabledFeatures.contains(feature);
 
   @override
   bool operator ==(Object other) =>
@@ -259,9 +289,13 @@ class RemoteValues {
       _mapEquals(other.storeLinks, storeLinks) &&
       _mapEquals(other.mediaHosts, mediaHosts) &&
       _setEquals(other.disabledEditions, disabledEditions) &&
-      _setEquals(other.disabledFeatures, disabledFeatures) &&
+      other.features == features &&
+      other.contactEmail == contactEmail &&
+      other.contactWhatsApp == contactWhatsApp &&
+      other.received == received &&
       other.privacyPolicyUrl == privacyPolicyUrl &&
-      other.privacyPolicyVersion == privacyPolicyVersion;
+      other.privacyPolicyVersion == privacyPolicyVersion &&
+      other.recitationMirrors == recitationMirrors;
 
   @override
   int get hashCode => Object.hash(
@@ -269,9 +303,13 @@ class RemoteValues {
     Object.hashAllUnordered(storeLinks.entries.map((e) => (e.key, e.value))),
     Object.hashAllUnordered(mediaHosts.entries.map((e) => (e.key, e.value))),
     Object.hashAllUnordered(disabledEditions),
-    Object.hashAllUnordered(disabledFeatures),
+    features,
+    contactEmail,
+    contactWhatsApp,
+    received,
     privacyPolicyUrl,
     privacyPolicyVersion,
+    recitationMirrors,
   );
 
   static bool _mapEquals<K, V>(Map<K, V> a, Map<K, V> b) =>
@@ -290,6 +328,21 @@ class RemoteValues {
             (uri.scheme == 'https' || uri.scheme == 'http')
         ? trimmed
         : null;
+  }
+
+  /// [text] when it reads as an email address, else empty.
+  static String _email(String text) {
+    final trimmed = text.trim();
+    return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(trimmed)
+        ? trimmed
+        : '';
+  }
+
+  /// The digits of a phone number in international form, written with or
+  /// without `+`, spaces or dashes; empty when it is none.
+  static String _phone(String text) {
+    final digits = text.replaceAll(RegExp(r'[\s+()-]'), '');
+    return RegExp(r'^\d{7,15}$').hasMatch(digits) ? digits : '';
   }
 
   static MediaHost? _host(Object? json) {

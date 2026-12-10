@@ -33,7 +33,11 @@ class RecitationBar extends ConsumerWidget {
     this.selected,
     this.selectedEnd,
     this.dense = false,
+    this.docked = false,
   });
+
+  /// Whether it sits in the reader's bottom row, as tall as the page pills.
+  final bool docked;
 
   /// The ayah the reader has selected, or null.
   final AyahRef? selected;
@@ -47,9 +51,6 @@ class RecitationBar extends ConsumerWidget {
   /// screen with it (the selection bar): the reciter, the listen button and
   /// the mode folded into one small button. The player is the same.
   final bool dense;
-
-  /// A bar at least this wide lays the player out on one row.
-  static const double _oneRowMinWidth = 520;
 
   /// Repeat counts a tap goes through; the last one is without end.
   static const List<int> repeatSteps = <int>[
@@ -77,11 +78,19 @@ class RecitationBar extends ConsumerWidget {
       container: true,
       child: ReaderFloatingSurface(
         padding: EdgeInsetsDirectional.zero,
+        // A pill holds one row; more rows get the corners of a card.
+        shape: docked
+            ? const StadiumBorder()
+            : const RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(
+                  Radius.circular(AppTokens.radiusCard),
+                ),
+              ),
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final wide = constraints.maxWidth >= _oneRowMinWidth;
+            final wide = constraints.maxWidth >= AppTokens.playerOneRowMinWidth;
             if (ayah == null || (!idle && !dense)) {
-              return _PlayerPanel(wide: wide);
+              return _PlayerPanel(wide: wide, docked: docked);
             }
             final offer = _IdlePanel(
               ayah: ayah,
@@ -255,9 +264,10 @@ class _IdlePanel extends ConsumerWidget {
 
 /// Something is queued: the player.
 class _PlayerPanel extends ConsumerWidget {
-  const _PlayerPanel({required this.wide});
+  const _PlayerPanel({required this.wide, required this.docked});
 
   final bool wide;
+  final bool docked;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -298,7 +308,8 @@ class _PlayerPanel extends ConsumerWidget {
         icon: Icon(playerNextIcon(context)),
       ),
     ];
-    const options = <Widget>[RecitationRepeatButton(), RecitationSpeedButton()];
+    const repeat = RecitationRepeatButton();
+    const speed = RecitationSpeedButton();
     final problem = failed
         ? _ErrorLine(
             stacked: !wide,
@@ -310,18 +321,29 @@ class _PlayerPanel extends ConsumerWidget {
     final Widget body;
     if (wide) {
       body = Row(
-        children: [
-          Flexible(child: chip),
-          if (problem != null)
-            Expanded(child: problem)
-          else ...[
-            const Spacer(),
-            ...transport,
-            const Spacer(),
-            ...options,
-          ],
-          stop,
-        ],
+        children: problem != null
+            ? [
+                Flexible(child: chip),
+                const SizedBox(width: AppTokens.spaceSmall),
+                Expanded(child: problem),
+                stop,
+              ]
+            // Two equal sides keep the transport in the middle.
+            : [
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: chip,
+                  ),
+                ),
+                ...transport,
+                Expanded(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [repeat, speed, stop],
+                  ),
+                ),
+              ],
       );
     } else {
       body = Column(
@@ -336,7 +358,6 @@ class _PlayerPanel extends ConsumerWidget {
                   child: chip,
                 ),
               ),
-              if (!failed) ...options,
               stop,
             ],
           ),
@@ -344,18 +365,39 @@ class _PlayerPanel extends ConsumerWidget {
             problem
           else
             Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: transport,
+              children: [
+                repeat,
+                Expanded(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: transport,
+                  ),
+                ),
+                speed,
+              ],
             ),
         ],
       );
     }
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    // The line of how far it has played runs along the foot, between the
+    // rounded corners.
+    return Stack(
       children: [
-        const _Progress(),
-        Padding(padding: _panelPadding, child: body),
+        Padding(
+          padding: docked
+              ? const EdgeInsetsDirectional.symmetric(
+                  horizontal: AppTokens.spaceMedium,
+                  vertical: AppTokens.spaceHairline,
+                )
+              : _panelPadding,
+          child: body,
+        ),
+        const PositionedDirectional(
+          start: AppTokens.radiusSheet,
+          end: AppTokens.radiusSheet,
+          bottom: 0,
+          child: _Progress(),
+        ),
       ],
     );
   }
@@ -453,12 +495,14 @@ class _Progress extends ConsumerWidget {
 /// reader.
 class _ValueButton extends StatelessWidget {
   const _ValueButton({
+    required this.icon,
     required this.label,
     required this.semantics,
     required this.tooltip,
     required this.onPressed,
   });
 
+  final IconData icon;
   final String label;
   final String semantics;
   final String tooltip;
@@ -476,11 +520,21 @@ class _ValueButton extends StatelessWidget {
         style: TextButton.styleFrom(
           minimumSize: const Size.square(AppTokens.minTarget),
           padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: AppTokens.spaceSmall,
+            horizontal: AppTokens.spaceTiny,
           ),
         ),
         onPressed: onPressed,
-        child: Text(label, textAlign: TextAlign.center),
+        // The icon says which of the two numbers this is.
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: AppTokens.miniPlayerMaxScale,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: AppTokens.iconInButton),
+              Text(label, maxLines: 1, softWrap: false),
+            ],
+          ),
+        ),
       ),
     ),
   );
@@ -505,6 +559,7 @@ class RecitationRepeatButton extends ConsumerWidget {
         ? l10n.recBarRepeatForever
         : l10n.recBarRepeatTimes(digits('$repeat'));
     return _ValueButton(
+      icon: Icons.repeat_rounded,
       label: label,
       semantics: l10n.recBarRepeatLabel(spoken),
       tooltip: l10n.recBarRepeatTooltip,
@@ -534,6 +589,7 @@ class RecitationSpeedButton extends ConsumerWidget {
     );
     final shown = l10n.recBarSpeedValue(digits(_plain(speed)));
     return _ValueButton(
+      icon: Icons.speed_rounded,
       label: shown,
       semantics: l10n.recBarSpeedLabel(shown),
       tooltip: l10n.recBarSpeedTooltip,
@@ -589,8 +645,15 @@ class RecitationReciterChip extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    // Always one line: a name never breaks apart.
                     Flexible(
-                      child: Text(name, style: theme.textTheme.labelLarge),
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelLarge,
+                      ),
                     ),
                     const SizedBox(width: AppTokens.spaceHairline),
                     Icon(

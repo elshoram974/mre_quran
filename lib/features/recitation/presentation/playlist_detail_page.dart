@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
@@ -500,6 +502,9 @@ class _EntryDownload extends ConsumerWidget {
         ),
       );
     }
+    if (!ref.watch(featuresProvider).has(AppFeature.recitationDownloads)) {
+      return const SizedBox.shrink();
+    }
     return IconButton(
       tooltip: l10n.dlDownloadName(title),
       style: IconButton.styleFrom(
@@ -523,6 +528,9 @@ class _PlaylistDownload extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(featuresProvider).has(AppFeature.recitationDownloads)) {
+      return const SizedBox.shrink();
+    }
     final l10n = context.l10n;
     final current = ref.watch(currentReciterProvider);
     var all = true;

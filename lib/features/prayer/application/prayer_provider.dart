@@ -7,6 +7,8 @@ import 'package:intl/date_symbol_data_local.dart' show initializeDateFormatting;
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../core/diagnostics/app_logger.dart';
 import '../../../core/notifications/reminder_payload.dart';
 import '../../../core/notifications/reminder_scheduler.dart';
@@ -227,6 +229,11 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
     ref.listen(adhanSettingsProvider, (previous, next) {
       final current = state.value;
       if (previous?.value == next.value || current == null) return;
+      unawaited(_schedule(current.settings, current.place));
+    });
+    ref.listen(featuresProvider, (previous, next) {
+      final current = state.value;
+      if (previous == next || current == null) return;
       unawaited(_schedule(current.settings, current.place));
     });
     final settings = await _repository.loadSettings();
@@ -641,6 +648,7 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
       final settings = await ref.read(adhanSettingsProvider.future);
       final usable =
           atTime.isNotEmpty &&
+          ref.read(featuresProvider).has(AppFeature.adhan) &&
           settings.playAdhan &&
           await platform.isSupported() &&
           await _scheduler.canScheduleExact();
@@ -766,7 +774,9 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
       for (final id in await _scheduler.pendingIds()) {
         if (PrayerAlertPlan.owns(id)) await _scheduler.cancel(id);
       }
-      if (!settings.needsSchedule || place == null) {
+      if (!settings.needsSchedule ||
+          place == null ||
+          !ref.read(featuresProvider).has(AppFeature.prayerTimes)) {
         await ref.read(adhanPlatformProvider).cancelAll();
         await ref.read(prayerSoonPlatformProvider).cancelAll();
         return;

@@ -6,7 +6,8 @@ import '../../../core/widgets/app_reading_text.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../domain/adhan_voice.dart';
 
-/// Shows where a recording comes from and the licence it is shared under.
+/// Shows where a recording comes from, and the licence it is shared under
+/// when it has one.
 abstract final class VoiceInfoSheet {
   /// Opens the sheet for [voice].
   static Future<void> show(BuildContext context, AdhanVoice voice) =>
@@ -50,14 +51,14 @@ class _Body extends StatelessWidget {
             style: body,
             selectable: true,
           ),
-          const SizedBox(height: AppTokens.spaceSmall),
-          AppReadingText(
-            l10n.adhanLicenseLine(
-              '${voice.license.name} · ${voice.license.url}',
+          if (voice.license case final license?) ...[
+            const SizedBox(height: AppTokens.spaceSmall),
+            AppReadingText(
+              l10n.adhanLicenseLine('${license.name} · ${license.url}'),
+              style: body,
+              selectable: true,
             ),
-            style: body,
-            selectable: true,
-          ),
+          ],
           const SizedBox(height: AppTokens.spaceMedium),
           // Web addresses read left to right in any language.
           Directionality(

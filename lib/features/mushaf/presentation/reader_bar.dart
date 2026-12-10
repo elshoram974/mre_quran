@@ -13,7 +13,11 @@ class ReaderFloatingSurface extends StatelessWidget {
     this.padding = const EdgeInsetsDirectional.symmetric(
       horizontal: AppTokens.spaceTiny,
     ),
+    this.shape = const StadiumBorder(),
   });
+
+  /// Its outline: a pill, unless it holds more than one row.
+  final ShapeBorder shape;
 
   /// Content.
   final Widget child;
@@ -29,7 +33,7 @@ class ReaderFloatingSurface extends StatelessWidget {
       elevation: 3,
       shadowColor: scheme.shadow.withValues(alpha: 0.35),
       surfaceTintColor: Colors.transparent,
-      shape: const StadiumBorder(),
+      shape: shape,
       clipBehavior: Clip.antiAlias,
       child: Padding(padding: padding, child: child),
     );
@@ -58,8 +62,8 @@ class ReaderToolbar extends StatelessWidget {
   /// Placeholder of the search field.
   final String searchLabel;
 
-  /// Opens search.
-  final VoidCallback onSearch;
+  /// Opens search; null where search is off, and its field is not drawn.
+  final VoidCallback? onSearch;
 
   /// Trailing buttons.
   final List<Widget> actions;
@@ -78,45 +82,48 @@ class ReaderToolbar extends StatelessWidget {
             ReaderFloatingSurface(child: action),
           ],
           const SizedBox(width: AppTokens.spaceSmall),
-          Expanded(
-            child: ReaderFloatingSurface(
-              padding: EdgeInsets.zero,
-              child: Semantics(
-                button: true,
-                label: searchLabel,
-                // The node replaces its children's semantics, so it carries
-                // the tap.
-                onTap: onSearch,
-                excludeSemantics: true,
-                child: InkWell(
+          if (onSearch == null)
+            const Spacer()
+          else
+            Expanded(
+              child: ReaderFloatingSurface(
+                padding: EdgeInsets.zero,
+                child: Semantics(
+                  button: true,
+                  label: searchLabel,
+                  // The node replaces its children's semantics, so it carries
+                  // the tap.
                   onTap: onSearch,
-                  child: SizedBox(
-                    height: AppTokens.minTarget,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.search_rounded,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: AppTokens.spaceSmall),
-                        Flexible(
-                          child: Text(
-                            searchLabel,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: scheme.onSurfaceVariant,
+                  excludeSemantics: true,
+                  child: InkWell(
+                    onTap: onSearch,
+                    child: SizedBox(
+                      height: AppTokens.minTarget,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.search_rounded,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: AppTokens.spaceSmall),
+                          Flexible(
+                            child: Text(
+                              searchLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
           for (final action in actions) ...[
             const SizedBox(width: AppTokens.spaceSmall),
             ReaderFloatingSurface(child: action),

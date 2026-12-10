@@ -1,16 +1,19 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:background_downloader/background_downloader.dart';
 
 import '../domain/audio_download.dart';
 import '../domain/ayah_clip.dart';
 import 'ayah_audio_fetcher.dart';
+import 'fallback_ayah_audio_fetcher.dart';
 
 /// One recording to fetch: where from and the file it is kept as.
 typedef AudioTask = ({Uri url, AudioFile file});
 
-/// How one recording ended.
-typedef AudioTaskResult = ({AudioFile file, bool ok});
+/// How one recording ended. `hostFailed` says the host did not give it for a
+/// reason a mirror answers for ([BackgroundAudioDownloader.isHostFailure]).
+typedef AudioTaskResult = ({AudioFile file, bool ok, bool hostFailed});
 
 /// The words of the download's notification.
 typedef AudioNotificationText = ({
@@ -41,6 +44,27 @@ abstract interface class AudioDownloader {
 /// Android; no Google services), the one the offline Mushaf uses. It writes
 /// into the folder `FileAyahAudioStore` reads.
 class BackgroundAudioDownloader implements AudioDownloader {
+  /// Creates the downloader; [online] says whether the phone is connected.
+  BackgroundAudioDownloader({required this.online});
+
+  /// Whether the phone has a connection.
+  final Future<bool> Function() online;
+
+  /// Whether a download ended because its host failed it: a missing file, a
+  /// server error, or no way to reach it though the phone is online.
+  static bool isHostFailure(
+    TaskStatus status,
+    TaskException? exception, {
+    required bool online,
+  }) {
+    if (status == TaskStatus.notFound) return true;
+    if (exception is TaskHttpException) {
+      return exception.httpResponseCode == 404 ||
+          exception.httpResponseCode >= 500;
+    }
+    return exception is TaskConnectionException && online;
+  }
+
   static const String _group = 'recitation';
   static const String _folder = 'recitation';
 
@@ -62,15 +86,25 @@ class BackgroundAudioDownloader implements AudioDownloader {
     await _downloader.resumeFromBackground();
   }();
 
-  void _onStatus(TaskStatusUpdate update) {
+  Future<void> _onStatus(TaskStatusUpdate update) async {
     final status = update.status;
     if (!status.isFinalState || status == TaskStatus.canceled) return;
     final reciterId = update.task.directory.split('/').last;
     final clip = AyahClip.parseFileName(reciterId, update.task.filename);
     if (clip == null) return;
+    var ok = status == TaskStatus.complete;
+    // A page served in place of the recording must not be kept as one.
+    if (ok && !FallbackAyahAudioFetcher.isRecording(update.mimeType)) {
+      ok = false;
+      final file = File(await update.task.filePath());
+      if (await file.exists()) await file.delete();
+    }
     _results.add((
       file: (reciterId: reciterId, surah: clip.surah, ayah: clip.ayah),
-      ok: status == TaskStatus.complete,
+      ok: ok,
+      hostFailed:
+          status != TaskStatus.complete &&
+          isHostFailure(status, update.exception, online: await online()),
     ));
   }
 

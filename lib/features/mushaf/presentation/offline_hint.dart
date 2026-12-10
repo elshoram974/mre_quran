@@ -1,3 +1,5 @@
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../core/widgets/app_snack_bar.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -48,7 +50,11 @@ class _OfflineMushafHintState extends ConsumerState<OfflineMushafHint> {
   }
 
   Future<void> _check(int page) async {
-    if (_checking || !_readerVisible) return;
+    if (_checking ||
+        !_readerVisible ||
+        !ref.read(featuresProvider).has(AppFeature.offlineMushaf)) {
+      return;
+    }
     _checking = true;
     try {
       final hints = await ref.read(hintsProvider.future);

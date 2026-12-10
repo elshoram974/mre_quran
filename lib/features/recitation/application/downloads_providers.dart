@@ -3,7 +3,11 @@ import 'dart:ui' show Locale;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../core/diagnostics/app_logger.dart';
+import '../../../core/network/network_status.dart';
+import '../../../core/remote_config/remote_values_provider.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../quran_index/application/quran_metadata_provider.dart';
 import '../../quran_index/domain/quran_metadata.dart';
@@ -25,7 +29,10 @@ final downloadsRepositoryProvider = Provider<DownloadsRepository>(
 
 /// Fetches downloads, also while the app is away. Tests override it.
 final audioDownloaderProvider = Provider<AudioDownloader>(
-  (ref) => BackgroundAudioDownloader(),
+  (ref) => BackgroundAudioDownloader(
+    online: () async =>
+        await ref.read(networkKindProvider)() != NetworkKind.offline,
+  ),
 );
 
 /// The words of the download's notification, in the app's language.
@@ -213,6 +220,12 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
   /// What failed in this run of the active entry, so it is not asked for
   /// again and again.
   final Set<AudioFile> _missed = {};
+
+  /// Where each queued file was asked from, the files the first host failed,
+  /// and the mirrors that failed them.
+  final Map<AudioFile, Uri> _asked = {};
+  final Set<AudioFile> _failedOver = {};
+  final Map<AudioFile, Set<String>> _tried = {};
   int _arrived = 0;
   int _counter = 0;
   Future<void> _queue = Future<void>.value();
@@ -226,6 +239,29 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
   @override
   Future<DownloadsState> build() async {
     ref.onDispose(() => unawaited(_results?.cancel()));
+    // Turned off, the downloads kept stay kept, and nothing more is fetched.
+    ref.listen(featuresProvider, (_, features) {
+      if (features.has(AppFeature.recitationDownloads)) {
+        unawaited(_serial(_step));
+      } else {
+        unawaited(_serial(_stopActive));
+      }
+    });
+    // Mirrors turned off: what is queued from them is taken back.
+    ref.listen(remoteValuesProvider.select((v) => v.recitationMirrors), (
+      _,
+      on,
+    ) {
+      if (on) return;
+      unawaited(
+        _serial(() async {
+          if (!_waiting.any(_fromMirror)) return;
+          await _stopActive();
+          await _remeasure();
+          await _step();
+        }),
+      );
+    });
     final entries = await ref.read(downloadsRepositoryProvider).load();
     if (entries.isEmpty) return const DownloadsState();
     _metadata = await ref.read(quranMetadataProvider.future);
@@ -240,6 +276,11 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
       Future<void>.delayed(Duration.zero, _pump);
     }
     return DownloadsState(entries: known, progress: progress);
+  }
+
+  bool _fromMirror(AudioFile file) {
+    final reciter = RecitersCatalogue.byId(file.reciterId)!;
+    return _asked[file] != _url(reciter, file);
   }
 
   /// Whether the person asked to keep this recording.
@@ -330,7 +371,7 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
       }
       entries = [...added, ...entries];
       _repin(entries);
-      _missed.clear();
+      _forgetFailures();
       final progress = await _measure(entries);
       state = AsyncData(
         _now.copyWith(
@@ -362,7 +403,7 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
         for (final e in _now.entries) e.id == id ? e.withPaused(paused) : e,
       ];
       if (_now.activeId == id && paused) await _stopActive();
-      _missed.clear();
+      _forgetFailures();
       state = AsyncData(
         _now.copyWith(entries: entries, failed: _now.failed.difference({id})),
       );
@@ -465,6 +506,7 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
 
   /// Hands the next batch to the system when nothing is being fetched.
   Future<void> _step() async {
+    if (!ref.read(featuresProvider).has(AppFeature.recitationDownloads)) return;
     if (_now.activeId != null && _waiting.isNotEmpty) return;
     final store = ref.read(ayahAudioStoreProvider);
     // Newest first in the list, so the last is the oldest.
@@ -476,6 +518,7 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
         for (final f in _filesOf(entry))
           if (!saved.contains((f.surah, f.ayah))) f,
       ];
+      final reciter = RecitersCatalogue.byId(entry.reciterId)!;
       final batch = [
         for (final f in missing)
           if (!_missed.contains(f)) f,
@@ -490,7 +533,6 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
         );
         continue;
       }
-      final reciter = RecitersCatalogue.byId(entry.reciterId)!;
       _waiting
         ..clear()
         ..addAll(batch);
@@ -500,7 +542,8 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
       _results ??= _downloader.results.listen(_onResult);
       try {
         await _downloader.enqueue([
-          for (final f in batch) (url: _url(reciter, f), file: f),
+          for (final f in batch)
+            (url: _asked[f] = _source(reciter, f), file: f),
         ], await ref.read(downloadNotificationProvider.future));
       } on Object catch (e, s) {
         AppLogger.recovered(e, s, 'Recitation download could not start');
@@ -520,6 +563,14 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
     }
   }
 
+  void _forgetFailures() {
+    _missed.clear();
+    _failedOver.clear();
+    _tried.clear();
+  }
+
+  bool get _mirrorsOn => ref.read(remoteValuesProvider).recitationMirrors;
+
   static Uri _url(Reciter reciter, AudioFile file) =>
       file.surah == AyahClip.basmalaSurah
       ? basmalaClipUri(reciter)
@@ -527,6 +578,38 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
           reciter,
           AyahClip(reciterId: reciter.id, surah: file.surah, ayah: file.ayah),
         );
+
+  /// The mirrors of [file] not yet tried, the healthy ones first.
+  List<Uri> _mirrors(Reciter reciter, AudioFile file) =>
+      ref.read(audioHostHealthProvider).order([
+        for (final mirror in clipUriCandidates(_url(reciter, file)).skip(1))
+          if (!(_tried[file]?.contains(mirror.host) ?? false)) mirror,
+      ]);
+
+  /// Where to ask for [file]: the first host, unless it already failed this
+  /// file and mirrors are allowed.
+  Uri _source(Reciter reciter, AudioFile file) {
+    final mirror = _mirrorsOn && _failedOver.contains(file)
+        ? _mirrors(reciter, file).firstOrNull
+        : null;
+    return mirror ?? _url(reciter, file);
+  }
+
+  /// Notes that [file] did not come: asked again from a mirror, or given up.
+  void _failed(Reciter reciter, AudioTaskResult result) {
+    final file = result.file;
+    final url = _asked[file];
+    if (url != null && url != _url(reciter, file)) {
+      (_tried[file] ??= {}).add(url.host);
+      if (result.hostFailed) ref.read(audioHostHealthProvider).failed(url);
+    } else if (result.hostFailed) {
+      _failedOver.add(file);
+    } else {
+      _missed.add(file);
+      return;
+    }
+    if (!_mirrorsOn || _mirrors(reciter, file).isEmpty) _missed.add(file);
+  }
 
   void _onResult(AudioTaskResult result) {
     if (!_waiting.remove(result.file)) return;
@@ -552,7 +635,7 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
         ),
       );
     } else {
-      _missed.add(result.file);
+      _failed(RecitersCatalogue.byId(entry.reciterId)!, result);
     }
     final ended = _waiting.isEmpty;
     // So pages showing what is saved follow, without a listing per file.

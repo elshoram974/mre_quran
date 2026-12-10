@@ -1,6 +1,7 @@
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/app_glass.dart';
 import '../../core/theme/app_platform.dart';
 import '../../core/theme/app_surface_style.dart';
 import '../../core/theme/app_tokens.dart';
@@ -17,7 +18,12 @@ class ExpandingNavBar extends StatelessWidget {
     required this.destinations,
     required this.index,
     required this.onSelected,
+    this.overText = false,
   });
+
+  /// Whether the bar lies over the Quran's text, so its glass is all but
+  /// opaque.
+  final bool overText;
 
   /// Destinations to show, in order.
   final List<ShellDestination> destinations;
@@ -42,6 +48,7 @@ class ExpandingNavBar extends StatelessWidget {
         ),
         child: _BarSurface(
           surfaces: surfaces,
+          overText: overText,
           // The bar is a fixed height: a larger name would not fit it.
           child: MediaQuery.withClampedTextScaling(
             maxScaleFactor: AppTokens.navMaxTextScale,
@@ -156,20 +163,29 @@ class _Item extends StatelessWidget {
 
 /// The bar's floating pill: liquid glass on iOS, a raised surface elsewhere.
 class _BarSurface extends StatelessWidget {
-  const _BarSurface({required this.surfaces, required this.child});
+  const _BarSurface({
+    required this.surfaces,
+    required this.overText,
+    required this.child,
+  });
 
   final AppSurfaceStyle surfaces;
+  final bool overText;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final content = Padding(padding: const EdgeInsets.all(8), child: child);
-    if (context.isCupertino) {
+    if (context.isCupertino && useNavigationGlass(context)) {
       return SizedBox(
         height: AppTokens.floatingBarHeight,
         child: GlassContainer(
           useOwnLayer: true,
           quality: GlassQuality.premium,
+          settings: navigationGlass(
+            Theme.of(context).colorScheme,
+            overText: overText,
+          ),
           shape: const LiquidRoundedSuperellipse(
             borderRadius: AppTokens.floatingBarHeight / 2,
           ),

@@ -6,6 +6,8 @@ import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../core/diagnostics/app_logger.dart';
 import '../../../core/notifications/reminder_payload.dart';
 import '../../../core/notifications/reminder_scheduler.dart';
@@ -62,6 +64,7 @@ class WeeklyRemindersNotifier
     final language = ref.watch(
       settingsProvider.select((value) => value.value?.localeCode ?? 'ar'),
     );
+    ref.watch(featuresProvider.select((f) => f.has(AppFeature.reminders)));
     final catalog = await ref.watch(weeklyReminderCatalogProvider.future);
     final saved = await _repository.load();
     final settings = {
@@ -129,7 +132,8 @@ class WeeklyRemindersNotifier
   ) async {
     final id = ReminderPayload.notificationId('weekly:${reminder.id}');
     try {
-      if (!setting.enabled) {
+      if (!setting.enabled ||
+          !ref.read(featuresProvider).has(AppFeature.reminders)) {
         await _scheduler.cancel(id);
         return;
       }

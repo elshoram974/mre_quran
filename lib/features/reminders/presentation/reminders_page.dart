@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
@@ -179,6 +181,7 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
         if (settings.containsKey(collection.id)) collection,
     ];
 
+    final features = ref.watch(featuresProvider);
     Widget timeRow(int minutes, Future<void> Function(int) save) =>
         ReminderTimeRow(
           time: formatReminderTime(context, minutes, displayDigits),
@@ -205,7 +208,8 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
                 onEdit: (reminder) => _edit(reminder.id),
                 onPermissionDenied: _denied,
               ),
-              if (collections.isNotEmpty) ...[
+              if (collections.isNotEmpty &&
+                  features.any(const [AppFeature.adhkar, AppFeature.duas])) ...[
                 const SizedBox(height: 24),
                 AppSectionHeader(title: l10n.remindersAdhkarSection),
                 AppGroupCard(
@@ -291,12 +295,14 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
                   ],
                 ),
               ],
-              const SizedBox(height: 24),
-              FastingRemindersSection(
-                formatTime: (minutes) =>
-                    formatReminderTime(context, minutes, displayDigits),
-                onPermissionDenied: _denied,
-              ),
+              if (features.has(AppFeature.fastingReminders)) ...[
+                const SizedBox(height: 24),
+                FastingRemindersSection(
+                  formatTime: (minutes) =>
+                      formatReminderTime(context, minutes, displayDigits),
+                  onPermissionDenied: _denied,
+                ),
+              ],
               const SizedBox(height: 24),
               AppSectionHeader(title: l10n.adhkarPrayerSection),
               AppGroupCard(

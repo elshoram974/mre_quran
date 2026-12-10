@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
@@ -30,33 +32,38 @@ class ListenQuickModes extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final features = ref.watch(featuresProvider);
+    final car = features.has(AppFeature.carMode);
+    final sleep = features.has(AppFeature.sleepTimer);
     return Row(
       children: [
-        Expanded(
-          child: _ModeTile(
-            key: const ValueKey('modeCar'),
-            icon: Icons.directions_car_rounded,
-            label: l10n.listenModeCar,
-            spoken: l10n.listenModeCarLabel,
-            onTap: () {
-              _resumeIfIdle(ref);
-              context.push(AppRoute.listenCar.path);
-            },
+        if (car)
+          Expanded(
+            child: _ModeTile(
+              key: const ValueKey('modeCar'),
+              icon: Icons.directions_car_rounded,
+              label: l10n.listenModeCar,
+              spoken: l10n.listenModeCarLabel,
+              onTap: () {
+                _resumeIfIdle(ref);
+                context.push(AppRoute.listenCar.path);
+              },
+            ),
           ),
-        ),
-        const SizedBox(width: AppTokens.spaceSmall),
-        Expanded(
-          child: _ModeTile(
-            key: const ValueKey('modeSleep'),
-            icon: Icons.bedtime_rounded,
-            label: l10n.listenModeSleep,
-            spoken: l10n.listenModeSleepLabel,
-            onTap: () {
-              _resumeIfIdle(ref);
-              showSleepTimerSheet(context);
-            },
+        if (car && sleep) const SizedBox(width: AppTokens.spaceSmall),
+        if (sleep)
+          Expanded(
+            child: _ModeTile(
+              key: const ValueKey('modeSleep'),
+              icon: Icons.bedtime_rounded,
+              label: l10n.listenModeSleep,
+              spoken: l10n.listenModeSleepLabel,
+              onTap: () {
+                _resumeIfIdle(ref);
+                showSleepTimerSheet(context);
+              },
+            ),
           ),
-        ),
       ],
     );
   }

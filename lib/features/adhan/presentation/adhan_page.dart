@@ -150,7 +150,6 @@ class AdhanPage extends ConsumerWidget {
                               const SizedBox(height: 12),
                             ],
                           const SizedBox(height: 16),
-                          AppNotice(l10n.adhanLicenseNote),
                         ],
                       ),
                     ),

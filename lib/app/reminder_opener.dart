@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/features/app_feature.dart';
 import '../core/notifications/reminder_payload.dart';
 import '../features/adhkar/presentation/adhkar_steps_sheet.dart';
 import '../features/mushaf/application/reading_position_provider.dart';
@@ -45,6 +46,7 @@ Future<void> openReminder(
   String payload, {
   Future<void> Function(int surah)? openSurah,
   Future<void> Function(String key, DateTime at)? skipAlarm,
+  Features features = Features.all,
 }) async {
   var target = payload;
   final skipped = ReminderPayload.skippedRing(payload);
@@ -92,7 +94,10 @@ Future<void> openReminder(
     return;
   }
   final id = collection;
-  if (id == null) return;
+  // The steps are a sheet, not a page the router can turn away.
+  if (id == null || !features.any(const [AppFeature.adhkar, AppFeature.duas])) {
+    return;
+  }
   router.go(AppRoute.tools.path);
   // Let the tab come up, then open the steps over it.
   await WidgetsBinding.instance.endOfFrame;

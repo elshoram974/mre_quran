@@ -2,6 +2,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/layout/adaptive_layout.dart';
+import '../../core/theme/app_glass.dart';
 import '../../core/theme/app_platform.dart';
 import '../../core/theme/app_surface_style.dart';
 import '../../core/theme/app_tokens.dart';
@@ -13,8 +14,8 @@ import 'shell_destination.dart';
 /// large screen ([labelsBeside]) the chosen one is a chip with its name beside
 /// its icon, as on the phone's bar. Liquid glass on iOS (under the icon, the
 /// glass segmented control stood upright, with its glass indicator), a raised
-/// surface elsewhere. It floats, so it can lie over the Mushaf without moving
-/// it.
+/// surface elsewhere. It floats, so it comes and goes beside the Mushaf
+/// without moving it.
 class ExpandingNavRail extends StatelessWidget {
   /// Creates the rail for [destinations] with [index] selected.
   const ExpandingNavRail({
@@ -92,7 +93,8 @@ class ExpandingNavRail extends StatelessWidget {
         : AppTokens.motionMedium;
     final width = widthOf(context, destinations, labelsBeside: labelsBeside);
     final scheme = Theme.of(context).colorScheme;
-    if (context.isCupertino && !labelsBeside) {
+    final glass = context.isCupertino && useNavigationGlass(context);
+    if (glass && !labelsBeside) {
       // The glass control upright: its indicator slides with the native
       // liquid glass physics; the chosen tab shows its name under its icon.
       return SizedBox(
@@ -107,12 +109,16 @@ class ExpandingNavRail extends StatelessWidget {
               segmentExtent: _stackedExtent,
               useOwnLayer: true,
               quality: GlassQuality.premium,
+              settings: navigationGlass(scheme),
               borderRadius: width / 2,
-              selectedIconColor: scheme.primary,
+              // The chip of the phone's bar, so the chosen name reads in
+              // every theme.
+              indicatorColor: scheme.primaryContainer,
+              selectedIconColor: scheme.onPrimaryContainer,
               unselectedIconColor: scheme.onSurfaceVariant,
               selectedTextStyle: Theme.of(context).textTheme.labelMedium
                   ?.copyWith(
-                    color: scheme.primary,
+                    color: scheme.onPrimaryContainer,
                     fontWeight: FontWeight.w700,
                   ),
               segments: [
@@ -161,12 +167,13 @@ class ExpandingNavRail extends StatelessWidget {
       ),
     );
     final radius = labelsBeside ? AppTokens.floatingBarHeight / 2 : width / 2;
-    if (context.isCupertino) {
+    if (glass) {
       return SizedBox(
         width: width,
         child: GlassContainer(
           useOwnLayer: true,
           quality: GlassQuality.premium,
+          settings: navigationGlass(scheme),
           shape: LiquidRoundedSuperellipse(borderRadius: radius),
           child: Material(type: MaterialType.transparency, child: items),
         ),

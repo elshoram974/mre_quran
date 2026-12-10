@@ -240,7 +240,7 @@ class _QueueSeekBarState extends ConsumerState<QueueSeekBar> {
               children: [
                 Flexible(
                   child: Text(
-                    words.time(seekable ? shownTime : null),
+                    words.time(seekable ? shownTime : null, widest: duration),
                     style: labelStyle,
                   ),
                 ),

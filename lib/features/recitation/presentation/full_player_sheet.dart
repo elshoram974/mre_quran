@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_notice.dart';
@@ -373,14 +375,15 @@ class _Controls extends ConsumerWidget {
             children: [
               const RecitationRepeatButton(),
               const RecitationSpeedButton(),
-              IconButton(
-                tooltip: l10n.playerSleep,
-                style: IconButton.styleFrom(
-                  minimumSize: const Size.square(AppTokens.minTarget),
+              if (ref.watch(featuresProvider).has(AppFeature.sleepTimer))
+                IconButton(
+                  tooltip: l10n.playerSleep,
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size.square(AppTokens.minTarget),
+                  ),
+                  onPressed: () => showSleepTimerSheet(context),
+                  icon: const Icon(Icons.bedtime_outlined),
                 ),
-                onPressed: () => showSleepTimerSheet(context),
-                icon: const Icon(Icons.bedtime_outlined),
-              ),
               IconButton(
                 tooltip: l10n.recBarStop,
                 style: IconButton.styleFrom(

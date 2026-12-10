@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
@@ -26,13 +28,14 @@ import 'tools_section_view.dart';
 /// guide, the adhkar, the duas), the features under them (the nearest
 /// mosques, the Qibla, the prayer alarms), which fold away, and the
 /// reminders.
-class ToolsPage extends StatelessWidget {
+class ToolsPage extends ConsumerWidget {
   /// Creates the tab.
   const ToolsPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final features = ref.watch(featuresProvider);
     return ContentContainer(
       child: ListView(
         padding: pagePadding(context),
@@ -43,21 +46,27 @@ class ToolsPage extends StatelessWidget {
           ),
           const SizedBox(height: AppTokens.spaceLarge),
           // What to read now leads the tab, under the search.
-          const AdhkarNow(),
-          const SizedBox(height: AppTokens.spaceSection),
+          if (features.has(AppFeature.adhkar)) ...[
+            const AdhkarNow(),
+            const SizedBox(height: AppTokens.spaceSection),
+          ],
           // Two across on a phone, the odd one first and across the row.
           AppTileGrid(
             columns: AppTileGrid.tiles,
             spreadShortRow: true,
             children: [
               for (final section in ToolsSection.pages)
-                _SectionTile(key: ValueKey(section), section: section),
+                if (section.allowedBy(features))
+                  _SectionTile(key: ValueKey(section), section: section),
             ],
           ),
           const SizedBox(height: AppTokens.spaceLarge),
-          const _Features(),
-          const SizedBox(height: AppTokens.spaceSection),
-          const RemindersTile(),
+          if (ToolsFeature.values.any((f) => features.has(f.appFeature)))
+            const _Features(),
+          if (features.has(AppFeature.reminders)) ...[
+            const SizedBox(height: AppTokens.spaceSection),
+            const RemindersTile(),
+          ],
         ],
       ),
     );
@@ -102,7 +111,9 @@ class _Features extends ConsumerWidget {
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final feature in ToolsFeature.values) ...[
+                    for (final feature in ToolsFeature.values.where(
+                      (f) => ref.watch(featuresProvider).has(f.appFeature),
+                    )) ...[
                       const SizedBox(height: AppTokens.spaceSmall),
                       _FeatureTile(key: ValueKey(feature), feature: feature),
                     ],

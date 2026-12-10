@@ -2,6 +2,8 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_icon_badge.dart';
@@ -71,8 +73,9 @@ class ListenSurahTile extends ConsumerWidget {
             ? selection.start(surah.number)
             : selection.toggle(surah.number),
         CustomSemanticsAction(label: l10n.listenFromAyah): fromAyah,
-        CustomSemanticsAction(label: l10n.listenSpanAddToPlaylist):
-            addToPlaylist,
+        if (ref.watch(featuresProvider).has(AppFeature.playlists))
+          CustomSemanticsAction(label: l10n.listenSpanAddToPlaylist):
+              addToPlaylist,
       },
       child: GestureDetector(
         onLongPress: () => picked == null

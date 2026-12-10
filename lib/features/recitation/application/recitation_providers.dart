@@ -1,10 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/network/network_status.dart';
+import '../../../core/remote_config/remote_values_provider.dart';
 import '../../mushaf/application/svg_page_providers.dart';
 import '../../quran_text/application/tafsir_provider.dart';
+import '../data/audio_host_health.dart';
 import '../data/ayah_audio_fetcher.dart';
 import '../data/ayah_audio_store.dart';
+import '../data/fallback_ayah_audio_fetcher.dart';
 import '../data/recitation_prefs_repository.dart';
 import '../data/reciters_catalogue.dart';
 import '../domain/clip_map.dart';
@@ -12,9 +16,21 @@ import '../domain/qiraa.dart';
 import '../domain/recitation_prefs.dart';
 import '../domain/reciter.dart';
 
-/// Fetches ayah recordings from the network. Tests override it.
+/// Which mirrors failed lately.
+final audioHostHealthProvider = Provider<AudioHostHealth>(
+  (ref) => AudioHostHealth(),
+);
+
+/// Fetches ayah recordings from the network, from a mirror only when Remote
+/// Config allows it and the first host fails (D-135). Tests override it.
 final ayahAudioFetcherProvider = Provider<AyahAudioFetcher>(
-  (ref) => const HttpAyahAudioFetcher(),
+  (ref) => FallbackAyahAudioFetcher(
+    const HttpAyahAudioFetcher(),
+    ref.watch(audioHostHealthProvider),
+    mirrorsOn: () => ref.read(remoteValuesProvider).recitationMirrors,
+    online: () async =>
+        await ref.read(networkKindProvider)() != NetworkKind.offline,
+  ),
 );
 
 /// The ayah recordings kept on the phone. Tests override it.

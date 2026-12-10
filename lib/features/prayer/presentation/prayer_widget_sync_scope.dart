@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart' show initializeDateFormatting;
 import 'package:intl/intl.dart' show DateFormat;
 
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../core/time/ticking_clock.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../settings/application/digits_provider.dart';
@@ -111,6 +113,7 @@ class _PrayerWidgetSyncScopeState extends ConsumerState<PrayerWidgetSyncScope> {
 
   Future<void> _sync(NextPrayer? next) async {
     final generation = ++_syncGeneration;
+    if (!ref.read(featuresProvider).has(AppFeature.homeWidgets)) return;
     final settings = ref.read(settingsProvider).value;
     final prayer = ref.read(prayerProvider);
     // Still loading: the widgets keep the times they have. Clearing them here

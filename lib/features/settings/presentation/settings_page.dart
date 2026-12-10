@@ -7,6 +7,9 @@ import 'package:go_router/go_router.dart';
 import '../../../app/router.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/config/app_version.dart';
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
+import '../../../core/remote_config/remote_values_provider.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
@@ -27,6 +30,12 @@ class SettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final features = ref.watch(featuresProvider);
+    final (email, phone) = ref.watch(
+      remoteValuesProvider.select(
+        (values) => (values.contactEmail, values.contactWhatsApp),
+      ),
+    );
     return ListView(
       padding: pagePadding(context),
       children: [
@@ -36,55 +45,69 @@ class SettingsPage extends ConsumerWidget {
           subtitle: l10n.settingsViewHint,
           onTap: () => context.push(AppRoute.settingsView.path),
         ),
-        const SizedBox(height: AppTokens.spaceMedium),
-        AppTileCard(
-          icon: Icons.volume_up_outlined,
-          title: l10n.adhanTitle,
-          subtitle: l10n.adhanTileSubtitle,
-          onTap: () => context.push(AppRoute.adhan.path),
-        ),
-        const SizedBox(height: AppTokens.spaceMedium),
-        AppTileCard(
-          icon: Icons.alarm_outlined,
-          title: l10n.alarmsTitle,
-          subtitle: l10n.alarmsTileSubtitle,
-          onTap: () => context.push(AppRoute.prayerAlarms.path),
-        ),
-        const SizedBox(height: AppTokens.spaceMedium),
-        AppTileCard(
-          icon: Icons.place_outlined,
-          title: l10n.mosquesTitle,
-          subtitle: l10n.mosquesTileSubtitle,
-          onTap: () => context.push(AppRoute.mosques.path),
-        ),
-        const SizedBox(height: AppTokens.spaceMedium),
-        AppTileCard(
-          icon: Icons.notifications_none_outlined,
-          title: l10n.adhkarReminders,
-          subtitle: l10n.settingsRemindersHint,
-          onTap: () => context.push(AppRoute.reminders.path),
-        ),
-        const SizedBox(height: AppTokens.spaceMedium),
-        AppTileCard(
-          icon: Icons.download_for_offline_outlined,
-          title: l10n.offlineMushaf,
-          subtitle: l10n.settingsOfflineHint,
-          onTap: () => context.push(AppRoute.settingsOffline.path),
-        ),
-        const SizedBox(height: AppTokens.spaceMedium),
-        AppTileCard(
-          icon: Icons.library_music_outlined,
-          title: l10n.recStorageTitle,
-          subtitle: l10n.recStorageTileSubtitle,
-          onTap: () => context.push(AppRoute.recitationStorage.path),
-        ),
-        const SizedBox(height: AppTokens.spaceMedium),
-        AppTileCard(
-          icon: Icons.widgets_outlined,
-          title: l10n.widgetsTitle,
-          subtitle: l10n.widgetsIntro,
-          onTap: () => context.push(AppRoute.widgets.path),
-        ),
+        if (features.has(AppFeature.adhan)) ...[
+          const SizedBox(height: AppTokens.spaceMedium),
+          AppTileCard(
+            icon: Icons.volume_up_outlined,
+            title: l10n.adhanTitle,
+            subtitle: l10n.adhanTileSubtitle,
+            onTap: () => context.push(AppRoute.adhan.path),
+          ),
+        ],
+        if (features.has(AppFeature.prayerAlarms)) ...[
+          const SizedBox(height: AppTokens.spaceMedium),
+          AppTileCard(
+            icon: Icons.alarm_outlined,
+            title: l10n.alarmsTitle,
+            subtitle: l10n.alarmsTileSubtitle,
+            onTap: () => context.push(AppRoute.prayerAlarms.path),
+          ),
+        ],
+        if (features.has(AppFeature.mosques)) ...[
+          const SizedBox(height: AppTokens.spaceMedium),
+          AppTileCard(
+            icon: Icons.place_outlined,
+            title: l10n.mosquesTitle,
+            subtitle: l10n.mosquesTileSubtitle,
+            onTap: () => context.push(AppRoute.mosques.path),
+          ),
+        ],
+        if (features.has(AppFeature.reminders)) ...[
+          const SizedBox(height: AppTokens.spaceMedium),
+          AppTileCard(
+            icon: Icons.notifications_none_outlined,
+            title: l10n.adhkarReminders,
+            subtitle: l10n.settingsRemindersHint,
+            onTap: () => context.push(AppRoute.reminders.path),
+          ),
+        ],
+        if (features.has(AppFeature.offlineMushaf)) ...[
+          const SizedBox(height: AppTokens.spaceMedium),
+          AppTileCard(
+            icon: Icons.download_for_offline_outlined,
+            title: l10n.offlineMushaf,
+            subtitle: l10n.settingsOfflineHint,
+            onTap: () => context.push(AppRoute.settingsOffline.path),
+          ),
+        ],
+        if (features.recites) ...[
+          const SizedBox(height: AppTokens.spaceMedium),
+          AppTileCard(
+            icon: Icons.library_music_outlined,
+            title: l10n.recStorageTitle,
+            subtitle: l10n.recStorageTileSubtitle,
+            onTap: () => context.push(AppRoute.recitationStorage.path),
+          ),
+        ],
+        if (features.has(AppFeature.homeWidgets)) ...[
+          const SizedBox(height: AppTokens.spaceMedium),
+          AppTileCard(
+            icon: Icons.widgets_outlined,
+            title: l10n.widgetsTitle,
+            subtitle: l10n.widgetsIntro,
+            onTap: () => context.push(AppRoute.widgets.path),
+          ),
+        ],
         const SizedBox(height: AppTokens.spaceMedium),
         AppTileCard(
           icon: Icons.shield_outlined,
@@ -92,25 +115,31 @@ class SettingsPage extends ConsumerWidget {
           subtitle: l10n.settingsPrivacyHint,
           onTap: () => context.push(AppRoute.settingsPrivacy.path),
         ),
-        const SizedBox(height: AppTokens.spaceSection),
-        AppSectionHeader(title: l10n.contactUs),
-        AppTileCard(
-          icon: Icons.chat_outlined,
-          title: l10n.contactWhatsApp,
-          subtitle: '\u2066+${AppConfig.whatsAppNumber}\u2069',
-          onTap: () => openLinkOrSay(context, ref, AppConfig.whatsApp),
-        ),
-        const SizedBox(height: AppTokens.spaceMedium),
-        AppTileCard(
-          icon: Icons.mail_outline,
-          title: l10n.contactEmail,
-          subtitle: '\u2066${AppConfig.email}\u2069',
-          onTap: () => openLinkOrSay(context, ref, AppConfig.mail),
-        ),
+        if (email.isNotEmpty || phone.isNotEmpty) ...[
+          const SizedBox(height: AppTokens.spaceSection),
+          AppSectionHeader(title: l10n.contactUs),
+          if (phone.isNotEmpty)
+            AppTileCard(
+              icon: Icons.chat_outlined,
+              title: l10n.contactWhatsApp,
+              subtitle: '\u2066+$phone\u2069',
+              onTap: () =>
+                  openLinkOrSay(context, ref, AppConfig.whatsApp(phone)),
+            ),
+          if (phone.isNotEmpty && email.isNotEmpty)
+            const SizedBox(height: AppTokens.spaceMedium),
+          if (email.isNotEmpty)
+            AppTileCard(
+              icon: Icons.mail_outline,
+              title: l10n.contactEmail,
+              subtitle: '\u2066$email\u2069',
+              onTap: () => openLinkOrSay(context, ref, AppConfig.mail(email)),
+            ),
+        ],
         const SizedBox(height: AppTokens.spaceMedium),
         // Only when a store has the app: otherwise there is nothing to send.
-        if (appShareText(l10n, ref.watch(storeLinksProvider))
-            case final text?) ...[
+        if (appShareText(l10n, ref.watch(storeLinksProvider)) case final text?
+            when features.has(AppFeature.shareApp)) ...[
           AppTileCard(
             icon: Icons.ios_share_outlined,
             title: l10n.shareApp,

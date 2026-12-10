@@ -359,9 +359,6 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get creditsPublicUse => 'منشور للاستخدام العام';
-
-  @override
   String get licencesTitle => 'التراخيص والمصادر';
 
   @override
@@ -369,7 +366,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get licencesLegend =>
-      'على كل مصدر وسم بحاله: رخصة مفتوحة باسمها، أو «بشروط الناشر» لما يتيحه ناشره للاستخدام الرقمي مع ذكره، أو «منشور للاستخدام العام» لتسجيلات نشرها أصحابها ليستعملها الناس دون أن يذكروا رخصة.';
+      'يبيّن الوسم الرخصة المفتوحة للمصدر باسمها، أو «بشروط الناشر» لما يتيحه ناشره للاستخدام الرقمي مع ذكره.';
 
   @override
   String get licenceOpen => 'رخصة مفتوحة';
@@ -398,6 +395,11 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get creditsMagneticModel =>
       'الشمال الحقيقي في بوصلة القبلة من النموذج المغناطيسي العالمي 2025 (World Magnetic Model)، من إعداد المراكز الوطنية للمعلومات البيئية التابعة لـ NOAA الأمريكية وهيئة المسح الجيولوجي البريطانية، https://www.ncei.noaa.gov/products/world-magnetic-model. معاملاته مضمَّنة كما نُشرت ويُتحقق منها بالبصمة. وهي من مواد حكومة الولايات المتحدة، ملك عام لا تخضع لحماية حقوق النشر.';
+
+  @override
+  String creditsAudioVoicePlain(String title, String credit, String source) {
+    return '$title: $credit. المصدر: $source.';
+  }
 
   @override
   String creditsAudioVoice(
@@ -448,7 +450,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get sourcesIntro =>
-      'كل ما في التطبيق من نصوص وخطوط وصفحات وأصوات، ومن أين جاء، وبأي شروط. يُتحقق من كل ملف ببصمته قبل استخدامه.';
+      'كل ما في التطبيق من نصوص وخطوط وصفحات وأصوات، ومن أين جاء. يُتحقق من كل ملف ببصمته قبل استخدامه.';
 
   @override
   String get creditsTanzil =>
@@ -555,7 +557,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get adhkarPrayerSwitchHint =>
-      'تُحسب مواقيت الصلاة على هاتفك من موقعك التقريبي. لا يُرسَل شيء إلى أي جهة.';
+      'تُحسب مواقيت الصلاة على هاتفك من مكانك المحفوظ.';
 
   @override
   String get adhkarPrayerMethod => 'طريقة الحساب';
@@ -1468,8 +1470,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get qiblaPlaceNote =>
-      'تُحسب على هاتفك من موقعك التقريبي، ولا يُرسل شيء إلى أي جهة.';
+  String get qiblaPlaceNote => 'تُحسب على هاتفك من مكانك المحفوظ.';
 
   @override
   String get compassNorth => 'الشمال';
@@ -1683,7 +1684,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get adhanInfo => 'المصدر والترخيص';
+  String get adhanInfo => 'عن التسجيل';
 
   @override
   String adhanCreditLine(String credit) {
@@ -1731,10 +1732,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get adhanUnsupported =>
       'على iPhone لا يسمح النظام لأي تطبيق بتشغيل صوت طويل من تلقاء نفسه. لذلك يرنّ مع إشعار وقت الصلاة أول ٣٠ ثانية من الأذان (وأذان الفجر في الفجر)، ويصل الإشعار حتى في وضع التركيز.';
-
-  @override
-  String get adhanLicenseNote =>
-      'لا تتوفر هنا تسجيلات لمؤذنين مشهورين لأن أيًّا منها ليس مرخَّصًا للاستخدام الحر. كل صوت هنا مشارَك بالترخيص المذكور.';
 
   @override
   String get adhanStopAction => 'إيقاف الأذان';
@@ -4658,4 +4655,42 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get dlNoticeFailedBody => 'افتح التطبيق للمحاولة من جديد.';
+
+  @override
+  String get privacyPolicyOpenBrowser => 'الفتح في المتصفح';
+
+  @override
+  String get consentTitle => 'قبل أن تبدأ';
+
+  @override
+  String get consentIntro =>
+      'اقرأ سياسة الخصوصية ووافق عليها لتستخدم التطبيق. لا يُرسَل شيء قبل موافقتك سوى طلب هذه الصفحة.';
+
+  @override
+  String get consentAgree => 'أوافق وأتابع';
+
+  @override
+  String get consentDecline => 'لا أوافق';
+
+  @override
+  String get consentDeclinedTitle => 'لا يمكن المتابعة دون موافقتك';
+
+  @override
+  String get consentDeclinedBody =>
+      'لا يمكن استخدام التطبيق إلا بعد الموافقة على سياسة الخصوصية. يمكنك إغلاقه الآن والعودة متى شئت.';
+
+  @override
+  String get consentReadAgain => 'العودة إلى السياسة';
+
+  @override
+  String get consentCloseApp => 'إغلاق التطبيق';
+
+  @override
+  String get consentOtherLanguage => 'English';
+
+  @override
+  String get policyUpdatedTitle => 'حُدِّثت سياسة الخصوصية';
+
+  @override
+  String get policyUpdatedIntro => 'اقرأ النص الجديد ووافق عليه للمتابعة.';
 }

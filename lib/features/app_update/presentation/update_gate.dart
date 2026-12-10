@@ -12,6 +12,7 @@ import '../../../core/remote_config/remote_values.dart';
 import '../../../core/remote_config/remote_values_provider.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_confirm_sheet.dart';
+import '../../privacy/application/privacy_providers.dart';
 import '../../startup/application/startup_providers.dart';
 
 /// Asks for the update the store's rule in Remote Config asks for
@@ -56,6 +57,7 @@ class _UpdateGateState extends ConsumerState<UpdateGate> {
         .navigatorKey
         .currentState;
     if (!ref.read(startupReadyProvider) ||
+        ref.read(pendingPolicyProvider) != null ||
         navigator == null ||
         navigator.canPop()) {
       _retry?.cancel();

@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../core/widgets/app_snack_bar.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -113,9 +115,9 @@ class MushafPage extends ConsumerWidget {
       MediaQuery.paddingOf(context).bottom - safe.bottom,
     );
     final bottom = barRoom + AppTokens.readerControlsLift;
-    // A wide or short window's rail floats at the start edge, over the page,
-    // which keeps its full size. The reader's own bars start past it, so no
-    // control lies under it.
+    // A wide or short window's rail floats at the start edge, beside the
+    // pages. The reader's own bars start past it, so no control lies under
+    // it.
     final chromeStart = math.max(
       AppTokens.spaceMedium,
       ChromeSideRoom.of(context),
@@ -128,7 +130,13 @@ class MushafPage extends ConsumerWidget {
             padding: safe,
             child: Stack(
               children: [
-                Positioned.fill(
+                // The pages keep clear of the rail's room whether or not
+                // it shows, so no text lies under it and none moves.
+                PositionedDirectional(
+                  start: ChromeSideRoom.of(context),
+                  end: 0,
+                  top: 0,
+                  bottom: 0,
                   child: MushafPager(
                     metadata: structure,
                     text: text.value,
@@ -262,6 +270,8 @@ class _ReaderToolbarLayer extends ConsumerWidget {
     final bookmarked = ref.watch(bookmarkedRefsProvider);
     final marked = onPage.where(bookmarked.contains).toList();
     final scheme = Theme.of(context).colorScheme;
+    final features = ref.watch(featuresProvider);
+    final bookmarks = features.has(AppFeature.bookmarks);
 
     Future<void> open(AppRoute route) => openReaderRoute(context, ref, route);
 
@@ -299,23 +309,27 @@ class _ReaderToolbarLayer extends ConsumerWidget {
           open(AppRoute.quranIndex);
         }),
         searchLabel: l10n.searchQuran,
-        onSearch: () => open(AppRoute.quranSearch),
+        onSearch: features.has(AppFeature.quranSearch)
+            ? () => open(AppRoute.quranSearch)
+            : null,
         beforeSearch: [
-          icon(
-            marked.isEmpty
-                ? Icons.bookmark_add_outlined
-                : Icons.bookmark_added_rounded,
-            marked.isEmpty ? l10n.bookmarkPage : l10n.removePageBookmark,
-            togglePageBookmark,
-          ),
+          if (bookmarks)
+            icon(
+              marked.isEmpty
+                  ? Icons.bookmark_add_outlined
+                  : Icons.bookmark_added_rounded,
+              marked.isEmpty ? l10n.bookmarkPage : l10n.removePageBookmark,
+              togglePageBookmark,
+            ),
         ],
         actions: [
           // The bookmarks, where they are kept: the index's last list.
-          icon(
-            Icons.bookmarks_outlined,
-            l10n.bookmarks,
-            () => openReaderBookmarks(context, ref),
-          ),
+          if (bookmarks)
+            icon(
+              Icons.bookmarks_outlined,
+              l10n.bookmarks,
+              () => openReaderBookmarks(context, ref),
+            ),
         ],
       ),
     );

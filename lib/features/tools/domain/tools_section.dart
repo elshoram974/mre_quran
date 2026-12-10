@@ -1,3 +1,4 @@
+import '../../../core/features/app_feature.dart';
 import '../../adhkar/domain/adhkar_collection.dart';
 
 /// The sections of the Tools tab, in the order the tab shows them.
@@ -18,6 +19,14 @@ enum ToolsSection {
 
   /// The sections with a page of their own, shown as the tab's large tiles.
   static const List<ToolsSection> pages = [prayer, adhkar, duas];
+
+  /// Whether [features] leave the section's page on.
+  bool allowedBy(Features features) => switch (this) {
+    ToolsSection.features => true,
+    ToolsSection.prayer => features.has(AppFeature.prayerGuide),
+    ToolsSection.adhkar => features.has(AppFeature.adhkar),
+    ToolsSection.duas => features.has(AppFeature.duas),
+  };
 
   /// The section that shows the groups of [section].
   static ToolsSection of(AdhkarSection section) => switch (section) {

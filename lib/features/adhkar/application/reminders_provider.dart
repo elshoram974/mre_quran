@@ -5,6 +5,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../core/diagnostics/app_logger.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../core/time/ticking_clock.dart';
@@ -83,6 +85,7 @@ class RemindersNotifier extends AsyncNotifier<Map<String, ReminderSetting>> {
     } on Object catch (error) {
       AppLogger.debug('Prayer times unread: ${error.runtimeType}');
     }
+    ref.watch(featuresProvider.select((f) => f.has(AppFeature.reminders)));
     final catalog = await ref.watch(adhkarCatalogProvider.future);
     final saved = await _repository.load();
     final settings = {
@@ -200,7 +203,12 @@ class RemindersNotifier extends AsyncNotifier<Map<String, ReminderSetting>> {
       for (var day = 0; day <= AdhkarReminderPlan.maxDays; day++) {
         if (pending.contains(id + day)) await _scheduler.cancel(id + day);
       }
-      if (!setting.enabled) return;
+      final features = ref.read(featuresProvider);
+      if (!setting.enabled ||
+          !features.has(AppFeature.reminders) ||
+          !features.any(const [AppFeature.adhkar, AppFeature.duas])) {
+        return;
+      }
       final l10n = lookupAppLocalizations(Locale(language));
       final title = collection.title(language);
       final times = _times;

@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../app/router.dart';
 import '../../../core/search/search_query.dart';
 import '../../adhkar/application/adhkar_providers.dart';
@@ -16,19 +18,22 @@ import 'tools_feature_search.dart';
 /// A section adds its content by adding its [ToolsSearchSource] here; the
 /// tab's search then finds it, labelled with its section, and the section's
 /// own search can ask it alone.
-final toolsSearchSourcesProvider = Provider<List<ToolsSearchSource>>(
-  (ref) => [
-    const FeaturesToolsSearchSource(),
-    PrayerGuideToolsSearchSource(
-      () => ref.read(prayerGuideSearchIndexProvider.future),
-    ),
-    for (final section in AdhkarSection.values)
-      AdhkarToolsSearchSource(
-        section,
-        () => ref.read(adhkarSearchIndexProvider.future),
+final toolsSearchSourcesProvider = Provider<List<ToolsSearchSource>>((ref) {
+  final features = ref.watch(featuresProvider);
+  return [
+    FeaturesToolsSearchSource(features),
+    if (features.has(AppFeature.prayerGuide))
+      PrayerGuideToolsSearchSource(
+        () => ref.read(prayerGuideSearchIndexProvider.future),
       ),
-  ],
-);
+    for (final section in AdhkarSection.values)
+      if (ToolsSection.of(section).allowedBy(features))
+        AdhkarToolsSearchSource(
+          section,
+          () => ref.read(adhkarSearchIndexProvider.future),
+        ),
+  ];
+});
 
 /// The sections folded away on the tab's search: their results stay found
 /// but hidden under their heading. Forgotten when the search closes.

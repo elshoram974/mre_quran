@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../app/router.dart';
 import '../../../core/hints/hints.dart';
 import '../../../core/l10n/l10n.dart';
@@ -75,6 +77,7 @@ class _AdhanSuggestionScopeState extends ConsumerState<AdhanSuggestionScope> {
       final now = ref.read(clockProvider)();
       if (!mounted ||
           !hints.allows(AppHint.configureAdhan) ||
+          !ref.read(featuresProvider).has(AppFeature.adhan) ||
           !shouldSuggestAdhan(
             alertsEnabled: prayer.settings.alerts.isNotEmpty,
             adhanEnabled: adhan.playAdhan,

@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_card.dart';
@@ -114,24 +116,28 @@ class ListenSelectionBar extends ConsumerWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               spacing: AppTokens.spaceSmall,
               children: [
-                FilledButton.icon(
-                  key: const ValueKey('listen-selection-add'),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, AppTokens.minTarget),
+                if (ref.watch(featuresProvider).has(AppFeature.playlists))
+                  FilledButton.icon(
+                    key: const ValueKey('listen-selection-add'),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, AppTokens.minTarget),
+                    ),
+                    onPressed: add,
+                    icon: const Icon(Icons.playlist_add_rounded),
+                    label: Text(l10n.listenSpanAddToPlaylist),
                   ),
-                  onPressed: add,
-                  icon: const Icon(Icons.playlist_add_rounded),
-                  label: Text(l10n.listenSpanAddToPlaylist),
-                ),
-                OutlinedButton.icon(
-                  key: const ValueKey('listen-selection-download'),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, AppTokens.minTarget),
+                if (ref
+                    .watch(featuresProvider)
+                    .has(AppFeature.recitationDownloads))
+                  OutlinedButton.icon(
+                    key: const ValueKey('listen-selection-download'),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, AppTokens.minTarget),
+                    ),
+                    onPressed: download,
+                    icon: const Icon(Icons.download_rounded),
+                    label: Text(l10n.dlDownload),
                   ),
-                  onPressed: download,
-                  icon: const Icon(Icons.download_rounded),
-                  label: Text(l10n.dlDownload),
-                ),
                 TextButton(
                   key: const ValueKey('listen-selection-cancel'),
                   style: TextButton.styleFrom(

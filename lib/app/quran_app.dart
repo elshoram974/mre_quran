@@ -1,18 +1,20 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/features/features_provider.dart';
 import '../core/haptics/haptics.dart';
 import '../core/l10n/l10n.dart';
 import '../core/theme/app_theme.dart';
+import '../core/widgets/app_system_bars.dart';
 import '../features/app_update/presentation/update_gate.dart';
 import '../features/adhan/application/adhan_providers.dart';
 import '../features/adhan/presentation/adhan_suggestion_scope.dart';
 import '../features/startup/application/startup_providers.dart';
 import '../features/startup/presentation/launch_gate.dart';
 import '../features/adhkar/presentation/adhkar_widget_sync_scope.dart';
+import '../features/privacy/presentation/policy_update_gate.dart';
 import '../features/fasting/application/fasting_reminders_provider.dart';
 import '../features/prayer/application/prayer_alarms_provider.dart';
 import '../features/prayer/application/prayer_provider.dart';
@@ -79,6 +81,7 @@ class QuranApp extends ConsumerWidget {
               tap.payload,
               openSurah: ref.read(reminderSurahOpenerProvider),
               skipAlarm: ref.read(reminderAlarmSkipperProvider),
+              features: ref.read(featuresProvider),
             ),
           );
         }
@@ -107,6 +110,7 @@ class QuranApp extends ConsumerWidget {
                   tap.payload,
                   openSurah: ref.read(reminderSurahOpenerProvider),
                   skipAlarm: ref.read(reminderAlarmSkipperProvider),
+                  features: ref.read(featuresProvider),
                 ),
               );
             }
@@ -115,7 +119,10 @@ class QuranApp extends ConsumerWidget {
         }
       });
     return MaterialApp.router(
-      onGenerateTitle: (context) => context.l10n.appTitle,
+      // The name the system shows (the recent apps list) follows the phone's
+      // language, like the launcher's, not the language chosen in the app.
+      onGenerateTitle: (context) =>
+          systemAppTitle(WidgetsBinding.instance.platformDispatcher.locale),
       debugShowCheckedModeBanner: false,
       locale: look.locale,
       supportedLocales: AppLocalizations.supportedLocales,
@@ -130,13 +137,15 @@ class QuranApp extends ConsumerWidget {
       // The native launch screen stays until the first screen is ready.
       builder: (context, child) => _ReduceMotion(
         reduce: look.reduceMotion,
-        child: _SystemBars(
+        child: AppSystemBars(
           child: LaunchGate(
             child: UpdateGate(
-              child: AdhanSuggestionScope(
-                child: AppShortcutsScope(
-                  child: AdhkarWidgetSyncScope(
-                    child: PrayerWidgetSyncScope(child: child!),
+              child: PolicyUpdateGate(
+                child: AdhanSuggestionScope(
+                  child: AppShortcutsScope(
+                    child: AdhkarWidgetSyncScope(
+                      child: PrayerWidgetSyncScope(child: child!),
+                    ),
                   ),
                 ),
               ),
@@ -169,33 +178,8 @@ class _ReduceMotion extends StatelessWidget {
   }
 }
 
-/// The app draws edge to edge (required from Android 15): the status and
-/// navigation bars are transparent over the app's own surface, with icons
-/// that contrast with the current theme. Screens keep clear of the bars with
-/// the system insets.
-class _SystemBars extends StatelessWidget {
-  const _SystemBars({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final icons = dark ? Brightness.light : Brightness.dark;
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: icons,
-        statusBarBrightness: dark ? Brightness.dark : Brightness.light,
-        systemNavigationBarColor: Colors.transparent,
-        systemNavigationBarDividerColor: Colors.transparent,
-        systemNavigationBarIconBrightness: icons,
-        // No grey scrim behind the three-button bar: the paper shows through
-        // and the buttons take the theme's contrast instead.
-        systemNavigationBarContrastEnforced: false,
-        systemStatusBarContrastEnforced: false,
-      ),
-      child: child,
-    );
-  }
-}
+/// The app's name for a phone set to [system]: Arabic on an Arabic phone,
+/// Latin on any other, as the launcher names it.
+String systemAppTitle(Locale system) =>
+    lookupAppLocalizations(Locale(system.languageCode == 'ar' ? 'ar' : 'en'))
+        .appTitle;

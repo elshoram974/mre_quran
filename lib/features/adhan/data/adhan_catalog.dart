@@ -70,7 +70,6 @@ AdhanVoice _voice(Map<String, Object?> map) {
     throw FormatException('Voice $id needs an https url');
   }
   final license = map['license'] as Map<String, Object?>?;
-  if (license == null) throw FormatException('Voice $id has no licence');
   return AdhanVoice(
     id: id,
     titles: _texts(map, 'title'),
@@ -80,10 +79,12 @@ AdhanVoice _voice(Map<String, Object?> map) {
     url: url,
     extension: (map['extension'] as String?) ?? 'audio',
     sourceUrl: _text(map, 'source'),
-    license: AdhanLicense(
-      name: _text(license, 'name'),
-      url: _text(license, 'url'),
-    ),
+    license: license == null
+        ? null
+        : AdhanLicense(
+            name: _text(license, 'name'),
+            url: _text(license, 'url'),
+          ),
     credit: _text(map, 'credit'),
     builtIn: builtIn,
     fallback: switch (map['fallback']) {

@@ -89,6 +89,9 @@ class _MiniBody extends ConsumerWidget {
       children: [
         Text(
           first,
+          // Why it failed is read whole; what plays is one line.
+          maxLines: failed ? null : 1,
+          overflow: failed ? null : TextOverflow.ellipsis,
           style: theme.textTheme.titleSmall?.copyWith(
             color: failed ? scheme.error : null,
           ),
@@ -109,6 +112,8 @@ class _MiniBody extends ConsumerWidget {
         else if (second.isNotEmpty)
           Text(
             second,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: theme.textTheme.bodySmall?.copyWith(
               color: scheme.onSurfaceVariant,
             ),

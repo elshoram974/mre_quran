@@ -7,6 +7,8 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../core/diagnostics/app_logger.dart';
 import '../../../core/notifications/reminder_payload.dart';
 import '../../../core/notifications/reminder_scheduler.dart';
@@ -230,6 +232,12 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
         return;
       }
       unawaited(reschedule());
+    });
+    ref.listen(featuresProvider, (previous, next) {
+      if (previous?.has(AppFeature.prayerAlarms) !=
+          next.has(AppFeature.prayerAlarms)) {
+        unawaited(reschedule());
+      }
     });
     final alarms = await _repository.load();
     if (alarms.any((alarm) => alarm.enabled)) {
@@ -473,6 +481,10 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
 
   Future<void> _planNow(List<PrayerAlarm> alarms) async {
     try {
+      // Turned off, the saved alarms are kept and none is armed.
+      if (!ref.read(featuresProvider).has(AppFeature.prayerAlarms)) {
+        alarms = const [];
+      }
       final prayer = await ref.read(prayerProvider.future);
       final place = prayer.place;
       final platform = ref.read(prayerAlarmPlatformProvider);

@@ -737,12 +737,6 @@ abstract class AppLocalizations {
   /// **'Download the whole {name} Mushaf'**
   String hintOfflineAction(String name);
 
-  /// No description provided for @creditsPublicUse.
-  ///
-  /// In en, this message translates to:
-  /// **'Published for public use'**
-  String get creditsPublicUse;
-
   /// No description provided for @licencesTitle.
   ///
   /// In en, this message translates to:
@@ -758,7 +752,7 @@ abstract class AppLocalizations {
   /// No description provided for @licencesLegend.
   ///
   /// In en, this message translates to:
-  /// **'Each source carries a tag: an open licence by name; «Publisher\'s terms» for what its publisher allows in digital use with credit; or «Published for public use» for recordings their publishers put online for anyone to use, without naming a licence.'**
+  /// **'A tag names a source\'s open licence, or «Publisher\'s terms» for what its publisher allows in digital use with credit.'**
   String get licencesLegend;
 
   /// No description provided for @licenceOpen.
@@ -808,6 +802,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'True north on the Qibla compass comes from the World Magnetic Model 2025, made by NOAA\'s National Centers for Environmental Information and the British Geological Survey, https://www.ncei.noaa.gov/products/world-magnetic-model. Its coefficients are bundled as published and verified by checksum. They are United States Government material, in the public domain and not subject to copyright protection.'**
   String get creditsMagneticModel;
+
+  /// No description provided for @creditsAudioVoicePlain.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}: {credit}. Source: {source}.'**
+  String creditsAudioVoicePlain(String title, String credit, String source);
 
   /// No description provided for @creditsAudioVoice.
   ///
@@ -889,7 +889,7 @@ abstract class AppLocalizations {
   /// No description provided for @sourcesIntro.
   ///
   /// In en, this message translates to:
-  /// **'Every text, font, page and sound in the app: where it comes from, and on what terms. Every file is checked against its checksum before it is used.'**
+  /// **'Every text, font, page and sound in the app, and where it comes from. Every file is checked against its checksum before it is used.'**
   String get sourcesIntro;
 
   /// No description provided for @creditsTanzil.
@@ -1087,7 +1087,7 @@ abstract class AppLocalizations {
   /// No description provided for @adhkarPrayerSwitchHint.
   ///
   /// In en, this message translates to:
-  /// **'Prayer times are worked out on your phone from your approximate location. Nothing is sent anywhere.'**
+  /// **'Prayer times are worked out on your phone from your saved place.'**
   String get adhkarPrayerSwitchHint;
 
   /// No description provided for @adhkarPrayerMethod.
@@ -2557,7 +2557,7 @@ abstract class AppLocalizations {
   /// No description provided for @qiblaPlaceNote.
   ///
   /// In en, this message translates to:
-  /// **'Worked out on your phone from your approximate place. Nothing is sent anywhere.'**
+  /// **'Worked out on your phone from your saved place.'**
   String get qiblaPlaceNote;
 
   /// No description provided for @compassNorth.
@@ -2947,7 +2947,7 @@ abstract class AppLocalizations {
   /// No description provided for @adhanInfo.
   ///
   /// In en, this message translates to:
-  /// **'Source and licence'**
+  /// **'About the recording'**
   String get adhanInfo;
 
   /// No description provided for @adhanCreditLine.
@@ -3021,12 +3021,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'On iPhone, the system lets no app start a long sound by itself. So the prayer-time alert rings with the first 30 seconds of the adhan (the Fajr adhan at Fajr), and it comes through Focus.'**
   String get adhanUnsupported;
-
-  /// No description provided for @adhanLicenseNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Recordings of well-known muezzins are not included because none is freely licensed. Every voice here is shared under the licence shown.'**
-  String get adhanLicenseNote;
 
   /// No description provided for @adhanStopAction.
   ///
@@ -7669,6 +7663,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open the app to try again.'**
   String get dlNoticeFailedBody;
+
+  /// No description provided for @privacyPolicyOpenBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in browser'**
+  String get privacyPolicyOpenBrowser;
+
+  /// No description provided for @consentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Before you start'**
+  String get consentTitle;
+
+  /// No description provided for @consentIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the privacy policy and agree to it to use the app. Apart from fetching this page, nothing is sent before you agree.'**
+  String get consentIntro;
+
+  /// No description provided for @consentAgree.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree and continue'**
+  String get consentAgree;
+
+  /// No description provided for @consentDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'I do not agree'**
+  String get consentDecline;
+
+  /// No description provided for @consentDeclinedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We cannot go on without your agreement'**
+  String get consentDeclinedTitle;
+
+  /// No description provided for @consentDeclinedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The app can only be used once you agree to the privacy policy. You can close it now and come back whenever you like.'**
+  String get consentDeclinedBody;
+
+  /// No description provided for @consentReadAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the policy'**
+  String get consentReadAgain;
+
+  /// No description provided for @consentCloseApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the app'**
+  String get consentCloseApp;
+
+  /// No description provided for @consentOtherLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'العربية'**
+  String get consentOtherLanguage;
+
+  /// No description provided for @policyUpdatedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The privacy policy was updated'**
+  String get policyUpdatedTitle;
+
+  /// No description provided for @policyUpdatedIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Please read the new text and agree to it to go on.'**
+  String get policyUpdatedIntro;
 }
 
 class _AppLocalizationsDelegate

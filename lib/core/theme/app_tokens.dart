@@ -130,6 +130,26 @@ abstract final class AppTokens {
   /// Least height of the mini player.
   static const double miniPlayerHeight = 64;
 
+  /// Widest the players grow on a large window: past it their controls drift
+  /// apart.
+  static const double playerBarMaxWidth = 640;
+
+  /// Narrowest the player lays itself out on one row.
+  static const double playerOneRowMinWidth = 520;
+
+  /// Width of the page pill while the player is docked beside it.
+  static const double readerDockedPillWidth = 200;
+
+  /// Blur of the glass of the floating navigation, which text may run under.
+  static const double chromeGlassBlur = 18;
+
+  /// How much of the paper the navigation's glass holds, so that what is
+  /// behind never competes with its icons and names.
+  static const double chromeGlassTint = 0.78;
+
+  /// The same where it lies over the Quran's text: all but opaque.
+  static const double chromeGlassTintOverText = 0.96;
+
   /// A floating snack bar's room at its sides.
   static const double snackBarGutter = 15;
 
@@ -178,6 +198,12 @@ abstract final class AppTokens {
   static const double contentMaxWidth = 960;
 
   /// Widest a column of explanatory prose grows, so a line stays short
+  /// The line height of the privacy policy's text, as open as its web page.
+  static const double policyLineHeight = 1.6;
+
+  /// The mark over the screen that asks for agreement to the policy.
+  static const double policyIconSize = 48;
+
   /// enough for the eye to find the next one.
   static const double readingMaxWidth = 680;
 

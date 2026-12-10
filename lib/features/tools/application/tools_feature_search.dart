@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/features/app_feature.dart';
 import '../../../core/search/search_folding.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../domain/tools_feature.dart';
@@ -30,8 +31,11 @@ extension ToolsFeatureWords on ToolsFeature {
 /// Arabic and English alike, so a word typed in either language finds them
 /// whatever the app's language.
 class FeaturesToolsSearchSource implements ToolsSearchSource {
-  /// Creates the source.
-  const FeaturesToolsSearchSource();
+  /// Creates the source over what [features] leave on.
+  const FeaturesToolsSearchSource([this.features = Features.all]);
+
+  /// What is on.
+  final Features features;
 
   /// The languages whose words are searched.
   static const List<String> _languages = ['ar', 'en'];
@@ -53,7 +57,7 @@ class FeaturesToolsSearchSource implements ToolsSearchSource {
     ];
     return [
       for (final feature in ToolsFeature.values)
-        if (_matches(feature, all, words))
+        if (features.has(feature.appFeature) && _matches(feature, all, words))
           ToolsSearchHit(
             title: feature.title(shown),
             target: OpenFeature(feature),

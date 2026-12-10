@@ -44,6 +44,7 @@ import '../features/quran_index/presentation/quran_index_page.dart';
 import '../features/quran_text/presentation/quran_search_page.dart';
 import '../features/recitation/presentation/recitation_storage_page.dart';
 import '../features/settings/presentation/offline_settings_page.dart';
+import '../features/privacy/presentation/privacy_policy_page.dart';
 import '../features/settings/presentation/privacy_settings_page.dart';
 import '../features/settings/presentation/settings_page.dart';
 import '../features/settings/presentation/view_settings_page.dart';
@@ -52,14 +53,27 @@ import 'app_shell.dart';
 import 'shell/mini_player_layer.dart';
 import 'reminder_opener.dart';
 import '../core/notifications/reminder_scheduler_provider.dart';
+import '../core/features/app_feature.dart';
+import '../core/features/features_provider.dart';
 
 /// App-wide declarative routes and persistent navigation branches.
 final routerProvider = Provider<GoRouter>((ref) {
   // Pages pushed over the shell, the tab bar with it. A route nested under a
   // tab names it, so a link to the route opens the tab under it.
   final root = GlobalKey<NavigatorState>(debugLabel: 'root');
+  // A feature turned off while the app is open leaves its page at once.
+  final features = ValueNotifier(ref.read(featuresProvider));
+  ref.listen(featuresProvider, (_, next) => features.value = next);
+  ref.onDispose(features.dispose);
   final router = GoRouter(
     navigatorKey: root,
+    refreshListenable: features,
+    // A page of a feature that is off (a notification, a widget or an old
+    // link may name one) opens the Mushaf.
+    redirect: (context, state) =>
+        isLocationAllowed(features.value, state.uri.path)
+        ? null
+        : AppRoute.reader.path,
     initialLocation: ref.read(initialLocationProvider),
     // A link the app does not know (an old widget's, or another app's with
     // the same scheme) opens the Mushaf instead of go_router's English error
@@ -282,6 +296,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             _page(context, state, const PrivacySettingsPage()),
       ),
       GoRoute(
+        path: AppRoute.privacyPolicy.path,
+        pageBuilder: (context, state) =>
+            _page(context, state, const PrivacyPolicyPage()),
+      ),
+      GoRoute(
         path: AppRoute.licences.path,
         pageBuilder: (context, state) =>
             _page(context, state, const LicencesPage()),
@@ -317,6 +336,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           launch,
           openSurah: ref.read(reminderSurahOpenerProvider),
           skipAlarm: ref.read(reminderAlarmSkipperProvider),
+          features: ref.read(featuresProvider),
         ),
       );
     });
@@ -327,6 +347,63 @@ final routerProvider = Provider<GoRouter>((ref) {
   });
   return router;
 });
+
+/// Whether [features] let the page at [path] be shown. The reader, the
+/// index, the settings and the licences always are.
+bool isLocationAllowed(Features features, String path) {
+  bool under(AppRoute route) =>
+      path == route.path || path.startsWith('${route.path}/');
+  final needed = switch (path) {
+    _ when under(AppRoute.listenPlaylists) => [AppFeature.playlists],
+    _ when under(AppRoute.listenDownloads) => [AppFeature.recitationDownloads],
+    _ when under(AppRoute.listenCar) => [AppFeature.carMode],
+    _ when under(AppRoute.listenSleep) => [AppFeature.sleepTimer],
+    _ when under(AppRoute.listen) => [AppFeature.listen],
+    _ when under(AppRoute.recitationStorage) => [
+      AppFeature.listen,
+      AppFeature.readerListening,
+    ],
+    _ when under(AppRoute.settingsOffline) => [AppFeature.offlineMushaf],
+    _ when under(AppRoute.prayerGuide) => [AppFeature.prayerGuide],
+    _ when under(AppRoute.toolsAdhkar) => [AppFeature.adhkar],
+    _ when under(AppRoute.toolsDuas) => [AppFeature.duas],
+    // One page serves the lists of both.
+    _ when path.startsWith('/adhkar/') || path.startsWith('/adhkar-group/') => [
+      AppFeature.adhkar,
+      AppFeature.duas,
+    ],
+    _ when under(AppRoute.quranSearch) => [AppFeature.quranSearch],
+    _ when under(AppRoute.mosqueAdd) => [AppFeature.mosqueReports],
+    _ when under(AppRoute.mosques) => [AppFeature.mosques],
+    _ when under(AppRoute.qibla) => [AppFeature.qibla],
+    _ when under(AppRoute.prayerAlarms) => [AppFeature.prayerAlarms],
+    _
+        when under(AppRoute.prayerTimes) ||
+            under(AppRoute.prayerTuning) ||
+            under(AppRoute.iqama) =>
+      [AppFeature.prayerTimes],
+    _ when under(AppRoute.adhan) => [AppFeature.adhan],
+    _ when under(AppRoute.reminders) => [AppFeature.reminders],
+    _ when under(AppRoute.widgets) => [AppFeature.homeWidgets],
+    _ => const <AppFeature>[],
+  };
+  return needed.isEmpty || features.any(needed);
+}
+
+/// Whether the tab [tab] has anything to offer under [features].
+bool isTabAllowed(Features features, AppRoute tab) => switch (tab) {
+  AppRoute.tools => features.any(const [
+    AppFeature.listen,
+    AppFeature.prayerGuide,
+    AppFeature.adhkar,
+    AppFeature.duas,
+    AppFeature.mosques,
+    AppFeature.qibla,
+    AppFeature.prayerAlarms,
+    AppFeature.reminders,
+  ]),
+  _ => isLocationAllowed(features, tab.path),
+};
 
 /// The pages under the Tools tab, shown on [root] over the shell: the prayer
 /// guide, the adhkar and the duas, each with its own search, and the search
@@ -504,6 +581,7 @@ enum AppRoute {
   settingsOffline('/settings/offline'),
   recitationStorage('/settings/recitation-storage'),
   settingsPrivacy('/settings/privacy'),
+  privacyPolicy('/settings/privacy/policy'),
   licences('/licences'),
   widgets('/widgets'),
   quranIndex('/quran-index'),

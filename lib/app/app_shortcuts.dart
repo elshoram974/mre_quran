@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:quick_actions/quick_actions.dart';
 
+import '../core/features/app_feature.dart';
+import '../core/features/features_provider.dart';
 import '../core/l10n/l10n.dart';
 import '../features/startup/application/startup_providers.dart';
 import '../l10n/generated/app_localizations.dart';
@@ -29,6 +31,20 @@ enum AppShortcut {
   reader('ic_shortcut_reader');
 
   const AppShortcut(this.icon);
+
+  /// Whether [features] let it be offered.
+  bool offered(Features features) =>
+      features.has(AppFeature.appShortcuts) &&
+      switch (this) {
+        AppShortcut.prayerTimes => features.has(AppFeature.prayerTimes),
+        AppShortcut.qibla => features.has(AppFeature.qibla),
+        AppShortcut.mosques => features.has(AppFeature.mosques),
+        AppShortcut.adhkar => features.any(const [
+          AppFeature.adhkar,
+          AppFeature.duas,
+        ]),
+        AppShortcut.reader => true,
+      };
 
   /// The icon's name: an Android drawable and an iOS image set, drawn by
   /// `tool/app_icon/render_shortcut_icons_test.dart`.
@@ -109,18 +125,29 @@ class _AppShortcutsScopeState extends ConsumerState<AppShortcutsScope> {
     // Named again only when the language changes.
     if (l10n.localeName == _language) return;
     _language = l10n.localeName;
+    _offer();
+  }
+
+  /// Hands the system the shortcuts of what is on, in the app's language.
+  void _offer() {
+    final l10n = context.l10n;
+    final features = ref.read(featuresProvider);
     unawaited(
       ref.read(quickActionsProvider).setShortcutItems([
         for (final shortcut in AppShortcut.values)
-          ShortcutItem(
-            type: shortcut.name,
-            localizedTitle: shortcut.title(l10n),
-            icon: shortcut.icon,
-          ),
+          if (shortcut.offered(features))
+            ShortcutItem(
+              type: shortcut.name,
+              localizedTitle: shortcut.title(l10n),
+              icon: shortcut.icon,
+            ),
       ]),
     );
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) {
+    ref.listen(featuresProvider, (_, _) => _offer());
+    return widget.child;
+  }
 }

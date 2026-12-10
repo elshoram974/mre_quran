@@ -9,9 +9,12 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/quran_app.dart';
+import 'app/router.dart';
 import 'core/assets/app_assets.dart';
 import 'core/crash/crash_reporter.dart';
 import 'core/diagnostics/app_logger.dart';
+import 'core/features/feature_store.dart';
+import 'core/features/features_provider.dart';
 import 'core/haptics/haptics.dart';
 import 'core/notifications/planned_reminder_scheduler.dart';
 import 'core/notifications/reminder_scheduler.dart';
@@ -19,6 +22,9 @@ import 'core/theme/app_tokens.dart';
 import 'firebase_options.dart';
 import 'features/prayer/application/prayer_provider.dart';
 import 'features/prayer/data/prayer_soon_platform.dart';
+import 'features/privacy/application/consent_gate.dart';
+import 'features/privacy/data/consent_repository.dart';
+import 'features/privacy/presentation/consent_app.dart';
 import 'features/settings/application/settings_provider.dart';
 import 'features/settings/data/settings_repository.dart';
 import 'features/settings/domain/app_settings.dart';
@@ -51,8 +57,16 @@ Future<void> main() async {
   // services, so they are part of it.
   final sinceMain = Stopwatch()..start();
   _trace.mark('dart:main');
+  final preferences = SharedPreferencesAsync();
+  // Before anything else, and outside the fallback below: where the policy
+  // must be agreed to first (D-132), nothing starts until it has been, so
+  // nothing is collected and nothing but the policy is asked for.
+  final asked = await ensureConsent(
+    consent: LocalConsentRepository(preferences),
+    showScreen: () => _askConsent(preferences),
+  );
   try {
-    await _start(sinceMain);
+    await _start(sinceMain, preferences, held: !asked);
   } on Object catch (error, stackTrace) {
     // The launch screen stays until the first frame, so a start-up step that
     // fails must never end `main` before the app is on its way: whatever went
@@ -72,11 +86,35 @@ Future<void> main() async {
   }
 }
 
-Future<void> _start(Stopwatch sinceMain) async {
+/// Shows the consent screen, alone, until the person agrees to the version it
+/// returns.
+Future<int> _askConsent(SharedPreferencesAsync preferences) async {
+  final repository = LocalSettingsRepository(preferences);
+  final settings =
+      await _optionalStartup('settings', repository.load) ??
+      const AppSettings();
+  final agreed = Completer<int>();
+  runApp(
+    ConsentApp(
+      settings: settings,
+      onLocaleChanged: (next, previous) =>
+          repository.save(next, previous: previous),
+      onAgreed: agreed.complete,
+    ),
+  );
+  return agreed.future;
+}
+
+/// Starts the app. [held] keeps the launch screen up until the first screen
+/// is ready; not after the consent screen, which has already replaced it.
+Future<void> _start(
+  Stopwatch sinceMain,
+  SharedPreferencesAsync preferences, {
+  required bool held,
+}) async {
   // Android 15+ always draws edge to edge; earlier versions do the same so
   // the app looks and lays out alike everywhere.
   unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
-  final preferences = SharedPreferencesAsync();
   // Independent start-up work runs in parallel so the first frame waits only
   // for the slowest item, not the sum of all of them.
   // Shader warm-up has no bearing on whether the destination can open.
@@ -85,6 +123,7 @@ Future<void> _start(Stopwatch sinceMain) async {
     'settings',
     LocalSettingsRepository(preferences).load,
   );
+  final loadFeatures = const FeatureStore().load();
   final (firebase, storedSettings, lastTab, reminderScheduler) = await (
     _optionalStartup(
       'Firebase',
@@ -104,6 +143,7 @@ Future<void> _start(Stopwatch sinceMain) async {
       ).alarmUpcomingSkip,
     ),
   ).wait;
+  final features = await loadFeatures;
   _trace.mark('dart:services');
   final settings = storedSettings ?? const AppSettings();
   Haptics.enabled = settings.hapticsEnabled;
@@ -140,14 +180,16 @@ Future<void> _start(Stopwatch sinceMain) async {
   });
   // The native launch screen stays until the first screen is ready
   // (LaunchGate), and never longer than its limit, counted from `main`.
-  final launchHold = LaunchHold.hold(
-    most: _atLeastZero(AppTokens.launchMost - sinceMain.elapsed),
-    onRelease: (reason) => _trace.mark('release:$reason'),
-  );
-  final initialLocation = resolveInitialLocation(
-    settings.startupBehavior,
-    lastTab,
-  );
+  final launchHold = held
+      ? LaunchHold.hold(
+          most: _atLeastZero(AppTokens.launchMost - sinceMain.elapsed),
+          onRelease: (reason) => _trace.mark('release:$reason'),
+        )
+      : LaunchHold.none();
+  final saved = resolveInitialLocation(settings.startupBehavior, lastTab);
+  final initialLocation = isLocationAllowed(features, saved)
+      ? saved
+      : AppRoute.reader.path;
   _trace.mark('dart:runApp');
   unawaited(_reportStalledLaunch(crashReporter));
   _appStarted = true;
@@ -175,6 +217,7 @@ Future<void> _start(Stopwatch sinceMain) async {
             const ChannelPrayerSoonPlatform(),
           ),
           initialLocationProvider.overrideWithValue(initialLocation),
+          initialFeaturesProvider.overrideWithValue(features),
           initialSettingsProvider.overrideWithValue((settings: storedSettings)),
           launchHoldProvider.overrideWithValue(launchHold),
         ],

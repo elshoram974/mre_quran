@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/features/features_provider.dart';
 import '../core/l10n/l10n.dart';
 import '../core/layout/adaptive_layout.dart';
 import '../core/theme/app_platform.dart';
@@ -29,9 +30,17 @@ class AppShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => LayoutBuilder(
     builder: (context, constraints) {
       final bottomBar = ShellNavigation.bottomBarIn(constraints.biggest);
-      final destinations = ShellDestination.of(context);
-      final index = navigationShell.currentIndex;
-      final tab = AppRoute.tabs[index];
+      final features = ref.watch(featuresProvider);
+      // The tabs that have something to offer, by their branch.
+      final shownTabs = [
+        for (var i = 0; i < AppRoute.tabs.length; i++)
+          if (isTabAllowed(features, AppRoute.tabs[i])) i,
+      ];
+      final all = ShellDestination.of(context);
+      final destinations = [for (final i in shownTabs) all[i]];
+      final tab = AppRoute.tabs[navigationShell.currentIndex];
+      final at = shownTabs.indexOf(navigationShell.currentIndex);
+      final index = at < 0 ? 0 : at;
       final reader = tab == AppRoute.reader;
       final immersive = reader && ref.watch(readerImmersiveProvider);
       // The prayer times tab is drawn inert until its choices and place are
@@ -61,7 +70,7 @@ class AppShell extends ConsumerWidget {
                 bottomBar: bottomBar,
                 destinations: destinations,
                 index: index,
-                onSelected: (index) => _goBranch(ref, index),
+                onSelected: (index) => _goBranch(ref, shownTabs[index]),
                 showAppBar: !reader,
                 loading: loading,
                 showNavigation: !immersive,
@@ -72,7 +81,7 @@ class AppShell extends ConsumerWidget {
                 bottomBar: bottomBar,
                 destinations: destinations,
                 index: index,
-                onSelected: (index) => _goBranch(ref, index),
+                onSelected: (index) => _goBranch(ref, shownTabs[index]),
                 showAppBar: !reader,
                 loading: loading,
                 showNavigation: !immersive,

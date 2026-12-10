@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_icon_badge.dart';
@@ -24,7 +26,9 @@ class AddPlayingButton extends ConsumerWidget {
     final playing = ref.watch(
       recitationControllerProvider.select((s) => s.item != null),
     );
-    if (!playing) return const SizedBox.shrink();
+    if (!playing || !ref.watch(featuresProvider).has(AppFeature.playlists)) {
+      return const SizedBox.shrink();
+    }
     final l10n = context.l10n;
     return IconButton(
       key: const ValueKey('add-playing'),

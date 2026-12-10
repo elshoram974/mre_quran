@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../settings/application/settings_provider.dart';
 import '../application/adhkar_providers.dart';
@@ -79,6 +81,9 @@ class _AdhkarWidgetSyncScopeState extends ConsumerState<AdhkarWidgetSyncScope> {
   }
 
   Future<void> _sync() {
+    if (!ref.read(featuresProvider).has(AppFeature.homeWidgets)) {
+      return Future.value();
+    }
     final target = ref.read(adhkarWidgetTargetProvider);
     final settings = ref.read(settingsProvider).value;
     if (target == null || settings == null) {

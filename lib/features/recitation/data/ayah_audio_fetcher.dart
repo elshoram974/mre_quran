@@ -22,7 +22,10 @@ enum AyahAudioFailure {
 /// An ayah recording that did not arrive.
 class AyahAudioException implements Exception {
   /// Creates the exception.
-  const AyahAudioException(this.failure);
+  const AyahAudioException(this.failure, {this.status});
+
+  /// The server's HTTP status, or null when it gave none.
+  final int? status;
 
   /// Why.
   final AyahAudioFailure failure;
@@ -51,7 +54,14 @@ class AyahAudioToken {
 /// The answer to a request for a recording.
 class AyahAudioResponse {
   /// Creates the response.
-  const AyahAudioResponse({required this.body, this.contentLength});
+  const AyahAudioResponse({
+    required this.body,
+    this.contentLength,
+    this.contentType,
+  });
+
+  /// What the server says the bytes are, or null when it did not say.
+  final String? contentType;
 
   /// The size the server announced, or null when it did not say. The store
   /// compares it with the bytes received to know the file is whole.
@@ -96,9 +106,13 @@ class HttpAyahAudioFetcher implements AyahAudioFetcher {
       final response = await request.close().timeout(_timeout);
       if (response.statusCode != HttpStatus.ok) {
         await response.drain<void>().catchError((Object _) {});
-        throw AyahAudioException(_failureOfStatus(response.statusCode));
+        throw AyahAudioException(
+          _failureOfStatus(response.statusCode),
+          status: response.statusCode,
+        );
       }
       return AyahAudioResponse(
+        contentType: response.headers.contentType?.mimeType,
         contentLength: response.contentLength < 0
             ? null
             : response.contentLength,

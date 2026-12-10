@@ -58,10 +58,13 @@ class RemoteValuesNotifier extends Notifier<RemoteValues> {
   }
 }
 
+/// The store this install came from ([detectAppStore]).
+final appStoreProvider = FutureProvider<AppStore>((ref) => detectAppStore());
+
 /// The store this install came from: the App Store on iOS; on Android the
 /// installer it names (AppGallery or Play), Play when none does (installed
-/// from a file).
-final appStoreProvider = FutureProvider<AppStore>((ref) async {
+/// from a file). Read on the device; nothing is sent.
+Future<AppStore> detectAppStore() async {
   if (defaultTargetPlatform == TargetPlatform.iOS ||
       defaultTargetPlatform == TargetPlatform.macOS) {
     return AppStore.apple;
@@ -73,7 +76,7 @@ final appStoreProvider = FutureProvider<AppStore>((ref) async {
     AppLogger.debug('Installer unknown: ${error.runtimeType}');
     return AppStore.google;
   }
-});
+}
 
 /// The package name of Huawei AppGallery, as Android names the installer.
 const String huaweiInstaller = 'com.huawei.appmarket';

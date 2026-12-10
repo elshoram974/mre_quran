@@ -364,9 +364,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get creditsPublicUse => 'Published for public use';
-
-  @override
   String get licencesTitle => 'Licences and sources';
 
   @override
@@ -375,7 +372,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get licencesLegend =>
-      'Each source carries a tag: an open licence by name; «Publisher\'s terms» for what its publisher allows in digital use with credit; or «Published for public use» for recordings their publishers put online for anyone to use, without naming a licence.';
+      'A tag names a source\'s open licence, or «Publisher\'s terms» for what its publisher allows in digital use with credit.';
 
   @override
   String get licenceOpen => 'Open licence';
@@ -404,6 +401,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get creditsMagneticModel =>
       'True north on the Qibla compass comes from the World Magnetic Model 2025, made by NOAA\'s National Centers for Environmental Information and the British Geological Survey, https://www.ncei.noaa.gov/products/world-magnetic-model. Its coefficients are bundled as published and verified by checksum. They are United States Government material, in the public domain and not subject to copyright protection.';
+
+  @override
+  String creditsAudioVoicePlain(String title, String credit, String source) {
+    return '$title: $credit. Source: $source.';
+  }
 
   @override
   String creditsAudioVoice(
@@ -454,7 +456,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sourcesIntro =>
-      'Every text, font, page and sound in the app: where it comes from, and on what terms. Every file is checked against its checksum before it is used.';
+      'Every text, font, page and sound in the app, and where it comes from. Every file is checked against its checksum before it is used.';
 
   @override
   String get creditsTanzil =>
@@ -564,7 +566,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adhkarPrayerSwitchHint =>
-      'Prayer times are worked out on your phone from your approximate location. Nothing is sent anywhere.';
+      'Prayer times are worked out on your phone from your saved place.';
 
   @override
   String get adhkarPrayerMethod => 'Calculation method';
@@ -1478,7 +1480,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get qiblaPlaceNote =>
-      'Worked out on your phone from your approximate place. Nothing is sent anywhere.';
+      'Worked out on your phone from your saved place.';
 
   @override
   String get compassNorth => 'north';
@@ -1695,7 +1697,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get adhanInfo => 'Source and licence';
+  String get adhanInfo => 'About the recording';
 
   @override
   String adhanCreditLine(String credit) {
@@ -1745,10 +1747,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get adhanUnsupported =>
       'On iPhone, the system lets no app start a long sound by itself. So the prayer-time alert rings with the first 30 seconds of the adhan (the Fajr adhan at Fajr), and it comes through Focus.';
-
-  @override
-  String get adhanLicenseNote =>
-      'Recordings of well-known muezzins are not included because none is freely licensed. Every voice here is shared under the licence shown.';
 
   @override
   String get adhanStopAction => 'Stop the adhan';
@@ -4673,4 +4671,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dlNoticeFailedBody => 'Open the app to try again.';
+
+  @override
+  String get privacyPolicyOpenBrowser => 'Open in browser';
+
+  @override
+  String get consentTitle => 'Before you start';
+
+  @override
+  String get consentIntro =>
+      'Read the privacy policy and agree to it to use the app. Apart from fetching this page, nothing is sent before you agree.';
+
+  @override
+  String get consentAgree => 'Agree and continue';
+
+  @override
+  String get consentDecline => 'I do not agree';
+
+  @override
+  String get consentDeclinedTitle => 'We cannot go on without your agreement';
+
+  @override
+  String get consentDeclinedBody =>
+      'The app can only be used once you agree to the privacy policy. You can close it now and come back whenever you like.';
+
+  @override
+  String get consentReadAgain => 'Back to the policy';
+
+  @override
+  String get consentCloseApp => 'Close the app';
+
+  @override
+  String get consentOtherLanguage => 'العربية';
+
+  @override
+  String get policyUpdatedTitle => 'The privacy policy was updated';
+
+  @override
+  String get policyUpdatedIntro =>
+      'Please read the new text and agree to it to go on.';
 }

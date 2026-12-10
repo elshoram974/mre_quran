@@ -3,7 +3,9 @@ import 'package:mre_quran/features/recitation/domain/reciter.dart';
 /// The reciters offered for recitation, grouped by qiraa.
 ///
 /// All folders were verified to answer 200 for `001001.mp3` and `114006.mp3`
-/// on 2026-12-09.
+/// on 2026-12-09. Each [Reciter.mirrors] entry was checked on 2026-12-10 to
+/// carry the same files, byte for byte, for ayahs across the Mushaf (D-135).
+/// Al-Muaiqly, Al-Budair, Mustafa Ismail and the Warsh reciters have none.
 abstract final class RecitersCatalogue {
   /// Every reciter, Hafs first, then Warsh.
   static const List<Reciter> all = [
@@ -14,6 +16,7 @@ abstract final class RecitersCatalogue {
       folder: 'Alafasy_128kbps',
       kbps: 128,
       basmalaFile: 'bismillah.mp3',
+      mirrors: [IslamicNetworkMirror('ar.alafasy'), QuranicAudioMirror()],
     ),
     Reciter(
       id: 'husary',
@@ -25,6 +28,7 @@ abstract final class RecitersCatalogue {
       folder: 'Husary_128kbps',
       kbps: 128,
       basmalaFile: 'bismillah.mp3',
+      mirrors: [IslamicNetworkMirror('ar.husary'), QuranicAudioMirror()],
     ),
     Reciter(
       id: 'husary-mujawwad',
@@ -33,6 +37,7 @@ abstract final class RecitersCatalogue {
       folder: 'Husary_128kbps_Mujawwad',
       kbps: 128,
       basmalaFile: '001001.mp3',
+      mirrors: [QuranicAudioMirror()],
     ),
     Reciter(
       id: 'minshawi',
@@ -44,6 +49,7 @@ abstract final class RecitersCatalogue {
       folder: 'Minshawy_Murattal_128kbps',
       kbps: 128,
       basmalaFile: '001001.mp3',
+      mirrors: [IslamicNetworkMirror('ar.minshawi'), QuranicAudioMirror()],
     ),
     Reciter(
       id: 'minshawi-mujawwad',
@@ -55,6 +61,7 @@ abstract final class RecitersCatalogue {
       folder: 'Minshawy_Mujawwad_192kbps',
       kbps: 192,
       basmalaFile: '001001.mp3',
+      mirrors: [QuranicAudioMirror()],
     ),
     Reciter(
       id: 'abdulbasit',
@@ -66,6 +73,7 @@ abstract final class RecitersCatalogue {
       folder: 'Abdul_Basit_Murattal_192kbps',
       kbps: 192,
       basmalaFile: '001001.mp3',
+      mirrors: [QuranicAudioMirror()],
     ),
     Reciter(
       id: 'abdulbasit-mujawwad',
@@ -77,6 +85,7 @@ abstract final class RecitersCatalogue {
       folder: 'Abdul_Basit_Mujawwad_128kbps',
       kbps: 128,
       basmalaFile: '001001.mp3',
+      mirrors: [QuranicAudioMirror()],
     ),
     Reciter(
       id: 'hudhaify',
@@ -85,6 +94,7 @@ abstract final class RecitersCatalogue {
       folder: 'Hudhaify_128kbps',
       kbps: 128,
       basmalaFile: 'bismillah.mp3',
+      mirrors: [IslamicNetworkMirror('ar.hudhaify'), QuranicAudioMirror()],
     ),
     Reciter(
       id: 'sudais',
@@ -93,6 +103,10 @@ abstract final class RecitersCatalogue {
       folder: 'Abdurrahmaan_As-Sudais_192kbps',
       kbps: 192,
       basmalaFile: '001001.mp3',
+      mirrors: [
+        IslamicNetworkMirror('ar.abdurrahmaansudais'),
+        QuranicAudioMirror(),
+      ],
     ),
     Reciter(
       id: 'shuraym',
@@ -101,6 +115,7 @@ abstract final class RecitersCatalogue {
       folder: 'Saood_ash-Shuraym_128kbps',
       kbps: 128,
       basmalaFile: 'bismillah.mp3',
+      mirrors: [QuranicAudioMirror()],
     ),
     Reciter(
       id: 'muaiqly',
@@ -117,6 +132,7 @@ abstract final class RecitersCatalogue {
       folder: 'Abu_Bakr_Ash-Shaatree_128kbps',
       kbps: 128,
       basmalaFile: 'bismillah.mp3',
+      mirrors: [IslamicNetworkMirror('ar.shaatree'), QuranicAudioMirror()],
     ),
     Reciter(
       id: 'rifai',
@@ -125,6 +141,7 @@ abstract final class RecitersCatalogue {
       folder: 'Hani_Rifai_192kbps',
       kbps: 192,
       basmalaFile: 'bismillah.mp3',
+      mirrors: [IslamicNetworkMirror('ar.hanirifai'), QuranicAudioMirror()],
     ),
     Reciter(
       id: 'ghamdi',
@@ -133,6 +150,7 @@ abstract final class RecitersCatalogue {
       folder: 'Ghamadi_40kbps',
       kbps: 40,
       basmalaFile: 'bismillah.mp3',
+      mirrors: [QuranicAudioMirror()],
     ),
     Reciter(
       id: 'ayyoub',
@@ -141,6 +159,7 @@ abstract final class RecitersCatalogue {
       folder: 'Muhammad_Ayyoub_128kbps',
       kbps: 128,
       basmalaFile: 'bismillah.mp3',
+      mirrors: [QuranicAudioMirror()],
     ),
     Reciter(
       id: 'budair',
@@ -157,6 +176,7 @@ abstract final class RecitersCatalogue {
       folder: 'Mohammad_al_Tablaway_128kbps',
       kbps: 128,
       basmalaFile: '001001.mp3',
+      mirrors: [QuranicAudioMirror()],
     ),
     Reciter(
       id: 'mustafa-ismail',
@@ -173,6 +193,7 @@ abstract final class RecitersCatalogue {
       folder: 'Yasser_Ad-Dussary_128kbps',
       kbps: 128,
       basmalaFile: '001001.mp3',
+      mirrors: [QuranicAudioMirror()],
     ),
     Reciter(
       id: 'warsh-dosary',

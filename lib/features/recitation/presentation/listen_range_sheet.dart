@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_fields/mre_fields.dart';
 
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_sheet.dart';
@@ -334,36 +336,38 @@ class _ListenRangeSheetState extends ConsumerState<ListenRangeSheet> {
               label: Text(l10n.playlistPlay),
             ),
             const SizedBox(height: AppTokens.spaceSmall),
-            FilledButton.tonalIcon(
-              key: const ValueKey('span-add'),
-              style: _bigButton,
-              onPressed: () {
-                final navigator = Navigator.of(context);
-                final root = navigator.context;
-                final from = _from;
-                final to = _to;
-                final reciter = _reciterId;
-                navigator.pop();
-                showAddToPlaylistSheet(
-                  root,
-                  from: from,
-                  to: to,
-                  reciterId: reciter,
-                );
-              },
-              icon: const Icon(Icons.playlist_add_rounded),
-              label: Text(l10n.listenSpanAddToPlaylist),
-            ),
-            const SizedBox(height: AppTokens.spaceSmall),
-            TextButton.icon(
-              key: const ValueKey('span-download'),
-              style: TextButton.styleFrom(
-                minimumSize: const Size.fromHeight(AppTokens.minTarget),
+            if (ref.watch(featuresProvider).has(AppFeature.playlists))
+              FilledButton.tonalIcon(
+                key: const ValueKey('span-add'),
+                style: _bigButton,
+                onPressed: () {
+                  final navigator = Navigator.of(context);
+                  final root = navigator.context;
+                  final from = _from;
+                  final to = _to;
+                  final reciter = _reciterId;
+                  navigator.pop();
+                  showAddToPlaylistSheet(
+                    root,
+                    from: from,
+                    to: to,
+                    reciterId: reciter,
+                  );
+                },
+                icon: const Icon(Icons.playlist_add_rounded),
+                label: Text(l10n.listenSpanAddToPlaylist),
               ),
-              onPressed: _download,
-              icon: const Icon(Icons.download_rounded),
-              label: Text(l10n.dlDownload),
-            ),
+            const SizedBox(height: AppTokens.spaceSmall),
+            if (ref.watch(featuresProvider).has(AppFeature.recitationDownloads))
+              TextButton.icon(
+                key: const ValueKey('span-download'),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size.fromHeight(AppTokens.minTarget),
+                ),
+                onPressed: _download,
+                icon: const Icon(Icons.download_rounded),
+                label: Text(l10n.dlDownload),
+              ),
           ],
         ],
       ),

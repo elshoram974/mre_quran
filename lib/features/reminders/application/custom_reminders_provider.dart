@@ -6,6 +6,8 @@ import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../core/diagnostics/app_logger.dart';
 import '../../../core/notifications/reminder_payload.dart';
 import '../../../core/notifications/reminder_scheduler.dart';
@@ -73,6 +75,7 @@ class CustomRemindersNotifier extends AsyncNotifier<List<CustomReminder>> {
         return state == null ? null : (state.place, state.method, state.tuning);
       }),
     );
+    ref.watch(featuresProvider.select((f) => f.has(AppFeature.reminders)));
     final reminders = await _repository.load();
     for (final reminder in reminders) {
       unawaited(_sync(reminder, language));
@@ -199,7 +202,10 @@ class CustomRemindersNotifier extends AsyncNotifier<List<CustomReminder>> {
   Future<void> _replace(CustomReminder reminder, String language) async {
     try {
       await _cancelAll(reminder.id);
-      if (!reminder.enabled) return;
+      if (!reminder.enabled ||
+          !ref.read(featuresProvider).has(AppFeature.reminders)) {
+        return;
+      }
       final l10n = lookupAppLocalizations(Locale(language));
       final body = reminder.note.isEmpty
           ? l10n.customReminderBody

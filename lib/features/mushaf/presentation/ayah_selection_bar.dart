@@ -1,3 +1,5 @@
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../core/widgets/app_snack_bar.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -119,7 +121,8 @@ class _ChoosingBars extends ConsumerWidget {
         spacing: AppTokens.spaceSmall,
         children: [
           const AyahSelectionBar(),
-          if (first != null)
+          if (first != null &&
+              ref.watch(featuresProvider).has(AppFeature.readerListening))
             RecitationBar(selected: first, selectedEnd: last, dense: true),
         ],
       ),
@@ -160,6 +163,7 @@ class AyahSelectionBar extends ConsumerWidget {
       await showAyahShare(root, texts, range);
     }
 
+    final sharing = ref.watch(featuresProvider).has(AppFeature.ayahSharing);
     final muted = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
@@ -209,16 +213,18 @@ class AyahSelectionBar extends ConsumerWidget {
                     ],
                   ),
                 ),
-                IconButton(
-                  tooltip: l10n.copyText,
-                  onPressed: copy,
-                  icon: const Icon(Icons.copy_outlined),
-                ),
-                IconButton.filled(
-                  tooltip: l10n.shareAyah,
-                  onPressed: share,
-                  icon: const Icon(Icons.share_outlined),
-                ),
+                if (sharing)
+                  IconButton(
+                    tooltip: l10n.copyText,
+                    onPressed: copy,
+                    icon: const Icon(Icons.copy_outlined),
+                  ),
+                if (sharing)
+                  IconButton.filled(
+                    tooltip: l10n.shareAyah,
+                    onPressed: share,
+                    icon: const Icon(Icons.share_outlined),
+                  ),
                 IconButton(
                   tooltip: l10n.cancelSelection,
                   onPressed: () =>

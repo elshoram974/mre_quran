@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/time/clock_text.dart';
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
@@ -22,14 +25,8 @@ Future<void> showSleepTimerSheet(BuildContext context) => AppSheet.show<void>(
 );
 
 /// A remaining time as «٢٠:٠٥», or «١:٠٠:٠٥» from an hour.
-String sleepClock(Duration value, String Function(String) digits) {
-  final total = value.isNegative ? 0 : value.inSeconds;
-  final h = total ~/ 3600;
-  final m = (total % 3600) ~/ 60;
-  final s = total % 60;
-  String two(int n) => n.toString().padLeft(2, '0');
-  return digits(h > 0 ? '$h:${two(m)}:${two(s)}' : '$m:${two(s)}');
-}
+String sleepClock(Duration value, String Function(String) digits) =>
+    digits(clockText(value));
 
 /// What a timer waits for, in words: «٢٠ دقيقة», «حتى نهاية السورة».
 String sleepSpecName(
@@ -66,6 +63,9 @@ class SleepTimerChip extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(featuresProvider).has(AppFeature.sleepTimer)) {
+      return const SizedBox.shrink();
+    }
     final sleep = ref.watch(
       recitationControllerProvider.select((s) => s.sleep),
     );

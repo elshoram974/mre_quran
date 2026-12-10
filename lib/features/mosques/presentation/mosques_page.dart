@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/links/link_opener.dart';
@@ -158,13 +160,13 @@ class _Mosques extends ConsumerWidget {
             LocationProblemNotice(fallback: l10n.adhkarLocationDenied),
           ],
           const SizedBox(height: AppTokens.spaceMedium),
-          // First, where it is seen: the mosque the map lacks.
-          AppTileCard(
-            icon: Icons.add_location_alt_outlined,
-            title: l10n.mosqueAddTitle,
-            subtitle: l10n.mosqueAddTileSubtitle,
-            onTap: () => context.push(AppRoute.mosqueAdd.path),
-          ),
+          if (ref.watch(featuresProvider).has(AppFeature.mosqueReports))
+            AppTileCard(
+              icon: Icons.add_location_alt_outlined,
+              title: l10n.mosqueAddTitle,
+              subtitle: l10n.mosqueAddTileSubtitle,
+              onTap: () => context.push(AppRoute.mosqueAdd.path),
+            ),
           const SizedBox(height: AppTokens.spaceLarge),
           if (error != null && found == null)
             EmptyState(

@@ -29,4 +29,8 @@ abstract final class AppAssets {
   /// The page manifest of the Mushaf with edition id [id].
   static String svgManifest(String id) =>
       '$svgManifestFolder/${id.replaceAll('-', '_')}_manifest.json';
+
+  /// The privacy policy as hosted at `AppConfig.privacyPolicy`, bundled so it
+  /// can be read, and agreed to, with no network.
+  static const String privacyPolicy = 'assets/legal/privacy.html';
 }

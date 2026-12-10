@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mre_fields/mre_fields.dart';
 
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/widgets/app_inert.dart';
@@ -86,10 +88,19 @@ class _QuranIndexPageState extends ConsumerState<QuranIndexPage>
   final TextEditingController _search = TextEditingController();
   _SurahFilter _filter = _SurahFilter.all;
   bool _byRevelation = false;
+
+  /// The lists offered, as they were when the index opened.
+  late final List<_IndexTab> _offered = [
+    for (final tab in _IndexTab.values)
+      if (tab != _IndexTab.bookmarks ||
+          ref.read(featuresProvider).has(AppFeature.bookmarks))
+        tab,
+  ];
   late final TabController _tabs = TabController(
-    length: _IndexTab.values.length,
+    length: _offered.length,
     vsync: this,
-    initialIndex: widget.openOnBookmarks
+    initialIndex:
+        widget.openOnBookmarks && _offered.contains(_IndexTab.bookmarks)
         ? _IndexTab.bookmarks.index
         : switch (widget.opening) {
             IndexOpening.juz => _IndexTab.juz.index,
@@ -157,7 +168,7 @@ class _QuranIndexPageState extends ConsumerState<QuranIndexPage>
       lists = TabBarView(
         controller: _tabs,
         children: [
-          for (final tab in _IndexTab.values)
+          for (final tab in _offered)
             _IndexList(
               key: PageStorageKey<_IndexTab>(tab),
               searcher: data,
@@ -196,7 +207,8 @@ class _QuranIndexPageState extends ConsumerState<QuranIndexPage>
             child: AppInert(
               inert: data == null,
               child: _IndexHeader(
-                tab: _IndexTab.values[_tabs.index],
+                offered: _offered,
+                tab: _offered[_tabs.index],
                 controller: _search,
                 onTab: (tab) => _tabs.animateTo(
                   tab.index,
@@ -231,12 +243,14 @@ class _QuranIndexPageState extends ConsumerState<QuranIndexPage>
 /// The tabs and the search field, kept above the lists.
 class _IndexHeader extends StatelessWidget {
   const _IndexHeader({
+    required this.offered,
     required this.tab,
     required this.controller,
     required this.onTab,
     required this.onQuery,
   });
 
+  final List<_IndexTab> offered;
   final _IndexTab tab;
   final TextEditingController controller;
   final ValueChanged<_IndexTab> onTab;
@@ -267,7 +281,8 @@ class _IndexHeader extends StatelessWidget {
                 _IndexTab.juz: l10n.indexJuz,
                 _IndexTab.hizb: l10n.indexHizb,
                 _IndexTab.sajda: l10n.indexSajda,
-                _IndexTab.bookmarks: l10n.bookmarks,
+                if (offered.contains(_IndexTab.bookmarks))
+                  _IndexTab.bookmarks: l10n.bookmarks,
               },
             ),
             const SizedBox(height: 12),

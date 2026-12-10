@@ -87,6 +87,7 @@ class GlassShell extends StatelessWidget {
                   index: index,
                   onSelected: onSelected,
                   destinations: destinations,
+                  overText: overContent,
                 ),
               )
             : null,

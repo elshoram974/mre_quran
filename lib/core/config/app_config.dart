@@ -24,8 +24,23 @@ abstract final class AppConfig {
   /// owner's choice (D-120); change it here to point at a mirror.
   static const String recitationBase = 'https://everyayah.com/data/';
 
+  /// QuranicAudio's copy of [recitationBase], asked when that one cannot
+  /// give a recording (D-135).
+  static const String quranicAudioBase =
+      'https://mirrors.quranicaudio.com/everyayah/';
+
+  /// Islamic Network's recitation CDN (alquran.cloud), the first one asked
+  /// for the reciters it has (D-135).
+  static const String islamicNetworkAudioBase =
+      'https://cdn.islamic.network/quran/audio/';
+
   /// The privacy policy, in the same place. Both stores ask for it too.
   static const String privacyPolicy = '${mediaBase}privacy/';
+
+  /// The version of the privacy policy the app carries
+  /// (`assets/legal/privacy.html`, the hosted page's `policy-version`), and
+  /// Remote Config's default for it (D-132).
+  static const int privacyPolicyVersion = 1;
 
   /// OpenStreetMap's Nominatim search, where the nearest mosques are looked
   /// up first: free and public, with no key. See D-112.
@@ -111,13 +126,6 @@ abstract final class AppConfig {
     {'api': '1', 'query': '$latitude,$longitude'},
   );
 
-  /// The WhatsApp number people can write to, in international form
-  /// without the `+`.
-  static const String whatsAppNumber = '201553668845';
-
-  /// The email address people can write to.
-  static const String email = 'riyadm2001@gmail.com';
-
   /// The app's page in Google Play. Leave it empty until the app is there:
   /// an empty address is left out of everything that shares the app.
   static const String googlePlayUrl = '';
@@ -137,13 +145,11 @@ abstract final class AppConfig {
     (store: 'AppGallery', url: appGalleryUrl),
   ];
 
-  /// Opens a WhatsApp chat with [whatsAppNumber].
-  static final Uri whatsApp = Uri.https('wa.me', '/$whatsAppNumber');
+  /// Opens a WhatsApp chat with [number] (`contact_whatsapp` in Remote
+  /// Config).
+  static Uri whatsApp(String number) => Uri.https('wa.me', '/$number');
 
-  /// Starts an email to [email] about the app.
-  static final Uri mail = Uri(
-    scheme: 'mailto',
-    path: email,
-    queryParameters: {'subject': name},
-  );
+  /// Starts an email to [email] (`contact_email`) about the app.
+  static Uri mail(String email) =>
+      Uri(scheme: 'mailto', path: email, queryParameters: {'subject': name});
 }

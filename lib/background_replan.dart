@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
 import 'core/diagnostics/app_logger.dart';
+import 'core/features/feature_store.dart';
+import 'core/features/features_provider.dart';
 import 'core/notifications/planned_reminder_scheduler.dart';
 import 'core/notifications/reminder_scheduler.dart';
 import 'core/notifications/reminder_scheduler_provider.dart';
@@ -41,6 +43,9 @@ Future<void> backgroundReplan() async {
       renewalIds: {PrayerAlertPlan.renewId},
     );
     await replanWithSavedPlace([
+      initialFeaturesProvider.overrideWithValue(
+        await const FeatureStore().load(),
+      ),
       reminderSchedulerProvider.overrideWithValue(scheduler),
       prayerSoonPlatformProvider.overrideWithValue(
         const ChannelPrayerSoonPlatform(),

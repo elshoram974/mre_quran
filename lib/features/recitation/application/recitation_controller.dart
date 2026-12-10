@@ -6,6 +6,8 @@ import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart' show listEquals, visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../core/diagnostics/app_logger.dart';
 import '../../mushaf/application/svg_page_providers.dart';
 import '../../quran_index/application/quran_metadata_provider.dart';
@@ -436,6 +438,9 @@ class RecitationController extends Notifier<RecitationState>
 
   @override
   RecitationState build() {
+    ref.listen(featuresProvider, (_, features) {
+      if (!features.recites) unawaited(stop());
+    });
     final resolver = _resolver;
     ref.onDispose(() {
       _disposed = true;
@@ -803,7 +808,7 @@ class RecitationController extends Notifier<RecitationState>
     Duration? seek,
     int repeatQueue = RecitationState.defaultRepeatQueue,
   }) async {
-    if (queue.isEmpty) return;
+    if (queue.isEmpty || !ref.read(featuresProvider).recites) return;
     final start = startIndex.clamp(0, queue.length - 1);
     _resolver.cancelPrefetch();
     _recovered.clear();
@@ -1158,6 +1163,7 @@ class RecitationController extends Notifier<RecitationState>
   /// Stop, and any new queue the person starts, cancel it; pause and resume
   /// do not.
   Future<void> startSleepTimer(SleepTimerSpec spec) async {
+    if (!ref.read(featuresProvider).has(AppFeature.sleepTimer)) return;
     if (_disposed || state.item == null) return;
     final hadEnd = _endKind(state.sleep?.spec);
     _sleepTicker?.cancel();

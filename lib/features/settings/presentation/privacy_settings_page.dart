@@ -4,10 +4,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/router.dart';
 
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/layout/adaptive_layout.dart';
-import '../../../core/links/link_opener.dart';
 import '../../../core/widgets/app_group_card.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_switch_tile.dart';
@@ -45,24 +46,26 @@ class PrivacySettingsPage extends ConsumerWidget {
                 ),
               ],
             ),
-            if (ref.watch(privacyPolicyProvider) case final policy?) ...[
-              const SizedBox(height: AppTokens.spaceMedium),
-              AppTileCard(
-                icon: Icons.policy_outlined,
-                title: l10n.privacyPolicy,
-                subtitle: l10n.privacyPolicyDescription,
-                onTap: () => openLinkOrSay(context, ref, policy),
-              ),
-            ],
-            // The licences sit with the policy: both say on what terms the
-            // app holds what it holds.
             const SizedBox(height: AppTokens.spaceMedium),
             AppTileCard(
-              icon: Icons.verified_outlined,
-              title: l10n.licencesTitle,
-              subtitle: l10n.licencesTileHint,
-              onTap: () => context.push(AppRoute.licences.path),
+              icon: Icons.policy_outlined,
+              title: l10n.privacyPolicy,
+              subtitle: l10n.privacyPolicyDescription,
+              onTap: () => context.push(AppRoute.privacyPolicy.path),
             ),
+            // The licences sit with the policy: both say on what terms the
+            // app holds what it holds.
+            // Turned off from afar, the page stays reachable from the foot
+            // of the policy: the licences ask that their credit be kept.
+            if (ref.watch(featuresProvider).has(AppFeature.licences)) ...[
+              const SizedBox(height: AppTokens.spaceMedium),
+              AppTileCard(
+                icon: Icons.verified_outlined,
+                title: l10n.licencesTitle,
+                subtitle: l10n.licencesTileHint,
+                onTap: () => context.push(AppRoute.licences.path),
+              ),
+            ],
           ],
         ),
       ),
