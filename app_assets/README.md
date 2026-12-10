@@ -5,11 +5,12 @@ masters and store graphics. Nothing here is listed in `pubspec.yaml`.
 
 | Folder | What |
 |---|---|
-| `icon/` | The icon's masters, 1024 PNG: `mushafi-icon-1024.png` (on navy, no alpha) and `mushafi-mark-1024.png` (the mark alone, transparent). |
+| `icon/` | The icon's masters, 1024 PNG: the whole icon (square and rounded), the mark alone, Android's adaptive foreground and themed form, and the one-colour mark the notification icon is scaled from. |
 | `store/` | Store graphics and screenshots: `icon-512.png` (Play, AppGallery) and `feature-graphic.png` (1024×500, no alpha). |
 | `brand/fonts/` | The fonts of the launch screen's "made by MRECode" (drawn by `tool/app_icon/render_splash_brand_test.dart`; only the pictures ship). |
 
-The icon and the store graphics are drawn by `tool/app_icon/render_app_icon_test.dart`; change them there. The
+The masters and `store/icon-512.png` are drawn by `tool/app_icon/render_app_icon_test.dart`; change them there,
+then run `dart pub global run flutter_launcher_icons` (`flutter_launcher_icons.yaml`) for every platform size. The
 feature graphic's letters are Amiri Quran (`assets/fonts/amiri_quran`) and Marcellus (below), both SIL OFL 1.1.
 
 ## Brand fonts
