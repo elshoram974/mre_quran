@@ -43,33 +43,43 @@ class AppShell extends ConsumerWidget {
       // above the navigation, Listen once its own card is scrolled away.
       final listenCard =
           tab == AppRoute.listen && !ref.watch(listenHeadHiddenProvider);
-      final tabs = MiniPlayerLayer(
-        enabled: !reader && !listenCard,
-        child: navigationShell,
-      );
-      final shell = context.isCupertino
-          ? GlassShell(
-              bottomBar: bottomBar,
-              destinations: destinations,
-              index: index,
-              onSelected: (index) => _goBranch(ref, index),
-              showAppBar: !reader,
-              loading: loading,
-              showNavigation: !immersive,
-              overContent: reader,
-              child: tabs,
-            )
-          : MaterialShell(
-              bottomBar: bottomBar,
-              destinations: destinations,
-              index: index,
-              onSelected: (index) => _goBranch(ref, index),
-              showAppBar: !reader,
-              loading: loading,
-              showNavigation: !immersive,
-              overContent: reader,
-              child: tabs,
-            );
+      final theme = Theme.of(context);
+
+      Widget chrome(ValueChanged<double> onRoom) {
+        // The tabs keep the app's own theme: only the Scaffolds around them
+        // see the lifted snack bars, so no tab is rebuilt with the player.
+        final tabs = Theme(
+          data: theme,
+          child: MiniPlayerLayer(
+            enabled: !reader && !listenCard,
+            onRoom: onRoom,
+            child: navigationShell,
+          ),
+        );
+        return context.isCupertino
+            ? GlassShell(
+                bottomBar: bottomBar,
+                destinations: destinations,
+                index: index,
+                onSelected: (index) => _goBranch(ref, index),
+                showAppBar: !reader,
+                loading: loading,
+                showNavigation: !immersive,
+                overContent: reader,
+                child: tabs,
+              )
+            : MaterialShell(
+                bottomBar: bottomBar,
+                destinations: destinations,
+                index: index,
+                onSelected: (index) => _goBranch(ref, index),
+                showAppBar: !reader,
+                loading: loading,
+                showNavigation: !immersive,
+                overContent: reader,
+                child: tabs,
+              );
+      }
 
       return PopScope(
         // Back never closes the app by accident. Sheets and pushed routes sit
@@ -87,7 +97,10 @@ class AppShell extends ConsumerWidget {
             unawaited(_confirmExit(context));
           }
         },
-        child: KeepScreenAwake(enabled: reader, child: shell),
+        child: KeepScreenAwake(
+          enabled: reader,
+          child: SnackBarsAboveMiniPlayer(builder: chrome),
+        ),
       );
     },
   );

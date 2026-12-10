@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.ryanheise.audioservice.AudioServiceActivity
+import com.ryanheise.audioservice.RecitationForeground
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
@@ -21,6 +22,17 @@ class MainActivity : AudioServiceActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // Holds no reference to the activity: the engine outlives it, and Stop
+        // must still work after the app is swiped away.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "net.mrecode.mre_quran/recitation")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "releaseForeground") {
+                    RecitationForeground.release()
+                    result.success(null)
+                } else {
+                    result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "net.mrecode.mre_quran/widget_haptics")
             .setMethodCallHandler { call, result ->
                 if (call.method == "setEnabled" && call.arguments is Boolean) {

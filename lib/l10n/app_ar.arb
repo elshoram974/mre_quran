@@ -2149,6 +2149,8 @@
   "mosquePhotoCommons": "الصورة من ويكيميديا كومنز: صاحبها وترخيصها",
   "mosquePhotoPanoramax": "الصورة من Panoramax: صاحبها وترخيصها",
   "recitationChannelName": "تلاوة القرآن",
+  "recitationControlPrevious": "السابق",
+  "recitationControlNext": "التالي",
   "recitationSleepMinutesLeft": "{minutes} دقيقة متبقية",
   "recitationSleepEndOfSurah": "حتى نهاية السورة",
   "recitationSleepEndOfJuz": "حتى نهاية الجزء",

@@ -1,9 +1,15 @@
+import 'dart:async' show unawaited;
 import 'dart:ui' show Locale;
 
 import 'package:audio_service/audio_service.dart';
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
+import 'package:flutter/services.dart';
 
+import '../../../core/diagnostics/app_logger.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../domain/qiraa.dart';
+import '../domain/queue_timeline.dart';
 import '../domain/recitation_item.dart';
 import '../domain/reciter.dart';
 import '../domain/sleep_timer.dart';
@@ -65,6 +71,23 @@ class RecitationLabels {
     return juz == null ? name : '$name · ${_l10n.juzTitle(formatNumber(juz))}';
   }
 
+  /// [control] with its name in the app's language, which Android reads out
+  /// for the button.
+  MediaControl named(MediaControl control) {
+    final l10n = _l10n;
+    final seconds = formatNumber(recitationSkip.inSeconds);
+    final label = switch (control.action) {
+      MediaAction.play => l10n.recBarPlay,
+      MediaAction.pause => l10n.recBarPause,
+      MediaAction.stop => l10n.recBarStop,
+      MediaAction.skipToPrevious => l10n.recitationControlPrevious,
+      MediaAction.skipToNext => l10n.recitationControlNext,
+      MediaAction.rewind => l10n.listenCarBackSpoken(seconds),
+      _ => control.label,
+    };
+    return control.copyWith(label: label);
+  }
+
   /// The playlist's name, else the name of the reading.
   String album(RecitationQueue queue, Reciter reciter) =>
       queue.title ?? Qiraa.byId(reciter.qiraaId).name(languageCode);
@@ -79,11 +102,15 @@ abstract interface class RecitationCommands {
   /// Pauses.
   Future<void> pause();
 
-  /// Goes to the next ayah.
-  Future<void> next();
+  /// Goes to the next surah, or the next playlist entry.
+  Future<void> nextSection();
 
-  /// Goes to the previous ayah, or to the start of this one.
-  Future<void> previous();
+  /// Goes to the start of this surah or playlist entry, or from there to the
+  /// one before.
+  Future<void> previousSection();
+
+  /// Moves [by] through the whole queue, backwards when negative.
+  Future<void> skipBy(Duration by);
 
   /// Moves to [position] in the whole queue.
   Future<void> seekInQueue(Duration position);
@@ -121,6 +148,26 @@ MediaItem recitationMediaItem(
   );
 }
 
+const MethodChannel _platform = MethodChannel(
+  'net.mrecode.mre_quran/recitation',
+);
+
+/// Takes the Android service out of the foreground, which removes its
+/// notification (`RecitationForeground.java`). `audio_service` alone cannot:
+/// with `androidStopForegroundOnPause` false it only cancels the
+/// notification, and Android ignores that for a foreground service. Call it
+/// before the idle state is published. Does nothing where there is no such
+/// channel (iOS, tests).
+Future<void> releaseRecitationForeground() async {
+  try {
+    await _platform.invokeMethod<void>('releaseForeground');
+  } on MissingPluginException {
+    return;
+  } on PlatformException catch (e) {
+    AppLogger.debug('Recitation: foreground not released (${e.code})');
+  }
+}
+
 // The sleep timer shares the artist line: Android and iOS draw no other.
 String? _withNote(String? artist, String? note) =>
     note == null ? artist : '$artist · $note';
@@ -129,9 +176,23 @@ String? _withNote(String? artist, String? note) =>
 /// notification and sends back the button presses to [commands].
 ///
 /// It holds no playback logic itself.
-class RecitationHandler extends BaseAudioHandler with SeekHandler {
-  /// Creates the handler.
-  RecitationHandler();
+///
+/// The buttons differ by system (see D-129): Android has previous, back
+/// [recitationSkip], play or pause, next and stop; iOS has previous, play or
+/// pause and next, since it draws either the track buttons or the skip
+/// buttons, never both.
+class RecitationHandler extends BaseAudioHandler {
+  /// Creates the handler. [apple] chooses the iOS buttons (by default, the
+  /// platform decides). [releaseForeground] is called when playback goes
+  /// idle, to remove the Android notification.
+  RecitationHandler({bool? apple, this._releaseForeground})
+    : _apple = apple ?? defaultTargetPlatform == TargetPlatform.iOS;
+
+  final bool _apple;
+  final Future<void> Function()? _releaseForeground;
+
+  /// The words of the last item shown, for the names of the buttons.
+  RecitationLabels? _labels;
 
   /// Who answers the buttons; set by the controller.
   RecitationCommands? commands;
@@ -166,6 +227,7 @@ class RecitationHandler extends BaseAudioHandler with SeekHandler {
     int? juz,
     Duration? duration,
   }) {
+    _labels = labels;
     mediaItem.add(
       recitationMediaItem(
         item,
@@ -185,16 +247,20 @@ class RecitationHandler extends BaseAudioHandler with SeekHandler {
     required Duration position,
     double speed = 1,
   }) {
+    final wasLive =
+        playbackState.value.processingState != AudioProcessingState.idle;
+    if (wasLive && processing == AudioProcessingState.idle) {
+      // Sent before the idle state, so the service leaves the foreground
+      // first and the plugin's cancel of the notification then holds.
+      unawaited(_releaseForeground?.call());
+    }
     playbackState.add(
       PlaybackState(
-        controls: <MediaControl>[
-          MediaControl.skipToPrevious,
-          if (playing) MediaControl.pause else MediaControl.play,
-          MediaControl.skipToNext,
-          MediaControl.stop,
-        ],
+        controls: _controls(playing),
         systemActions: const <MediaAction>{MediaAction.seek},
-        androidCompactActionIndices: const <int>[0, 1, 2],
+        androidCompactActionIndices: _apple
+            ? const <int>[0, 1, 2]
+            : const <int>[0, 2, 3],
         processingState: processing,
         playing: playing,
         updatePosition: position,
@@ -204,6 +270,20 @@ class RecitationHandler extends BaseAudioHandler with SeekHandler {
     );
   }
 
+  // Android 13+ draws its own layout from these: play or pause, previous,
+  // next, then the other two in this order. Older Android draws them in the
+  // order given, five at most.
+  List<MediaControl> _controls(bool playing) {
+    final labels = _labels;
+    return <MediaControl>[
+      MediaControl.skipToPrevious,
+      if (!_apple) MediaControl.rewind,
+      if (playing) MediaControl.pause else MediaControl.play,
+      MediaControl.skipToNext,
+      MediaControl.stop,
+    ].map((c) => labels?.named(c) ?? c).toList();
+  }
+
   @override
   Future<void> play() async => commands?.resume();
 
@@ -211,10 +291,16 @@ class RecitationHandler extends BaseAudioHandler with SeekHandler {
   Future<void> pause() async => commands?.pause();
 
   @override
-  Future<void> skipToNext() async => commands?.next();
+  Future<void> skipToNext() async => commands?.nextSection();
 
   @override
-  Future<void> skipToPrevious() async => commands?.previous();
+  Future<void> skipToPrevious() async => commands?.previousSection();
+
+  @override
+  Future<void> rewind() async => commands?.skipBy(-recitationSkip);
+
+  @override
+  Future<void> fastForward() async => commands?.skipBy(recitationSkip);
 
   @override
   Future<void> seek(Duration position) async => commands?.seekInQueue(position);
@@ -230,7 +316,9 @@ class RecitationHandler extends BaseAudioHandler with SeekHandler {
   /// state, then the base class makes sure the state is idle. On Android the
   /// plugin reacts to the change from a live state to idle by cancelling the
   /// notification, deactivating the media session and stopping the service
-  /// (`AudioService.java`, `setState`), so nothing is left in the foreground.
+  /// (`AudioService.java`, `setState`); the foreground is released first (see
+  /// [releaseRecitationForeground]). Swiping a paused notification away comes
+  /// here too (`onNotificationDeleted`).
   @override
   Future<void> stop() async {
     await commands?.stop();

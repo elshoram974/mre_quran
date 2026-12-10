@@ -242,7 +242,8 @@ final recitationHandlerProvider = FutureProvider<RecitationHandler>((
   final session = await AudioSession.instance;
   await session.configure(const AudioSessionConfiguration.speech());
   return AudioService.init<RecitationHandler>(
-    builder: RecitationHandler.new,
+    builder: () =>
+        RecitationHandler(releaseForeground: releaseRecitationForeground),
     config: AudioServiceConfig(
       androidNotificationChannelId: 'net.mrecode.mre_quran.recitation',
       androidNotificationChannelName: RecitationLabels.channelName(
@@ -250,11 +251,15 @@ final recitationHandlerProvider = FutureProvider<RecitationHandler>((
       ),
       androidNotificationIcon: 'drawable/ic_stat_mre',
       androidNotificationOngoing: false,
+      // What a headset or a watch's skip keys move by.
+      fastForwardInterval: recitationSkip,
+      rewindInterval: recitationSkip,
       // The notification stays after a pause, so a headset button or the
       // lock screen can resume. With `true` the service leaves the foreground
       // on pause, and on Android 12+ starting it again from the background
-      // can throw ForegroundServiceStartNotAllowedException. The notification
-      // goes with the stop button or when the recitation ends.
+      // (after a call, say) can throw
+      // ForegroundServiceStartNotAllowedException. The notification goes with
+      // the stop button or when the recitation ends.
       androidStopForegroundOnPause: false,
     ),
   );
@@ -869,7 +874,6 @@ class RecitationController extends Notifier<RecitationState>
   Future<void> pause() async => _engine?.pause();
 
   /// Goes to the next recording.
-  @override
   Future<void> next() async {
     if (state.item == null) return;
     final next = _nextItemSlot();
@@ -904,7 +908,6 @@ class RecitationController extends Notifier<RecitationState>
 
   /// Restarts the current recording when it has played a while, else goes to
   /// the one before.
-  @override
   Future<void> previous() async {
     if (state.item == null) return;
     if (state.position > _restartBeyond || state.index == 0) {
@@ -913,6 +916,123 @@ class RecitationController extends Notifier<RecitationState>
     }
     await _startAt(_first(state.index - 1), ++_generation);
   }
+
+  // The part of the queue an item belongs to: its playlist entry, else its
+  // surah.
+  static Object _sectionOf(RecitationItem item) => item.entryId ?? item.surah;
+
+  /// The index of the first item of the section [index] is in.
+  int _sectionStart(int index) {
+    final items = state.queue.items;
+    final section = _sectionOf(items[index]);
+    var first = index;
+    while (first > 0 && _sectionOf(items[first - 1]) == section) {
+      first--;
+    }
+    return first;
+  }
+
+  bool get _oneSection {
+    final items = state.queue.items;
+    return items.every((i) => _sectionOf(i) == _sectionOf(items.first));
+  }
+
+  /// Starts the item at [index] in lap [lap], staying paused when paused.
+  Future<void> _skipTo(int index, [int? lap]) =>
+      _startAt(_first(index, 0, lap), ++_generation, autoplay: !_paused);
+
+  /// The next surah, or the next entry of a playlist: what the next button of
+  /// the notification, the lock screen and a headset does. A surah queue goes
+  /// on to the following surah even when it does not by itself. A passage
+  /// inside one surah has no next part, so it goes to the next ayah.
+  @override
+  Future<void> nextSection() async {
+    final item = state.item;
+    if (item == null) return;
+    final items = state.queue.items;
+    var at = state.index + 1;
+    while (at < items.length && _sectionOf(items[at]) == _sectionOf(item)) {
+      at++;
+    }
+    if (state.queue.continuesToNextSurah) {
+      if (at < items.length) return _skipTo(at);
+      return _openSurah(item.surah + 1);
+    }
+    if (_oneSection) at = state.index + 1;
+    if (at < items.length) return _skipTo(at);
+    final times = state.repeatQueue;
+    if (!_oneSection &&
+        (times == RecitationState.repeatForever || _lap + 1 < times)) {
+      return _skipTo(0, _lap + 1);
+    }
+  }
+
+  /// Back to the start of this surah or playlist entry; pressed there, to the
+  /// one before. A passage inside one surah goes back an ayah instead.
+  @override
+  Future<void> previousSection() async {
+    final item = state.item;
+    if (item == null) return;
+    final surahs = state.queue.continuesToNextSurah;
+    final restart = state.position > _restartBeyond;
+    if (!surahs && _oneSection) {
+      if (restart || state.index == 0) return _seekWithinItem(Duration.zero);
+      return _skipTo(state.index - 1);
+    }
+    final first = _sectionStart(state.index);
+    // A surah queue may start mid-surah: the surah's start is its ayah 1.
+    final whole = !surahs || state.queue.items[first].ayah == 1;
+    if (state.index != first || restart || !whole) {
+      if (!whole) return _openSurah(item.surah);
+      if (state.index == first) return _seekWithinItem(Duration.zero);
+      return _skipTo(first);
+    }
+    if (first > 0) {
+      final before = _sectionStart(first - 1);
+      if (!surahs || state.queue.items[before].ayah == 1) {
+        return _skipTo(before);
+      }
+    }
+    if (surahs && item.surah > 1) return _openSurah(item.surah - 1);
+    return _seekWithinItem(Duration.zero);
+  }
+
+  /// Replaces a surah queue with the whole of [surah] in the same voice. The
+  /// sleep timer stays: it is the same listening. Past the last surah it does
+  /// nothing.
+  Future<void> _openSurah(int surah) async {
+    final item = state.item;
+    final metadata = _metadata;
+    if (item == null || metadata == null || surah > metadata.surahs.length) {
+      return;
+    }
+    final autoplay = !_paused;
+    final queue = RecitationQueue.forSurah(
+      item.reciter,
+      surah,
+      (s) => metadata.surahs[s - 1].ayahCount,
+      continueIntoNext: true,
+    );
+    final generation = ++_generation;
+    // What is loaded belongs to the old queue.
+    _slots = <_Slot>[];
+    _playlistEpoch++;
+    _lastLap = 0;
+    _reachedSurah = 0;
+    _resolver.cancelPrefetch();
+    _recovered.clear();
+    state = state.copyWith(
+      queue: queue,
+      index: 0,
+      repeatQueue: RecitationState.defaultRepeatQueue,
+    );
+    _rebuildTimeline();
+    unawaited(_probeSaved());
+    await _startAt(_first(0, 0, 0), generation, autoplay: autoplay);
+  }
+
+  @override
+  Future<void> skipBy(Duration by) => seekInQueue(state.queuePosition + by);
 
   /// Moves to [target] in the whole queue: clamped to it, then to the item it
   /// falls in and the place in that item (and, for an item that opens with the
@@ -933,7 +1053,9 @@ class RecitationController extends Notifier<RecitationState>
     if (at > timeline.total) at = timeline.total;
     final index = timeline.itemAt(at);
     final inItem = at - timeline.offsetOf(index);
-    if (index == state.index) {
+    // While the item is still loading, a seek within it would be lost with the
+    // old playlist, so it is loaded again with the new place.
+    if (index == state.index && !_busy) {
       await _seekWithinItem(inItem);
       return;
     }

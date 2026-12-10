@@ -2622,6 +2622,8 @@
   "mosquePhotoCommons": "Photo from Wikimedia Commons: its author and licence",
   "mosquePhotoPanoramax": "Photo from Panoramax: its author and licence",
   "recitationChannelName": "Quran recitation",
+  "recitationControlPrevious": "Previous",
+  "recitationControlNext": "Next",
   "recitationSleepMinutesLeft": "{minutes} min left",
   "@recitationSleepMinutesLeft": {
     "description": "Shown in the media notification while a sleep timer of minutes runs.",

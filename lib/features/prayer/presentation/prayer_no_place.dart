@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../application/prayer_provider.dart';
@@ -33,46 +34,53 @@ class PrayerNoPlace extends ConsumerWidget {
     final reason = locationProblemMessage(l10n, problem);
     final action = locationProblemAction(l10n, problem);
     final locating = ref.watch(prayerLocatingProvider);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        EmptyState(
-          icon: Icons.location_searching,
-          title: l10n.prayerNoPlaceTitle,
-          message: denied
-              ? (reason ?? l10n.adhkarLocationDenied)
-              : l10n.prayerNoPlaceBody,
-          // While the place is read the button gives way to what is
-          // happening: a fix can take a while, and a second tap would ask
-          // again.
-          actionLabel: locating ? null : l10n.prayerLocate,
-          onAction: locating ? null : onLocate,
+    // Scrolls where the page is short: large text, a phone on its side, or
+    // the mini player under it.
+    return Center(
+      child: SingleChildScrollView(
+        padding: pagePadding(context),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            EmptyState(
+              icon: Icons.location_searching,
+              title: l10n.prayerNoPlaceTitle,
+              message: denied
+                  ? (reason ?? l10n.adhkarLocationDenied)
+                  : l10n.prayerNoPlaceBody,
+              // While the place is read the button gives way to what is
+              // happening: a fix can take a while, and a second tap would ask
+              // again.
+              actionLabel: locating ? null : l10n.prayerLocate,
+              onAction: locating ? null : onLocate,
+            ),
+            if (locating)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const LocatingIndicator(),
+                  const SizedBox(width: AppTokens.spaceSmall),
+                  Flexible(child: Text(l10n.prayerLocating)),
+                ],
+              ),
+            if (denied && action != null)
+              OutlinedButton.icon(
+                onPressed: () =>
+                    ref.read(locationSourceProvider).openSettings(problem),
+                icon: const Icon(Icons.settings_outlined),
+                label: Text(action),
+              ),
+            // A button with a border, not a bare word: it is the other way to
+            // the same answer.
+            const SizedBox(height: AppTokens.spaceSmall),
+            OutlinedButton.icon(
+              onPressed: onChooseMap,
+              icon: const Icon(Icons.map_outlined),
+              label: Text(l10n.prayerChooseMap),
+            ),
+          ],
         ),
-        if (locating)
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const LocatingIndicator(),
-              const SizedBox(width: AppTokens.spaceSmall),
-              Flexible(child: Text(l10n.prayerLocating)),
-            ],
-          ),
-        if (denied && action != null)
-          OutlinedButton.icon(
-            onPressed: () =>
-                ref.read(locationSourceProvider).openSettings(problem),
-            icon: const Icon(Icons.settings_outlined),
-            label: Text(action),
-          ),
-        // A button with a border, not a bare word: it is the other way to
-        // the same answer.
-        const SizedBox(height: AppTokens.spaceSmall),
-        OutlinedButton.icon(
-          onPressed: onChooseMap,
-          icon: const Icon(Icons.map_outlined),
-          label: Text(l10n.prayerChooseMap),
-        ),
-      ],
+      ),
     );
   }
 }

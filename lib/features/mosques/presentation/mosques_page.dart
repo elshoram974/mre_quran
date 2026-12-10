@@ -81,16 +81,10 @@ class _MosquesPageState extends ConsumerState<MosquesPage> {
       );
     } else if (prayer.hasValue && place == null) {
       body = ContentContainer(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: pagePadding(context),
-            child: PrayerNoPlace(
-              denied: _result == PrayerResult.locationDenied,
-              onLocate: _locate,
-              onChooseMap: () =>
-                  context.push(AppRoute.prayerLocationPicker.path),
-            ),
-          ),
+        child: PrayerNoPlace(
+          denied: _result == PrayerResult.locationDenied,
+          onLocate: _locate,
+          onChooseMap: () => context.push(AppRoute.prayerLocationPicker.path),
         ),
       );
     } else if (place == null || nearby == null || search == null) {

@@ -130,6 +130,13 @@ abstract final class AppTokens {
   /// Least height of the mini player.
   static const double miniPlayerHeight = 64;
 
+  /// A floating snack bar's room at its sides.
+  static const double snackBarGutter = 15;
+
+  /// The mini player's words follow the text size up to here: at the largest
+  /// sizes it would take a third of the page. The full player follows it all.
+  static const double miniPlayerMaxScale = 1.3;
+
   /// Widest the full player's content grows on a wide window.
   static const double fullPlayerMaxWidth = 560;
 

@@ -8,10 +8,8 @@ import '../../quran_index/application/quran_metadata_provider.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/last_played_provider.dart';
 import '../application/recitation_controller.dart';
+import '../domain/queue_timeline.dart';
 import 'player_controls.dart';
-
-/// How far the two skip buttons move.
-const Duration carSkip = Duration(seconds: 15);
 
 /// The Listen tab made for a driver: a few huge buttons and big words, the
 /// screen kept awake. In portrait the controls stack under the name; in
@@ -241,7 +239,7 @@ class _Controls extends ConsumerWidget {
     final status = ref.watch(
       recitationControllerProvider.select((s) => s.status),
     );
-    final seconds = digits(carSkip.inSeconds);
+    final seconds = digits(recitationSkip.inSeconds);
     Future<void> skip(Duration by) async {
       final at = ref.read(recitationControllerProvider).queuePosition + by;
       await controller.seekInQueue(at < Duration.zero ? Duration.zero : at);
@@ -289,7 +287,7 @@ class _Controls extends ConsumerWidget {
                 key: const ValueKey('carBack'),
                 label: l10n.listenCarBack(seconds),
                 spoken: l10n.listenCarBackSpoken(seconds),
-                onPressed: () => skip(-carSkip),
+                onPressed: () => skip(-recitationSkip),
               ),
             ),
             const SizedBox(width: AppTokens.spaceSmall),
@@ -298,7 +296,7 @@ class _Controls extends ConsumerWidget {
                 key: const ValueKey('carForward'),
                 label: l10n.listenCarForward(seconds),
                 spoken: l10n.listenCarForwardSpoken(seconds),
-                onPressed: () => skip(carSkip),
+                onPressed: () => skip(recitationSkip),
               ),
             ),
           ],

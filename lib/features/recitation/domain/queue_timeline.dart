@@ -1,5 +1,9 @@
 import 'package:meta/meta.dart';
 
+/// How far the back and forward buttons jump: in car mode and the media
+/// notification, and from a headset or a watch.
+const Duration recitationSkip = Duration(seconds: 15);
+
 /// The whole queue laid out in time: each item's length, one after another.
 ///
 /// An item that opens with the basmala counts both its recordings. The lengths

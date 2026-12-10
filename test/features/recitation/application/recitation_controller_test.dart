@@ -183,6 +183,107 @@ void main() {
     );
   });
 
+  group('notification buttons', () {
+    RecitationQueue surah(int number, int count, {int from = 1}) =>
+        RecitationQueue(<RecitationItem>[
+          for (var a = from; a <= count; a++)
+            RecitationItem(reciter: reciter, surah: number, ayah: a),
+        ], continuesToNextSurah: true);
+
+    test('next and previous move by surah in a surah queue', () async {
+      build();
+      await controller().playQueue(surah(3, 4));
+      await _pump();
+
+      await controller().nextSection();
+      await _pump();
+      expect(current().item!.surah, 4);
+      expect(current().item!.ayah, 1);
+      expect(current().status, RecitationStatus.playing);
+
+      // At the surah's start, previous goes to the surah before.
+      await controller().previousSection();
+      await _pump();
+      expect(current().item!.surah, 3);
+      expect(current().item!.ayah, 1);
+    });
+
+    test('previous returns to the start of the surah first', () async {
+      build();
+      await controller().playQueue(surah(3, 4, from: 3));
+      await _pump();
+
+      await controller().previousSection();
+      await _pump();
+      expect(current().item!.surah, 3);
+      expect(current().item!.ayah, 1);
+    });
+
+    test('a paused recitation stays paused on next', () async {
+      build();
+      await controller().playQueue(surah(3, 4));
+      await _pump();
+      await controller().pause();
+
+      await controller().nextSection();
+      await _pump();
+      expect(current().item!.surah, 4);
+      expect(current().status, RecitationStatus.paused);
+    });
+
+    test('in a passage across surahs they move between its surahs', () async {
+      build();
+      await controller().playQueue(
+        RecitationQueue(<RecitationItem>[
+          for (final (s, a) in <(int, int)>[(3, 1), (3, 2), (4, 1), (4, 2)])
+            RecitationItem(reciter: reciter, surah: s, ayah: a),
+        ]),
+      );
+      await _pump();
+
+      await controller().nextSection();
+      await _pump();
+      expect(current().index, 2);
+      await controller().nextSection();
+      await _pump();
+      expect(current().index, 2, reason: 'nothing after the last surah');
+      await controller().previousSection();
+      await _pump();
+      expect(current().index, 0);
+    });
+
+    test('in a passage of one surah they move by ayah', () async {
+      build();
+      await controller().playQueue(ayahs(3));
+      await _pump();
+
+      await controller().nextSection();
+      await _pump();
+      expect(current().index, 1);
+      await controller().previousSection();
+      await _pump();
+      expect(current().index, 0);
+    });
+
+    test('back and forward move through the queue, within its ends', () async {
+      build();
+      await controller().playQueue(ayahs(10));
+      await _pump();
+      final total = current().queueDuration!;
+      expect(total, greaterThan(const Duration(seconds: 15)));
+
+      await controller().skipBy(const Duration(seconds: 15));
+      await _pump();
+      final at = current().queuePosition;
+      expect(at, const Duration(seconds: 15));
+
+      await controller().skipBy(const Duration(seconds: -60));
+      await _pump();
+      expect(current().queuePosition, Duration.zero);
+      expect(current().index, 0);
+    });
+  });
+
   test('jumpTo plays that recording now and ignores a bad index', () async {
     build();
     await controller().playQueue(ayahs(5));
@@ -442,7 +543,10 @@ void main() {
     expect(current().status, RecitationStatus.loading);
     // The button still says pause: the player wants to play.
     expect(handler.playbackState.value.playing, isTrue);
-    expect(handler.playbackState.value.controls[1], MediaControl.pause);
+    expect(
+      handler.playbackState.value.controls.map((c) => c.action),
+      contains(MediaControl.pause.action),
+    );
     engine.stepTo(0);
     engine.ready();
     expect(current().status, RecitationStatus.playing);
@@ -457,7 +561,10 @@ void main() {
       handler.playbackState.value.processingState,
       AudioProcessingState.ready,
     );
-    expect(handler.playbackState.value.controls[1], MediaControl.play);
+    expect(
+      handler.playbackState.value.controls.map((c) => c.action),
+      contains(MediaControl.play.action),
+    );
   });
 
   test('a second next during a load wins and the first stays quiet', () async {

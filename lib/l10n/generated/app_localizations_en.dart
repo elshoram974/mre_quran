@@ -3699,6 +3699,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recitationChannelName => 'Quran recitation';
 
   @override
+  String get recitationControlPrevious => 'Previous';
+
+  @override
+  String get recitationControlNext => 'Next';
+
+  @override
   String recitationSleepMinutesLeft(String minutes) {
     return '$minutes min left';
   }

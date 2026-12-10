@@ -13,9 +13,11 @@ class _Commands implements RecitationCommands {
   @override
   Future<void> pause() async => calls.add('pause');
   @override
-  Future<void> next() async => calls.add('next');
+  Future<void> nextSection() async => calls.add('next');
   @override
-  Future<void> previous() async => calls.add('previous');
+  Future<void> previousSection() async => calls.add('previous');
+  @override
+  Future<void> skipBy(Duration by) async => calls.add('skip ${by.inSeconds}');
   @override
   Future<void> seekInQueue(Duration position) async =>
       calls.add('seek $position');
@@ -107,27 +109,78 @@ void main() {
     expect(handler.playbackState.value.playing, isFalse);
   });
 
-  test('the state has the four controls and seek', () {
-    final handler = RecitationHandler()
-      ..showPlayback(
+  List<MediaAction> actions(RecitationHandler handler) => [
+    for (final control in handler.playbackState.value.controls) control.action,
+  ];
+
+  void play(RecitationHandler handler, {bool playing = true}) =>
+      handler.showPlayback(
         processing: AudioProcessingState.ready,
-        playing: true,
+        playing: playing,
         position: Duration.zero,
       );
-    final state = handler.playbackState.value;
-    expect(state.controls, [
-      MediaControl.skipToPrevious,
-      MediaControl.pause,
-      MediaControl.skipToNext,
-      MediaControl.stop,
+
+  test('Android: previous, back, play or pause, next, stop and seek', () {
+    final handler = RecitationHandler(apple: false);
+    play(handler);
+    expect(actions(handler), [
+      MediaAction.skipToPrevious,
+      MediaAction.rewind,
+      MediaAction.pause,
+      MediaAction.skipToNext,
+      MediaAction.stop,
     ]);
+    final state = handler.playbackState.value;
+    // Collapsed: previous, play or pause, next.
+    expect(state.androidCompactActionIndices, [0, 2, 3]);
     expect(state.systemActions, {MediaAction.seek});
-    handler.showPlayback(
-      processing: AudioProcessingState.ready,
+    play(handler, playing: false);
+    expect(actions(handler)[2], MediaAction.play);
+  });
+
+  test('iOS: the track buttons and no skip buttons, which would hide them', () {
+    final handler = RecitationHandler(apple: true);
+    play(handler);
+    expect(actions(handler), [
+      MediaAction.skipToPrevious,
+      MediaAction.pause,
+      MediaAction.skipToNext,
+      MediaAction.stop,
+    ]);
+    expect(handler.playbackState.value.systemActions, {MediaAction.seek});
+  });
+
+  test('the buttons are named in the app language', () {
+    final handler = RecitationHandler(apple: false)
+      ..showItem(
+        RecitationItem(reciter: reciter, surah: 2, ayah: 1),
+        labels: ar,
+        queue: queue,
+      );
+    play(handler);
+    expect(
+      [for (final c in handler.playbackState.value.controls) c.label],
+      ['السابق', 'ارجع ١٥ ثانية', 'إيقاف مؤقت', 'التالي', 'إيقاف'],
+    );
+  });
+
+  test('the foreground is released once, when playback goes idle', () {
+    var released = 0;
+    final handler = RecitationHandler(
+      apple: false,
+      releaseForeground: () async => released++,
+    );
+    void idle() => handler.showPlayback(
+      processing: AudioProcessingState.idle,
       playing: false,
       position: Duration.zero,
     );
-    expect(handler.playbackState.value.controls[1], MediaControl.play);
+    idle();
+    expect(released, 0);
+    play(handler, playing: false);
+    idle();
+    idle();
+    expect(released, 1);
   });
 
   test('buttons go to the commands', () async {
@@ -137,6 +190,9 @@ void main() {
     await handler.pause();
     await handler.skipToNext();
     await handler.skipToPrevious();
+    await handler.rewind();
+    await handler.fastForward();
+    await handler.click(MediaButton.next);
     await handler.seek(const Duration(seconds: 1));
     await handler.setSpeed(1.5);
     await handler.stop();
@@ -145,10 +201,21 @@ void main() {
       'pause',
       'next',
       'previous',
+      'skip -15',
+      'skip 15',
+      'next',
       'seek 0:00:01.000000',
       'speed 1.5',
       'stop',
     ]);
+  });
+
+  test('swiping a paused notification away stops', () async {
+    final commands = _Commands();
+    final handler = RecitationHandler()..commands = commands;
+    play(handler, playing: false);
+    await handler.onNotificationDeleted();
+    expect(commands.calls, ['stop']);
   });
 
   test(
@@ -195,16 +262,6 @@ void main() {
       handler.playbackState.value.processingState,
       AudioProcessingState.idle,
     );
-  });
-
-  test('the notification has an explicit stop control', () {
-    final handler = RecitationHandler()
-      ..showPlayback(
-        processing: AudioProcessingState.ready,
-        playing: false,
-        position: Duration.zero,
-      );
-    expect(handler.playbackState.value.controls, contains(MediaControl.stop));
   });
 
   test('clearItem removes the item from the notification', () {

@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -23,6 +24,7 @@ class MiniPlayerLayer extends ConsumerStatefulWidget {
     required this.enabled,
     required this.child,
     this.pushed = false,
+    this.onRoom,
   });
 
   /// Whether this tab shows the player. False on the Mushaf, which has its
@@ -35,6 +37,10 @@ class MiniPlayerLayer extends ConsumerStatefulWidget {
   /// Whether [child] is a page pushed over the shell, with no shell around it
   /// to paint behind the player or keep it off the screen's sides.
   final bool pushed;
+
+  /// Told how much of the page's foot the player takes, above the bar's own
+  /// room, as it is drawn (large text included), and zero without it.
+  final ValueChanged<double>? onRoom;
 
   @override
   ConsumerState<MiniPlayerLayer> createState() => _MiniPlayerLayerState();
@@ -59,6 +65,17 @@ class _MiniPlayerLayerState extends ConsumerState<MiniPlayerLayer>
   @override
   void didChangeMetrics() => setState(() {});
 
+  double _room = 0;
+
+  void _report(double room) {
+    if (room == _room || widget.onRoom == null) return;
+    _room = room;
+    // Heard during layout or build, so it is passed on after the frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onRoom!(_room);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     // Keeps the saved audio under its cap once a recitation starts. The
@@ -73,6 +90,7 @@ class _MiniPlayerLayerState extends ConsumerState<MiniPlayerLayer>
     // `MediaQuery`.
     final keyboard = View.of(context).viewInsets.bottom > 0;
     final shown = widget.enabled && active && !keyboard;
+    if (!shown) _report(0);
     final layer = TweenAnimationBuilder<double>(
       tween: Tween<double>(end: shown ? 1 : 0),
       duration: keyboard || media.disableAnimations
@@ -100,7 +118,12 @@ class _MiniPlayerLayerState extends ConsumerState<MiniPlayerLayer>
               child: Align(
                 alignment: AlignmentDirectional.topCenter,
                 heightFactor: t,
-                child: _player(media.padding.bottom),
+                child: _MeasureHeight(
+                  onHeight: (height) {
+                    if (shown) _report(height - media.padding.bottom);
+                  },
+                  child: _player(media.padding.bottom),
+                ),
               ),
             ),
         ],
@@ -129,5 +152,74 @@ class _MiniPlayerLayerState extends ConsumerState<MiniPlayerLayer>
     );
     if (!widget.pushed) return player;
     return SafeArea(top: false, bottom: false, child: player);
+  }
+}
+
+/// Lifts the snack bars of the [Scaffold]s that [builder] makes clear of the
+/// mini player. Those Scaffolds lie around the [MiniPlayerLayer], so they do
+/// not know of it: the layer tells its height through the builder's callback
+/// ([MiniPlayerLayer.onRoom]).
+class SnackBarsAboveMiniPlayer extends StatefulWidget {
+  /// Creates the wrapper.
+  const SnackBarsAboveMiniPlayer({super.key, required this.builder});
+
+  /// Builds what holds the Scaffolds and the layer.
+  final Widget Function(ValueChanged<double> onRoom) builder;
+
+  @override
+  State<SnackBarsAboveMiniPlayer> createState() =>
+      _SnackBarsAboveMiniPlayerState();
+}
+
+class _SnackBarsAboveMiniPlayerState extends State<SnackBarsAboveMiniPlayer> {
+  double _room = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Theme(
+      data: theme.copyWith(
+        snackBarTheme: theme.snackBarTheme.copyWith(
+          // A floating snack bar's own margin, and the player under it.
+          insetPadding:
+              const EdgeInsets.symmetric(
+                horizontal: AppTokens.snackBarGutter,
+                vertical: AppTokens.spaceSmall,
+              ) +
+              EdgeInsets.only(bottom: _room),
+        ),
+      ),
+      child: widget.builder((room) => setState(() => _room = room)),
+    );
+  }
+}
+
+class _MeasureHeight extends SingleChildRenderObjectWidget {
+  const _MeasureHeight({required this.onHeight, super.child});
+
+  final ValueChanged<double> onHeight;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderMeasureHeight(onHeight);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderMeasureHeight renderObject,
+  ) => renderObject
+    ..onHeight = onHeight
+    ..markNeedsLayout();
+}
+
+class _RenderMeasureHeight extends RenderProxyBox {
+  _RenderMeasureHeight(this.onHeight);
+
+  ValueChanged<double> onHeight;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    onHeight(size.height);
   }
 }

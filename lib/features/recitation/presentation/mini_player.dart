@@ -27,20 +27,23 @@ class MiniPlayer extends ConsumerWidget {
       recitationControllerProvider.select((state) => state.isActive),
     );
     if (!active) return const SizedBox.shrink();
-    return Semantics(
-      container: true,
-      child: const ReaderFloatingSurface(
-        padding: EdgeInsetsDirectional.zero,
-        child: Stack(
-          children: [
-            _MiniBody(),
-            PositionedDirectional(
-              top: 0,
-              start: 0,
-              end: 0,
-              child: _MiniProgress(),
-            ),
-          ],
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: AppTokens.miniPlayerMaxScale,
+      child: Semantics(
+        container: true,
+        child: const ReaderFloatingSurface(
+          padding: EdgeInsetsDirectional.zero,
+          child: Stack(
+            children: [
+              _MiniBody(),
+              PositionedDirectional(
+                top: 0,
+                start: 0,
+                end: 0,
+                child: _MiniProgress(),
+              ),
+            ],
+          ),
         ),
       ),
     );

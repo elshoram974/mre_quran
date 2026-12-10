@@ -6130,6 +6130,18 @@ abstract class AppLocalizations {
   /// **'Quran recitation'**
   String get recitationChannelName;
 
+  /// No description provided for @recitationControlPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get recitationControlPrevious;
+
+  /// No description provided for @recitationControlNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get recitationControlNext;
+
   /// Shown in the media notification while a sleep timer of minutes runs.
   ///
   /// In en, this message translates to:

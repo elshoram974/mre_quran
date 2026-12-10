@@ -1793,3 +1793,30 @@
   (`AppMapCredit`) that reveals «© OpenStreetMap contributors» with its link, as ODbL asks; the privacy notes, the
   credits page and the privacy policy keep the names.
 - **Why:** the owner asked for suggestions as a place is typed, with cost kept down (2026-12-10).
+
+## D-129: The media notification: previous and next surah, 15 seconds back, and a Stop that removes it
+
+- **Asked:** the owner could not stop the recitation from the notification, jump by seconds or move between surahs there.
+- **Found:** release builds had no icons for the media buttons. `audio_service` looks them up by name, so resource
+  shrinking removed all of them (`resources.txt`: "not reachable"); on Android 13+ a custom action without an icon is
+  refused, and the whole playback state with it. `res/raw/keep.xml` now keeps `@drawable/audio_service_*`. Also, with
+  `androidStopForegroundOnPause` false the plugin's stop only cancels the notification, which Android ignores for a
+  foreground service that is still bound.
+- **Decision (Android, all versions):** previous, back 15 seconds, play or pause, next, stop. Android shows five
+  buttons at most, and six were wanted, so forward 15 seconds has no button: the seek bar does it (a headset or watch
+  fast-forward key still jumps 15 seconds). Android 13+ places play, previous and next itself and the two others after
+  them; the collapsed notification shows previous, play and next.
+- **Decision (iOS):** previous, play or pause, next and the seek bar. iOS draws either the track buttons or the skip
+  buttons in the same two places, never both; the track buttons were kept and the seek bar covers jumping within the
+  surah. iOS has no close button: the system keeps the paused card until another app plays or the app is closed. A stop
+  command from an accessory still stops.
+- **Decision (what previous and next do):** in a surah queue, the following surah, and back to the surah's first ayah,
+  then the surah before. In a playlist, by entry; in a passage across surahs, by surah. A passage inside one surah, or
+  a one-entry playlist, moves by ayah. The buttons inside the app still move by ayah. A paused recitation stays paused.
+- **Decision (seconds):** 15, the car mode's step (`recitationSkip`), through the whole queue.
+- **Decision (Stop):** `RecitationForeground.java` takes the service out of the foreground and releases the plugin's
+  wake lock before the idle state is sent, through a channel on the shared engine, so it works after the app is swiped
+  away. The service stays in the foreground while paused, as before (D-121). Swiping a paused notification away, where
+  the system allows it, also stops.
+- **Not checked:** no device run on either system: the buttons' look and order, Stop after swiping the app away,
+  Android 13+ and Huawei media panels, the iOS lock screen and CarPlay.

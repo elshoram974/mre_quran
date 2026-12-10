@@ -285,6 +285,8 @@ class PackTile extends ConsumerWidget {
         (progress.active || installing || progress.paused || progress.failed);
     final still = MediaQuery.disableAnimationsOf(context);
     final inUse = ref.watch(printedEditionProvider) == edition;
+    // At large text a worded button leaves the name no room beside it.
+    final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     return AppCard(
       onTap: inUse ? null : () => _use(ref),
       padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 8, 12),
@@ -319,9 +321,11 @@ class PackTile extends ConsumerWidget {
                   ],
                 ),
               ),
-              ?action,
+              if (!stacked) ?action,
             ],
           ),
+          if (stacked && action != null)
+            Align(alignment: AlignmentDirectional.centerEnd, child: action),
           if (showBar)
             Padding(
               padding: const EdgeInsetsDirectional.only(
