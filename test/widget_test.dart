@@ -133,8 +133,10 @@ void main() {
           final rect = tester.getRect(bar);
           expect(rect.overlaps(rail), isFalse, reason: '$bar');
         }
-        // The page keeps the whole window: the rail floats over it.
-        expect(tester.getRect(find.byType(MushafPager)).width, size.width);
+        // The page keeps the rail's width free: no text lies under its glass.
+        final page = tester.getRect(find.byType(MushafPager));
+        expect(page.overlaps(rail), isFalse);
+        expect(page.width, lessThan(size.width));
         expect(tester.takeException(), isNull);
       },
     );
