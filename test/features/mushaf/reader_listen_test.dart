@@ -620,10 +620,6 @@ void main() {
           rig.container.read(recitationControllerProvider).basmalaPlaying,
           isTrue,
         );
-        // ignore: avoid_print
-        print(
-          'DBG ${rig.container.read(readingPositionProvider).value} ${rig.container.read(recitationControllerProvider).basmalaSurah} ${rig.container.read(recitedBasmalaProvider)} ${tester.widgetList<MushafPageView>(find.byType(MushafPageView)).map((v) => (v.page, v.selectedBasmala, v.texts.basmalaDisplay(2) != null))}',
-        );
         expect(rig.basmalaHighlighted, [2]);
         // Its first ayah is not drawn as well while the basmala is.
         expect(rig.highlighted, isEmpty);
