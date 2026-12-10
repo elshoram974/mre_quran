@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/core/theme/app_tokens.dart';
 import 'package:mre_quran/core/widgets/app_segmented_control.dart';
+import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
 import 'package:mre_quran/features/recitation/application/recitation_controller.dart';
 import 'package:mre_quran/features/recitation/application/recitation_providers.dart';
 import 'package:mre_quran/features/recitation/data/ayah_audio_fetcher.dart';
@@ -442,6 +444,50 @@ void main() {
       }
       handle.dispose();
     });
+  });
+
+  group('the reciter\'s name', () {
+    for (final locale in ['ar', 'en']) {
+      for (final width in [320.0, 360.0, 390.0, 600.0, 840.0, 1100.0, 1400.0]) {
+        for (final scale in [1.0, 2.0]) {
+          testWidgets('stays on one line: $locale, $width wide, text $scale', (
+            tester,
+          ) async {
+            await pumpRecitationBar(
+              tester,
+              locale: Locale(locale),
+              size: Size(width, 800),
+              textScale: scale,
+              body: (context) => const Align(
+                alignment: AlignmentDirectional.bottomCenter,
+                child: RecitationBar(selected: AyahRef(2, 255)),
+              ),
+            );
+            await tester.tap(find.text(locale == 'ar' ? 'استمع' : 'Listen'));
+            await _settle(tester);
+            final name = find.text(
+              locale == 'ar' ? 'مشاري راشد العفاسي' : 'Mishary Alafasy',
+            );
+            final paragraph = tester.renderObject<RenderParagraph>(
+              find.descendant(of: name, matching: find.byType(RichText)),
+            );
+            final lines = paragraph
+                .getBoxesForSelection(
+                  TextSelection(
+                    baseOffset: 0,
+                    extentOffset: paragraph.text.toPlainText().length,
+                  ),
+                )
+                .map((box) => box.top.round())
+                .toSet();
+            expect(lines, hasLength(1));
+            expect(find.byIcon(Icons.repeat_rounded), findsOneWidget);
+            expect(find.byIcon(Icons.speed_rounded), findsOneWidget);
+            expect(tester.takeException(), isNull);
+          });
+        }
+      }
+    }
   });
 
   test('the repeat and speed steps stay inside what the player accepts', () {

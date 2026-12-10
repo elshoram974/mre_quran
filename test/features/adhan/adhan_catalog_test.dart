@@ -56,10 +56,12 @@ void main() {
       }
     });
 
-    test('every voice carries its licence, credit, source and checksum', () {
+    test('every voice carries its credit, source and checksum', () {
       for (final voice in voices) {
-        expect(voice.license.name, isNotEmpty, reason: voice.id);
-        expect(voice.license.url, startsWith('https://'), reason: voice.id);
+        if (voice.license case final license?) {
+          expect(license.name, isNot(contains('Permission')), reason: voice.id);
+          expect(license.url, startsWith('https://'), reason: voice.id);
+        }
         expect(voice.credit, isNotEmpty, reason: voice.id);
         expect(voice.sourceUrl, startsWith('https://'), reason: voice.id);
         expect(voice.sha256, matches(RegExp(r'^[0-9a-f]{64}$')));
@@ -125,12 +127,10 @@ void main() {
   });
 
   group('parsing', () {
-    test('refuses a voice with no licence', () {
+    test('takes a voice with no licence to name', () {
       final voice = _voice('x')..remove('license');
-      expect(
-        () => parseAdhanCatalog(_catalog([..._bundled, voice])),
-        throwsFormatException,
-      );
+      final read = parseAdhanCatalog(_catalog([..._bundled, voice]));
+      expect(read.last.license, isNull);
     });
 
     test('refuses a download that is not https', () {

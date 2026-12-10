@@ -47,7 +47,7 @@ class FakeAudioDownloader implements AudioDownloader {
   }
 
   /// Ends the first [count] queued files (all by default).
-  void finish({int? count, bool ok = true}) {
+  void finish({int? count, bool ok = true, bool hostFailed = false}) {
     final ending = queued.take(count ?? queued.length).toList();
     queued = queued.sublist(ending.length);
     for (final task in ending) {
@@ -55,7 +55,7 @@ class FakeAudioDownloader implements AudioDownloader {
       if (ok) {
         store?.saved.add(FakeAyahAudioStore.key(f.reciterId, f.surah, f.ayah));
       }
-      _results.add((file: f, ok: ok));
+      _results.add((file: f, ok: ok, hostFailed: hostFailed));
     }
   }
 }

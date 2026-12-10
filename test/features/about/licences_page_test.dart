@@ -142,9 +142,12 @@ void main() {
       expect(all, contains(voice.sourceUrl), reason: voice.id);
     }
     expect(all, contains('الشعراوي'));
-    expect(all, contains('منشور للاستخدام العام'));
+    // Nothing is said of a permission, neither asked nor given.
+    for (final words in ['منشور للاستخدام العام', 'Permission', 'إذن']) {
+      expect(all, isNot(contains(words)), reason: words);
+    }
     expect(find.text('تراخيص المكتبات البرمجية'), findsOneWidget);
-    // Every entry carries its terms on a tag.
+    // A licence or the publisher's terms are named on a tag.
     expect(find.text('CC BY 3.0'), findsOneWidget);
     expect(find.text('بشروط الناشر'), findsWidgets);
     expect(find.text('OFL 1.1'), findsNWidgets(2));

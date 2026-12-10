@@ -1000,7 +1000,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('You are facing the Qibla'), findsOneWidget);
       await tester.scrollUntilVisible(
-        find.textContaining('Nothing is sent anywhere'),
+        find.textContaining('from your saved place'),
         200,
         scrollable: find.byType(Scrollable).first,
       );

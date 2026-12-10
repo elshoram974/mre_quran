@@ -18,6 +18,7 @@ import 'package:mre_quran/features/mushaf/presentation/flip/book_flip.dart';
 import 'package:mre_quran/features/mushaf/presentation/ayah_selection_bar.dart';
 import 'package:mre_quran/features/mushaf/presentation/mushaf_page.dart';
 import 'package:mre_quran/features/mushaf/presentation/mushaf_page_view.dart';
+import 'package:mre_quran/features/mushaf/presentation/reader_bar.dart';
 import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
 import 'package:mre_quran/features/quran_text/application/ayah_texts_provider.dart';
@@ -545,6 +546,42 @@ void main() {
       1 - bars.height / 390,
       greaterThanOrEqualTo(0.4),
       reason: 'the bars are ${bars.height} high',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final (locale, scale) in [('ar', 1.0), ('en', 1.0), ('en', 2.0)]) {
+    testWidgets('on a wide window the player is docked between the page '
+        'pills, $locale, text $scale', (tester) async {
+      final rig = await _pump(
+        tester,
+        width: 960,
+        height: 820,
+        locale: locale,
+        textScale: scale,
+      );
+      await rig.run(() => rig.player.playAyah(const AyahRef(1, 2)));
+      final bar = tester.getRect(find.byType(RecitationBar));
+      final pill = tester.getRect(find.byType(ReaderPlacePill));
+      expect(bar.height, lessThanOrEqualTo(ReaderPlacePill.extent));
+      expect(bar.bottom, closeTo(pill.bottom, 1));
+      expect(bar.overlaps(pill), isFalse);
+      expect(
+        bar.overlaps(tester.getRect(find.byIcon(Icons.tune_rounded))),
+        isFalse,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('on a phone the player stands above the page controls', (
+    tester,
+  ) async {
+    final rig = await _pump(tester);
+    await rig.run(() => rig.player.playAyah(const AyahRef(1, 2)));
+    expect(
+      tester.getRect(find.byType(RecitationBar)).bottom,
+      lessThanOrEqualTo(tester.getRect(find.byType(ReaderPlacePill)).top),
     );
     expect(tester.takeException(), isNull);
   });

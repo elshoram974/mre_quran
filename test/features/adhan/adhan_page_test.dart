@@ -345,9 +345,7 @@ void main() {
   ) async {
     await _pump(tester);
     await _reveal(tester, find.text('الأذان الافتراضي'));
-    await tester.tap(
-      _inCard('الأذان الافتراضي', find.byTooltip('المصدر والترخيص')),
-    );
+    await tester.tap(_inCard('الأذان الافتراضي', find.byTooltip('عن التسجيل')));
     await tester.pumpAndSettle();
     expect(find.textContaining('CC0 1.0'), findsOneWidget);
     expect(find.textContaining('Someone'), findsOneWidget);

@@ -109,10 +109,6 @@ const AdhanVoice kShaarawyDuaVoice = AdhanVoice(
   url: 'https://example.test/global/dua_after_adhan_shaarawy.m4a',
   extension: 'm4a',
   sourceUrl: 'https://example.test/shaarawy',
-  license: AdhanLicense(
-    name: 'Permission pending',
-    url: 'https://example.test',
-  ),
   credit: 'Sheikh Al-Shaarawy',
   kind: AdhanKind.dua,
 );

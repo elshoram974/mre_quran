@@ -252,6 +252,33 @@ void main() {
   });
 
   for (final ios in [false, true]) {
+    for (final english in [false, true]) {
+      testWidgets('the rail never lies on the page\'s text '
+          '(${ios ? 'iOS' : 'Android'}, ${english ? 'English' : 'Arabic'})', (
+        tester,
+      ) async {
+        if (ios) {
+          debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+          addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        }
+        for (final size in [
+          const Size(852, 393),
+          const Size(1100, 820),
+          const Size(1366, 1024),
+        ]) {
+          await tester.pumpWidget(const SizedBox());
+          await _pump(tester, size, english: english);
+          final rail = tester.getRect(find.byType(ExpandingNavRail));
+          final page = tester.getRect(find.byType(BookFlip).first);
+          expect(rail.overlaps(page), isFalse, reason: '$size');
+        }
+        expect(tester.takeException(), isNull);
+        debugDefaultTargetPlatformOverride = null;
+      });
+    }
+  }
+
+  for (final ios in [false, true]) {
     testWidgets('the keyboard lies over the Mushaf without resizing it; other '
         'tabs make room (${ios ? 'iOS' : 'Android'})', (tester) async {
       if (ios) {

@@ -9,8 +9,12 @@ void main() {
   });
 
   test('contact links open WhatsApp and email', () {
-    expect(AppConfig.whatsApp.toString(), 'https://wa.me/201553668845');
-    expect(AppConfig.mail.scheme, 'mailto');
-    expect(AppConfig.mail.path, AppConfig.email);
+    expect(
+      AppConfig.whatsApp('201000000000').toString(),
+      'https://wa.me/201000000000',
+    );
+    final mail = AppConfig.mail('help@example.org');
+    expect(mail.scheme, 'mailto');
+    expect(mail.path, 'help@example.org');
   });
 }

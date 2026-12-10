@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mre_quran/core/remote_config/remote_values.dart';
+import 'package:mre_quran/core/remote_config/remote_values_provider.dart';
 import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
 import 'package:mre_quran/features/recitation/application/downloads_providers.dart';
@@ -26,11 +28,14 @@ void main() {
   AyahSpan surah(int n, int ayahs) =>
       (from: AyahRef(n, 1), to: AyahRef(n, ayahs));
 
+  late _Switch mirrors;
+
   ProviderContainer container() {
     final c = ProviderContainer(
       overrides: [
         ayahAudioStoreProvider.overrideWithValue(store),
         audioDownloaderProvider.overrideWithValue(downloader),
+        remoteConfigSourceProvider.overrideWithValue(mirrors),
         downloadsRepositoryProvider.overrideWithValue(repo),
         settingsRepositoryProvider.overrideWithValue(
           MemorySettingsRepository(),
@@ -51,6 +56,7 @@ void main() {
     store = FakeAyahAudioStore();
     downloader = FakeAudioDownloader(store);
     repo = MemoryDownloadsRepository();
+    mirrors = _Switch();
   });
 
   test('downloads what is missing and ends saved', () async {
@@ -118,7 +124,7 @@ void main() {
       final notifier = c.read(downloadsProvider.notifier);
       await notifier.add(reciter, [surah(112, 4)]);
       await settle();
-      downloader.finish(ok: false);
+      downloader.finish(ok: false, hostFailed: true);
       await settle();
       var state = c.read(downloadsProvider).requireValue;
       expect(state.statusOf(state.entries.single), DownloadStatus.failed);
@@ -128,6 +134,52 @@ void main() {
       expect(downloader.batches, hasLength(2));
     },
   );
+
+  Set<String> hostsQueued() => {
+    for (final task in downloader.queued) task.url.host,
+  };
+
+  test('with mirrors on, what everyayah.com fails comes from one', () async {
+    final c = container();
+    await c.read(downloadsProvider.notifier).add(reciter, [surah(112, 4)]);
+    mirrors.set(on: true);
+    await settle();
+    expect(hostsQueued(), {'everyayah.com'});
+    downloader.finish(ok: false, hostFailed: true);
+    await settle();
+    expect(hostsQueued(), {'cdn.islamic.network'});
+    downloader.finish(ok: false, hostFailed: true);
+    await settle();
+    expect(hostsQueued(), {'mirrors.quranicaudio.com'});
+    downloader.finish();
+    await settle();
+    final state = c.read(downloadsProvider).requireValue;
+    expect(state.statusOf(state.entries.single), DownloadStatus.saved);
+  });
+
+  test('a failure that is not the host stays with everyayah.com', () async {
+    final c = container();
+    await c.read(downloadsProvider.notifier).add(reciter, [surah(112, 4)]);
+    mirrors.set(on: true);
+    await settle();
+    downloader.finish(ok: false);
+    await settle();
+    expect(downloader.batches, hasLength(1));
+    final state = c.read(downloadsProvider).requireValue;
+    expect(state.statusOf(state.entries.single), DownloadStatus.failed);
+  });
+
+  test('turning mirrors off takes back what was queued from them', () async {
+    final c = container();
+    await c.read(downloadsProvider.notifier).add(reciter, [surah(112, 4)]);
+    mirrors.set(on: true);
+    await settle();
+    downloader.finish(ok: false, hostFailed: true);
+    await settle();
+    mirrors.set(on: false);
+    await settle();
+    expect(hostsQueued(), {'everyayah.com'});
+  });
 
   test('an unfinished download goes on after a restart', () async {
     repo.entries = [
@@ -216,4 +268,21 @@ void main() {
       (from: const AyahRef(1, 1), to: const AyahRef(1, 2)),
     ]);
   });
+}
+
+/// Remote Config as the test sets it.
+class _Switch implements RemoteConfigSource {
+  void Function(RemoteValues values)? _onValues;
+  bool _on = false;
+
+  void set({required bool on}) {
+    _on = on;
+    _onValues?.call(RemoteValues(recitationMirrors: on));
+  }
+
+  @override
+  Future<void> start(void Function(RemoteValues values) onValues) async {
+    _onValues = onValues;
+    set(on: _on);
+  }
 }

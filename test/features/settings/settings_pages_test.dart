@@ -5,7 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/app/router.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/core/config/store_links.dart';
+import 'package:mre_quran/core/features/app_feature.dart';
 import 'package:mre_quran/core/links/link_opener.dart';
+import 'package:mre_quran/core/remote_config/remote_values.dart';
+import 'package:mre_quran/core/remote_config/remote_values_provider.dart';
 import 'package:mre_quran/core/sharing/sharer.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
@@ -31,7 +34,11 @@ Future<MemorySettingsRepository> _pump(
   List<StoreLink> stores = const [],
   Sharer? sharer,
   AppSettings? settings,
-  LinkOpener? links,
+  RemoteValues remote = const RemoteValues(
+    contactEmail: 'help@example.org',
+    contactWhatsApp: '201000000000',
+    received: true,
+  ),
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -54,6 +61,13 @@ Future<MemorySettingsRepository> _pump(
         },
       ),
       GoRoute(
+        path: '/:a/:b/:c',
+        builder: (_, state) {
+          visited?.add(state.uri.path);
+          return const Scaffold(body: Text('opened'));
+        },
+      ),
+      GoRoute(
         path: '/:a/:b',
         builder: (_, state) {
           visited?.add(state.uri.path);
@@ -68,9 +82,9 @@ Future<MemorySettingsRepository> _pump(
       overrides: [
         settingsRepositoryProvider.overrideWithValue(repository),
         privacyPolicyProvider.overrideWithValue(policy),
+        remoteConfigSourceProvider.overrideWithValue(_Remote(remote)),
         storeLinksProvider.overrideWithValue(stores),
         if (sharer != null) sharerProvider.overrideWithValue(sharer),
-        if (links != null) linkOpenerProvider.overrideWithValue(links),
       ],
       child: MaterialApp.router(
         routerConfig: router,
@@ -88,6 +102,17 @@ Future<MemorySettingsRepository> _pump(
   );
   await tester.pumpAndSettle();
   return repository;
+}
+
+/// Remote Config saying [values].
+class _Remote implements RemoteConfigSource {
+  const _Remote(this.values);
+
+  final RemoteValues values;
+
+  @override
+  Future<void> start(void Function(RemoteValues values) onValues) async =>
+      onValues(values);
 }
 
 Future<void> _reveal(WidgetTester tester, Finder finder) async {
@@ -180,6 +205,29 @@ void main() {
       await _reveal(tester, find.text('تواصل معنا'));
       expect(find.text('واتساب'), findsOneWidget);
       await _reveal(tester, find.textContaining('الإصدار'));
+    });
+
+    testWidgets('a contact line that is not given is not shown', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const SettingsPage(),
+        remote: const RemoteValues(
+          contactEmail: 'help@example.org',
+          received: true,
+        ),
+      );
+      await _reveal(tester, find.textContaining('الإصدار'));
+      expect(find.text('تواصل معنا'), findsOneWidget);
+      expect(find.text('واتساب'), findsNothing);
+    });
+
+    testWidgets('with neither, there is no contact section', (tester) async {
+      await _pump(tester, const SettingsPage(), remote: const RemoteValues());
+      await _reveal(tester, find.textContaining('الإصدار'));
+      expect(find.text('تواصل معنا'), findsNothing);
+      expect(find.text('واتساب'), findsNothing);
     });
 
     testWidgets('sharing the app is offered when a store has it, and sends '
@@ -381,25 +429,24 @@ void main() {
       expect(find.text('سياسة الخصوصية'), findsOneWidget);
     });
 
-    testWidgets('says so when nothing can open the policy', (tester) async {
-      final links = _NoLinks();
+    testWidgets('opens the policy inside the app', (tester) async {
+      final visited = <String>[];
+      await _pump(tester, const PrivacySettingsPage(), visited: visited);
+      await tester.tap(find.text('سياسة الخصوصية'));
+      await tester.pumpAndSettle();
+      expect(visited, ['/settings/privacy/policy']);
+    });
+
+    testWidgets('leaves out the licences when they are turned off', (
+      tester,
+    ) async {
       await _pump(
         tester,
         const PrivacySettingsPage(),
-        policy: Uri.parse('https://example.test/privacy'),
-        links: links,
+        remote: RemoteValues(features: Features.of(['adhkar']), received: true),
       );
-      await tester.tap(find.text('سياسة الخصوصية'));
-      await tester.pumpAndSettle();
-      expect(links.asked, [Uri.parse('https://example.test/privacy')]);
-      expect(find.text('لا يوجد على جهازك ما يفتح هذا.'), findsOneWidget);
-    });
-
-    testWidgets('without a policy address there is no policy tile', (
-      tester,
-    ) async {
-      await _pump(tester, const PrivacySettingsPage());
-      expect(find.text('سياسة الخصوصية'), findsNothing);
+      expect(find.text('سياسة الخصوصية'), findsOneWidget);
+      expect(find.text('التراخيص والمصادر'), findsNothing);
     });
 
     testWidgets('holds the licences and sources, beside the policy', (
@@ -468,15 +515,4 @@ class _RecordingSharer implements Sharer {
 
   @override
   Future<void> shareImages(List<SharedImage> images, {String? text}) async {}
-}
-
-/// A device where nothing opens links.
-class _NoLinks implements LinkOpener {
-  final asked = <Uri>[];
-
-  @override
-  Future<bool> open(Uri uri) async {
-    asked.add(uri);
-    return false;
-  }
 }

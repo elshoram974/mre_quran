@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mre_quran/core/features/app_feature.dart';
 import 'package:mre_quran/core/remote_config/remote_values.dart';
 
 void main() {
@@ -59,9 +60,12 @@ void main() {
         'qalon-kfqc': 'https://x',
       }),
       RemoteValues.disabledEditionsKey: '["warsh-kfqc", 3, " "]',
-      RemoteValues.disabledFeaturesKey: '["asbab"]',
+      RemoteValues.enabledFeaturesKey: '["tafsir", "listen", "new_one", 3]',
+      RemoteValues.contactEmailKey: ' help@example.org ',
+      RemoteValues.contactWhatsAppKey: '+20 100-000-0000',
       RemoteValues.privacyPolicyUrlKey: 'https://example.org/privacy',
       RemoteValues.privacyPolicyVersionKey: '2',
+      RemoteValues.recitationMirrorsKey: ' TRUE ',
     });
     expect(values.storeLinks, {
       AppStore.google: 'https://play.google.com/store/apps/details?id=x',
@@ -73,18 +77,37 @@ void main() {
       ),
     });
     expect(values.disabledEditions, {'warsh-kfqc'});
-    expect(values.allows(RemoteFeature.asbab), isFalse);
-    expect(values.allows(RemoteFeature.tafsir), isTrue);
+    expect(values.features.has(AppFeature.asbab), isFalse);
+    expect(values.features.has(AppFeature.tafsir), isTrue);
+    expect(values.contactEmail, 'help@example.org');
+    expect(values.contactWhatsApp, '201000000000');
     expect(values.privacyPolicyUrl, 'https://example.org/privacy');
     expect(values.privacyPolicyVersion, 2);
+    expect(values.recitationMirrors, isTrue);
+    for (final text in ['false', '1', 'yes', '']) {
+      expect(
+        read({RemoteValues.recitationMirrorsKey: text}).recitationMirrors,
+        isFalse,
+        reason: text,
+      );
+    }
   });
 
   test('the defaults, and an empty source, change nothing', () {
     final defaults = RemoteValues.read(
       (key) => '${RemoteValues.defaults[key] ?? ''}',
     );
-    expect(defaults, const RemoteValues());
-    expect(read({}), const RemoteValues());
+    for (final values in [defaults, read({})]) {
+      expect(values.updateRules, isEmpty);
+      expect(values.mediaHosts, isEmpty);
+      expect(values.disabledEditions, isEmpty);
+      for (final feature in AppFeature.values) {
+        expect(values.features.has(feature), isTrue, reason: feature.id);
+      }
+      expect(values.contactEmail, isEmpty);
+      expect(values.contactWhatsApp, isEmpty);
+      expect(values.recitationMirrors, isFalse);
+    }
   });
 
   test('the console template holds every key, with values the app reads as '
@@ -136,7 +159,31 @@ void main() {
       expect(values.ruleOf(store).needOf(1), UpdateNeed.none);
     }
     expect(values.disabledEditions, isEmpty);
-    expect(values.disabledFeatures, isEmpty);
     expect(values.mediaHosts, isEmpty);
+    // The published defaults are the app's own, but for the contact lines,
+    // which the app holds none of.
+    for (final key in RemoteValues.defaults.keys) {
+      if (key == RemoteValues.contactEmailKey ||
+          key == RemoteValues.contactWhatsAppKey ||
+          key == RemoteValues.updateConfigKey ||
+          key == RemoteValues.privacyPolicyUrlKey) {
+        continue;
+      }
+      expect(value(key), '${RemoteValues.defaults[key]}', reason: key);
+    }
+    expect(jsonDecode(value(RemoteValues.enabledFeaturesKey)), [
+      for (final feature in AppFeature.values) feature.id,
+    ]);
+    // Firebase's limits: keys and group names up to 256, keys as C names,
+    // all values together under 1,000,000 characters.
+    var total = 0;
+    for (final MapEntry(:key) in parameters.entries) {
+      expect(key, matches(RegExp(r'^[A-Za-z_][A-Za-z0-9_]{0,255}$')));
+      total += value(key).length;
+    }
+    expect(total, lessThan(1000000));
+    for (final name in (template['parameterGroups']! as Map).keys) {
+      expect((name as String).length, lessThanOrEqualTo(256));
+    }
   });
 }
