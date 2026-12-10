@@ -466,6 +466,8 @@ enum PrayerAlarmClock {
 
   /// Whether this iOS has the alarm clock.
   static var isSupported: Bool {
+    // Not on a Mac running the iPhone app: the alarms go out as notices there.
+    if ProcessInfo.processInfo.isiOSAppOnMac { return false }
     if #available(iOS 26.0, *) { return true }
     return false
   }
@@ -479,7 +481,7 @@ enum PrayerAlarmClock {
   /// Asks the person to let the app set alarms, when not asked before.
   /// Returns whether it may.
   static func requestAuthorization() async -> Bool {
-    guard #available(iOS 26.0, *) else { return false }
+    guard isSupported, #available(iOS 26.0, *) else { return false }
     switch AlarmManager.shared.authorizationState {
     case .authorized: return true
     case .denied: return false
@@ -494,7 +496,7 @@ enum PrayerAlarmClock {
   /// Returns false when they could not be set (not allowed, or iOS too old),
   /// so the Dart code sends them as notices instead.
   static func schedule(_ rings: [[String: Any]], config: [String: Any]) async -> Bool {
-    guard #available(iOS 26.0, *), authorized else { return false }
+    guard isSupported, #available(iOS 26.0, *), authorized else { return false }
     let manager = AlarmManager.shared
     cancel { $0 == .scheduled }
     let snoozeMinutes = (config["snoozeMinutes"] as? NSNumber)?.intValue ?? 10
