@@ -7,6 +7,7 @@ masters and store graphics. Nothing here is listed in `pubspec.yaml`.
 |---|---|
 | `icon/` | The icon's masters, 1024 PNG: the whole icon (square and rounded), the mark alone, Android's adaptive foreground and themed form, and the one-colour mark the notification icon is scaled from. |
 | `store/` | Store graphics and screenshots: `icon-512.png` (Play, AppGallery) and `feature-graphic.png` (1024×500, no alpha). |
+| `store/*.md` | One file per store (`google_play.md`, `app_store.md`, `app_gallery.md`): listing texts, data collected, permission justifications and review notes; `screenshots.md`: the screens and sizes to capture. |
 | `brand/fonts/` | The fonts of the launch screen's "made by MRECode" (drawn by `tool/app_icon/render_splash_brand_test.dart`; only the pictures ship). |
 
 The masters and `store/icon-512.png` are drawn by `tool/app_icon/render_app_icon_test.dart`; change them there,
