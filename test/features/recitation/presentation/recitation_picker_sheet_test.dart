@@ -125,6 +125,9 @@ void main() {
     await _settle(tester);
     await tester.tap(find.text('ماهر المعيقلي'));
     await _settle(tester);
+    // Nothing is saved in that voice, so it says so first.
+    await tester.tap(find.byKey(const ValueKey('voice-change')));
+    await _settle(tester);
     expect(h.state.status, RecitationStatus.playing);
     expect(h.state.item!.reciter.id, 'muaiqly');
     expect(h.state.item!.ayah, 255);

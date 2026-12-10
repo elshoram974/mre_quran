@@ -25,8 +25,9 @@ class _PressScaleState extends State<PressScale> {
   bool _down = false;
   Offset? _from;
 
+  // A finger still down keeps sending events after the card has left the tree.
   void _set(bool down) {
-    if (_down != down) setState(() => _down = down);
+    if (mounted && _down != down) setState(() => _down = down);
   }
 
   void _move(PointerMoveEvent event) {

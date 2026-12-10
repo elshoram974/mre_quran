@@ -192,10 +192,13 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
             if (entries.isEmpty)
               SliverFillRemaining(
                 hasScrollBody: false,
-                child: EmptyState(
-                  icon: Icons.queue_music_rounded,
-                  title: l10n.playlistDetailEmptyTitle,
-                  message: l10n.playlistDetailEmptyMessage,
+                child: Padding(
+                  padding: EdgeInsetsDirectional.only(bottom: padding.bottom),
+                  child: EmptyState(
+                    icon: Icons.queue_music_rounded,
+                    title: l10n.playlistDetailEmptyTitle,
+                    message: l10n.playlistDetailEmptyMessage,
+                  ),
                 ),
               )
             else

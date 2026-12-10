@@ -145,7 +145,11 @@ class _MosqueAddPageState extends ConsumerState<MosqueAddPage> {
             // The map takes less room while the keyboard is up, so the
             // field being typed in stays in sight.
             SizedBox(
-              height: constraints.maxHeight * (keyboard ? 0.22 : 0.42),
+              // Of the room left above what floats over the page.
+              height:
+                  (constraints.maxHeight -
+                      MediaQuery.paddingOf(context).bottom) *
+                  (keyboard ? 0.22 : 0.42),
               child: start == null
                   ? const SizedBox.shrink()
                   : Stack(

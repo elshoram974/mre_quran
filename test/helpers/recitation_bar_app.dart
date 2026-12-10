@@ -86,11 +86,6 @@ Future<RecitationBarHarness> pumpRecitationBar(
       quranMetadataSourceProvider.overrideWithValue(FakeQuranMetadataSource()),
       printedEditionProvider.overrideWithValue(edition),
       clipMapProvider.overrideWith((ref) => ClipMap.identity),
-      // The text is read from a file, which a widget test cannot wait for.
-      recitationLettersProvider.overrideWith(
-        (ref) =>
-            (_) => 40,
-      ),
       networkKindProvider.overrideWithValue(() async => NetworkKind.wifi),
     ],
   );

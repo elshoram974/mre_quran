@@ -46,20 +46,16 @@ Future<List<RecitationItem>> _unsaved(
   return missing;
 }
 
-/// About how large [items] are, as words.
-Future<(int, String)> _size(
+/// About how large [items] are, as words. Without the text ([letters]), a
+/// typical ayah's length stands in.
+(int, String) _size(
   BuildContext context,
   ProviderContainer container,
   List<RecitationItem> items,
-) async {
+  int? Function(AyahRef)? letters,
+) {
   final l10n = context.l10n;
   final digits = container.read(displayDigitsFormatterProvider);
-  int? Function(AyahRef)? letters;
-  try {
-    letters = await container.read(recitationLettersProvider.future);
-  } on Object {
-    // Without the text, a typical ayah's length stands in.
-  }
   final bytes = estimateBytes(items, lettersOf: letters);
   return (bytes, formatStorageSize(l10n, bytes, digits));
 }
@@ -96,8 +92,14 @@ Future<void> startDownload(
       _say(messenger, l10n.dlOffline);
       return;
     }
+    int? Function(AyahRef)? letters;
+    try {
+      letters = await container.read(recitationLettersProvider.future);
+    } on Object {
+      // The size is then rougher.
+    }
     if (!context.mounted) return;
-    final (bytes, words) = await _size(context, container, missing);
+    final (bytes, words) = _size(context, container, missing, letters);
     size = words;
     final mobile =
         network == NetworkKind.mobile && bytes >= mobileDownloadBytes;
@@ -154,8 +156,13 @@ Future<void> changeReciterWithNotice(
   final messenger = ScaffoldMessenger.maybeOf(context);
   final name = reciter.name(l10n.localeName);
   final offline = network == NetworkKind.offline;
-  final (_, size) = await _size(context, container, missing);
-  if (!context.mounted) return;
+  // Playing has loaded the text already.
+  final (_, size) = _size(
+    context,
+    container,
+    missing,
+    container.read(recitationLettersProvider).value,
+  );
   final choice = await AppSheet.show<_VoiceChoice>(
     context: context,
     builder: (context) => _VoiceSheet(

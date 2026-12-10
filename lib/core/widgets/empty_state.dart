@@ -34,9 +34,19 @@ class EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Where the block is the page's own scroll view, its end clears what
+    // floats over the page; inside a scrolling page, that page does.
+    final below = Scrollable.maybeOf(context, axis: Axis.vertical) == null
+        ? MediaQuery.paddingOf(context).bottom
+        : 0.0;
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsetsDirectional.all(AppTokens.gutterWide),
+        padding: EdgeInsetsDirectional.fromSTEB(
+          AppTokens.gutterWide,
+          AppTokens.gutterWide,
+          AppTokens.gutterWide,
+          AppTokens.gutterWide + below,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

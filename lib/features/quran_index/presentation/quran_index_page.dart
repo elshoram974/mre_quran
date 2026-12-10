@@ -436,7 +436,12 @@ class _IndexList extends ConsumerWidget {
               ),
               child: _filterBar(context, metadata, digits),
             ),
-          Expanded(child: Center(child: Text(l10n.noResults))),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsetsDirectional.only(bottom: padding.bottom),
+              child: Center(child: Text(l10n.noResults)),
+            ),
+          ),
         ],
       );
     }

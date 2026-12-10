@@ -104,11 +104,15 @@ Rect _rect(Element element) {
   );
 }
 
-/// The vertical scroll views the person can see and touch.
+/// The vertical scroll views of the page on top. Not only those that can be
+/// touched: the middle of a short one can lie under the player, and a page
+/// still loading is inert, yet both must end above it.
 List<ScrollableState> _scrollables(WidgetTester tester) => [
-  for (final element in find.byType(Scrollable).hitTestable().evaluate())
+  for (final element in find.byType(Scrollable).evaluate())
     if ((element as StatefulElement).state case final ScrollableState state
         when axisDirectionToAxis(state.axisDirection) == Axis.vertical &&
+            (ModalRoute.of(element)?.isCurrent ?? true) &&
+            element.findAncestorWidgetOfExactType<MiniPlayer>() == null &&
             element.findAncestorWidgetOfExactType<EditableText>() == null)
       state,
 ];
@@ -287,23 +291,24 @@ Future<void> _run(
     bool beside(Rect rect) =>
         rect.right <= player.left || rect.left >= player.right;
 
-    for (final state in _scrollables(tester)) {
-      final view = _rect(state.context as Element);
-      if (!beside(view) && view.bottom > top + 0.5) {
-        fail('a scroll view ends at ${view.bottom}, the player is at $top');
-      }
-    }
-    // Words that can be touched where they stand must stand above the player.
-    for (final element in find.byType(RichText).hitTestable().evaluate()) {
+    // The page runs on under the player, so its words are looked for whether
+    // or not they can be touched: at the end of the scroll none may be left
+    // beneath it.
+    for (final element in find.byType(RichText).evaluate()) {
       if (element.findAncestorWidgetOfExactType<MiniPlayer>() != null ||
-          element.findAncestorWidgetOfExactType<SnackBar>() != null) {
+          element.findAncestorWidgetOfExactType<SnackBar>() != null ||
+          !(ModalRoute.of(element)?.isCurrent ?? true)) {
         continue;
       }
       final rect = _rect(element);
       final scroll = Scrollable.maybeOf(element, axis: Axis.vertical);
-      final bottom = scroll == null
-          ? rect.bottom
-          : rect.bottom.clamp(0.0, _rect(scroll.context as Element).bottom);
+      var bottom = rect.bottom;
+      if (scroll != null) {
+        final view = _rect(scroll.context as Element);
+        // Scrolled out of its view, so not drawn at all.
+        if (rect.top >= view.bottom || rect.bottom <= view.top) continue;
+        bottom = bottom.clamp(0.0, view.bottom);
+      }
       // The shell's floating bar lies under the player, not over the page.
       if (!beside(rect) && bottom > top + 0.5 && rect.top < player.bottom) {
         fail('words reach $bottom, the player is at $top');

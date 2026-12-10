@@ -58,7 +58,10 @@ class ReciterStorageTile extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (playing) ...[
-            AppTag(l10n.recStorageNowPlaying, icon: Icons.graphic_eq),
+            // Wraps under large text rather than run off the card.
+            Flexible(
+              child: AppTag(l10n.recStorageNowPlaying, icon: Icons.graphic_eq),
+            ),
             const SizedBox(width: AppTokens.spaceSmall),
           ],
           const Icon(Icons.expand_less),

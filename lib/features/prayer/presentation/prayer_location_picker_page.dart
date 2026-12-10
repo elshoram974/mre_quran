@@ -112,9 +112,12 @@ class _PrayerLocationPickerPageState
                   // Small screens and large text: the panel scrolls rather than
                   // push the map away.
                   constraints: BoxConstraints(
+                    // Of the room left above what floats over the page.
                     maxHeight: math.min(
                       MediaQuery.sizeOf(context).height * 0.5,
-                      constraints.maxHeight * 0.7,
+                      (constraints.maxHeight -
+                              MediaQuery.paddingOf(context).bottom) *
+                          0.7,
                     ),
                   ),
                   child: SingleChildScrollView(

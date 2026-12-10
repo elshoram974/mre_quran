@@ -416,7 +416,8 @@ void main() {
           expect(position.pixels, 900);
           final player = tester.getRect(find.byType(MiniPlayer));
           final page = tester.getRect(find.byType(CustomScrollView));
-          expect(page.bottom, lessThanOrEqualTo(player.top + 0.01));
+          // The page runs on behind the player: no band is painted under it.
+          expect(page.bottom, greaterThan(player.bottom));
           final bar = find.byType(ExpandingNavBar);
           if (bar.evaluate().isNotEmpty) {
             expect(
@@ -542,7 +543,8 @@ void main() {
           final page = tester.getRect(
             find.byType(Scrollable).hitTestable().first,
           );
-          expect(page.bottom, lessThanOrEqualTo(player.top + 0.01));
+          // The page runs on behind the player: no band is painted under it.
+          expect(page.bottom, greaterThan(player.bottom));
           // The bar sits below it.
           final bar = find.byType(ExpandingNavBar);
           if (bar.evaluate().isNotEmpty) {

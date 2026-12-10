@@ -14,9 +14,9 @@ import '../../features/recitation/presentation/mini_player.dart';
 /// navigation, or at the foot of a page pushed over the shell ([pushed]),
 /// while a recitation is active and [enabled].
 ///
-/// The page above keeps clear of it: the bottom padding the shell publishes
-/// (the room of the floating bar) moves from the page to the player, so the
-/// page's own bottom padding ends where the player begins. The page's place in
+/// It floats over the page: the page's bottom padding grows by the player's
+/// height, on top of the room of the floating bar, so its last row can be
+/// scrolled above the player. The page's place in
 /// the tree does not change when the player comes and goes, so no tab loses
 /// its state. It slides in and out, at once when animations are off or the
 /// keyboard comes.
@@ -86,6 +86,10 @@ class _MiniPlayerLayerState extends ConsumerState<MiniPlayerLayer>
 
   double _room = 0;
 
+  // The player's height as drawn, its gaps included; a first guess until it
+  // has been laid out once.
+  double _height = AppTokens.miniPlayerHeight + AppTokens.spaceSmall * 2;
+
   void _report(double room) {
     if (room == _room || widget.onRoom == null) return;
     _room = room;
@@ -116,31 +120,39 @@ class _MiniPlayerLayerState extends ConsumerState<MiniPlayerLayer>
           ? Duration.zero
           : AppTokens.motionMedium,
       curve: Curves.easeOut,
-      builder: (context, t, child) => Column(
+      // The player floats over the page, with nothing painted behind it: the
+      // page scrolls under it as it does under the navigation, and keeps its
+      // last row clear through the bottom padding. One structure whether or
+      // not the player shows, so the tabs keep their state.
+      builder: (context, t, child) => Stack(
         children: [
-          Expanded(
-            // One structure whether or not the player shows, so the tabs
-            // keep their state.
+          Positioned.fill(
             child: MediaQuery(
+              // A pushed page's own Scaffold places its snack bars by the
+              // view padding, so that grows too.
               data: media.copyWith(
                 padding: media.padding.copyWith(
-                  bottom: media.padding.bottom * (1 - t),
+                  bottom: media.padding.bottom + _height * t,
                 ),
+                viewPadding: widget.pushed
+                    ? media.viewPadding.copyWith(
+                        bottom: media.viewPadding.bottom + _height * t,
+                      )
+                    : null,
               ),
               child: child!,
             ),
           ),
           if (t > 0)
-            ClipRect(
-              // The surface's shadow is cut only while it slides.
-              clipBehavior: t < 1 ? Clip.hardEdge : Clip.none,
-              child: Align(
-                alignment: AlignmentDirectional.topCenter,
-                heightFactor: t,
+            PositionedDirectional(
+              start: 0,
+              end: 0,
+              bottom: 0,
+              child: FractionalTranslation(
+                translation: Offset(0, 1 - t),
                 child: _MeasureHeight(
-                  onHeight: (height) {
-                    if (shown) _report(height - media.padding.bottom);
-                  },
+                  onHeight: (height) =>
+                      _measured(height - media.padding.bottom, shown: shown),
                   child: _player(media.padding.bottom),
                 ),
               ),
@@ -156,6 +168,15 @@ class _MiniPlayerLayerState extends ConsumerState<MiniPlayerLayer>
     );
   }
 
+  // Heard during layout, so the page's room follows after the frame.
+  void _measured(double height, {required bool shown}) {
+    if (shown) _report(height);
+    if (height == _height) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && height != _height) setState(() => _height = height);
+    });
+  }
+
   Widget _player(double bottom) {
     final player = ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: AppTokens.contentMaxWidth),
@@ -164,7 +185,7 @@ class _MiniPlayerLayerState extends ConsumerState<MiniPlayerLayer>
           start: AppTokens.gutterCompact,
           end: AppTokens.gutterCompact,
           top: AppTokens.spaceSmall,
-          bottom: bottom,
+          bottom: bottom + AppTokens.spaceSmall,
         ),
         child: const MiniPlayer(),
       ),
