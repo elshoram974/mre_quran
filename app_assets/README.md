@@ -5,9 +5,12 @@ masters and store graphics. Nothing here is listed in `pubspec.yaml`.
 
 | Folder | What |
 |---|---|
-| `icon/` | The icon's masters (SVG) once the design is agreed. Today the icon is drawn by `tool/app_icon/render_app_icon_test.dart`. |
-| `store/` | Play and App Store graphics and screenshots. |
+| `icon/` | The icon's masters, 1024 PNG: `mushafi-icon-1024.png` (on navy, no alpha) and `mushafi-mark-1024.png` (the mark alone, transparent). |
+| `store/` | Store graphics and screenshots: `icon-512.png` (Play, AppGallery) and `feature-graphic.png` (1024×500, no alpha). |
 | `brand/fonts/` | The fonts of the launch screen's "made by MRECode" (drawn by `tool/app_icon/render_splash_brand_test.dart`; only the pictures ship). |
+
+The icon and the store graphics are drawn by `tool/app_icon/render_app_icon_test.dart`; change them there. The
+feature graphic's letters are Amiri Quran (`assets/fonts/amiri_quran`) and Marcellus (below), both SIL OFL 1.1.
 
 ## Brand fonts
 
