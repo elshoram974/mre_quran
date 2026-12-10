@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/diagnostics/app_logger.dart';
 import '../data/ayah_audio_store.dart';
 import '../data/reciters_catalogue.dart';
+import 'downloads_providers.dart';
 import 'listen_providers.dart';
 import 'recitation_controller.dart';
 import 'recitation_providers.dart';
@@ -73,6 +74,7 @@ class RecitationStorage {
 /// What the phone keeps, read from the store. Refreshed after each delete.
 final recitationStorageProvider = FutureProvider.autoDispose<RecitationStorage>(
   (ref) async {
+    ref.watch(savedRevisionProvider);
     final stored = await ref.watch(ayahAudioStoreProvider).reciters();
     final list = [
       for (final item in stored)
@@ -89,9 +91,10 @@ final recitationStorageProvider = FutureProvider.autoDispose<RecitationStorage>(
 
 /// What [reciterId] has saved, by surah (0 is the basmala).
 final reciterSurahsProvider = FutureProvider.autoDispose
-    .family<List<StoredSurah>, String>(
-      (ref, reciterId) => ref.watch(ayahAudioStoreProvider).surahs(reciterId),
-    );
+    .family<List<StoredSurah>, String>((ref, reciterId) {
+      ref.watch(savedRevisionProvider);
+      return ref.watch(ayahAudioStoreProvider).surahs(reciterId);
+    });
 
 /// The reciters whose recordings the player is using now: kept by the cap and
 /// tagged "playing now". Empty when nothing is queued.
@@ -125,7 +128,10 @@ class RecitationStorageActions {
 
   AyahAudioStore get _store => _ref.read(ayahAudioStoreProvider);
 
+  DownloadsNotifier get _downloads => _ref.read(downloadsProvider.notifier);
+
   void _refresh() {
+    unawaited(_downloads.remeasure());
     _ref.invalidate(recitationStorageProvider);
     _ref.invalidate(reciterSurahsProvider);
     _ref.invalidate(savedCountsProvider);
@@ -133,25 +139,32 @@ class RecitationStorageActions {
 
   /// Removes what [reciterId] saved of [surah].
   Future<void> deleteSurah(String reciterId, int surah) async {
+    await _downloads.forget(reciterId: reciterId, surah: surah);
     await _store.deleteSurah(reciterId, surah);
     _refresh();
   }
 
   /// Removes everything [reciterId] saved.
   Future<void> deleteReciter(String reciterId) async {
+    await _downloads.forget(reciterId: reciterId);
     await _store.deleteReciter(reciterId);
     _refresh();
   }
 
   /// Removes everything saved.
   Future<void> deleteAll() async {
+    await _downloads.forget();
     await _store.deleteAll();
     _refresh();
   }
 
-  /// Removes what was not played for [oldAge]; returns the bytes freed.
+  /// Removes what was not played for [oldAge], keeping the downloads; returns
+  /// the bytes freed.
   Future<int> cleanOld() async {
-    final freed = await _store.trimOlderThan(oldAge);
+    final freed = await _store.trimOlderThan(
+      oldAge,
+      pinned: await pinnedRecordings(_ref),
+    );
     _refresh();
     return freed;
   }
@@ -173,6 +186,7 @@ final recitationStorageKeeperProvider = Provider<RecitationStorageKeeper>((
       ref.read(currentReciterProvider).id,
       ...ref.read(playingReciterIdsProvider),
     },
+    pinned: () => pinnedRecordings(ref),
     onTrimmed: () {
       ref.invalidate(recitationStorageProvider);
       ref.invalidate(reciterSurahsProvider);
@@ -205,6 +219,7 @@ class RecitationStorageKeeper {
     required this.store,
     required this.capBytes,
     required this.keepReciters,
+    this.pinned,
     this.onTrimmed,
     this.debounce = const Duration(seconds: 5),
   });
@@ -217,6 +232,10 @@ class RecitationStorageKeeper {
 
   /// The reciters never trimmed, read at each trim.
   final Set<String> Function() keepReciters;
+
+  /// What the person downloaded: never trimmed, nor counted toward the cap.
+  final Future<bool Function(String reciterId, int surah, int ayah)> Function()?
+  pinned;
 
   /// Called after a trim that freed space.
   final void Function()? onTrimmed;
@@ -254,6 +273,7 @@ class RecitationStorageKeeper {
         cap,
         keepReciters: keepReciters(),
         keepRecent: keeperSpareRecent,
+        pinned: await pinned?.call(),
       );
       if (freed > 0 && !_disposed) onTrimmed?.call();
       return freed;

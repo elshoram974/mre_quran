@@ -24,6 +24,8 @@ import 'package:mre_quran/features/prayer/application/prayer_alarms_provider.dar
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
 import 'package:mre_quran/features/prayer_guide/application/prayer_guide_providers.dart';
+import 'package:mre_quran/features/recitation/application/downloads_providers.dart';
+import 'package:mre_quran/features/recitation/domain/audio_download.dart';
 import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
 import 'package:mre_quran/features/quran_text/application/quran_text_providers.dart';
@@ -43,6 +45,7 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 
 import '../helpers/adhan_fixtures.dart';
 import '../helpers/adhkar_fixtures.dart';
+import '../helpers/fake_audio_downloader.dart';
 import '../helpers/fake_ayah_audio_store.dart';
 import '../helpers/fake_home_widgets.dart';
 import '../helpers/fake_maps.dart';
@@ -204,6 +207,20 @@ Future<void> _run(
       ),
       recitationEngineProvider.overrideWithValue(FakeRecitationEngine()),
       ayahAudioStoreProvider.overrideWithValue(FakeAyahAudioStore()),
+      downloadsRepositoryProvider.overrideWithValue(
+        MemoryDownloadsRepository([
+          for (var i = 100; i < 112; i++)
+            DownloadEntry(
+              id: 'd$i',
+              reciterId: 'alafasy',
+              from: AyahRef(i, 1),
+              to: AyahRef(i, 3),
+              createdAt: DateTime(2026),
+              paused: true,
+            ),
+        ]),
+      ),
+      audioDownloaderProvider.overrideWithValue(FakeAudioDownloader()),
       recitationHandlerProvider.overrideWith(
         (ref) async => RecitationHandler(),
       ),

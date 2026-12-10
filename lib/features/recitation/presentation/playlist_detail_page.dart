@@ -16,9 +16,14 @@ import '../../../core/widgets/app_tile_card.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../quran_index/application/quran_metadata_provider.dart';
 import '../../settings/application/digits_provider.dart';
+import '../application/downloads_providers.dart';
 import '../application/playlists_providers.dart';
 import '../application/recitation_controller.dart';
+import '../application/recitation_providers.dart';
+import '../data/reciters_catalogue.dart';
 import '../domain/playlist.dart';
+import '../domain/reciter.dart';
+import 'download_flow.dart';
 import 'listen_choices.dart';
 import 'listen_range_sheet.dart';
 import 'listen_repeat.dart';
@@ -308,6 +313,8 @@ class _Header extends ConsumerWidget {
         ),
         const SizedBox(height: AppTokens.spaceMedium),
         if (!empty) ...[
+          _PlaylistDownload(playlist: playlist),
+          const SizedBox(height: AppTokens.spaceSmall),
           Wrap(
             spacing: AppTokens.spaceSmall,
             runSpacing: AppTokens.spaceSmall,
@@ -388,7 +395,6 @@ class _EntryRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final scheme = Theme.of(context).colorScheme;
     // Live: follows the player, however the playlist was started.
     final playing = ref.watch(
       recitationControllerProvider.select(
@@ -420,15 +426,7 @@ class _EntryRow extends ConsumerWidget {
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              IconButton(
-                tooltip: l10n.playlistPlayFrom(title),
-                style: IconButton.styleFrom(
-                  minimumSize: const Size.square(AppTokens.minTarget),
-                  foregroundColor: playing ? scheme.primary : null,
-                ),
-                onPressed: onPlay,
-                icon: const Icon(Icons.play_arrow_rounded),
-              ),
+              _EntryDownload(entry: entry, title: title),
               PopupMenuButton<_EntryMenu>(
                 tooltip: l10n.playlistMore(title),
                 onSelected: (action) => switch (action) {
@@ -459,6 +457,97 @@ class _EntryRow extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Who says [entry]: its own reciter, else the current one.
+Reciter _voiceOf(PlaylistEntry entry, Reciter current) =>
+    (entry.reciterId == null
+        ? null
+        : RecitersCatalogue.byId(entry.reciterId!)) ??
+    current;
+
+/// An entry's mark when it is on the phone, else the button that downloads it.
+class _EntryDownload extends ConsumerWidget {
+  const _EntryDownload({required this.entry, required this.title});
+
+  final PlaylistEntry entry;
+  final String title;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final reciter = _voiceOf(entry, ref.watch(currentReciterProvider));
+    final saved = ref.watch(
+      spanSavedProvider((
+        reciterId: reciter.id,
+        from: entry.from,
+        to: entry.to,
+      )),
+    );
+    if (saved) {
+      return SizedBox.square(
+        dimension: AppTokens.minTarget,
+        child: Icon(
+          Icons.offline_pin_rounded,
+          semanticLabel: l10n.dlSaved,
+          color: Theme.of(context).colorScheme.primary,
+        ),
+      );
+    }
+    return IconButton(
+      tooltip: l10n.dlDownloadName(title),
+      style: IconButton.styleFrom(
+        minimumSize: const Size.square(AppTokens.minTarget),
+      ),
+      onPressed: () => unawaited(
+        startDownload(context, ProviderScope.containerOf(context), [
+          (reciter: reciter, span: (from: entry.from, to: entry.to)),
+        ]),
+      ),
+      icon: const Icon(Icons.download_rounded),
+    );
+  }
+}
+
+/// «حمّل القائمة», or that it is all on the phone.
+class _PlaylistDownload extends ConsumerWidget {
+  const _PlaylistDownload({required this.playlist});
+
+  final Playlist playlist;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final current = ref.watch(currentReciterProvider);
+    var all = true;
+    final requests = <DownloadRequest>[];
+    for (final entry in playlist.entries) {
+      final reciter = _voiceOf(entry, current);
+      final key = (reciterId: reciter.id, from: entry.from, to: entry.to);
+      if (!ref.watch(spanSavedProvider(key))) all = false;
+      requests.add((reciter: reciter, span: (from: entry.from, to: entry.to)));
+    }
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: OutlinedButton.icon(
+        key: const ValueKey('playlist-download'),
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(0, AppTokens.minTarget),
+        ),
+        onPressed: all
+            ? null
+            : () => unawaited(
+                startDownload(
+                  context,
+                  ProviderScope.containerOf(context),
+                  requests,
+                ),
+              ),
+        icon: Icon(all ? Icons.offline_pin_rounded : Icons.download_rounded),
+        label: Text(all ? l10n.dlPlaylistSaved : l10n.dlDownloadPlaylist),
       ),
     );
   }

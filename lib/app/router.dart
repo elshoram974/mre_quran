@@ -22,6 +22,7 @@ import '../features/prayer_guide/presentation/prayer_guide_topic_page.dart';
 import '../features/tools/presentation/tools_page.dart';
 import '../features/mushaf/presentation/mushaf_page.dart';
 import '../features/recitation/presentation/car_mode_page.dart';
+import '../features/recitation/presentation/downloads_page.dart';
 import '../features/recitation/presentation/listen_page.dart';
 import '../features/recitation/presentation/playlist_detail_page.dart';
 import '../features/recitation/presentation/playlists_page.dart';
@@ -128,6 +129,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoute.listenPlaylists.path,
         pageBuilder: (context, state) =>
             _page(context, state, const PlaylistsPage()),
+      ),
+      GoRoute(
+        path: AppRoute.listenDownloads.path,
+        pageBuilder: (context, state) =>
+            _page(context, state, const DownloadsPage()),
       ),
       GoRoute(
         path: AppRoute.listenCar.path,
@@ -310,6 +316,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           router,
           launch,
           openSurah: ref.read(reminderSurahOpenerProvider),
+          skipAlarm: ref.read(reminderAlarmSkipperProvider),
         ),
       );
     });
@@ -478,6 +485,7 @@ enum AppRoute {
   reader('/reader'),
   listen('/listen'),
   listenPlaylists('/listen/playlists'),
+  listenDownloads('/listen/downloads'),
   listenSleep('/listen/sleep'),
   listenPlaylist('/listen/playlists/:id'),
   listenCar('/listen/car'),

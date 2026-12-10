@@ -66,6 +66,11 @@ internal object SchedulingChannels {
                 PrayerAlarmScheduler.cancelAll(context)
                 result.success(null)
             }
+            "skipped" -> result.success(PrayerAlarmScheduler.skippedRings(context))
+            "unskip" -> {
+                PrayerAlarmScheduler.unskip(context, call.arguments as String)
+                result.success(null)
+            }
             else -> return false
         }
         return true

@@ -78,6 +78,7 @@ class QuranApp extends ConsumerWidget {
               ref.read(routerProvider),
               tap.payload,
               openSurah: ref.read(reminderSurahOpenerProvider),
+              skipAlarm: ref.read(reminderAlarmSkipperProvider),
             ),
           );
         }
@@ -105,6 +106,7 @@ class QuranApp extends ConsumerWidget {
                   ref.read(routerProvider),
                   tap.payload,
                   openSurah: ref.read(reminderSurahOpenerProvider),
+                  skipAlarm: ref.read(reminderAlarmSkipperProvider),
                 ),
               );
             }

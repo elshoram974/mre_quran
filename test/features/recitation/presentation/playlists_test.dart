@@ -381,13 +381,13 @@ void main() {
       expect(h.state.item!.entryId, isNotNull);
     });
 
-    testWidgets('the ▶ of a row plays from that entry', (tester) async {
+    testWidgets('a tap on a row plays from that entry', (tester) async {
       final h = await pumpPlaylistsApp(
         tester,
         playlists: [_kursi],
         location: '/listen/playlists/a',
       );
-      await _tap(tester, find.byTooltip('شغّل من الملك'));
+      await _tap(tester, find.text('الملك'));
       expect(h.state.item!.entryId, 'a-e2');
       expect(h.state.item!.surah, 67);
     });

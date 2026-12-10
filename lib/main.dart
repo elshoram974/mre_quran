@@ -99,6 +99,9 @@ Future<void> _start(Stopwatch sinceMain) async {
       settingsLabel: () async => lookupAppLocalizations(
         Locale((await loadSettings)?.localeCode ?? 'ar'),
       ).notificationSettings,
+      skipAlarmLabel: () async => lookupAppLocalizations(
+        Locale((await loadSettings)?.localeCode ?? 'ar'),
+      ).alarmUpcomingSkip,
     ),
   ).wait;
   _trace.mark('dart:services');

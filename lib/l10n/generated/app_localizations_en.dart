@@ -1197,9 +1197,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alarmUpcomingSkip => 'Stop today\'s alarm';
 
   @override
-  String alarmUpcomingBody(String name, String time, String left) {
-    return '$name alarm at $time · rings in $left';
+  String alarmUpcomingBody(String name, String time) {
+    return '$name alarm at $time';
   }
+
+  @override
+  String alarmDismissed(String when) {
+    return 'Dismissed: $when will not ring';
+  }
+
+  @override
+  String get alarmTurnBackOn => 'Turn back on';
 
   @override
   String get alarmVolumeKeysLabel => 'Volume buttons while it rings';
@@ -4367,7 +4375,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recStorageLimitHint =>
-      'When it is reached, what you listened to longest ago goes first. The current reciter stays.';
+      'When it is reached, what you listened to longest ago goes first. The current reciter stays. Downloads are never removed and do not count.';
 
   @override
   String get recStorageCapNone => 'No limit';
@@ -4489,4 +4497,180 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playlistAddCurrent => 'Add what is playing to a playlist';
+
+  @override
+  String get dlTitle => 'Downloads';
+
+  @override
+  String get dlTileHint => 'Listen without internet';
+
+  @override
+  String dlTileActive(String percent) {
+    return 'Downloading… $percent%';
+  }
+
+  @override
+  String get dlNew => 'New download';
+
+  @override
+  String get dlDownload => 'Download';
+
+  @override
+  String get dlDownloadPlaylist => 'Download the playlist';
+
+  @override
+  String get dlPlaylistSaved => 'The playlist is downloaded';
+
+  @override
+  String dlDownloadName(String name) {
+    return 'Download $name';
+  }
+
+  @override
+  String get dlSaved => 'Downloaded';
+
+  @override
+  String get dlWhole => 'The whole Mushaf';
+
+  @override
+  String dlJuz(String number) {
+    return 'Juz $number';
+  }
+
+  @override
+  String get dlJuzPick => 'A juz';
+
+  @override
+  String get dlSurahs => 'Surahs I choose';
+
+  @override
+  String get dlPassage => 'A passage';
+
+  @override
+  String dlSurahsConfirm(String count) {
+    return 'Download the chosen ($count)';
+  }
+
+  @override
+  String dlStarted(String size) {
+    return 'Downloading, about $size';
+  }
+
+  @override
+  String get dlAlready => 'Already downloaded';
+
+  @override
+  String get dlOffline => 'No internet. Connect, then download.';
+
+  @override
+  String dlConfirmTitle(String size) {
+    return 'Download about $size?';
+  }
+
+  @override
+  String get dlConfirmMobile =>
+      'You are on mobile data, which you may pay for.';
+
+  @override
+  String get dlConfirmLarge =>
+      'This is a large download. It can be paused at any time.';
+
+  @override
+  String dlStatusDownloading(String at, String of, String percent) {
+    return 'Downloading · surah $at of $of · $percent%';
+  }
+
+  @override
+  String dlStatusWaiting(String percent) {
+    return 'Waiting its turn · $percent%';
+  }
+
+  @override
+  String dlStatusPaused(String percent) {
+    return 'Paused · $percent%';
+  }
+
+  @override
+  String dlStatusFailed(String percent) {
+    return 'Not finished · $percent%. Check the internet and try again.';
+  }
+
+  @override
+  String get dlPause => 'Pause';
+
+  @override
+  String get dlResume => 'Resume';
+
+  @override
+  String get dlRetry => 'Try again';
+
+  @override
+  String get dlDelete => 'Delete download';
+
+  @override
+  String dlDeleteTitle(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get dlDeleteMessage =>
+      'Its audio leaves the phone. You can download it again.';
+
+  @override
+  String dlPlayName(String name) {
+    return 'Play $name';
+  }
+
+  @override
+  String get dlEmptyTitle => 'Nothing downloaded yet';
+
+  @override
+  String get dlEmptyMessage =>
+      'Download surahs, a juz or the whole Mushaf to listen without internet.';
+
+  @override
+  String get dlBackgroundNote =>
+      'A large download goes on while the app is open, and carries on from where it stopped when you return.';
+
+  @override
+  String get dlStorageHint => 'What you downloaded, and its progress';
+
+  @override
+  String dlVoiceTitle(String name) {
+    return 'Change the reciter to $name?';
+  }
+
+  @override
+  String dlVoiceMessage(String size) {
+    return 'The voice will change. These ayahs are not downloaded in this voice, so they need the internet (about $size).';
+  }
+
+  @override
+  String dlVoiceOffline(String name) {
+    return 'These ayahs are not downloaded in the voice of $name and there is no internet, so the reciter cannot be changed now.';
+  }
+
+  @override
+  String get dlVoiceChange => 'Change';
+
+  @override
+  String get dlVoiceChangeDownload => 'Change and download';
+
+  @override
+  String get dlCancel => 'Cancel';
+
+  @override
+  String get dlOk => 'OK';
+
+  @override
+  String get dlNoticeTitle => 'Downloading the recitation';
+
+  @override
+  String get dlNoticeBody => 'It goes on while you use your phone.';
+
+  @override
+  String get dlNoticeFailedTitle => 'The recitation download stopped';
+
+  @override
+  String get dlNoticeFailedBody => 'Open the app to try again.';
 }

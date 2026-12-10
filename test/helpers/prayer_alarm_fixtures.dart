@@ -22,6 +22,26 @@ class MemoryPrayerAlarmsRepository implements PrayerAlarmsRepository {
   @override
   Future<void> saveOptions(PrayerAlarmOptions options) async =>
       this.options = options;
+
+  /// The rings dismissed in the app's notice.
+  Map<String, DateTime> dismissed = {};
+
+  /// The notices handed to the phone.
+  Map<String, UpcomingNotice> notices = {};
+
+  @override
+  Future<Map<String, DateTime>> loadSkipped() async => dismissed;
+
+  @override
+  Future<void> saveSkipped(Map<String, DateTime> skipped) async =>
+      dismissed = skipped;
+
+  @override
+  Future<Map<String, UpcomingNotice>> loadNotices() async => notices;
+
+  @override
+  Future<void> saveNotices(Map<String, UpcomingNotice> notices) async =>
+      this.notices = notices;
 }
 
 /// Records the rings handed to the phone's alarm clock.
@@ -48,6 +68,15 @@ class FakePrayerAlarmPlatform implements PrayerAlarmPlatform {
 
   @override
   Future<void> cancelAll() async => rings = [];
+
+  /// The rings dismissed from the phone's own notice.
+  final Map<String, DateTime> skippedRings = {};
+
+  @override
+  Future<Map<String, DateTime>> skipped() async => {...skippedRings};
+
+  @override
+  Future<void> unskip(String key) async => skippedRings.remove(key);
 
   /// Whether the phone rings the alarms as its alarm clock.
   bool supported = true;

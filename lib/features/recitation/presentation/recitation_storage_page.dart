@@ -1,5 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../../app/router.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
@@ -8,6 +11,7 @@ import '../../../core/widgets/app_late.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_shimmer.dart';
+import '../../../core/widgets/app_tile_card.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../application/recitation_storage_providers.dart';
 import 'recitation_reciter_storage_sheet.dart';
@@ -96,7 +100,16 @@ class _Content extends ConsumerWidget {
             ],
           ],
         ],
-        const SizedBox(height: AppTokens.spaceSection),
+        const SizedBox(height: AppTokens.spaceMedium),
+        AppTileCard(
+          key: const ValueKey('recStorageDownloads'),
+          icon: Icons.download_for_offline_outlined,
+          title: l10n.dlTitle,
+          subtitle: l10n.dlStorageHint,
+          onTap: () =>
+              GoRouter.maybeOf(context)?.push(AppRoute.listenDownloads.path),
+        ),
+        const SizedBox(height: AppTokens.spaceMedium),
         const RecitationStorageLimit(),
         if (!storage.isEmpty) ...[
           const SizedBox(height: AppTokens.spaceMedium),

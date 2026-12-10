@@ -76,6 +76,16 @@ abstract interface class AyahAudioStore {
   /// Stamps the ayah as used now, so [trim] keeps it longest.
   Future<void> markUsed(String reciterId, int surah, int ayah);
 
+  /// The saved recordings of [reciterId], as (surah, ayah). One listing of the
+  /// reciter's folder by file name.
+  Future<Set<(int, int)>> savedFiles(String reciterId);
+
+  /// Tells [changes] that files were saved by someone else (a download).
+  void refresh();
+
+  /// Removes these saved recordings of [reciterId].
+  Future<void> deleteFiles(String reciterId, Iterable<(int, int)> files);
+
   /// How many ayahs of each surah are saved for [reciterId], by surah number
   /// (0 for the basmala recording). One listing of the reciter's folder by
   /// file name, without looking at any file.
@@ -101,16 +111,22 @@ abstract interface class AyahAudioStore {
 
   /// Removes the least recently used files until at most [maxBytes] remain,
   /// sparing the reciters in [keepReciters] and every file used or saved
-  /// within [keepRecent] (what plays or was fetched ahead). Returns the bytes
-  /// freed.
+  /// within [keepRecent] (what plays or was fetched ahead). Files [pinned] (the
+  /// person's downloads) are never removed and do not count toward [maxBytes].
+  /// Returns the bytes freed.
   Future<int> trim(
     int maxBytes, {
     Set<String> keepReciters = const {},
     Duration keepRecent = Duration.zero,
+    bool Function(String reciterId, int surah, int ayah)? pinned,
   });
 
-  /// Removes every file not used for [age]. Returns the bytes freed.
-  Future<int> trimOlderThan(Duration age);
+  /// Removes every file not used for [age], except the [pinned] ones. Returns
+  /// the bytes freed.
+  Future<int> trimOlderThan(
+    Duration age, {
+    bool Function(String reciterId, int surah, int ayah)? pinned,
+  });
 
   /// Emits whenever files were saved or removed, so the cap can be kept and a
   /// page showing the sizes can refresh.
@@ -349,15 +365,35 @@ class FileAyahAudioStore implements AyahAudioStore {
   }
 
   @override
-  Future<Map<int, int>> savedCounts(String reciterId) async {
+  Future<Set<(int, int)>> savedFiles(String reciterId) async {
     final folder = Directory('${(await _folder).path}/${_checked(reciterId)}');
-    if (!await folder.exists()) return const <int, int>{};
-    final counts = <int, int>{};
+    if (!await folder.exists()) return <(int, int)>{};
+    final files = <(int, int)>{};
     await for (final entity in folder.list()) {
       if (entity is! File) continue;
       final clip = AyahClip.parseFileName(reciterId, _baseName(entity.path));
-      if (clip == null) continue;
-      counts[clip.surah] = (counts[clip.surah] ?? 0) + 1;
+      if (clip != null) files.add((clip.surah, clip.ayah));
+    }
+    return files;
+  }
+
+  @override
+  void refresh() => _changed();
+
+  @override
+  Future<void> deleteFiles(String reciterId, Iterable<(int, int)> files) async {
+    for (final (surah, ayah) in files) {
+      await _delete(await _file(reciterId, surah, ayah));
+    }
+    await _removeEmptyFolders();
+    _changed();
+  }
+
+  @override
+  Future<Map<int, int>> savedCounts(String reciterId) async {
+    final counts = <int, int>{};
+    for (final (surah, _) in await savedFiles(reciterId)) {
+      counts[surah] = (counts[surah] ?? 0) + 1;
     }
     return counts;
   }
@@ -429,8 +465,13 @@ class FileAyahAudioStore implements AyahAudioStore {
     int maxBytes, {
     Set<String> keepReciters = const {},
     Duration keepRecent = Duration.zero,
+    bool Function(String reciterId, int surah, int ayah)? pinned,
   }) async {
-    final entries = await _entries();
+    final entries = [
+      for (final entry in await _entries())
+        if (!(pinned?.call(entry.reciterId, entry.surah, entry.ayah) ?? false))
+          entry,
+    ];
     var total = _bytes(entries);
     var freed = 0;
     final newest = _clock().subtract(keepRecent);
@@ -456,11 +497,17 @@ class FileAyahAudioStore implements AyahAudioStore {
   }
 
   @override
-  Future<int> trimOlderThan(Duration age) async {
+  Future<int> trimOlderThan(
+    Duration age, {
+    bool Function(String reciterId, int surah, int ayah)? pinned,
+  }) async {
     final limit = _clock().subtract(age);
     var freed = 0;
     for (final entry in await _entries()) {
       if (!entry.modified.isBefore(limit)) continue;
+      if (pinned?.call(entry.reciterId, entry.surah, entry.ayah) ?? false) {
+        continue;
+      }
       await _delete(entry.file);
       freed += entry.bytes;
     }

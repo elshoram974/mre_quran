@@ -15,6 +15,7 @@ import '../../quran_index/application/quran_metadata_provider.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../application/recitation_controller.dart';
 import '../application/recitation_providers.dart';
+import 'downloads_tile.dart';
 import 'listen_head_card.dart';
 import 'listen_modes.dart';
 import 'listen_options.dart';
@@ -197,6 +198,8 @@ class _ListenPageState extends ConsumerState<ListenPage> {
                       const _QuickStarts(),
                       const SizedBox(height: AppTokens.spaceSection),
                       const PlaylistsSection(),
+                      const SizedBox(height: AppTokens.spaceMedium),
+                      const DownloadsTile(),
                       const SizedBox(height: AppTokens.spaceSection),
                       AppSectionHeader(title: l10n.listenSurahsTitle),
                       MRETextField(

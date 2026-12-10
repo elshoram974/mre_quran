@@ -36,6 +36,45 @@ GoRouter _toolsRouter() => GoRouter(
 );
 
 void main() {
+  test('the dismiss button of an upcoming alarm names the one ring', () async {
+    final at = DateTime(2026, 10, 9, 4, 50);
+    const key = 'alarm:a:2026-10-09:fajr:-30';
+    final notice = ReminderPayload.upcomingAlarm(key, at);
+    expect(ReminderPayload.skippedRing(notice), isNull);
+    final action = ReminderPayload.skipAlarm(notice);
+    expect(ReminderPayload.skippedRing(action), (key: key, at: at));
+    expect(ReminderPayload.skippedRing('alarm-skip:x'), isNull);
+  });
+
+  testWidgets('that button dismisses the ring, then shows the alarms', (
+    tester,
+  ) async {
+    final router = GoRouter(
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => const Scaffold()),
+        GoRoute(
+          path: AppRoute.prayerAlarms.path,
+          builder: (_, _) => const Scaffold(body: Text('Alarms')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    final dismissed = <String>[];
+    unawaited(
+      openReminder(
+        router,
+        ReminderPayload.skipAlarm(
+          ReminderPayload.upcomingAlarm('k', DateTime(2026, 10, 9)),
+        ),
+        skipAlarm: (key, at) async => dismissed.add(key),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(dismissed, ['k']);
+    expect(find.text('Alarms'), findsOneWidget);
+  });
+
   testWidgets('an empty dhikr-widget tap opens the adhkar over the Tools tab', (
     tester,
   ) async {

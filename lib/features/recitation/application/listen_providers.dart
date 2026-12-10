@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../quran_index/application/quran_metadata_provider.dart';
+import 'downloads_providers.dart';
 import 'recitation_controller.dart';
 import 'recitation_providers.dart';
 
@@ -30,6 +31,7 @@ final savedCountsProvider = FutureProvider.family<Map<int, int>, String>((
       (state) => (state.isActive, state.item?.surah, state.index),
     ),
   );
+  ref.watch(savedRevisionProvider);
   return ref.watch(ayahAudioStoreProvider).savedCounts(reciterId);
 });
 

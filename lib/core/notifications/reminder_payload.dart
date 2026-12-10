@@ -8,6 +8,43 @@ abstract final class ReminderPayload {
   /// Payload that opens the prayer alarms.
   static const String prayerAlarms = 'prayer:alarms';
 
+  /// The button of the «upcoming alarm» notification (iOS) that dismisses
+  /// that one ring.
+  static const String skipAlarmAction = 'alarm:skip';
+
+  /// The notification category that carries [skipAlarmAction].
+  static const String upcomingAlarmCategory = 'alarmUpcoming';
+
+  static const String _upcomingPrefix = 'alarm-upcoming:';
+  static const String _skipPrefix = 'alarm-skip:';
+
+  /// Payload of the notification that the ring [key], due at [at], is coming.
+  /// A tap opens the prayer alarms.
+  static String upcomingAlarm(String key, DateTime at) =>
+      '$_upcomingPrefix${at.millisecondsSinceEpoch}:$key';
+
+  /// Whether [payload] is that of an [upcomingAlarm] notification.
+  static bool isUpcomingAlarm(String payload) =>
+      payload.startsWith(_upcomingPrefix);
+
+  /// What [skipAlarmAction] on the notification of [upcoming] asks for.
+  static String skipAlarm(String upcoming) => isUpcomingAlarm(upcoming)
+      ? '$_skipPrefix${upcoming.substring(_upcomingPrefix.length)}'
+      : upcoming;
+
+  /// The ring to dismiss that [payload] names, or null for any other.
+  static ({String key, DateTime at})? skippedRing(String payload) {
+    if (!payload.startsWith(_skipPrefix)) return null;
+    final rest = payload.substring(_skipPrefix.length);
+    final end = rest.indexOf(':');
+    final millis = end < 1 ? null : int.tryParse(rest.substring(0, end));
+    if (millis == null) return null;
+    return (
+      key: rest.substring(end + 1),
+      at: DateTime.fromMillisecondsSinceEpoch(millis),
+    );
+  }
+
   /// Opens the adhkar section of the Tools tab, when a widget has no suggested
   /// list yet.
   static const String adhkarHome = 'adhkar-home';

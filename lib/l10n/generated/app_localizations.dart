@@ -2113,8 +2113,20 @@ abstract class AppLocalizations {
   /// No description provided for @alarmUpcomingBody.
   ///
   /// In en, this message translates to:
-  /// **'{name} alarm at {time} · rings in {left}'**
-  String alarmUpcomingBody(String name, String time, String left);
+  /// **'{name} alarm at {time}'**
+  String alarmUpcomingBody(String name, String time);
+
+  /// No description provided for @alarmDismissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismissed: {when} will not ring'**
+  String alarmDismissed(String when);
+
+  /// No description provided for @alarmTurnBackOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn back on'**
+  String get alarmTurnBackOn;
 
   /// No description provided for @alarmVolumeKeysLabel.
   ///
@@ -7187,7 +7199,7 @@ abstract class AppLocalizations {
   /// No description provided for @recStorageLimitHint.
   ///
   /// In en, this message translates to:
-  /// **'When it is reached, what you listened to longest ago goes first. The current reciter stays.'**
+  /// **'When it is reached, what you listened to longest ago goes first. The current reciter stays. Downloads are never removed and do not count.'**
   String get recStorageLimitHint;
 
   /// No description provided for @recStorageCapNone.
@@ -7375,6 +7387,288 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add what is playing to a playlist'**
   String get playlistAddCurrent;
+
+  /// No description provided for @dlTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads'**
+  String get dlTitle;
+
+  /// No description provided for @dlTileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen without internet'**
+  String get dlTileHint;
+
+  /// No description provided for @dlTileActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading… {percent}%'**
+  String dlTileActive(String percent);
+
+  /// No description provided for @dlNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New download'**
+  String get dlNew;
+
+  /// No description provided for @dlDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get dlDownload;
+
+  /// No description provided for @dlDownloadPlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Download the playlist'**
+  String get dlDownloadPlaylist;
+
+  /// No description provided for @dlPlaylistSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'The playlist is downloaded'**
+  String get dlPlaylistSaved;
+
+  /// No description provided for @dlDownloadName.
+  ///
+  /// In en, this message translates to:
+  /// **'Download {name}'**
+  String dlDownloadName(String name);
+
+  /// No description provided for @dlSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded'**
+  String get dlSaved;
+
+  /// No description provided for @dlWhole.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole Mushaf'**
+  String get dlWhole;
+
+  /// No description provided for @dlJuz.
+  ///
+  /// In en, this message translates to:
+  /// **'Juz {number}'**
+  String dlJuz(String number);
+
+  /// No description provided for @dlJuzPick.
+  ///
+  /// In en, this message translates to:
+  /// **'A juz'**
+  String get dlJuzPick;
+
+  /// No description provided for @dlSurahs.
+  ///
+  /// In en, this message translates to:
+  /// **'Surahs I choose'**
+  String get dlSurahs;
+
+  /// No description provided for @dlPassage.
+  ///
+  /// In en, this message translates to:
+  /// **'A passage'**
+  String get dlPassage;
+
+  /// No description provided for @dlSurahsConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Download the chosen ({count})'**
+  String dlSurahsConfirm(String count);
+
+  /// No description provided for @dlStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading, about {size}'**
+  String dlStarted(String size);
+
+  /// No description provided for @dlAlready.
+  ///
+  /// In en, this message translates to:
+  /// **'Already downloaded'**
+  String get dlAlready;
+
+  /// No description provided for @dlOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet. Connect, then download.'**
+  String get dlOffline;
+
+  /// No description provided for @dlConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Download about {size}?'**
+  String dlConfirmTitle(String size);
+
+  /// No description provided for @dlConfirmMobile.
+  ///
+  /// In en, this message translates to:
+  /// **'You are on mobile data, which you may pay for.'**
+  String get dlConfirmMobile;
+
+  /// No description provided for @dlConfirmLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a large download. It can be paused at any time.'**
+  String get dlConfirmLarge;
+
+  /// No description provided for @dlStatusDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading · surah {at} of {of} · {percent}%'**
+  String dlStatusDownloading(String at, String of, String percent);
+
+  /// No description provided for @dlStatusWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting its turn · {percent}%'**
+  String dlStatusWaiting(String percent);
+
+  /// No description provided for @dlStatusPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused · {percent}%'**
+  String dlStatusPaused(String percent);
+
+  /// No description provided for @dlStatusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not finished · {percent}%. Check the internet and try again.'**
+  String dlStatusFailed(String percent);
+
+  /// No description provided for @dlPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get dlPause;
+
+  /// No description provided for @dlResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get dlResume;
+
+  /// No description provided for @dlRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get dlRetry;
+
+  /// No description provided for @dlDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete download'**
+  String get dlDelete;
+
+  /// No description provided for @dlDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String dlDeleteTitle(String name);
+
+  /// No description provided for @dlDeleteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Its audio leaves the phone. You can download it again.'**
+  String get dlDeleteMessage;
+
+  /// No description provided for @dlPlayName.
+  ///
+  /// In en, this message translates to:
+  /// **'Play {name}'**
+  String dlPlayName(String name);
+
+  /// No description provided for @dlEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing downloaded yet'**
+  String get dlEmptyTitle;
+
+  /// No description provided for @dlEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Download surahs, a juz or the whole Mushaf to listen without internet.'**
+  String get dlEmptyMessage;
+
+  /// No description provided for @dlBackgroundNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A large download goes on while the app is open, and carries on from where it stopped when you return.'**
+  String get dlBackgroundNote;
+
+  /// No description provided for @dlStorageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What you downloaded, and its progress'**
+  String get dlStorageHint;
+
+  /// No description provided for @dlVoiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the reciter to {name}?'**
+  String dlVoiceTitle(String name);
+
+  /// No description provided for @dlVoiceMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The voice will change. These ayahs are not downloaded in this voice, so they need the internet (about {size}).'**
+  String dlVoiceMessage(String size);
+
+  /// No description provided for @dlVoiceOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'These ayahs are not downloaded in the voice of {name} and there is no internet, so the reciter cannot be changed now.'**
+  String dlVoiceOffline(String name);
+
+  /// No description provided for @dlVoiceChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get dlVoiceChange;
+
+  /// No description provided for @dlVoiceChangeDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Change and download'**
+  String get dlVoiceChangeDownload;
+
+  /// No description provided for @dlCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get dlCancel;
+
+  /// No description provided for @dlOk.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get dlOk;
+
+  /// No description provided for @dlNoticeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading the recitation'**
+  String get dlNoticeTitle;
+
+  /// No description provided for @dlNoticeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It goes on while you use your phone.'**
+  String get dlNoticeBody;
+
+  /// No description provided for @dlNoticeFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The recitation download stopped'**
+  String get dlNoticeFailedTitle;
+
+  /// No description provided for @dlNoticeFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the app to try again.'**
+  String get dlNoticeFailedBody;
 }
 
 class _AppLocalizationsDelegate

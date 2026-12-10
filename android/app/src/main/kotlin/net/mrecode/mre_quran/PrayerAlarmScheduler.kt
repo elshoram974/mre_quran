@@ -28,6 +28,8 @@ internal object PrayerAlarmScheduler {
     const val ALARM_ACTION = "net.mrecode.mre_quran.PRAYER_ALARM"
     const val SNOOZE_ACTION = "net.mrecode.mre_quran.PRAYER_ALARM_SNOOZED"
     const val EXTRA_ID = AlarmChain.EXTRA_ID
+    const val EXTRA_KEY = "key"
+    const val EXTRA_AT = "at"
 
     private const val SHOW_ID = 7_009_995
     const val NOTICE_ACTION = "net.mrecode.mre_quran.PRAYER_ALARM_NOTICE"
@@ -102,7 +104,7 @@ internal object PrayerAlarmScheduler {
         val showing = HashSet<Int>()
         for (index in 0 until alarms.length()) {
             val alarm = alarms.getJSONObject(index)
-            if (skipped.optLong(alarm.optString("key"), -1L) == alarm.getLong("at")) continue
+            if (skipped.has(alarm.optString("key"))) continue
             kept.put(alarm)
             val noticeAt = alarm.optLong("noticeAt", 0L)
             if (noticeAt <= 0L) continue
@@ -159,29 +161,47 @@ internal object PrayerAlarmScheduler {
     }
 
     /**
-     * The person skipped the ring [id] from its notice: that one ring is
-     * taken away, remembered so a re-plan does not bring it back, and its
-     * notice goes. The next day's ring is not touched.
+     * The person dismissed the ring [key] (due at [at], posted as [id]) from
+     * its notice: that one ring is taken away, remembered so a re-plan does
+     * not bring it back, and its notice goes. The next one is not touched.
+     * Found by its key, as a re-plan may have given it another id since.
      */
-    fun skip(context: Context, id: Int) {
-        chain.find(context, id)?.let { (alarm, _) ->
-            val key = alarm.optString("key")
-            if (key.isNotEmpty()) {
-                val skipped = skipped(context)
-                skipped.put(key, alarm.getLong("at"))
-                skippedPreferences(context).edit().putString(SKIPPED, skipped.toString()).apply()
+    fun skip(context: Context, id: Int, key: String, at: Long) {
+        if (key.isNotEmpty()) {
+            saveSkipped(context, skipped(context).put(key, at))
+            for (alarm in chain.entries(context)) {
+                if (alarm.optString("key") != key) continue
+                chain.drop(context, alarm.getInt("id"))
+                noticeChain.drop(context, alarm.getInt("id"))
+                cancelNotice(context, alarm.getInt("id"))
             }
-            chain.drop(context, id)
-            noticeChain.drop(context, id)
         }
         cancelNotice(context, id)
+    }
+
+    /** The dismissed rings still remembered, `{key: moment}`. */
+    fun skippedRings(context: Context): Map<String, Long> {
+        val all = skipped(context)
+        return all.keys().asSequence().associateWith { all.getLong(it) }
+    }
+
+    /** Forgets that the ring [key] was dismissed: the next plan sets it again. */
+    fun unskip(context: Context, key: String) {
+        val all = skipped(context)
+        all.remove(key)
+        saveSkipped(context, all)
+    }
+
+    private fun saveSkipped(context: Context, all: JSONObject) {
+        skippedPreferences(context).edit().putString(SKIPPED, all.toString()).apply()
     }
 
     private fun noticeEntry(alarm: JSONObject, noticeAt: Long): JSONObject = JSONObject()
         .put("id", alarm.getInt("id"))
         .put("at", noticeAt)
         .put("ringAt", alarm.getLong("at"))
-        .put("key", "notice:" + alarm.optString("key"))
+        // With the ring's moment: an alarm moved later gets its notice again.
+        .put("key", "notice:" + alarm.optString("key") + "@" + alarm.getLong("at"))
         .put("body", alarm.optString("noticeBody"))
 
     /** The skipped rings, `{key: moment}`, without those long past. */
@@ -217,6 +237,7 @@ internal object PrayerAlarmScheduler {
             )
         }
         val id = entry.getInt("id")
+        val key = entry.getString("key").removePrefix("notice:").substringBeforeLast('@')
         manager.notify(
             NOTICE_TAG,
             id,
@@ -242,7 +263,9 @@ internal object PrayerAlarmScheduler {
                         Intent(context, PrayerAlarmReceiver::class.java)
                             .setAction(SKIP_ACTION)
                             .setData(Uri.parse("prayeralarm://skip/$id"))
-                            .putExtra(EXTRA_ID, id),
+                            .putExtra(EXTRA_ID, id)
+                            .putExtra(EXTRA_KEY, key)
+                            .putExtra(EXTRA_AT, entry.getLong("ringAt")),
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                     ),
                 )

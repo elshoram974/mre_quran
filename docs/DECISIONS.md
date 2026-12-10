@@ -1820,3 +1820,49 @@
   the system allows it, also stops.
 - **Not checked:** no device run on either system: the buttons' look and order, Stop after swiping the app away,
   Android 13+ and Huawei media panels, the iOS lock screen and CarPlay.
+
+## D-131: The upcoming-alarm notice comes an hour before, and what it dismisses is seen and undone in the app
+
+- **Asked:** the owner wanted a notification one hour before an alarm that shows its time, with a button that stops that
+  alarm, as the phone's clock does. Amends D-119.
+- **Lead:** the default is 60 minutes (it was 30). The saved key is now `noticeMinutes`; an old saved 30, the earlier
+  default, is read as never chosen. The notice says «منبه الفجر الساعة ٤:٥٠» without a countdown, which went stale.
+- **Dismissed rings:** only that occurrence goes; every alarm repeats, so there is no one-off to switch off. The
+  alarm's row says which ring was dismissed and turns it back on. Switching the alarm off and on, or deleting it,
+  forgets it. A ring's key now holds the alarm's prayer and distance, so an edited alarm is a new ring, and a prayer
+  time moving a little (a new GPS fix) does not bring a dismissed one back. The notice's own key holds the ring's
+  moment, so an alarm moved later on the same day gets its notice again.
+- **iOS:** the notification now has a button. It opens the app (nothing else can run there), which takes that ring out
+  of AlarmKit and the plan. A ring set less than the lead ahead is told about within seconds, once. Not possible: a
+  button that works without opening the app, and removing the shown notice at the ring (it goes when the app next
+  plans). The system clock (AlarmKit) has no upcoming notice of its own that an app can add a button to.
+- **Not verified:** no device run on either system (buttons with the app killed, after a restart, Huawei battery
+  limits, the iOS notification action). A force-stopped app loses its alarms and notices until it is opened.
+
+## D-130: Downloading recitations to listen offline
+
+- **Asked:** the owner wanted a person to download a reciter's audio (chosen surahs, a juz, a passage or the whole
+  Mushaf), to be told before a reciter change that needs the internet, and to find what they downloaded again.
+- **Decision (what a download is):** an entry (reciter, first and last ayah in Hafs numbering, date, paused), kept on the
+  device (`recitation.downloads`). Its files are the same files listening keeps (`recitation/<reciter>/SSSAAA.mp3`, with
+  the basmala the passage opens with), so nothing is stored twice and playback needs no new path. The library is «التحميلات»
+  (`/listen/downloads`), reached from the Listen and storage pages; new downloads also start from the passage sheet, the
+  surahs picked on Listen, a playlist and each of its entries.
+- **Pinned:** a recording any entry holds is never removed by the cap or by "clean up old", and does not count toward the
+  cap, which now applies to what was kept from listening. Deleting from the storage page removes the entries wholly inside
+  what is deleted and pauses the ones reaching past it, so nothing is fetched again unasked.
+- **Decision (fetching):** `background_downloader`, as the offline Mushaf uses it (a background `URLSession` on iOS,
+  WorkManager on Android, no Google services, so Huawei is the same). A file appears in its place only once whole. One
+  entry at a time, oldest first, at most 300 files handed to the system at once, with one progress notification; only
+  what is missing is ever asked for. After a restart or a failure the queue is worked out again from the files.
+- **Limit:** the batch handed over finishes with the app closed; the next batch is handed over only while the app runs,
+  so a download larger than one batch (a long juz, the whole Mushaf) goes on when the app is opened again. A force-stop
+  on Android, or swiping the app away on iOS, may stop the current batch too.
+- **Decision (asking):** the size is estimated from the letters, the usual pace and the reciter's bit rate, and always
+  said. It is confirmed first above 100 MB, or above 10 MB on mobile data (`connectivity_plus`, already part of the
+  downloader). With no internet it says so and queues nothing.
+- **Decision (reciter change):** while something is queued, choosing a reciter whose voice for those ayahs is not on the
+  phone offers «تغيير وتحميل», «تغيير» or cancel with the size; with no internet it says the change cannot be made. No
+  question when it is all saved.
+- **Not verified:** no device run: background continuation, the notification and the mobile-data check need one on
+  Android (with and without Google services) and iOS. The size is an estimate.

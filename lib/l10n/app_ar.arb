@@ -596,7 +596,7 @@
   "alarmUpcomingOff": "بدون",
   "alarmUpcomingTitle": "منبه قادم",
   "alarmUpcomingSkip": "إيقاف المنبه اليوم",
-  "alarmUpcomingBody": "منبه {name} الساعة {time} · يرنّ بعد {left}",
+  "alarmUpcomingBody": "منبه {name} الساعة {time}",
   "@alarmUpcomingBody": {
     "placeholders": {
       "name": {
@@ -604,12 +604,18 @@
       },
       "time": {
         "type": "String"
-      },
-      "left": {
+      }
+    }
+  },
+  "alarmDismissed": "أُوقف: لن يرنّ {when}",
+  "@alarmDismissed": {
+    "placeholders": {
+      "when": {
         "type": "String"
       }
     }
   },
+  "alarmTurnBackOn": "إعادة تشغيله",
   "alarmVolumeKeysLabel": "أزرار الصوت أثناء الرنين",
   "alarmVolumeKeysSnooze": "غفوة",
   "alarmVolumeKeysStop": "إيقاف",
@@ -2449,7 +2455,7 @@
   "recStorageEmptyMessage": "تُحفظ الآية تلقائيًا عند سماعها.",
   "recStorageError": "تعذّرت قراءة المحفوظ",
   "recStorageLimitTitle": "الحد الأقصى للمساحة",
-  "recStorageLimitHint": "عند بلوغه يُحذف أقدم ما استمعت إليه أولًا، ويبقى القارئ الحالي.",
+  "recStorageLimitHint": "عند بلوغه يُحذف أقدم ما استمعت إليه أولًا، ويبقى القارئ الحالي. ما حمّلته لا يُحذف ولا يُحسب.",
   "recStorageCapNone": "بلا حد",
   "recStorageCleanTitle": "تنظيف القديم",
   "recStorageCleanHint": "يحذف ما لم تستمع إليه منذ {days} يومًا",
@@ -2480,5 +2486,52 @@
   "playlistCurrentSurah": "السورة الحالية",
   "playlistCurrentAyah": "الآية الحالية",
   "playlistCurrentPassage": "المقطع الجاري ({span})",
-  "playlistAddCurrent": "أضف ما يُشغَّل إلى قائمة"
+  "playlistAddCurrent": "أضف ما يُشغَّل إلى قائمة",
+  "dlTitle": "التحميلات",
+  "dlTileHint": "للاستماع دون إنترنت",
+  "dlTileActive": "جارٍ التحميل… {percent}٪",
+  "dlNew": "تحميل جديد",
+  "dlDownload": "تحميل",
+  "dlDownloadPlaylist": "حمّل القائمة",
+  "dlPlaylistSaved": "القائمة محمّلة",
+  "dlDownloadName": "تحميل {name}",
+  "dlSaved": "محمّل",
+  "dlWhole": "المصحف كامل",
+  "dlJuz": "الجزء {number}",
+  "dlJuzPick": "جزء",
+  "dlSurahs": "سور أختارها",
+  "dlPassage": "مقطع",
+  "dlSurahsConfirm": "تحميل المختار ({count})",
+  "dlStarted": "جارٍ التحميل، نحو {size}",
+  "dlAlready": "محمّل من قبل",
+  "dlOffline": "لا يوجد اتصال بالإنترنت. اتصل ثم حمّل.",
+  "dlConfirmTitle": "تحميل نحو {size}؟",
+  "dlConfirmMobile": "أنت تستخدم بيانات الهاتف، وقد تُحتسب عليك.",
+  "dlConfirmLarge": "هذا تحميل كبير، ويمكنك إيقافه مؤقتًا في أي وقت.",
+  "dlStatusDownloading": "جارٍ التحميل · سورة {at} من {of} · {percent}٪",
+  "dlStatusWaiting": "ينتظر دوره · {percent}٪",
+  "dlStatusPaused": "متوقف مؤقتًا · {percent}٪",
+  "dlStatusFailed": "لم يكتمل · {percent}٪. تأكد من الإنترنت ثم أعد المحاولة.",
+  "dlPause": "إيقاف مؤقت",
+  "dlResume": "استئناف",
+  "dlRetry": "إعادة المحاولة",
+  "dlDelete": "حذف التحميل",
+  "dlDeleteTitle": "حذف {name}؟",
+  "dlDeleteMessage": "سيُحذف صوته من الهاتف، ويمكنك تحميله من جديد.",
+  "dlPlayName": "تشغيل {name}",
+  "dlEmptyTitle": "لا يوجد تحميل بعد",
+  "dlEmptyMessage": "حمّل سورًا أو جزءًا أو المصحف كاملًا لتستمع دون إنترنت.",
+  "dlBackgroundNote": "التحميل الكبير يستمر ما دام التطبيق مفتوحًا، ويكمل من حيث توقف عند عودتك.",
+  "dlStorageHint": "ما حمّلته ومدى تقدمه",
+  "dlVoiceTitle": "تغيير القارئ إلى {name}؟",
+  "dlVoiceMessage": "سيتغير الصوت. هذه الآيات غير محمّلة بصوته، فتحتاج إلى الإنترنت (نحو {size}).",
+  "dlVoiceOffline": "هذه الآيات غير محمّلة بصوت {name} ولا يوجد اتصال بالإنترنت، فلا يمكن تغيير القارئ الآن.",
+  "dlVoiceChange": "تغيير",
+  "dlVoiceChangeDownload": "تغيير وتحميل",
+  "dlCancel": "إلغاء",
+  "dlOk": "حسنًا",
+  "dlNoticeTitle": "تحميل التلاوة",
+  "dlNoticeBody": "يستمر أثناء استخدامك للهاتف.",
+  "dlNoticeFailedTitle": "توقف تحميل التلاوة",
+  "dlNoticeFailedBody": "افتح التطبيق للمحاولة من جديد."
 }

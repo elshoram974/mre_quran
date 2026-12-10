@@ -77,7 +77,7 @@ class HttpAyahAudioFetcher implements AyahAudioFetcher {
   /// Sent with every request, so the host can tell who asks.
   static const String userAgent =
       'MREQuran/1.0 (Quran recitation; Flutter app; only when an ayah is '
-      'played)';
+      'played or the person downloads it)';
 
   /// How long the server may take to connect and to answer.
   static const Duration _timeout = Duration(seconds: 15);

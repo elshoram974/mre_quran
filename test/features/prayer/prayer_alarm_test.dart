@@ -271,25 +271,16 @@ void main() {
       expect(ring.noticeAt(0), isNull, reason: 'off');
     });
 
-    test('says the lead, or what is left when the ring is sooner', () {
-      final ring = plan([
-        const PrayerAlarm(id: 'n', anchor: AlarmAnchor.fajr, minutes: 0),
-      ]).first;
+    test('an alarm set to another time is another ring, so a dismissed one '
+        'does not hide it', () {
+      const alarm = PrayerAlarm(id: 'n', anchor: AlarmAnchor.fajr);
+      final ring = plan([alarm]).first;
+      expect(ring.key, startsWith(AlarmRing.keyPrefix('n')));
+      expect(plan([alarm.copyWith(label: 'x')]).first.key, ring.key);
+      expect(plan([alarm.copyWith(minutes: 45)]).first.key, isNot(ring.key));
       expect(
-        ring.minutesLeft(ring.at.subtract(const Duration(hours: 3)), 30),
-        30,
-      );
-      expect(
-        ring.minutesLeft(ring.at.subtract(const Duration(minutes: 30)), 30),
-        30,
-      );
-      // Sooner than the lead: the notice is already due, and says what is left.
-      final soon = ring.at.subtract(const Duration(minutes: 12, seconds: 20));
-      expect(ring.noticeAt(30)!.isBefore(soon), isTrue);
-      expect(ring.minutesLeft(soon, 30), 13);
-      expect(
-        ring.minutesLeft(ring.at.subtract(const Duration(seconds: 5)), 30),
-        1,
+        plan([alarm.copyWith(anchor: AlarmAnchor.dhuhr)]).first.key,
+        isNot(ring.key),
       );
     });
 
@@ -308,19 +299,23 @@ void main() {
       expect(ids.any(PrayerAlertPlan.owns), isFalse);
     });
 
-    test('the lead is saved, and an unknown one is the default', () {
-      const options = PrayerAlarmOptions(upcomingMinutes: 60);
-      expect(PrayerAlarmOptions.fromJson(options.toJson()).upcomingMinutes, 60);
-      expect(const PrayerAlarmOptions().upcomingMinutes, 30);
+    test('the lead is an hour unless chosen, and what was chosen is kept', () {
+      const options = PrayerAlarmOptions(upcomingMinutes: 120);
       expect(
-        PrayerAlarmOptions.fromJson({'upcomingMinutes': 7}).upcomingMinutes,
-        30,
+        PrayerAlarmOptions.fromJson(options.toJson()).upcomingMinutes,
+        120,
       );
-      expect(PrayerAlarmOptions.fromJson({}).upcomingMinutes, 30);
-      expect(
-        PrayerAlarmOptions.fromJson({'upcomingMinutes': 0}).upcomingMinutes,
-        0,
-      );
+      const thirty = PrayerAlarmOptions(upcomingMinutes: 30);
+      expect(PrayerAlarmOptions.fromJson(thirty.toJson()).upcomingMinutes, 30);
+      expect(const PrayerAlarmOptions().upcomingMinutes, 60);
+      int read(Map<String, Object> json) =>
+          PrayerAlarmOptions.fromJson(json).upcomingMinutes;
+      expect(read({}), 60);
+      expect(read({'noticeMinutes': 7}), 60);
+      // Saved by the earlier version: its default follows the new one.
+      expect(read({'upcomingMinutes': 30}), 60);
+      expect(read({'upcomingMinutes': 120}), 120);
+      expect(read({'upcomingMinutes': 0}), 0);
     });
   });
 

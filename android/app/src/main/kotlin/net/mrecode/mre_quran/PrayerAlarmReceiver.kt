@@ -18,7 +18,12 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             PrayerAlarmScheduler.NOTICE_ACTION ->
                 PrayerAlarmScheduler.noticeDue(context, intent.getIntExtra(PrayerAlarmScheduler.EXTRA_ID, -1))
             PrayerAlarmScheduler.SKIP_ACTION ->
-                PrayerAlarmScheduler.skip(context, intent.getIntExtra(PrayerAlarmScheduler.EXTRA_ID, -1))
+                PrayerAlarmScheduler.skip(
+                    context,
+                    intent.getIntExtra(PrayerAlarmScheduler.EXTRA_ID, -1),
+                    intent.getStringExtra(PrayerAlarmScheduler.EXTRA_KEY).orEmpty(),
+                    intent.getLongExtra(PrayerAlarmScheduler.EXTRA_AT, 0),
+                )
             // Its snooze ended, or the person asked for it now.
             PrayerAlarmScheduler.SNOOZE_ACTION, PrayerAlarmScheduler.RING_NOW_ACTION ->
                 PrayerAlarmScheduler.takeSnooze(context)?.let { (alarm, config) ->

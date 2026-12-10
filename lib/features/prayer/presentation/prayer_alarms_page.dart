@@ -79,7 +79,7 @@ class PrayerAlarmsPage extends ConsumerWidget {
     );
     final number = ref.watch(digitsFormatterProvider);
     final list = alarms ?? const <PrayerAlarm>[];
-    final next = _nextRings(ref, list);
+    final (next, dismissed) = _nextRings(ref, list);
     final displayDigits = ref.watch(displayDigitsFormatterProvider);
     final full = list.length >= PrayerAlarm.maxAlarms;
     final abilities = ref.watch(prayerAlarmAbilitiesProvider).value;
@@ -160,6 +160,15 @@ class PrayerAlarmsPage extends ConsumerWidget {
                         when: alarmWhen(l10n, alarm, number),
                         days: _daysLine(context, alarm),
                         next: _nextLine(context, displayDigits, next[alarm.id]),
+                        dismissed: switch (dismissed[alarm.id]) {
+                          null => null,
+                          final ring => l10n.alarmDismissed(
+                            _ringMoment(context, displayDigits, ring.at),
+                          ),
+                        },
+                        onTurnBackOn: () => ref
+                            .read(prayerAlarmsProvider.notifier)
+                            .turnBackOn(dismissed[alarm.id]!.key),
                         onTap: () => _open(context, alarm.id),
                         onChanged: (on) => _toggle(context, ref, alarm, on),
                       ),
@@ -221,15 +230,21 @@ class PrayerAlarmsPage extends ConsumerWidget {
     ];
   }
 
-  /// When each alarm in [list] that is on rings next, by its id: the line on
-  /// its row. None for one that is off, or when there is no place.
-  static Map<String, DateTime> _nextRings(
+  /// By alarm id, for each alarm in [list] that is on: when it rings next,
+  /// and the soonest of its rings the person dismissed from its notice. None
+  /// for one that is off, or when there is no place.
+  static (Map<String, DateTime>, Map<String, AlarmRing>) _nextRings(
     WidgetRef ref,
     List<PrayerAlarm> list,
   ) {
+    final skipped = ref.watch(skippedRingsProvider).value ?? const {};
     final prayer = ref.watch(prayerProvider).value;
     final place = prayer?.place;
-    if (place == null || !list.any((alarm) => alarm.enabled)) return const {};
+    final next = <String, DateTime>{};
+    final dismissed = <String, AlarmRing>{};
+    if (place == null || !list.any((alarm) => alarm.enabled)) {
+      return (next, dismissed);
+    }
     final rings = PrayerAlarmPlan.compute(
       alarms: list,
       place: place,
@@ -237,21 +252,33 @@ class PrayerAlarmsPage extends ConsumerWidget {
       now: ref.watch(clockProvider)(),
       days: 30,
     );
-    return {for (final ring in rings.reversed) ring.alarm.id: ring.at};
+    for (final ring in rings) {
+      if (skipped.containsKey(ring.key)) {
+        dismissed.putIfAbsent(ring.alarm.id, () => ring);
+      } else {
+        next.putIfAbsent(ring.alarm.id, () => ring.at);
+      }
+    }
+    return (next, dismissed);
+  }
+
+  static String _ringMoment(
+    BuildContext context,
+    String Function(String) displayDigits,
+    DateTime at,
+  ) {
+    final locale = Localizations.localeOf(context).toString();
+    return '${displayDigits(DateFormat.MMMEd(locale).format(at))} · '
+        '${formatPrayerTime(context, at, displayDigits)}';
   }
 
   static String? _nextLine(
     BuildContext context,
     String Function(String) displayDigits,
     DateTime? at,
-  ) {
-    if (at == null) return null;
-    final locale = Localizations.localeOf(context).toString();
-    return context.l10n.alarmNextRing(
-      '${displayDigits(DateFormat.MMMEd(locale).format(at))} · '
-      '${formatPrayerTime(context, at, displayDigits)}',
-    );
-  }
+  ) => at == null
+      ? null
+      : context.l10n.alarmNextRing(_ringMoment(context, displayDigits, at));
 
   /// The days [alarm] rings on, in words.
   static String _daysLine(BuildContext context, PrayerAlarm alarm) {
@@ -303,6 +330,8 @@ class _AlarmRow extends StatelessWidget {
     required this.when,
     required this.days,
     required this.next,
+    required this.dismissed,
+    required this.onTurnBackOn,
     required this.onTap,
     required this.onChanged,
   });
@@ -313,6 +342,10 @@ class _AlarmRow extends StatelessWidget {
 
   /// «Next rings …»; null when it is off or has no ring ahead.
   final String? next;
+
+  /// Says which ring was dismissed from its notice; null when none was.
+  final String? dismissed;
+  final VoidCallback onTurnBackOn;
   final VoidCallback onTap;
   final ValueChanged<bool> onChanged;
 
@@ -327,8 +360,9 @@ class _AlarmRow extends StatelessWidget {
       days,
     ].join(' · ');
     final next = alarm.enabled ? this.next : null;
+    final dismissed = alarm.enabled ? this.dismissed : null;
     // The row opens the form; only the switch turns it on and off.
-    return ListTile(
+    final row = ListTile(
       onTap: onTap,
       minVerticalPadding: 12,
       leading: Icon(
@@ -351,6 +385,32 @@ class _AlarmRow extends StatelessWidget {
           const AppForwardChevron(),
         ],
       ),
+    );
+    if (dismissed == null) return row;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        row,
+        Padding(
+          padding: const EdgeInsetsDirectional.only(
+            start: AppTokens.spaceMedium,
+            end: AppTokens.spaceMedium,
+            bottom: AppTokens.spaceSmall,
+          ),
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppTokens.spaceSmall,
+            children: [
+              Text(dismissed, style: theme.textTheme.bodySmall),
+              TextButton(
+                onPressed: onTurnBackOn,
+                child: Text(l10n.alarmTurnBackOn),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

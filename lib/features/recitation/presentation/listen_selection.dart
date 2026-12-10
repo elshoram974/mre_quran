@@ -7,7 +7,9 @@ import '../../../core/widgets/app_card.dart';
 import '../../quran_index/application/quran_metadata_provider.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../settings/application/digits_provider.dart';
+import '../application/recitation_providers.dart';
 import 'add_to_playlist_sheet.dart';
+import 'download_flow.dart';
 
 /// The surahs picked on the Listen page to add to a playlist together, or
 /// null when the page is not picking. Picking starts with a long press on a
@@ -69,6 +71,26 @@ class ListenSelectionBar extends ConsumerWidget {
       notifier.clear();
     }
 
+    void download() {
+      final metadata = ref.read(quranMetadataProvider).value;
+      if (metadata == null) return;
+      final reciter = ref.read(currentReciterProvider);
+      final container = ProviderScope.containerOf(context);
+      final root = Navigator.of(context).context;
+      final surahs = picked.toList()..sort();
+      ref.read(listenSelectionProvider.notifier).clear();
+      startDownload(root, container, [
+        for (final n in surahs)
+          (
+            reciter: reciter,
+            span: (
+              from: AyahRef(n, 1),
+              to: AyahRef(n, metadata.surahs[n - 1].ayahCount),
+            ),
+          ),
+      ]);
+    }
+
     return Semantics(
       container: true,
       liveRegion: true,
@@ -100,6 +122,15 @@ class ListenSelectionBar extends ConsumerWidget {
                   onPressed: add,
                   icon: const Icon(Icons.playlist_add_rounded),
                   label: Text(l10n.listenSpanAddToPlaylist),
+                ),
+                OutlinedButton.icon(
+                  key: const ValueKey('listen-selection-download'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, AppTokens.minTarget),
+                  ),
+                  onPressed: download,
+                  icon: const Icon(Icons.download_rounded),
+                  label: Text(l10n.dlDownload),
                 ),
                 TextButton(
                   key: const ValueKey('listen-selection-cancel'),

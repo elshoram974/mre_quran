@@ -704,7 +704,7 @@
   "alarmUpcomingOff": "Off",
   "alarmUpcomingTitle": "Upcoming alarm",
   "alarmUpcomingSkip": "Stop today's alarm",
-  "alarmUpcomingBody": "{name} alarm at {time} · rings in {left}",
+  "alarmUpcomingBody": "{name} alarm at {time}",
   "@alarmUpcomingBody": {
     "placeholders": {
       "name": {
@@ -712,12 +712,18 @@
       },
       "time": {
         "type": "String"
-      },
-      "left": {
+      }
+    }
+  },
+  "alarmDismissed": "Dismissed: {when} will not ring",
+  "@alarmDismissed": {
+    "placeholders": {
+      "when": {
         "type": "String"
       }
     }
   },
+  "alarmTurnBackOn": "Turn back on",
   "alarmVolumeKeysLabel": "Volume buttons while it rings",
   "alarmVolumeKeysSnooze": "Snooze",
   "alarmVolumeKeysStop": "Stop",
@@ -3179,7 +3185,7 @@
   "recStorageEmptyMessage": "Each ayah is saved automatically when you listen to it.",
   "recStorageError": "Could not read what is saved",
   "recStorageLimitTitle": "Space limit",
-  "recStorageLimitHint": "When it is reached, what you listened to longest ago goes first. The current reciter stays.",
+  "recStorageLimitHint": "When it is reached, what you listened to longest ago goes first. The current reciter stays. Downloads are never removed and do not count.",
   "recStorageCapNone": "No limit",
   "recStorageCleanTitle": "Clean up old recitation",
   "recStorageCleanHint": "Removes what you did not listen to for {days} days",
@@ -3308,5 +3314,67 @@
       }
     }
   },
-  "playlistAddCurrent": "Add what is playing to a playlist"
+  "playlistAddCurrent": "Add what is playing to a playlist",
+  "dlTitle": "Downloads",
+  "dlTileHint": "Listen without internet",
+  "dlTileActive": "Downloading… {percent}%",
+  "@dlTileActive": {"placeholders": {"percent": {"type": "String"}}},
+  "dlNew": "New download",
+  "dlDownload": "Download",
+  "dlDownloadPlaylist": "Download the playlist",
+  "dlPlaylistSaved": "The playlist is downloaded",
+  "dlDownloadName": "Download {name}",
+  "@dlDownloadName": {"placeholders": {"name": {"type": "String"}}},
+  "dlSaved": "Downloaded",
+  "dlWhole": "The whole Mushaf",
+  "dlJuz": "Juz {number}",
+  "@dlJuz": {"placeholders": {"number": {"type": "String"}}},
+  "dlJuzPick": "A juz",
+  "dlSurahs": "Surahs I choose",
+  "dlPassage": "A passage",
+  "dlSurahsConfirm": "Download the chosen ({count})",
+  "@dlSurahsConfirm": {"placeholders": {"count": {"type": "String"}}},
+  "dlStarted": "Downloading, about {size}",
+  "@dlStarted": {"placeholders": {"size": {"type": "String"}}},
+  "dlAlready": "Already downloaded",
+  "dlOffline": "No internet. Connect, then download.",
+  "dlConfirmTitle": "Download about {size}?",
+  "@dlConfirmTitle": {"placeholders": {"size": {"type": "String"}}},
+  "dlConfirmMobile": "You are on mobile data, which you may pay for.",
+  "dlConfirmLarge": "This is a large download. It can be paused at any time.",
+  "dlStatusDownloading": "Downloading · surah {at} of {of} · {percent}%",
+  "@dlStatusDownloading": {"placeholders": {"at": {"type": "String"}, "of": {"type": "String"}, "percent": {"type": "String"}}},
+  "dlStatusWaiting": "Waiting its turn · {percent}%",
+  "@dlStatusWaiting": {"placeholders": {"percent": {"type": "String"}}},
+  "dlStatusPaused": "Paused · {percent}%",
+  "@dlStatusPaused": {"placeholders": {"percent": {"type": "String"}}},
+  "dlStatusFailed": "Not finished · {percent}%. Check the internet and try again.",
+  "@dlStatusFailed": {"placeholders": {"percent": {"type": "String"}}},
+  "dlPause": "Pause",
+  "dlResume": "Resume",
+  "dlRetry": "Try again",
+  "dlDelete": "Delete download",
+  "dlDeleteTitle": "Delete {name}?",
+  "@dlDeleteTitle": {"placeholders": {"name": {"type": "String"}}},
+  "dlDeleteMessage": "Its audio leaves the phone. You can download it again.",
+  "dlPlayName": "Play {name}",
+  "@dlPlayName": {"placeholders": {"name": {"type": "String"}}},
+  "dlEmptyTitle": "Nothing downloaded yet",
+  "dlEmptyMessage": "Download surahs, a juz or the whole Mushaf to listen without internet.",
+  "dlBackgroundNote": "A large download goes on while the app is open, and carries on from where it stopped when you return.",
+  "dlStorageHint": "What you downloaded, and its progress",
+  "dlVoiceTitle": "Change the reciter to {name}?",
+  "@dlVoiceTitle": {"placeholders": {"name": {"type": "String"}}},
+  "dlVoiceMessage": "The voice will change. These ayahs are not downloaded in this voice, so they need the internet (about {size}).",
+  "@dlVoiceMessage": {"placeholders": {"size": {"type": "String"}}},
+  "dlVoiceOffline": "These ayahs are not downloaded in the voice of {name} and there is no internet, so the reciter cannot be changed now.",
+  "@dlVoiceOffline": {"placeholders": {"name": {"type": "String"}}},
+  "dlVoiceChange": "Change",
+  "dlVoiceChangeDownload": "Change and download",
+  "dlCancel": "Cancel",
+  "dlOk": "OK",
+  "dlNoticeTitle": "Downloading the recitation",
+  "dlNoticeBody": "It goes on while you use your phone.",
+  "dlNoticeFailedTitle": "The recitation download stopped",
+  "dlNoticeFailedBody": "Open the app to try again."
 }

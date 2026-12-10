@@ -166,4 +166,16 @@ class _BrokenAlarms implements PrayerAlarmsRepository {
 
   @override
   Future<void> saveOptions(PrayerAlarmOptions options) async {}
+
+  @override
+  Future<Map<String, DateTime>> loadSkipped() async => const {};
+
+  @override
+  Future<void> saveSkipped(Map<String, DateTime> skipped) async {}
+
+  @override
+  Future<Map<String, UpcomingNotice>> loadNotices() async => const {};
+
+  @override
+  Future<void> saveNotices(Map<String, UpcomingNotice> notices) async {}
 }

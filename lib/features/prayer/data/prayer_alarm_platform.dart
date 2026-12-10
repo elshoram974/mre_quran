@@ -165,6 +165,16 @@ abstract interface class PrayerAlarmPlatform {
   /// Removes every ring.
   Future<void> cancelAll();
 
+  /// The single rings the person dismissed from the phone's «upcoming alarm»
+  /// notice (Android), by their key, with the moment each was to ring. They
+  /// stay dismissed through later [schedule] calls. None where the platform
+  /// has no such notice.
+  Future<Map<String, DateTime>> skipped();
+
+  /// Forgets that the ring [key] was dismissed, so the next [schedule] sets
+  /// it again.
+  Future<void> unskip(String key);
+
   /// Opens the phone's list of alarm sounds, on [current]. Returns the sound
   /// picked, or null when the person went back without choosing.
   Future<AlarmTone?> pickTone(AlarmTone current);
@@ -241,6 +251,27 @@ class ChannelPrayerAlarmPlatform implements PrayerAlarmPlatform {
   @override
   Future<void> cancelAll() async {
     await _call('cancelAll');
+  }
+
+  @override
+  Future<Map<String, DateTime>> skipped() async {
+    try {
+      final all = await _channel.invokeMapMethod<String, int>('skipped');
+      return {
+        for (final MapEntry(:key, :value) in (all ?? const {}).entries)
+          key: DateTime.fromMillisecondsSinceEpoch(value),
+      };
+    } on MissingPluginException {
+      return const {};
+    } on Object catch (error) {
+      AppLogger.debug('Prayer alarm skipped failed: ${error.runtimeType}');
+      return const {};
+    }
+  }
+
+  @override
+  Future<void> unskip(String key) async {
+    await _call('unskip', key);
   }
 
   @override

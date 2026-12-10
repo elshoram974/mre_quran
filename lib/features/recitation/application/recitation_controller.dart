@@ -1388,6 +1388,41 @@ class RecitationController extends Notifier<RecitationState>
     if (epoch == _playlistEpoch) unawaited(_fillAhead());
   }
 
+  /// The queue as it would be in the voice of [reciter]; null with nothing
+  /// queued.
+  Future<List<RecitationItem>?> _revoiced(Reciter reciter) async {
+    final playlistId = state.queue.playlistId;
+    final playlist = playlistId == null
+        ? null
+        : await _playlistById(playlistId);
+    final current = state.item;
+    if (current == null) return null;
+    final pinned = <String>{
+      for (final entry in playlist?.entries ?? const <PlaylistEntry>[])
+        if (entry.reciterId != null) entry.id,
+    };
+    return <RecitationItem>[
+      for (final item in state.queue.items)
+        item.reciter != reciter &&
+                (item.reciter == current.reciter ||
+                    !pinned.contains(item.entryId))
+            ? item.recitedBy(reciter)
+            : item,
+    ];
+  }
+
+  /// What [changeReciter] to [reciter] would say anew, in that voice; empty
+  /// with nothing queued or nothing to change.
+  Future<List<RecitationItem>> itemsRevoicedBy(Reciter reciter) async {
+    final items = await _revoiced(reciter);
+    if (items == null) return const <RecitationItem>[];
+    final before = state.queue.items;
+    return <RecitationItem>[
+      for (var i = 0; i < items.length; i++)
+        if (items[i] != before[i]) items[i],
+    ];
+  }
+
   /// Remembers [reciter] for their reading and, when something is queued,
   /// puts the queue in their voice, at the same place in it. It is still the
   /// same queue: its name, playlist, repeats and sleep timer stay.
@@ -1402,25 +1437,10 @@ class RecitationController extends Notifier<RecitationState>
   Future<void> changeReciter(Reciter reciter) async {
     await ref.read(recitationPrefsProvider.future);
     await ref.read(recitationPrefsProvider.notifier).setReciter(reciter);
-    final playlistId = state.queue.playlistId;
-    final playlist = playlistId == null
-        ? null
-        : await _playlistById(playlistId);
+    final items = await _revoiced(reciter);
     final current = state.item;
-    if (current == null) return;
-    final pinned = <String>{
-      for (final entry in playlist?.entries ?? const <PlaylistEntry>[])
-        if (entry.reciterId != null) entry.id,
-    };
+    if (items == null || current == null) return;
     final queue = state.queue;
-    final items = <RecitationItem>[
-      for (final item in queue.items)
-        item.reciter != reciter &&
-                (item.reciter == current.reciter ||
-                    !pinned.contains(item.entryId))
-            ? item.recitedBy(reciter)
-            : item,
-    ];
     if (listEquals(items, queue.items)) return;
     final rebuilt = RecitationQueue(
       items,

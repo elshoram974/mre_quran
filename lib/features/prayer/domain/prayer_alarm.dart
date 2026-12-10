@@ -341,8 +341,12 @@ class PrayerAlarmOptions {
   /// none.
   static const List<int> upcomingChoices = [0, 10, 30, 60, 120];
 
-  /// The lead the notice has until the person changes it.
-  static const int defaultUpcomingMinutes = 30;
+  /// The lead the notice has until the person changes it: an hour.
+  static const int defaultUpcomingMinutes = 60;
+
+  /// The default an earlier version had, saved along with the other choices
+  /// whether the person picked it or not: read as never chosen.
+  static const int _oldDefaultUpcomingMinutes = 30;
 
   /// Reads options saved by [toJson]; anything unreadable takes its default.
   factory PrayerAlarmOptions.fromJson(Object? json) {
@@ -358,8 +362,16 @@ class PrayerAlarmOptions {
               .firstOrNull ??
           AlarmVolumeKeys.snooze,
       vibrate: json['vibrate'] != false,
-      upcomingMinutes: switch (json['upcomingMinutes']) {
-        final int minutes when upcomingChoices.contains(minutes) => minutes,
+      upcomingMinutes: switch ((
+        json['noticeMinutes'],
+        json['upcomingMinutes'],
+      )) {
+        (final int minutes, _) when upcomingChoices.contains(minutes) =>
+          minutes,
+        (null, final int old)
+            when old != _oldDefaultUpcomingMinutes &&
+                upcomingChoices.contains(old) =>
+          old,
         _ => defaultUpcomingMinutes,
       },
     );
@@ -396,7 +408,7 @@ class PrayerAlarmOptions {
     'snoozeMinutes': snoozeMinutes,
     'volumeKeys': volumeKeys.name,
     'vibrate': vibrate,
-    'upcomingMinutes': upcomingMinutes,
+    'noticeMinutes': upcomingMinutes,
   };
 
   @override
@@ -435,7 +447,9 @@ class AlarmRing {
   final int id;
 
   /// Names it for its alarm on its prayer's day, from plan to plan, so it
-  /// rings once (see `PrayerAlert.key`).
+  /// rings once (see `PrayerAlert.key`) and a dismissed one stays dismissed.
+  /// It holds the alarm's prayer and distance too: one set to another time is
+  /// another ring, while the prayer's own time moving a little is not.
   final String key;
 
   /// When it rings.
@@ -453,12 +467,8 @@ class AlarmRing {
   DateTime? noticeAt(int lead) =>
       lead <= 0 ? null : at.subtract(Duration(minutes: lead));
 
-  /// The minutes the notice says are left at [now]: the [lead], or what
-  /// remains when the ring is sooner, rounded up and never below one.
-  int minutesLeft(DateTime now, int lead) {
-    final remaining = (at.difference(now).inSeconds + 59) ~/ 60;
-    return remaining.clamp(1, lead < 1 ? 1 : lead);
-  }
+  /// What the [key] of every ring of the alarm [alarmId] starts with.
+  static String keyPrefix(String alarmId) => 'alarm:$alarmId:';
 }
 
 /// Works out when the alarms ring.
@@ -522,7 +532,9 @@ abstract final class PrayerAlarmPlan {
                 firstId +
                 index * _perAlarm +
                 (day < 0 ? PrayerAlertPlan.maxDays : day),
-            key: 'alarm:${alarm.id}:$dateKey',
+            key:
+                '${AlarmRing.keyPrefix(alarm.id)}$dateKey:'
+                '${alarm.anchor.name}:${alarm.offset.inMinutes}',
             at: at,
             alarm: alarm,
             prayerAt: prayerAt,

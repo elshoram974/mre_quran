@@ -186,6 +186,26 @@ enum AlarmSaveResult {
   refused,
 }
 
+/// The single rings still to come that the person dismissed from their
+/// «upcoming alarm» notice, by key, with the moment of each. Read again when
+/// the app comes back, for the notice's button is pressed outside it.
+final skippedRingsProvider =
+    AsyncNotifierProvider.autoDispose<SkippedRings, Map<String, DateTime>>(
+      SkippedRings.new,
+    );
+
+/// Owns [skippedRingsProvider].
+class SkippedRings extends AsyncNotifier<Map<String, DateTime>> {
+  @override
+  Future<Map<String, DateTime>> build() async {
+    final lifecycle = AppLifecycleListener(onResume: ref.invalidateSelf);
+    ref.onDispose(lifecycle.dispose);
+    final platform = ref.read(prayerAlarmPlatformProvider);
+    final repository = ref.read(prayerAlarmsRepositoryProvider);
+    return {...await platform.skipped(), ...await repository.loadSkipped()};
+  }
+}
+
 /// Owns the prayer alarms, and keeps the phone's alarms in step with them,
 /// with the prayer times and with the place.
 class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
@@ -242,6 +262,10 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
     if (clean.enabled) {
       await ref.read(prayerAlarmPlatformProvider).requestPermission();
     }
+    if (clean.enabled &&
+        current.any((item) => item.id == clean.id && !item.enabled)) {
+      await _liftSkips(clean.id);
+    }
     await _apply([
       if (exists)
         for (final item in current) item.id == clean.id ? clean : item
@@ -260,6 +284,8 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
     if (enabled && !await _scheduler.requestPermission()) return false;
     if (enabled) {
       await ref.read(prayerAlarmPlatformProvider).requestPermission();
+      // Switched on again, nothing of it stays dismissed.
+      await _liftSkips(id);
     }
     await _apply([
       for (final item in current)
@@ -272,10 +298,55 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
   Future<void> remove(String id) async {
     final current = state.value;
     if (current == null) return;
+    await _liftSkips(id);
     await _apply([
       for (final item in current)
         if (item.id != id) item,
     ]);
+  }
+
+  /// Dismisses the one ring [key] due at [at], and no other: the button of the
+  /// app's own notice (iOS). Android's notice does it by itself.
+  Future<void> skip(String key, DateTime at) async {
+    final alarms = await future;
+    final now = ref.read(clockProvider)();
+    if (!at.isAfter(now)) return;
+    await _repository.saveSkipped({
+      ...await _repository.loadSkipped(),
+      key: at,
+    });
+    await _plan(alarms);
+    if (ref.mounted) ref.invalidate(skippedRingsProvider);
+  }
+
+  /// Sets the dismissed ring [key] again.
+  Future<void> turnBackOn(String key) async {
+    await _unskip((other) => other == key);
+    await reschedule();
+    if (ref.mounted) ref.invalidate(skippedRingsProvider);
+  }
+
+  Future<void> _liftSkips(String id) async {
+    await _unskip((key) => key.startsWith(AlarmRing.keyPrefix(id)));
+    if (ref.mounted) ref.invalidate(skippedRingsProvider);
+  }
+
+  Future<void> _unskip(bool Function(String key) matching) async {
+    try {
+      final platform = ref.read(prayerAlarmPlatformProvider);
+      for (final key in (await platform.skipped()).keys) {
+        if (matching(key)) await platform.unskip(key);
+      }
+      final own = await _repository.loadSkipped();
+      if (own.keys.any(matching)) {
+        await _repository.saveSkipped({
+          for (final MapEntry(:key, :value) in own.entries)
+            if (!matching(key)) key: value,
+        });
+      }
+    } on Object catch (error) {
+      AppLogger.debug('Prayer alarm unskip failed: ${error.runtimeType}');
+    }
   }
 
   /// Sets the phone's alarms again from the saved ones: at start-up, and in
@@ -329,52 +400,103 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
     }
   }
 
+  /// How soon the notice of a ring already inside its window comes.
+  static const Duration _atOnce = Duration(seconds: 5);
+
   /// The quiet notices that the next alarms are coming, as notifications
-  /// through the planner (iOS: no code runs when one comes, so it has no Skip
-  /// button and stays after the ring until swiped away). Only a ring whose
-  /// notice time is still ahead gets one: iOS cannot show one in the past.
-  Future<void> _planUpcoming(
+  /// through the planner (iOS: no code runs when one comes, so it stays after
+  /// the ring until the app next plans; its button opens the app, which
+  /// dismisses that ring). A ring already inside its window is told about at
+  /// once, and only once: [handed] says which were.
+  Future<Map<String, UpcomingNotice>> _planUpcoming(
     List<AlarmRing> rings,
     DateTime now,
     int lead,
+    Map<String, UpcomingNotice> handed,
     AppLocalizations l10n,
     String Function(AlarmRing) body,
   ) async {
+    final notices = <String, UpcomingNotice>{};
     for (final ring in rings.take(upcomingLimit)) {
-      final at = ring.noticeAt(lead);
-      if (at == null || !at.isAfter(now)) continue;
+      var at = ring.noticeAt(lead);
+      if (at == null) continue;
+      final id = PrayerAlarmPlan.noticeId(ring);
+      if (!at.isAfter(now)) {
+        // Told already, or about to be: that moment stands.
+        final soon = now.add(_atOnce);
+        final earlier = handed[ring.key]?.at;
+        at = earlier != null && !earlier.isAfter(soon) ? earlier : soon;
+      }
+      notices[ring.key] = (id: id, at: at);
+      if (!at.isAfter(now)) continue;
       await _scheduler.scheduleOnce(
-        id: PrayerAlarmPlan.noticeId(ring),
+        id: id,
         at: at,
         title: l10n.alarmUpcomingTitle,
         body: body(ring),
         channel: ReminderChannel.alarm,
         channelName: l10n.alarmChannelName,
-        payload: ReminderPayload.prayerAlarms,
+        payload: ReminderPayload.upcomingAlarm(ring.key, ring.at),
         silent: true,
       );
     }
+    return notices;
   }
 
-  Future<void> _plan(List<PrayerAlarm> alarms) async {
+  /// Takes away the alarms' notifications, shown or to come, except the shown
+  /// notices of rings still in [current].
+  Future<void> _clearNotifications(
+    Map<String, UpcomingNotice> handed,
+    Set<String> current,
+    DateTime now,
+  ) async {
+    final shown = {
+      for (final MapEntry(:key, :value) in handed.entries)
+        if (current.contains(key) && !value.at.isAfter(now)) value.id,
+    };
+    final stale = {
+      for (final notice in handed.values) notice.id,
+      for (final id in await _scheduler.pendingIds())
+        if (PrayerAlarmPlan.owns(id)) id,
+    }..removeAll(shown);
+    for (final id in stale) {
+      await _scheduler.cancel(id);
+    }
+  }
+
+  /// Plans run one after another, so an older one never overwrites a newer
+  /// one (a ring dismissed while the start-up plan was running).
+  Future<void> _planning = Future.value();
+
+  Future<void> _plan(List<PrayerAlarm> alarms) =>
+      _planning = _planning.then((_) => _planNow(alarms));
+
+  Future<void> _planNow(List<PrayerAlarm> alarms) async {
     try {
-      for (final id in await _scheduler.pendingIds()) {
-        if (PrayerAlarmPlan.owns(id)) await _scheduler.cancel(id);
-      }
       final prayer = await ref.read(prayerProvider.future);
       final place = prayer.place;
       final platform = ref.read(prayerAlarmPlatformProvider);
       final alarmClock = await platform.isSupported();
+      final now = ref.read(clockProvider)();
+      final dismissed = await _repository.loadSkipped();
       final rings = place == null
           ? const <AlarmRing>[]
-          : PrayerAlarmPlan.compute(
-              alarms: alarms,
-              place: place,
-              settings: prayer.settings,
-              now: ref.read(clockProvider)(),
-              days: alarmClock ? alarmClockDays : noticeDays,
-            );
+          : [
+              for (final ring in PrayerAlarmPlan.compute(
+                alarms: alarms,
+                place: place,
+                settings: prayer.settings,
+                now: now,
+                days: alarmClock ? alarmClockDays : noticeDays,
+              ))
+                if (!dismissed.containsKey(ring.key)) ring,
+            ];
+      final handed = await _repository.loadNotices();
+      await _clearNotifications(handed, {
+        for (final ring in rings) ring.key,
+      }, now);
       if (rings.isEmpty) {
+        if (handed.isNotEmpty) await _repository.saveNotices(const {});
         await platform.cancelAll();
         return;
       }
@@ -393,20 +515,14 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
         clock(ring.prayerAt),
       );
       final options = await _options();
-      final now = ref.read(clockProvider)();
       final lead = options.upcomingMinutes;
       // The quiet «upcoming alarm» notice, as one line, in the app's words.
-      String upcoming(AlarmRing ring) {
-        final minutes = ring.minutesLeft(now, lead);
-        final name = ring.alarm.label.isNotEmpty
+      String upcoming(AlarmRing ring) => l10n.alarmUpcomingBody(
+        ring.alarm.label.isNotEmpty
             ? ring.alarm.label
-            : alarmAnchorName(l10n, ring.alarm.anchor);
-        return l10n.alarmUpcomingBody(
-          name,
-          clock(ring.at),
-          alarmLength(l10n, minutes ~/ 60, minutes % 60, number),
-        );
-      }
+            : alarmAnchorName(l10n, ring.alarm.anchor),
+        clock(ring.at),
+      );
 
       if (alarmClock) {
         final taken = await platform.schedule(
@@ -452,9 +568,14 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
             skipLabel: l10n.alarmUpcomingSkip,
           ),
         );
-        if (taken && defaultTargetPlatform == TargetPlatform.android) return;
+        if (taken && defaultTargetPlatform == TargetPlatform.android) {
+          if (handed.isNotEmpty) await _repository.saveNotices(const {});
+          return;
+        }
         if (taken) {
-          await _planUpcoming(rings, now, lead, l10n, upcoming);
+          await _repository.saveNotices(
+            await _planUpcoming(rings, now, lead, handed, l10n, upcoming),
+          );
           return;
         }
       }
@@ -473,7 +594,9 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
           settingsLabel: l10n.notificationSettings,
         );
       }
-      await _planUpcoming(rings, now, lead, l10n, upcoming);
+      await _repository.saveNotices(
+        await _planUpcoming(rings, now, lead, handed, l10n, upcoming),
+      );
     } on Object catch (error) {
       AppLogger.debug('Prayer alarm schedule failed: ${error.runtimeType}');
     }

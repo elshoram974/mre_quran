@@ -198,12 +198,14 @@ class FakeAyahAudioStore implements AyahAudioStore {
     int maxBytes, {
     Set<String> keepReciters = const {},
     Duration keepRecent = Duration.zero,
+    bool Function(String reciterId, int surah, int ayah)? pinned,
   }) async {
     trims.add((maxBytes, keepReciters, keepRecent));
-    var total = await totalBytes();
+    final free = saved.where((k) => !_pinned(pinned, k)).toList();
+    var total = free.fold<int>(0, (sum, k) => sum + _size(k));
     var freed = 0;
     final order =
-        saved.where((k) => !keepReciters.contains(k.split('/')[0])).toList()
+        free.where((k) => !keepReciters.contains(k.split('/')[0])).toList()
           ..sort((a, b) => _used(a).compareTo(_used(b)));
     for (final k in order) {
       if (total <= maxBytes) break;
@@ -216,16 +218,41 @@ class FakeAyahAudioStore implements AyahAudioStore {
   }
 
   @override
-  Future<int> trimOlderThan(Duration age) async {
+  Future<int> trimOlderThan(
+    Duration age, {
+    bool Function(String reciterId, int surah, int ayah)? pinned,
+  }) async {
     final limit = now.subtract(age);
     var freed = 0;
     for (final k in saved.toList()) {
-      if (!_used(k).isBefore(limit)) continue;
+      if (!_used(k).isBefore(limit) || _pinned(pinned, k)) continue;
       saved.remove(k);
       freed += _size(k);
     }
     if (freed > 0) _changes.add(null);
     return freed;
+  }
+
+  bool _pinned(bool Function(String, int, int)? pinned, String k) {
+    final p = k.split('/');
+    return pinned?.call(p[0], int.parse(p[1]), int.parse(p[2])) ?? false;
+  }
+
+  @override
+  Future<Set<(int, int)>> savedFiles(String reciterId) async => {
+    for (final p in _parts)
+      if (p[0] == reciterId) (int.parse(p[1]), int.parse(p[2])),
+  };
+
+  @override
+  void refresh() => _changes.add(null);
+
+  @override
+  Future<void> deleteFiles(String reciterId, Iterable<(int, int)> files) async {
+    for (final (surah, ayah) in files) {
+      saved.remove(key(reciterId, surah, ayah));
+    }
+    _changes.add(null);
   }
 
   @override

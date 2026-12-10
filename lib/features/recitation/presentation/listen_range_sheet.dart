@@ -14,6 +14,9 @@ import '../../settings/application/digits_provider.dart';
 import '../application/playlists_providers.dart';
 import '../application/recitation_controller.dart';
 import '../application/recitation_providers.dart';
+import '../data/reciters_catalogue.dart';
+import '../domain/reciter.dart';
+import 'download_flow.dart';
 import 'add_to_playlist_sheet.dart';
 import 'playlist_actions.dart';
 import 'playlist_reciter.dart';
@@ -31,6 +34,9 @@ enum ListenRangeMode {
   /// without one, to the lists the person ticks): no play button, the sheet
   /// stays open and counts what it added, and «تم» closes it.
   add,
+
+  /// Only download the passage, said by the reciter chosen on the sheet.
+  download,
 }
 
 /// Opens the passage sheet, starting on the whole of [surah]. The passage may
@@ -41,10 +47,15 @@ Future<void> showListenRangeSheet(
   Surah surah, {
   ListenRangeMode mode = ListenRangeMode.play,
   String? playlistId,
+  String? reciterId,
 }) => AppSheet.show<void>(
   context: context,
-  builder: (_) =>
-      ListenRangeSheet(surah: surah, mode: mode, playlistId: playlistId),
+  builder: (_) => ListenRangeSheet(
+    surah: surah,
+    mode: mode,
+    playlistId: playlistId,
+    reciterId: reciterId,
+  ),
 );
 
 /// Choose a passage (Hafs numbering, the clips' own) and play it, or add it to
@@ -61,7 +72,11 @@ class ListenRangeSheet extends ConsumerStatefulWidget {
     required this.surah,
     this.mode = ListenRangeMode.play,
     this.playlistId,
+    this.reciterId,
   });
+
+  /// Who the sheet starts with; null is the current reciter.
+  final String? reciterId;
 
   /// The surah the passage starts as the whole of.
   final Surah surah;
@@ -82,12 +97,27 @@ class _ListenRangeSheetState extends ConsumerState<ListenRangeSheet> {
   late ListenRepeat _times = ref.read(listenPassageRepeatProvider);
 
   /// Who says the passage; null is the current reciter.
-  String? _reciterId;
+  late String? _reciterId = widget.reciterId;
 
   /// How many passages the sheet has added to its playlist, in add mode.
   int _added = 0;
 
   bool get _adding => widget.mode == ListenRangeMode.add;
+  bool get _downloading => widget.mode == ListenRangeMode.download;
+
+  /// Closes the sheet and downloads the passage from the page under it.
+  void _download() {
+    final container = ProviderScope.containerOf(context);
+    final navigator = Navigator.of(context);
+    final Reciter reciter =
+        (_reciterId == null ? null : RecitersCatalogue.byId(_reciterId!)) ??
+        ref.read(currentReciterProvider);
+    final span = (from: _from, to: _to);
+    navigator.pop();
+    startDownload(navigator.context, container, [
+      (reciter: reciter, span: span),
+    ]);
+  }
 
   Future<void> _addNow() async {
     final playlistId = widget.playlistId;
@@ -226,7 +256,7 @@ class _ListenRangeSheetState extends ConsumerState<ListenRangeSheet> {
               onChanged: (id) => setState(() => _reciterId = id),
             ),
           ),
-          if (!_adding) ...[
+          if (!_adding && !_downloading) ...[
             const SizedBox(height: AppTokens.spaceMedium),
             Text(l10n.listenRepeatPassage, style: theme.textTheme.labelLarge),
             const SizedBox(height: AppTokens.spaceSmall),
@@ -240,7 +270,15 @@ class _ListenRangeSheetState extends ConsumerState<ListenRangeSheet> {
             ),
           ],
           const SizedBox(height: AppTokens.spaceLarge),
-          if (_adding) ...[
+          if (_downloading)
+            FilledButton.icon(
+              key: const ValueKey('span-download'),
+              style: _bigButton,
+              onPressed: _download,
+              icon: const Icon(Icons.download_rounded),
+              label: Text(l10n.dlDownload),
+            )
+          else if (_adding) ...[
             FilledButton.icon(
               key: const ValueKey('span-add'),
               style: _bigButton,
@@ -315,6 +353,16 @@ class _ListenRangeSheetState extends ConsumerState<ListenRangeSheet> {
               },
               icon: const Icon(Icons.playlist_add_rounded),
               label: Text(l10n.listenSpanAddToPlaylist),
+            ),
+            const SizedBox(height: AppTokens.spaceSmall),
+            TextButton.icon(
+              key: const ValueKey('span-download'),
+              style: TextButton.styleFrom(
+                minimumSize: const Size.fromHeight(AppTokens.minTarget),
+              ),
+              onPressed: _download,
+              icon: const Icon(Icons.download_rounded),
+              label: Text(l10n.dlDownload),
             ),
           ],
         ],

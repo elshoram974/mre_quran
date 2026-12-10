@@ -191,11 +191,13 @@ class LocalReminderScheduler implements ReminderScheduler {
     this.launchPayload,
   );
 
-  /// Starts the plugin. Asks for no permission. [settingsLabel] gives the
-  /// name of the notifications' settings button, which iOS takes once, at
+  /// Starts the plugin. Asks for no permission. [settingsLabel] and
+  /// [skipAlarmLabel] give the names of the notifications' settings button and
+  /// of the «upcoming alarm» notice's dismiss button, which iOS takes once, at
   /// start-up, in the app's language then.
   static Future<LocalReminderScheduler> create({
     Future<String?> Function()? settingsLabel,
+    Future<String?> Function()? skipAlarmLabel,
   }) async {
     final plugin = FlutterLocalNotificationsPlugin();
     String? pendingTap;
@@ -220,6 +222,7 @@ class LocalReminderScheduler implements ReminderScheduler {
     try {
       Future<String?> initialize() async {
         final label = await settingsLabel?.call();
+        final skipLabel = await skipAlarmLabel?.call();
         await plugin.initialize(
           settings: InitializationSettings(
             android: const AndroidInitializationSettings(
@@ -246,6 +249,18 @@ class LocalReminderScheduler implements ReminderScheduler {
                         ),
                       ],
                     ),
+                if (skipLabel != null)
+                  DarwinNotificationCategory(
+                    ReminderPayload.upcomingAlarmCategory,
+                    actions: [
+                      // In the foreground: only the app can take the ring out.
+                      DarwinNotificationAction.plain(
+                        ReminderPayload.skipAlarmAction,
+                        skipLabel,
+                        options: {DarwinNotificationActionOption.foreground},
+                      ),
+                    ],
+                  ),
               ],
             ),
           ),
@@ -303,6 +318,10 @@ class LocalReminderScheduler implements ReminderScheduler {
   /// the notification points at.
   static String? _payloadOf(NotificationResponse response) {
     final action = response.actionId;
+    final payload = response.payload;
+    if (action == ReminderPayload.skipAlarmAction && payload != null) {
+      return ReminderPayload.skipAlarm(payload);
+    }
     return action != null && ReminderPayload.isSettings(action)
         ? action
         : response.payload;
@@ -561,7 +580,9 @@ class LocalReminderScheduler implements ReminderScheduler {
           presentList: true,
           presentSound: !silent,
           interruptionLevel: prayer ? InterruptionLevel.timeSensitive : null,
-          categoryIdentifier: settingsLabel == null
+          categoryIdentifier: ReminderPayload.isUpcomingAlarm(payload)
+              ? ReminderPayload.upcomingAlarmCategory
+              : settingsLabel == null
               ? null
               : channel.iosCategory,
         ),

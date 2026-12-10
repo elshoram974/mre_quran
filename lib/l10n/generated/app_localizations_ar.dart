@@ -1183,9 +1183,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get alarmUpcomingSkip => 'إيقاف المنبه اليوم';
 
   @override
-  String alarmUpcomingBody(String name, String time, String left) {
-    return 'منبه $name الساعة $time · يرنّ بعد $left';
+  String alarmUpcomingBody(String name, String time) {
+    return 'منبه $name الساعة $time';
   }
+
+  @override
+  String alarmDismissed(String when) {
+    return 'أُوقف: لن يرنّ $when';
+  }
+
+  @override
+  String get alarmTurnBackOn => 'إعادة تشغيله';
 
   @override
   String get alarmVolumeKeysLabel => 'أزرار الصوت أثناء الرنين';
@@ -4354,7 +4362,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get recStorageLimitHint =>
-      'عند بلوغه يُحذف أقدم ما استمعت إليه أولًا، ويبقى القارئ الحالي.';
+      'عند بلوغه يُحذف أقدم ما استمعت إليه أولًا، ويبقى القارئ الحالي. ما حمّلته لا يُحذف ولا يُحسب.';
 
   @override
   String get recStorageCapNone => 'بلا حد';
@@ -4476,4 +4484,178 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get playlistAddCurrent => 'أضف ما يُشغَّل إلى قائمة';
+
+  @override
+  String get dlTitle => 'التحميلات';
+
+  @override
+  String get dlTileHint => 'للاستماع دون إنترنت';
+
+  @override
+  String dlTileActive(String percent) {
+    return 'جارٍ التحميل… $percent٪';
+  }
+
+  @override
+  String get dlNew => 'تحميل جديد';
+
+  @override
+  String get dlDownload => 'تحميل';
+
+  @override
+  String get dlDownloadPlaylist => 'حمّل القائمة';
+
+  @override
+  String get dlPlaylistSaved => 'القائمة محمّلة';
+
+  @override
+  String dlDownloadName(String name) {
+    return 'تحميل $name';
+  }
+
+  @override
+  String get dlSaved => 'محمّل';
+
+  @override
+  String get dlWhole => 'المصحف كامل';
+
+  @override
+  String dlJuz(String number) {
+    return 'الجزء $number';
+  }
+
+  @override
+  String get dlJuzPick => 'جزء';
+
+  @override
+  String get dlSurahs => 'سور أختارها';
+
+  @override
+  String get dlPassage => 'مقطع';
+
+  @override
+  String dlSurahsConfirm(String count) {
+    return 'تحميل المختار ($count)';
+  }
+
+  @override
+  String dlStarted(String size) {
+    return 'جارٍ التحميل، نحو $size';
+  }
+
+  @override
+  String get dlAlready => 'محمّل من قبل';
+
+  @override
+  String get dlOffline => 'لا يوجد اتصال بالإنترنت. اتصل ثم حمّل.';
+
+  @override
+  String dlConfirmTitle(String size) {
+    return 'تحميل نحو $size؟';
+  }
+
+  @override
+  String get dlConfirmMobile => 'أنت تستخدم بيانات الهاتف، وقد تُحتسب عليك.';
+
+  @override
+  String get dlConfirmLarge =>
+      'هذا تحميل كبير، ويمكنك إيقافه مؤقتًا في أي وقت.';
+
+  @override
+  String dlStatusDownloading(String at, String of, String percent) {
+    return 'جارٍ التحميل · سورة $at من $of · $percent٪';
+  }
+
+  @override
+  String dlStatusWaiting(String percent) {
+    return 'ينتظر دوره · $percent٪';
+  }
+
+  @override
+  String dlStatusPaused(String percent) {
+    return 'متوقف مؤقتًا · $percent٪';
+  }
+
+  @override
+  String dlStatusFailed(String percent) {
+    return 'لم يكتمل · $percent٪. تأكد من الإنترنت ثم أعد المحاولة.';
+  }
+
+  @override
+  String get dlPause => 'إيقاف مؤقت';
+
+  @override
+  String get dlResume => 'استئناف';
+
+  @override
+  String get dlRetry => 'إعادة المحاولة';
+
+  @override
+  String get dlDelete => 'حذف التحميل';
+
+  @override
+  String dlDeleteTitle(String name) {
+    return 'حذف $name؟';
+  }
+
+  @override
+  String get dlDeleteMessage => 'سيُحذف صوته من الهاتف، ويمكنك تحميله من جديد.';
+
+  @override
+  String dlPlayName(String name) {
+    return 'تشغيل $name';
+  }
+
+  @override
+  String get dlEmptyTitle => 'لا يوجد تحميل بعد';
+
+  @override
+  String get dlEmptyMessage =>
+      'حمّل سورًا أو جزءًا أو المصحف كاملًا لتستمع دون إنترنت.';
+
+  @override
+  String get dlBackgroundNote =>
+      'التحميل الكبير يستمر ما دام التطبيق مفتوحًا، ويكمل من حيث توقف عند عودتك.';
+
+  @override
+  String get dlStorageHint => 'ما حمّلته ومدى تقدمه';
+
+  @override
+  String dlVoiceTitle(String name) {
+    return 'تغيير القارئ إلى $name؟';
+  }
+
+  @override
+  String dlVoiceMessage(String size) {
+    return 'سيتغير الصوت. هذه الآيات غير محمّلة بصوته، فتحتاج إلى الإنترنت (نحو $size).';
+  }
+
+  @override
+  String dlVoiceOffline(String name) {
+    return 'هذه الآيات غير محمّلة بصوت $name ولا يوجد اتصال بالإنترنت، فلا يمكن تغيير القارئ الآن.';
+  }
+
+  @override
+  String get dlVoiceChange => 'تغيير';
+
+  @override
+  String get dlVoiceChangeDownload => 'تغيير وتحميل';
+
+  @override
+  String get dlCancel => 'إلغاء';
+
+  @override
+  String get dlOk => 'حسنًا';
+
+  @override
+  String get dlNoticeTitle => 'تحميل التلاوة';
+
+  @override
+  String get dlNoticeBody => 'يستمر أثناء استخدامك للهاتف.';
+
+  @override
+  String get dlNoticeFailedTitle => 'توقف تحميل التلاوة';
+
+  @override
+  String get dlNoticeFailedBody => 'افتح التطبيق للمحاولة من جديد.';
 }

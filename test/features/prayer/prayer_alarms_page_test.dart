@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mre_quran/core/notifications/reminder_payload.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler.dart';
 import 'package:mre_quran/features/prayer/application/prayer_alarms_provider.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_alarm.dart';
@@ -318,7 +319,7 @@ void main() {
   group('the notice before an alarm, and the switch of each alarm', () {
     const fajr = PrayerAlarm(id: 'a', anchor: AlarmAnchor.fajr);
 
-    testWidgets('each ring carries a quiet notice thirty minutes before it, '
+    testWidgets('each ring carries a quiet notice an hour before it, '
         'in the app\'s words and digits', (tester) async {
       final h = await pumpPrayerPage(
         tester,
@@ -327,9 +328,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       final ring = h.alarmClock.rings.first;
-      expect(ring.noticeAt, ring.at.subtract(const Duration(minutes: 30)));
+      expect(ring.noticeAt, ring.at.subtract(const Duration(hours: 1)));
       expect(ring.noticeBody, startsWith('منبه الفجر الساعة '));
-      expect(ring.noticeBody, endsWith(' · يرنّ بعد ٣٠ دقيقة'));
       expect(h.alarmClock.config?.noticeTitle, 'منبه قادم');
       expect(h.alarmClock.config?.skipLabel, 'إيقاف المنبه اليوم');
     });
@@ -352,9 +352,7 @@ void main() {
       await container.read(prayerAlarmsProvider.notifier).reschedule();
       final ring = h.alarmClock.rings.first;
       expect(ring.noticeAt!.isBefore(DateTime(2026, 10, 8, 9)), isTrue);
-      expect(ring.noticeBody, contains('يرنّ بعد'));
-      expect(ring.noticeBody, isNot(contains('ساعتين')));
-      expect(ring.noticeBody, endsWith('ساعة و٤٤ دقيقة'));
+      expect(ring.noticeBody, startsWith('منبه الظهر الساعة '));
     });
 
     for (final (name, locale, theme, scale, size) in [
@@ -385,10 +383,7 @@ void main() {
             ? 'إشعار قبل المنبه'
             : 'Notice before an alarm';
         await revealOnPage(tester, find.text(label));
-        expect(
-          find.text(locale == 'ar' ? '٣٠ دقيقة' : '30 minutes'),
-          findsWidgets,
-        );
+        expect(h.alarms.options.upcomingMinutes, 60);
         await tester.tap(find.text(label));
         await tester.pumpAndSettle();
         await tester.tap(find.text(locale == 'ar' ? 'بدون' : 'Off').last);
@@ -405,6 +400,53 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+
+    testWidgets('a ring dismissed from its notice is said on its row, and '
+        'can be turned back on', (tester) async {
+      final h = await pumpPrayerPage(
+        tester,
+        home: const PrayerAlarmsPage(),
+        alarms: const [fajr],
+      );
+      await tester.pumpAndSettle();
+      final first = h.alarmClock.rings.first;
+      expect(find.textContaining('أُوقف'), findsNothing);
+      // Pressed in the shade, with the app behind it.
+      h.alarmClock.skippedRings[first.key] = first.at;
+      _comeBack(tester);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('أُوقف'), findsOneWidget);
+      expect(find.textContaining('يرن بعد ذلك'), findsOneWidget);
+      await tester.tap(find.text('إعادة تشغيله'));
+      await tester.pumpAndSettle();
+      expect(h.alarmClock.skippedRings, isEmpty);
+      expect(find.textContaining('أُوقف'), findsNothing);
+      expect(h.alarmClock.rings.first.key, first.key);
+    });
+
+    testWidgets('switching an alarm off and on again, or deleting it, '
+        'forgets what was dismissed', (tester) async {
+      final h = await pumpPrayerPage(
+        tester,
+        home: const PrayerAlarmsPage(),
+        alarms: const [fajr],
+      );
+      await tester.pumpAndSettle();
+      final first = h.alarmClock.rings.first;
+      h.alarmClock.skippedRings[first.key] = first.at;
+      await tester.tap(find.byType(Switch).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(Switch).first);
+      await tester.pumpAndSettle();
+      expect(h.alarmClock.skippedRings, isEmpty);
+      h.alarmClock.skippedRings[first.key] = first.at;
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(PrayerAlarmsPage)),
+      );
+      await container.read(prayerAlarmsProvider.notifier).remove('a');
+      await tester.pumpAndSettle();
+      expect(h.alarmClock.skippedRings, isEmpty);
+    });
 
     testWidgets('a switched-off alarm hands nothing over and shows no next '
         'ring; switched on again it is planned at once', (tester) async {
@@ -508,14 +550,77 @@ void main() {
       };
       expect(notices, hasLength(PrayerAlarmsNotifier.upcomingLimit));
       final first = notices.entries.first.value;
-      expect(first.at, rings.first.at.subtract(const Duration(minutes: 30)));
+      expect(first.at, rings.first.at.subtract(const Duration(hours: 1)));
+      expect(ReminderPayload.isUpcomingAlarm(first.payload), isTrue);
       expect(first.silent, isTrue);
       expect(first.channel, ReminderChannel.alarm);
       expect(first.title, 'منبه قادم');
-      expect(first.body, contains('يرنّ بعد ٣٠ دقيقة'));
+      expect(first.body, startsWith('منبه الفجر الساعة '));
       await tester.tap(find.byType(Switch).first);
       await tester.pumpAndSettle();
       expect(h.scheduler.once.keys.any(PrayerAlarmPlan.owns), isFalse);
+    }, variant: _iPhone);
+
+    testWidgets('the notice\'s button takes that one ring out, and the row '
+        'turns it back on', (tester) async {
+      final h = await pumpPrayerPage(
+        tester,
+        home: const PrayerAlarmsPage(),
+        alarms: const [PrayerAlarm(id: 'a', anchor: AlarmAnchor.fajr)],
+      );
+      await tester.pumpAndSettle();
+      final first = h.alarmClock.rings.first;
+      final second = h.alarmClock.rings[1];
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(PrayerAlarmsPage)),
+      );
+      await container
+          .read(prayerAlarmsProvider.notifier)
+          .skip(first.key, first.at);
+      await tester.pumpAndSettle();
+      expect(h.alarmClock.rings.first.key, second.key);
+      expect(h.alarms.dismissed.keys, [first.key]);
+      expect(
+        h.scheduler.once.values.map((notice) => notice.payload),
+        isNot(contains(ReminderPayload.upcomingAlarm(first.key, first.at))),
+      );
+      await tester.tap(find.text('إعادة تشغيله'));
+      await tester.pumpAndSettle();
+      expect(h.alarmClock.rings.first.key, first.key);
+      expect(h.alarms.dismissed, isEmpty);
+    }, variant: _iPhone);
+
+    testWidgets('a ring already inside the hour is told about at once, and '
+        'only once', (tester) async {
+      var now = DateTime(2026, 10, 8, 11);
+      final h = await pumpPrayerPage(
+        tester,
+        home: const PrayerAlarmsPage(),
+        now: now,
+        alarms: const [
+          // Dhuhr in Cairo is just before one: ten minutes from eleven.
+          PrayerAlarm(id: 'a', anchor: AlarmAnchor.dhuhr, hours: 1),
+        ],
+      );
+      await tester.pumpAndSettle();
+      final ring = h.alarmClock.rings.first;
+      expect(ring.at.difference(now), lessThan(const Duration(hours: 1)));
+      int count() => h.scheduler.once.values
+          .where(
+            (notice) =>
+                notice.payload ==
+                ReminderPayload.upcomingAlarm(ring.key, ring.at),
+          )
+          .length;
+      expect(count(), 1);
+      final at = h.alarms.notices[ring.key]!.at;
+      expect(at, now.add(const Duration(seconds: 5)));
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(PrayerAlarmsPage)),
+      );
+      await container.read(prayerAlarmsProvider.notifier).reschedule();
+      expect(count(), 1);
+      expect(h.alarms.notices[ring.key]!.at, at);
     }, variant: _iPhone);
 
     testWidgets('a refused alarm clock is said, and opens the settings', (

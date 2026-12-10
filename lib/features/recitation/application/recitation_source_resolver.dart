@@ -5,7 +5,7 @@ import '../../../core/diagnostics/app_logger.dart';
 import '../data/ayah_audio_fetcher.dart';
 import '../data/ayah_audio_store.dart';
 import '../data/ayah_clip_url.dart';
-import '../domain/ayah_clip.dart';
+import '../domain/audio_download.dart';
 import '../domain/recitation_item.dart';
 import 'recitation_engine.dart';
 
@@ -25,17 +25,13 @@ class RecitationSourceResolver {
   AyahAudioToken? _prefetchToken;
 
   /// The store's key of [item]'s ayah, or with [basmala] of the basmala that
-  /// opens it: the recording of Al-Fatiha 1 when the reciter uses it (shared
-  /// with that ayah), else the reserved basmala key ([AyahClip.basmalaSurah],
-  /// [AyahClip.basmalaAyah]).
+  /// opens it ([audioFileOf]).
   static (int surah, int ayah) storeKey(
     RecitationItem item, {
     bool basmala = false,
   }) {
-    if (!basmala) return (item.surah, item.ayah);
-    return item.reciter.basmalaFile == '001001.mp3'
-        ? (1, 1)
-        : (AyahClip.basmalaSurah, AyahClip.basmalaAyah);
+    final file = audioFileOf(item, basmala: basmala);
+    return (file.surah, file.ayah);
   }
 
   /// Removes the saved file of [item] (or its basmala), for example when it

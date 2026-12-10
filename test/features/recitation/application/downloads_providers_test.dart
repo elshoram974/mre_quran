@@ -1,0 +1,219 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
+import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
+import 'package:mre_quran/features/recitation/application/downloads_providers.dart';
+import 'package:mre_quran/features/recitation/application/recitation_providers.dart';
+import 'package:mre_quran/features/recitation/application/recitation_storage_providers.dart';
+import 'package:mre_quran/features/recitation/data/downloads_repository.dart';
+import 'package:mre_quran/features/recitation/data/reciters_catalogue.dart';
+import 'package:mre_quran/features/recitation/domain/audio_download.dart';
+import 'package:mre_quran/features/recitation/domain/recitation_item.dart';
+import 'package:mre_quran/features/settings/application/settings_provider.dart';
+
+import '../../../helpers/fake_audio_downloader.dart';
+import '../../../helpers/fake_ayah_audio_store.dart';
+import '../../../helpers/fake_quran_metadata_source.dart';
+import '../../../helpers/memory_settings_repository.dart';
+
+final _pinnedProvider = FutureProvider(pinnedRecordings);
+
+void main() {
+  late FakeAyahAudioStore store;
+  late FakeAudioDownloader downloader;
+  late MemoryDownloadsRepository repo;
+  final reciter = RecitersCatalogue.defaultOf('hafs');
+  AyahSpan surah(int n, int ayahs) =>
+      (from: AyahRef(n, 1), to: AyahRef(n, ayahs));
+
+  ProviderContainer container() {
+    final c = ProviderContainer(
+      overrides: [
+        ayahAudioStoreProvider.overrideWithValue(store),
+        audioDownloaderProvider.overrideWithValue(downloader),
+        downloadsRepositoryProvider.overrideWithValue(repo),
+        settingsRepositoryProvider.overrideWithValue(
+          MemorySettingsRepository(),
+        ),
+        quranMetadataSourceProvider.overrideWithValue(
+          FakeQuranMetadataSource(),
+        ),
+      ],
+    );
+    addTearDown(c.dispose);
+    return c;
+  }
+
+  Future<void> settle() =>
+      Future<void>.delayed(const Duration(milliseconds: 20));
+
+  setUp(() {
+    store = FakeAyahAudioStore();
+    downloader = FakeAudioDownloader(store);
+    repo = MemoryDownloadsRepository();
+  });
+
+  test('downloads what is missing and ends saved', () async {
+    final c = container();
+    final notifier = c.read(downloadsProvider.notifier);
+    store.put(reciter.id, 112, 2);
+    await notifier.add(reciter, [surah(112, 4)]);
+    await settle();
+    // Ayahs 3 and 4 only (the basmala aside).
+    expect(
+      downloader.queued
+          .where((t) => t.file.surah == 112)
+          .map((t) => t.file.ayah),
+      [3, 4],
+    );
+    expect(downloader.notificationAsks, 1);
+    downloader.finish();
+    await settle();
+    final state = c.read(downloadsProvider).requireValue;
+    expect(state.statusOf(state.entries.single), DownloadStatus.saved);
+    expect(state.activeId, isNull);
+  });
+
+  test('asking twice keeps one entry', () async {
+    final c = container();
+    final notifier = c.read(downloadsProvider.notifier);
+    await notifier.add(reciter, [surah(112, 4)]);
+    await notifier.add(reciter, [surah(112, 4)]);
+    expect(c.read(downloadsProvider).requireValue.entries, hasLength(1));
+    expect(repo.entries, hasLength(1));
+  });
+
+  test('pause stops, resume asks only for what is missing', () async {
+    final c = container();
+    final notifier = c.read(downloadsProvider.notifier);
+    await notifier.add(reciter, [surah(2, 286)]);
+    await settle();
+    final id = repo.entries.single.id;
+    downloader.finish(count: 10);
+    await notifier.pause(id);
+    expect(downloader.queued, isEmpty);
+    expect(repo.entries.single.paused, isTrue);
+    await notifier.resume(id);
+    await settle();
+    final total = repo.entries.single.files(reciter, (_) => 286).length;
+    expect(downloader.queued, hasLength(total - 10));
+  });
+
+  test('a large download goes in batches', () async {
+    final c = container();
+    await c.read(downloadsProvider.notifier).add(reciter, [
+      (from: const AyahRef(2, 1), to: const AyahRef(3, 200)),
+    ]);
+    await settle();
+    expect(downloader.queued, hasLength(DownloadsNotifier.batchSize));
+    downloader.finish();
+    await settle();
+    expect(downloader.batches, hasLength(2));
+  });
+
+  test(
+    'files that will not come end as failed, and retry asks again',
+    () async {
+      final c = container();
+      final notifier = c.read(downloadsProvider.notifier);
+      await notifier.add(reciter, [surah(112, 4)]);
+      await settle();
+      downloader.finish(ok: false);
+      await settle();
+      var state = c.read(downloadsProvider).requireValue;
+      expect(state.statusOf(state.entries.single), DownloadStatus.failed);
+      expect(downloader.batches, hasLength(1));
+      await notifier.resume(state.entries.single.id);
+      await settle();
+      expect(downloader.batches, hasLength(2));
+    },
+  );
+
+  test('an unfinished download goes on after a restart', () async {
+    repo.entries = [
+      DownloadEntry(
+        id: 'a',
+        reciterId: reciter.id,
+        from: const AyahRef(112, 1),
+        to: const AyahRef(112, 4),
+        createdAt: DateTime(2026),
+      ),
+    ];
+    final c = container();
+    await c.read(downloadsProvider.future);
+    await settle();
+    expect(downloader.queued, isNotEmpty);
+  });
+
+  test('delete keeps what another download holds', () async {
+    final c = container();
+    final notifier = c.read(downloadsProvider.notifier);
+    await notifier.add(reciter, [surah(112, 4)]);
+    await settle();
+    downloader.finish();
+    await settle();
+    await notifier.add(reciter, [
+      (from: const AyahRef(112, 1), to: const AyahRef(112, 2)),
+    ]);
+    final long = repo.entries.firstWhere((e) => e.to.ayah == 4);
+    await notifier.remove(long.id);
+    final left = await store.savedFiles(reciter.id);
+    expect(left, containsAll([(112, 1), (112, 2)]));
+    expect(left, isNot(contains((112, 4))));
+  });
+
+  test('the cap never removes a download', () async {
+    final c = container();
+    await c.read(downloadsProvider.notifier).add(reciter, [surah(112, 4)]);
+    await settle();
+    downloader.finish();
+    await settle();
+    store.put(reciter.id, 114, 6);
+    await store.trim(1, pinned: await c.read(_pinnedProvider.future));
+    expect(await store.savedFiles(reciter.id), contains((112, 4)));
+    expect(await store.savedFiles(reciter.id), isNot(contains((114, 1))));
+    await c.read(recitationStorageActionsProvider).deleteSurah(reciter.id, 112);
+    expect(c.read(downloadsProvider).requireValue.entries, isEmpty);
+  });
+
+  test('the saved entries survive their text, and bad ones are dropped', () {
+    final entry = DownloadEntry(
+      id: 'a',
+      reciterId: reciter.id,
+      from: const AyahRef(1, 1),
+      to: const AyahRef(2, 5),
+      createdAt: DateTime.fromMillisecondsSinceEpoch(1000),
+      paused: true,
+    );
+    expect(
+      LocalDownloadsRepository.decode(LocalDownloadsRepository.encode([entry])),
+      [entry],
+    );
+    expect(LocalDownloadsRepository.decode('[{"id":1}]'), isEmpty);
+    expect(LocalDownloadsRepository.decode('{'), isEmpty);
+  });
+
+  test('items are grouped into unbroken runs', () async {
+    final c = container();
+    final metadata = await c.read(quranMetadataProvider.future);
+    int count(int s) => metadata.surahs[s - 1].ayahCount;
+    final items = [
+      ...RecitationQueue.spanItems(
+        reciter,
+        const AyahRef(113, 4),
+        const AyahRef(114, 2),
+        count,
+      ),
+      ...RecitationQueue.spanItems(
+        reciter,
+        const AyahRef(1, 1),
+        const AyahRef(1, 2),
+        count,
+      ),
+    ];
+    expect(spansOf(items, count), [
+      (from: const AyahRef(113, 4), to: const AyahRef(114, 2)),
+      (from: const AyahRef(1, 1), to: const AyahRef(1, 2)),
+    ]);
+  });
+}

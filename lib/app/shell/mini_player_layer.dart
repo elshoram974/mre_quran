@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_tokens.dart';
+import '../../features/recitation/application/downloads_providers.dart';
 import '../../features/recitation/application/recitation_controller.dart';
 import '../../features/recitation/application/recitation_storage_providers.dart';
 import '../../features/recitation/presentation/mini_player.dart';
@@ -52,6 +55,22 @@ class _MiniPlayerLayerState extends ConsumerState<MiniPlayerLayer>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Downloads left unfinished go on, after the first frame and only from
+    // the shell, which is always there.
+    if (!widget.pushed) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ref.read(downloadsProvider);
+      });
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        !widget.pushed &&
+        (ref.read(downloadsProvider).value?.activeId != null)) {
+      unawaited(ref.read(downloadsProvider.notifier).remeasure());
+    }
   }
 
   @override

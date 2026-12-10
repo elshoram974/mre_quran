@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/core/layout/adaptive_layout.dart';
+import 'package:mre_quran/core/network/network_status.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/features/mushaf/application/svg_page_providers.dart';
 import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
@@ -85,6 +86,12 @@ Future<RecitationBarHarness> pumpRecitationBar(
       quranMetadataSourceProvider.overrideWithValue(FakeQuranMetadataSource()),
       printedEditionProvider.overrideWithValue(edition),
       clipMapProvider.overrideWith((ref) => ClipMap.identity),
+      // The text is read from a file, which a widget test cannot wait for.
+      recitationLettersProvider.overrideWith(
+        (ref) =>
+            (_) => 40,
+      ),
+      networkKindProvider.overrideWithValue(() async => NetworkKind.wifi),
     ],
   );
   addTearDown(container.dispose);

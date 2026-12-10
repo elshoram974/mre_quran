@@ -6,11 +6,11 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_segmented_control.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../mushaf/application/svg_page_providers.dart';
-import '../application/recitation_controller.dart';
 import '../application/recitation_providers.dart';
 import '../data/reciters_catalogue.dart';
 import '../domain/qiraa.dart';
 import '../domain/reciter.dart';
+import 'download_flow.dart';
 
 /// Opens the reciter picker over [context]'s screen.
 Future<void> showReciterPicker(BuildContext context) => AppSheet.show<void>(
@@ -48,9 +48,10 @@ class ReciterPickerSheet extends ConsumerWidget {
         .setQiraa(qiraa == mushafQiraa ? null : qiraa);
 
     void pickReciter(Reciter reciter) {
-      final controller = ref.read(recitationControllerProvider.notifier);
-      Navigator.of(context).pop();
-      controller.changeReciter(reciter);
+      final container = ProviderScope.containerOf(context);
+      final navigator = Navigator.of(context);
+      navigator.pop();
+      changeReciterWithNotice(navigator.context, container, reciter);
     }
 
     return Padding(

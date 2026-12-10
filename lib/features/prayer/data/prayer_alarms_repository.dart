@@ -17,7 +17,25 @@ abstract interface class PrayerAlarmsRepository {
 
   /// Replaces the choices every alarm shares.
   Future<void> saveOptions(PrayerAlarmOptions options);
+
+  /// The single rings the person dismissed in the app's own notice (iOS), by
+  /// their key, with the moment each was to ring. Android keeps its own (see
+  /// `PrayerAlarmPlatform.skipped`).
+  Future<Map<String, DateTime>> loadSkipped();
+
+  /// Replaces the dismissed rings.
+  Future<void> saveSkipped(Map<String, DateTime> skipped);
+
+  /// The «upcoming alarm» notifications handed to the phone, by ring key.
+  Future<Map<String, UpcomingNotice>> loadNotices();
+
+  /// Replaces the notifications handed to the phone.
+  Future<void> saveNotices(Map<String, UpcomingNotice> notices);
 }
+
+/// An «upcoming alarm» notification handed to the phone: its id, and when it
+/// comes.
+typedef UpcomingNotice = ({int id, DateTime at});
 
 /// SharedPreferences-backed [PrayerAlarmsRepository].
 class LocalPrayerAlarmsRepository implements PrayerAlarmsRepository {
@@ -27,6 +45,8 @@ class LocalPrayerAlarmsRepository implements PrayerAlarmsRepository {
   final SharedPreferencesAsync _preferences;
   static const _key = 'prayer.alarms';
   static const _optionsKey = 'prayer.alarmOptions';
+  static const _skippedKey = 'prayer.alarmSkipped';
+  static const _noticesKey = 'prayer.alarmNotices';
 
   @override
   Future<List<PrayerAlarm>> load() async {
@@ -59,4 +79,48 @@ class LocalPrayerAlarmsRepository implements PrayerAlarmsRepository {
   @override
   Future<void> saveOptions(PrayerAlarmOptions options) =>
       _preferences.setString(_optionsKey, jsonEncode(options.toJson()));
+
+  @override
+  Future<Map<String, DateTime>> loadSkipped() async => {
+    for (final MapEntry(:key, :value) in (await _map(_skippedKey)).entries)
+      if (value is int) key: DateTime.fromMillisecondsSinceEpoch(value),
+  };
+
+  @override
+  Future<void> saveSkipped(Map<String, DateTime> skipped) =>
+      _preferences.setString(
+        _skippedKey,
+        jsonEncode({
+          for (final MapEntry(:key, :value) in skipped.entries)
+            key: value.millisecondsSinceEpoch,
+        }),
+      );
+
+  @override
+  Future<Map<String, UpcomingNotice>> loadNotices() async => {
+    for (final MapEntry(:key, :value) in (await _map(_noticesKey)).entries)
+      if (value case [final int id, final int at])
+        key: (id: id, at: DateTime.fromMillisecondsSinceEpoch(at)),
+  };
+
+  @override
+  Future<void> saveNotices(Map<String, UpcomingNotice> notices) =>
+      _preferences.setString(
+        _noticesKey,
+        jsonEncode({
+          for (final MapEntry(:key, :value) in notices.entries)
+            key: [value.id, value.at.millisecondsSinceEpoch],
+        }),
+      );
+
+  Future<Map<String, Object?>> _map(String key) async {
+    final raw = await _preferences.getString(key);
+    if (raw == null) return const {};
+    try {
+      final json = jsonDecode(raw);
+      return json is Map<String, Object?> ? json : const {};
+    } on FormatException {
+      return const {};
+    }
+  }
 }
