@@ -6,12 +6,6 @@
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application>
-        <!-- Debug and profile builds never report: a crash before Dart turns
-             collection off would be sent (D-005). -->
-        <meta-data
-            android:name="firebase_crashlytics_collection_enabled"
-            android:value="false"
-            tools:replace="android:value" />
         <!-- Debug only: draws the widgets' preview pictures. -->
         <activity
             android:name=".WidgetPreviewCapture"
