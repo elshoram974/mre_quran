@@ -16,7 +16,7 @@ class AppSnackBar extends SnackBar {
     String message, {
     super.key,
     super.action,
-    super.duration = const Duration(seconds: 4),
+    super.duration = const Duration(seconds: 3),
   }) : super(content: _Message(message), persist: false);
 }
 

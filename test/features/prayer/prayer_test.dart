@@ -975,6 +975,33 @@ void main() {
       expect(sample.title, 'حان وقت أذكار بعد الصلاة');
     });
 
+    test('the adhkar reminder is handed over after the iqama and the prayer, '
+        'and a chosen delay replaces it', () async {
+      final scheduler = FakeReminderScheduler();
+      final c = container(
+        scheduler: scheduler,
+        location: FakeLocationSource(requestResult: _cairo),
+      );
+      await c.read(prayerProvider.future);
+      final notifier = c.read(prayerProvider.notifier);
+      await notifier.setAdhkarReminder(true);
+      DateTime firstAdhkar() =>
+          (handedOver(scheduler, soon).values
+                  .where((sent) => sent.channel == ReminderChannel.adhkar)
+                  .map((sent) => sent.at)
+                  .toList()
+                ..sort())
+              .first;
+      // The plan is made at 03:00, so the first is Fajr's.
+      final fajr = PrayerDay.compute(_cairo, PrayerMethod.egyptian, _now).fajr;
+      expect(firstAdhkar(), fajr.add(const Duration(minutes: 26)));
+      await notifier.setAfterMinutes(45);
+      expect(firstAdhkar(), fajr.add(const Duration(minutes: 45)));
+      await notifier.setAfterMinutes(null);
+      expect(c.read(prayerProvider).value!.settings.afterMinutes, isNull);
+      expect(firstAdhkar(), fajr.add(const Duration(minutes: 26)));
+    });
+
     test(
       'a new method or delay schedules again; null goes back to automatic',
       () async {

@@ -6453,12 +6453,6 @@ abstract class AppLocalizations {
   /// **'Next ayah number'**
   String get listenFromAyahNext;
 
-  /// No description provided for @listenFromAyahStart.
-  ///
-  /// In en, this message translates to:
-  /// **'Start'**
-  String get listenFromAyahStart;
-
   /// No description provided for @listenStorage.
   ///
   /// In en, this message translates to:
@@ -7004,18 +6998,6 @@ abstract class AppLocalizations {
   /// **'Add to a playlist'**
   String get playlistAddTitle;
 
-  /// No description provided for @playlistAdded.
-  ///
-  /// In en, this message translates to:
-  /// **'Added to “{name}”'**
-  String playlistAdded(String name);
-
-  /// No description provided for @playlistAddFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t add it'**
-  String get playlistAddFailed;
-
   /// No description provided for @playlistFull.
   ///
   /// In en, this message translates to:
@@ -7027,12 +7009,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t load your playlists'**
   String get playlistLoadError;
-
-  /// No description provided for @playlistDefaultName.
-  ///
-  /// In en, this message translates to:
-  /// **'Playlist {number}'**
-  String playlistDefaultName(String number);
 
   /// No description provided for @playlistFailed.
   ///

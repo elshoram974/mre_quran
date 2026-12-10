@@ -74,7 +74,7 @@ class _Rig {
     for (final view in tester.widgetList<MushafPageView>(
       find.byType(MushafPageView),
     ))
-      if (view.selectedBasmala case final surah?) surah,
+      ?view.selectedBasmala,
   ];
 
   /// The ayah each [MushafPageView] on screen highlights.
@@ -146,10 +146,13 @@ Future<_Rig> _pump(
   addTearDown(container.dispose);
   if (!edition.matchesAppText) {
     // Another reading's text is read from its asset, off the test's clock.
-    container.listen(editionTextsProvider(edition), (_, _) {});
-    await tester.runAsync(
-      () => container.read(editionTextsProvider(edition).future),
-    );
+    // The metadata is read on the test's clock, which the player awaits it on.
+    container.listen(quranMetadataProvider, (_, _) {});
+    await tester.pump();
+    await tester.runAsync(() {
+      container.listen(editionTextsProvider(edition), (_, _) {});
+      return container.read(editionTextsProvider(edition).future);
+    });
   }
   await tester.pumpWidget(
     UncontrolledProviderScope(

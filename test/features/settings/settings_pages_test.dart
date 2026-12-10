@@ -159,6 +159,7 @@ void main() {
         'الأذان': AppRoute.adhan.path,
         'منبهات الصلاة': AppRoute.prayerAlarms.path,
         'المصحف دون اتصال': AppRoute.settingsOffline.path,
+        'تخزين التلاوة': AppRoute.recitationStorage.path,
         'أدوات الشاشة الرئيسية': AppRoute.widgets.path,
         'الخصوصية': AppRoute.settingsPrivacy.path,
       };

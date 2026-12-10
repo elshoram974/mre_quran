@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mre_fields/mre_fields.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_card.dart';
@@ -110,6 +111,24 @@ class _ListenPageState extends ConsumerState<ListenPage> {
               ),
             );
     }
+    final picking = ref.watch(
+      listenSelectionProvider.select((picked) => picked != null),
+    );
+    // The system back button leaves picking before it leaves the page.
+    return PopScope(
+      canPop: !picking,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) ref.read(listenSelectionProvider.notifier).clear();
+      },
+      child: _content(padding, list, l10n),
+    );
+  }
+
+  Widget _content(
+    EdgeInsetsDirectional padding,
+    Widget list,
+    AppLocalizations l10n,
+  ) {
     return ContentContainer(
       child: Stack(
         children: [

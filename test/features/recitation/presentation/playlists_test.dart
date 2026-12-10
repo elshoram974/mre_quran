@@ -200,8 +200,9 @@ void main() {
       );
       await settlePlaylists(tester);
       await _tap(tester, find.byKey(const ValueKey('playlist-reciter-chip')));
-      await _tap(tester, find.byType(ListTile).at(2));
-      final chosen = RecitersCatalogue.all[2].id;
+      final voice = RecitersCatalogue.all[2];
+      await _tap(tester, find.widgetWithText(ListTile, voice.name('ar')).last);
+      final chosen = voice.id;
       await _tap(tester, find.byKey(const ValueKey('a')));
       expect(h.repo.value.single.entries.last.reciterId, chosen);
     });
@@ -245,6 +246,119 @@ void main() {
       await _tap(tester, find.byKey(const ValueKey('a')));
       expect(h.repo.value.single.entries.last.to, const AyahRef(3, 3));
     });
+  });
+
+  group('picking several surahs', () {
+    testWidgets('a long press starts picking; a tap still plays otherwise', (
+      tester,
+    ) async {
+      final h = await pumpPlaylistsApp(tester, playlists: [_kursi]);
+      await _tapListed(tester, find.text('الفاتحة'));
+      expect(h.state.item!.surah, 1);
+      await h.controller.stop();
+      await settlePlaylists(tester);
+      await tester.longPress(find.text('الفاتحة'));
+      await settlePlaylists(tester);
+      expect(find.text('١ محدد'), findsOneWidget);
+      // While picking a tap picks, and plays nothing.
+      await _tap(tester, find.text('البقرة'));
+      expect(find.text('٢ محدد'), findsOneWidget);
+      expect(h.state.item, isNull);
+      // The passage ⋯ gives way to the check boxes.
+      expect(find.byTooltip('تشغيل مقطع…'), findsNothing);
+      await _tap(tester, find.byKey(const ValueKey('listen-selection-cancel')));
+      expect(find.byKey(const ValueKey('listen-selection-bar')), findsNothing);
+      expect(h.repo.value.single.entries, hasLength(3));
+    });
+
+    testWidgets('the back button leaves picking', (tester) async {
+      await pumpPlaylistsApp(
+        tester,
+        playlists: [_kursi],
+        size: const Size(390, 2000),
+      );
+      await tester.longPress(find.text('الفاتحة'));
+      await settlePlaylists(tester);
+      await tester.binding.handlePopRoute();
+      await settlePlaylists(tester);
+      expect(find.byKey(const ValueKey('listen-selection-bar')), findsNothing);
+      expect(find.text('الفاتحة'), findsOneWidget);
+    });
+
+    testWidgets('adds the picked surahs whole, in surah order', (tester) async {
+      final h = await pumpPlaylistsApp(
+        tester,
+        playlists: [_kursi],
+        size: const Size(390, 2000),
+      );
+      await tester.longPress(find.text('البقرة'));
+      await settlePlaylists(tester);
+      await tester.tap(find.text('الفاتحة'));
+      await settlePlaylists(tester);
+      await _tap(tester, find.byKey(const ValueKey('listen-selection-add')));
+      await _tap(tester, find.byKey(const ValueKey('a')));
+      final added = h.repo.value.single.entries.sublist(3);
+      expect(added.map((e) => e.from), [
+        const AyahRef(1, 1),
+        const AyahRef(2, 1),
+      ]);
+      expect(added.map((e) => e.to), [
+        const AyahRef(1, 7),
+        const AyahRef(2, 286),
+      ]);
+      await _tap(tester, find.byKey(const ValueKey('playlist-add-done')));
+      expect(find.byKey(const ValueKey('listen-selection-bar')), findsNothing);
+    });
+  });
+
+  group('adding what is playing', () {
+    testWidgets('the card «+» offers the surah, the ayah and the passage', (
+      tester,
+    ) async {
+      final h = await pumpPlaylistsApp(tester, playlists: [_kursi]);
+      expect(find.byKey(const ValueKey('add-playing')), findsNothing);
+      await h.controller.playSpan(
+        from: const AyahRef(2, 2),
+        to: const AyahRef(2, 4),
+      );
+      await settlePlaylists(tester);
+      await _tap(tester, find.byKey(const ValueKey('add-playing')));
+      expect(find.text('السورة الحالية'), findsOneWidget);
+      expect(find.text('الآية الحالية'), findsOneWidget);
+      await _tap(tester, find.textContaining('المقطع الجاري'));
+      await _tap(tester, find.byKey(const ValueKey('a')));
+      final added = h.repo.value.single.entries.last;
+      expect(added.from, const AyahRef(2, 2));
+      expect(added.to, const AyahRef(2, 4));
+      expect(added.reciterId, h.state.item!.reciter.id);
+    });
+
+    testWidgets('a whole surah playing offers no passage', (tester) async {
+      final h = await pumpPlaylistsApp(tester);
+      await h.controller.playSurah(112);
+      await settlePlaylists(tester);
+      await _tap(tester, find.byKey(const ValueKey('add-playing')));
+      expect(find.textContaining('المقطع الجاري'), findsNothing);
+      expect(find.text('السورة الحالية'), findsOneWidget);
+    });
+  });
+
+  testWidgets('every snack bar with an action goes away by itself', (
+    tester,
+  ) async {
+    final h = await pumpPlaylistsApp(
+      tester,
+      playlists: [_kursi],
+      location: '/listen/playlists/a',
+    );
+    await _tap(tester, find.byTooltip('المزيد عن الملك'));
+    await _tap(tester, find.text('إزالة').last);
+    expect(find.text('تراجع'), findsOneWidget);
+    expect(tester.widget<SnackBar>(find.byType(SnackBar)).persist, isFalse);
+    await tester.pump(const Duration(seconds: 4));
+    await settlePlaylists(tester);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(h.repo.value.single.entries, hasLength(2));
   });
 
   group('the page of a playlist', () {
@@ -623,6 +737,7 @@ void main() {
         playlists: [_kursi],
         location: '/listen/playlists/a',
         locale: const Locale('en'),
+        size: const Size(390, 1600),
       );
       expect(find.text('Playlist'), findsNothing);
       expect(find.text('Play'), findsOneWidget);
@@ -667,7 +782,7 @@ void main() {
         const AyahRef(2, 5),
       );
       await settlePlaylists(tester);
-      await _tap(tester, find.byKey(const ValueKey('span-add')));
+      await _tap(tester, find.text('أضف إلى قائمة'));
       await _tap(tester, find.byKey(const ValueKey('a')));
       final added = h.repo.value.single.entries.last;
       expect(added.from, const AyahRef(2, 5));

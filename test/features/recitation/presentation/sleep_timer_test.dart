@@ -389,8 +389,9 @@ void main() {
       await _settle(tester);
       expect(find.byType(SleepScreen), findsOneWidget);
       await h.controller.stop();
-      debugPrint('status ${h.state.status}');
       await _settle(tester);
+      // The page leaves with the platform's own transition.
+      await tester.pump(const Duration(seconds: 1));
       expect(find.byType(SleepScreen), findsNothing);
     });
   });

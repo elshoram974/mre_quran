@@ -1759,3 +1759,16 @@
   estimate and can choose 30 again. The on/off switch is unchanged.
 - **Not verified:** the minutes are estimates, not measured in mosques; no device run. Covered by unit tests
   (`after_prayer_adhkar_timing_test.dart`) and a widget test (`after_prayer_adhkar_setting_test.dart`).
+
+## D-127: Sleep timer, car mode, saved audio and a lighter way to fill playlists
+
+- The sleep timer runs for a number of minutes or to the end of the surah or juz, fades the last 30
+  seconds and pauses, so the media notification stays and the place is kept. A black sleep screen shows
+  the time left.
+- Car mode has few, large controls. The Listen page opens it and the sleep timer from two tiles.
+- Settings lists the saved recitation audio by reading, reciter and surah, with deletion and a size
+  limit (1 GB by default). The reciter that is playing is never trimmed.
+- Adding to a playlist never starts playback. Several surahs, passages or lists can be chosen at once,
+  and every entry shows its reciter by name.
+- The basmala that opens a surah is highlighted in the reader while it is recited.
+- A snack bar leaves after three seconds, including one with an action.

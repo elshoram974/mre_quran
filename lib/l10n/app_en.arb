@@ -2809,7 +2809,6 @@
   "listenFromAyah": "Play a passage…",
   "listenFromAyahPrevious": "Previous ayah number",
   "listenFromAyahNext": "Next ayah number",
-  "listenFromAyahStart": "Start",
   "listenStorage": "What you listen to is kept on this phone, so it plays again without a connection.",
   "recBarListen": "Listen",
   "recBarAyahOnly": "This ayah",
@@ -3071,25 +3070,8 @@
   "playlistDetailEmptyMessage": "Add a passage to start listening.",
   "playlistNotFound": "This playlist no longer exists",
   "playlistAddTitle": "Add to a playlist",
-  "playlistAdded": "Added to “{name}”",
-  "@playlistAdded": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "playlistAddFailed": "Couldn't add it",
   "playlistFull": "This list is full",
   "playlistLoadError": "Couldn't load your playlists",
-  "playlistDefaultName": "Playlist {number}",
-  "@playlistDefaultName": {
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
-  },
   "playlistFailed": "Couldn't save the change",
   "playlistDefaultPrefix": "Playlist",
   "recStorageTitle": "Recitation storage",

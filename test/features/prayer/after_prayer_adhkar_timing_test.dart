@@ -125,11 +125,11 @@ void main() {
     });
 
     test('the iqama the person set is the gap counted', () {
-      final settings = PrayerSettings(
+      const settings = PrayerSettings(
         adhkarReminder: true,
         iqamaReminder: true,
-        iqamaMinutes: const {DailyPrayer.asr: 25},
-        iqamaOff: const {DailyPrayer.maghrib},
+        iqamaMinutes: {DailyPrayer.asr: 25},
+        iqamaOff: {DailyPrayer.maghrib},
       );
       final alerts = plan(settings, _wednesday);
       final today = day(DateTime(2026, 10, 7));

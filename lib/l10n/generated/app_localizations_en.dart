@@ -3899,9 +3899,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listenFromAyahNext => 'Next ayah number';
 
   @override
-  String get listenFromAyahStart => 'Start';
-
-  @override
   String get listenStorage =>
       'What you listen to is kept on this phone, so it plays again without a connection.';
 
@@ -4231,23 +4228,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playlistAddTitle => 'Add to a playlist';
 
   @override
-  String playlistAdded(String name) {
-    return 'Added to “$name”';
-  }
-
-  @override
-  String get playlistAddFailed => 'Couldn\'t add it';
-
-  @override
   String get playlistFull => 'This list is full';
 
   @override
   String get playlistLoadError => 'Couldn\'t load your playlists';
-
-  @override
-  String playlistDefaultName(String number) {
-    return 'Playlist $number';
-  }
 
   @override
   String get playlistFailed => 'Couldn\'t save the change';

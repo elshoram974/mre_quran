@@ -3881,9 +3881,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get listenFromAyahNext => 'رقم الآية التالية';
 
   @override
-  String get listenFromAyahStart => 'ابدأ';
-
-  @override
   String get listenStorage =>
       'ما تستمع إليه يُحفظ على هاتفك، فيعمل من جديد دون اتصال.';
 
@@ -4213,23 +4210,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get playlistAddTitle => 'أضف إلى قائمة';
 
   @override
-  String playlistAdded(String name) {
-    return 'أُضيف إلى «$name»';
-  }
-
-  @override
-  String get playlistAddFailed => 'تعذّرت الإضافة';
-
-  @override
   String get playlistFull => 'هذه القائمة ممتلئة';
 
   @override
   String get playlistLoadError => 'تعذّر تحميل قوائمك';
-
-  @override
-  String playlistDefaultName(String number) {
-    return 'قائمة $number';
-  }
 
   @override
   String get playlistFailed => 'تعذّر حفظ التغيير';
