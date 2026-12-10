@@ -123,7 +123,7 @@ Why each capability:
 |---|---|
 | Tracking | No |
 | Data linked to you | لا شيء؛ كل المجمّع **Not linked** |
-| Export compliance (التشفير) | يستخدم HTTPS فقط → exempt (راجع صيغة السؤال) |
+| Export compliance (التشفير) | مضبوط في `Info.plist` (`ITSAppUsesNonExemptEncryption` = NO). نسخة قديمة بلا المفتاح: اختر None of the algorithms mentioned above |
 | Content rights | «يحتوي محتوى طرف ثالث ولدي الحق» — لا تجب بنعم قبل حل إذن الأصوات (المخاطر أسفل) |
 | Sign-in required | No |
 | Age rating | 4+؛ «محتوى المستخدمين»: ملاحظات المساجد من OpenStreetMap |

@@ -41,6 +41,9 @@
 	<true/>
 	<key>NSMotionUsageDescription</key>
 	<string>تقرأ بوصلة القبلة حساسات الحركة في جهازك لتعرف اتجاه الهاتف وميله، ولا تغادر قراءاتها جهازك. · The Qibla compass reads your device's motion sensors to tell which way the phone points and how it is tilted; the readings never leave your device.</string>
+	<!-- HTTPS and SHA-256 checks only: exempt from export compliance. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>GMSApiKey</key>
