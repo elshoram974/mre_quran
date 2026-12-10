@@ -141,8 +141,8 @@ clipping), and "Adhan-Fajr-Afasy" on archive.org (19 seconds of silence before i
 
 ## Licences to obtain before a release (the owner is handling them)
 
-**None of these recordings has a licence yet.** Their catalogue entries say "Permission pending" and link the
-page they came from. Uploaders on archive.org and GitHub gave no licence (except `egypt_harak`, marked Public
+**None of these recordings has a licence yet.** Their entries in `tool/audio/adhan_sources.json` say "Permission pending";
+the app's catalogue and its licences page name no licence for them, and claim none. Uploaders on archive.org and GitHub gave no licence (except `egypt_harak`, marked Public
 Domain Mark 1.0 by its uploader, which does not prove the muezzin agreed).
 
 | What | Whose permission | Why |

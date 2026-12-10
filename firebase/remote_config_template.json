@@ -55,12 +55,19 @@
           "description": "طبعات تُخفى عن الجميع حتى تُزال من هنا، مثل [\"warsh-kfqc\",\"qalon-kfqc\"]. المعرّفات: hafs-kfqc وwarsh-kfqc وqalon-kfqc وdouri-kfqc وshubah-kfqc. حفص لا يُخفى أبدًا، ومن اختار طبعة مخفية يقرأ حفصًا. [] = لا شيء مخفي.",
           "valueType": "JSON"
         },
-        "disabled_features": {
+        "enabled_features": {
           "defaultValue": {
-            "value": "[]"
+            "value": "[\"listen\",\"reader_listening\",\"playlists\",\"recitation_downloads\",\"car_mode\",\"sleep_timer\",\"quran_search\",\"bookmarks\",\"ayah_sharing\",\"tafsir\",\"asbab\",\"offline_mushaf\",\"prayer_guide\",\"adhkar\",\"duas\",\"mosques\",\"mosque_reports\",\"qibla\",\"prayer_times\",\"adhan\",\"prayer_alarms\",\"reminders\",\"fasting_reminders\",\"home_widgets\",\"app_shortcuts\",\"share_app\",\"licences\"]"
           },
-          "description": "ميزات تُخفى عن الجميع حتى تُزال من هنا، مثل [\"tafsir\",\"asbab\"]. tafsir يخفي زر التفسير في قائمة الآية، وasbab يخفي أسباب النزول من الآية ومن معلومات السورة. [] = كل شيء ظاهر.",
+          "description": "قائمة الميزات العاملة. احذف اسمًا لإيقافه عند الجميع. قائمة فارغة أو غير مقروءة = كل شيء يعمل. المصحف والإعدادات لا يُوقفان. أضف اسم كل ميزة جديدة هنا. الأسماء ومعانيها في docs/REMOTE_CONFIG_KEYS.md.",
           "valueType": "JSON"
+        },
+        "use_recitation_mirrors": {
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "true: إذا تعطل everyayah.com (404 أو 5xx أو لا يُوصل إليه والجهاز متصل) تُجلب التلاوة من مرآة للقارئ نفسه. false (الافتراضي): everyayah.com وحده.",
+          "valueType": "BOOLEAN"
         }
       }
     },
@@ -78,8 +85,27 @@
           "defaultValue": {
             "value": "1"
           },
-          "description": "رقم نسخة سياسة الخصوصية، مثل 2. محفوظ للمستقبل: التطبيق لا يطلب الموافقة على السياسة الآن، فتغييره لا يفعل شيئًا حتى يُبنى ذلك.",
+          "description": "رقم نسخة سياسة الخصوصية، مثل 2. حين يزيد على النسخة التي وافق عليها الشخص يعرض التطبيق النص الجديد ويطلب موافقته. انشر الصفحة أولًا وفيها meta policy-version بالرقم نفسه.",
           "valueType": "NUMBER"
+        }
+      }
+    },
+    "Support": {
+      "description": "وسائل التواصل في الإعدادات. القيمة الفارغة تخفي سطرها.",
+      "parameters": {
+        "contact_email": {
+          "defaultValue": {
+            "value": "riyadm2001@gmail.com"
+          },
+          "description": "البريد الذي يُراسَل منه الدعم من الإعدادات. فارغ = لا يظهر سطر البريد. لا قيمة بديلة داخل التطبيق.",
+          "valueType": "STRING"
+        },
+        "contact_whatsapp": {
+          "defaultValue": {
+            "value": "201553668845"
+          },
+          "description": "رقم واتساب للتواصل بالصيغة الدولية، مثل 201553668845. فارغ = لا يظهر سطر واتساب. لا قيمة بديلة داخل التطبيق.",
+          "valueType": "STRING"
         }
       }
     }

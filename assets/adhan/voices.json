@@ -15,10 +15,6 @@
       "bytes": 1080038,
       "sha256": "d275029f10ebd9e1cbbdbdba6aa1d5f07f2915b4a52d4aae36d9d7bc74cad298",
       "source": "https://github.com/abodehq/Athan-MP3/tree/cf1a9dd4f1e5e10009439099c5af74479ad332c0/Sounds",
-      "license": {
-        "name": "Permission pending",
-        "url": "https://github.com/abodehq/Athan-MP3/tree/cf1a9dd4f1e5e10009439099c5af74479ad332c0/Sounds"
-      },
       "credit": "Nasser Al-Qatami (recitation) · TVQuran.com",
       "builtIn": true
     },
@@ -36,10 +32,6 @@
       "bytes": 562360,
       "sha256": "d03e57bf88adab8d92bc1502dac5a809aec52d1c931b1a13ac3fb61a3e268bc2",
       "source": "https://archive.org/details/AD3YA---SHEKH---METOLLYAL---SHA3RAWY---MP3---Qass--nabwy--MP3",
-      "license": {
-        "name": "Permission pending",
-        "url": "https://archive.org/details/AD3YA---SHEKH---METOLLYAL---SHA3RAWY---MP3---Qass--nabwy--MP3"
-      },
       "credit": "Sheikh Muhammad Metwalli Al-Shaarawy (supplication)",
       "url": "https://elshoram974.github.io/mre_quran_global/adhan/dua_after_adhan_shaarawy.m4a",
       "extension": "m4a",
@@ -64,10 +56,6 @@
       "bytes": 1818143,
       "sha256": "12dc0334fc4d557db1a0f52592fdd0bec9ee4750349de2517a4dd9f3350ffea2",
       "source": "https://archive.org/details/adhan-call-to-prayer-mishary-rashid-alafasy-fajr-maqam-hijaz-hd-320-kbps-1",
-      "license": {
-        "name": "Permission pending",
-        "url": "https://archive.org/details/adhan-call-to-prayer-mishary-rashid-alafasy-fajr-maqam-hijaz-hd-320-kbps-1"
-      },
       "credit": "Mishary Rashid Alafasy (recitation)",
       "builtIn": true
     },
@@ -85,10 +73,6 @@
       "bytes": 2616292,
       "sha256": "8183c49cfaed2d34364a28e55d743385469d6c402a0607dbc2e32b5fec14590b",
       "source": "https://archive.org/details/adhan-from-egypt-abdulnasser-harak",
-      "license": {
-        "name": "Permission pending",
-        "url": "https://archive.org/details/adhan-from-egypt-abdulnasser-harak"
-      },
       "credit": "Abdulnasser Harak (recitation); uploaded by Summernight",
       "url": "https://elshoram974.github.io/mre_quran_global/adhan/egypt_harak.m4a",
       "extension": "m4a",
@@ -113,10 +97,6 @@
       "bytes": 2828271,
       "sha256": "fbacac1c970492a3e736c82fbbe9c2897eb86987f49a98d539adbd842c889ca6",
       "source": "https://archive.org/details/VeryBeautifulAdhaanByMisharyAlAfasy",
-      "license": {
-        "name": "Permission pending",
-        "url": "https://archive.org/details/VeryBeautifulAdhaanByMisharyAlAfasy"
-      },
       "credit": "Mishary Rashid Alafasy (recitation)",
       "url": "https://elshoram974.github.io/mre_quran_global/adhan/mishary_alafasy.m4a",
       "extension": "m4a"
@@ -135,10 +115,6 @@
       "bytes": 2936610,
       "sha256": "644c3b8a1c60c789d5b3eabf21b0200c3eb0ecaddae7930eebd028664817c25d",
       "source": "https://archive.org/details/MakkahFajrAdhan6913SheikhAliMullah",
-      "license": {
-        "name": "Permission pending",
-        "url": "https://archive.org/details/MakkahFajrAdhan6913SheikhAliMullah"
-      },
       "credit": "Sheikh Ali Mullah (recitation)",
       "url": "https://elshoram974.github.io/mre_quran_global/adhan/makkah_ali_mullah_fajr.m4a",
       "extension": "m4a",
@@ -163,10 +139,6 @@
       "bytes": 2245065,
       "sha256": "b9cafb1b9656339d488cdcec2e57097f5ef839acfcd04c7998269cf5848f764f",
       "source": "https://github.com/abodehq/Athan-MP3/tree/cf1a9dd4f1e5e10009439099c5af74479ad332c0/Sounds",
-      "license": {
-        "name": "Permission pending",
-        "url": "https://github.com/abodehq/Athan-MP3/tree/cf1a9dd4f1e5e10009439099c5af74479ad332c0/Sounds"
-      },
       "credit": "Mansoor Az-Zahrani (recitation) · TVQuran.com",
       "url": "https://elshoram974.github.io/mre_quran_global/adhan/mansoor_zahrani_fajr.m4a",
       "extension": "m4a"
@@ -185,10 +157,6 @@
       "bytes": 2960608,
       "sha256": "4e62f7e262829971b0e01b68b298adbd644d92b212603851b463e212711c7b80",
       "source": "https://github.com/abodehq/Athan-MP3/tree/cf1a9dd4f1e5e10009439099c5af74479ad332c0/Sounds",
-      "license": {
-        "name": "Permission pending",
-        "url": "https://github.com/abodehq/Athan-MP3/tree/cf1a9dd4f1e5e10009439099c5af74479ad332c0/Sounds"
-      },
       "credit": "Malek Chebae (recitation) · TVQuran.com",
       "url": "https://elshoram974.github.io/mre_quran_global/adhan/malek_chebae_fajr.m4a",
       "extension": "m4a"

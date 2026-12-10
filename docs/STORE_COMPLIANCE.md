@@ -41,7 +41,7 @@ the store sees no location foreground service.
   sends its Firebase installation ID, the app's version and the platform. Declare it under "Device or other
   IDs" (already declared for Crashlytics), purpose App functionality. Collected: Yes. Shared: No. Required: Yes
   (it cannot be turned off; nothing is read about the person). See `docs/REMOTE_CONFIG_PLAN.md`.
-- **Recitation (D-120):** playing an ayah that is not on the phone requests its MP3 from everyayah.com, which can see the phone's IP address and the reciter and ayah asked for. Nothing else is sent, there is no account or identifier, and nothing is sent for an ayah already kept. Downloads the person asks for (D-130) request the same files from the same host, in the background through the system downloader, with the app's user agent; they can be deleted in the app. The phone's connection type (Wi-Fi or mobile data) is read on the device to warn about data use and is not sent anywhere. Declare nothing new if the IP address alone is not collected by the app itself; mention the third party in the privacy policy.
+- **Recitation (D-120):** playing an ayah that is not on the phone requests its MP3 from everyayah.com, which can see the phone's IP address and the reciter and ayah asked for. Nothing else is sent, there is no account or identifier, and nothing is sent for an ayah already kept. Downloads the person asks for (D-130) request the same files from the same host, in the background through the system downloader, with the app's user agent; they can be deleted in the app. The phone's connection type (Wi-Fi or mobile data) is read on the device to warn about data use and is not sent anywhere. Only when Remote Config's `use_recitation_mirrors` is on (off by default) and everyayah.com fails a request does the same request go to cdn.islamic.network or mirrors.quranicaudio.com (D-135); name them with it. Declare nothing new if the IP address alone is not collected by the app itself; mention the third party in the privacy policy.
 - **No analytics, no ads, no accounts.**
 - **Downloads** (`background_downloader`): its `UIDTJobService` (user-initiated data transfer) and the
   `FOREGROUND_SERVICE` permission come from the Mushaf pack downloads. Play may ask for a foreground-service
@@ -59,9 +59,34 @@ the store sees no location foreground service.
 - **Remote Config (Firebase):** sends the Firebase installation ID to read the app's settings from afar. Not
   linked to the person, not used for tracking; review whether App Store Connect asks for "Device ID" under App
   Functionality.
-- **Privacy manifest:** the plugins used ship their own `PrivacyInfo.xcprivacy`. Before the first App Store
-  upload, add an app-level manifest in Xcode if the build report asks for one (this needs the Xcode project, so
-  it is not done from the command line).
+- **Privacy manifest:** `ios/Runner/PrivacyInfo.xcprivacy` declares the collected data (coarse and precise
+  location, search history, other user content, device ID, crash and diagnostic data; none linked, none for
+  tracking) and the app's own required-reason APIs (user defaults `CA92.1` and `1C8F.1`, file timestamps
+  `C617.1`); `ios/PrayerWidget/PrivacyInfo.xcprivacy` declares user defaults `1C8F.1`. Plugins ship their own.
+  Keep them in step with the App Privacy answers.
+- **Saving a shared picture (iOS):** the share sheet's "Save Image" needs `NSPhotoLibraryAddUsageDescription`
+  (`Info.plist` and both `InfoPlist.strings`). Android needs no permission: the receiving app reads the file
+  from the cache through the share plugin's provider.
+
+## Privacy policy and consent (D-132)
+
+- The policy is readable in the app (Settings, Privacy) and on the web; both stores need the web address in the
+  listing.
+- AppGallery installs, and Android phones without Google Play services, agree to it before anything starts. Check on
+  a Huawei phone: first launch shows only the consent screen, and nothing but the policy page is requested before
+  "agree".
+- Crashlytics is off in the Android manifest and in `Info.plist`; the app turns it on at start-up. Check the release
+  build sends no request to Crashlytics before consent.
+- **Open:** Apple guideline 5.1.1(ii) asks for consent to collect usage data; crash reports are on by default with an
+  opt-out. If review objects, `consentComesFirst` is the one place to widen.
+- The policy (ar, en) was rewritten to match the code: precise location, its purpose and what leaves at what
+  rounding, Remote Config and the Firebase installation ID, the Google Maps SDK, Crashlytics, sharing, downloads,
+  search, withdrawal and deletion, contact. It must be published (`mre_quran_global`) before release; while the
+  version stays 1, installs that already cached a page keep it.
+- Precise location stays by the owner's decision (prayer, end and fasting times). It is asked only after a press;
+  a device-chosen place is read again, silently, at each start while the permission stands.
+- Contact lines in the settings come from Remote Config (D-133) and are hidden when empty. Apple (1.5) wants an easy
+  way to make contact: keep at least one set; the policy's own contact section is the fallback.
 
 ## Before a release
 

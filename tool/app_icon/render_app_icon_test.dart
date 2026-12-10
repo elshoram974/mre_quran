@@ -1,21 +1,14 @@
 // Draws the app icon, Mushafi's own design: an open Mushaf in cream inside a
-// gold eight-pointed star, on deep navy. It is the star of the launch screen
-// with the book the app is for.
+// gold eight-pointed star, on deep navy.
 //
-// Writes every size the platforms ask for, from this one drawing:
-//   Android  res/mipmap-*/ic_launcher.png (full square, no transparent
-//            corner, so a launcher that puts a legacy icon on a plate of its
-//            own shows no white around it) and ic_launcher_round.png (a
-//            disc, for launchers that ask for a round icon),
-//            res/mipmap-*/ic_launcher_foreground.png and
-//            ic_launcher_monochrome.png (adaptive and themed icons; the
-//            background is @color/ic_launcher_background),
-//   iOS      Assets.xcassets/AppIcon.appiconset (full square, no alpha),
-//   stores   docs/store/icon-512.png,
-// and the star of iOS's launch screen (LaunchImage.imageset, 96 points).
+// Writes the 1024 masters in app_assets/icon, the stores' 512 icon and iOS's
+// launch star. Every platform size is then made from the masters by
+// flutter_launcher_icons (flutter_launcher_icons.yaml):
+//
+//   flutter test tool/app_icon/render_app_icon_test.dart
+//   dart pub global run flutter_launcher_icons
+//
 // Android's launch star is a vector: res/drawable/splash_star.xml.
-//
-// Run: flutter test tool/app_icon/render_app_icon_test.dart
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -28,67 +21,46 @@ const Color _navyDeep = Color(0xFF0E121A);
 const Color _gold = Color(0xFFE3C27A);
 const Color _cream = Color(0xFFF4EBD8);
 
-const String _res = 'android/app/src/main/res';
-const String _ios = 'ios/Runner/Assets.xcassets/AppIcon.appiconset';
+const String _icons = 'app_assets/icon';
 
-/// What is drawn: the whole icon, the adaptive foreground, or its one-colour
-/// (themed) form.
-enum _Layer { full, foreground, monochrome }
+/// What is drawn.
+enum _Layer {
+  /// The whole icon, square to the edges: iOS and the stores round it.
+  full,
+
+  /// The whole icon with round corners and clear around them: the icon of an
+  /// Android too old for adaptive ones, which shows it as it is.
+  rounded,
+
+  /// The mark alone on clear, the size it has in the whole icon: iOS's dark and
+  /// tinted forms.
+  mark,
+
+  /// The mark inside Android's safe zone, for the adaptive foreground.
+  foreground,
+
+  /// The one-colour form inside the safe zone, for themed icons.
+  monochrome,
+
+  /// The one-colour form as large as the canvas allows.
+  mono,
+}
 
 void main() {
   testWidgets('renders the app icon', (tester) async {
     await tester.runAsync(() async {
-      const densities = {
-        'mdpi': 1.0,
-        'hdpi': 1.5,
-        'xhdpi': 2.0,
-        'xxhdpi': 3.0,
-        'xxxhdpi': 4.0,
+      const masters = {
+        'mushafi-icon-1024.png': _Layer.full,
+        'mushafi-icon-rounded-1024.png': _Layer.rounded,
+        'mushafi-mark-1024.png': _Layer.mark,
+        'mushafi-foreground-1024.png': _Layer.foreground,
+        'mushafi-monochrome-1024.png': _Layer.monochrome,
+        'mushafi-mono-1024.png': _Layer.mono,
       };
-      for (final MapEntry(key: name, value: scale) in densities.entries) {
-        await _write(
-          '$_res/mipmap-$name/ic_launcher.png',
-          48 * scale,
-          _Layer.full,
-        );
-        await _write(
-          '$_res/mipmap-$name/ic_launcher_round.png',
-          48 * scale,
-          _Layer.full,
-          disc: true,
-        );
-        await _write(
-          '$_res/mipmap-$name/ic_launcher_foreground.png',
-          108 * scale,
-          _Layer.foreground,
-        );
-        await _write(
-          '$_res/mipmap-$name/ic_launcher_monochrome.png',
-          108 * scale,
-          _Layer.monochrome,
-        );
+      for (final MapEntry(key: file, value: layer) in masters.entries) {
+        await _write('$_icons/$file', 1024, layer);
       }
-      const ios = {
-        'Icon-App-20x20@1x.png': 20.0,
-        'Icon-App-20x20@2x.png': 40.0,
-        'Icon-App-20x20@3x.png': 60.0,
-        'Icon-App-29x29@1x.png': 29.0,
-        'Icon-App-29x29@2x.png': 58.0,
-        'Icon-App-29x29@3x.png': 87.0,
-        'Icon-App-40x40@1x.png': 40.0,
-        'Icon-App-40x40@2x.png': 80.0,
-        'Icon-App-40x40@3x.png': 120.0,
-        'Icon-App-60x60@2x.png': 120.0,
-        'Icon-App-60x60@3x.png': 180.0,
-        'Icon-App-76x76@1x.png': 76.0,
-        'Icon-App-76x76@2x.png': 152.0,
-        'Icon-App-83.5x83.5@2x.png': 167.0,
-        'Icon-App-1024x1024@1x.png': 1024.0,
-      };
-      for (final MapEntry(key: file, value: size) in ios.entries) {
-        await _write('$_ios/$file', size, _Layer.full);
-      }
-      await _write('docs/store/icon-512.png', 512, _Layer.full);
+      await _write('app_assets/store/icon-512.png', 512, _Layer.full);
       const launch = 'ios/Runner/Assets.xcassets/LaunchImage.imageset';
       for (final (file, scale) in [
         ('LaunchImage.png', 1),
@@ -101,16 +73,8 @@ void main() {
   });
 }
 
-Future<void> _write(
-  String path,
-  double size,
-  _Layer layer, {
-  bool disc = false,
-}) => _writeWith(
-  path,
-  size,
-  (canvas, side) => _paint(canvas, side, layer, disc: disc),
-);
+Future<void> _write(String path, double size, _Layer layer) =>
+    _writeWith(path, size, (canvas, side) => _paint(canvas, side, layer));
 
 Future<void> _writeWith(
   String path,
@@ -131,26 +95,36 @@ Future<void> _writeWith(
     ..writeAsBytesSync(bytes!.buffer.asUint8List());
 }
 
-void _paint(Canvas canvas, double s, _Layer layer, {bool disc = false}) {
+void _paint(Canvas canvas, double s, _Layer layer) {
   final centre = Offset(s / 2, s / 2);
-  final mono = layer == _Layer.monochrome;
+  final mono = layer == _Layer.mono || layer == _Layer.monochrome;
   final gold = mono ? Colors.white : _gold;
   final cream = mono ? Colors.white : _cream;
 
-  if (layer == _Layer.full) {
+  if (layer == _Layer.full || layer == _Layer.rounded) {
     final paper = Paint()
       ..shader = ui.Gradient.radial(centre, s * 0.7, [_navy, _navyDeep]);
-    if (disc) {
-      canvas.drawCircle(centre, s / 2, paper);
+    final square = Offset.zero & Size.square(s);
+    if (layer == _Layer.rounded) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(square, Radius.circular(s * 0.225)),
+        paper,
+      );
     } else {
-      canvas.drawRect(Offset.zero & Size.square(s), paper);
+      canvas.drawRect(square, paper);
     }
   }
 
-  // The adaptive foreground keeps its drawing in the middle 66 of 108, the
-  // part every launcher shape shows.
-  final scale = layer == _Layer.full ? 1.0 : 66 / 108 * 1.12;
-  final radius = s * 0.37 * scale;
+  // The star's reach from the centre, as a share of the side. Android's
+  // launchers always show the middle 66 of 108, a radius of 0.305.
+  final radius =
+      s *
+      switch (layer) {
+        _Layer.full || _Layer.rounded => 0.37,
+        _Layer.mark => 0.37,
+        _Layer.mono => 0.46,
+        _Layer.foreground || _Layer.monochrome => 0.26,
+      };
 
   // The star: two squares, outlined, lightly filled.
   final star = Path();
@@ -177,6 +151,9 @@ void _paint(Canvas canvas, double s, _Layer layer, {bool disc = false}) {
 
   // The open Mushaf: two pages rising from the spine, their top and bottom
   // edges bowed like a book's, on a darker leaf that gives them thickness.
+  // The one-colour form is tinted by its alpha alone, so what is drawn in
+  // another colour on the pages is cut out of them there.
+  canvas.saveLayer(Offset.zero & Size.square(s), Paint());
   final half = radius * 0.54;
   final top = centre.dy - radius * 0.28;
   final bottom = centre.dy + radius * 0.26;
@@ -206,29 +183,31 @@ void _paint(Canvas canvas, double s, _Layer layer, {bool disc = false}) {
     }
     canvas.drawPath(pageOf(side, 0), Paint()..color = cream);
     // Lines of text on the page.
-    if (!mono) {
-      final ink = Paint()
-        ..color = _navy.withValues(alpha: 0.5)
-        ..strokeWidth = radius * 0.028
-        ..strokeCap = StrokeCap.round;
-      for (var line = 1; line <= 4; line++) {
-        final y = top + bow * 0.6 + (bottom - top) * line / 5.2;
-        canvas.drawLine(
-          Offset(centre.dx + side * half * 0.2, y),
-          Offset(centre.dx + side * half * 0.82, y - bow * 0.35),
-          ink,
-        );
-      }
+    final ink = Paint()
+      ..color = _navy.withValues(alpha: 0.5)
+      ..blendMode = mono ? BlendMode.clear : BlendMode.srcOver
+      ..strokeWidth = radius * 0.028
+      ..strokeCap = StrokeCap.round;
+    for (var line = 1; line <= 4; line++) {
+      final y = top + bow * 0.6 + (bottom - top) * line / 5.2;
+      canvas.drawLine(
+        Offset(centre.dx + side * half * 0.2, y),
+        Offset(centre.dx + side * half * 0.82, y - bow * 0.35),
+        ink,
+      );
     }
   }
   // The spine.
-  canvas.drawLine(
-    Offset(centre.dx, top + bow),
-    Offset(centre.dx, bottom + bow),
-    Paint()
-      ..color = mono ? Colors.transparent : _gold
-      ..strokeWidth = radius * 0.04,
-  );
+  canvas
+    ..drawLine(
+      Offset(centre.dx, top + bow),
+      Offset(centre.dx, bottom + bow),
+      Paint()
+        ..color = _gold
+        ..blendMode = mono ? BlendMode.clear : BlendMode.srcOver
+        ..strokeWidth = radius * 0.04,
+    )
+    ..restore();
 }
 
 /// The launch star in the gold accent, as Android draws it at rest:

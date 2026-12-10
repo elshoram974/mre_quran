@@ -1,0 +1,18 @@
+# Makes every platform's icon sizes from the masters that
+# tool/app_icon/render_app_icon_test.dart draws. The tool runs globally (its
+# dependencies clash with the app's):
+#   dart pub global activate flutter_launcher_icons
+#   dart pub global run flutter_launcher_icons
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: app_assets/icon/mushafi-icon-1024.png
+  image_path_android: app_assets/icon/mushafi-icon-rounded-1024.png
+  adaptive_icon_background: "#161B26"
+  adaptive_icon_foreground: app_assets/icon/mushafi-foreground-1024.png
+  adaptive_icon_foreground_inset: 0
+  adaptive_icon_monochrome: app_assets/icon/mushafi-monochrome-1024.png
+  image_path_ios_dark_transparent: app_assets/icon/mushafi-mark-1024.png
+  image_path_ios_tinted_grayscale: app_assets/icon/mushafi-mark-1024.png
+  desaturate_tinted_to_grayscale_ios: true
+  remove_alpha_ios: true

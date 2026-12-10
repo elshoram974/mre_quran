@@ -177,6 +177,11 @@ an API 29 arm64 emulator, the UI thread spent under 1 ms a letter both before an
 and 23 ms a frame, mostly the emulator's GL) did not change with the search; the emulator does not show the jank
 reported on a phone. Measure this phase on a physical phone before and after any further change to the search.
 
+- **Privacy consent and features (D-132, D-133), not measured yet:** before the first frame the start-up now reads
+  the consent record and, until the policy has been agreed to, asks the platform for the installer and for Play
+  services (once agreed it is the record alone); where nothing was agreed and none is required, this repeats each
+  start. The kept feature list is read in parallel with the settings. Measure `release` marks again.
+
 ## Rules
 
 - Do not await independent work one after another before `runApp`. Run it in parallel.

@@ -848,11 +848,10 @@
 ## D-073: Notifications carry the app's star, not its launcher icon
 
 - **Decision:** Android draws a notification's small icon from its shape alone, so the launcher icon showed as a
-  blank disc. Every notice (the adhan's, the reminders', the plugin's) uses `ic_stat_mre`: the app's eight-pointed
-  star, white on transparent, its middle dot cut out. One file, `res/drawable/ic_stat_mre.png`, 96 px (the size
-  the densest screens show at 24 dp), so it is sharp on every phone and the system scales it down where needed;
-  drawn by `tool/app_icon/render_notification_icon_test.dart`. It is kept from resource shrinking in
-  `res/raw/keep.xml` because the plugin finds it by name.
+  blank disc. Every notice (the adhan's, the reminders', the plugin's) uses `ic_stat_mre`: the one-colour Mushafi
+  mark (eight-pointed star and open book), white on transparent. One file per density,
+  `res/drawable-*dpi/ic_stat_mre.png`, 24 dp each, scaled from `app_assets/icon/mushafi-mono-1024.png`. It is kept
+  from resource shrinking in `res/raw/keep.xml` because the plugin finds it by name.
 
 ## D-074: A report that fails is dropped, never reported again
 
@@ -1866,3 +1865,88 @@
   question when it is all saved.
 - **Not verified:** no device run: background continuation, the notification and the mobile-data check need one on
   Android (with and without Google services) and iOS. The size is an estimate.
+
+## D-132: The privacy policy inside the app, and consent first where it is expected
+
+- **In the app:** the settings open a page that renders the hosted policy (`mre_quran_global/privacy/index.html`)
+  natively with `flutter_widget_from_html_core` (pure Dart, no WebView, so the same on GMS, Huawei and Apple;
+  `flutter_html` is not maintained as actively, and a WebView needs one per platform). Only the app language's
+  `<section lang>` is shown, in the theme's colours. The web address stays one tap away.
+- **Kept:** the page declares `<meta name="policy-version">`. It is fetched the first time, kept in the app's support
+  folder, and fetched again only when Remote Config's `privacy_policy_version` is higher than the copy held. A copy is
+  bundled (`assets/legal/privacy.html`, kept equal by a test), so consent is never impossible offline.
+- **Consent first:** for an install from AppGallery, and for Android without Google Play services (in practice Huawei
+  and phones sold under the same consent-first rules, however the app got there), the first launch shows only the
+  consent screen, before Firebase, Remote Config or any other service starts. Declining explains and closes the app.
+  Google Play and App Store installs get no wall: no rule of theirs asks for one for local features and crash reports
+  that can be turned off, with the policy in the app.
+- **Updated:** for everyone, a version above the one agreed to (or the one the install started with) lays the new text
+  over the app with an agree button, only once a page of that version has been had.
+- **Collection:** Crashlytics' native auto-collection is off in both manifests; Dart turns it on at start-up by the
+  person's choice, which Crashlytics keeps for later launches. This supersedes D-005's "from the first launch": a
+  crash before Dart on the very first launch is not reported.
+
+## D-133: Features and contact lines from Remote Config
+
+- `enabled_features` lists the features that are on (`lib/core/features/`). Everything is on unless a readable list
+  naming at least one known feature arrives. The Mushaf, its index and the settings cannot be turned off. A feature
+  left out is hidden, its routes open the Mushaf, its notifications are cancelled and nothing of it starts. The last
+  list is kept on the device for the next start and for the background re-plan.
+- It replaces `disabled_features` (never released). A new feature must be added to the console's list before the
+  release that holds it.
+- `licences` hides the settings entry only: the page stays reachable from the foot of the policy, because the
+  licences (CC BY, OFL, MIT, Apache, the publishers' terms) ask that their credit be kept.
+- `contact_email` and `contact_whatsapp` give the contact lines, with no value in the app: an empty one hides its
+  line. The policy's text still carries both.
+
+## D-134: No licence is named for a recording that has none
+
+- By the owner's choice the app says nothing of permissions for the adhan, iqama, prayer-near and takbir recordings:
+  no "pending", no "published for public use", and no claim of a licence or an approval. Their credit and source
+  stay. The catalogue carries no `license` for them; `tool/audio/adhan_sources.json` and `docs/AUDIO_SOURCES.md`
+  keep the true record, and the licences are still to be obtained. everyayah.com had no such line in the app.
+- This hides the status, not the risk: `docs/STORE_SUBMISSION.md` B3 and B4 stand.
+
+## D-135: A mirror for the recitation when everyayah.com cannot serve
+
+- **Asked:** if everyayah.com goes down, another host takes its place and nothing stops.
+- **Switch:** mirrors are used only when both hold: Remote Config's `use_recitation_mirrors` is true (bundled
+  default false, so with no config, before consent or where Firebase cannot be reached only everyayah.com is used),
+  and everyayah.com failed that very request (HTTP 404 or 5xx, or unreachable while the phone is online). A 429, 403,
+  a page answered with 200, or no connection never goes to a mirror. Turning the switch off holds from the next
+  request, and takes back downloads queued from a mirror.
+- **Order:** everyayah.com first, always. Then Islamic Network's CDN (`cdn.islamic.network`, alquran.cloud) for
+  Alafasy, Husary, Minshawi, Hudhaify, As-Sudais, Ash-Shatri and Ar-Rifai, then QuranicAudio's copy of EveryAyah
+  (`mirrors.quranicaudio.com/everyayah/`) for those and for Husary (Mujawwad), Minshawi (Mujawwad), Abdul Basit
+  (both), Ash-Shuraym, Al-Ghamdi, Ayyoub, At-Tablawi and Ad-Dussary. Saving, saving ahead and downloads do this;
+  streaming always names everyayah.com, and a stream that fails is saved this way and played from the phone. Files are
+  stored by reciter, so any host fills the same cache.
+- **No fallback:** Al-Muaiqly, Al-Budair, Mustafa Ismail and the three Warsh reciters. King Saud University's Ayat
+  (`quran.ksu.edu.sa`) carries Al-Muaiqly with a different 001001.mp3, publishes no terms found and often drops
+  connections, so it is not used.
+- **Checked (2026-12-10):** QuranicAudio's files have the size of EveryAyah's for ayahs across the Mushaf and equal
+  SHA-256 on the samples downloaded. Islamic Network's differ only in their ID3 tag: the same audio frames on samples
+  of all seven. Its other editions are other encodings or differ (Husary Mujawwad at 2:255) and are not listed.
+- **Basmala:** a mirror is asked for the reciter's 001001.mp3, as it has no `bismillah.mp3`. It is the same voice and
+  words, though for some reciters another take than EveryAyah's file.
+- **Failing mirrors:** a mirror that does not answer, errs, or answers with a page or a stub is asked after the other
+  for 5 minutes. In a download, a file everyayah.com failed is asked from a mirror in the next batch.
+- **Terms (not a clearance):** EveryAyah states none (B4 in `docs/STORE_SUBMISSION.md`). alquran.cloud allows
+  streaming and downloading for personal and educational use and asks for caching; recitations stay the reciters', who
+  may ask a commercial product to remove them. QuranicAudio says personal use, not commercial; Quran Foundation's
+  developer terms cover its hosts: credit Quran Foundation and the reciter, keep files at most 1 week unless the person
+  asked for the download. The app does not enforce that week on clips kept after playing, nor show that credit.
+
+
+The mirrors are a temporary backup only: everyayah.com is always asked first, a mirror is used only
+while it cannot answer a request, with the switch on. A clip saved from a mirror stays in
+the same cache.
+
+## D-136: The app icon, and the wide reader's rail and player
+
+- **Icon:** a gold eight-pointed star, lightly filled with its gold, holding an open Mushaf, on navy. The masters in
+  `app_assets/icon` are drawn by `tool/app_icon/render_app_icon_test.dart`; `flutter_launcher_icons` makes every size
+  (adaptive, themed, iOS dark and tinted). It runs as a global tool: its dependencies clash with the app's.
+- **Wide reader:** the Mushaf keeps the rail's width free, even with the rail hidden, so no text lies under the glass
+  and the page does not move. The recitation player docks in the bottom row beside the page pills.
+

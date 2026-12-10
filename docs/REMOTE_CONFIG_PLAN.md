@@ -101,9 +101,11 @@ Play لا تُرفعان معًا دائمًا.
 
 ## 4. الرفع إلى Firebase console
 
+من الطرفية: `firebase deploy --only remoteconfig --project mre-golden-quran-2026` (يستبدل القالب المنشور كله).
+
 1. Firebase console، مشروع `mre-golden-quran-2026`، ثم Remote Config.
 2. القائمة (⋮) ثم «Publish from a file» (نشر من ملف)، واختر `firebase/remote_config_template.json`، ثم Publish.
-   يضع المجموعات الأربع (`App_Update`، `Store_Links`، `Content`، `Legal`) بمفاتيحها ووصف كل مفتاح.
+   يضع المجموعات الخمس (`App_Update`، `Store_Links`، `Content`، `Legal`، `Support`) بمفاتيحها ووصف كل مفتاح.
 3. القيم في القالب لا تطلب أي تحديث ولا تخفي شيئًا. روابط المتاجر فارغة (فتبقى روابط
    `AppConfig`) حتى تُنشأ صفحات المتاجر، ثم تُكتب هنا بلا تحديث للتطبيق.
 4. عند كل رفع لنسخة جديدة: ارفع `current_version` للمتجر المعني إلى رقم بنائها، و`show_update: true` ليُعرض
@@ -121,9 +123,11 @@ Play لا تُرفعان معًا دائمًا.
 | `play_store_link`، `app_store_link`، `app_gallery_link` | زر التحديث يفتح رابط متجر التثبيت، والمشاركة تضيف الروابط. رابط غير https/http يُتجاهل |
 | `mushaf_media_hosts` | `{"hafs-kfqc": {"base": "…/mushafs/hafs/kfqc", "archives": "…/releases/download/v1.1.1"}}`: الصفحات والحزم من هنا بدل ما في الـ manifest، وبصمة كل ملف كما هي |
 | `disabled_mushaf_editions` | الطبعة تختفي من الاختيار ومن الحزم، ومن اختارها يقرأ حفصًا حتى تعود، واختياره محفوظ. `hafs-kfqc` لا يُخفى |
-| `disabled_features` | `"tafsir"` يخفي زر التفسير، و`"asbab"` يخفي أسباب النزول (من الآية ومن معلومات السورة) |
+| `enabled_features` | الميزات العاملة (D-133)؛ ما ليس فيها يختفي |
+| `use_recitation_mirrors` | `true`: مرآة للتلاوة حين يفشل everyayah.com في الطلب نفسه (D-135). الافتراضي `false` |
+| `contact_email`، `contact_whatsapp` | سطرا التواصل في الإعدادات؛ الفارغ يخفي سطره |
 | `privacy_policy_url` | رابط سياسة الخصوصية في الإعدادات؛ فارغ = رابط `AppConfig` |
-| `privacy_policy_version` | محفوظ للمستقبل، لا يُستخدم الآن |
+| `privacy_policy_version` | أكبر من المُوافَق عليه: شاشة «حُدِّثت السياسة» (D-132) |
 
 القراءة تبدأ مع بناء أول شاشة ولا يُنتظر جوابها، فلا تؤخر الإطلاق: يُفعَّل ما جُلب آخر مرة فورًا (بلا إنترنت أيضًا)، ثم جلب (مرة في الساعة
 على الأكثر في الإصدار)، ثم كل تغيير يُنشر يصل فورًا بالمستمع. أي قيمة لا تُقرأ ترجع للافتراضي.

@@ -66,6 +66,8 @@ dependencies:
   just_audio: ^0.10.6
   audio_service: ^0.18.19
   audio_session: ^0.2.4
+  flutter_widget_from_html_core: ^0.17.4
+  html: ^0.15.7
 dev_dependencies:
   flutter_driver:
     sdk: flutter
@@ -105,6 +107,8 @@ flutter:
     - assets/prayer_guide/guide.ar.json
     - assets/adhan/voices.json
     - assets/reminders/weekly.json
+    # The privacy policy as hosted, for a first launch offline (D-132).
+    - assets/legal/privacy.html
     # The adhan's opening, the iqama phrase and the voices of the reminders
     # before the prayers as iOS notification sounds; iOS only.
     - path: assets/adhan/ios/adhan_regular.caf

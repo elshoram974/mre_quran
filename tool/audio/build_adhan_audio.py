@@ -221,13 +221,13 @@ def main() -> None:
             "bytes": target.stat().st_size,
             "sha256": sha256(target),
             "source": recording["source"],
-            # The rights in these recordings are being asked for; see
-            # docs/AUDIO_SOURCES.md before a release.
-            "license": recording.get(
-                "license",
-                {"name": "Permission pending", "url": recording["source"]}),
             "credit": recording["credit"],
         }
+        # The app names a licence only where there is one. A recording still
+        # being asked for (docs/AUDIO_SOURCES.md) carries none.
+        licence = recording.get("license")
+        if licence and licence["name"] != "Permission pending":
+            voice["license"] = licence
         if bundled:
             voice["builtIn"] = True
         elif options.serve in ("media", "global") or cropped:
