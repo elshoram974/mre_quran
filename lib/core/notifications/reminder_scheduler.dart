@@ -443,6 +443,17 @@ class LocalReminderScheduler implements ReminderScheduler {
     }
   }
 
+  // iOS throws for every notification set while it may not show any, as it is
+  // until the person is asked. The next re-plan after they say yes sets them.
+  Future<bool> _refusedByIos() async {
+    final ios = _plugin
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >();
+    if (ios == null) return false;
+    return (await ios.checkPermissions())?.isEnabled == false;
+  }
+
   @override
   Future<void> schedule({
     required int id,
@@ -456,6 +467,7 @@ class LocalReminderScheduler implements ReminderScheduler {
     ReminderChannel channel = ReminderChannel.adhkar,
     String? settingsLabel,
   }) async {
+    if (await _refusedByIos()) return;
     await _ensureZone();
     final first = firstFiring(
       tz.TZDateTime.now(tz.local),
@@ -544,6 +556,7 @@ class LocalReminderScheduler implements ReminderScheduler {
     bool silent = false,
     String? settingsLabel,
   }) async {
+    if (await _refusedByIos()) return;
     await _ensureZone();
     final urgent =
         channel == ReminderChannel.prayer ||
