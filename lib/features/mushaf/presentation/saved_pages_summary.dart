@@ -42,6 +42,7 @@ class SavedPagesRing extends ConsumerWidget {
     super.key,
     required this.edition,
     this.size = AppTokens.badgeSmall,
+    this.progress,
   });
 
   /// The reading.
@@ -50,12 +51,17 @@ class SavedPagesRing extends ConsumerWidget {
   /// Its width and height.
   final double size;
 
+  /// While the reading downloads, how far it has come, 0–1, shown in place
+  /// of the pages counted on the phone, so the ring moves with the bar and
+  /// the percent beside it. Null at rest.
+  final double? progress;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final saved = ref.watch(savedPagesProvider(edition)).value;
-    final complete = saved?.complete ?? false;
+    final complete = progress == null && (saved?.complete ?? false);
     return AppProgressRing(
-      value: saved?.fraction ?? 0,
+      value: progress ?? saved?.fraction ?? 0,
       size: size,
       child: Icon(complete ? Icons.check_rounded : Icons.menu_book_outlined),
     );

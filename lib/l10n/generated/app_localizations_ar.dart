@@ -804,6 +804,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get mapCreditTooltip => 'عن بيانات الخريطة';
 
   @override
+  String get mapZoomIn => 'تكبير الخريطة';
+
+  @override
+  String get mapZoomOut => 'تصغير الخريطة';
+
+  @override
   String get prayerLocationUnavailable =>
       'تعذّر تحديد موقعك. تأكد من تشغيل الموقع ومنح الإذن، أو اختر مكانك على الخريطة.';
 
@@ -1660,7 +1666,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String adhanDownloading(String percent) {
-    return 'جارٍ التنزيل $percent';
+    return 'جارٍ التنزيل $percent٪';
   }
 
   @override
@@ -3480,9 +3486,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String mosquesNear(String place) {
     return 'المساجد القريبة من $place';
   }
-
-  @override
-  String get mosquesLocate => 'حدّث مكاني';
 
   @override
   String get mosquesLoadError => 'تعذّر جلب المساجد';

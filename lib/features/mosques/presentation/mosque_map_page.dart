@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
-import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_pin_map.dart';
 import 'mosque_map_controls.dart';
@@ -48,30 +47,17 @@ class _MosqueMapPageState extends ConsumerState<MosqueMapPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
-            child: Stack(
-              children: [
-                AppPinMap(
-                  initial: widget.initial,
-                  zoom: mosqueMapZoom,
-                  controller: _map,
-                  onMove: (target) => _at = target,
-                ),
-                PositionedDirectional(
-                  top: AppTokens.spaceSmall,
-                  start: AppTokens.gutterCompact,
-                  end: AppTokens.gutterCompact,
-                  child: IgnorePointer(
-                    child: Center(child: MosqueMapHint(l10n.mosqueAddPinHint)),
-                  ),
-                ),
-                PositionedDirectional(
-                  bottom: AppTokens.gutterCompact,
-                  end: AppTokens.gutterCompact,
-                  child: MosqueMapButton(
-                    icon: Icons.my_location,
-                    tooltip: l10n.mosqueMyLocation,
-                    onPressed: _locating ? null : _locate,
-                  ),
+            child: AppPinMap(
+              initial: widget.initial,
+              zoom: mosqueMapZoom,
+              controller: _map,
+              onMove: (target) => _at = target,
+              hint: l10n.mosqueAddPinHint,
+              actions: [
+                AppMapAction(
+                  icon: Icons.my_location,
+                  tooltip: l10n.mosqueMyLocation,
+                  onPressed: _locating ? null : _locate,
                 ),
               ],
             ),

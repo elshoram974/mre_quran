@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/diagnostics/app_logger.dart';
@@ -20,6 +22,7 @@ class PackProgress {
     required this.active,
     this.bytes = 0,
     this.transfer = 0,
+    this.start = 0,
     this.installing = false,
     this.paused = false,
     this.failed = false,
@@ -34,11 +37,17 @@ class PackProgress {
   /// Page files the whole Mushaf needs.
   final int total;
 
-  /// Whether the download is running.
+  /// Whether the download is running: some of its parts are still on the
+  /// way.
   final bool active;
 
-  /// How far the running download has come, 0–1.
+  /// How far the running download has come, 0–1: the share of the bytes it
+  /// asked for that have arrived.
   final double transfer;
+
+  /// Share of the page files that were on the device when the running
+  /// download began, 0–1: where [transfer] starts from.
+  final double start;
 
   /// Whether downloaded archives are being checked and unpacked.
   final bool installing;
@@ -53,6 +62,20 @@ class PackProgress {
   /// Share of the pages on the device, 0–1.
   double get fraction => total == 0 ? 0 : done / total;
 
+  /// How far the reading has come to being whole on the phone, 0–1: the one
+  /// figure the ring, the bar and the percent all show, so they never
+  /// disagree.
+  ///
+  /// A page file is half done once its bytes have arrived and whole once it
+  /// has been checked and kept. The download and the unpacking that follows
+  /// it so move one figure, which goes on rising when the last part has
+  /// arrived and only the unpacking is left. At rest it is [fraction].
+  double get overall {
+    if (!active && !installing) return fraction;
+    final arrived = math.max(start + (1 - start) * transfer, fraction);
+    return ((math.min(arrived, 1) + fraction) / 2).clamp(0, 1);
+  }
+
   /// Whether every page is there.
   bool get complete => done >= total;
 
@@ -66,6 +89,7 @@ class PackProgress {
     bool? active,
     int? bytes,
     double? transfer,
+    double? start,
     bool? installing,
     bool? paused,
     bool? failed,
@@ -75,6 +99,7 @@ class PackProgress {
     active: active ?? this.active,
     bytes: bytes ?? this.bytes,
     transfer: transfer ?? this.transfer,
+    start: start ?? this.start,
     installing: installing ?? this.installing,
     paused: paused ?? this.paused,
     failed: failed ?? this.failed,
@@ -88,6 +113,7 @@ class PackProgress {
       other.active == active &&
       other.bytes == bytes &&
       other.transfer == transfer &&
+      other.start == start &&
       other.installing == installing &&
       other.paused == paused &&
       other.failed == failed;
@@ -99,6 +125,7 @@ class PackProgress {
     active,
     bytes,
     transfer,
+    start,
     installing,
     paused,
     failed,
@@ -191,6 +218,28 @@ class MushafPack extends AsyncNotifier<PackProgress> {
   /// How many bytes each part of the running download is, by its path.
   final Map<String, int> _sizes = {};
 
+  /// The parts of the running download that have ended, by their paths, and
+  /// whether each arrived.
+  final Map<String, bool> _ended = {};
+
+  /// Share of the page files on the device when the running download began.
+  double _start = 0;
+
+  /// Counts the downloads started and stopped, once when asked for and once
+  /// when the system has taken the change in. A reading of the disk begun
+  /// before is out of date by the time it ends, and is read again: a pause
+  /// read late would otherwise undo the download carried on after it.
+  int _run = 0;
+
+  /// Set while [start] hands the parts to the system. A reading of the disk
+  /// then would find none running yet; it waits for the hand-over instead.
+  Future<void>? _handing;
+
+  /// The most times one unpacking goes round for parts that arrived while it
+  /// ran. Each round takes every part there is; the bound only guards
+  /// against a part that can never be taken away.
+  static const int _rounds = 8;
+
   @override
   Future<PackProgress> build() async {
     // The notifier object outlives a refresh; what it knew of a past run does not.
@@ -198,9 +247,16 @@ class MushafPack extends AsyncNotifier<PackProgress> {
     _failed = false;
     final results = _downloader.results.listen(_onResult);
     final transfers = _downloader.transfers.listen(_onTransfer);
+    // The system goes on downloading while the app is away. Whatever screen
+    // shows the pack, what finished meanwhile is collected when the app
+    // comes back.
+    final lifecycle = AppLifecycleListener(
+      onResume: () => unawaited(refresh()),
+    );
     ref.onDispose(() {
       results.cancel();
       transfers.cancel();
+      lifecycle.dispose();
       _timer?.cancel();
     });
     final progress = await _read();
@@ -215,31 +271,51 @@ class MushafPack extends AsyncNotifier<PackProgress> {
   }
 
   Future<PackProgress> _read() async {
-    final active = await _isDownloading();
-    if (!active) {
-      _transfers.clear();
-      _sizes.clear();
+    final run = _run;
+    final running = await _running();
+    final done = await _store.filesOnDevice();
+    final total = await _store.packFileCount();
+    final bytes = await _store.bytesOnDevice();
+    // A part whose end was heard may still be listed for a moment.
+    final active = running.any((path) => !_ended.containsKey(path));
+    // The app was closed while the system went on downloading. What is still
+    // on the way is learnt from the system, so the progress moves again, on
+    // from the pages already kept.
+    final learnt = active && _sizes.isEmpty
+        ? {for (final path in running) path: await _store.bytesOf(path)}
+        : null;
+    if (run == _run && _handing == null) {
+      if (!active) {
+        // What ended stays known until the next start: a part the system
+        // still lists for a moment is not taken for a new download.
+        _transfers.clear();
+        _sizes.clear();
+      } else if (learnt != null && _sizes.isEmpty) {
+        _start = total == 0 ? 0 : done / total;
+        _sizes.addAll(learnt);
+      }
     }
     return PackProgress(
-      done: await _store.filesOnDevice(),
-      total: await _store.packFileCount(),
+      done: done,
+      total: total,
       active: active,
-      bytes: await _store.bytesOnDevice(),
+      bytes: bytes,
       transfer: _transfer,
+      start: _start,
       paused: _paused && !active,
       failed: _failed && !active,
     );
   }
 
-  /// Whether the system still holds a download of the pack. A downloader
+  /// The parts the system still holds of the pack's download. A downloader
   /// that cannot say counts as idle: the reader must still be able to see
   /// what is on the device and start a download.
-  Future<bool> _isDownloading() async {
+  Future<List<String>> _running() async {
     try {
-      return await _downloader.pending(group) > 0;
+      return await _downloader.pending(group);
     } on Object catch (error) {
       AppLogger.debug('Pack downloader state failed: ${error.runtimeType}');
-      return false;
+      return const [];
     }
   }
 
@@ -256,12 +332,30 @@ class MushafPack extends AsyncNotifier<PackProgress> {
   }
 
   void _set(PackProgress progress) {
-    if (state.value == null) return;
+    if (!ref.mounted || state.value == null) return;
     state = AsyncData(progress);
+  }
+
+  /// Reads the state afresh and shows it. When a download started or
+  /// stopped while it was read, what was read is out of date: it is read
+  /// again.
+  Future<void> _show() async {
+    while (ref.mounted) {
+      if (_handing case final handing?) {
+        await handing;
+        continue;
+      }
+      final run = _run;
+      final progress = await _read();
+      if (run == _run && _handing == null) return _set(progress);
+    }
   }
 
   void _onTransfer(PackTransfer transfer) {
     if (transfer.group != group || !_sizes.containsKey(transfer.path)) return;
+    // A part tried again starts from nothing; the progress does not go back
+    // with it.
+    if (transfer.fraction <= (_transfers[transfer.path] ?? 0)) return;
     _transfers[transfer.path] = transfer.fraction;
     final current = state.value;
     if (current != null && current.active) {
@@ -277,6 +371,23 @@ class MushafPack extends AsyncNotifier<PackProgress> {
     } else {
       _failed = true;
     }
+    _ended[result.path] = result.ok;
+    final current = state.value;
+    if (current != null &&
+        current.active &&
+        _sizes.isNotEmpty &&
+        _sizes.keys.every(_ended.containsKey)) {
+      // The last part has ended: nothing is left to pause, only the
+      // unpacking of what arrived, which the progress goes on to show.
+      _set(
+        current.copyWith(
+          active: false,
+          transfer: _transfer,
+          installing: current.installing || _ended.containsValue(true),
+          failed: _failed,
+        ),
+      );
+    }
     _dirty = true;
     if (_timer?.isActive ?? false) return;
     _timer = Timer(settleDelay, _settle);
@@ -286,13 +397,13 @@ class MushafPack extends AsyncNotifier<PackProgress> {
     _dirty = false;
     await _install();
     // More may have ended while the disk was being read.
-    if (_dirty) _timer = Timer(settleDelay, _settle);
+    if (_dirty && ref.mounted) _timer = Timer(settleDelay, _settle);
   }
 
   /// Unpacks any archive that has arrived, then counts again.
   Future<void> _install() async {
     // One unpacking at a time; a second call would only wait on the first.
-    if (_installing) return;
+    if (_installing || !ref.mounted) return;
     if (await _store.hasArchives()) {
       _installing = true;
       final current = state.value;
@@ -301,7 +412,15 @@ class MushafPack extends AsyncNotifier<PackProgress> {
       // as they land shows it moving, so it never looks stuck.
       final watch = Timer.periodic(installPoll, (_) => _countInstalled());
       try {
-        await _store.install();
+        // Parts that arrive meanwhile are unpacked in the same go, so the
+        // pack does not rest between two of them.
+        for (
+          var round = 0;
+          round < _rounds && ref.mounted && await _store.hasArchives();
+          round++
+        ) {
+          await _store.install();
+        }
       } on Object catch (error) {
         // Whatever was unpacked stays; the rest is downloaded again.
         AppLogger.debug('Pack install failed: ${error.runtimeType}');
@@ -310,10 +429,12 @@ class MushafPack extends AsyncNotifier<PackProgress> {
         _installing = false;
       }
     }
-    _set(await _read());
+    if (!ref.mounted) return;
+    await _show();
   }
 
   Future<void> _countInstalled() async {
+    if (!ref.mounted) return;
     final done = await _store.filesOnDevice();
     final current = state.value;
     if (current == null || !current.installing) return;
@@ -324,7 +445,11 @@ class MushafPack extends AsyncNotifier<PackProgress> {
   /// away. Called when the app comes back to the front.
   Future<void> refresh() async {
     if (state.value == null) return;
-    await _downloader.resume();
+    try {
+      await _downloader.resume();
+    } on Object catch (error) {
+      AppLogger.debug('Pack downloader resume failed: ${error.runtimeType}');
+    }
     await _install();
   }
 
@@ -333,26 +458,50 @@ class MushafPack extends AsyncNotifier<PackProgress> {
   Future<void> start(PackNotificationText text) async {
     final current = state.value;
     if (current == null || current.active || current.installing) return;
+    _run++;
     _paused = false;
     _failed = false;
+    _transfers.clear();
+    _sizes.clear();
+    _ended.clear();
+    _start = current.fraction;
     _set(
-      current.copyWith(active: true, transfer: 0, paused: false, failed: false),
+      current.copyWith(
+        active: true,
+        transfer: 0,
+        start: _start,
+        paused: false,
+        failed: false,
+      ),
     );
+    final List<PackFile> missing;
+    try {
+      missing = await _handOver(text);
+    } on Object {
+      await _show();
+      rethrow;
+    }
+    // Every page file is on the device, or waits in an archive.
+    if (missing.isEmpty) await _install();
+  }
+
+  /// Hands the parts still missing to the system, and returns them: none
+  /// when every page file is on the device or waits in an archive.
+  Future<List<PackFile>> _handOver(PackNotificationText text) async {
+    final handed = Completer<void>();
+    _handing = handed.future;
     try {
       await _downloader.requestNotifications();
       final missing = await _store.missing();
-      if (missing.isEmpty) {
-        await _install();
-        return;
+      if (missing.isNotEmpty) {
+        _sizes.addAll({for (final file in missing) file.path: file.bytes});
+        await _downloader.enqueue(group, missing, text);
       }
-      _transfers.clear();
-      _sizes
-        ..clear()
-        ..addAll({for (final file in missing) file.path: file.bytes});
-      await _downloader.enqueue(group, missing, text);
-    } on Object {
-      _set(await _read());
-      rethrow;
+      return missing;
+    } finally {
+      _run++;
+      _handing = null;
+      handed.complete();
     }
   }
 
@@ -363,25 +512,44 @@ class MushafPack extends AsyncNotifier<PackProgress> {
   Future<void> pause() async {
     final current = state.value;
     if (current == null || !current.active) return;
+    _run++;
     _paused = true;
     await _downloader.cancel(group);
+    _run++;
+    _transfers.clear();
+    _sizes.clear();
+    _ended.clear();
+    // Said at once, even while arrived parts are still being unpacked; the
+    // progress falls back to the pages kept, which is where carrying on
+    // starts from.
+    _set(
+      (state.value ?? current).copyWith(
+        active: false,
+        paused: true,
+        transfer: 0,
+      ),
+    );
     await _install();
   }
 
   /// Stops the download for good, keeping the pages already on the device.
   Future<void> cancel() async {
+    _run++;
     _paused = false;
     _failed = false;
     await _downloader.cancel(group);
-    _set(await _read());
+    _run++;
+    await _show();
   }
 
   /// Stops the download and deletes the pages.
   Future<void> delete() async {
+    _run++;
     _paused = false;
     _failed = false;
     await _downloader.cancel(group);
     await _store.deleteAll();
-    _set(await _read());
+    _run++;
+    await _show();
   }
 }

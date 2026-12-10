@@ -21,40 +21,14 @@ import 'saved_pages_summary.dart';
 
 /// The settings section for reading the printed Mushaf without internet:
 /// what is on the device, and a button to download, stop, or delete it. The
-/// download runs in the background and shows a notification.
-class OfflinePacksSection extends ConsumerStatefulWidget {
+/// download runs in the background and shows a notification; each pack
+/// collects what finished while the app was away when it comes back.
+class OfflinePacksSection extends ConsumerWidget {
   /// Creates the section.
   const OfflinePacksSection({super.key});
 
   @override
-  ConsumerState<OfflinePacksSection> createState() =>
-      _OfflinePacksSectionState();
-}
-
-class _OfflinePacksSectionState extends ConsumerState<OfflinePacksSection> {
-  late final AppLifecycleListener _lifecycle;
-
-  @override
-  void initState() {
-    super.initState();
-    _lifecycle = AppLifecycleListener(
-      // Downloads go on while the app is away; collect what finished.
-      onResume: () {
-        for (final edition in MushafEditions.all) {
-          ref.read(mushafPackProvider(edition).notifier).refresh();
-        }
-      },
-    );
-  }
-
-  @override
-  void dispose() {
-    _lifecycle.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     return Column(
@@ -175,23 +149,24 @@ class PackTile extends ConsumerWidget {
     final failed = progress == null && pack.hasError;
     final packed =
         ref.watch(svgManifestProvider(edition)).value?.packedBytes ?? 0;
-    // While downloading, the bar follows the transfer; otherwise it shows
-    // how many of the pages are on the device.
-    final shown = (progress?.active ?? false)
-        ? progress!.transfer
-        : progress?.fraction ?? 0;
+    // One figure for the ring, the bar and the percent: the download and the
+    // unpacking after it together while they run, the pages on the device
+    // at rest.
+    final shown = progress?.overall ?? 0;
     final percent = digits((shown * 100).floor());
+    final installing = progress?.installing ?? false;
+    final moving = installing || (progress?.active ?? false);
     // At rest, a reading partly on the phone is told in pages.
     final saved = ref.watch(savedPagesProvider(edition)).value;
+    // Parts are unpacked while others still come down: the download speaks
+    // until its last part has ended, so the words do not flick between the two.
     final subtitle = switch (progress) {
       null => failed ? l10n.packStateError : l10n.packChecking,
-      PackProgress(installing: true) => l10n.packInstallingProgress(
-        digits((progress.fraction * 100).floor()),
-      ),
       PackProgress(active: true) =>
         packed > 0
             ? l10n.packDownloadingSize(percent, digits(megabytesOf(packed)))
             : l10n.packDownloading(percent),
+      PackProgress(installing: true) => l10n.packInstallingProgress(percent),
       PackProgress(paused: true) => l10n.packPausedState(
         percent,
         digits(megabytesOf(progress.bytes)),
@@ -213,7 +188,7 @@ class PackTile extends ConsumerWidget {
         onPressed: () => ref.invalidate(mushafPackProvider(edition)),
         child: Text(l10n.retry),
       ),
-      null || PackProgress(installing: true) => null,
+      null => null,
       PackProgress(active: true) => Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -232,6 +207,7 @@ class PackTile extends ConsumerWidget {
           ),
         ],
       ),
+      PackProgress(installing: true) => null,
       PackProgress(paused: true) || PackProgress(failed: true) => Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -278,11 +254,8 @@ class PackTile extends ConsumerWidget {
         child: Text(l10n.packDownload),
       ),
     };
-    final installing = progress?.installing ?? false;
-    // The ring tells how much is on the phone; the bar what is moving now.
     final showBar =
-        progress != null &&
-        (progress.active || installing || progress.paused || progress.failed);
+        progress != null && (moving || progress.paused || progress.failed);
     final still = MediaQuery.disableAnimationsOf(context);
     final inUse = ref.watch(printedEditionProvider) == edition;
     // At large text a worded button leaves the name no room beside it.
@@ -295,7 +268,7 @@ class PackTile extends ConsumerWidget {
         children: [
           Row(
             children: [
-              SavedPagesRing(edition: edition),
+              SavedPagesRing(edition: edition, progress: moving ? shown : null),
               const SizedBox(width: AppTokens.spaceMedium),
               Expanded(
                 child: Column(
@@ -332,8 +305,8 @@ class PackTile extends ConsumerWidget {
                 top: AppTokens.spaceMedium,
                 end: AppTokens.spaceSmall,
               ),
-              // Unpacking shows how many pages are ready; before the first
-              // one lands, while the archive itself is checked, it runs free.
+              // Unpacking before the first page lands, while the archive
+              // itself is checked, runs free.
               child: LinearProgressIndicator(
                 // Without motion the bar never runs free; it rests at zero.
                 value: installing && shown <= 0 && !still ? null : shown,

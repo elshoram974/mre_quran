@@ -239,8 +239,9 @@ class _MosquesSkeleton extends StatelessWidget {
   );
 }
 
-/// Where the mosques are looked for around, the way to read the phone's place
-/// again, how far the search goes, and what it found.
+/// Where the mosques are looked for around, the two ways to change it (the
+/// phone's place, read only on a tap, or a place picked on the map), how far
+/// the search goes, and what it found.
 class _PlaceCard extends ConsumerWidget {
   const _PlaceCard({
     required this.place,
@@ -277,15 +278,37 @@ class _PlaceCard extends ConsumerWidget {
                   style: theme.textTheme.titleMedium,
                 ),
               ),
-              const SizedBox(width: AppTokens.spaceSmall),
+            ],
+          ),
+          const SizedBox(height: AppTokens.spaceMedium),
+          // The phone's place is read only when the person asks, with a
+          // button that says so; opening the page never reads it (D-137).
+          Wrap(
+            spacing: AppTokens.spaceSmall,
+            runSpacing: AppTokens.spaceSmall,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
               if (locating)
-                const LocatingIndicator()
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const LocatingIndicator(),
+                    const SizedBox(width: AppTokens.spaceSmall),
+                    Flexible(child: Text(l10n.prayerLocating)),
+                  ],
+                )
               else
-                IconButton(
+                FilledButton.tonalIcon(
                   onPressed: onLocate,
-                  tooltip: l10n.mosquesLocate,
-                  icon: const Icon(Icons.refresh),
+                  icon: const Icon(Icons.my_location),
+                  label: Text(l10n.prayerMapCurrentLocation),
                 ),
+              OutlinedButton.icon(
+                onPressed: () =>
+                    context.push(AppRoute.prayerLocationPicker.path),
+                icon: const Icon(Icons.map_outlined),
+                label: Text(l10n.prayerChooseMap),
+              ),
             ],
           ),
           const SizedBox(height: AppTokens.spaceMedium),

@@ -479,7 +479,8 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
   }
 
   /// Stops waiting for what is on the phone although no word of it came, as
-  /// after the app slept.
+  /// after the app slept; and for the rest when the system no longer holds
+  /// any of it, so the queue asks for it again rather than waiting for ever.
   Future<void> _dropArrived() async {
     final store = ref.read(ayahAudioStoreProvider);
     for (final reciterId in {for (final f in _waiting) f.reciterId}) {
@@ -487,6 +488,12 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
       _waiting.removeWhere(
         (f) => f.reciterId == reciterId && saved.contains((f.surah, f.ayah)),
       );
+    }
+    if (_waiting.isEmpty) return;
+    try {
+      if (await _downloader.pending() == 0) _waiting.clear();
+    } on Object catch (e) {
+      AppLogger.debug('Recitation: queue not read (${e.runtimeType})');
     }
   }
 

@@ -219,13 +219,11 @@ class _DownloadAction extends ConsumerWidget {
     final theme = Theme.of(context);
     final digits = ref.watch(digitsFormatterProvider);
     final progress = ref.watch(mushafPackProvider(edition)).value;
+    // The figure and the words the offline settings show for it.
+    final percent = digits(((progress?.overall ?? 0) * 100).floor());
     final moving = switch (progress) {
-      PackProgress(installing: true) => l10n.packInstallingProgress(
-        digits((progress.fraction * 100).floor()),
-      ),
-      PackProgress(active: true) => l10n.packDownloading(
-        digits((progress.transfer * 100).floor()),
-      ),
+      PackProgress(active: true) => l10n.packDownloading(percent),
+      PackProgress(installing: true) => l10n.packInstallingProgress(percent),
       _ => null,
     };
     if (moving != null) {

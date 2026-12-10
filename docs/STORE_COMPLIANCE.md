@@ -85,6 +85,10 @@ the store sees no location foreground service.
   version stays 1, installs that already cached a page keep it.
 - Precise location stays by the owner's decision (prayer, end and fasting times). It is asked only after a press;
   a device-chosen place is read again, silently, at each start while the permission stands.
+- Google Play (April 2026): an app that targets Android 17 (API 37) must ask for one-time precise location through
+  the Android location button, and needs a declaration for lasting precise access. Every place-reading press in
+  the app is already a labelled button (D-137); when the target becomes 37, move those presses to the system
+  button, and review the silent re-read at start above against the declaration.
 - Contact lines in the settings come from Remote Config (D-133) and are hidden when empty. Apple (1.5) wants an easy
   way to make contact: keep at least one set; the policy's own contact section is the fallback.
 

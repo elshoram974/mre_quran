@@ -443,6 +443,8 @@
   "placeSearching": "Searching…",
   "placeSearchFailed": "Couldn't search. Check your internet connection.",
   "mapCreditTooltip": "About the map data",
+  "mapZoomIn": "Zoom in",
+  "mapZoomOut": "Zoom out",
   "prayerLocationUnavailable": "Could not find your location. Check location services and permission, or choose a place on the map.",
   "prayerMapSave": "Use this place",
   "prayerPlaceNamed": "Location: {name}",
@@ -1005,7 +1007,7 @@
       }
     }
   },
-  "adhanDownloading": "Downloading {percent}",
+  "adhanDownloading": "Downloading {percent}%",
   "@adhanDownloading": {
     "placeholders": {
       "percent": {
@@ -2502,7 +2504,6 @@
       }
     }
   },
-  "mosquesLocate": "Update my place",
   "mosquesLoadError": "Couldn't find the mosques",
   "mosquesOffline": "Check your internet connection, then try again.",
   "mosquesServerBusy": "The map service is busy. Try again in a moment.",

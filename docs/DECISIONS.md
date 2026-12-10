@@ -1950,3 +1950,17 @@ the same cache.
 - **Wide reader:** the Mushaf keeps the rail's width free, even with the rail hidden, so no text lies under the glass
   and the page does not move. The recitation player docks in the bottom row beside the page pills.
 
+
+## D-137: The map's own buttons, and the place read only on a labelled press
+
+- **Map buttons:** `AppPinMap` draws every button on the map itself: zoom in and out (Google's own zoom controls are
+  off, OpenStreetMap never had them) and the page's actions (`AppMapAction`, such as my location or the full page).
+  They stand in one column at the bottom end corner, above a strip kept free for the map's logo and credit, so no
+  button lies over another or over the attribution in either direction. A short map puts them in two columns, and
+  drops the actions that still do not fit; a map too short for the strip shows none. The hint is shown only on a
+  map tall enough for it.
+- **Nearest mosques:** the page opens on the saved place and never reads the phone's place by itself. Its card
+  offers two labelled buttons, «use my current location» and «choose a place on the map», in place of a bare
+  refresh icon, so the person always sees why the place is asked for. This follows Google Play's April 2026 rule
+  that precise location be asked for a visible, one-time action (the Android location button for apps that target
+  Android 17); the system button itself waits until the app targets API 37.

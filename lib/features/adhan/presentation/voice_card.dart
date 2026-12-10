@@ -93,7 +93,7 @@ class VoiceCard extends ConsumerWidget {
             LinearProgressIndicator(value: progress == 0 ? null : progress),
             const SizedBox(height: 8),
             Text(
-              l10n.adhanDownloading(digits('${(progress * 100).round()}%')),
+              l10n.adhanDownloading(digits('${(progress * 100).floor()}')),
               style: theme.textTheme.bodySmall,
             ),
           ],

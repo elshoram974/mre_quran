@@ -7,12 +7,34 @@ import 'package:latlong2/latlong.dart' as ll;
 import 'package:material_ui/material_ui.dart';
 
 import '../config/app_config.dart';
+import '../l10n/l10n.dart';
 import '../maps/map_services.dart';
+import '../theme/app_tokens.dart';
 import 'app_map_credit.dart';
 import 'app_map_pin.dart';
 
 /// A point on the earth, in degrees.
 typedef MapPoint = ({double latitude, double longitude});
+
+/// A button over an [AppPinMap], beside its zoom buttons.
+@immutable
+class AppMapAction {
+  /// Creates the button; [onPressed] is null while it cannot be used.
+  const AppMapAction({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  /// Its glyph.
+  final IconData icon;
+
+  /// What it does, in words, which a screen reader says too.
+  final String tooltip;
+
+  /// What a tap does.
+  final VoidCallback? onPressed;
+}
 
 /// Moves an [AppPinMap] from outside it.
 class AppPinMapController {
@@ -31,6 +53,14 @@ class AppPinMapController {
 /// OpenStreetMap's elsewhere (a Huawei phone, say: D-113); the screens that
 /// use it never know which. Only what choosing a point needs is drawn: no
 /// 3D buildings, indoor maps, traffic, tilt or rotation.
+///
+/// Everything over the map is laid out here, so nothing covers anything
+/// else on any phone, in either direction, at any size: the [hint] at the
+/// top, the zoom buttons (the map's own, which sat where a page's buttons
+/// went, are off) and the [actions] at the bottom end, and a strip along the
+/// foot left clear for the map maker's logo and credit. A map too short for
+/// all of it drops the hint first, then the zoom buttons (pinching still
+/// zooms), then the actions it has no room for.
 class AppPinMap extends ConsumerStatefulWidget {
   /// Creates the map, first over [initial] at [zoom].
   const AppPinMap({
@@ -41,7 +71,15 @@ class AppPinMap extends ConsumerStatefulWidget {
     this.onMoveStarted,
     this.onMove,
     this.onIdle,
+    this.hint,
+    this.actions = const [],
   });
+
+  /// Words at the top saying what to do with the map; none when null.
+  final String? hint;
+
+  /// Buttons at the bottom end, the last nearest the bottom.
+  final List<AppMapAction> actions;
 
   /// Where the map first stands.
   final MapPoint initial;
@@ -110,10 +148,38 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
     }
   }
 
+  /// The closest and farthest the zoom buttons go: OpenStreetMap's tiles
+  /// end at 19.
+  static const double _closest = 19;
+  static const double _farthest = 2;
+
+  /// Zooms in one step ([by] 1) or out ([by] -1), about the pin.
+  Future<void> _zoom(int by) async {
+    if (_usesGoogle ?? true) {
+      final controller = await _google.future;
+      final update = by > 0
+          ? google.CameraUpdate.zoomIn()
+          : google.CameraUpdate.zoomOut();
+      if (!mounted) return;
+      await (MediaQuery.disableAnimationsOf(context)
+          ? controller.moveCamera(update)
+          : controller.animateCamera(update));
+    } else {
+      final camera = _osm.camera;
+      _osm.move(
+        camera.center,
+        (camera.zoom + by).clamp(_farthest, _closest).toDouble(),
+      );
+      widget.onIdle?.call();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final available = ref.watch(googleMapsAvailableProvider).value;
     _usesGoogle = available;
+    final l10n = context.l10n;
+    final hint = widget.hint;
     return Stack(
       children: [
         RepaintBoundary(
@@ -125,6 +191,61 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
           },
         ),
         const IgnorePointer(child: Center(child: AppMapPin())),
+        // One column over the map: nothing in it can lie over another, and
+        // its empty room lets touches through to the map.
+        Padding(
+          padding: const EdgeInsetsDirectional.all(AppTokens.spaceSmall),
+          child: LayoutBuilder(
+            builder: (context, box) => box.maxHeight < AppTokens.mapLogoRoom
+                ? const SizedBox.shrink()
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (hint != null &&
+                          box.maxHeight >= AppTokens.mapHintRoom)
+                        // At the largest text the hint is cut short, never
+                        // the row of buttons under it.
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxHeight:
+                                box.maxHeight -
+                                AppTokens.mapLogoRoom -
+                                AppTokens.minTarget -
+                                AppTokens.spaceSmall,
+                          ),
+                          child: IgnorePointer(
+                            child: Center(
+                              heightFactor: 1,
+                              child: _MapHint(hint),
+                            ),
+                          ),
+                        ),
+                      Expanded(
+                        child: _MapButtons(
+                          zoom: [
+                            AppMapAction(
+                              icon: Icons.add,
+                              tooltip: l10n.mapZoomIn,
+                              onPressed: available == null
+                                  ? null
+                                  : () => _zoom(1),
+                            ),
+                            AppMapAction(
+                              icon: Icons.remove,
+                              tooltip: l10n.mapZoomOut,
+                              onPressed: available == null
+                                  ? null
+                                  : () => _zoom(-1),
+                            ),
+                          ],
+                          actions: widget.actions,
+                        ),
+                      ),
+                      const SizedBox(height: AppTokens.mapLogoRoom),
+                    ],
+                  ),
+          ),
+        ),
       ],
     );
   }
@@ -141,6 +262,9 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
     compassEnabled: false,
     mapToolbarEnabled: false,
     myLocationButtonEnabled: false,
+    // The map's own zoom buttons sat where a page's buttons went, on one side
+    // in English and the other in Arabic; the map draws its own instead.
+    zoomControlsEnabled: false,
     onMapCreated: (controller) {
       if (!_google.isCompleted) _google.complete(controller);
     },
@@ -199,6 +323,127 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
           child: AppMapCredit(),
         ),
       ],
+    );
+  }
+}
+
+/// The map's buttons at its bottom end: the zoom buttons, then [actions],
+/// as many as there is room for. With too little height for one column the
+/// zoom buttons stand in a second, where the map is wide enough, or are left
+/// out; the actions that still do not fit are left out last.
+class _MapButtons extends StatelessWidget {
+  const _MapButtons({required this.zoom, required this.actions});
+
+  final List<AppMapAction> zoom;
+  final List<AppMapAction> actions;
+
+  /// The room one button takes, its gap included.
+  static const double _step = AppTokens.minTarget + AppTokens.spaceSmall;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final rows = ((box.maxHeight + AppTokens.spaceSmall) / _step).floor();
+      final List<List<AppMapAction>> columns;
+      if (rows >= zoom.length + actions.length) {
+        columns = [
+          [...zoom, ...actions],
+        ];
+      } else if (rows >= zoom.length &&
+          rows >= actions.length &&
+          box.maxWidth >= AppTokens.mapTwoColumnsWidth) {
+        columns = [zoom, actions];
+      } else {
+        columns = [actions.take(rows.clamp(0, actions.length)).toList()];
+      }
+      return Align(
+        alignment: AlignmentDirectional.bottomEnd,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            for (final (index, column) in columns.indexed)
+              if (column.isNotEmpty)
+                Padding(
+                  padding: EdgeInsetsDirectional.only(
+                    start: index == 0 ? 0 : AppTokens.spaceSmall,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final (row, action) in column.indexed)
+                        Padding(
+                          padding: EdgeInsetsDirectional.only(
+                            top: row == 0 ? 0 : AppTokens.spaceSmall,
+                          ),
+                          child: _MapButton(action),
+                        ),
+                    ],
+                  ),
+                ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+/// A round button over the map, the size of a finger's touch.
+class _MapButton extends StatelessWidget {
+  const _MapButton(this.action);
+
+  final AppMapAction action;
+
+  @override
+  Widget build(BuildContext context) => IconButton.filledTonal(
+    onPressed: action.onPressed,
+    tooltip: action.tooltip,
+    style: IconButton.styleFrom(
+      minimumSize: const Size.square(AppTokens.minTarget),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    ),
+    icon: Icon(action.icon),
+  );
+}
+
+/// What to do with the map, in a small card at its top.
+class _MapHint extends StatelessWidget {
+  const _MapHint(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surface.withValues(alpha: AppTokens.mapCreditOpacity),
+        borderRadius: BorderRadius.circular(AppTokens.radiusField),
+      ),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.symmetric(
+          horizontal: AppTokens.spaceMedium,
+          vertical: AppTokens.spaceSmall,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.pan_tool_alt_outlined,
+              size: AppTokens.iconSmall,
+              color: scheme.primary,
+            ),
+            const SizedBox(width: AppTokens.spaceSmall),
+            Flexible(
+              child: Text(
+                text,
+                style: Theme.of(context).textTheme.labelLarge,
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

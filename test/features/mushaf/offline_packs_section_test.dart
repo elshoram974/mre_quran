@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
+import 'package:mre_quran/core/widgets/app_progress_ring.dart';
 import 'package:mre_quran/features/mushaf/application/mushaf_packs.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
 import 'package:mre_quran/features/settings/domain/app_settings.dart';
@@ -262,6 +263,45 @@ void main() {
     tester,
     () => find.textContaining('جاهز دون اتصال').evaluate().isNotEmpty,
   );
+
+  testWidgets('the ring, the bar and the percent show one figure, through '
+      'the download and the unpacking', (tester) async {
+    await pump(tester);
+    await startDownload(tester);
+    double bar() => tester
+        .widget<LinearProgressIndicator>(
+          inHafs(find.byType(LinearProgressIndicator)),
+        )
+        .value!;
+    double ring() => tester
+        .widget<AppProgressRing>(inHafs(find.byType(AppProgressRing)))
+        .value;
+    final parts = downloader.enqueued[hafsGroup]!;
+    for (final part in parts) {
+      downloader.move(hafsGroup, part.path, 1);
+    }
+    await until(
+      tester,
+      () => inHafs(find.textContaining('٥٠٪')).evaluate().isNotEmpty,
+    );
+    // Every byte is here, no page kept yet: half way.
+    expect(bar(), 0.5);
+    expect(ring(), 0.5);
+    expect(inHafs(find.textContaining('جارٍ التحميل · ٥٠٪')), findsOneWidget);
+    // The last part ends: only the unpacking is left, with nothing to pause.
+    putFiles();
+    for (final part in parts) {
+      downloader.finish(hafsGroup, part.path);
+    }
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump();
+    expect(inHafs(find.textContaining('جارٍ تجهيز الصفحات')), findsOneWidget);
+    expect(find.byTooltip('إيقاف مؤقت'), findsNothing);
+    expect(bar(), 0.5);
+    expect(ring(), 0.5);
+    await installed(tester);
+    expect(ring(), 1);
+  });
 
   testWidgets('a finished download shows ready and its size on the device', (
     tester,

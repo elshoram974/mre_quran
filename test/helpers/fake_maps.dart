@@ -96,17 +96,20 @@ class FakeMaps extends GoogleMapsFlutterPlatform {
     required int mapId,
   }) async {}
 
+  /// Every move the app asked of the camera, oldest first.
+  final List<CameraUpdate> camera = [];
+
   @override
   Future<void> animateCamera(
     CameraUpdate cameraUpdate, {
     required int mapId,
-  }) async {}
+  }) async => camera.add(cameraUpdate);
 
   @override
   Future<void> moveCamera(
     CameraUpdate cameraUpdate, {
     required int mapId,
-  }) async {}
+  }) async => camera.add(cameraUpdate);
 
   @override
   void dispose({required int mapId}) {}

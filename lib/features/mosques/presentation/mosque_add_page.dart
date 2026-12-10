@@ -152,48 +152,25 @@ class _MosqueAddPageState extends ConsumerState<MosqueAddPage> {
                   (keyboard ? 0.22 : 0.42),
               child: start == null
                   ? const SizedBox.shrink()
-                  : Stack(
-                      children: [
-                        AppPinMap(
-                          initial: start,
-                          zoom: mosqueMapZoom,
-                          controller: _map,
-                          onMove: (target) => _target = target,
-                          // The button and the link read the pin's place
-                          // when the map settles.
-                          onIdle: () => setState(() {}),
+                  : AppPinMap(
+                      initial: start,
+                      zoom: mosqueMapZoom,
+                      controller: _map,
+                      onMove: (target) => _target = target,
+                      // The button and the link read the pin's place when the
+                      // map settles.
+                      onIdle: () => setState(() {}),
+                      hint: l10n.mosqueAddPinHint,
+                      actions: [
+                        AppMapAction(
+                          icon: Icons.open_in_full,
+                          tooltip: l10n.mosqueMapExpand,
+                          onPressed: at == null ? null : () => _openFullMap(at),
                         ),
-                        PositionedDirectional(
-                          top: AppTokens.spaceSmall,
-                          start: AppTokens.gutterCompact,
-                          end: AppTokens.gutterCompact,
-                          child: IgnorePointer(
-                            child: Center(
-                              child: MosqueMapHint(l10n.mosqueAddPinHint),
-                            ),
-                          ),
-                        ),
-                        PositionedDirectional(
-                          bottom: AppTokens.spaceMedium,
-                          end: AppTokens.gutterCompact,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              MosqueMapButton(
-                                icon: Icons.open_in_full,
-                                tooltip: l10n.mosqueMapExpand,
-                                onPressed: at == null
-                                    ? null
-                                    : () => _openFullMap(at),
-                              ),
-                              const SizedBox(height: AppTokens.spaceSmall),
-                              MosqueMapButton(
-                                icon: Icons.my_location,
-                                tooltip: l10n.mosqueMyLocation,
-                                onPressed: _locating ? null : _locate,
-                              ),
-                            ],
-                          ),
+                        AppMapAction(
+                          icon: Icons.my_location,
+                          tooltip: l10n.mosqueMyLocation,
+                          onPressed: _locating ? null : _locate,
                         ),
                       ],
                     ),

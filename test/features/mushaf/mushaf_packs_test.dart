@@ -22,29 +22,35 @@ const _text = PackNotificationText(
 );
 
 void main() {
+  // The pack listens for the app coming back to the front.
+  TestWidgetsFlutterBinding.ensureInitialized();
   late Directory root;
   late FakePackDownloader downloader;
   late ProviderContainer container;
   late FakePageServer server;
+
+  /// A container over the same device and system downloader, as the app has
+  /// when it opens again.
+  ProviderContainer open() => ProviderContainer(
+    overrides: [
+      packDownloaderProvider.overrideWithValue(downloader),
+      svgPageStoreProvider.overrideWith(
+        (ref, edition) => SvgPageStore(
+          root: () async => root,
+          manifest: () async => fixtureManifest(),
+          fetch: (_) async => throw StateError('no network in this test'),
+          fetchRange: server.fetchRange,
+        ),
+      ),
+    ],
+  );
 
   setUp(() {
     server = FakePageServer();
     MushafPack.settleDelay = const Duration(milliseconds: 10);
     root = Directory.systemTemp.createTempSync('mushaf_pack');
     downloader = FakePackDownloader();
-    container = ProviderContainer(
-      overrides: [
-        packDownloaderProvider.overrideWithValue(downloader),
-        svgPageStoreProvider.overrideWith(
-          (ref, edition) => SvgPageStore(
-            root: () async => root,
-            manifest: () async => fixtureManifest(),
-            fetch: (_) async => throw StateError('no network in this test'),
-            fetchRange: server.fetchRange,
-          ),
-        ),
-      ],
-    );
+    container = open();
   });
   tearDown(() {
     container.dispose();
@@ -261,19 +267,7 @@ void main() {
     // Nothing waits: the pack's state, which asks the downloader, is not made.
     expect(container.exists(mushafPackProvider(MushafEditions.hafs)), isFalse);
 
-    final again = ProviderContainer(
-      overrides: [
-        packDownloaderProvider.overrideWithValue(downloader),
-        svgPageStoreProvider.overrideWith(
-          (ref, edition) => SvgPageStore(
-            root: () async => root,
-            manifest: () async => fixtureManifest(),
-            fetch: (_) async => throw StateError('no network in this test'),
-            fetchRange: server.fetchRange,
-          ),
-        ),
-      ],
-    );
+    final again = open();
     addTearDown(again.dispose);
     arrived('svg');
     arrived('json');
@@ -286,6 +280,95 @@ void main() {
       mushafPackProvider(MushafEditions.hafs).future,
     );
     expect(state.complete, isTrue);
+  });
+
+  // One figure for the ring, the bar and the percent.
+  test('at rest the figure is the share of the pages on the device', () {
+    const state = PackProgress(done: 3, total: 6, active: false);
+    expect(state.overall, 0.5);
+  });
+
+  test('a page file counts half once it has arrived and whole once it is '
+      'kept', () {
+    const downloading = PackProgress(
+      done: 0,
+      total: 4,
+      active: true,
+      transfer: 0.5,
+    );
+    expect(downloading.overall, 0.25);
+    const unpacking = PackProgress(
+      done: 2,
+      total: 4,
+      active: false,
+      installing: true,
+      transfer: 1,
+    );
+    expect(unpacking.overall, 0.75);
+  });
+
+  test('a download carried on starts from the pages kept', () {
+    const state = PackProgress(done: 3, total: 6, active: true, start: 0.5);
+    expect(state.overall, 0.5);
+  });
+
+  test('it only rises through the download and the unpacking, and the '
+      'download ends with its last part', () async {
+    MushafPack.installPoll = const Duration(milliseconds: 5);
+    addTearDown(() => MushafPack.installPoll = const Duration(seconds: 1));
+    await progress();
+    final seen = <PackProgress>[];
+    container.listen(mushafPackProvider(MushafEditions.hafs), (_, next) {
+      if (next.value case final value?) seen.add(value);
+    }, fireImmediately: true);
+    await container
+        .read(mushafPackProvider(MushafEditions.hafs).notifier)
+        .start(_text);
+    final [svg, json] = parts();
+    downloader
+      ..move(group, svg.path, 0.5)
+      ..move(group, json.path, 0.5);
+    await Future<void>.delayed(Duration.zero);
+    for (final part in [svg, json]) {
+      arrivedPart(part);
+      downloader.finish(group, part.path);
+    }
+    await Future<void>.delayed(Duration.zero);
+    // Nothing is left to download or pause; the unpacking goes on.
+    final ended = container
+        .read(mushafPackProvider(MushafEditions.hafs))
+        .value!;
+    expect((ended.active, ended.installing), (false, true));
+    expect(ended.overall, greaterThanOrEqualTo(0.5));
+    await settled();
+    final figures = [for (final state in seen) state.overall];
+    expect(figures, [...figures]..sort());
+    expect(seen.last.complete, isTrue);
+    expect(figures.last, 1);
+  });
+
+  test('a pack opened again while the system still downloads follows the '
+      'download on', () async {
+    await progress();
+    await container
+        .read(mushafPackProvider(MushafEditions.hafs).notifier)
+        .start(_text);
+    final [svg, json] = parts();
+    // The app is closed and opened again; the system went on.
+    final again = open();
+    addTearDown(again.dispose);
+    final first = await again.read(
+      mushafPackProvider(MushafEditions.hafs).future,
+    );
+    expect(first.active, isTrue);
+    downloader.move(group, json.path, 1);
+    await Future<void>.delayed(Duration.zero);
+    final moved = again.read(mushafPackProvider(MushafEditions.hafs)).value!;
+    expect(
+      moved.transfer,
+      closeTo(json.bytes / (svg.bytes + json.bytes), 1e-9),
+    );
+    expect(moved.overall, greaterThan(0));
   });
 
   test('files of another download group are ignored', () async {
@@ -377,6 +460,24 @@ void main() {
       expect(parts().map((part) => part.path), isNot(contains(svg.path)));
       expect(parts(), isNotEmpty);
       expect(json.path, startsWith('svg/hafs-kfqc/pack/hafs-kfqc-json.zip@'));
+      final state = await progress();
+      expect((state.active, state.paused), (true, false));
+    });
+
+    test('carrying on at once after a pause is not undone by the pause\'s '
+        'late reading of the disk', () async {
+      final notifier = await started();
+      // Not waited for: its reading of the disk ends after the carry-on.
+      final pausing = notifier.pause();
+      while (!(container
+          .read(mushafPackProvider(MushafEditions.hafs))
+          .value!
+          .paused)) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      await notifier.start(_text);
+      await pausing;
+      await settled();
       final state = await progress();
       expect((state.active, state.paused), (true, false));
     });

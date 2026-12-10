@@ -349,6 +349,8 @@
   "placeSearching": "جارٍ البحث…",
   "placeSearchFailed": "تعذّر البحث. تحقق من اتصالك بالإنترنت.",
   "mapCreditTooltip": "عن بيانات الخريطة",
+  "mapZoomIn": "تكبير الخريطة",
+  "mapZoomOut": "تصغير الخريطة",
   "prayerLocationUnavailable": "تعذّر تحديد موقعك. تأكد من تشغيل الموقع ومنح الإذن، أو اختر مكانك على الخريطة.",
   "prayerMapSave": "استخدم هذا الموقع",
   "prayerPlaceNamed": "الموقع: {name}",
@@ -874,7 +876,7 @@
       }
     }
   },
-  "adhanDownloading": "جارٍ التنزيل {percent}",
+  "adhanDownloading": "جارٍ التنزيل {percent}٪",
   "@adhanDownloading": {
     "placeholders": {
       "percent": {
@@ -2098,7 +2100,6 @@
   "mosquesPrivacyNote": "للبحث عن المساجد يُرسَل مكانك تقريبيًا (في حدود ١٠٠ متر) إلى خدمة OpenStreetMap المجانية، دون أي شيء يدل عليك.",
   "mosquesNearYou": "المساجد القريبة منك",
   "mosquesNear": "المساجد القريبة من {place}",
-  "mosquesLocate": "حدّث مكاني",
   "mosquesLoadError": "تعذّر جلب المساجد",
   "mosquesOffline": "تأكد من اتصالك بالإنترنت ثم حاول مرة أخرى.",
   "mosquesServerBusy": "خدمة الخرائط مشغولة الآن. حاول بعد قليل.",

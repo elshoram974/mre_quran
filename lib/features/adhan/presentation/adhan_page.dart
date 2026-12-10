@@ -381,7 +381,7 @@ class _DuaChoice extends ConsumerWidget {
       VoiceAvailable(failure: _?) => l10n.adhanDownloadNetwork,
       VoiceAvailable() => l10n.adhanDuaToDownload(size),
       VoiceDownloading(:final progress) => l10n.adhanDownloading(
-        digits('${(progress * 100).round()}%'),
+        digits('${(progress * 100).floor()}'),
       ),
       VoiceReady() when voice == null => l10n.adhanBuiltIn,
       VoiceReady() => l10n.adhanDuaOnPhone(size),

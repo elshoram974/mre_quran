@@ -1492,6 +1492,18 @@ abstract class AppLocalizations {
   /// **'About the map data'**
   String get mapCreditTooltip;
 
+  /// No description provided for @mapZoomIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get mapZoomIn;
+
+  /// No description provided for @mapZoomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get mapZoomOut;
+
   /// No description provided for @prayerLocationUnavailable.
   ///
   /// In en, this message translates to:
@@ -2905,7 +2917,7 @@ abstract class AppLocalizations {
   /// No description provided for @adhanDownloading.
   ///
   /// In en, this message translates to:
-  /// **'Downloading {percent}'**
+  /// **'Downloading {percent}%'**
   String adhanDownloading(String percent);
 
   /// No description provided for @adhanCancel.
@@ -5799,12 +5811,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Mosques near {place}'**
   String mosquesNear(String place);
-
-  /// No description provided for @mosquesLocate.
-  ///
-  /// In en, this message translates to:
-  /// **'Update my place'**
-  String get mosquesLocate;
 
   /// No description provided for @mosquesLoadError.
   ///

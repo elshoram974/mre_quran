@@ -814,6 +814,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapCreditTooltip => 'About the map data';
 
   @override
+  String get mapZoomIn => 'Zoom in';
+
+  @override
+  String get mapZoomOut => 'Zoom out';
+
+  @override
   String get prayerLocationUnavailable =>
       'Could not find your location. Check location services and permission, or choose a place on the map.';
 
@@ -1673,7 +1679,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String adhanDownloading(String percent) {
-    return 'Downloading $percent';
+    return 'Downloading $percent%';
   }
 
   @override
@@ -3495,9 +3501,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String mosquesNear(String place) {
     return 'Mosques near $place';
   }
-
-  @override
-  String get mosquesLocate => 'Update my place';
 
   @override
   String get mosquesLoadError => 'Couldn\'t find the mosques';

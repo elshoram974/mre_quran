@@ -38,6 +38,11 @@ abstract interface class AudioDownloader {
 
   /// Stops what is queued; the files already whole stay.
   Future<void> cancel();
+
+  /// How many recordings the system still holds, waiting or running. When
+  /// the app comes back after the system let some go without a word, this
+  /// tells the queue that nothing more will come of them.
+  Future<int> pending();
 }
 
 /// The platform downloader (a background `URLSession` on iOS, WorkManager on
@@ -157,5 +162,11 @@ class BackgroundAudioDownloader implements AudioDownloader {
   Future<void> cancel() async {
     await _configure();
     await _downloader.cancelAll(group: _group);
+  }
+
+  @override
+  Future<int> pending() async {
+    await _configure();
+    return (await _downloader.allTasks(group: _group)).length;
   }
 }

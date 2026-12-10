@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -316,6 +317,11 @@ final adhanVoicesProvider =
 class AdhanVoicesNotifier extends AsyncNotifier<VoicesState> {
   final Map<String, VoiceDownloadToken> _tokens = {};
 
+  /// Counts the times the app left the screen. A download is made by the
+  /// app itself, and a phone that puts the app to sleep (iOS does, soon after
+  /// it leaves) can drop its connection.
+  int _left = 0;
+
   VoiceStore get _store => ref.read(voiceStoreProvider);
   AdhanPlatform get _platform => ref.read(adhanPlatformProvider);
 
@@ -326,6 +332,7 @@ class AdhanVoicesNotifier extends AsyncNotifier<VoicesState> {
     // Taken now: a provider cannot be read inside the callbacks below.
     final platform = _platform;
     final tokens = _tokens;
+    final lifecycle = AppLifecycleListener(onHide: () => _left++);
     final ended = platform.previewEnded.listen(
       (_) => _update((state) => state.copyWith(clearListening: true)),
     );
@@ -338,6 +345,7 @@ class AdhanVoicesNotifier extends AsyncNotifier<VoicesState> {
       ),
     );
     ref.onDispose(() {
+      lifecycle.dispose();
       unawaited(ended.cancel());
       unawaited(failed.cancel());
       for (final token in tokens.values) {
@@ -369,13 +377,30 @@ class AdhanVoicesNotifier extends AsyncNotifier<VoicesState> {
     if (state.value?.statusOf(voice.id) is VoiceDownloading) return;
     final token = _tokens[voice.id] = VoiceDownloadToken();
     _setStatus(voice.id, const VoiceDownloading(0));
+    final store = _store;
+    Future<void> fetch() => store.download(
+      voice,
+      token: token,
+      onProgress: (progress) =>
+          _setStatus(voice.id, VoiceDownloading(progress)),
+    );
     try {
-      await _store.download(
-        voice,
-        token: token,
-        onProgress: (progress) =>
-            _setStatus(voice.id, VoiceDownloading(progress)),
-      );
+      final left = _left;
+      try {
+        await fetch();
+      } on VoiceDownloadException catch (error) {
+        // Cut off while the app was away, it starts once more by itself:
+        // the person did nothing to stop it.
+        final away = _left != left;
+        if (!away ||
+            error.failure != VoiceDownloadFailure.network ||
+            token.isCancelled ||
+            !ref.mounted) {
+          rethrow;
+        }
+        _setStatus(voice.id, const VoiceDownloading(0));
+        await fetch();
+      }
       _setStatus(voice.id, const VoiceReady());
     } on VoiceDownloadException catch (error) {
       _setStatus(

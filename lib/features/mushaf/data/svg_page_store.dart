@@ -343,6 +343,19 @@ class SvgPageStore {
     return files;
   }
 
+  /// How many bytes the download at [path] is, a path [missing] gave: the
+  /// part's range, or the whole archive's size; 0 for a path it never gives.
+  Future<int> bytesOf(String path) async {
+    final name = path.substring(path.lastIndexOf('/') + 1);
+    if (_partOf(name) case (:final start, :final end, archive: _)) {
+      return end - start + 1;
+    }
+    for (final archive in (await _manifest()).archives) {
+      if (archive.name == name) return archive.bytes;
+    }
+    return 0;
+  }
+
   /// The file list of [archive]: kept on the device once read from the
   /// archive's end.
   Future<List<ZipEntry>> _entriesOf(SvgArchive archive) async {

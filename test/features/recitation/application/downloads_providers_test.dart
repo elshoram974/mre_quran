@@ -105,6 +105,40 @@ void main() {
     expect(downloader.queued, hasLength(total - 10));
   });
 
+  test('coming back after the system let the queue go without a word asks '
+      'for what is missing again, rather than waiting for ever', () async {
+    final c = container();
+    final notifier = c.read(downloadsProvider.notifier);
+    await notifier.add(reciter, [surah(112, 4)]);
+    await settle();
+    downloader
+      ..finish(count: 1)
+      ..lose();
+    final batches = downloader.batches.length;
+    await notifier.remeasure();
+    await settle();
+    expect(downloader.batches, hasLength(batches + 1));
+    expect(downloader.queued, isNotEmpty);
+    downloader.finish();
+    await settle();
+    final state = c.read(downloadsProvider).requireValue;
+    expect(state.statusOf(state.entries.single), DownloadStatus.saved);
+  });
+
+  test(
+    'coming back while the system still holds the queue changes nothing',
+    () async {
+      final c = container();
+      final notifier = c.read(downloadsProvider.notifier);
+      await notifier.add(reciter, [surah(112, 4)]);
+      await settle();
+      final batches = downloader.batches.length;
+      await notifier.remeasure();
+      await settle();
+      expect(downloader.batches, hasLength(batches));
+    },
+  );
+
   test('a large download goes in batches', () async {
     final c = container();
     await c.read(downloadsProvider.notifier).add(reciter, [

@@ -79,6 +79,18 @@ abstract final class AppTokens {
   /// Size of the ⓘ that reveals a map's credit.
   static const double mapCreditIcon = 20;
 
+  /// Room kept clear along a map's foot, on both sides, for its maker's logo
+  /// (Google's must always show) and the ⓘ of its credit: nothing of the
+  /// app's is drawn over it.
+  static const double mapLogoRoom = 48;
+
+  /// The least height of a map that shows its hint at the top: a shorter one
+  /// would bring the words down onto the pin.
+  static const double mapHintRoom = 240;
+
+  /// The least width of a map whose buttons may stand in two columns.
+  static const double mapTwoColumnsWidth = 280;
+
   /// The most height of the places suggested under a search field.
   static const double suggestionsMaxHeight = 360;
 

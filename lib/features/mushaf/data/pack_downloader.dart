@@ -84,8 +84,11 @@ abstract interface class PackDownloader {
   /// comes back to the front.
   Future<void> resume();
 
-  /// How many files of [group] are waiting or running.
-  Future<int> pending(String group);
+  /// The files of [group] waiting or running, by their paths under the Mushaf
+  /// folder, as [enqueue] was given them. The system keeps them after the app
+  /// is closed, so a pack that opens again learns from this what is still on
+  /// the way.
+  Future<List<String>> pending(String group);
 
   /// Stops [group]. What already arrived stays on the device. Pausing is the
   /// same call: the system's own pause cannot carry on a part fetched as an
@@ -237,9 +240,11 @@ class BackgroundPackDownloader implements PackDownloader {
   }
 
   @override
-  Future<int> pending(String group) async {
+  Future<List<String>> pending(String group) async {
     await _configure();
-    return (await _downloader.allTasks(group: group)).length;
+    return [
+      for (final task in await _downloader.allTasks(group: group)) _path(task),
+    ];
   }
 
   @override

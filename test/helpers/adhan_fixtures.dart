@@ -267,6 +267,12 @@ class FakeVoiceStore implements VoiceStore {
   final Set<String> saved;
   VoiceDownloadFailure? failWith;
 
+  /// Failures for the next downloads, one each, before [failWith].
+  final List<VoiceDownloadFailure> failNext = [];
+
+  /// How many downloads were started.
+  int downloads = 0;
+
   /// An error of some other kind than a [VoiceDownloadException]: a TLS
   /// handshake that fails, a timeout, a full disk.
   Object? crashWith;
@@ -290,6 +296,7 @@ class FakeVoiceStore implements VoiceStore {
     void Function(double progress)? onProgress,
     VoiceDownloadToken? token,
   }) async {
+    downloads++;
     onProgress?.call(0.5);
     await gate?.future;
     if (token?.isCancelled ?? false) {
@@ -297,6 +304,7 @@ class FakeVoiceStore implements VoiceStore {
     }
     final crash = crashWith;
     if (crash != null) throw crash;
+    if (failNext.isNotEmpty) throw VoiceDownloadException(failNext.removeAt(0));
     final failure = failWith;
     if (failure != null) throw VoiceDownloadException(failure);
     saved.add(voice.id);

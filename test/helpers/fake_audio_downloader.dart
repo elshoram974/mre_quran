@@ -46,6 +46,13 @@ class FakeAudioDownloader implements AudioDownloader {
     queued = [];
   }
 
+  @override
+  Future<int> pending() async => queued.length;
+
+  /// Drops what is queued without a word, as a system that let the files go
+  /// while the app was away.
+  void lose() => queued = [];
+
   /// Ends the first [count] queued files (all by default).
   void finish({int? count, bool ok = true, bool hostFailed = false}) {
     final ending = queued.take(count ?? queued.length).toList();

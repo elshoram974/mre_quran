@@ -13,8 +13,8 @@ class FakePackDownloader implements PackDownloader {
   /// Texts per group.
   final Map<String, PackNotificationText> texts = {};
 
-  /// Files still running, per group.
-  final Map<String, int> running = {};
+  /// Paths of the files still running, per group.
+  final Map<String, List<String>> running = {};
 
   /// How often notifications were asked for.
   int notificationRequests = 0;
@@ -32,7 +32,7 @@ class FakePackDownloader implements PackDownloader {
 
   /// Reports that [path] of [group] ended.
   void finish(String group, String path, {bool ok = true}) {
-    running[group] = (running[group] ?? 1) - 1;
+    running[group]?.remove(path);
     _results.add((group: group, path: path, ok: ok));
   }
 
@@ -60,7 +60,7 @@ class FakePackDownloader implements PackDownloader {
   ) async {
     enqueued[group] = files.toList();
     texts[group] = text;
-    running[group] = enqueued[group]!.length;
+    running[group] = [for (final file in enqueued[group]!) file.path];
   }
 
   /// How often the app was told to collect what finished meanwhile.
@@ -70,11 +70,11 @@ class FakePackDownloader implements PackDownloader {
   Future<void> resume() async => resumes++;
 
   @override
-  Future<int> pending(String group) async => running[group] ?? 0;
+  Future<List<String>> pending(String group) async => [...?running[group]];
 
   @override
   Future<void> cancel(String group) async {
     cancelled.add(group);
-    running[group] = 0;
+    running.remove(group);
   }
 }

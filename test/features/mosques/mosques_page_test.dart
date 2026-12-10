@@ -98,8 +98,36 @@ void main() {
           existing: state.extra is Mosque ? state.extra! as Mosque : null,
         ),
       ),
+      GoRoute(
+        path: AppRoute.prayerLocationPicker.path,
+        builder: (_, _) => const Scaffold(body: Text('the place picker')),
+      ),
     ],
   );
+
+  testWidgets('reads the phone\'s place only on a labelled press', (
+    tester,
+  ) async {
+    final location = FakeLocationSource(requestResult: PrayerPlace(30.1, 31.3));
+    await pump(tester, location: location);
+    // Opening the page searches around the saved place, and asks nothing.
+    expect(location.requests, 0);
+    expect(source.asked.first, (30.04, 31.24, 500));
+    await tester.tap(find.text('استخدم موقعي الحالي'));
+    await tester.pumpAndSettle();
+    expect(location.requests, 1);
+    expect(source.asked.last.$1, 30.1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a place can be chosen on the map instead', (tester) async {
+    final location = FakeLocationSource();
+    await pump(tester, location: location);
+    await tester.tap(find.text('اختر موقعًا من الخريطة'));
+    await tester.pumpAndSettle();
+    expect(find.text('the place picker'), findsOneWidget);
+    expect(location.requests, 0);
+  });
 
   testWidgets('lists the mosques nearest first, around the prayer place', (
     tester,
@@ -553,6 +581,8 @@ void main() {
         final add = find.text(
           locale == 'en' ? 'Add a missing mosque' : 'أضِف مسجدًا ناقصًا',
         );
+        // Large text pushes the tile below the place card's buttons.
+        await revealOnPage(tester, add);
         await tester.tap(add);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
