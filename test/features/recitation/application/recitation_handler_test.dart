@@ -82,9 +82,10 @@ void main() {
       juz: 3,
       duration: const Duration(seconds: 7),
     );
-    expect(media.artist, 'Mishary Alafasy');
+    expect(media.artist, 'Mishary Alafasy · Juz 3');
     expect(media.duration, const Duration(seconds: 7));
     expect(media.extras, {
+      'artist': media.artist,
       'surah': 2,
       'ayah': 255,
       'reciter': 'alafasy',

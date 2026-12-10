@@ -44,6 +44,7 @@ class LocalLastPlayedRepository implements LastPlayedRepository {
     'surah': value.surah,
     'ayah': value.ayah,
     'end': value.endAyah,
+    'endSurah': value.endSurah,
     'ms': value.positionMs,
     'title': value.title,
     'playlist': value.playlistId,
@@ -60,6 +61,7 @@ class LocalLastPlayedRepository implements LastPlayedRepository {
       final surah = json['surah'];
       final ayah = json['ayah'];
       final end = json['end'];
+      final endSurah = json['endSurah'];
       final ms = json['ms'];
       final title = json['title'];
       final playlist = json['playlist'];
@@ -73,6 +75,11 @@ class LocalLastPlayedRepository implements LastPlayedRepository {
           ayah is! int ||
           ayah < 0 ||
           (end != null && (end is! int || end < 1)) ||
+          (endSurah != null &&
+              (end == null ||
+                  endSurah is! int ||
+                  endSurah < surah ||
+                  endSurah > 114)) ||
           (ms != null && (ms is! int || ms < 0)) ||
           (title != null && title is! String) ||
           (playlist != null && (playlist is! String || playlist.isEmpty)) ||
@@ -87,6 +94,7 @@ class LocalLastPlayedRepository implements LastPlayedRepository {
         surah: surah,
         ayah: ayah,
         endAyah: end as int?,
+        endSurah: endSurah as int?,
         positionMs: (ms as int?) ?? 0,
         title: title as String?,
         playlistId: playlist as String?,

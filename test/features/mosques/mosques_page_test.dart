@@ -221,9 +221,9 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'أرسِل'));
     await tester.pumpAndSettle();
     expect(source.reported, isEmpty);
-    await tester.ensureVisible(find.text('افتح موقع OpenStreetMap'));
+    await tester.ensureVisible(find.text('افتح موقع الخريطة'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('افتح موقع OpenStreetMap'));
+    await tester.tap(find.text('افتح موقع الخريطة'));
     await tester.pump();
     expect(links.opened.single, AppConfig.osmNewNote(30.04, 31.24));
   });

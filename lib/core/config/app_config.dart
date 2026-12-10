@@ -32,8 +32,14 @@ abstract final class AppConfig {
   static const String nominatimSearch =
       'https://nominatim.openstreetmap.org/search';
 
-  /// OpenStreetMap's Nominatim reverse search, which names a place where
-  /// the phone has no geocoder of its own (D-113).
+  /// Photon (komoot), the search-as-you-type service over OpenStreetMap's
+  /// data that suggests places as their name is typed. Free, with no key,
+  /// under fair use. Nominatim forbids this use, so it is never asked for
+  /// suggestions (D-128).
+  static const String photonSearch = 'https://photon.komoot.io/api/';
+
+  /// OpenStreetMap's Nominatim reverse search, which names a place; the
+  /// phone's own geocoder is asked only when it cannot (D-128).
   static const String nominatimReverse =
       'https://nominatim.openstreetmap.org/reverse';
 

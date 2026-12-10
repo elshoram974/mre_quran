@@ -13,9 +13,10 @@ import 'player_controls.dart';
 /// How far the two skip buttons move.
 const Duration carSkip = Duration(seconds: 15);
 
-/// The Listen tab made for a driver: a few huge buttons and big words, no
-/// scrolling, the screen kept awake. In portrait the controls stack under the
-/// name; in landscape they sit beside it.
+/// The Listen tab made for a driver: a few huge buttons and big words, the
+/// screen kept awake. In portrait the controls stack under the name; in
+/// landscape they sit beside it. It scrolls only when the person's text size
+/// leaves no room for it all.
 class CarModePage extends ConsumerWidget {
   /// Creates the page.
   const CarModePage({super.key});
@@ -33,42 +34,49 @@ class CarModePage extends ConsumerWidget {
     );
     return Scaffold(
       backgroundColor: scheme.surface,
-      // The screen has no scrolling and fixed big buttons, and its words are
-      // already huge: past 1.5 times the person's text size the buttons would
-      // have nowhere to go, so the scale stops there.
-      body: MediaQuery.withClampedTextScaling(
-        maxScaleFactor: 1.5,
-        child: KeepScreenAwake(
-          child: SafeArea(
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(
-                      AppTokens.gutterCompact,
-                      AppTokens.minTarget + AppTokens.spaceSmall,
-                      AppTokens.gutterCompact,
-                      AppTokens.gutterCompact,
+      body: KeepScreenAwake(
+        child: SafeArea(
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(
+                    AppTokens.gutterCompact,
+                    AppTokens.minTarget + AppTokens.spaceSmall,
+                    AppTokens.gutterCompact,
+                    AppTokens.gutterCompact,
+                  ),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) => CustomScrollView(
+                      slivers: [
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: hasItem
+                              ? _Player(
+                                  landscape:
+                                      constraints.maxWidth >
+                                      constraints.maxHeight,
+                                )
+                              : _IdleButton(busy: loading),
+                        ),
+                      ],
                     ),
-                    child: hasItem
-                        ? const _Player()
-                        : _IdleButton(busy: loading),
                   ),
                 ),
-                PositionedDirectional(
-                  top: AppTokens.spaceSmall,
-                  start: AppTokens.spaceSmall,
-                  child: IconButton.filledTonal(
-                    tooltip: context.l10n.listenCarExit,
-                    style: IconButton.styleFrom(
-                      minimumSize: const Size.square(AppTokens.minTarget),
-                    ),
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    icon: const Icon(Icons.close_rounded),
+              ),
+              PositionedDirectional(
+                top: AppTokens.spaceSmall,
+                start: AppTokens.spaceSmall,
+                child: IconButton.filledTonal(
+                  tooltip: context.l10n.listenCarExit,
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size.square(AppTokens.minTarget),
                   ),
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  icon: const Icon(Icons.close_rounded),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -132,33 +140,30 @@ class _IdleButton extends ConsumerWidget {
 }
 
 /// The name, the place and the controls of what plays.
-class _Player extends ConsumerWidget {
-  const _Player();
+class _Player extends StatelessWidget {
+  const _Player({required this.landscape});
+
+  final bool landscape;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final info = const _Info();
-    final controls = const _Controls();
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final landscape = constraints.maxWidth > constraints.maxHeight;
-        if (landscape) {
-          return Row(
-            children: [
-              Expanded(child: info),
-              const SizedBox(width: AppTokens.spaceLarge),
-              Expanded(child: controls),
-            ],
-          );
-        }
-        return Column(
-          children: [
-            Expanded(child: info),
-            const SizedBox(height: AppTokens.spaceMedium),
-            controls,
-          ],
-        );
-      },
+  Widget build(BuildContext context) {
+    const info = _Info();
+    const controls = _Controls();
+    if (landscape) {
+      return const Row(
+        children: [
+          Expanded(child: info),
+          SizedBox(width: AppTokens.spaceLarge),
+          Expanded(child: controls),
+        ],
+      );
+    }
+    return const Column(
+      children: [
+        Expanded(child: info),
+        SizedBox(height: AppTokens.spaceMedium),
+        controls,
+      ],
     );
   }
 }
@@ -187,11 +192,16 @@ class _Info extends ConsumerWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(
-            surah ?? digits(item.surah),
-            textAlign: TextAlign.center,
-            style: theme.textTheme.displayMedium?.copyWith(
-              color: scheme.onSurface,
+          // The name is never broken inside a word: a long one in very large
+          // text is drawn as wide as the screen.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              surah ?? digits(item.surah),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.displayMedium?.copyWith(
+                color: scheme.onSurface,
+              ),
             ),
           ),
           const SizedBox(height: AppTokens.spaceSmall),
@@ -215,6 +225,9 @@ class _Info extends ConsumerWidget {
   }
 }
 
+/// Past this text scale the controls reflow.
+const double _largeTextScale = 1.3;
+
 /// Play and pause in the middle, the ayah before and after at its sides, and
 /// the two skips under it.
 class _Controls extends ConsumerWidget {
@@ -234,32 +247,38 @@ class _Controls extends ConsumerWidget {
       await controller.seekInQueue(at < Duration.zero ? Duration.zero : at);
     }
 
+    final previous = _CarButton(
+      key: const ValueKey('carPrevious'),
+      icon: playerPreviousIcon(context),
+      label: l10n.recBarPrevious,
+      onPressed: controller.previous,
+    );
+    final next = _CarButton(
+      key: const ValueKey('carNext'),
+      icon: playerNextIcon(context),
+      label: l10n.recBarNext,
+      onPressed: controller.next,
+    );
+    final play = PlayerPlayPause(status: status, size: AppTokens.carPlay);
+    // Large words need the whole width: play goes above the two steps.
+    final large = MediaQuery.textScalerOf(context).scale(1) > _largeTextScale;
+
     return Column(
       mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (large) ...[
+          Center(child: play),
+          const SizedBox(height: AppTokens.spaceSmall),
+        ],
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Expanded(
-              child: _CarButton(
-                key: const ValueKey('carPrevious'),
-                icon: playerPreviousIcon(context),
-                label: l10n.recBarPrevious,
-                onPressed: controller.previous,
-              ),
-            ),
+            Expanded(child: previous),
             const SizedBox(width: AppTokens.spaceSmall),
-            PlayerPlayPause(status: status, size: AppTokens.carPlay),
-            const SizedBox(width: AppTokens.spaceSmall),
-            Expanded(
-              child: _CarButton(
-                key: const ValueKey('carNext'),
-                icon: playerNextIcon(context),
-                label: l10n.recBarNext,
-                onPressed: controller.next,
-              ),
-            ),
+            if (!large) ...[play, const SizedBox(width: AppTokens.spaceSmall)],
+            Expanded(child: next),
           ],
         ),
         const SizedBox(height: AppTokens.spaceSmall),

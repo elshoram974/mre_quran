@@ -423,7 +423,7 @@ void main() {
     await _pump();
     final media = handler.mediaItem.value!;
     expect(media.title, 'سورة س2 · آية ٢٥٥');
-    expect(media.artist, reciter.name('ar'));
+    expect(media.artist, '${reciter.name('ar')} · الجزء ٣');
     expect(media.album, 'قائمتي');
     expect(media.extras, containsPair('surah', 2));
     expect(media.extras, containsPair('ayah', 255));
@@ -718,6 +718,92 @@ void main() {
       expect(current().item!.reciter, other);
     },
   );
+
+  group('changeReciter keeps the recitation it changes', () {
+    final other = RecitersCatalogue.of('hafs').last;
+
+    test('the playlist, its entries, the repeat and the sleep timer', () async {
+      build(
+        playlists: [
+          Playlist(
+            id: 'p1',
+            name: 'ورد',
+            updatedAt: DateTime(2026),
+            entries: [
+              PlaylistEntry(
+                id: 'e1',
+                from: const AyahRef(112, 1),
+                to: const AyahRef(112, 2),
+              ),
+              PlaylistEntry(
+                id: 'e2',
+                from: const AyahRef(113, 2),
+                to: const AyahRef(113, 3),
+                reciterId: 'husary',
+              ),
+            ],
+          ),
+        ],
+      );
+      await controller().playPlaylist('p1', repeat: 3);
+      await _pump();
+      await controller().startSleepTimer(SleepTimerSpec.minutes(20));
+      await controller().changeReciter(other);
+      await _pump();
+      expect(current().queue.playlistId, 'p1');
+      expect(current().entryId, 'e1');
+      expect(current().repeatQueue, 3);
+      expect(current().sleep, isNotNull);
+      expect(
+        [for (final i in current().queue.items) i.reciterId],
+        [other.id, other.id, 'husary', 'husary'],
+        reason: 'an entry with its own reciter keeps it',
+      );
+      expect(lastPlayedRepo.value!.playlistId, 'p1');
+      expect(lastPlayedRepo.value!.entryId, 'e1');
+
+      // Heard in that entry's own voice, it is the one asked to change.
+      await controller().jumpTo(2);
+      await _pump();
+      await controller().changeReciter(reciter);
+      await _pump();
+      expect(current().item!.reciter, reciter);
+      expect(current().entryId, 'e2');
+    });
+
+    test('paused, without ever starting to play', () async {
+      build();
+      await controller().playQueue(ayahs(3), startIndex: 1);
+      await _pump();
+      await controller().pause();
+      final played = <bool>[];
+      final subscription = engine.playingStream.listen(played.add);
+      addTearDown(subscription.cancel);
+      await controller().changeReciter(other);
+      await _pump();
+      expect(played, isNot(contains(true)));
+      expect(current().status, RecitationStatus.paused);
+      expect(current().item!.reciter, other);
+    });
+
+    test('the basmala comes back after a reciter without one', () async {
+      final without = RecitersCatalogue.all.firstWhere(
+        (r) => r.basmalaFile == null,
+      );
+      build();
+      await controller().playSpan(
+        from: const AyahRef(3, 1),
+        to: const AyahRef(3, 2),
+        reciterId: without.id,
+      );
+      await _pump();
+      expect(current().item!.hasBasmala, isFalse);
+      await controller().changeReciter(reciter);
+      await _pump();
+      expect(current().item!.hasBasmala, isTrue);
+      expect(current().queue.items.last.hasBasmala, isFalse);
+    });
+  });
 
   test('a second play asked at once is ignored and the state is loading '
       'at once', () async {
@@ -1693,7 +1779,66 @@ void main() {
     });
   });
 
+  test('seeking into another ayah while paused stays paused', () async {
+    build();
+    await controller().playQueue(ayahs(3));
+    await _pump();
+    engine.length(const Duration(seconds: 10));
+    await _pump();
+    await controller().pause();
+    final played = <bool>[];
+    final subscription = engine.playingStream.listen(played.add);
+    addTearDown(subscription.cancel);
+    await controller().seekInQueue(const Duration(seconds: 15));
+    await _pump();
+    expect(current().index, 1);
+    expect(played, isNot(contains(true)));
+    expect(engine.isPlaying, isFalse);
+    expect(current().status, RecitationStatus.paused);
+  });
+
+  test('the next surah joins the seek bar only when it starts', () async {
+    build();
+    await controller().playSurah(113);
+    await _pump();
+    for (var i = 1; i < 5; i++) {
+      engine.stepTo(i);
+      await _pump();
+    }
+    final total = current().queueDuration;
+    engine.stepTo(5);
+    await _pump();
+    expect(current().index, 4, reason: 'the last ayah');
+    expect(current().queue.length, greaterThan(5), reason: 'loaded ahead');
+    expect(current().timeline.length, 5);
+    expect(current().queueDuration, total);
+    expect(engine.playlist.length, 7, reason: 'gapless into the next');
+
+    engine.stepTo(6);
+    await _pump();
+    expect(current().item!.surah, 114);
+    expect(current().timeline.length, current().queue.length);
+    expect(current().queueDuration, greaterThan(total!));
+  });
+
   group('a span across surahs', () {
+    test('resumed, it still ends where it ended', () async {
+      build();
+      await controller().playSpan(
+        from: const AyahRef(112, 3),
+        to: const AyahRef(113, 2),
+      );
+      await _pump();
+      await controller().stop();
+      await controller().resumeLastPlayed();
+      await _pump();
+      expect(current().queue.continuesToNextSurah, isFalse);
+      expect(
+        [for (final i in current().queue.items) '${i.surah}:${i.ayah}'],
+        ['112:3', '112:4', '113:1', '113:2'],
+      );
+    });
+
     List<String> shown() => [
       for (final i in current().queue.items)
         '${i.surah}:${i.ayah}${i.hasBasmala ? '+b' : ''}',
@@ -2160,11 +2305,11 @@ void main() {
       await _pump();
       await controller().startSleepTimer(SleepTimerSpec.minutes(20));
       await _pump();
-      expect(handler.mediaItem.value!.displaySubtitle, '٢٠ دقيقة متبقية');
+      expect(handler.mediaItem.value!.artist, endsWith('٢٠ دقيقة متبقية'));
       await advance(const Duration(minutes: 5));
-      expect(handler.mediaItem.value!.displaySubtitle, '١٥ دقيقة متبقية');
+      expect(handler.mediaItem.value!.artist, endsWith('١٥ دقيقة متبقية'));
       controller().cancelSleepTimer();
-      expect(handler.mediaItem.value!.displaySubtitle, isNull);
+      expect(handler.mediaItem.value!.artist, isNot(contains('متبقية')));
     });
 
     test('extending adds time and ends a fade', () async {
@@ -2456,7 +2601,7 @@ void main() {
       await playSurahEnd();
       await controller().startSleepTimer(SleepTimerSpec.endOfSurah);
       await _pump();
-      expect(handler.mediaItem.value!.displaySubtitle, 'حتى نهاية السورة');
+      expect(handler.mediaItem.value!.artist, endsWith('حتى نهاية السورة'));
       await controller().stop();
       expect(sleep(), isNull);
     });

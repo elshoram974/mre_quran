@@ -204,6 +204,46 @@ void main() {
     }
   });
 
+  group('with nothing playing', () {
+    Future<RecitationBarHarness> openIdle(WidgetTester tester) async {
+      final h = await pumpRecitationBar(tester, body: _opener);
+      await tester.tap(find.text('open'));
+      await _settle(tester);
+      return h;
+    }
+
+    testWidgets('a choice starts al-Fatiha and then the timer', (tester) async {
+      final h = await openIdle(tester);
+      addTearDown(h.controller.cancelSleepTimer);
+      await tester.tap(find.text('٢٠ دقيقة'));
+      await _settle(tester);
+      expect(h.state.item?.surah, 1);
+      expect(h.engine.isPlaying, isTrue);
+      expect(h.state.sleep?.spec, SleepTimerSpec.minutes(20));
+      expect(find.text('مؤقت النوم: ٢٠ دقيقة'), findsOneWidget);
+      h.controller.cancelSleepTimer();
+    });
+
+    testWidgets('when nothing can play it says so and claims no timer', (
+      tester,
+    ) async {
+      final h = await openIdle(tester);
+      h.engine.failWhen = (_) => true;
+      await tester.tap(find.text('٢٠ دقيقة'));
+      await _settle(tester);
+      await tester.pump(const Duration(seconds: 2));
+      expect(h.state.sleep, isNull);
+      expect(find.text('مؤقت النوم: ٢٠ دقيقة'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(SnackBar),
+          matching: find.text('تعذّر تشغيل هذه الآية'),
+        ),
+        findsOneWidget,
+      );
+    });
+  });
+
   group('the chip', () {
     testWidgets('shows while a timer runs, in the mini and full players', (
       tester,

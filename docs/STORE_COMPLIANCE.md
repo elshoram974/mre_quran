@@ -7,7 +7,7 @@ What the app asks for, when, and why. Check this list before each release.
 | Permission | Platform | When it is asked | Why | Notes for review |
 |---|---|---|---|---|
 | Notifications (`POST_NOTIFICATIONS`, iOS alert and sound) | Android 13+, iOS | When the person turns on a reminder, or starts a download | Adhkar reminders and download progress | Never at launch |
-| Foreground location (`ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`, iOS "when in use") | Android, iOS | When the person chooses device location or enables a reminder without a saved place | To work out prayer times on the device | The person can choose approximate or precise access where supported, or pick a place manually. Stored coordinates are rounded to four decimals; background location is removed. Google Maps receives the viewed map area when the map is used. |
+| Foreground location (`ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`, iOS "when in use") | Android, iOS | When the person chooses device location or enables a reminder without a saved place | To work out prayer times on the device | The person can choose approximate or precise access where supported, or pick a place manually. Stored coordinates are rounded to four decimals; background location is removed. Google Maps receives the viewed map area when the map is used. The place is named, and searched places are looked up, with OpenStreetMap data (D-128, see below). |
 | `RECEIVE_BOOT_COMPLETED` | Android | Not asked (normal permission) | Lets scheduled reminders survive a reboot, and keeps the background re-plan (a `JobScheduler` job that plans the prayers again with the saved place, never the location) through one | The adhan's and the notices' alarms are armed before the first unlock (direct boot); nothing else of the app runs then |
 | Exact alarms (`SCHEDULE_EXACT_ALARM`) | Android 12+ | The person taps "Allow exact timing" on the prayer times page, or "Allow exact alarms" on the prayer alarms page (shown only while an alarm is on, gone once allowed, D-115); the system opens its own settings page | Alerts at the minute a prayer begins | **Google Play asks for a declaration** for this permission. Use: "notifies the person at the prayer times they chose". Without it the alerts still come as plain notifications, a few minutes late at worst, and the adhan does not play. With it each adhan is an alarm clock (`setAlarmClock`, D-054). To avoid the declaration, delete the one `SCHEDULE_EXACT_ALARM` line in `AndroidManifest.xml`; the "Allow exact timing" button then has nothing to open. `USE_EXACT_ALARM` is not used (it is for alarm and calendar apps) |
 | Full-screen alarm (`USE_FULL_SCREEN_INTENT`) | Android 10+ | Not asked by the app; Android 14+ grants it only to apps Google Play lets use it, and the person may turn it off in the app's settings, where the prayer alarms page sends them with its "Allow" button (D-115) | The screen a prayer alarm the person set fills while it rings, over the lock screen (`PrayerAlarmActivity`, D-105) | **Google Play asks for a declaration** on Android 14+: the app's core use is "alarm" (the alarms the person sets before or after a prayer). Without it the alarm still rings, with a heads-up notice instead of the screen. |
@@ -22,6 +22,16 @@ the store sees no location foreground service.
 ## Google Play Data safety
 
 - **Location:** review both approximate and precise location disclosures and Google Maps SDK data handling before release. Prayer calculations run locally and rounded coordinates are saved in app preferences, which may be included in operating-system backups. Loading a map sends the viewed map area to Google Maps. Opening «أقرب مسجد» sends the place, rounded to about 100 m, to OpenStreetMap's Overpass API, and a reported mosque is a public, anonymous OpenStreetMap note (D-112): declare approximate location as collected for app functionality, not linked to the person. Do not reuse the previous coarse-only declaration without review.
+- **Place search and names (D-128):** the words typed in the map's search (from three letters, after a pause in
+  typing, or on the search key) go to Photon (photon.komoot.io, run by komoot), with the middle of the map rounded
+  to about 1 km when a place is on it, the app's language when it is English, the app's name in the request, and the
+  IP address any server sees. A chosen or detected place, rounded to about 100 m, goes to OpenStreetMap's Nominatim
+  to be named. The phone's own geocoder (Google's or Apple's) gets them only when these cannot answer. Nothing says
+  who the person is; the app keeps answers in memory only. Declare approximate location as shared with third
+  parties for app functionality, and review whether the typed words must be declared as "search history"
+  (collected: not by the app; processed by komoot to answer).
+- **mre_fields (0.8):** the package brings Google's SMS User Consent library (`play-services-auth-api-phone`) for
+  code fields, which the app does not have; it declares no permission and nothing runs without such a field.
 - **Crash reports (Firebase Crashlytics, on by default, can be turned off in the settings):** declare
   "App info and performance → Crash logs" and "Diagnostics", and "Device or other IDs" (the Crashlytics
   installation ID). Collected: Yes. Shared: No (Google processes it as a service provider). Processed
@@ -39,7 +49,7 @@ the store sees no location foreground service.
 
 ## Apple App Privacy
 
-- **Location:** review both coarse and precise location and Google Maps SDK data handling in App Privacy before release; the nearest mosques send an approximate place to OpenStreetMap (D-112). The `NSLocationWhenInUseUsageDescription` text is in `ios/Runner/Info.plist`.
+- **Location:** review both coarse and precise location and Google Maps SDK data handling in App Privacy before release; the nearest mosques send an approximate place to OpenStreetMap (D-112), and the map's search and the place's name send the typed words and an approximate place to Photon (komoot) and Nominatim (D-128). The `NSLocationWhenInUseUsageDescription` text is in `ios/Runner/Info.plist`.
 - **Motion:** the `NSMotionUsageDescription` text is in `ios/Runner/Info.plist`. Nothing from the sensors is collected, so nothing is declared for it.
 - **Crash data (Crashlytics):** "Crash Data" and "Other Diagnostic Data", used for App Functionality, not
   linked to the person, not used for tracking.

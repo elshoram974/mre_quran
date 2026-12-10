@@ -9,9 +9,9 @@ enum LastPlayedKind {
   /// The whole surah, going on into the next ones.
   surah,
 
-  /// A run of ayahs of one surah: from [LastPlayed.ayah] to
-  /// [LastPlayed.endAyah], or to the end of the surah and on when that is
-  /// null.
+  /// A run of ayahs: from [LastPlayed.ayah] to [LastPlayed.endAyah] (of
+  /// [LastPlayed.endSurah] when the run crosses surahs), or to the end of the
+  /// surah and on when that is null.
   ayahRange,
 }
 
@@ -26,6 +26,7 @@ class LastPlayed {
     required this.surah,
     required this.ayah,
     this.endAyah,
+    this.endSurah,
     this.positionMs = 0,
     this.title,
     this.playlistId,
@@ -69,14 +70,15 @@ class LastPlayed {
     final first = queue.items.first;
     final last = queue.items.last;
     final whole = queue.continuesToNextSurah && first.ayah <= 1;
+    // A run with an end of its own keeps it, in whichever surah it is.
+    final bounded = !whole && !queue.continuesToNextSurah;
     return LastPlayed(
       reciterId: item.reciter.id,
       kind: whole ? LastPlayedKind.surah : LastPlayedKind.ayahRange,
       surah: item.surah,
       ayah: item.ayah,
-      endAyah: whole || queue.continuesToNextSurah || last.surah != item.surah
-          ? null
-          : last.ayah,
+      endAyah: bounded ? last.ayah : null,
+      endSurah: bounded && last.surah != item.surah ? last.surah : null,
       positionMs: position.inMilliseconds,
       title: queue.title,
     );
@@ -112,6 +114,10 @@ class LastPlayed {
   /// For an ayah range, its last ayah; null to go to the end of the surah.
   final int? endAyah;
 
+  /// The surah of [endAyah] when it is after [surah]; null for the same surah
+  /// (and in records saved before runs across surahs were kept).
+  final int? endSurah;
+
   /// How far into the recording it was, in milliseconds.
   final int positionMs;
 
@@ -133,6 +139,7 @@ class LastPlayed {
     surah: surah,
     ayah: ayah,
     endAyah: endAyah,
+    endSurah: endSurah,
     positionMs: positionMs,
   );
 
@@ -172,11 +179,20 @@ class LastPlayed {
       LastPlayedKind.ayahRange => RecitationQueue.forRange(
         reciter,
         AyahRef(surah, from),
-        AyahRef(surah, endAyah!.clamp(from, count)),
+        _end(from, ayahCount, surahCount),
         ayahCount,
         title: title,
       ),
     };
+  }
+
+  /// The last ayah of a bounded run that is resumed at [from].
+  AyahRef _end(int from, HafsAyahCount ayahCount, int surahCount) {
+    final last = (endSurah ?? surah).clamp(surah, surahCount);
+    return AyahRef(
+      last,
+      endAyah!.clamp(last == surah ? from : 1, ayahCount(last)),
+    );
   }
 
   /// The index in [queue] of the recording this record stopped at.
@@ -196,6 +212,7 @@ class LastPlayed {
       other.surah == surah &&
       other.ayah == ayah &&
       other.endAyah == endAyah &&
+      other.endSurah == endSurah &&
       other.positionMs == positionMs &&
       other.title == title &&
       other.playlistId == playlistId &&
@@ -208,6 +225,7 @@ class LastPlayed {
     surah,
     ayah,
     endAyah,
+    endSurah,
     positionMs,
     title,
     playlistId,

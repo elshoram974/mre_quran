@@ -1,9 +1,9 @@
 import 'dart:async';
-import 'dart:math' show Random;
+import 'dart:math' show Random, max;
 
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart' show listEquals, visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/diagnostics/app_logger.dart';
@@ -355,6 +355,18 @@ class RecitationController extends Notifier<RecitationState>
 
   /// The generation of the load in progress, or null.
   int? _loading;
+
+  /// Whether the last load was asked to play, not only to be ready.
+  bool _loadPlays = true;
+
+  /// The furthest surah this queue has played into: what a queue that goes on
+  /// has loaded past it is not on the seek bar yet.
+  int _reachedSurah = 0;
+
+  /// Whether the person has it paused, loading or not.
+  bool get _paused =>
+      state.status == RecitationStatus.paused ||
+      (_busy && !_loadPlays && !_engineWantsToPlay);
 
   /// The epoch a next-item load is in progress for, or null.
   int? _fillingEpoch;
@@ -790,6 +802,7 @@ class RecitationController extends Notifier<RecitationState>
     final start = startIndex.clamp(0, queue.length - 1);
     _resolver.cancelPrefetch();
     _recovered.clear();
+    _reachedSurah = 0;
     // A new queue started by the person cancels the sleep timer.
     _endSleep();
     state = RecitationState(
@@ -930,6 +943,7 @@ class RecitationController extends Notifier<RecitationState>
       seek: inItem,
       clamp: true,
       shown: inItem,
+      autoplay: !_paused,
     );
   }
 
@@ -1253,7 +1267,11 @@ class RecitationController extends Notifier<RecitationState>
   }
 
   /// Remembers [reciter] for their reading and, when something is queued,
-  /// puts the whole queue in their voice, at the same place in it.
+  /// puts the queue in their voice, at the same place in it. It is still the
+  /// same queue: its name, playlist, repeats and sleep timer stay.
+  ///
+  /// A playlist entry with a reciter of its own keeps it, unless that is the
+  /// voice being heard, which is the one the person asks to change.
   ///
   /// Playing or loading, it goes on playing; paused, it stays paused. A
   /// recording heard for more than a few seconds goes on from where it was,
@@ -1262,36 +1280,60 @@ class RecitationController extends Notifier<RecitationState>
   Future<void> changeReciter(Reciter reciter) async {
     await ref.read(recitationPrefsProvider.future);
     await ref.read(recitationPrefsProvider.notifier).setReciter(reciter);
+    final playlistId = state.queue.playlistId;
+    final playlist = playlistId == null
+        ? null
+        : await _playlistById(playlistId);
     final current = state.item;
-    if (current == null || current.reciter == reciter) return;
+    if (current == null) return;
+    final pinned = <String>{
+      for (final entry in playlist?.entries ?? const <PlaylistEntry>[])
+        if (entry.reciterId != null) entry.id,
+    };
     final queue = state.queue;
     final items = <RecitationItem>[
       for (final item in queue.items)
-        RecitationItem(
-          reciter: reciter,
-          surah: item.surah,
-          ayah: item.ayah,
-          hasBasmala: item.hasBasmala && reciter.basmalaFile != null,
-        ),
+        item.reciter != reciter &&
+                (item.reciter == current.reciter ||
+                    !pinned.contains(item.entryId))
+            ? item.recitedBy(reciter)
+            : item,
     ];
-    final index = state.index;
-    if (items.isEmpty) return;
+    if (listEquals(items, queue.items)) return;
     final rebuilt = RecitationQueue(
       items,
       title: queue.title,
       continuesToNextSurah: queue.continuesToNextSurah,
+      playlistId: queue.playlistId,
     );
-    final status = state.status;
-    if (status == RecitationStatus.error) {
-      state = state.copyWith(queue: rebuilt, index: index);
+    final index = state.index;
+    if (state.status == RecitationStatus.error) {
+      state = state.copyWith(queue: rebuilt);
       _rebuildTimeline();
       return;
     }
-    final position = state.position;
-    await playQueue(rebuilt, startIndex: index);
-    if (_engine == null || state.item == null) return;
+    // Still starting: nothing is loaded to keep the place in.
+    if (_engine == null || _labels == null) {
+      await playQueue(rebuilt, startIndex: index, repeat: state.repeatQueue);
+      return;
+    }
+    _resolver.cancelPrefetch();
+    _recovered.clear();
+    state = state.copyWith(queue: rebuilt);
+    _rebuildTimeline();
+    unawaited(_probeSaved());
+    // Only what comes later changed voice.
+    if (items[index] == current) {
+      await _rebuildAhead();
+      return;
+    }
+    // After a sleep timer ran out at the end there is no place to keep.
+    final position = _sleepEnded ? Duration.zero : state.position;
+    final generation = ++_generation;
+    final round = _slots.isEmpty ? 0 : _slots[_slot].round;
+    await _startAt(_first(index, round), generation, autoplay: !_paused);
+    if (_stale(generation) || state.item == null) return;
     if (position > _restartBeyond) await _seekWithinItem(position);
-    if (status == RecitationStatus.paused) await pause();
   }
 
   // ---- inside -----------------------------------------------------------
@@ -1333,17 +1375,20 @@ class RecitationController extends Notifier<RecitationState>
   ///
   /// [seek] is a place to go to inside the item once the player knows its
   /// lengths; [clamp] keeps it inside the item if the item is shorter than
-  /// thought, and [shown] is what the position reads meanwhile.
+  /// thought, and [shown] is what the position reads meanwhile. Without
+  /// [autoplay] it is only made ready: a paused recitation stays paused.
   Future<void> _startAt(
     _Slot slot,
     int generation, {
     Duration? seek,
     bool clamp = false,
     Duration? shown,
+    bool autoplay = true,
   }) async {
     final engine = _engine!;
     final item = state.queue.items[slot.item];
     _loading = generation;
+    _loadPlays = autoplay;
     _sleepEnded = false;
     final epoch = ++_playlistEpoch;
     _dropPendingSeek();
@@ -1359,18 +1404,22 @@ class RecitationController extends Notifier<RecitationState>
         clearError: true,
         position: shown ?? Duration.zero,
         clearDuration: true,
+        timeline: _timelineAt(slot.item),
       );
       final RecitationSource source;
       try {
         source = await _resolver.resolve(item, basmala: slot.basmala);
       } on Object catch (e, s) {
-        if (!_stale(generation)) await _recover(slot, generation, e, s);
+        if (!_stale(generation)) {
+          await _recover(slot, generation, e, s, autoplay: autoplay);
+        }
         return;
       }
       if (_stale(generation)) return;
       _slots = <_Slot>[slot];
       _slot = 0;
-      _engineWantsToPlay = true;
+      // A play asked while this was loading is not taken back.
+      if (autoplay) _engineWantsToPlay = true;
       try {
         await engine.setSource(source);
       } on RecitationLoadSuperseded {
@@ -1379,7 +1428,7 @@ class RecitationController extends Notifier<RecitationState>
         AppLogger.debug('Recitation: could not load (${e.runtimeType})');
         if (_stale(generation)) return;
         _slots = <_Slot>[];
-        await _recover(slot, generation, e, s);
+        await _recover(slot, generation, e, s, autoplay: autoplay);
         return;
       }
       if (_stale(generation)) return;
@@ -1395,16 +1444,18 @@ class RecitationController extends Notifier<RecitationState>
       }
       // play() ends when the sound does, so it is not awaited; its failure is
       // handled like a load failure.
-      unawaited(
-        engine.play().then<void>(
-          (_) {},
-          onError: (Object e, StackTrace s) {
-            if (!_stale(generation) && epoch == _playlistEpoch) {
-              unawaited(_recover(slot, generation, e, s));
-            }
-          },
-        ),
-      );
+      if (autoplay) {
+        unawaited(
+          engine.play().then<void>(
+            (_) {},
+            onError: (Object e, StackTrace s) {
+              if (!_stale(generation) && epoch == _playlistEpoch) {
+                unawaited(_recover(slot, generation, e, s, autoplay: true));
+              }
+            },
+          ),
+        );
+      }
       _afterSlotChanged();
       _saveLastPlayed(force: true);
     } finally {
@@ -1559,6 +1610,7 @@ class RecitationController extends Notifier<RecitationState>
       position: Duration.zero,
       clearDuration: true,
       clearError: true,
+      timeline: _timelineAt(slot.item),
     );
     _publishItem();
     _afterSlotChanged();
@@ -1682,34 +1734,46 @@ class RecitationController extends Notifier<RecitationState>
     }
   }
 
-  /// Lays the queue out in time from what is known about the recordings.
-  /// Left empty while nothing is known; an item with no estimate takes the
-  /// average of the others.
+  /// Lays the queue out again when what is known about it changed.
   void _rebuildTimeline() {
     if (_disposed) return;
+    final timeline = _timelineAt(state.index);
+    if (timeline != state.timeline) state = state.copyWith(timeline: timeline);
+  }
+
+  /// The queue laid out in time from what is known about the recordings, with
+  /// the item at [index] playing. Empty while nothing is known; an item with no
+  /// estimate takes the average of the others.
+  ///
+  /// A queue that goes on loads the next surah while the last ayah of this one
+  /// still plays: that surah joins the layout only when playback gets there, so
+  /// the bar does not jump back before.
+  QueueTimeline _timelineAt(int index) {
     final queue = state.queue;
-    QueueTimeline timeline = QueueTimeline.empty;
-    if (!queue.isEmpty) {
-      final lengths = <Duration?>[];
-      var estimated = false;
-      var known = Duration.zero;
-      var knownCount = 0;
-      for (final item in queue.items) {
-        final length = _lengths.lengthOf(item);
-        lengths.add(length?.length);
-        if (length == null) continue;
-        estimated = estimated || length.estimated;
-        known += length.length;
-        knownCount++;
-      }
-      if (knownCount > 0) {
-        final average = known ~/ knownCount;
-        timeline = QueueTimeline([
-          for (final length in lengths) length ?? average,
-        ], estimated: estimated || knownCount < queue.length);
+    var count = queue.length;
+    if (queue.continuesToNextSurah && index >= 0 && index < count) {
+      _reachedSurah = max(_reachedSurah, queue.items[index].surah);
+      while (count > 0 && queue.items[count - 1].surah > _reachedSurah) {
+        count--;
       }
     }
-    if (timeline != state.timeline) state = state.copyWith(timeline: timeline);
+    final lengths = <Duration?>[];
+    var estimated = false;
+    var known = Duration.zero;
+    var knownCount = 0;
+    for (final item in queue.items.take(count)) {
+      final length = _lengths.lengthOf(item);
+      lengths.add(length?.length);
+      if (length == null) continue;
+      estimated = estimated || length.estimated;
+      known += length.length;
+      knownCount++;
+    }
+    if (knownCount == 0) return QueueTimeline.empty;
+    final average = known ~/ knownCount;
+    return QueueTimeline([
+      for (final length in lengths) length ?? average,
+    ], estimated: estimated || knownCount < count);
   }
 
   /// Gets the letters of each ayah, once, to estimate lengths with.
@@ -1824,6 +1888,7 @@ class RecitationController extends Notifier<RecitationState>
           _generation,
           error.cause,
           StackTrace.current,
+          autoplay: _engineWantsToPlay,
         ),
       );
       return;
@@ -1839,7 +1904,15 @@ class RecitationController extends Notifier<RecitationState>
       unawaited(_saveAhead(failed));
       return;
     }
-    unawaited(_recover(failed, _generation, error.cause, StackTrace.current));
+    unawaited(
+      _recover(
+        failed,
+        _generation,
+        error.cause,
+        StackTrace.current,
+        autoplay: _engineWantsToPlay,
+      ),
+    );
   }
 
   Future<void> _saveAhead(_Slot slot) async {
@@ -1862,8 +1935,9 @@ class RecitationController extends Notifier<RecitationState>
     _Slot failed,
     int generation,
     Object cause,
-    StackTrace stack,
-  ) async {
+    StackTrace stack, {
+    required bool autoplay,
+  }) async {
     final engine = _engine;
     if (engine == null || _stale(generation)) return;
     _loading = generation;
@@ -1875,7 +1949,7 @@ class RecitationController extends Notifier<RecitationState>
           await _resolver.recover(item, basmala: failed.basmala);
           if (_stale(generation)) return;
           _loading = null;
-          await _startAt(_first(failed.item), generation);
+          await _startAt(_first(failed.item), generation, autoplay: autoplay);
           return;
         } on AyahAudioException catch (e) {
           kind = switch (e.failure) {
@@ -1901,7 +1975,7 @@ class RecitationController extends Notifier<RecitationState>
         if (await _resolver.isSaved(state.queue.items[i])) {
           if (_stale(generation)) return;
           _loading = null;
-          await _startAt(_first(i), generation);
+          await _startAt(_first(i), generation, autoplay: autoplay);
           return;
         }
       }

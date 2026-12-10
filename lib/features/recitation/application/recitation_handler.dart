@@ -58,8 +58,12 @@ class RecitationLabels {
     return '$surah · ${l10n.ayahNumber(formatNumber(item.ayah))}';
   }
 
-  /// The reciter's name.
-  String artist(Reciter reciter) => reciter.name(languageCode);
+  /// The line under the title: the reciter's name, then the juz when known,
+  /// since the notification shows no other part of the item.
+  String artist(Reciter reciter, {int? juz}) {
+    final name = reciter.name(languageCode);
+    return juz == null ? name : '$name · ${_l10n.juzTitle(formatNumber(juz))}';
+  }
 
   /// The playlist's name, else the name of the reading.
   String album(RecitationQueue queue, Reciter reciter) =>
@@ -100,14 +104,15 @@ MediaItem recitationMediaItem(
   Duration? duration,
   String? sleepNote,
 }) {
+  final artist = labels.artist(item.reciter, juz: juz);
   return MediaItem(
     id: '${item.reciterId}/${item.surah}/${item.ayah}',
     title: labels.title(item),
-    artist: labels.artist(item.reciter),
+    artist: _withNote(artist, sleepNote),
     album: labels.album(queue, item.reciter),
     duration: duration,
-    displaySubtitle: sleepNote,
     extras: <String, Object?>{
+      'artist': artist,
       'surah': item.surah,
       'ayah': item.ayah,
       'reciter': item.reciterId,
@@ -115,6 +120,10 @@ MediaItem recitationMediaItem(
     },
   );
 }
+
+// The sleep timer shares the artist line: Android and iOS draw no other.
+String? _withNote(String? artist, String? note) =>
+    note == null ? artist : '$artist · $note';
 
 /// The system's view of the player (`audio_service`): it shows the
 /// notification and sends back the button presses to [commands].
@@ -141,10 +150,9 @@ class RecitationHandler extends BaseAudioHandler with SeekHandler {
       MediaItem(
         id: shown.id,
         title: shown.title,
-        artist: shown.artist,
+        artist: _withNote(shown.extras?['artist'] as String?, note),
         album: shown.album,
         duration: shown.duration,
-        displaySubtitle: note,
         extras: shown.extras,
       ),
     );

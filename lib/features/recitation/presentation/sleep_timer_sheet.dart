@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +11,7 @@ import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/app_snack_bar.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../settings/application/digits_provider.dart';
+import '../application/last_played_provider.dart';
 import '../application/recitation_controller.dart';
 import '../domain/sleep_timer.dart';
 
@@ -126,6 +129,10 @@ class SleepTimerChip extends ConsumerWidget {
 /// juz; while one runs, the time left, more time, cancel; and the way to the
 /// sleep screen. A choice starts at one tap and closes the sheet with a
 /// word of confirmation.
+///
+/// A timer needs something to stop: with nothing queued, a choice first goes
+/// on from the last played (al-Fatiha when nothing was). When that cannot
+/// play, it says so and sets no timer.
 class SleepTimerSheet extends ConsumerWidget {
   /// Creates the sheet.
   const SleepTimerSheet({super.key});
@@ -148,9 +155,28 @@ class SleepTimerSheet extends ConsumerWidget {
     final messenger = ScaffoldMessenger.maybeOf(context);
     final router = GoRouter.maybeOf(context);
 
-    void start(SleepTimerSpec spec) {
-      controller.startSleepTimer(spec);
+    Future<void> start(SleepTimerSpec spec) async {
+      // Taken before the sheet closes, which takes its `ref` with it.
+      final container = ProviderScope.containerOf(context, listen: false);
+      RecitationState now() => container.read(recitationControllerProvider);
+      final saved = now().item != null
+          ? null
+          : ref
+                .read(lastPlayedProvider.future)
+                .then((value) => value, onError: (Object _) => null);
       Navigator.of(context).pop();
+      if (saved != null) {
+        if (await saved == null) {
+          await controller.playSurah(1);
+        } else {
+          await controller.resumeLastPlayed();
+        }
+      }
+      if (now().item == null || now().status == RecitationStatus.error) {
+        messenger?.showSnackBar(AppSnackBar(l10n.recBarErrorOther));
+        return;
+      }
+      unawaited(controller.startSleepTimer(spec));
       messenger?.showSnackBar(
         AppSnackBar(l10n.playerSleepSet(sleepSpecName(l10n, spec, digits))),
       );

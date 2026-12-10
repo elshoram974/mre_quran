@@ -236,12 +236,21 @@ class _QueueSeekBarState extends ConsumerState<QueueSeekBar> {
           child: ExcludeSemantics(
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              // Long totals wrap at large text instead of overflowing.
               children: [
-                Text(
-                  words.time(seekable ? shownTime : null),
-                  style: labelStyle,
+                Flexible(
+                  child: Text(
+                    words.time(seekable ? shownTime : null),
+                    style: labelStyle,
+                  ),
                 ),
-                Text(totalText, style: labelStyle),
+                Flexible(
+                  child: Text(
+                    totalText,
+                    textAlign: TextAlign.end,
+                    style: labelStyle,
+                  ),
+                ),
               ],
             ),
           ),

@@ -5,7 +5,7 @@ import 'dart:io';
 import '../config/app_config.dart';
 
 /// Talks to OpenStreetMap's free services (Nominatim, Overpass, the notes
-/// API) as their rules ask: the app named in every request, and no more
+/// API) and to Photon over their data as their rules ask: the app named in every request, and no more
 /// than one Nominatim search a second (D-112, D-113).
 class OsmHttp {
   /// Creates the client; [client] for tests.
@@ -39,14 +39,17 @@ class OsmHttp {
 
   /// Sends [method] to [uri], with [body] of [type] when given; returns the
   /// status and the text of the answer. Throws what `dart:io` throws when no
-  /// answer comes.
+  /// answer comes. The request is dropped when [abort] completes before the
+  /// answer starts.
   Future<(int, String)> send(
     String method,
     Uri uri, {
     String? body,
     ContentType? type,
+    Future<void>? abort,
   }) async {
     final request = await _client.openUrl(method, uri).timeout(_wait);
+    if (abort != null) unawaited(abort.then((_) => request.abort()));
     try {
       if (type != null) request.headers.contentType = type;
       if (body != null) request.write(body);

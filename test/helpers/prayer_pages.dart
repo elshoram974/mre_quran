@@ -12,6 +12,7 @@ import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/core/time/ticking_clock.dart';
 import 'package:mre_quran/features/adhan/application/adhan_providers.dart';
 import 'package:mre_quran/features/prayer/application/prayer_alarms_provider.dart';
+import 'package:mre_quran/features/prayer/application/place_search_provider.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_alarm.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_alerts.dart';
@@ -148,6 +149,7 @@ Future<PrayerPageHarness> pumpPrayerPage(
         locationSourceProvider.overrideWithValue(
           location ?? FakeLocationSource(),
         ),
+        placeNameSourceProvider.overrideWithValue(FakePlaceNameSource()),
         prayerRepositoryProvider.overrideWithValue(harness.repository),
         prayerAlarmsRepositoryProvider.overrideWithValue(harness.alarms),
         prayerAlarmPlatformProvider.overrideWithValue(harness.alarmClock),

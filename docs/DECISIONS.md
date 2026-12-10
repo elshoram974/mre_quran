@@ -1682,9 +1682,11 @@
   Settings). It opens with where the person stopped, a row for the reading and reciter, quick starts, and the 114
   surahs (tap plays at once; «من آية…» starts inside). What was last played is kept (`LastPlayed`, saved at most every five
   seconds and at each pause, skip and stop).
-- **Decision (mini player):** on every tab except the Mushaf (which has its own bar) and Listen (which has its own card),
-  a mini player sits above the navigation while a recitation is active; tapping it opens the full player with the seek
-  bar, the queue, the reciter, repeat and speed. It hides while the keyboard is open.
+- **Decision (mini player):** while a recitation is active (playing or paused) a mini player sits above the navigation
+  on every tab except the Mushaf (which has its own bar), on Listen once its now-playing card is scrolled out of view,
+  and at the foot of pushed pages (not car mode, the sleep screen or the adhan). Its close button stops the recitation.
+  Tapping it opens the full player with the seek bar, the queue, the reciter, repeat and speed. It hides while the
+  keyboard is open.
 - **Decision (basmala):** a surah's basmala (except Al-Fatiha's and At-Tawbah's, and for a reciter that has none) is
   played before its first ayah and is one item with it: it is not a row of the queue and the notification names the
   surah and ayah 1.
@@ -1772,3 +1774,22 @@
   and every entry shows its reciter by name.
 - The basmala that opens a surah is highlighted in the reader while it is recited.
 - A snack bar leaves after three seconds, including one with an action.
+
+## D-128: Places suggested as they are typed, from OpenStreetMap data first
+
+- **Decision:** the map's search suggests places while the name is typed (`AppPlaceSearch`, the one place-search
+  widget): after 400 ms without typing, from three letters, in a list that floats over the map, stays clear of the
+  keyboard, scrolls under the field and closes on a pick, a tap outside or the back button. A newer question drops
+  the one in flight, so an old answer never replaces a newer one. The search key asks at once.
+- **Decision:** suggestions come from Photon (`AppConfig.photonSearch`), which allows search as you type under fair
+  use; Nominatim's usage policy forbids it. Answers are kept in memory, the request names the app and nothing about
+  the person, and the map's middle (rounded to about 1 km) ranks nearer places first. Photon has no Arabic, so no
+  `lang` is sent and names come as they are written locally (English is asked for in the English app).
+- **Decision:** OpenStreetMap's data is asked first and the phone's own geocoder only when it fails, both to search
+  and to name a point (Nominatim, which D-113 used only without Google services). No paid Google API and no key.
+  Google's map is still drawn where it can be: the mobile Maps SDK is not billed, and the directions links need no
+  key.
+- **Decision:** everyday screens name no provider. The maps and the suggestion list carry a small ⓘ
+  (`AppMapCredit`) that reveals «© OpenStreetMap contributors» with its link, as ODbL asks; the privacy notes, the
+  credits page and the privacy policy keep the names.
+- **Why:** the owner asked for suggestions as a place is typed, with cost kept down (2026-12-10).

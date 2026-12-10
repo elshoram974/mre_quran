@@ -29,6 +29,8 @@ void main() {
 
     tester.view.resetViewInsets();
     await tester.pump();
+    // It slides back in.
+    await tester.pump(const Duration(milliseconds: 100));
     expect(find.byType(MiniPlayer), findsOneWidget);
   });
 }

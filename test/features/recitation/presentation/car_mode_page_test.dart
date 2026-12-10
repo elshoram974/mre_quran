@@ -195,8 +195,10 @@ void main() {
       ('dark', const Size(390, 844), 1.0, true),
       ('2.0 text portrait', const Size(390, 844), 2.0, false),
       ('2.0 text landscape', const Size(844, 390), 2.0, false),
+      ('2.0 text small portrait', const Size(360, 640), 2.0, false),
+      ('2.0 text small landscape', const Size(640, 360), 2.0, false),
     ]) {
-      testWidgets('$name: no overflow, no scrolling, targets >= 88 dp', (
+      testWidgets('$name: no overflow, targets >= 88 dp, text uncapped', (
         tester,
       ) async {
         final h = await _pump(
@@ -208,7 +210,18 @@ void main() {
         await h.controller.playSurah(67);
         await settle(tester);
         expect(tester.takeException(), isNull);
-        expect(find.byType(Scrollable), findsNothing);
+        // It scrolls only for large text, and every control can be reached.
+        final scroll = tester.state<ScrollableState>(find.byType(Scrollable));
+        if (scale == 1) expect(scroll.position.maxScrollExtent, 0);
+        expect(
+          MediaQuery.textScalerOf(
+            tester.element(find.byKey(const ValueKey('carBack'))),
+          ).scale(10),
+          10 * scale,
+        );
+        await tester.ensureVisible(find.byKey(const ValueKey('carForward')));
+        await tester.pump();
+        expect(tester.takeException(), isNull);
         for (final key in ['carPrevious', 'carNext', 'carBack', 'carForward']) {
           final box = tester.getSize(find.byKey(ValueKey(key)));
           expect(

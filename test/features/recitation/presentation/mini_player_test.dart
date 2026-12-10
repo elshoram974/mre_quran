@@ -215,6 +215,17 @@ void main() {
     expect(find.byTooltip('تشغيل'), findsOneWidget);
   });
 
+  testWidgets('the close button stops and hides it', (tester) async {
+    final h = await _pump(tester);
+    await _play(tester, h);
+    await h.controller.pause();
+    await _settle(tester);
+    await tester.tap(find.byTooltip('إيقاف'));
+    await _settle(tester);
+    expect(h.state.status, RecitationStatus.idle);
+    expect(tester.getSize(find.byType(MiniPlayer)).height, 0);
+  });
+
   testWidgets('stopping hides it again', (tester) async {
     final h = await _pump(tester);
     await _play(tester, h);
@@ -241,7 +252,7 @@ void main() {
         );
         await _play(tester, h);
         final controls = _inMini.evaluate().toList();
-        expect(controls, hasLength(2));
+        expect(controls, hasLength(3));
         for (final element in controls) {
           final box = tester.getSize(
             find.byElementPredicate((e) => e == element),

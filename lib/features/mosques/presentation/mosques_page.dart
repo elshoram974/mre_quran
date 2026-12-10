@@ -11,6 +11,7 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_icon_badge.dart';
 import '../../../core/widgets/app_late.dart';
+import '../../../core/widgets/app_map_credit.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_section_header.dart';
@@ -211,13 +212,7 @@ class _Mosques extends ConsumerWidget {
             const SizedBox(height: AppTokens.spaceMedium),
             AppNotice(l10n.mosquesPrivacyNote, icon: Icons.info_outline),
             const SizedBox(height: AppTokens.spaceMedium),
-            Text(
-              l10n.mosquesAttribution,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
+            const Center(child: AppMapCredit()),
           ],
         ],
       ),

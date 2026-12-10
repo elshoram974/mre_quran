@@ -7,10 +7,8 @@ import 'package:latlong2/latlong.dart' as ll;
 import 'package:material_ui/material_ui.dart';
 
 import '../config/app_config.dart';
-import '../l10n/l10n.dart';
-import '../links/link_opener.dart';
 import '../maps/map_services.dart';
-import '../theme/app_tokens.dart';
+import 'app_map_credit.dart';
 import 'app_map_pin.dart';
 
 /// A point on the earth, in degrees.
@@ -196,18 +194,9 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
           tileProvider: ref.watch(mapTileProviderProvider),
         ),
         // The map's makers are credited, as its licence asks.
-        osm.SimpleAttributionLayer(
-          backgroundColor: scheme.surface.withValues(
-            alpha: AppTokens.mapCreditOpacity,
-          ),
-          foregroundColor: scheme.onSurface,
-          builder: (context) => InkWell(
-            onTap: () => openLinkOrSay(context, ref, AppConfig.osmCopyright),
-            child: Padding(
-              padding: const EdgeInsetsDirectional.all(AppTokens.spaceTiny),
-              child: Text(context.l10n.mosquesAttribution),
-            ),
-          ),
+        const Align(
+          alignment: AlignmentDirectional.bottomStart,
+          child: AppMapCredit(),
         ),
       ],
     );

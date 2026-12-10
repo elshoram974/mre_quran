@@ -1,16 +1,17 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mre_fields/mre_fields.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/maps/place_search.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_card.dart';
-import '../../../core/widgets/app_pin_map.dart';
-import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
+import '../../../core/widgets/app_pin_map.dart';
+import '../../../core/widgets/app_place_search.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/place_search_provider.dart';
 import '../application/prayer_provider.dart';
@@ -21,7 +22,7 @@ import 'location_problem_notice.dart';
 /// Lets a person choose the coordinates used for prayer times without asking
 /// for device-location permission.
 class PrayerLocationPickerPage extends ConsumerStatefulWidget {
-  /// Creates the Google Maps location picker.
+  /// Creates the location picker.
   const PrayerLocationPickerPage({super.key});
 
   @override
@@ -32,14 +33,11 @@ class PrayerLocationPickerPage extends ConsumerStatefulWidget {
 class _PrayerLocationPickerPageState
     extends ConsumerState<PrayerLocationPickerPage> {
   final AppPinMapController _mapController = AppPinMapController();
-  final TextEditingController _searchController = TextEditingController();
   PrayerPlace? _selected;
   PrayerPlace? _deviceFix;
   MapPoint? _cameraTarget;
-  List<PrayerPlace> _searchResults = const [];
   bool _mapInteractionStarted = false;
   bool _restoredSavedPlace = false;
-  bool _searching = false;
   bool _locating = false;
 
   /// Whether the chosen place is being saved: the alerts are planned again for
@@ -51,18 +49,11 @@ class _PrayerLocationPickerPageState
   PrayerPlace? _selectedNameFor;
   Timer? _nameTimer;
 
-  /// What the places a search found are called, as they are found.
-  final Map<PrayerPlace, String> _resultNames = {};
-
-  /// Whether the last search found no place at all. A search that found one
-  /// and moved the map there is not a failed search.
-  bool _notFound = false;
   PrayerResult _locationResult = PrayerResult.ok;
 
   @override
   void dispose() {
     _nameTimer?.cancel();
-    _searchController.dispose();
     super.dispose();
   }
 
@@ -81,42 +72,32 @@ class _PrayerLocationPickerPageState
         (_) => _restoreSavedPlace(stored),
       );
     }
-    final results = _searchResults;
     return AppPageScaffold(
       title: l10n.prayerMapTitle,
       // The search bar above and the save panel below sit beside the map, not
-      // over it, so the map's own buttons and the pin are never covered.
-      body: Column(
-        children: [
-          SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(
-                AppTokens.gutterCompact,
-                AppTokens.spaceSmall,
-                AppTokens.gutterCompact,
-                AppTokens.spaceSmall,
-              ),
-              child: MRETextField(
-                controller: _searchController,
-                hintText: l10n.prayerMapSearchHint,
-                suffixIcon: IconButton(
-                  tooltip: l10n.prayerMapSearch,
-                  onPressed: _searching ? null : _search,
-                  icon: const Icon(Icons.search),
-                ),
-                showClearButton: true,
-                textInputAction: TextInputAction.search,
-                onFieldSubmitted: (_) => _search(),
-              ),
+      // over it, so the map's own buttons and the pin are never covered; only
+      // the suggestions float over them while a place is searched.
+      body: AppPlaceSearch(
+        hintText: l10n.prayerMapSearchHint,
+        searchTooltip: l10n.prayerMapSearch,
+        near: () => _cameraTarget,
+        coordinatesLabel: (point) => l10n.prayerPlaceLine(
+          formatPrayerCoordinate(point.latitude, formatDigits),
+          formatPrayerCoordinate(point.longitude, formatDigits),
+        ),
+        nameOf: (point) => ref
+            .read(placeNameSourceProvider)
+            .nameOf(
+              PrayerPlace(point.latitude, point.longitude),
+              Localizations.localeOf(context),
             ),
-          ),
-          if (_searching || _locating || _saving)
-            const LinearProgressIndicator(),
-          Expanded(
-            child: Stack(
-              children: [
-                AppPinMap(
+        onPicked: _selectSuggestion,
+        child: LayoutBuilder(
+          builder: (context, constraints) => Column(
+            children: [
+              if (_locating || _saving) const LinearProgressIndicator(),
+              Expanded(
+                child: AppPinMap(
                   initial: initial,
                   zoom: selected == null ? _worldZoom : _placeZoom,
                   controller: _mapController,
@@ -124,129 +105,96 @@ class _PrayerLocationPickerPageState
                   onMove: (target) => _cameraTarget = target,
                   onIdle: _selectCameraTarget,
                 ),
-                if (_notFound || results.isNotEmpty)
-                  Align(
-                    alignment: AlignmentDirectional.topCenter,
-                    child: Padding(
-                      padding: const EdgeInsetsDirectional.all(
-                        AppTokens.gutterCompact,
-                      ),
-                      child: AppCard(
-                        child: _notFound
-                            ? AppNotice(l10n.prayerMapNoResults, error: true)
-                            : Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  for (final result in results.take(
-                                    _maxResults,
-                                  ))
-                                    _ResultTile(
-                                      name: _resultNames[result],
-                                      coordinates: l10n.prayerPlaceLine(
-                                        formatPrayerCoordinate(
-                                          result.latitude,
-                                          formatDigits,
-                                        ),
-                                        formatPrayerCoordinate(
-                                          result.longitude,
-                                          formatDigits,
-                                        ),
-                                      ),
-                                      onTap: () => _selectSearchResult(result),
-                                    ),
-                                ],
-                              ),
-                      ),
+              ),
+              SafeArea(
+                top: false,
+                child: ConstrainedBox(
+                  // Small screens and large text: the panel scrolls rather than
+                  // push the map away.
+                  constraints: BoxConstraints(
+                    maxHeight: math.min(
+                      MediaQuery.sizeOf(context).height * 0.5,
+                      constraints.maxHeight * 0.7,
                     ),
                   ),
-              ],
-            ),
-          ),
-          SafeArea(
-            top: false,
-            child: ConstrainedBox(
-              // Small screens and large text: the panel scrolls rather than
-              // push the map away.
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(context).height * 0.5,
-              ),
-              child: SingleChildScrollView(
-                padding: const EdgeInsetsDirectional.fromSTEB(
-                  AppTokens.gutterCompact,
-                  AppTokens.spaceMedium,
-                  AppTokens.gutterCompact,
-                  AppTokens.spaceMedium,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _ChosenPlace(
-                      hint: l10n.prayerMapHint,
-                      online: l10n.prayerMapOnline,
-                      place: selected == null
-                          ? l10n.prayerMapNoPlace
-                          // The name once it is found, else the numbers.
-                          : selected.name != null ||
-                                _selectedNameFor == selected
-                          ? l10n.prayerPlaceNamed(
-                              selected.name ?? _selectedName!,
-                            )
-                          : l10n.prayerPlaceLine(
-                              formatPrayerCoordinate(
-                                selected.latitude,
-                                formatDigits,
-                              ),
-                              formatPrayerCoordinate(
-                                selected.longitude,
-                                formatDigits,
-                              ),
-                            ),
-                      chosen: selected != null,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsetsDirectional.fromSTEB(
+                      AppTokens.gutterCompact,
+                      AppTokens.spaceMedium,
+                      AppTokens.gutterCompact,
+                      AppTokens.spaceMedium,
                     ),
-                    if (_locationResult == PrayerResult.locationDenied) ...[
-                      const SizedBox(height: AppTokens.spaceSmall),
-                      LocationProblemNotice(
-                        fallback: l10n.prayerLocationUnavailable,
-                      ),
-                    ],
-                    const SizedBox(height: AppTokens.spaceSmall),
-                    // A button with words: the way to the phone's own
-                    // location is not left to an icon.
-                    FilledButton.tonalIcon(
-                      onPressed: _locating || _saving
-                          ? null
-                          : _useDeviceLocation,
-                      icon: const Icon(Icons.my_location_outlined),
-                      label: Text(l10n.prayerMapCurrentLocation),
-                    ),
-                    const SizedBox(height: AppTokens.spaceSmall),
-                    FilledButton(
-                      onPressed: selected == null || _saving ? null : _save,
-                      child: _saving
-                          ? Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.5,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _ChosenPlace(
+                          hint: l10n.prayerMapHint,
+                          online: l10n.prayerMapOnline,
+                          place: selected == null
+                              ? l10n.prayerMapNoPlace
+                              // The name once it is found, else the numbers.
+                              : selected.name != null ||
+                                    _selectedNameFor == selected
+                              ? l10n.prayerPlaceNamed(
+                                  selected.name ?? _selectedName!,
+                                )
+                              : l10n.prayerPlaceLine(
+                                  formatPrayerCoordinate(
+                                    selected.latitude,
+                                    formatDigits,
+                                  ),
+                                  formatPrayerCoordinate(
+                                    selected.longitude,
+                                    formatDigits,
                                   ),
                                 ),
-                                const SizedBox(width: AppTokens.spaceSmall),
-                                Text(l10n.prayerMapSaving),
-                              ],
-                            )
-                          : Text(l10n.prayerMapSave),
+                          chosen: selected != null,
+                        ),
+                        if (_locationResult == PrayerResult.locationDenied) ...[
+                          const SizedBox(height: AppTokens.spaceSmall),
+                          LocationProblemNotice(
+                            fallback: l10n.prayerLocationUnavailable,
+                          ),
+                        ],
+                        const SizedBox(height: AppTokens.spaceSmall),
+                        // A button with words: the way to the phone's own
+                        // location is not left to an icon.
+                        FilledButton.tonalIcon(
+                          onPressed: _locating || _saving
+                              ? null
+                              : _useDeviceLocation,
+                          icon: const Icon(Icons.my_location_outlined),
+                          label: Text(l10n.prayerMapCurrentLocation),
+                        ),
+                        const SizedBox(height: AppTokens.spaceSmall),
+                        FilledButton(
+                          onPressed: selected == null || _saving ? null : _save,
+                          child: _saving
+                              ? Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2.5,
+                                      ),
+                                    ),
+                                    const SizedBox(width: AppTokens.spaceSmall),
+                                    Text(l10n.prayerMapSaving),
+                                  ],
+                                )
+                              : Text(l10n.prayerMapSave),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -309,62 +257,27 @@ class _PrayerLocationPickerPageState
     await _animateTo(target);
   }
 
-  Future<void> _search() async {
-    final query = _searchController.text;
-    if (query.trim().isEmpty || _searching) return;
-    FocusManager.instance.primaryFocus?.unfocus();
-    setState(() {
-      _searching = true;
-      _notFound = false;
-      _searchResults = const [];
-    });
-    final results = await ref
-        .read(placeSearchSourceProvider)
-        .search(query, Localizations.localeOf(context));
-    if (!mounted) return;
-    setState(() {
-      _searching = false;
-      _notFound = results.isEmpty;
-      _searchResults = results;
-      _resultNames.clear();
-    });
-    if (results.length == 1) {
-      await _selectSearchResult(results.single);
-    } else {
-      _nameResults(results);
-    }
-  }
-
-  /// Looks up what each place found is called, so the list reads as names
-  /// rather than numbers; a name that is not found leaves the numbers.
-  void _nameResults(List<PrayerPlace> results) {
-    final locale = Localizations.localeOf(context);
-    final source = ref.read(placeNameSourceProvider);
-    for (final place in results.take(_maxResults)) {
-      unawaited(
-        source.nameOf(place, locale).then((name) {
-          if (!mounted || name == null || !_searchResults.contains(place)) {
-            return;
-          }
-          setState(() => _resultNames[place] = name);
-        }),
-      );
-    }
-  }
-
-  Future<void> _selectSearchResult(PrayerPlace place) async {
-    final MapPoint target = (
-      latitude: place.latitude,
-      longitude: place.longitude,
+  Future<void> _selectSuggestion(PlaceSuggestion suggestion) async {
+    final place = PrayerPlace(
+      suggestion.point.latitude,
+      suggestion.point.longitude,
     );
+    final name = suggestion.label;
     setState(() {
       _selected = place;
       _deviceFix = null;
-      _cameraTarget = target;
-      _searchResults = const [];
+      _cameraTarget = suggestion.point;
+      if (name != null) {
+        _selectedName = name;
+        _selectedNameFor = place;
+      }
     });
-    _nameSelected(place);
-    await _animateTo(target);
+    if (name == null) {
+      _nameSelected(place);
+    } else {
+      _nameTimer?.cancel();
+    }
+    await _animateTo(suggestion.point);
   }
 
   Future<void> _animateTo(MapPoint target) =>
@@ -398,42 +311,11 @@ class _PrayerLocationPickerPageState
 
   static const MapPoint _world = (latitude: 20, longitude: 0);
 
-  /// The most places a search lists.
-  static const int _maxResults = 5;
-
   /// Zoom that shows the whole world, before a place is chosen.
   static const double _worldZoom = 1.5;
 
   /// Zoom that shows a neighbourhood around a chosen place.
   static const double _placeZoom = 14;
-}
-
-/// One place a search found: its name when it is known, always its numbers.
-class _ResultTile extends StatelessWidget {
-  const _ResultTile({
-    required this.name,
-    required this.coordinates,
-    required this.onTap,
-  });
-
-  final String? name;
-  final String coordinates;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return ListTile(
-      dense: name == null,
-      leading: const Icon(Icons.place_outlined),
-      title: Text(name ?? coordinates),
-      subtitle: name == null ? null : Text(coordinates),
-      subtitleTextStyle: theme.textTheme.bodySmall?.copyWith(
-        color: theme.colorScheme.onSurfaceVariant,
-      ),
-      onTap: onTap,
-    );
-  }
 }
 
 /// What to do on the map, the place now chosen, and what the map needs.

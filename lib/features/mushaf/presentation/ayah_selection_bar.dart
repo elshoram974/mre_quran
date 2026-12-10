@@ -106,8 +106,8 @@ class _ChoosingBars extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final first = ref.watch(
-      ayahSelectionProvider.select((s) => s?.range.start),
+    final (first, last) = ref.watch(
+      ayahSelectionProvider.select((s) => (s?.range.start, s?.range.end)),
     );
     return ConstrainedBox(
       constraints: const BoxConstraints(
@@ -119,7 +119,8 @@ class _ChoosingBars extends ConsumerWidget {
         spacing: AppTokens.spaceSmall,
         children: [
           const AyahSelectionBar(),
-          if (first != null) RecitationBar(selected: first, dense: true),
+          if (first != null)
+            RecitationBar(selected: first, selectedEnd: last, dense: true),
         ],
       ),
     );

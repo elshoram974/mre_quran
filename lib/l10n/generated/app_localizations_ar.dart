@@ -393,7 +393,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get creditsPrayer =>
-      'تُحسب المواقيت على جهازك بمكتبة adhan (رخصة MIT)، والتاريخ الهجري بمكتبة hijri (رخصة BSD). البحث عن المدن بخدمة نظام جهازك، والخريطة من Google Maps. لا يُرسل موقعك إلى أي خادم لنا.';
+      'تُحسب المواقيت على جهازك بمكتبة adhan (رخصة MIT)، والتاريخ الهجري بمكتبة hijri (رخصة BSD). البحث عن الأماكن وتسميتها من بيانات OpenStreetMap (© المساهمون في OpenStreetMap، رخصة ODbL) عبر Photon من komoot وNominatim، وبخدمة نظام جهازك إن تعذّر ذلك. والخريطة من Google Maps، أو من OpenStreetMap حيث لا تعمل خرائط Google. لا يُرسل موقعك إلى أي خادم لنا.';
 
   @override
   String get creditsMagneticModel =>
@@ -766,7 +766,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get prayerChooseMap => 'اختر موقعًا من الخريطة';
 
   @override
-  String get prayerChooseMapHint => 'حدّد موقعك يدويًا من Google Maps';
+  String get prayerChooseMapHint => 'حدّد موقعك يدويًا على الخريطة';
 
   @override
   String get prayerMapTitle => 'اختر موقعك';
@@ -791,6 +791,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get prayerMapNoResults => 'لم نجد مكانًا بهذا الاسم.';
+
+  @override
+  String get placeSearching => 'جارٍ البحث…';
+
+  @override
+  String get placeSearchFailed => 'تعذّر البحث. تحقق من اتصالك بالإنترنت.';
+
+  @override
+  String get mapCreditTooltip => 'عن بيانات الخريطة';
 
   @override
   String get prayerLocationUnavailable =>
@@ -3523,7 +3532,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get mosqueAddTileSubtitle =>
-      'مسجد قريب منك ليس في القائمة؟ أرسله إلى خريطة OpenStreetMap';
+      'مسجد قريب منك ليس في القائمة؟ أضِفه إلى الخريطة';
 
   @override
   String get mosqueAddHint =>
@@ -3541,10 +3550,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get mosqueAddFailed =>
-      'تعذّر الإرسال. يمكنك إضافته من موقع OpenStreetMap مباشرة.';
+      'تعذّر الإرسال. يمكنك إضافته من موقع الخريطة مباشرة.';
 
   @override
-  String get mosqueAddOnWeb => 'افتح موقع OpenStreetMap';
+  String get mosqueAddOnWeb => 'افتح موقع الخريطة';
 
   @override
   String get mosqueRadius => 'نطاق البحث';
@@ -3560,7 +3569,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get mosqueNotesHint =>
-      'ملاحظات عامة على OpenStreetMap عن مساجد هنا، لم يضفها المتطوعون بعد.';
+      'ملاحظات عامة على الخريطة عن مساجد هنا، لم يضفها المتطوعون بعد.';
 
   @override
   String mosqueNoteLine(String distance, String date) {

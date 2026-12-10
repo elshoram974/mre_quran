@@ -40,11 +40,25 @@ class ListenPage extends ConsumerStatefulWidget {
 
 class _ListenPageState extends ConsumerState<ListenPage> {
   final TextEditingController _search = TextEditingController();
+  final GlobalKey _head = GlobalKey();
 
   @override
   void dispose() {
     _search.dispose();
     super.dispose();
+  }
+
+  /// Tells the shell whether the head card is scrolled out of view.
+  void _reportHead(ScrollMetrics metrics, int depth) {
+    if (depth != 0 || metrics.axis != Axis.vertical) return;
+    final card = _head.currentContext?.findRenderObject() as RenderBox?;
+    if (card == null || !card.hasSize) return;
+    // The card starts a page edge under the top inset (the app bar's).
+    ref
+        .read(listenHeadHiddenProvider.notifier)
+        .report(
+          hidden: metrics.pixels >= AppTokens.pageEdge + card.size.height,
+        );
   }
 
   @override
@@ -124,6 +138,21 @@ class _ListenPageState extends ConsumerState<ListenPage> {
     );
   }
 
+  Widget _watchScroll(Widget scrollView) =>
+      NotificationListener<ScrollMetricsNotification>(
+        onNotification: (n) {
+          _reportHead(n.metrics, n.depth);
+          return false;
+        },
+        child: NotificationListener<ScrollUpdateNotification>(
+          onNotification: (n) {
+            _reportHead(n.metrics, n.depth);
+            return false;
+          },
+          child: scrollView,
+        ),
+      );
+
   Widget _content(
     EdgeInsetsDirectional padding,
     Widget list,
@@ -132,55 +161,70 @@ class _ListenPageState extends ConsumerState<ListenPage> {
     return ContentContainer(
       child: Stack(
         children: [
-          CustomScrollView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            slivers: [
-              SliverPadding(
-                padding: EdgeInsetsDirectional.fromSTEB(
-                  padding.start,
-                  padding.top,
-                  padding.end,
-                  0,
-                ),
-                sliver: SliverList(
-                  delegate: SliverChildListDelegate([
-                    const ListenHeadCard(),
-                    const SizedBox(height: AppTokens.spaceMedium),
-                    const ListenQuickModes(),
-                    const SizedBox(height: AppTokens.spaceMedium),
-                    const ListenOptionsRow(),
-                    const SizedBox(height: AppTokens.spaceMedium),
-                    const _ReciterRow(),
-                    const SizedBox(height: AppTokens.spaceSection),
-                    AppSectionHeader(title: l10n.listenQuickTitle),
-                    const _QuickStarts(),
-                    const SizedBox(height: AppTokens.spaceSection),
-                    const PlaylistsSection(),
-                    const SizedBox(height: AppTokens.spaceSection),
-                    AppSectionHeader(title: l10n.listenSurahsTitle),
-                    MRETextField(
-                      controller: _search,
-                      hintText: l10n.listenSearchHint,
-                      prefixIcon: const Icon(Icons.search),
-                      showClearButton: true,
-                      textInputAction: TextInputAction.search,
-                      onChanged: (_) => setState(() {}),
+          _watchScroll(
+            CustomScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              slivers: [
+                SliverPadding(
+                  padding: EdgeInsetsDirectional.fromSTEB(
+                    padding.start,
+                    padding.top,
+                    padding.end,
+                    0,
+                  ),
+                  sliver: ListenHeadSliver(
+                    child: KeyedSubtree(
+                      key: _head,
+                      child: const ListenHeadCard(),
                     ),
-                    const SizedBox(height: AppTokens.spaceMedium),
-                  ]),
+                  ),
                 ),
-              ),
-              list,
-              SliverPadding(
-                padding: EdgeInsetsDirectional.fromSTEB(
-                  padding.start,
-                  AppTokens.spaceLarge,
-                  padding.end,
-                  padding.bottom + AppTokens.pageEdge,
+                SliverPadding(
+                  padding: EdgeInsetsDirectional.only(
+                    start: padding.start,
+                    end: padding.end,
+                  ),
+                  sliver: SliverList(
+                    delegate: SliverChildListDelegate([
+                      const SizedBox(height: AppTokens.spaceMedium),
+                      const ListenQuickModes(),
+                      const SizedBox(height: AppTokens.spaceMedium),
+                      const ListenOptionsRow(),
+                      const SizedBox(height: AppTokens.spaceMedium),
+                      const _ReciterRow(),
+                      const SizedBox(height: AppTokens.spaceSection),
+                      AppSectionHeader(title: l10n.listenQuickTitle),
+                      const _QuickStarts(),
+                      const SizedBox(height: AppTokens.spaceSection),
+                      const PlaylistsSection(),
+                      const SizedBox(height: AppTokens.spaceSection),
+                      AppSectionHeader(title: l10n.listenSurahsTitle),
+                      MRETextField(
+                        controller: _search,
+                        hintText: l10n.listenSearchHint,
+                        prefixIcon: const Icon(Icons.search),
+                        showClearButton: true,
+                        textInputAction: TextInputAction.search,
+                        onChanged: (_) => setState(() {}),
+                      ),
+                      const SizedBox(height: AppTokens.spaceMedium),
+                    ]),
+                  ),
                 ),
-                sliver: const SliverToBoxAdapter(child: ListenStorageFooter()),
-              ),
-            ],
+                list,
+                SliverPadding(
+                  padding: EdgeInsetsDirectional.fromSTEB(
+                    padding.start,
+                    AppTokens.spaceLarge,
+                    padding.end,
+                    padding.bottom + AppTokens.pageEdge,
+                  ),
+                  sliver: const SliverToBoxAdapter(
+                    child: ListenStorageFooter(),
+                  ),
+                ),
+              ],
+            ),
           ),
           // Floats over the top while surahs are picked.
           PositionedDirectional(

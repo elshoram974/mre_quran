@@ -21,7 +21,8 @@ class RecitationItem {
     required this.ayah,
     this.hasBasmala = false,
     this.entryId,
-  });
+    bool? basmalaWanted,
+  }) : basmalaWanted = basmalaWanted ?? hasBasmala;
 
   /// Who recites.
   final Reciter reciter;
@@ -35,9 +36,25 @@ class RecitationItem {
   /// Whether the reciter's basmala recording plays first, before the ayah's.
   final bool hasBasmala;
 
+  /// Whether the item opens its surah with the basmala when the reciter has a
+  /// recording of it: what [hasBasmala] is worked out from when the reciter
+  /// changes. Not part of equality, which is about what is played.
+  final bool basmalaWanted;
+
   /// For an item of a playlist queue, the id of the playlist entry it
   /// belongs to; null for any other queue.
   final String? entryId;
+
+  /// The same item said by [other]: it opens with the basmala when the item
+  /// is meant to and [other] has a recording of it.
+  RecitationItem recitedBy(Reciter other) => RecitationItem(
+    reciter: other,
+    surah: surah,
+    ayah: ayah,
+    hasBasmala: basmalaWanted && other.basmalaFile != null,
+    basmalaWanted: basmalaWanted,
+    entryId: entryId,
+  );
 
   /// The reciter's id.
   String get reciterId => reciter.id;
@@ -113,14 +130,16 @@ class RecitationQueue {
 
   /// The item of [ayah] of [surah]. Ayah 1 opens with the basmala, except for
   /// surahs 1 and 9 and a reciter with no basmala recording.
-  static RecitationItem _item(Reciter reciter, int surah, int ayah) =>
-      RecitationItem(
-        reciter: reciter,
-        surah: surah,
-        ayah: ayah,
-        hasBasmala:
-            ayah == 1 && !_hasNoBasmala(surah) && reciter.basmalaFile != null,
-      );
+  static RecitationItem _item(Reciter reciter, int surah, int ayah) {
+    final opens = ayah == 1 && !_hasNoBasmala(surah);
+    return RecitationItem(
+      reciter: reciter,
+      surah: surah,
+      ayah: ayah,
+      hasBasmala: opens && reciter.basmalaFile != null,
+      basmalaWanted: opens,
+    );
+  }
 
   /// The items of the whole of [surah]; ayah 1 opens with the basmala.
   static List<RecitationItem> surahItems(
@@ -213,6 +232,7 @@ class RecitationQueue {
                   surah: s,
                   ayah: a,
                   hasBasmala: item.hasBasmala,
+                  basmalaWanted: item.basmalaWanted,
                   entryId: entryId,
                 ),
         );

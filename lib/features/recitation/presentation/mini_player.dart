@@ -10,8 +10,8 @@ import 'player_controls.dart';
 import 'player_words.dart';
 import 'sleep_timer_sheet.dart';
 
-/// The compact player: what is playing, play or pause, next, and a thin line
-/// of how far the current ayah has played. Tapping its body opens the full
+/// The compact player: what is playing, play or pause, next, stop (which
+/// closes it), and a thin line of how far the current ayah has played. Tapping its body opens the full
 /// player ([showFullPlayer]).
 ///
 /// It draws nothing while no recitation is active (loading, playing, paused
@@ -47,7 +47,7 @@ class MiniPlayer extends ConsumerWidget {
   }
 }
 
-/// The row: play or pause, the words, next (or the retry).
+/// The row: play or pause, the words, next (or the retry), stop.
 class _MiniBody extends ConsumerWidget {
   const _MiniBody();
 
@@ -156,24 +156,32 @@ class _MiniBody extends ConsumerWidget {
             ),
           ),
           if (!failed)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(
-                end: AppTokens.spaceSmall,
-              ),
-              child: IconButton(
-                tooltip: l10n.recBarNext,
-                style: IconButton.styleFrom(
-                  minimumSize: const Size.square(AppTokens.minTarget),
-                ),
-                onPressed: controller.next,
-                icon: Icon(playerNextIcon(context)),
-              ),
+            IconButton(
+              tooltip: l10n.recBarNext,
+              style: _target,
+              onPressed: controller.next,
+              icon: Icon(playerNextIcon(context)),
             ),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(
+              end: AppTokens.spaceSmall,
+            ),
+            child: IconButton(
+              tooltip: l10n.recBarStop,
+              style: _target,
+              onPressed: controller.stop,
+              icon: const Icon(Icons.close_rounded),
+            ),
+          ),
         ],
       ),
     );
   }
 }
+
+final ButtonStyle _target = IconButton.styleFrom(
+  minimumSize: const Size.square(AppTokens.minTarget),
+);
 
 /// The thin line along the top edge: how far the current ayah has played.
 class _MiniProgress extends ConsumerWidget {

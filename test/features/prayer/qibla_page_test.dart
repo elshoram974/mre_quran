@@ -18,6 +18,7 @@ import 'package:mre_quran/core/widgets/app_shimmer.dart';
 import 'package:mre_quran/features/mushaf/application/reader_orientation_provider.dart';
 import 'package:mre_quran/features/mushaf/presentation/reader_orientation.dart';
 import 'package:mre_quran/features/prayer/application/compass_provider.dart';
+import 'package:mre_quran/features/prayer/application/place_search_provider.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
 import 'package:mre_quran/features/prayer/data/location_source.dart';
 import 'package:mre_quran/features/prayer/data/prayer_repository.dart';
@@ -162,6 +163,7 @@ Future<void> _pump(
         locationSourceProvider.overrideWithValue(
           location ?? FakeLocationSource(requestResult: _cairo),
         ),
+        placeNameSourceProvider.overrideWithValue(FakePlaceNameSource()),
         prayerRepositoryProvider.overrideWithValue(
           repository ?? (MemoryPrayerRepository()..place = place),
         ),

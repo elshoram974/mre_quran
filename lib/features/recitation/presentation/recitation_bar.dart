@@ -21,14 +21,27 @@ import 'recitation_picker_sheet.dart';
 /// the reciter, whether to stop at that ayah or go on to the end of the
 /// surah, and one big button. While something is queued it is the player:
 /// previous, play or pause, next, the progress of the clip, the reciter,
-/// repeat, speed and stop. A recording that cannot be played says why, with a
+/// repeat, speed and stop. A [dense] bar with an ayah [selected] while
+/// something is queued keeps the
+/// offer to listen, which replaces what plays, over a short player of it
+/// (previous, play or pause, next, stop). A recording that cannot be played says why, with a
 /// retry. Nothing shows when nothing plays and no ayah is selected.
 class RecitationBar extends ConsumerWidget {
   /// Creates the bar; [selected] is the Mushaf edition's selected ayah.
-  const RecitationBar({super.key, this.selected, this.dense = false});
+  const RecitationBar({
+    super.key,
+    this.selected,
+    this.selectedEnd,
+    this.dense = false,
+  });
 
   /// The ayah the reader has selected, or null.
   final AyahRef? selected;
+
+  /// The last ayah of a selected range that starts at [selected] (the Mushaf
+  /// edition's numbering). Listening then plays exactly that range, and there
+  /// is no mode to choose.
+  final AyahRef? selectedEnd;
 
   /// A short, one-row form of the offer to listen, for when another bar is on
   /// screen with it (the selection bar): the reciter, the listen button and
@@ -67,8 +80,26 @@ class RecitationBar extends ConsumerWidget {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final wide = constraints.maxWidth >= _oneRowMinWidth;
-            if (idle) return _IdlePanel(ayah: ayah!, wide: wide, dense: dense);
-            return _PlayerPanel(wide: wide);
+            if (ayah == null || (!idle && !dense)) {
+              return _PlayerPanel(wide: wide);
+            }
+            final offer = _IdlePanel(
+              ayah: ayah,
+              end: selectedEnd == ayah ? null : selectedEnd,
+              wide: wide,
+              dense: dense,
+            );
+            if (idle) return offer;
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const _Progress(),
+                offer,
+                const Divider(height: 1),
+                const _ShortPlayer(),
+              ],
+            );
           },
         ),
       ),
@@ -87,11 +118,13 @@ const EdgeInsetsDirectional _panelPadding = EdgeInsetsDirectional.fromSTEB(
 class _IdlePanel extends ConsumerWidget {
   const _IdlePanel({
     required this.ayah,
+    required this.end,
     required this.wide,
     required this.dense,
   });
 
   final AyahRef ayah;
+  final AyahRef? end;
   final bool wide;
   final bool dense;
 
@@ -107,12 +140,21 @@ class _IdlePanel extends ConsumerWidget {
     void flip() => ref
         .read(recitationPrefsProvider.notifier)
         .change((prefs) => prefs.copyWith(continueToEnd: !toEnd));
-    void play() {
+    final last = end;
+    Future<void> play() async {
       final controller = ref.read(recitationControllerProvider.notifier);
-      if (toEnd) {
-        controller.playFromAyah(ayah);
+      if (last != null) {
+        // The recordings are numbered as Hafs: an edition's ayah may be two
+        // of Hafs's.
+        final map = await ref.read(clipMapProvider.future);
+        await controller.playSpan(
+          from: map.hafsOf(ayah).first,
+          to: map.hafsOf(last).last,
+        );
+      } else if (toEnd) {
+        await controller.playFromAyah(ayah);
       } else {
-        controller.playAyah(ayah);
+        await controller.playAyah(ayah);
       }
     }
 
@@ -151,23 +193,24 @@ class _IdlePanel extends ConsumerWidget {
               onPressed: play,
               child: Text(l10n.recBarListen),
             ),
-            Semantics(
-              label: l10n.recBarModeLabel,
-              value: modeName,
-              button: true,
-              excludeSemantics: true,
-              onTap: flip,
-              child: IconButton(
-                tooltip: modeName,
-                style: _targetStyle,
-                onPressed: flip,
-                icon: Icon(
-                  toEnd
-                      ? Icons.playlist_play_rounded
-                      : Icons.looks_one_outlined,
+            if (last == null)
+              Semantics(
+                label: l10n.recBarModeLabel,
+                value: modeName,
+                button: true,
+                excludeSemantics: true,
+                onTap: flip,
+                child: IconButton(
+                  tooltip: modeName,
+                  style: _targetStyle,
+                  onPressed: flip,
+                  icon: Icon(
+                    toEnd
+                        ? Icons.playlist_play_rounded
+                        : Icons.looks_one_outlined,
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       );
@@ -179,7 +222,7 @@ class _IdlePanel extends ConsumerWidget {
               children: [
                 Flexible(child: chip),
                 const SizedBox(width: AppTokens.spaceSmall),
-                Expanded(child: mode),
+                if (last == null) Expanded(child: mode) else const Spacer(),
                 const SizedBox(width: AppTokens.spaceSmall),
                 listen,
               ],
@@ -200,8 +243,10 @@ class _IdlePanel extends ConsumerWidget {
                     listen,
                   ],
                 ),
-                const SizedBox(height: AppTokens.spaceSmall),
-                mode,
+                if (last == null) ...[
+                  const SizedBox(height: AppTokens.spaceSmall),
+                  mode,
+                ],
               ],
             ),
     );
@@ -312,6 +357,64 @@ class _PlayerPanel extends ConsumerWidget {
         const _Progress(),
         Padding(padding: _panelPadding, child: body),
       ],
+    );
+  }
+}
+
+/// What is queued, in one row, under the offer to listen to a selection.
+class _ShortPlayer extends ConsumerWidget {
+  const _ShortPlayer();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final status = ref.watch(
+      recitationControllerProvider.select((state) => state.status),
+    );
+    final error = ref.watch(
+      recitationControllerProvider.select((state) => state.error),
+    );
+    final controller = ref.read(recitationControllerProvider.notifier);
+    final stop = IconButton(
+      tooltip: l10n.recBarStop,
+      style: _targetStyle,
+      onPressed: controller.stop,
+      icon: const Icon(Icons.close_rounded),
+    );
+    return Padding(
+      padding: _panelPadding,
+      child: status == RecitationStatus.error
+          ? Row(
+              children: [
+                Expanded(
+                  child: _ErrorLine(
+                    stacked: true,
+                    kind: error ?? RecitationErrorKind.other,
+                    onRetry: controller.resume,
+                  ),
+                ),
+                stop,
+              ],
+            )
+          : Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                IconButton(
+                  tooltip: l10n.recBarPrevious,
+                  style: _targetStyle,
+                  onPressed: controller.previous,
+                  icon: Icon(playerPreviousIcon(context)),
+                ),
+                PlayerPlayPause(status: status, size: AppTokens.minTarget),
+                IconButton(
+                  tooltip: l10n.recBarNext,
+                  style: _targetStyle,
+                  onPressed: controller.next,
+                  icon: Icon(playerNextIcon(context)),
+                ),
+                stop,
+              ],
+            ),
     );
   }
 }

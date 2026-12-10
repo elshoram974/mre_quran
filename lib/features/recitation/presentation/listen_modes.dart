@@ -13,7 +13,8 @@ import 'sleep_timer_sheet.dart';
 /// Two big tiles for the two ways people listen without looking: the car,
 /// and falling asleep.
 ///
-/// Each continues the last recitation first when nothing plays.
+/// Each continues the last recitation first when nothing plays; with none yet,
+/// car mode offers al-Fatiha and a sleep time starts it.
 class ListenQuickModes extends ConsumerWidget {
   /// Creates the tiles.
   const ListenQuickModes({super.key});

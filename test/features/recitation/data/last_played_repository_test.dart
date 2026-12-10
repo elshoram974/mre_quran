@@ -26,6 +26,19 @@ void main() {
     title: 'List',
   );
 
+  test('a run across surahs keeps its last surah', () async {
+    const span = LastPlayed(
+      reciterId: 'alafasy',
+      kind: LastPlayedKind.ayahRange,
+      surah: 18,
+      ayah: 10,
+      endAyah: 3,
+      endSurah: 19,
+    );
+    await repository.save(span);
+    expect(await repository.load(), span);
+  });
+
   test('nothing saved gives null', () async {
     expect(await repository.load(), isNull);
   });

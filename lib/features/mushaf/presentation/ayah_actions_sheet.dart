@@ -20,6 +20,7 @@ import '../../quran_index/domain/quran_metadata.dart';
 import '../../recitation/application/recitation_controller.dart';
 import '../../recitation/application/recitation_providers.dart';
 import '../../recitation/presentation/add_to_playlist_sheet.dart';
+import '../../recitation/presentation/recitation_picker_sheet.dart';
 import '../../quran_text/domain/ayah_range.dart';
 import '../../quran_text/domain/ayah_texts.dart';
 import '../../settings/application/digits_provider.dart';
@@ -198,10 +199,24 @@ class _AyahActions extends ConsumerWidget {
       unawaited(toEnd ? player.playFromAyah(target) : player.playAyah(target));
     }
 
+    // Who «listen» will be heard in; the row changes it, the button above
+    // plays without asking.
+    final reciter = ref
+        .watch(currentReciterProvider)
+        .name(Localizations.localeOf(context).languageCode);
+
     final edition = tafsir;
     // Either may be hidden from afar (`disabled_features`).
     final remote = ref.watch(remoteValuesProvider);
     final rows = <Widget>[
+      _ActionRow(
+        key: const ValueKey('ayahReciter'),
+        icon: Icons.record_voice_over_outlined,
+        title: reciter,
+        subtitle: l10n.recBarReciterTooltip,
+        opens: true,
+        onTap: () => showReciterPicker(context),
+      ),
       // Both always offered: each sheet says when it has nothing recorded.
       if (edition != null) ...[
         if (remote.allows(RemoteFeature.tafsir))
@@ -291,7 +306,7 @@ class _AyahActions extends ConsumerWidget {
                 ),
             ],
           ),
-          if (rows.isNotEmpty) AppGroupCard(children: rows),
+          AppGroupCard(children: rows),
         ],
       ),
     );
@@ -302,6 +317,7 @@ class _AyahActions extends ConsumerWidget {
 /// arrow when it [opens] another sheet.
 class _ActionRow extends StatelessWidget {
   const _ActionRow({
+    super.key,
     required this.icon,
     required this.title,
     required this.onTap,

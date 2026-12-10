@@ -7,27 +7,34 @@ import '../../features/recitation/application/recitation_storage_providers.dart'
 import '../../features/recitation/presentation/mini_player.dart';
 
 /// Lays the [MiniPlayer] at the foot of the tabs' content, above the floating
-/// navigation, while a recitation is active and [enabled].
+/// navigation, or at the foot of a page pushed over the shell ([pushed]),
+/// while a recitation is active and [enabled].
 ///
 /// The page above keeps clear of it: the bottom padding the shell publishes
 /// (the room of the floating bar) moves from the page to the player, so the
 /// page's own bottom padding ends where the player begins. The page's place in
 /// the tree does not change when the player comes and goes, so no tab loses
-/// its state.
+/// its state. It slides in and out, at once when animations are off or the
+/// keyboard comes.
 class MiniPlayerLayer extends ConsumerStatefulWidget {
   /// Creates the layer over [child], the tabs.
   const MiniPlayerLayer({
     super.key,
     required this.enabled,
     required this.child,
+    this.pushed = false,
   });
 
-  /// Whether this tab shows the player. False on the Mushaf and on Listen,
-  /// which have their own, and while the Mushaf is immersive.
+  /// Whether this tab shows the player. False on the Mushaf, which has its
+  /// own, and on Listen while its now-playing card is in view.
   final bool enabled;
 
-  /// The tabs.
+  /// The tabs, or the pushed page.
   final Widget child;
+
+  /// Whether [child] is a page pushed over the shell, with no shell around it
+  /// to paint behind the player or keep it off the screen's sides.
+  final bool pushed;
 
   @override
   ConsumerState<MiniPlayerLayer> createState() => _MiniPlayerLayerState();
@@ -54,8 +61,9 @@ class _MiniPlayerLayerState extends ConsumerState<MiniPlayerLayer>
 
   @override
   Widget build(BuildContext context) {
-    // Keeps the saved audio under its cap once a recitation starts.
-    ref.watch(recitationStorageKeeperProvider);
+    // Keeps the saved audio under its cap once a recitation starts. The
+    // shell is always there to do it, under any pushed page.
+    if (!widget.pushed) ref.watch(recitationStorageKeeperProvider);
     final active = ref.watch(
       recitationControllerProvider.select((s) => s.isActive),
     );
@@ -65,29 +73,61 @@ class _MiniPlayerLayerState extends ConsumerState<MiniPlayerLayer>
     // `MediaQuery`.
     final keyboard = View.of(context).viewInsets.bottom > 0;
     final shown = widget.enabled && active && !keyboard;
-    return Column(
-      children: [
-        Expanded(
-          // One structure whether or not the player shows, so the tabs keep
-          // their state.
-          child: MediaQuery(
-            data: shown
-                ? media.copyWith(padding: media.padding.copyWith(bottom: 0))
-                : media,
-            child: widget.child,
-          ),
-        ),
-        if (shown)
-          Padding(
-            padding: EdgeInsetsDirectional.only(
-              start: AppTokens.gutterCompact,
-              end: AppTokens.gutterCompact,
-              top: AppTokens.spaceSmall,
-              bottom: media.padding.bottom,
+    final layer = TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: shown ? 1 : 0),
+      duration: keyboard || media.disableAnimations
+          ? Duration.zero
+          : AppTokens.motionMedium,
+      curve: Curves.easeOut,
+      builder: (context, t, child) => Column(
+        children: [
+          Expanded(
+            // One structure whether or not the player shows, so the tabs
+            // keep their state.
+            child: MediaQuery(
+              data: media.copyWith(
+                padding: media.padding.copyWith(
+                  bottom: media.padding.bottom * (1 - t),
+                ),
+              ),
+              child: child!,
             ),
-            child: const MiniPlayer(),
           ),
-      ],
+          if (t > 0)
+            ClipRect(
+              // The surface's shadow is cut only while it slides.
+              clipBehavior: t < 1 ? Clip.hardEdge : Clip.none,
+              child: Align(
+                alignment: AlignmentDirectional.topCenter,
+                heightFactor: t,
+                child: _player(media.padding.bottom),
+              ),
+            ),
+        ],
+      ),
+      child: widget.child,
     );
+    if (!widget.pushed) return layer;
+    return Material(
+      color: Theme.of(context).scaffoldBackgroundColor,
+      child: layer,
+    );
+  }
+
+  Widget _player(double bottom) {
+    final player = ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: AppTokens.contentMaxWidth),
+      child: Padding(
+        padding: EdgeInsetsDirectional.only(
+          start: AppTokens.gutterCompact,
+          end: AppTokens.gutterCompact,
+          top: AppTokens.spaceSmall,
+          bottom: bottom,
+        ),
+        child: const MiniPlayer(),
+      ),
+    );
+    if (!widget.pushed) return player;
+    return SafeArea(top: false, bottom: false, child: player);
   }
 }

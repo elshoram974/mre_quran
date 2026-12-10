@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -5,15 +7,16 @@ import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platf
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/core/maps/map_services.dart';
+import 'package:mre_quran/core/maps/place_search.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler_provider.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
+import 'package:mre_quran/core/widgets/app_pin_map.dart';
 import 'package:mre_quran/core/widgets/pinch_zoom.dart';
 import 'package:mre_quran/core/time/ticking_clock.dart';
 import 'package:mre_quran/features/adhan/application/adhan_providers.dart';
 import 'package:mre_quran/features/prayer/application/place_search_provider.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
 import 'package:mre_quran/features/prayer/data/place_name_source.dart';
-import 'package:mre_quran/features/prayer/data/place_search_source.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
 import 'package:mre_quran/features/prayer/presentation/prayer_location_picker_page.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
@@ -32,13 +35,21 @@ class _Names implements PlaceNameSource {
       place.latitude > 40 ? 'Istanbul, Türkiye' : 'القاهرة، مصر';
 }
 
-class _Search implements PlaceSearchSource {
+class _Search implements PlaceSuggestionSource {
   _Search(this.found);
 
   final List<PrayerPlace> found;
 
   @override
-  Future<List<PrayerPlace>> search(String query, Locale locale) async => found;
+  Future<List<PlaceSuggestion>> suggest(
+    String query, {
+    required Locale locale,
+    MapPoint? near,
+    Completer<void>? cancel,
+  }) async => [
+    for (final place in found)
+      PlaceSuggestion((latitude: place.latitude, longitude: place.longitude)),
+  ];
 }
 
 final _cairo = PrayerPlace(30.04, 31.24);
@@ -95,7 +106,7 @@ void main() {
           locationSourceProvider.overrideWithValue(FakeLocationSource()),
           clockProvider.overrideWithValue(() => DateTime(2026, 10, 8, 9)),
           placeNameSourceProvider.overrideWithValue(_Names()),
-          placeSearchSourceProvider.overrideWithValue(_Search(found)),
+          placeSuggestionSourceProvider.overrideWithValue(_Search(found)),
           settingsRepositoryProvider.overrideWithValue(
             MemorySettingsRepository(),
           ),
@@ -175,7 +186,13 @@ void main() {
     expect(find.text('القاهرة، مصر'), findsOneWidget);
     expect(find.text('Istanbul, Türkiye'), findsOneWidget);
     // The numbers stay under each name.
-    expect(find.textContaining('الإحداثيات'), findsNWidgets(2));
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('place-suggestions')),
+        matching: find.textContaining('الإحداثيات'),
+      ),
+      findsNWidgets(2),
+    );
     await tester.tap(find.text('Istanbul, Türkiye'));
     await tester.pumpAndSettle();
     expect(saveButton(tester).onPressed, isNotNull);

@@ -12,6 +12,7 @@ import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
 import 'package:mre_quran/features/quran_text/application/quran_text_providers.dart';
 import 'package:mre_quran/features/quran_text/domain/ayah_texts.dart';
 import 'package:mre_quran/features/quran_text/domain/quran_text.dart';
+import 'package:mre_quran/features/recitation/presentation/recitation_picker_sheet.dart';
 import 'package:mre_quran/l10n/generated/app_localizations.dart';
 
 import '../../helpers/fake_quran_metadata_source.dart';
@@ -142,6 +143,25 @@ void main() {
       tester.getCenter(find.text('نسخ الآية')).dx,
       greaterThan(tester.getCenter(find.text('مشاركة')).dx),
     );
+  });
+
+  testWidgets('the remembered reciter is named, and can be changed there', (
+    tester,
+  ) async {
+    await open(tester);
+    final row = find.byKey(const ValueKey('ayahReciter'));
+    expect(
+      find.descendant(of: row, matching: find.text('مشاري راشد العفاسي')),
+      findsOneWidget,
+    );
+    // Listening stays one tap, above the row.
+    expect(
+      tester.getRect(find.text('استمع')).bottom,
+      lessThan(tester.getRect(row).top),
+    );
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.byType(ReciterPickerSheet), findsOneWidget);
   });
 
   testWidgets('choosing more ayahs closes the sheet and starts the choice', (

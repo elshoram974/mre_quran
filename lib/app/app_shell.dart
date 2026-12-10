@@ -12,6 +12,7 @@ import '../core/widgets/app_confirm_sheet.dart';
 import '../core/widgets/keep_screen_awake.dart';
 import '../features/mushaf/application/reader_immersive_provider.dart';
 import '../features/prayer/application/prayer_provider.dart';
+import '../features/recitation/presentation/listen_head_card.dart';
 import '../features/startup/application/startup_providers.dart';
 import 'router.dart';
 import 'shell/glass_shell.dart';
@@ -38,10 +39,12 @@ class AppShell extends ConsumerWidget {
       final loading =
           tab == AppRoute.prayerTimes &&
           ref.watch(prayerProvider.select((s) => !s.hasValue && !s.hasError));
-      // The Mushaf and Listen show their own player; the others carry the
-      // mini player above the navigation.
+      // The Mushaf shows its own player; the others carry the mini player
+      // above the navigation, Listen once its own card is scrolled away.
+      final listenCard =
+          tab == AppRoute.listen && !ref.watch(listenHeadHiddenProvider);
       final tabs = MiniPlayerLayer(
-        enabled: !reader && tab != AppRoute.listen,
+        enabled: !reader && !listenCard,
         child: navigationShell,
       );
       final shell = context.isCupertino

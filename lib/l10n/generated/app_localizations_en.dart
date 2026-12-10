@@ -399,7 +399,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get creditsPrayer =>
-      'Times are worked out on your device with the adhan library (MIT licence), and the Hijri date with the hijri library (BSD licence). Cities are found by your device\'s own service, and the map is Google Maps. Your location is never sent to any server of ours.';
+      'Times are worked out on your device with the adhan library (MIT licence), and the Hijri date with the hijri library (BSD licence). Places are searched and named with OpenStreetMap data (© OpenStreetMap contributors, ODbL) through Photon by komoot and Nominatim, and by your device\'s own service when those cannot answer. The map is Google Maps, or OpenStreetMap where Google Maps cannot run. Your location is never sent to any server of ours.';
 
   @override
   String get creditsMagneticModel =>
@@ -774,7 +774,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get prayerChooseMap => 'Choose a place on the map';
 
   @override
-  String get prayerChooseMapHint => 'Set your place manually with Google Maps';
+  String get prayerChooseMapHint => 'Set your place manually on the map';
 
   @override
   String get prayerMapTitle => 'Choose your place';
@@ -800,6 +800,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get prayerMapNoResults => 'No place matched that name.';
+
+  @override
+  String get placeSearching => 'Searching…';
+
+  @override
+  String get placeSearchFailed =>
+      'Couldn\'t search. Check your internet connection.';
+
+  @override
+  String get mapCreditTooltip => 'About the map data';
 
   @override
   String get prayerLocationUnavailable =>
@@ -3537,7 +3547,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mosqueAddTileSubtitle =>
-      'A mosque near you isn\'t listed? Send it to OpenStreetMap\'s map';
+      'A mosque near you isn\'t listed? Add it to the map';
 
   @override
   String get mosqueAddHint =>
@@ -3555,10 +3565,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mosqueAddFailed =>
-      'Couldn\'t send it. You can add it on OpenStreetMap\'s website instead.';
+      'Couldn\'t send it. You can add it on the map\'s website instead.';
 
   @override
-  String get mosqueAddOnWeb => 'Open OpenStreetMap';
+  String get mosqueAddOnWeb => 'Open the map\'s website';
 
   @override
   String get mosqueRadius => 'Search radius';
@@ -3575,7 +3585,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mosqueNotesHint =>
-      'Public notes on OpenStreetMap about mosques here, which the volunteers have not added yet.';
+      'Public notes on the map about mosques here, which the volunteers have not added yet.';
 
   @override
   String mosqueNoteLine(String distance, String date) {

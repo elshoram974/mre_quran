@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -365,7 +367,9 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('is hidden on the Mushaf and on Listen', (tester) async {
+    testWidgets('is hidden on the Mushaf and on Listen with its card in view', (
+      tester,
+    ) async {
       final app = await _pump(tester);
       await _startPlaying(tester, app);
       expect(_miniPlayerBox(), findsNothing);
@@ -377,6 +381,132 @@ void main() {
       expect(_miniPlayerBox(), findsOneWidget);
       await tester.tap(_tab(Icons.auto_stories_outlined));
       await tester.pumpAndSettle();
+      expect(_miniPlayerBox(), findsNothing);
+    });
+
+    for (final (name, size) in [
+      ('compact', const Size(390, 844)),
+      ('medium', const Size(700, 900)),
+      ('expanded', const Size(1194, 834)),
+    ]) {
+      for (final (variant, ios, dark, locale, scale) in [
+        ('Material ar', false, false, 'ar', 1.0),
+        ('Material en dark 2.0x', false, true, 'en', 2.0),
+        ('glass ar 2.0x', true, false, 'ar', 2.0),
+        ('glass en dark', true, true, 'en', 1.0),
+      ]) {
+        testWidgets('shows on Listen once the card is scrolled away: $name, '
+            '$variant', (tester) async {
+          final app = await _pump(
+            tester,
+            size: size,
+            start: AppRoute.listen.path,
+            ios: ios,
+            dark: dark,
+            locale: locale,
+            textScale: scale,
+          );
+          await _startPlaying(tester, app);
+          expect(_miniPlayerBox(), findsNothing);
+          final position = _listenScroll(tester);
+          position.jumpTo(900);
+          await tester.pumpAndSettle();
+          expect(_miniPlayerBox(), findsOneWidget);
+          // The scroll is where it was left.
+          expect(position.pixels, 900);
+          final player = tester.getRect(find.byType(MiniPlayer));
+          final page = tester.getRect(find.byType(CustomScrollView));
+          expect(page.bottom, lessThanOrEqualTo(player.top + 0.01));
+          final bar = find.byType(ExpandingNavBar);
+          if (bar.evaluate().isNotEmpty) {
+            expect(
+              player.bottom,
+              lessThanOrEqualTo(tester.getRect(bar).top + 0.01),
+            );
+          }
+          // Paused, it stays.
+          await app.controller.pause();
+          await tester.pumpAndSettle();
+          expect(_miniPlayerBox(), findsOneWidget);
+          position.jumpTo(0);
+          await tester.pumpAndSettle();
+          expect(_miniPlayerBox(), findsNothing);
+          expect(position.pixels, 0);
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+
+    testWidgets('starting far down Listen keeps the content in place', (
+      tester,
+    ) async {
+      final app = await _pump(tester, start: AppRoute.listen.path);
+      final position = _listenScroll(tester);
+      position.jumpTo(700);
+      await tester.pumpAndSettle();
+      final search = find.byIcon(Icons.record_voice_over_rounded);
+      final anchor = find.byKey(const ValueKey('playlist-tile-a'));
+      final target = anchor.evaluate().isNotEmpty ? anchor : search;
+      final before = tester.getTopLeft(target).dy;
+      await _startPlaying(tester, app);
+      expect(tester.getTopLeft(target).dy, closeTo(before, 0.01));
+      expect(_miniPlayerBox(), findsOneWidget);
+    });
+
+    testWidgets('its close button stops the recitation', (tester) async {
+      final app = await _pump(tester, start: AppRoute.tools.path);
+      await _startPlaying(tester, app);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(MiniPlayer),
+          matching: find.byTooltip('إيقاف'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        app.container.read(recitationControllerProvider).isActive,
+        isFalse,
+      );
+      expect(_miniPlayerBox(), findsNothing);
+    });
+
+    for (final path in [
+      AppRoute.listenPlaylists.path,
+      AppRoute.playlistPath('a'),
+      AppRoute.recitationStorage.path,
+      AppRoute.settingsView.path,
+    ]) {
+      for (final ios in [false, true]) {
+        testWidgets('shows on the pushed page $path, '
+            '${ios ? 'glass' : 'Material'}', (tester) async {
+          final app = await _pump(
+            tester,
+            start: AppRoute.listen.path,
+            ios: ios,
+            textScale: 2,
+          );
+          await _startPlaying(tester, app);
+          unawaited(app.container.read(routerProvider).push(path));
+          await tester.pumpAndSettle();
+          expect(_miniPlayerBox(), findsOneWidget);
+          final player = tester.getRect(find.byType(MiniPlayer));
+          expect(player.bottom, lessThanOrEqualTo(844));
+          await app.controller.stop();
+          await tester.pumpAndSettle();
+          expect(_miniPlayerBox(), findsNothing);
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+
+    testWidgets('does not show over the car page', (tester) async {
+      final app = await _pump(tester, start: AppRoute.listen.path);
+      await _startPlaying(tester, app);
+      unawaited(
+        app.container.read(routerProvider).push(AppRoute.listenCar.path),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(CarModePage), findsOneWidget);
       expect(_miniPlayerBox(), findsNothing);
     });
 
@@ -438,6 +568,17 @@ void main() {
     }
   });
 }
+
+ScrollPosition _listenScroll(WidgetTester tester) => tester
+    .state<ScrollableState>(
+      find
+          .descendant(
+            of: find.byType(CustomScrollView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    )
+    .position;
 
 /// The player's body: nothing when it draws nothing.
 Finder _miniPlayerBox() => find.descendant(

@@ -800,7 +800,7 @@ abstract class AppLocalizations {
   /// No description provided for @creditsPrayer.
   ///
   /// In en, this message translates to:
-  /// **'Times are worked out on your device with the adhan library (MIT licence), and the Hijri date with the hijri library (BSD licence). Cities are found by your device\'s own service, and the map is Google Maps. Your location is never sent to any server of ours.'**
+  /// **'Times are worked out on your device with the adhan library (MIT licence), and the Hijri date with the hijri library (BSD licence). Places are searched and named with OpenStreetMap data (© OpenStreetMap contributors, ODbL) through Photon by komoot and Nominatim, and by your device\'s own service when those cannot answer. The map is Google Maps, or OpenStreetMap where Google Maps cannot run. Your location is never sent to any server of ours.'**
   String get creditsPrayer;
 
   /// Licences page: where the magnetic model behind the Qibla compass's true north comes from, with the notice that it is US Government material in the public domain.
@@ -1423,7 +1423,7 @@ abstract class AppLocalizations {
   /// No description provided for @prayerChooseMapHint.
   ///
   /// In en, this message translates to:
-  /// **'Set your place manually with Google Maps'**
+  /// **'Set your place manually on the map'**
   String get prayerChooseMapHint;
 
   /// No description provided for @prayerMapTitle.
@@ -1473,6 +1473,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No place matched that name.'**
   String get prayerMapNoResults;
+
+  /// No description provided for @placeSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching…'**
+  String get placeSearching;
+
+  /// No description provided for @placeSearchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t search. Check your internet connection.'**
+  String get placeSearchFailed;
+
+  /// No description provided for @mapCreditTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'About the map data'**
+  String get mapCreditTooltip;
 
   /// No description provided for @prayerLocationUnavailable.
   ///
@@ -5869,7 +5887,7 @@ abstract class AppLocalizations {
   /// No description provided for @mosqueAddTileSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'A mosque near you isn\'t listed? Send it to OpenStreetMap\'s map'**
+  /// **'A mosque near you isn\'t listed? Add it to the map'**
   String get mosqueAddTileSubtitle;
 
   /// No description provided for @mosqueAddHint.
@@ -5899,13 +5917,13 @@ abstract class AppLocalizations {
   /// No description provided for @mosqueAddFailed.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t send it. You can add it on OpenStreetMap\'s website instead.'**
+  /// **'Couldn\'t send it. You can add it on the map\'s website instead.'**
   String get mosqueAddFailed;
 
   /// No description provided for @mosqueAddOnWeb.
   ///
   /// In en, this message translates to:
-  /// **'Open OpenStreetMap'**
+  /// **'Open the map\'s website'**
   String get mosqueAddOnWeb;
 
   /// No description provided for @mosqueRadius.
@@ -5935,7 +5953,7 @@ abstract class AppLocalizations {
   /// No description provided for @mosqueNotesHint.
   ///
   /// In en, this message translates to:
-  /// **'Public notes on OpenStreetMap about mosques here, which the volunteers have not added yet.'**
+  /// **'Public notes on the map about mosques here, which the volunteers have not added yet.'**
   String get mosqueNotesHint;
 
   /// No description provided for @mosqueNoteLine.

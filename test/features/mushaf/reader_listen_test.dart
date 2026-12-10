@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,6 +25,8 @@ import 'package:mre_quran/features/quran_text/application/quran_text_providers.d
 import 'package:mre_quran/features/quran_text/domain/ayah_texts.dart';
 import 'package:mre_quran/features/quran_text/domain/quran_text.dart';
 import 'package:mre_quran/features/recitation/application/last_played_provider.dart';
+import 'package:mre_quran/features/recitation/application/playlists_providers.dart';
+import 'package:mre_quran/features/recitation/domain/playlist.dart';
 import 'package:mre_quran/features/recitation/application/recitation_controller.dart';
 import 'package:mre_quran/features/recitation/application/recitation_handler.dart';
 import 'package:mre_quran/features/recitation/application/recitation_providers.dart';
@@ -41,6 +45,7 @@ import '../../helpers/fake_quran_text_source.dart';
 import '../../helpers/fake_recitation_engine.dart';
 import '../../helpers/memory_bookmarks_repository.dart';
 import '../../helpers/memory_last_played_repository.dart';
+import '../../helpers/memory_playlists_repository.dart';
 import '../../helpers/memory_reading_position_repository.dart';
 import '../../helpers/memory_recitation_prefs_repository.dart';
 import '../../helpers/memory_settings_repository.dart';
@@ -139,6 +144,11 @@ Future<_Rig> _pump(
       lastPlayedRepositoryProvider.overrideWithValue(
         MemoryLastPlayedRepository(),
       ),
+      recitationPlaylistsRepositoryProvider.overrideWithValue(
+        MemoryPlaylistsRepository([
+          Playlist(id: 'p1', name: 'قائمتي', updatedAt: DateTime(2026)),
+        ]),
+      ),
       printedEditionProvider.overrideWithValue(edition),
       clipMapProvider.overrideWith((ref) => map ?? ClipMap.identity),
     ],
@@ -215,6 +225,108 @@ void main() {
     rig.container.read(ayahSelectionProvider.notifier).clear();
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(RecitationBar), findsNothing);
+  });
+
+  for (final (name, map, from, to) in <(String, ClipMap?, AyahRef, AyahRef)>[
+    ('as chosen', null, const AyahRef(2, 5), const AyahRef(2, 10)),
+    (
+      'in Hafs numbering for an edition that counts differently',
+      ClipMap({
+        const AyahRef(2, 5): const [AyahRef(2, 6), AyahRef(2, 7)],
+        const AyahRef(2, 10): const [AyahRef(2, 11), AyahRef(2, 12)],
+      }),
+      const AyahRef(2, 6),
+      const AyahRef(2, 12),
+    ),
+  ]) {
+    testWidgets('listening to a chosen range plays exactly it, $name', (
+      tester,
+    ) async {
+      final rig = await _pump(tester, map: map);
+      await _choose(rig, const AyahRef(2, 5));
+      rig.container
+          .read(ayahSelectionProvider.notifier)
+          .extendTo(const AyahRef(2, 10), limit: 50);
+      await tester.pump(const Duration(milliseconds: 600));
+      // No «this ayah / to the end» to choose for a range.
+      expect(find.byIcon(Icons.playlist_play_rounded), findsNothing);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(RecitationBar),
+          matching: find.text('استمع'),
+        ),
+      );
+      await rig.run(() async {});
+      final queue = rig.container.read(recitationControllerProvider).queue;
+      expect(queue.items.first.ayahRef, from);
+      expect(queue.items.last.ayahRef, to);
+      expect(queue.length, to.ayah - from.ayah + 1);
+      expect(queue.continuesToNextSurah, isFalse);
+      await rig.run(() => rig.player.stop());
+    });
+  }
+
+  for (final (name, width, height, scale) in <(String, double, double, double)>[
+    ('portrait', 390, 844, 1),
+    ('small, large text', 320, 640, 2),
+    ('on its side', 844, 390, 1),
+  ]) {
+    testWidgets('while something plays, a selection is one tap away and the '
+        'player stays in reach: $name', (tester) async {
+      final rig = await _pump(
+        tester,
+        width: width,
+        height: height,
+        textScale: scale,
+      );
+      await rig.run(() => rig.player.playAyah(const AyahRef(1, 2)));
+      await _choose(rig, const AyahRef(1, 4));
+      final bar = find.byType(RecitationBar);
+      Finder inBar(Finder finder) => find.descendant(of: bar, matching: finder);
+      expect(inBar(find.byTooltip('إيقاف')), findsOneWidget);
+      await tester.tap(inBar(find.byTooltip('إيقاف مؤقت')));
+      await rig.run(() async {});
+      expect(rig.engine.isPlaying, isFalse);
+      rig.container
+          .read(ayahSelectionProvider.notifier)
+          .extendTo(const AyahRef(1, 6), limit: 50);
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.tap(inBar(find.text('استمع')));
+      await rig.run(() async {});
+      final queue = rig.container.read(recitationControllerProvider).queue;
+      expect(queue.items.first.ayahRef, const AyahRef(1, 4));
+      expect(queue.items.last.ayahRef, const AyahRef(1, 6));
+      expect(rig.engine.isPlaying, isTrue);
+      expect(tester.takeException(), isNull);
+      await rig.run(() => rig.player.stop());
+    });
+  }
+
+  testWidgets('adding an ayah to a playlist from its actions plays nothing', (
+    tester,
+  ) async {
+    final rig = await _pump(tester);
+    final texts = await tester.runAsync(
+      () =>
+          rig.container.read(editionTextsProvider(MushafEditions.hafs).future),
+    );
+    unawaited(
+      showAyahActions(
+        tester.element(find.byType(MushafPage)),
+        texts!,
+        const AyahRef(1, 2),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('أضف إلى قائمة'));
+    await rig.run(() async {});
+    await tester.tap(find.text('قائمتي'));
+    await rig.run(() async {});
+    final lists = rig.container.read(playlistsProvider).requireValue;
+    expect(lists.single.entries, hasLength(1));
+    final state = rig.container.read(recitationControllerProvider);
+    expect(state.status, RecitationStatus.idle);
+    expect(rig.engine.isPlaying, isFalse);
   });
 
   testWidgets('a recitation keeps its controls once the choosing is over', (

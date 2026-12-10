@@ -13,6 +13,7 @@ import 'package:mre_quran/core/widgets/app_inert.dart';
 import 'package:mre_quran/core/widgets/app_shimmer.dart';
 import 'package:mre_quran/core/time/ticking_clock.dart';
 import 'package:mre_quran/features/adhan/application/adhan_providers.dart';
+import 'package:mre_quran/features/prayer/application/place_search_provider.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
 import 'package:mre_quran/features/prayer/data/location_source.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_alerts.dart';
@@ -128,6 +129,7 @@ Future<_Harness> _pump(
           FakeAdhanPlatform(supported: false),
         ),
         locationSourceProvider.overrideWithValue(harness.location),
+        placeNameSourceProvider.overrideWithValue(FakePlaceNameSource()),
         prayerRepositoryProvider.overrideWithValue(harness.repository),
         clockProvider.overrideWithValue(() => DateTime(2026, 10, 8, 9)),
         settingsRepositoryProvider.overrideWithValue(

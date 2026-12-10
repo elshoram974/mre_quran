@@ -1008,10 +1008,10 @@ packages:
     dependency: "direct main"
     description:
       name: mre_fields
-      sha256: "94df6e6a1627c7a179d163e3df473fcaae109571c0f491e0c4e8b6fe0628ca92"
+      sha256: "304128443df3735fc3fd409c9a64e3020c50a44ce968550acab2ae6623e6c7e3"
       url: "https://pub.dev"
     source: hosted
-    version: "0.4.1"
+    version: "0.8.1"
   nm:
     dependency: transitive
     description:
@@ -1056,10 +1056,10 @@ packages:
     dependency: transitive
     description:
       name: pasteboard
-      sha256: aa9c08dbe836eb04d1fd4d5d5fe9d7f27515b185a612b965bce26e1b32135f3a
+      sha256: "7b1c7ed83b4ff27acced26e96b87c16ac37fb6c57d7886eb3130faccb28b2cc2"
       url: "https://pub.dev"
     source: hosted
-    version: "0.6.1"
+    version: "0.6.2"
   path:
     dependency: "direct dev"
     description:
@@ -1152,10 +1152,10 @@ packages:
     dependency: transitive
     description:
       name: phone_numbers_parser
-      sha256: "59ccb71840e41e6ec8e600b4bfd1d37cd171bb5e094b971b70831b7766c1e4a1"
+      sha256: aeb06e2e380cbfb2d48d2ff04e602b8afebdfebc00893b10962f67d28d20957d
       url: "https://pub.dev"
     source: hosted
-    version: "9.0.29"
+    version: "9.2.5"
   platform:
     dependency: transitive
     description:

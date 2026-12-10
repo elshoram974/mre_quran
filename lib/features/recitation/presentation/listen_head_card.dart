@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,6 +17,49 @@ import 'listen_range_sheet.dart';
 import 'recitation_bar.dart';
 import 'player_controls.dart';
 import 'queue_seek_bar.dart';
+
+/// Whether the Listen page is scrolled past its [ListenHeadCard], so the
+/// shell shows the floating player there as on the other tabs.
+final listenHeadHiddenProvider = NotifierProvider<ListenHeadHidden, bool>(
+  ListenHeadHidden.new,
+);
+
+/// Holds whether the head card is out of view.
+class ListenHeadHidden extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  /// Records where the page's scroll left the card.
+  void report({required bool hidden}) => state = hidden;
+}
+
+/// The sliver of the head card. It stays laid out when scrolled away, so its
+/// height is always known, and a change of that height out of view (a surah
+/// tapped far down turns the card into the player) moves the scroll with it,
+/// so what is on screen stays where it is.
+class ListenHeadSliver extends SingleChildRenderObjectWidget {
+  /// Creates the sliver around [child].
+  const ListenHeadSliver({super.key, required Widget super.child});
+
+  @override
+  RenderSliverToBoxAdapter createRenderObject(BuildContext context) =>
+      _RenderListenHead();
+}
+
+class _RenderListenHead extends RenderSliverToBoxAdapter {
+  double? _height;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    final old = _height;
+    final height = child!.size.height;
+    _height = height;
+    if (old != null && height != old && constraints.scrollOffset >= old) {
+      geometry = SliverGeometry(scrollOffsetCorrection: height - old);
+    }
+  }
+}
 
 /// The top of the Listen tab: what is playing now, else where to go on from,
 /// else a friendly invitation.

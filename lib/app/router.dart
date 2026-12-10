@@ -48,6 +48,7 @@ import '../features/settings/presentation/settings_page.dart';
 import '../features/settings/presentation/view_settings_page.dart';
 import '../features/startup/application/startup_providers.dart';
 import 'app_shell.dart';
+import 'shell/mini_player_layer.dart';
 import 'reminder_opener.dart';
 import '../core/notifications/reminder_scheduler_provider.dart';
 
@@ -121,7 +122,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoute.listenSleep.path,
         pageBuilder: (context, state) =>
-            _page(context, state, const SleepScreen()),
+            _page(context, state, const SleepScreen(), player: false),
       ),
       GoRoute(
         path: AppRoute.listenPlaylists.path,
@@ -131,7 +132,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoute.listenCar.path,
         pageBuilder: (context, state) =>
-            _page(context, state, const CarModePage()),
+            _page(context, state, const CarModePage(), player: false),
       ),
       GoRoute(
         path: AppRoute.listenPlaylist.path,
@@ -175,7 +176,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoute.adhan.path,
         pageBuilder: (context, state) =>
-            _page(context, state, const AdhanPage()),
+            _page(context, state, const AdhanPage(), player: false),
       ),
       GoRoute(
         path: AppRoute.reminders.path,
@@ -440,7 +441,15 @@ class _ShellBranchesState extends State<_ShellBranches> {
   }
 }
 
-Page<void> _page(BuildContext context, GoRouterState state, Widget child) {
+/// A page pushed over the shell. It carries the mini player while something is
+/// recited, unless [player] is false: a page with its own controls (car,
+/// sleep) or the full-screen adhan.
+Page<void> _page(
+  BuildContext context,
+  GoRouterState state,
+  Widget child, {
+  bool player = true,
+}) {
   final duration = MediaQuery.disableAnimationsOf(context)
       ? Duration.zero
       : AppTokens.motionMedium;
@@ -448,7 +457,9 @@ Page<void> _page(BuildContext context, GoRouterState state, Widget child) {
     key: state.pageKey,
     transitionDuration: duration,
     reverseTransitionDuration: duration,
-    child: child,
+    child: player
+        ? MiniPlayerLayer(enabled: true, pushed: true, child: child)
+        : child,
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       final curved = CurvedAnimation(parent: animation, curve: Curves.easeOut);
       return FadeTransition(

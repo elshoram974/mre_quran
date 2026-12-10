@@ -76,6 +76,18 @@ abstract final class AppTokens {
   /// How opaque the strip crediting a map's makers is over the map.
   static const double mapCreditOpacity = 0.85;
 
+  /// Size of the ⓘ that reveals a map's credit.
+  static const double mapCreditIcon = 20;
+
+  /// The most height of the places suggested under a search field.
+  static const double suggestionsMaxHeight = 360;
+
+  /// Lift of the suggestions off the map under them.
+  static const double suggestionsElevation = 4;
+
+  /// The pause in typing after which places are asked for.
+  static const Duration searchDebounce = Duration(milliseconds: 400);
+
   /// How long a wait lasts before a bar says the page is loading. A shorter
   /// one shows no loader at all.
   static const Duration loaderDelay = Duration(milliseconds: 150);
