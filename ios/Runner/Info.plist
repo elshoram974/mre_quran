@@ -30,6 +30,9 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>يُستخدم موقعك لمواقيت الصلاة ونهاية أوقاتها ووقتَي الإمساك والإفطار، وتُحسب على جهازك. ويُرسل مقرَّبًا إلى خدمات OpenStreetMap لتسمية المكان وإيجاد المساجد. · Your location is used for prayer times, when they end and the start and end of the fast, worked out on your device. A rounded location is sent to OpenStreetMap services to name the place and find nearby mosques.</string>
+	<!-- Never asked for: geolocator's code references the "Always" request, so App Store upload needs the text (ITMS-90683). -->
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>يُستخدم موقعك لمواقيت الصلاة واتجاه القبلة وإيجاد المساجد القريبة، ولا يتتبّع التطبيق موقعك في الخلفية. · Your location is used for prayer times, the Qibla direction and nearby mosques; the app does not track your location in the background.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>يحفظ صورة الآية التي تشاركها في مكتبة صورك. · Saves the ayah image you share to your photo library.</string>
 	<key>NSAlarmKitUsageDescription</key>
