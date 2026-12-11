@@ -77,7 +77,7 @@
 
   <section id="ar" lang="ar">
     <h2>باختصار</h2>
-    <p>مصحفي يعمل على جهازك. لا حسابات، ولا إعلانات، ولا أدوات تحليل أو تتبّع، ولا نبيع بياناتك. لكن بعض الأمور تخرج من هاتفك: تقارير الأعطال (ويمكنك إيقافها)، واتصال الإعدادات عن بُعد من Google، وما تحتاجه ميزات تستخدمها أنت (الموقع والخرائط والبحث والتنزيلات والبلاغات). كل ذلك مفصّل أدناه مع من يستقبله.</p>
+    <p>مصحفي يعمل على جهازك. لا حسابات، ولا إعلانات، ولا أدوات تحليل أو تتبّع، ولا نبيع بياناتك. لكن بعض الأمور تخرج من هاتفك: تقارير الأعطال (ويمكنك إيقافها)، واتصال الإعدادات عن بُعد من Google، وما تحتاجه ميزات تستخدمها أنت (الموقع والخرائط والبحث والتنزيلات والبلاغات). كل ذلك مفصّل أدناه مع من يستقبله. وكل الاتصالات التي يجريها التطبيق مشفّرة (HTTPS).</p>
 
     <h2>ما يُحفَظ على جهازك</h2>
     <ul>
@@ -88,12 +88,12 @@
     <p>تبقى على جهازك، وقد يدخل بعضها (ومنه مكانك المحفوظ) في النسخ الاحتياطي الذي يجريه نظام هاتفك لحسابك لدى Google أو Apple أو غيرهما إن فعّلته. وتُحذف بحذف التطبيق أو بمسح بياناته.</p>
 
     <h2>الموقع</h2>
-    <p><strong>لماذا الموقع الدقيق:</strong> مواقيت الصلاة ونهاية أوقاتها وبداية الصوم ونهايته (الإمساك والمغرب) تتغيّر بالمكان، والدقيقة فيها مهمة. تُحسب على جهازك.</p>
+    <p><strong>لماذا الموقع الدقيق:</strong> لترتيب أقرب المساجد إليك ومعرفة الطريق إليها يلزم مكانك الفعلي (الموقع التقريبي يحدّده ضمن مساحة نحو ٣ كيلومترات مربعة)، ولتكون مواقيت الصلاة وبداية الصوم ونهايته (الإمساك والمغرب) واتجاه القبلة لمكانك أنت. تُحسب المواقيت على جهازك.</p>
     <p><strong>متى يُقرأ:</strong> لا يُطلب إذن الموقع إلا حين تضغط أنت ما يحتاجه (مثل «استخدم موقعي»، أو تفعيل تنبيه صلاة قبل اختيار مكان). ولك أن تمنح الموقع التقريبي فقط، أو أن تختار مكانك على الخريطة أو بالمدينة دون أي إذن. وإذا استخدمت موقع هاتفك، يقرؤه التطبيق من جديد عند فتحه، دون أي نافذة، ما دام الإذن قائمًا، لتبقى المواقيت لمكانك. لا يُقرأ الموقع في الخلفية. ويمكنك سحب الإذن من إعدادات الهاتف في أي وقت.</p>
     <p><strong>ما يخرج من الهاتف:</strong></p>
     <ul>
-      <li><strong>تسمية المكان:</strong> يُرسَل مكانك مقرَّبًا إلى نحو ١٠٠ متر إلى خدمة Nominatim التابعة لـ OpenStreetMap. وإن تعذّر الرد تُسأل خدمة تسمية الأماكن المدمجة في هاتفك (من Google على أندرويد ومن Apple على iOS) بالمكان كما حُفِظ (نحو ١٠ أمتار).</li>
-      <li><strong>أقرب مسجد:</strong> يُرسَل مكانك، أو المكان الذي اخترته، مقرَّبًا إلى نحو ١٠٠ متر إلى خدمتَي Nominatim وOverpass لخرائط OpenStreetMap (خوادم overpass-api.de وprivate.coffee).</li>
+      <li><strong>تسمية المكان:</strong> يُرسَل مكانك مقرَّبًا إلى نحو ١٠٠ متر إلى خدمة Nominatim التابعة لـ OpenStreetMap، حين تحدّد مكانًا، وكذلك عند فتح التطبيق إن كنت انتقلت وأنت تستخدم موقع هاتفك. وإن تعذّر الرد تُسأل خدمة تسمية الأماكن المدمجة في هاتفك (من Google على أندرويد ومن Apple على iOS) بالمكان كما حُفِظ (نحو ١٠ أمتار).</li>
+      <li><strong>أقرب مسجد:</strong> يُرسَل مكانك، أو المكان الذي اخترته، مقرَّبًا إلى نحو ١٠٠ متر إلى خدمتَي Nominatim وOverpass لخرائط OpenStreetMap (خوادم overpass-api.de وprivate.coffee)، وإلى خدمة ملاحظات OpenStreetMap (api.openstreetmap.org) لعرض ما أبلغ عنه الناس حولك.</li>
       <li><strong>الخرائط:</strong> حين تفتح خريطة، تُطلب منطقة العرض (وقد تكون حول مكانك) من Google Maps حيث تتوفر خدمات Google Play وعلى iOS، أو من خوادم مربعات OpenStreetMap على الهواتف التي لا تتوفر فيها. وتجمع حزمة Google Maps SDK، وفق إفصاح Google، معلومات الجهاز وعنوان IP ومعرّفًا خاصًا بالحزمة وبيانات استخدام الخريطة وأعطالها.</li>
       <li><strong>البحث عن مكان:</strong> يُرسَل ما تكتبه (بعد ثلاثة أحرف أو عند الضغط على البحث) إلى خدمة Photon من komoot، ومعه وسط الخريطة مقرَّبًا إلى نحو كيلومتر إن كان عليها مكان. وإن تعذّرت تُسأل خدمة البحث المدمجة في هاتفك (Google أو Apple).</li>
     </ul>
@@ -104,7 +104,7 @@
 
     <h2>ما يُنزَّل من الإنترنت</h2>
     <ul>
-      <li>صفحات المصحف المطبوع من <code>cdn.quran.ws</code> و<code>github.com</code> (مشروع quran-svg).</li>
+      <li>صفحات المصحف المطبوع من <code>github.com</code> و<code>raw.githubusercontent.com</code> (ملفات التطبيق على GitHub، من مشروع quran-svg).</li>
       <li>أصوات الأذان من <code>elshoram974.github.io</code> (ملفات التطبيق على GitHub Pages)، أو من مصدرها على <code>archive.org</code> و<code>raw.githubusercontent.com</code>.</li>
       <li>تلاوات القرآن من <code>everyayah.com</code> أو <code>cdn.islamic.network</code> أو <code>mirrors.quranicaudio.com</code>، حين تشغّل أو تنزّل. يرى الخادم القارئ والآية المطلوبين.</li>
       <li>هذه السياسة نفسها من <code>elshoram974.github.io</code>.</li>
@@ -146,7 +146,7 @@
 
   <section id="en" lang="en">
     <h2>In short</h2>
-    <p>Mushafi works on your device. There are no accounts, no ads, no analytics or tracking, and we do not sell your data. Some things do leave your phone: crash reports (you can turn them off), Google's remote settings connection, and what the features you use need (location, maps, search, downloads, reports). Each is set out below with who receives it.</p>
+    <p>Mushafi works on your device. There are no accounts, no ads, no analytics or tracking, and we do not sell your data. Some things do leave your phone: crash reports (you can turn them off), Google's remote settings connection, and what the features you use need (location, maps, search, downloads, reports). Each is set out below with who receives it. Every connection the app makes is encrypted (HTTPS).</p>
 
     <h2>Kept on your device</h2>
     <ul>
@@ -157,12 +157,12 @@
     <p>These stay on your device. Some, including the saved place, may be part of the backup your phone's system makes to your Google, Apple or other account if you turned that on. They are removed when you delete the app or clear its data.</p>
 
     <h2>Location</h2>
-    <p><strong>Why precise location:</strong> prayer times, the end of each prayer's time and the start and end of the fast (imsak and maghrib) change with the place, and a minute matters. They are worked out on your device.</p>
+    <p><strong>Why precise location:</strong> listing the nearest mosques in the right order and showing the way to them needs your actual position (approximate location only places you within an area of about 3 square kilometres), and it keeps prayer times, the start and end of the fast (imsak and maghrib) and the Qibla direction those of your own place. Prayer times are worked out on your device.</p>
     <p><strong>When it is read:</strong> the location permission is asked only when you press something that needs it (such as “Use my location”, or turning a prayer alert on before a place is chosen). You may grant approximate location only, or choose your place on the map or by city with no permission at all. Once you use your phone's location, the app reads it again when it opens, with no dialog, while the permission stands, so the times stay right for where you are. Location is never read in the background. You can withdraw the permission in the phone's settings at any time.</p>
     <p><strong>What leaves the phone:</strong></p>
     <ul>
-      <li><strong>Naming the place:</strong> your place, rounded to about 100 m, is sent to OpenStreetMap's Nominatim service. When it cannot answer, your phone's built-in place naming (Google's on Android, Apple's on iOS) is asked with the place as saved (about 10 m).</li>
-      <li><strong>Nearest mosque:</strong> your place, or the one you chose, rounded to about 100 m, is sent to OpenStreetMap's Nominatim and Overpass services (the overpass-api.de and private.coffee servers).</li>
+      <li><strong>Naming the place:</strong> your place, rounded to about 100 m, is sent to OpenStreetMap's Nominatim service when you set a place, and also when the app opens after you have moved, if you use your phone's location. When it cannot answer, your phone's built-in place naming (Google's on Android, Apple's on iOS) is asked with the place as saved (about 10 m).</li>
+      <li><strong>Nearest mosque:</strong> your place, or the one you chose, rounded to about 100 m, is sent to OpenStreetMap's Nominatim and Overpass services (the overpass-api.de and private.coffee servers), and to OpenStreetMap's notes service (api.openstreetmap.org) to show what people have reported around you.</li>
       <li><strong>Maps:</strong> when you open a map, the area shown (which may be around you) is requested from Google Maps where Google Play services is available and on iOS, or from OpenStreetMap's tile servers on phones without it. The Google Maps SDK collects, as Google discloses, device information, IP address, an SDK identifier, and map usage and crash data.</li>
       <li><strong>Searching for a place:</strong> what you type (from three letters, or when you press search) is sent to komoot's Photon service, with the middle of the map rounded to about 1 km when a place is on it. When it cannot answer, your phone's built-in search (Google or Apple) is asked.</li>
     </ul>
@@ -173,7 +173,7 @@
 
     <h2>What is downloaded</h2>
     <ul>
-      <li>Printed Mushaf pages, from <code>cdn.quran.ws</code> and <code>github.com</code> (the quran-svg project).</li>
+      <li>Printed Mushaf pages, from <code>github.com</code> and <code>raw.githubusercontent.com</code> (the app's files on GitHub, from the quran-svg project).</li>
       <li>Adhan voices, from <code>elshoram974.github.io</code> (the app's files on GitHub Pages), or from where they were found, <code>archive.org</code> and <code>raw.githubusercontent.com</code>.</li>
       <li>Quran recitations from <code>everyayah.com</code>, <code>cdn.islamic.network</code> or <code>mirrors.quranicaudio.com</code>, when you play or download them. The server sees which reciter and ayah were asked for.</li>
       <li>This policy itself, from <code>elshoram974.github.io</code>.</li>
