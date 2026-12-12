@@ -104,17 +104,10 @@ Re-schedules the user's prayer alerts and reminders after a restart.
 Downloads, playback with the screen off, vibration for the dhikr counter.
 ```
 
-## 4. خانة Remarks / ملاحظات المراجعة (AppGallery Connect)
+## 4. خانة Remarks / ملاحظات المراجعة (AppGallery Connect، حد 300 حرف)
 
 ```text
-No account or sign-in is needed; every feature is available at first launch.
-Mushafi is a Quran app with prayer times, adhan, adhkar and Qibla. No ads, no analytics, no purchases, no push notifications.
-Location is optional and asked only after the user presses an action that needs it (prayer times, fasting times, Qibla, nearest mosques). A city or a point on the map can be chosen instead. Times are computed on the device; there is no background location.
-Quran text: Tanzil (CC BY 3.0). Mushaf pages: King Fahd Complex artwork via quran-ws (CC BY 4.0).
-
-Huawei devices without Google services: on first launch the app asks the user to agree to the privacy policy before anything else starts; the map uses OpenStreetMap; no Google Play service is required for any feature.
-Permissions are never requested at launch.
-How to test: Mushaf tab, tap an ayah and press Play; Listen tab, play and lock the screen; Tools > Prayer times, allow location or choose a city; Tools > Prayer alarms, create an alarm and lock the phone.
+No sign-in needed. Location is optional, asked only after the user taps an action that needs it; a city or map point works instead. No ads, no analytics. Huawei without Google services: privacy consent on first launch, OpenStreetMap map. Test: Mushaf tab > ayah > Play; Tools > Prayer alarms > add.
 ```
 
 ## 5. نموذج الخصوصية
