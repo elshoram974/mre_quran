@@ -54,6 +54,17 @@ class SettingsPage extends ConsumerWidget {
             onTap: () => context.push(AppRoute.adhan.path),
           ),
         ],
+        // Right under the adhan's. It comes with the prayer times, as its
+        // page does, whether or not the adhan's sound is on.
+        if (features.has(AppFeature.prayerTimes)) ...[
+          const SizedBox(height: AppTokens.spaceMedium),
+          AppTileCard(
+            icon: Icons.record_voice_over_outlined,
+            title: l10n.iqamaPageTitle,
+            subtitle: l10n.iqamaTileSubtitle,
+            onTap: () => context.push(AppRoute.iqama.path),
+          ),
+        ],
         if (features.has(AppFeature.prayerAlarms)) ...[
           const SizedBox(height: AppTokens.spaceMedium),
           AppTileCard(

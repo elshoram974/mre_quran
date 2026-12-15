@@ -11,6 +11,8 @@ import 'package:mre_quran/core/remote_config/remote_values.dart';
 import 'package:mre_quran/core/remote_config/remote_values_provider.dart';
 import 'package:mre_quran/core/sharing/sharer.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
+import 'package:mre_quran/core/theme/app_tokens.dart';
+import 'package:mre_quran/core/widgets/app_tile_card.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
 import 'package:mre_quran/features/settings/domain/app_settings.dart';
 import 'package:mre_quran/features/settings/presentation/offline_settings_page.dart';
@@ -143,6 +145,7 @@ void main() {
         [
           'العرض',
           'الأذان',
+          'الإقامة',
           'التذكيرات',
           'المصحف دون اتصال',
           'أدوات الشاشة الرئيسية',
@@ -154,6 +157,7 @@ void main() {
         [
           'Display',
           'Adhan',
+          'The iqama',
           'Reminders',
           'Offline Mushaf',
           'Home-screen widgets',
@@ -173,15 +177,15 @@ void main() {
       });
     }
 
-    testWidgets('the view, the adhan, the prayer alarms, the offline pages, '
-        'the widgets and privacy each open a page of their own', (
-      tester,
-    ) async {
+    testWidgets('the view, the adhan, the iqama, the prayer alarms, the '
+        'offline pages, the widgets and privacy each open a page of their '
+        'own', (tester) async {
       final visited = <String>[];
       await _pump(tester, const SettingsPage(), visited: visited);
       final paths = {
         'العرض': AppRoute.settingsView.path,
         'الأذان': AppRoute.adhan.path,
+        'الإقامة': AppRoute.iqama.path,
         'منبهات الصلاة': AppRoute.prayerAlarms.path,
         'المصحف دون اتصال': AppRoute.settingsOffline.path,
         'تخزين التلاوة': AppRoute.recitationStorage.path,
@@ -197,6 +201,30 @@ void main() {
         await tester.pumpAndSettle();
       }
     });
+
+    testWidgets('the iqama sits right under the adhan', (tester) async {
+      await _pump(tester, const SettingsPage());
+      final adhan = tester.getRect(find.widgetWithText(AppTileCard, 'الأذان'));
+      final iqama = tester.getRect(find.widgetWithText(AppTileCard, 'الإقامة'));
+      expect(iqama.top, adhan.bottom + AppTokens.spaceMedium);
+    });
+
+    for (final (name, features, adhan, iqama) in [
+      ('without the adhan', ['prayer_times'], false, true),
+      ('without the prayer times', ['adhkar', 'adhan'], false, false),
+    ]) {
+      testWidgets('$name, the iqama follows its own page\'s switch', (
+        tester,
+      ) async {
+        await _pump(
+          tester,
+          const SettingsPage(),
+          remote: RemoteValues(features: Features.of(features), received: true),
+        );
+        expect(find.text('الأذان'), adhan ? findsOneWidget : findsNothing);
+        expect(find.text('الإقامة'), iqama ? findsOneWidget : findsNothing);
+      });
+    }
 
     testWidgets('the contact tiles and the version stay at the end', (
       tester,
