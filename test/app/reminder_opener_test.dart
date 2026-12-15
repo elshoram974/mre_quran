@@ -118,6 +118,31 @@ void main() {
     expect(find.text('Adhkar'), findsOneWidget);
   });
 
+  testWidgets('a tap is done once its page is open, not when the page is '
+      'closed, so the launch screen can wait for it', (tester) async {
+    final router = GoRouter(
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => const Scaffold()),
+        GoRoute(
+          path: AppRoute.prayerAlarms.path,
+          builder: (_, _) => const Scaffold(body: Text('Alarms')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    var done = false;
+    unawaited(
+      openReminder(
+        router,
+        ReminderPayload.prayerAlarms,
+      ).whenComplete(() => done = true),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Alarms'), findsOneWidget);
+    expect(done, isTrue);
+  });
+
   testWidgets('a prayer-widget tap opens the Adhan settings', (tester) async {
     final router = GoRouter(
       initialLocation: AppRoute.reader.path,

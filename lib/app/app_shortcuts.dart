@@ -60,15 +60,16 @@ enum AppShortcut {
   };
 
   /// Opens the shortcut's screen with [router], over no sheet left open.
+  /// Completes once the router has been told, not when the screen closes.
   Future<void> open(GoRouter router) async {
     closeOpenSheets(router);
     switch (this) {
       case AppShortcut.prayerTimes:
         router.go(AppRoute.prayerTimes.path);
       case AppShortcut.qibla:
-        await router.push<void>(AppRoute.qibla.path);
+        unawaited(router.push<void>(AppRoute.qibla.path));
       case AppShortcut.mosques:
-        await router.push<void>(AppRoute.mosques.path);
+        unawaited(router.push<void>(AppRoute.mosques.path));
       case AppShortcut.adhkar:
         router.go(AppRoute.tools.path);
       case AppShortcut.reader:
@@ -105,11 +106,15 @@ class _AppShortcutsScopeState extends ConsumerState<AppShortcutsScope> {
       ref.read(quickActionsProvider).initialize((type) {
         for (final shortcut in AppShortcut.values) {
           if (shortcut.name == type) {
-            if (shortcut != AppShortcut.reader) {
-              ref.read(opensOnReaderProvider.notifier).openedElsewhere();
-            }
+            final launch = ref.read(launchTargetProvider.notifier);
+            if (shortcut != AppShortcut.reader) launch.openedElsewhere();
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) unawaited(shortcut.open(ref.read(routerProvider)));
+              if (!mounted) return;
+              unawaited(
+                shortcut
+                    .open(ref.read(routerProvider))
+                    .whenComplete(launch.opened),
+              );
             });
             WidgetsBinding.instance.ensureVisualUpdate();
           }

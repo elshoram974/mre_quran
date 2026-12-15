@@ -51,6 +51,12 @@ final adhanPlatformProvider = Provider<AdhanPlatform>(
   (ref) => ChannelAdhanPlatform(),
 );
 
+/// What a tap on the adhan's or an alarm's notice started the app with, if
+/// one did. Asked once; the launch screen waits for the answer.
+final adhanLaunchProvider = FutureProvider<String?>(
+  (ref) => ref.watch(adhanPlatformProvider).takeLaunchPayload(),
+);
+
 /// What the adhan's notice opens when it is tapped: the one that started the
 /// app (if any), then each tap while the app runs.
 final adhanTapsProvider = StreamProvider<ReminderTap>((ref) async* {
@@ -63,7 +69,7 @@ final adhanTapsProvider = StreamProvider<ReminderTap>((ref) async* {
     onError: pending.addError,
   );
   try {
-    final launch = await platform.takeLaunchPayload();
+    final launch = await ref.watch(adhanLaunchProvider.future);
     if (launch != null) yield ReminderTap(launch);
     yield* pending.stream;
   } finally {

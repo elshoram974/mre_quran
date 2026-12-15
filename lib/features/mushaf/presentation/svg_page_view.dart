@@ -23,6 +23,7 @@ import '../../settings/application/digits_provider.dart';
 import '../../settings/application/settings_provider.dart';
 import '../../settings/domain/app_settings.dart';
 import '../../startup/application/startup_providers.dart';
+import '../../../core/widgets/loading_sign.dart';
 import '../../startup/presentation/reader_painted_mark.dart';
 import '../application/highlighted_ayah_provider.dart';
 import '../application/svg_page_providers.dart';
@@ -597,7 +598,7 @@ class _LateState extends State<_Late> {
 
   @override
   Widget build(BuildContext context) =>
-      _due ? widget.child : const SizedBox.expand();
+      LoadingSign(child: _due ? widget.child : const SizedBox.expand());
 }
 
 /// One compiled layer of a page, handed to the renderer as it is.

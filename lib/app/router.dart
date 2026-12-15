@@ -321,7 +321,9 @@ final routerProvider = Provider<GoRouter>((ref) {
   // WidgetKit supplies an absolute deep link through Flutter's router.
   void trackWidgetLink() {
     if (router.routeInformationProvider.value.uri.scheme == 'mrequran') {
-      ref.read(opensOnReaderProvider.notifier).openedElsewhere();
+      ref.read(launchTargetProvider.notifier)
+        ..openedElsewhere()
+        ..opened();
     }
   }
 
@@ -335,7 +337,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   if (launch != null) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!ref.mounted) return;
-      ref.read(opensOnReaderProvider.notifier).openedElsewhere();
+      final target = ref.read(launchTargetProvider.notifier);
       unawaited(
         openReminder(
           router,
@@ -343,7 +345,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           openSurah: ref.read(reminderSurahOpenerProvider),
           skipAlarm: ref.read(reminderAlarmSkipperProvider),
           features: ref.read(featuresProvider),
-        ),
+        ).whenComplete(target.opened),
       );
     });
   }

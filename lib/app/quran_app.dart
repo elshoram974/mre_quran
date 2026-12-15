@@ -74,7 +74,8 @@ class QuranApp extends ConsumerWidget {
       ..listen(reminderTapsProvider, (_, next) {
         final tap = next.value;
         if (tap != null) {
-          ref.read(opensOnReaderProvider.notifier).openedElsewhere();
+          final launch = ref.read(launchTargetProvider.notifier)
+            ..openedElsewhere();
           unawaited(
             openReminder(
               ref.read(routerProvider),
@@ -82,26 +83,29 @@ class QuranApp extends ConsumerWidget {
               openSurah: ref.read(reminderSurahOpenerProvider),
               skipAlarm: ref.read(reminderAlarmSkipperProvider),
               features: ref.read(featuresProvider),
-            ),
+            ).whenComplete(launch.opened),
           );
         }
       })
       ..listen(packNotificationTapsProvider, (_, next) {
         // The download's notification opens the page where it is controlled.
         if (next.value != null) {
-          ref.read(opensOnReaderProvider.notifier).openedElsewhere();
+          final launch = ref.read(launchTargetProvider.notifier)
+            ..openedElsewhere();
           final router = ref.read(routerProvider);
           closeOpenSheets(router);
           router.go(AppRoute.settings.path);
           WidgetsBinding.instance.addPostFrameCallback((_) {
             unawaited(router.push<void>(AppRoute.settingsOffline.path));
+            launch.opened();
           });
         }
       })
       ..listen(adhanTapsProvider, (_, next) {
         final tap = next.value;
         if (tap != null) {
-          ref.read(opensOnReaderProvider.notifier).openedElsewhere();
+          final launch = ref.read(launchTargetProvider.notifier)
+            ..openedElsewhere();
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (context.mounted) {
               unawaited(
@@ -111,7 +115,7 @@ class QuranApp extends ConsumerWidget {
                   openSurah: ref.read(reminderSurahOpenerProvider),
                   skipAlarm: ref.read(reminderAlarmSkipperProvider),
                   features: ref.read(featuresProvider),
-                ),
+                ).whenComplete(launch.opened),
               );
             }
           });

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -12,7 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// longest wait. No splash is drawn in Flutter: the launch screen the person
 /// sees is the native one only.
 class LaunchHold {
-  LaunchHold._(this._held);
+  LaunchHold._(bool held) : _holding = ValueNotifier(held);
 
   /// Holds the first frame back for at most [most]. Call once, before
   /// `runApp`. The limit is kept here, not in a widget, so nothing that goes
@@ -32,19 +33,22 @@ class LaunchHold {
   /// Holds nothing (tests, and anywhere `main` did not hold).
   factory LaunchHold.none() => LaunchHold._(false);
 
-  bool _held;
+  final ValueNotifier<bool> _holding;
   Timer? _limit;
   void Function(String reason)? _onRelease;
 
   /// Whether the first frame is still held back.
-  bool get held => _held;
+  bool get held => _holding.value;
+
+  /// [held], for what changes while the launch screen is up.
+  ValueListenable<bool> get holding => _holding;
 
   /// Lets the first frame through, so the launch screen goes. Only the first
   /// call does anything. Call it outside a frame (the first frame is
   /// scheduled only while the scheduler is idle).
   void release({String reason = 'ready'}) {
-    if (!_held) return;
-    _held = false;
+    if (!held) return;
+    _holding.value = false;
     _limit?.cancel();
     _onRelease?.call(reason);
     WidgetsBinding.instance.allowFirstFrame();

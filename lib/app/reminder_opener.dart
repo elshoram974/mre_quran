@@ -41,6 +41,8 @@ final reminderAlarmSkipperProvider =
 ///
 /// A sheet or dialog left open goes first, so what the notification opens is
 /// what the person sees, not a sheet over it, nor a second list on the first.
+/// Completes once the router has been told what to show (not when it is
+/// closed again), so the launch screen can wait for that screen.
 Future<void> openReminder(
   GoRouter router,
   String payload, {
@@ -73,11 +75,11 @@ Future<void> openReminder(
     return;
   }
   if (target == ReminderPayload.adhanSettings) {
-    await router.push<void>(AppRoute.adhan.path);
+    unawaited(router.push<void>(AppRoute.adhan.path));
     return;
   }
   if (target == ReminderPayload.prayerAlarms) {
-    await router.push<void>(AppRoute.prayerAlarms.path);
+    unawaited(router.push<void>(AppRoute.prayerAlarms.path));
     return;
   }
   // A prayer alert's settings live with the prayer times.
@@ -90,7 +92,7 @@ Future<void> openReminder(
     router.go(AppRoute.settings.path);
     // Let the tab come up, then open the reminders over it.
     await WidgetsBinding.instance.endOfFrame;
-    await router.push<void>(AppRoute.reminders.path);
+    unawaited(router.push<void>(AppRoute.reminders.path));
     return;
   }
   final id = collection;
@@ -103,7 +105,7 @@ Future<void> openReminder(
   await WidgetsBinding.instance.endOfFrame;
   final context = router.routerDelegate.navigatorKey.currentContext;
   if (context != null && context.mounted) {
-    await AdhkarSteps.show(context, collectionId: id);
+    unawaited(AdhkarSteps.show(context, collectionId: id));
   }
 }
 

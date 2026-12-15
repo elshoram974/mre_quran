@@ -58,7 +58,7 @@ class _AdhanSuggestionScopeState extends ConsumerState<AdhanSuggestionScope> {
     final router = ref.read(routerProvider);
     final initialPath = ref.read(initialLocationProvider);
     if (initialPath == AppRoute.reader.path &&
-        !ref.read(opensOnReaderProvider)) {
+        ref.read(launchTargetProvider) != LaunchTarget.mushaf) {
       return;
     }
     final navigator = router.routerDelegate.navigatorKey.currentState;

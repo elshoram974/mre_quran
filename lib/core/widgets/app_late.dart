@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import '../theme/app_tokens.dart';
+import 'loading_sign.dart';
 
 /// Shows [child], a loading placeholder, only once [after] has passed, so a
 /// wait shorter than that shows no loader at all (UI rules, 5.7). Until
@@ -45,5 +46,5 @@ class _AppLateState extends State<AppLate> {
 
   @override
   Widget build(BuildContext context) =>
-      _due ? widget.child : const SizedBox.shrink();
+      LoadingSign(child: _due ? widget.child : const SizedBox.shrink());
 }

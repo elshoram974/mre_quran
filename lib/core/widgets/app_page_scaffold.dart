@@ -7,6 +7,7 @@ import '../l10n/l10n.dart';
 import '../theme/app_platform.dart';
 import '../theme/app_tokens.dart';
 import 'app_glass_bar.dart';
+import 'loading_sign.dart';
 
 /// Scaffold for screens pushed on top of the tab shell.
 ///
@@ -115,7 +116,9 @@ class _AppBarLoadingState extends State<AppBarLoading> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LoadingSign(child: _line(context));
+
+  Widget _line(BuildContext context) {
     final label = context.l10n.loading;
     if (!context.isCupertino) {
       return Align(

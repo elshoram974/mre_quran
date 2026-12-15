@@ -11,6 +11,7 @@ import '../../../core/widgets/app_directional_icon.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/keep_screen_awake.dart';
+import '../../../core/widgets/loading_sign.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/adhkar_providers.dart';
 import '../application/dhikr_counter.dart';
@@ -205,7 +206,7 @@ class _StepsBodyState extends ConsumerState<_StepsBody> {
     if (collection == null) {
       return SingleChildScrollView(
         controller: widget.scroll,
-        child: const SizedBox.shrink(),
+        child: const LoadingSign(child: SizedBox.shrink()),
       );
     }
     final index = (_index ??= _start(

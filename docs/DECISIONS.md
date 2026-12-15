@@ -1995,6 +1995,21 @@ the same cache.
   the status bar in its `MediaQuery` padding, so `pagePadding` is right from any context. A page that does not scroll
   (the mosques' maps) keeps clear with a top `SafeArea`. The Mushaf has no such bar; Android is unchanged.
 
+## D-140: The launch screen stays until what was asked for is drawn, after a notification too
+
+- **Asked:** the owner saw the maker's name at the top of the iPhone's launch screen, and, opening the app from a
+  notification, no splash and a black screen that stayed a while, on both platforms (2026-12-16).
+- **Cause (the name):** Flutter shows the launch storyboard's view again, without its view controller, until its first
+  frame. The name hung from the controller's layout guide, so that copy lost it. It now hangs 48pt above the view's
+  bottom edge, the same in both.
+- **Cause (the black screen):** a tap that opened another screen let the first frame go at once, before that screen was
+  open or anything was loaded, which in a dark theme is an empty dark page. And Android 13 and later show the splash
+  of a start from a notification or widget without its icon and name unless the theme says `icon_preferred`.
+- **Decision:** the launch screen now stays until the screen asked for is open and nothing on it says it is loading
+  (every loader and placeholder is a `LoadingSign`; `AppBarLoading` and `AppLate` are ones already), within the same
+  4 s limit. Nothing animates under it, so the first frame seen is that screen, whole. The Mushaf is not shown before
+  Android has said whether a notice started the app. Android's theme asks for the icon on every start.
+
 ## D-141: The iPhone widgets fit their size and Larger Text
 
 - **Reported:** on an iPhone 13 Pro (2026-12-16) the small «مواقيت اليوم» showed only the date, and the medium prayer

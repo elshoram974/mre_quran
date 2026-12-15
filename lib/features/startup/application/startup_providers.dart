@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../app/router.dart';
+import '../../../core/notifications/reminder_scheduler_provider.dart';
+import '../../adhan/application/adhan_providers.dart';
 import '../../quran_text/application/quran_text_providers.dart';
 import '../../settings/domain/app_settings.dart';
 import '../data/last_tab_repository.dart';
@@ -43,33 +45,69 @@ class ReaderPainted extends Notifier<bool> {
   }
 }
 
-/// Whether the screen the app opens on is the Mushaf. It is not when the
-/// app opens on a tab other than the Mushaf, or when what started it (a
-/// notification, a home-screen widget, a shortcut) opens another screen over
-/// it: the Mushaf page is then never painted, and the splash must not wait
-/// for it.
-final opensOnReaderProvider = NotifierProvider<OpensOnReader, bool>(
-  OpensOnReader.new,
-);
+/// What the launch screen waits to see drawn.
+enum LaunchTarget {
+  /// The Mushaf's page.
+  mushaf,
 
-/// Owns [opensOnReaderProvider].
-class OpensOnReader extends Notifier<bool> {
+  /// A screen still being opened over it, from a notification, a widget or
+  /// a shortcut.
+  opening,
+
+  /// Another screen, open: the tab the app starts on, or what was opened.
+  screen,
+}
+
+/// Where the launch is heading.
+final launchTargetProvider =
+    NotifierProvider<LaunchTargetNotifier, LaunchTarget>(
+      LaunchTargetNotifier.new,
+    );
+
+/// Owns [launchTargetProvider].
+class LaunchTargetNotifier extends Notifier<LaunchTarget> {
   @override
-  bool build() => ref.watch(initialLocationProvider) == AppRoute.reader.path;
+  LaunchTarget build() {
+    // A reminder that started the app is opening already: the router opens
+    // it after the first frame.
+    if (ref.watch(reminderSchedulerProvider).launchPayload != null) {
+      return LaunchTarget.opening;
+    }
+    return ref.watch(initialLocationProvider) == AppRoute.reader.path
+        ? LaunchTarget.mushaf
+        : LaunchTarget.screen;
+  }
 
-  /// Notes that another screen is opened over the Mushaf.
-  void openedElsewhere() {
-    if (state) state = false;
+  /// Notes that another screen is being opened over the Mushaf. Follow it
+  /// with [opened] once the router has been told where to go.
+  void openedElsewhere() => state = LaunchTarget.opening;
+
+  /// Notes that the screen being opened is now the router's.
+  void opened() {
+    if (ref.mounted && state == LaunchTarget.opening) {
+      state = LaunchTarget.screen;
+    }
   }
 }
 
 /// Whether the first screen is ready to be seen, so the splash can give way
-/// without any loading showing: the Quran text is read and, when the app
-/// opens on the Mushaf, its page is on screen. The text and the page load at
-/// the same time, both behind the splash.
+/// without any loading showing. On the Mushaf: the Quran text is read and its
+/// page is on screen; they load at the same time, both behind the splash. On
+/// any other screen: it is open (LaunchGate then waits for it to draw).
 final startupReadyProvider = Provider<bool>((ref) {
-  if (!ref.watch(opensOnReaderProvider)) return true;
-  final text = ref.watch(quranTextProvider);
-  final read = text.hasValue || text.hasError;
-  return read && ref.watch(readerPaintedProvider);
+  // What a tap on the adhan's or an alarm's notice asked for is not known
+  // until Android answers; the Mushaf is not shown ahead of it.
+  final tapped = ref.watch(adhanLaunchProvider);
+  if (tapped.isLoading) return false;
+  switch (ref.watch(launchTargetProvider)) {
+    case LaunchTarget.opening:
+      return false;
+    case LaunchTarget.screen:
+      return true;
+    case LaunchTarget.mushaf:
+      if (tapped.value != null) return false;
+      final text = ref.watch(quranTextProvider);
+      final read = text.hasValue || text.hasError;
+      return read && ref.watch(readerPaintedProvider);
+  }
 });

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Theme applied to the Android Window while the process is starting when the OS's Dark Mode setting is on -->
     <style name="LaunchTheme" parent="Theme.SplashScreen">
         <!-- The launch screen (androidx core-splashscreen), the only one: the
@@ -16,6 +16,10 @@
         <item name="windowSplashScreenAnimationDuration">4500</item>
         <!-- The maker's name under the star (Android 12 and later only). -->
         <item name="android:windowSplashScreenBrandingImage">@drawable/splash_brand</item>
+        <!-- The star and the name show for a start from a notification, a
+             widget or another app too: Android 13 and later otherwise show
+             the paper alone for those. Older versions ignore it. -->
+        <item name="android:windowSplashScreenBehavior" tools:targetApi="33">icon_preferred</item>
         <item name="postSplashScreenTheme">@style/NormalTheme</item>
     </style>
     <!-- Theme applied to the Android Window as soon as the process has started.
