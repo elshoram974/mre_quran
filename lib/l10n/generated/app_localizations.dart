@@ -1318,6 +1318,36 @@ abstract class AppLocalizations {
   /// **'Prayer times'**
   String get prayerTimesTitle;
 
+  /// No description provided for @prayerCalendarTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer calendar'**
+  String get prayerCalendarTitle;
+
+  /// No description provided for @prayerCalendarTileSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The times for every day of the Hijri month'**
+  String get prayerCalendarTileSubtitle;
+
+  /// No description provided for @calendarToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get calendarToday;
+
+  /// No description provided for @calendarPreviousMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get calendarPreviousMonth;
+
+  /// No description provided for @calendarNextMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get calendarNextMonth;
+
   /// No description provided for @prayerSunrise.
   ///
   /// In en, this message translates to:
@@ -2721,6 +2751,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{day} {month} {year} AH'**
   String hijriDateLine(String day, String month, String year);
+
+  /// No description provided for @hijriMonthYear.
+  ///
+  /// In en, this message translates to:
+  /// **'{month} {year} AH'**
+  String hijriMonthYear(String month, String year);
+
+  /// No description provided for @calendarSpan.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} – {to}'**
+  String calendarSpan(String from, String to);
 
   /// No description provided for @prayerWidgetEmpty.
   ///
@@ -5793,6 +5835,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'alarm, alarms, wake, wake up, prayer, fajr'**
   String get alarmsKeywords;
+
+  /// No description provided for @prayerCalendarKeywords.
+  ///
+  /// In en, this message translates to:
+  /// **'calendar, month, monthly, timetable, schedule, hijri, imsakiya, ramadan'**
+  String get prayerCalendarKeywords;
 
   /// No description provided for @mosquesPrivacyNote.
   ///

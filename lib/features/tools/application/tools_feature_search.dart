@@ -15,6 +15,7 @@ extension ToolsFeatureWords on ToolsFeature {
     ToolsFeature.mosques => l10n.mosquesTitle,
     ToolsFeature.qibla => l10n.qiblaTitle,
     ToolsFeature.prayerAlarms => l10n.alarmsTitle,
+    ToolsFeature.prayerCalendar => l10n.prayerCalendarTitle,
     ToolsFeature.listen => l10n.listenToolsTitle,
   };
 
@@ -23,6 +24,7 @@ extension ToolsFeatureWords on ToolsFeature {
     ToolsFeature.mosques => l10n.mosquesKeywords,
     ToolsFeature.qibla => l10n.qiblaKeywords,
     ToolsFeature.prayerAlarms => l10n.alarmsKeywords,
+    ToolsFeature.prayerCalendar => l10n.prayerCalendarKeywords,
     ToolsFeature.listen => l10n.listenToolsKeywords,
   };
 }

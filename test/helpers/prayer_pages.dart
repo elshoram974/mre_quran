@@ -67,7 +67,8 @@ class PrayerPageHarness {
 /// routed too. With [use24Hour] the phone is set to the 24-hour clock; without
 /// [exact] it does not allow exact alarms. With [hold] the saved choices
 /// are read only once it completes, and the page is pumped once, unsettled.
-/// Without [fillsScreen] a ringing alarm may not fill the screen; without
+/// Without [placed] no place is saved. Without [fillsScreen] a ringing alarm
+/// may not fill the screen; without
 /// [alarmClock] the phone has no alarm clock for the app (iOS before 26).
 /// [location] is the phone's location, finding nothing unless given.
 /// [overrides] are added to the fakes, and [routes] to the pages routed.
@@ -76,6 +77,7 @@ Future<PrayerPageHarness> pumpPrayerPage(
   WidgetTester tester, {
   Widget? home,
   PrayerPlace? place,
+  bool placed = true,
   PrayerSettings settings = const PrayerSettings(),
   bool allowNotifications = true,
   String locale = 'ar',
@@ -100,7 +102,7 @@ Future<PrayerPageHarness> pumpPrayerPage(
   addTearDown(tester.view.resetDevicePixelRatio);
   final harness = PrayerPageHarness(
     repository: MemoryPrayerRepository()
-      ..place = place ?? PrayerPlace(30.04, 31.24)
+      ..place = placed ? place ?? PrayerPlace(30.04, 31.24) : null
       ..settings = settings
       ..hold = hold,
     scheduler: FakeReminderScheduler(allow: allowNotifications)

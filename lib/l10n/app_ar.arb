@@ -290,6 +290,11 @@
   "methodTurkey": "تركيا (الديانة)",
   "methodSingapore": "سنغافورة",
   "prayerTimesTitle": "مواقيت الصلاة",
+  "prayerCalendarTitle": "تقويم الصلاة",
+  "prayerCalendarTileSubtitle": "مواقيت كل يوم في الشهر الهجري",
+  "calendarToday": "اليوم",
+  "calendarPreviousMonth": "الشهر السابق",
+  "calendarNextMonth": "الشهر التالي",
   "prayerSunrise": "الشروق",
   "prayerNext": "الصلاة القادمة",
   "prayerTimeLeft": "متبقٍ",
@@ -819,6 +824,28 @@
         "type": "String"
       },
       "year": {
+        "type": "String"
+      }
+    }
+  },
+  "hijriMonthYear": "{month} {year} هـ",
+  "@hijriMonthYear": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarSpan": "{from} – {to}",
+  "@calendarSpan": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
         "type": "String"
       }
     }
@@ -2097,6 +2124,7 @@
   "mosquesKeywords": "مسجد، مساجد، جامع، جوامع، زاوية، قريب، خريطة، طريق، اتجاهات، وضوء، مصلى",
   "qiblaKeywords": "قبلة، بوصلة، اتجاه، كعبة، مكة",
   "alarmsKeywords": "منبه، منبهات، تنبيه، استيقاظ، صحيان، صلاة، فجر",
+  "prayerCalendarKeywords": "تقويم، إمساكية، شهر، شهرية، هجري، جدول، مواقيت، رمضان",
   "mosquesPrivacyNote": "للبحث عن المساجد يُرسَل مكانك تقريبيًا (في حدود ١٠٠ متر) إلى خدمة OpenStreetMap المجانية، دون أي شيء يدل عليك.",
   "mosquesPrivacyNoteGoogle": "للبحث عن المساجد يُرسَل مكانك تقريبيًا (في حدود ١٠٠ متر) إلى خدمة OpenStreetMap المجانية وإلى خرائط Google، دون أي شيء يدل عليك.",
   "mosquesNearYou": "المساجد القريبة منك",

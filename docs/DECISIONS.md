@@ -2026,3 +2026,18 @@ the same cache.
 - **Cost:** 5,000 requests a month free, then US$32 per 1,000 (checked 2026-12-16).
 - **Not verified:** the project's key answered 403 `ACCESS_DENIED` to Places (2026-12-16), so no real answer has been
   seen; see `docs/GOOGLE_MAPS_SETUP.md`. No device run.
+
+## D-143: A prayer calendar, a Hijri month at a time
+
+- **Asked:** a page with the prayer times of the whole Hijri month, moving between months, and the iqama's own row
+  under the adhan's in the settings (2026-12-16).
+- **Decision (calendar):** `/prayer-calendar`, part of `prayer_times`, reached from the prayer times page and the Tools
+  tab (found by its search too, «إمساكية» included). `HijriMonth` in the prayer domain turns a month into its
+  Gregorian days with the person's Hijri shift; `prayerMonthProvider` works each day out with `PrayerDay.compute` and
+  the same place, method and tuning as today's, one month at a time, only when looked at. Nothing is stored.
+  Months run from 1365 to 1499: the `hijri` library's table gives Sha'ban 1364 only 28 days.
+- **Layout:** a card a day, never a table that shrinks: the six times go 6, 3, 2 or 1 across by the room the widest
+  takes at the person's text size, and the date stands beside them where all fit. The month's name, its Gregorian span,
+  the arrows and «اليوم» stay over the days, except on a window under 480 high, where they scroll with them. The cards
+  are `AppSurfaceCard` on both platforms: thirty layers of glass would cost too much.
+- **Iqama:** the settings row follows the iqama page's switch (`prayer_times`), not the adhan sound's.

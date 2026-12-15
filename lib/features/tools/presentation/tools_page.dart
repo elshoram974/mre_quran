@@ -26,8 +26,8 @@ import 'tools_section_view.dart';
 /// The Tools tab: a search through every section, what the adhkar offer now
 /// (first, as it is what people come for), the sections as tiles (the prayer
 /// guide, the adhkar, the duas), the features under them (the nearest
-/// mosques, the Qibla, the prayer alarms), which fold away, and the
-/// reminders.
+/// mosques, the Qibla, the prayer alarms, the prayer calendar), which fold
+/// away, and the reminders.
 class ToolsPage extends ConsumerWidget {
   /// Creates the tab.
   const ToolsPage({super.key});

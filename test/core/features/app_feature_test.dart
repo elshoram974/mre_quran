@@ -33,6 +33,7 @@ void main() {
       AppRoute.listenDownloads,
       AppRoute.prayerTimes,
       AppRoute.prayerAlarms,
+      AppRoute.prayerCalendar,
       AppRoute.qibla,
       AppRoute.mosques,
       AppRoute.mosqueAdd,

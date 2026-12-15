@@ -13,6 +13,9 @@ enum ToolsFeature {
   /// The alarms before or after a prayer.
   prayerAlarms(AppFeature.prayerAlarms),
 
+  /// The prayer times of each day of a Hijri month.
+  prayerCalendar(AppFeature.prayerTimes),
+
   /// The Listen tab: the Quran recited, by surah, ayah or passage.
   listen(AppFeature.listen);
 

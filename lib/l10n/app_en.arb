@@ -360,6 +360,11 @@
   "methodTurkey": "Turkey (Diyanet)",
   "methodSingapore": "Singapore",
   "prayerTimesTitle": "Prayer times",
+  "prayerCalendarTitle": "Prayer calendar",
+  "prayerCalendarTileSubtitle": "The times for every day of the Hijri month",
+  "calendarToday": "Today",
+  "calendarPreviousMonth": "Previous month",
+  "calendarNextMonth": "Next month",
   "prayerSunrise": "Sunrise",
   "prayerNext": "Next prayer",
   "prayerTimeLeft": "left",
@@ -950,6 +955,28 @@
         "type": "String"
       },
       "year": {
+        "type": "String"
+      }
+    }
+  },
+  "hijriMonthYear": "{month} {year} AH",
+  "@hijriMonthYear": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarSpan": "{from} – {to}",
+  "@calendarSpan": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
         "type": "String"
       }
     }
@@ -2494,6 +2521,7 @@
   "mosquesKeywords": "mosque, mosques, masjid, near, nearby, map, directions, way, wudu, prayer room",
   "qiblaKeywords": "qibla, compass, direction, kaaba, mecca",
   "alarmsKeywords": "alarm, alarms, wake, wake up, prayer, fajr",
+  "prayerCalendarKeywords": "calendar, month, monthly, timetable, schedule, hijri, imsakiya, ramadan",
   "mosquesPrivacyNote": "To find mosques, your place, rounded to about 100 m, is sent to the free OpenStreetMap service, with nothing that says who you are.",
   "mosquesPrivacyNoteGoogle": "To find mosques, your place, rounded to about 100 m, is sent to the free OpenStreetMap service and to Google Maps, with nothing that says who you are.",
   "mosquesNearYou": "Mosques near you",

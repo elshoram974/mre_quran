@@ -4,8 +4,9 @@ import '../../adhkar/domain/adhkar_collection.dart';
 /// The sections of the Tools tab, in the order the tab shows them.
 enum ToolsSection {
   /// The tab's features (`ToolsFeature`): the nearest mosques, the Qibla,
-  /// the prayer alarms. Not a page of its own: its results open them, and it
-  /// comes first, as a search for one of them names it.
+  /// the prayer alarms, the prayer calendar. Not a page of its own: its
+  /// results open them, and it comes first, as a search for one of them names
+  /// it.
   features,
 
   /// The prayer guide: how each prayer is prayed.

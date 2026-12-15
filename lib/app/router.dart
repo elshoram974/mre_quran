@@ -31,6 +31,7 @@ import '../features/adhan/presentation/adhan_page.dart';
 import '../features/prayer/presentation/prayer_times_page.dart';
 import '../features/prayer/presentation/iqama_page.dart';
 import '../features/prayer/presentation/prayer_alarms_page.dart';
+import '../features/prayer/presentation/prayer_calendar_page.dart';
 import '../features/prayer/presentation/prayer_location_picker_page.dart';
 import '../features/prayer/presentation/prayer_tuning_page.dart';
 import '../features/reminders/presentation/reminder_editor_page.dart';
@@ -236,6 +237,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             _page(context, state, const IqamaPage()),
       ),
       GoRoute(
+        path: AppRoute.prayerCalendar.path,
+        pageBuilder: (context, state) =>
+            _page(context, state, const PrayerCalendarPage()),
+      ),
+      GoRoute(
         path: AppRoute.prayerTuning.path,
         pageBuilder: (context, state) =>
             _page(context, state, const PrayerTuningPage()),
@@ -379,6 +385,7 @@ bool isLocationAllowed(Features features, String path) {
     _ when under(AppRoute.prayerAlarms) => [AppFeature.prayerAlarms],
     _
         when under(AppRoute.prayerTimes) ||
+            under(AppRoute.prayerCalendar) ||
             under(AppRoute.prayerTuning) ||
             under(AppRoute.iqama) =>
       [AppFeature.prayerTimes],
@@ -589,6 +596,7 @@ enum AppRoute {
   adhkarSession('/adhkar/:id'),
   adhkarGroup('/adhkar-group/:id'),
   prayerTimes('/prayer-times'),
+  prayerCalendar('/prayer-calendar'),
   prayerLocationPicker('/prayer-location'),
   qibla('/qibla'),
   mosques('/mosques'),

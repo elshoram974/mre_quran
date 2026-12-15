@@ -317,6 +317,14 @@ class _Content extends ConsumerWidget {
             ),
           ],
           const SizedBox(height: 12),
+          // The same times for the whole month, right under today's.
+          AppTileCard(
+            icon: Icons.calendar_month_outlined,
+            title: l10n.prayerCalendarTitle,
+            subtitle: l10n.prayerCalendarTileSubtitle,
+            onTap: () => context.push(AppRoute.prayerCalendar.path),
+          ),
+          const SizedBox(height: 12),
           AppTileCard(
             icon: Icons.tune,
             title: l10n.prayerTuningTitle,

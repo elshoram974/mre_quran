@@ -434,6 +434,11 @@ abstract final class AppTokens {
   /// Outline of a chosen option.
   static const double selectedOutline = 2;
 
+  /// Room for a day's date beside its times in the prayer calendar, at text
+  /// scale 1: where a row is wide enough for it and the six times, a day takes
+  /// one line.
+  static const double calendarDayWidth = 200;
+
   /// The longest the native launch screen stays while the first screen
   /// loads.
   static const Duration launchMost = Duration(seconds: 4);

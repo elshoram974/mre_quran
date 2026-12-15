@@ -711,6 +711,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get prayerTimesTitle => 'Prayer times';
 
   @override
+  String get prayerCalendarTitle => 'Prayer calendar';
+
+  @override
+  String get prayerCalendarTileSubtitle =>
+      'The times for every day of the Hijri month';
+
+  @override
+  String get calendarToday => 'Today';
+
+  @override
+  String get calendarPreviousMonth => 'Previous month';
+
+  @override
+  String get calendarNextMonth => 'Next month';
+
+  @override
   String get prayerSunrise => 'Sunrise';
 
   @override
@@ -1563,6 +1579,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String hijriDateLine(String day, String month, String year) {
     return '$day $month $year AH';
+  }
+
+  @override
+  String hijriMonthYear(String month, String year) {
+    return '$month $year AH';
+  }
+
+  @override
+  String calendarSpan(String from, String to) {
+    return '$from – $to';
   }
 
   @override
@@ -3489,6 +3515,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alarmsKeywords => 'alarm, alarms, wake, wake up, prayer, fajr';
+
+  @override
+  String get prayerCalendarKeywords =>
+      'calendar, month, monthly, timetable, schedule, hijri, imsakiya, ramadan';
 
   @override
   String get mosquesPrivacyNote =>
