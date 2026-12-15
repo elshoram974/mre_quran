@@ -43,33 +43,39 @@ class _MosqueMapPageState extends ConsumerState<MosqueMapPage> {
     return AppPageScaffold(
       title: l10n.mosqueMapTitle,
       loading: _locating,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: AppPinMap(
-              initial: widget.initial,
-              zoom: mosqueMapZoom,
-              controller: _map,
-              onMove: (target) => _at = target,
-              hint: l10n.mosqueAddPinHint,
-              actions: [
-                AppMapAction(
-                  icon: Icons.my_location,
-                  tooltip: l10n.mosqueMyLocation,
-                  onPressed: _locating ? null : _locate,
-                ),
-              ],
+      // Below the floating iOS bar: nothing here scrolls under it.
+      body: SafeArea(
+        bottom: false,
+        left: false,
+        right: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: AppPinMap(
+                initial: widget.initial,
+                zoom: mosqueMapZoom,
+                controller: _map,
+                onMove: (target) => _at = target,
+                hint: l10n.mosqueAddPinHint,
+                actions: [
+                  AppMapAction(
+                    icon: Icons.my_location,
+                    tooltip: l10n.mosqueMyLocation,
+                    onPressed: _locating ? null : _locate,
+                  ),
+                ],
+              ),
             ),
-          ),
-          MosqueBottomBar(
-            child: FilledButton.icon(
-              onPressed: () => context.pop(_at),
-              icon: const Icon(Icons.check),
-              label: Text(l10n.mosqueMapConfirm),
+            MosqueBottomBar(
+              child: FilledButton.icon(
+                onPressed: () => context.pop(_at),
+                icon: const Icon(Icons.check),
+                label: Text(l10n.mosqueMapConfirm),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

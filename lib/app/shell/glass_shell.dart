@@ -3,6 +3,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../../core/layout/adaptive_layout.dart';
 import '../../core/theme/app_tokens.dart';
+import '../../core/widgets/app_glass_bar.dart';
 import '../../core/widgets/app_page_scaffold.dart';
 import 'expanding_nav_bar.dart';
 import 'expanding_nav_rail.dart';
@@ -72,9 +73,11 @@ class GlassShell extends StatelessWidget {
         // The keyboard lies over the Mushaf and never resizes it (see
         // MaterialShell).
         resizeToAvoidBottomInset: !overContent,
+        // The bar brings its own scroll edge effect.
+        topEdgeFade: false,
         appBar: showAppBar
-            ? GlassAppBar(
-                title: Text(destinations[index].label),
+            ? AppGlassBar(
+                title: destinations[index].label,
                 actions: loading ? const [AppBarLoading()] : null,
               )
             : null,

@@ -1982,6 +1982,19 @@ the same cache.
   playlist, with its reciter chip, and chooses surahs to download. A new playlist asks for its surahs right after its
   name. «أضف مقطعًا» stays for a run of ayahs.
 
+## D-139: What scrolls under the iOS bar fades into the paper
+
+- **Asked:** on an iPhone the title of a pushed page was printed over the page's first paragraph (owner, 2026-12-16).
+- **Cause:** two. A page takes `pagePadding` from its own context, above the scaffold that added the floating bar's
+  height, so at rest it started under the bar. And the glass kit's soft edge effect is all but clear (about 15%) by the
+  middle of the bar, so whatever scrolled under showed through the title.
+- **Decision:** `AppGlassBar` is the one iOS top bar, of the tab shell and of pushed pages. It lays the page's paper
+  from the top of the screen to the bar's foot (solid under the status bar, 94% at the foot, solid with high contrast)
+  and fades it out over `AppTokens.pageEdge` below, so a page at rest is never washed. A gradient, not a blur: the
+  paper is flat, so a blur would add cost and no legibility. A pushed page starts the bar's height down and keeps only
+  the status bar in its `MediaQuery` padding, so `pagePadding` is right from any context. A page that does not scroll
+  (the mosques' maps) keeps clear with a top `SafeArea`. The Mushaf has no such bar; Android is unchanged.
+
 ## D-141: The iPhone widgets fit their size and Larger Text
 
 - **Reported:** on an iPhone 13 Pro (2026-12-16) the small «مواقيت اليوم» showed only the date, and the medium prayer

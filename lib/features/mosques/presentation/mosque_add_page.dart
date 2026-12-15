@@ -138,125 +138,133 @@ class _MosqueAddPageState extends ConsumerState<MosqueAddPage> {
     return AppPageScaffold(
       title: existing == null ? l10n.mosqueAddTitle : l10n.mosqueDetailsAdd,
       loading: _sending || _locating,
-      body: LayoutBuilder(
-        builder: (context, constraints) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // The map takes less room while the keyboard is up, so the
-            // field being typed in stays in sight.
-            SizedBox(
-              // Of the room left above what floats over the page.
-              height:
-                  (constraints.maxHeight -
-                      MediaQuery.paddingOf(context).bottom) *
-                  (keyboard ? 0.22 : 0.42),
-              child: start == null
-                  ? const SizedBox.shrink()
-                  : AppPinMap(
-                      initial: start,
-                      zoom: mosqueMapZoom,
-                      controller: _map,
-                      onMove: (target) => _target = target,
-                      // The button and the link read the pin's place when the
-                      // map settles.
-                      onIdle: () => setState(() {}),
-                      hint: l10n.mosqueAddPinHint,
-                      actions: [
-                        AppMapAction(
-                          icon: Icons.open_in_full,
-                          tooltip: l10n.mosqueMapExpand,
-                          onPressed: at == null ? null : () => _openFullMap(at),
-                        ),
-                        AppMapAction(
-                          icon: Icons.my_location,
-                          tooltip: l10n.mosqueMyLocation,
-                          onPressed: _locating ? null : _locate,
-                        ),
-                      ],
-                    ),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsetsDirectional.all(
-                  AppTokens.gutterCompact,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _Label(l10n.mosqueAddNameLabel),
-                    MRETextField(
-                      controller: _name,
-                      hintText: l10n.mosqueAddNameHint,
-                      textInputAction: TextInputAction.next,
-                      onChanged: (_) => setState(() {}),
-                    ),
-                    const SizedBox(height: AppTokens.spaceLarge),
-                    _Label(l10n.mosqueFacilitiesAsk),
-                    Wrap(
-                      spacing: AppTokens.spaceSmall,
-                      runSpacing: AppTokens.spaceSmall,
-                      children: [
-                        for (final facility in MosqueFacility.values)
-                          FilterChip(
-                            avatar: Icon(mosqueFacilityIcon(facility)),
-                            label: Text(mosqueFacilityName(l10n, facility)),
-                            selected: _facilities.contains(facility),
-                            onSelected: (on) => setState(
-                              () => on
-                                  ? _facilities.add(facility)
-                                  : _facilities.remove(facility),
-                            ),
+      // Below the floating iOS bar: the map never lies under it.
+      body: SafeArea(
+        bottom: false,
+        left: false,
+        right: false,
+        child: LayoutBuilder(
+          builder: (context, constraints) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // The map takes less room while the keyboard is up, so the
+              // field being typed in stays in sight.
+              SizedBox(
+                // Of the room left above what floats over the page.
+                height:
+                    (constraints.maxHeight -
+                        MediaQuery.paddingOf(context).bottom) *
+                    (keyboard ? 0.22 : 0.42),
+                child: start == null
+                    ? const SizedBox.shrink()
+                    : AppPinMap(
+                        initial: start,
+                        zoom: mosqueMapZoom,
+                        controller: _map,
+                        onMove: (target) => _target = target,
+                        // The button and the link read the pin's place when the
+                        // map settles.
+                        onIdle: () => setState(() {}),
+                        hint: l10n.mosqueAddPinHint,
+                        actions: [
+                          AppMapAction(
+                            icon: Icons.open_in_full,
+                            tooltip: l10n.mosqueMapExpand,
+                            onPressed: at == null
+                                ? null
+                                : () => _openFullMap(at),
                           ),
-                      ],
-                    ),
-                    const SizedBox(height: AppTokens.spaceLarge),
-                    _Label(l10n.mosqueCommentLabel),
-                    MRETextField(
-                      controller: _comment,
-                      hintText: l10n.mosqueCommentHint,
-                      maxLines: 3,
-                    ),
-                    if (_failed) ...[
-                      const SizedBox(height: AppTokens.spaceLarge),
-                      AppNotice(l10n.mosqueAddFailed, error: true),
-                      if (at != null)
-                        Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: TextButton.icon(
-                            onPressed: () => openLinkOrSay(
-                              context,
-                              ref,
-                              AppConfig.osmNewNote(at.latitude, at.longitude),
-                            ),
-                            icon: const Icon(Icons.open_in_new),
-                            label: Text(l10n.mosqueAddOnWeb),
+                          AppMapAction(
+                            icon: Icons.my_location,
+                            tooltip: l10n.mosqueMyLocation,
+                            onPressed: _locating ? null : _locate,
                           ),
-                        ),
-                    ],
-                    const SizedBox(height: AppTokens.spaceLarge),
-                    Text(
-                      existing == null
-                          ? l10n.mosqueAddHint
-                          : l10n.mosqueDetailsHint,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
+                        ],
                       ),
-                    ),
-                  ],
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsetsDirectional.all(
+                    AppTokens.gutterCompact,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _Label(l10n.mosqueAddNameLabel),
+                      MRETextField(
+                        controller: _name,
+                        hintText: l10n.mosqueAddNameHint,
+                        textInputAction: TextInputAction.next,
+                        onChanged: (_) => setState(() {}),
+                      ),
+                      const SizedBox(height: AppTokens.spaceLarge),
+                      _Label(l10n.mosqueFacilitiesAsk),
+                      Wrap(
+                        spacing: AppTokens.spaceSmall,
+                        runSpacing: AppTokens.spaceSmall,
+                        children: [
+                          for (final facility in MosqueFacility.values)
+                            FilterChip(
+                              avatar: Icon(mosqueFacilityIcon(facility)),
+                              label: Text(mosqueFacilityName(l10n, facility)),
+                              selected: _facilities.contains(facility),
+                              onSelected: (on) => setState(
+                                () => on
+                                    ? _facilities.add(facility)
+                                    : _facilities.remove(facility),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: AppTokens.spaceLarge),
+                      _Label(l10n.mosqueCommentLabel),
+                      MRETextField(
+                        controller: _comment,
+                        hintText: l10n.mosqueCommentHint,
+                        maxLines: 3,
+                      ),
+                      if (_failed) ...[
+                        const SizedBox(height: AppTokens.spaceLarge),
+                        AppNotice(l10n.mosqueAddFailed, error: true),
+                        if (at != null)
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: TextButton.icon(
+                              onPressed: () => openLinkOrSay(
+                                context,
+                                ref,
+                                AppConfig.osmNewNote(at.latitude, at.longitude),
+                              ),
+                              icon: const Icon(Icons.open_in_new),
+                              label: Text(l10n.mosqueAddOnWeb),
+                            ),
+                          ),
+                      ],
+                      const SizedBox(height: AppTokens.spaceLarge),
+                      Text(
+                        existing == null
+                            ? l10n.mosqueAddHint
+                            : l10n.mosqueDetailsHint,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            // The button stays in sight under the form, however long it is.
-            MosqueBottomBar(
-              child: FilledButton.icon(
-                onPressed: canSend ? () => _send(at) : null,
-                icon: const Icon(Icons.send_outlined),
-                label: Text(l10n.mosqueAddSend),
+              // The button stays in sight under the form, however long it is.
+              MosqueBottomBar(
+                child: FilledButton.icon(
+                  onPressed: canSend ? () => _send(at) : null,
+                  icon: const Icon(Icons.send_outlined),
+                  label: Text(l10n.mosqueAddSend),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -6,12 +6,13 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import '../l10n/l10n.dart';
 import '../theme/app_platform.dart';
 import '../theme/app_tokens.dart';
+import 'app_glass_bar.dart';
 
 /// Scaffold for screens pushed on top of the tab shell.
 ///
-/// iOS gets a glass app bar with a glass back button. Android gets a Material
-/// 3 top app bar. Content is padded below the bar on iOS, so scroll views
-/// should pad with `pagePadding(context)`.
+/// iOS gets a glass app bar ([AppGlassBar]) with a glass back button. Android
+/// gets a Material 3 top app bar. Scroll views pad with `pagePadding(context)`,
+/// which on iOS clears the floating bar.
 ///
 /// A page that draws itself before its data has arrived says so in the bar
 /// with [loading] (`docs/UI_RULES.md`, section 5).
@@ -54,8 +55,10 @@ class AppPageScaffold extends StatelessWidget {
       type: MaterialType.transparency,
       child: GlassScaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        appBar: GlassAppBar(
-          title: Text(title),
+        // The bar brings its own scroll edge effect.
+        topEdgeFade: false,
+        appBar: AppGlassBar(
+          title: title,
           leading: GlassButton(
             icon: const BackButtonIcon(),
             label: context.l10n.back,
@@ -65,7 +68,16 @@ class AppPageScaffold extends StatelessWidget {
           // in the trailing slot does not move it either.
           actions: loading ? const [AppBarLoading()] : null,
         ),
-        body: GlassInsetBody(compact: false, hasAppBar: true, child: body),
+        // The page starts the bar's height down and keeps the status bar in
+        // its MediaQuery padding, so `pagePadding` from any context, the
+        // page's own included, rests its first line below the bar. Scrolled
+        // content still passes under it.
+        body: Padding(
+          padding: const EdgeInsetsDirectional.only(
+            top: AppTokens.appBarHeight,
+          ),
+          child: GlassInsetBody(compact: false, hasAppBar: false, child: body),
+        ),
       ),
     );
   }
@@ -75,7 +87,7 @@ class AppPageScaffold extends StatelessWidget {
 /// bar's bottom edge, or the glass kit's spinner where iOS puts a bar button.
 /// It waits [AppTokens.loaderDelay] before showing, so a quick load shows no
 /// loader at all, and it takes the same room shown or not. Put it in
-/// `AppBar.flexibleSpace` on Android and in `GlassAppBar.actions` on iOS.
+/// `AppBar.flexibleSpace` on Android and in `AppGlassBar.actions` on iOS.
 /// Every page and tab drawn inert before its data shows it
 /// (`docs/UI_RULES.md`, section 5, rule 9).
 class AppBarLoading extends StatefulWidget {

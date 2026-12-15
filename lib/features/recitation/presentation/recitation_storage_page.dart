@@ -47,9 +47,13 @@ class RecitationStoragePage extends ConsumerWidget {
         ],
       );
     } else if (storage.value case final data?) {
-      body = RefreshIndicator(
-        onRefresh: () => ref.refresh(recitationStorageProvider.future),
-        child: _Content(storage: data, padding: padding),
+      // Its own context: the indicator drops from below the floating iOS bar.
+      body = Builder(
+        builder: (context) => RefreshIndicator(
+          edgeOffset: MediaQuery.paddingOf(context).top,
+          onRefresh: () => ref.refresh(recitationStorageProvider.future),
+          child: _Content(storage: data, padding: padding),
+        ),
       );
     } else {
       body = ListView(padding: padding, children: const [_Skeleton()]);
