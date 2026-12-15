@@ -1982,6 +1982,18 @@ the same cache.
   playlist, with its reciter chip, and chooses surahs to download. A new playlist asks for its surahs right after its
   name. «أضف مقطعًا» stays for a run of ayahs.
 
+## D-141: The iPhone widgets fit their size and Larger Text
+
+- **Reported:** on an iPhone 13 Pro (2026-12-16) the small «مواقيت اليوم» showed only the date, and the medium prayer
+  card was cut at the top and the bottom. Both came back in a simulator with Larger Text before the change.
+- **Causes:** the card was one fixed stack inside the system's margins and its own; text grew without limit and no
+  layout gave way; the schedule's rows sat in a `GeometryReader` under a countdown forced to its ideal width.
+- **Decision:** every widget pads itself (12 × 10 pt, system margins off) and caps Dynamic Type (`xLarge`, the large
+  size `xxLarge`). A layout that is too tall gives way to one with less (`Fitting`, over `ViewThatFits`): the date
+  goes before the times, the small schedule lists the next three prayers, and the card's times take one row last.
+  The small next prayer is stacked, the medium schedule has two columns, and the gallery shows a sample rather than
+  an empty widget.
+
 ## D-142: The nearest mosques from Google Maps too, each mosque once
 
 - **Asked:** the owner asked why the mosques come only from OpenStreetMap, to fetch Google Maps' as well, and never to
@@ -2001,4 +2013,3 @@ the same cache.
 - **Cost:** 5,000 requests a month free, then US$32 per 1,000 (checked 2026-12-16).
 - **Not verified:** the project's key answered 403 `ACCESS_DENIED` to Places (2026-12-16), so no real answer has been
   seen; see `docs/GOOGLE_MAPS_SETUP.md`. No device run.
-
