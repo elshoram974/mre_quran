@@ -4713,4 +4713,27 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get policyUpdatedIntro =>
       'Please read the new text and agree to it to go on.';
+
+  @override
+  String dlPauseName(String name) {
+    return 'Pause downloading $name';
+  }
+
+  @override
+  String dlResumeName(String name) {
+    return 'Resume downloading $name';
+  }
+
+  @override
+  String dlPartOfName(String name) {
+    return '$name is part of a larger download';
+  }
+
+  @override
+  String get playlistAddSurahs => 'Add surahs';
+
+  @override
+  String playlistAddSurahsConfirm(String count) {
+    return 'Add selected ($count)';
+  }
 }

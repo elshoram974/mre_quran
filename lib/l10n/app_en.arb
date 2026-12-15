@@ -3395,5 +3395,14 @@
   "consentCloseApp": "Close the app",
   "consentOtherLanguage": "العربية",
   "policyUpdatedTitle": "The privacy policy was updated",
-  "policyUpdatedIntro": "Please read the new text and agree to it to go on."
+  "policyUpdatedIntro": "Please read the new text and agree to it to go on.",
+  "dlPauseName": "Pause downloading {name}",
+  "@dlPauseName": {"placeholders": {"name": {"type": "String"}}},
+  "dlResumeName": "Resume downloading {name}",
+  "@dlResumeName": {"placeholders": {"name": {"type": "String"}}},
+  "dlPartOfName": "{name} is part of a larger download",
+  "@dlPartOfName": {"placeholders": {"name": {"type": "String"}}},
+  "playlistAddSurahs": "Add surahs",
+  "playlistAddSurahsConfirm": "Add selected ({count})",
+  "@playlistAddSurahsConfirm": {"placeholders": {"count": {"type": "String"}}}
 }

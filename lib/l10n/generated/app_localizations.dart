@@ -7741,6 +7741,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Please read the new text and agree to it to go on.'**
   String get policyUpdatedIntro;
+
+  /// No description provided for @dlPauseName.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause downloading {name}'**
+  String dlPauseName(String name);
+
+  /// No description provided for @dlResumeName.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume downloading {name}'**
+  String dlResumeName(String name);
+
+  /// No description provided for @dlPartOfName.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is part of a larger download'**
+  String dlPartOfName(String name);
+
+  /// No description provided for @playlistAddSurahs.
+  ///
+  /// In en, this message translates to:
+  /// **'Add surahs'**
+  String get playlistAddSurahs;
+
+  /// No description provided for @playlistAddSurahsConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Add selected ({count})'**
+  String playlistAddSurahsConfirm(String count);
 }
 
 class _AppLocalizationsDelegate

@@ -2545,5 +2545,10 @@
   "consentCloseApp": "إغلاق التطبيق",
   "consentOtherLanguage": "English",
   "policyUpdatedTitle": "حُدِّثت سياسة الخصوصية",
-  "policyUpdatedIntro": "اقرأ النص الجديد ووافق عليه للمتابعة."
+  "policyUpdatedIntro": "اقرأ النص الجديد ووافق عليه للمتابعة.",
+  "dlPauseName": "إيقاف تحميل {name} مؤقتًا",
+  "dlResumeName": "استئناف تحميل {name}",
+  "dlPartOfName": "{name} ضمن تحميل أكبر",
+  "playlistAddSurahs": "أضف سورًا",
+  "playlistAddSurahsConfirm": "أضف المختار ({count})"
 }

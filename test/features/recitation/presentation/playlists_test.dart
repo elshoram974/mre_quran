@@ -78,8 +78,28 @@ void main() {
       expect(_typed(tester), 'قائمة 1');
       await _tap(tester, find.widgetWithText(FilledButton, 'إنشاء'));
       expect(h.repo.value.single.name, 'قائمة 1');
-      // It opens the new, empty list.
+      // The surahs are asked for at once; leaving them opens the empty list.
+      expect(find.text('أضف سورًا'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await settlePlaylists(tester);
       expect(find.text('لا مقاطع بعد'), findsOneWidget);
+    });
+
+    testWidgets('a new list takes the ticked surahs whole', (tester) async {
+      final h = await pumpPlaylistsApp(tester, size: const Size(390, 2000));
+      await _tap(tester, find.byKey(const ValueKey('playlist-create')));
+      await _tap(tester, find.widgetWithText(FilledButton, 'إنشاء'));
+      await _tap(tester, find.byKey(const ValueKey('pick-surah-1')));
+      await _tap(tester, find.byKey(const ValueKey('pick-surah-2')));
+      expect(find.text('أضف المختار (٢)'), findsOneWidget);
+      await _tap(tester, find.byKey(const ValueKey('pick-surahs-confirm')));
+      final added = h.repo.value.single.entries;
+      expect(added.map((e) => e.to), [
+        const AyahRef(1, 7),
+        const AyahRef(2, 286),
+      ]);
+      expect(added.every((e) => e.reciterId != null), isTrue);
+      expect(find.byKey(const ValueKey('playlist-play')), findsOneWidget);
     });
 
     testWidgets('lists the playlists with a count and plays one at once', (
@@ -249,6 +269,30 @@ void main() {
   });
 
   group('picking several surahs', () {
+    testWidgets('«تحديد» starts with none picked, and stays until left', (
+      tester,
+    ) async {
+      await pumpPlaylistsApp(
+        tester,
+        playlists: [_kursi],
+        size: const Size(390, 2000),
+      );
+      await _tapListed(tester, find.byKey(const ValueKey('listen-select')));
+      expect(find.text('٠ محدد'), findsOneWidget);
+      final add = find.byKey(const ValueKey('listen-selection-add'));
+      expect(tester.widget<ButtonStyleButton>(add).onPressed, isNull);
+      await _tap(tester, find.text('الفاتحة'));
+      expect(tester.widget<ButtonStyleButton>(add).onPressed, isNotNull);
+      // Unpicking the last one does not leave picking.
+      await _tap(tester, find.text('الفاتحة'));
+      expect(find.text('٠ محدد'), findsOneWidget);
+      // Back up to the surahs' heading.
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 4000));
+      await settlePlaylists(tester);
+      await _tapListed(tester, find.byKey(const ValueKey('listen-select')));
+      expect(find.byKey(const ValueKey('listen-selection-bar')), findsNothing);
+    });
+
     testWidgets('a long press starts picking; a tap still plays otherwise', (
       tester,
     ) async {

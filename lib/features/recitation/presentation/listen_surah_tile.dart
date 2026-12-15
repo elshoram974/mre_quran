@@ -11,16 +11,18 @@ import '../../quran_index/domain/quran_metadata.dart';
 import 'add_to_playlist_sheet.dart';
 import 'listen_range_sheet.dart';
 import 'listen_selection.dart';
+import 'span_download_button.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/listen_providers.dart';
 import '../application/recitation_controller.dart';
 import '../application/recitation_providers.dart';
 import '../../../core/widgets/app_tile_card.dart';
 
-/// One surah of the Listen list. A tap plays it at once; the button at its end
-/// (and a long press) opens the passage sheet, which plays or adds to a
-/// playlist; a screen reader also has «add to a playlist» as an action. When every ayah is saved on the
-/// phone a check says so; some, a small line.
+/// One surah of the Listen list. A tap plays it at once; «⋯» opens the passage
+/// sheet, which plays or adds to a playlist; a long press starts picking; a
+/// screen reader also has «add to a playlist» as an action. Its download
+/// button shows how far it has come; a check says every ayah is on the phone,
+/// and a small line that some are.
 class ListenSurahTile extends ConsumerWidget {
   /// Creates the row of [surah].
   const ListenSurahTile({super.key, required this.surah});
@@ -100,6 +102,16 @@ class ListenSurahTile extends ConsumerWidget {
                   Icons.check_circle_rounded,
                   semanticLabel: l10n.listenSavedFull,
                   color: theme.colorScheme.primary,
+                )
+              else if (picked == null &&
+                  ref
+                      .watch(featuresProvider)
+                      .has(AppFeature.recitationDownloads))
+                SpanDownloadButton(
+                  reciter: ref.watch(currentReciterProvider),
+                  from: AyahRef(surah.number, 1),
+                  to: AyahRef(surah.number, surah.ayahCount),
+                  name: name,
                 ),
               if (picked == null)
                 IconButton(

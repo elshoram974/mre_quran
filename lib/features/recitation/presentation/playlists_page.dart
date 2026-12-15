@@ -27,7 +27,9 @@ class PlaylistsPage extends ConsumerWidget {
     final padding = pagePadding(context);
     Future<void> create() async {
       final made = await createPlaylistWithName(context, ref);
-      if (made != null && context.mounted) openPlaylist(context, made.id);
+      if (made == null || !context.mounted) return;
+      await addSurahsToPlaylist(context, ref, made.id);
+      if (context.mounted) openPlaylist(context, made.id);
     }
 
     final Widget body;

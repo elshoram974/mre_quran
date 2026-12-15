@@ -13,10 +13,10 @@ import '../application/recitation_providers.dart';
 import 'add_to_playlist_sheet.dart';
 import 'download_flow.dart';
 
-/// The surahs picked on the Listen page to add to a playlist together, or
-/// null when the page is not picking. Picking starts with a long press on a
-/// row and ends when «إلغاء» is pressed, the last row is unpicked, or the
-/// surahs are added.
+/// The surahs picked on the Listen page to add to a playlist or download
+/// together, or null when the page is not picking. Picking starts with «تحديد»
+/// or a long press on a row, and ends when it is cancelled or the surahs are
+/// used.
 final listenSelectionProvider = NotifierProvider<ListenSelection, Set<int>?>(
   ListenSelection.new,
 );
@@ -26,24 +26,24 @@ class ListenSelection extends Notifier<Set<int>?> {
   @override
   Set<int>? build() => null;
 
-  /// Starts picking with [surah] picked.
-  void start(int surah) => state = {surah};
+  /// Starts picking, with [surah] picked when given.
+  void start([int? surah]) => state = {?surah};
 
-  /// Picks [surah], or unpicks it; unpicking the last one ends picking.
+  /// Picks [surah], or unpicks it.
   void toggle(int surah) {
     final held = state;
     if (held == null) return;
     final next = {...held};
     if (!next.remove(surah)) next.add(surah);
-    state = next.isEmpty ? null : next;
+    state = next;
   }
 
   /// Ends picking.
   void clear() => state = null;
 }
 
-/// The bar that floats over the top of the Listen page while surahs are
-/// picked: how many, «أضف إلى قائمة» and «إلغاء».
+/// The bar that floats at the bottom of the Listen page while surahs are
+/// picked: how many, «أضف إلى قائمة», «تحميل» and a way out.
 class ListenSelectionBar extends ConsumerWidget {
   /// Creates the bar.
   const ListenSelectionBar({super.key});
@@ -93,59 +93,62 @@ class ListenSelectionBar extends ConsumerWidget {
       ]);
     }
 
+    final features = ref.watch(featuresProvider);
+    final style = FilledButton.styleFrom(
+      minimumSize: const Size(0, AppTokens.minTarget),
+    );
+    final none = picked.isEmpty;
     return Semantics(
       container: true,
       liveRegion: true,
       child: AppCard(
         key: const ValueKey('listen-selection-bar'),
-        padding: const EdgeInsetsDirectional.symmetric(
-          horizontal: AppTokens.cardPadding,
-          vertical: AppTokens.spaceSmall,
-        ),
-        child: Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: AppTokens.spaceSmall,
-          runSpacing: AppTokens.spaceSmall,
+        padding: const EdgeInsetsDirectional.all(AppTokens.spaceSmall),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              l10n.playlistSelectedCount(digits(picked.length)),
-              style: theme.textTheme.titleMedium,
+            Row(
+              children: [
+                IconButton(
+                  key: const ValueKey('listen-selection-cancel'),
+                  tooltip: l10n.playlistCancel,
+                  onPressed: ref.read(listenSelectionProvider.notifier).clear,
+                  icon: const Icon(Icons.close_rounded),
+                ),
+                const SizedBox(width: AppTokens.spaceSmall),
+                Expanded(
+                  child: Text(
+                    l10n.playlistSelectedCount(digits(picked.length)),
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
+              ],
             ),
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
+            const SizedBox(height: AppTokens.spaceSmall),
+            Row(
               spacing: AppTokens.spaceSmall,
               children: [
-                if (ref.watch(featuresProvider).has(AppFeature.playlists))
-                  FilledButton.icon(
-                    key: const ValueKey('listen-selection-add'),
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, AppTokens.minTarget),
+                if (features.has(AppFeature.playlists))
+                  Expanded(
+                    child: FilledButton.icon(
+                      key: const ValueKey('listen-selection-add'),
+                      style: style,
+                      onPressed: none ? null : add,
+                      icon: const Icon(Icons.playlist_add_rounded),
+                      label: Text(l10n.listenSpanAddToPlaylist),
                     ),
-                    onPressed: add,
-                    icon: const Icon(Icons.playlist_add_rounded),
-                    label: Text(l10n.listenSpanAddToPlaylist),
                   ),
-                if (ref
-                    .watch(featuresProvider)
-                    .has(AppFeature.recitationDownloads))
-                  OutlinedButton.icon(
-                    key: const ValueKey('listen-selection-download'),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, AppTokens.minTarget),
+                if (features.has(AppFeature.recitationDownloads))
+                  Expanded(
+                    child: FilledButton.tonalIcon(
+                      key: const ValueKey('listen-selection-download'),
+                      style: style,
+                      onPressed: none ? null : download,
+                      icon: const Icon(Icons.download_rounded),
+                      label: Text(l10n.dlDownload),
                     ),
-                    onPressed: download,
-                    icon: const Icon(Icons.download_rounded),
-                    label: Text(l10n.dlDownload),
                   ),
-                TextButton(
-                  key: const ValueKey('listen-selection-cancel'),
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size(0, AppTokens.minTarget),
-                  ),
-                  onPressed: ref.read(listenSelectionProvider.notifier).clear,
-                  child: Text(l10n.playlistCancel),
-                ),
               ],
             ),
           ],

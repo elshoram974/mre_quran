@@ -66,12 +66,15 @@ void _say(ScaffoldMessengerState? messenger, String message) => messenger
 
 /// Starts downloading [requests]: says how large it is, asks first on mobile
 /// data or when large, and says plainly when there is no internet. [context]
-/// and [container] must outlive any sheet the request came from.
+/// and [container] must outlive any sheet the request came from. A button that
+/// shows the progress itself passes [announce] false, so no notice covers the
+/// page to say it began.
 Future<void> startDownload(
   BuildContext context,
   ProviderContainer container,
-  List<DownloadRequest> requests,
-) async {
+  List<DownloadRequest> requests, {
+  bool announce = true,
+}) async {
   final l10n = context.l10n;
   final messenger = ScaffoldMessenger.maybeOf(context);
   final metadata = await container.read(quranMetadataProvider.future);
@@ -117,7 +120,11 @@ Future<void> startDownload(
   }
   // Even when all of it is here, asking keeps it from being trimmed.
   await _add(container, requests);
-  _say(messenger, missing.isEmpty ? l10n.dlAlready : l10n.dlStarted(size));
+  if (missing.isEmpty) {
+    _say(messenger, l10n.dlAlready);
+  } else if (announce) {
+    _say(messenger, l10n.dlStarted(size));
+  }
 }
 
 Future<void> _add(

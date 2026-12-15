@@ -137,7 +137,7 @@ class _ListenPageState extends ConsumerState<ListenPage> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) ref.read(listenSelectionProvider.notifier).clear();
       },
-      child: _content(padding, list, l10n),
+      child: _content(padding, list, l10n, picking: picking),
     );
   }
 
@@ -159,8 +159,9 @@ class _ListenPageState extends ConsumerState<ListenPage> {
   Widget _content(
     EdgeInsetsDirectional padding,
     Widget list,
-    AppLocalizations l10n,
-  ) {
+    AppLocalizations l10n, {
+    required bool picking,
+  }) {
     return ContentContainer(
       child: Stack(
         children: [
@@ -210,7 +211,7 @@ class _ListenPageState extends ConsumerState<ListenPage> {
                           .has(AppFeature.recitationDownloads))
                         const DownloadsTile(),
                       const SizedBox(height: AppTokens.spaceSection),
-                      AppSectionHeader(title: l10n.listenSurahsTitle),
+                      const _SurahsHeading(),
                       MRETextField(
                         controller: _search,
                         hintText: l10n.listenSearchHint,
@@ -229,7 +230,10 @@ class _ListenPageState extends ConsumerState<ListenPage> {
                     padding.start,
                     AppTokens.spaceLarge,
                     padding.end,
-                    padding.bottom + AppTokens.pageEdge,
+                    padding.bottom +
+                        AppTokens.pageEdge +
+                        // The last rows scroll clear of the selection bar.
+                        (picking ? AppTokens.selectionBarRoom : 0),
                   ),
                   sliver: const SliverToBoxAdapter(
                     child: ListenStorageFooter(),
@@ -238,15 +242,47 @@ class _ListenPageState extends ConsumerState<ListenPage> {
               ],
             ),
           ),
-          // Floats over the top while surahs are picked.
+          // Floats over the bottom while surahs are picked.
           PositionedDirectional(
-            top: padding.top,
+            bottom: padding.bottom,
             start: padding.start,
             end: padding.end,
             child: const ListenSelectionBar(),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The surahs' heading with «تحديد», so picking several is seen and not only
+/// found by a long press.
+class _SurahsHeading extends ConsumerWidget {
+  const _SurahsHeading();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final features = ref.watch(featuresProvider);
+    final picking = ref.watch(
+      listenSelectionProvider.select((picked) => picked != null),
+    );
+    final selection = ref.read(listenSelectionProvider.notifier);
+    return Row(
+      children: [
+        Expanded(child: AppSectionHeader(title: l10n.listenSurahsTitle)),
+        if (features.has(AppFeature.playlists) ||
+            features.has(AppFeature.recitationDownloads))
+          TextButton.icon(
+            key: const ValueKey('listen-select'),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, AppTokens.minTarget),
+            ),
+            onPressed: picking ? selection.clear : selection.start,
+            icon: Icon(picking ? Icons.close_rounded : Icons.checklist_rounded),
+            label: Text(picking ? l10n.playlistCancel : l10n.playlistSelect),
+          ),
+      ],
     );
   }
 }

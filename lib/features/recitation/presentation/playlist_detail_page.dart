@@ -13,6 +13,7 @@ import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_icon_badge.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
+import '../../../core/widgets/app_progress_ring.dart';
 import '../../../core/widgets/app_snack_bar.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -32,6 +33,7 @@ import 'listen_repeat.dart';
 import 'playlist_actions.dart';
 import 'playlist_reciter.dart';
 import 'playlist_words.dart';
+import 'span_download_button.dart';
 
 /// One playlist: its name (a tap renames it), big «تشغيل» and «عشوائي»
 /// buttons, how many times to repeat the list, and the passages as rows to
@@ -318,25 +320,26 @@ class _Header extends ConsumerWidget {
         ),
         const SizedBox(height: AppTokens.spaceMedium),
         if (!empty) ...[
-          _PlaylistDownload(playlist: playlist),
-          const SizedBox(height: AppTokens.spaceSmall),
-          Wrap(
+          Row(
             spacing: AppTokens.spaceSmall,
-            runSpacing: AppTokens.spaceSmall,
             children: [
-              FilledButton.icon(
-                key: const ValueKey('playlist-play'),
-                style: big,
-                onPressed: onPlay,
-                icon: const Icon(Icons.play_arrow_rounded),
-                label: Text(l10n.playlistPlay),
+              Expanded(
+                child: FilledButton.icon(
+                  key: const ValueKey('playlist-play'),
+                  style: big,
+                  onPressed: onPlay,
+                  icon: const Icon(Icons.play_arrow_rounded),
+                  label: Text(l10n.playlistPlay),
+                ),
               ),
-              FilledButton.tonalIcon(
-                key: const ValueKey('playlist-shuffle'),
-                style: big,
-                onPressed: onShuffle,
-                icon: const Icon(Icons.shuffle_rounded),
-                label: Text(l10n.playlistShuffle),
+              Expanded(
+                child: FilledButton.tonalIcon(
+                  key: const ValueKey('playlist-shuffle'),
+                  style: big,
+                  onPressed: onShuffle,
+                  icon: const Icon(Icons.shuffle_rounded),
+                  label: Text(l10n.playlistShuffle),
+                ),
               ),
             ],
           ),
@@ -352,15 +355,35 @@ class _Header extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: AppTokens.spaceMedium),
+          _PlaylistDownload(playlist: playlist),
+          const SizedBox(height: AppTokens.spaceSmall),
         ],
-        OutlinedButton.icon(
-          key: const ValueKey('playlist-add-passage'),
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size(0, AppTokens.minTarget),
-          ),
-          onPressed: onAdd,
-          icon: const Icon(Icons.add_rounded),
-          label: Text(l10n.playlistAddPassage),
+        Row(
+          spacing: AppTokens.spaceSmall,
+          children: [
+            Expanded(
+              child: FilledButton.tonalIcon(
+                key: const ValueKey('playlist-add-surahs'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, AppTokens.minTarget),
+                ),
+                onPressed: () => addSurahsToPlaylist(context, ref, playlist.id),
+                icon: const Icon(Icons.add_rounded),
+                label: Text(l10n.playlistAddSurahs),
+              ),
+            ),
+            Expanded(
+              child: OutlinedButton.icon(
+                key: const ValueKey('playlist-add-passage'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, AppTokens.minTarget),
+                ),
+                onPressed: onAdd,
+                icon: const Icon(Icons.short_text_rounded),
+                label: Text(l10n.playlistAddPassage),
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -431,7 +454,12 @@ class _EntryRow extends ConsumerWidget {
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _EntryDownload(entry: entry, title: title),
+              SpanDownloadButton(
+                reciter: _voiceOf(entry, ref.watch(currentReciterProvider)),
+                from: entry.from,
+                to: entry.to,
+                name: title,
+              ),
               PopupMenuButton<_EntryMenu>(
                 tooltip: l10n.playlistMore(title),
                 onSelected: (action) => switch (action) {
@@ -474,53 +502,8 @@ Reciter _voiceOf(PlaylistEntry entry, Reciter current) =>
         : RecitersCatalogue.byId(entry.reciterId!)) ??
     current;
 
-/// An entry's mark when it is on the phone, else the button that downloads it.
-class _EntryDownload extends ConsumerWidget {
-  const _EntryDownload({required this.entry, required this.title});
-
-  final PlaylistEntry entry;
-  final String title;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final reciter = _voiceOf(entry, ref.watch(currentReciterProvider));
-    final saved = ref.watch(
-      spanSavedProvider((
-        reciterId: reciter.id,
-        from: entry.from,
-        to: entry.to,
-      )),
-    );
-    if (saved) {
-      return SizedBox.square(
-        dimension: AppTokens.minTarget,
-        child: Icon(
-          Icons.offline_pin_rounded,
-          semanticLabel: l10n.dlSaved,
-          color: Theme.of(context).colorScheme.primary,
-        ),
-      );
-    }
-    if (!ref.watch(featuresProvider).has(AppFeature.recitationDownloads)) {
-      return const SizedBox.shrink();
-    }
-    return IconButton(
-      tooltip: l10n.dlDownloadName(title),
-      style: IconButton.styleFrom(
-        minimumSize: const Size.square(AppTokens.minTarget),
-      ),
-      onPressed: () => unawaited(
-        startDownload(context, ProviderScope.containerOf(context), [
-          (reciter: reciter, span: (from: entry.from, to: entry.to)),
-        ]),
-      ),
-      icon: const Icon(Icons.download_rounded),
-    );
-  }
-}
-
-/// «حمّل القائمة», or that it is all on the phone.
+/// «حمّل القائمة»; while it comes, how far it is (a tap pauses); then that it
+/// is all on the phone.
 class _PlaylistDownload extends ConsumerWidget {
   const _PlaylistDownload({required this.playlist});
 
@@ -533,32 +516,78 @@ class _PlaylistDownload extends ConsumerWidget {
     }
     final l10n = context.l10n;
     final current = ref.watch(currentReciterProvider);
-    var all = true;
+    final metadata = ref.watch(quranMetadataProvider).value;
     final requests = <DownloadRequest>[];
+    final waiting = <String>{};
+    final fetching = <String>{};
+    var all = true;
+    var done = 0.0;
+    var total = 0;
     for (final entry in playlist.entries) {
       final reciter = _voiceOf(entry, current);
       final key = (reciterId: reciter.id, from: entry.from, to: entry.to);
-      if (!ref.watch(spanSavedProvider(key))) all = false;
       requests.add((reciter: reciter, span: (from: entry.from, to: entry.to)));
+      final saved = ref.watch(spanSavedProvider(key));
+      final download = saved ? null : ref.watch(spanDownloadProvider(key));
+      var ayahs = entry.to.ayah - entry.from.ayah + 1;
+      for (var s = entry.from.surah; s < entry.to.surah; s++) {
+        ayahs += metadata?.surahs[s - 1].ayahCount ?? 0;
+      }
+      total += ayahs;
+      if (saved) {
+        done += ayahs;
+        continue;
+      }
+      all = false;
+      done += ayahs * (download?.fraction ?? 0);
+      if (download == null || !download.exact) continue;
+      if (download.status == DownloadStatus.downloading) {
+        fetching.add(download.entryId);
+      } else if (download.status == DownloadStatus.waiting) {
+        waiting.add(download.entryId);
+      }
     }
-    return Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: OutlinedButton.icon(
-        key: const ValueKey('playlist-download'),
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size(0, AppTokens.minTarget),
-        ),
-        onPressed: all
-            ? null
-            : () => unawaited(
-                startDownload(
-                  context,
-                  ProviderScope.containerOf(context),
-                  requests,
-                ),
+    final going = waiting.isNotEmpty || fetching.isNotEmpty;
+    final fraction = total == 0 ? 0.0 : done / total;
+    final digits = ref.watch(displayDigitsFormatterProvider);
+
+    Future<void> pause() async {
+      final notifier = ref.read(downloadsProvider.notifier);
+      // The one being fetched last, so no other starts in its place.
+      for (final id in [...waiting, ...fetching]) {
+        await notifier.pause(id);
+      }
+    }
+
+    return OutlinedButton.icon(
+      key: const ValueKey('playlist-download'),
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(AppTokens.minTarget),
+      ),
+      onPressed: all
+          ? null
+          : going
+          ? () => unawaited(pause())
+          : () => unawaited(
+              startDownload(
+                context,
+                ProviderScope.containerOf(context),
+                requests,
+                announce: false,
               ),
-        icon: Icon(all ? Icons.offline_pin_rounded : Icons.download_rounded),
-        label: Text(all ? l10n.dlPlaylistSaved : l10n.dlDownloadPlaylist),
+            ),
+      icon: going
+          ? AppProgressRing(
+              value: fraction,
+              child: const Icon(Icons.pause_rounded),
+            )
+          : Icon(all ? Icons.offline_pin_rounded : Icons.download_rounded),
+      label: Text(
+        all
+            ? l10n.dlPlaylistSaved
+            : going
+            ? l10n.dlTileActive(digits('${(fraction * 100).floor()}'))
+            : l10n.dlDownloadPlaylist,
       ),
     );
   }

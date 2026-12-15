@@ -75,6 +75,7 @@ Future<PlaylistsHarness> pumpPlaylistsApp(
   Widget? home,
   List<Override> overrides = const [],
   MemoryPlaylistsRepository? repository,
+  FakeAyahAudioStore? store,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -84,7 +85,7 @@ Future<PlaylistsHarness> pumpPlaylistsApp(
   final container = ProviderContainer(
     overrides: [
       recitationEngineProvider.overrideWithValue(engine),
-      ayahAudioStoreProvider.overrideWithValue(FakeAyahAudioStore()),
+      ayahAudioStoreProvider.overrideWithValue(store ?? FakeAyahAudioStore()),
       recitationHandlerProvider.overrideWith(
         (ref) async => RecitationHandler(),
       ),

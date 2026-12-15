@@ -95,6 +95,73 @@ final spanSavedProvider = Provider.family<bool, SavedSpanKey>((ref, key) {
   ).every((f) => saved.contains((f.surah, f.ayah)));
 });
 
+/// How a run stands in the download queue.
+typedef SpanDownload = ({
+  String entryId,
+  DownloadStatus status,
+
+  /// 0 to 1; known only when [exact].
+  double fraction,
+
+  /// Whether the request is this very run, so it may be paused or resumed
+  /// from the run's own button. Otherwise it is part of a larger one.
+  bool exact,
+});
+
+/// The request bringing the run that is not yet all on the phone, or null when
+/// there is none. A request of exactly the run is preferred; else a larger one
+/// still going on.
+final spanDownloadProvider = Provider.family<SpanDownload?, SavedSpanKey>((
+  ref,
+  key,
+) {
+  if (ref.watch(spanSavedProvider(key))) return null;
+  return ref.watch(
+    downloadsProvider.select((async) {
+      final state = async.value;
+      if (state == null) return null;
+      DownloadEntry? covering;
+      for (final e in state.entries) {
+        if (e.reciterId != key.reciterId ||
+            e.from.compareTo(key.from) > 0 ||
+            e.to.compareTo(key.to) < 0) {
+          continue;
+        }
+        if (e.from == key.from && e.to == key.to) {
+          return (
+            entryId: e.id,
+            status: state.statusOf(e),
+            fraction: state.progress[e.id]?.fraction ?? 0,
+            exact: true,
+          );
+        }
+        final status = state.statusOf(e);
+        if (status != DownloadStatus.downloading &&
+            status != DownloadStatus.waiting) {
+          continue;
+        }
+        if (covering == null || status == DownloadStatus.downloading) {
+          covering = e;
+        }
+      }
+      if (covering == null) return null;
+      // Only the surah being fetched says it is downloading; the rest wait.
+      final at =
+          covering.from.surah + (state.progress[covering.id]?.surahAt ?? 1) - 1;
+      final now =
+          state.statusOf(covering) == DownloadStatus.downloading &&
+          key.from.surah <= at &&
+          at <= key.to.surah;
+      return (
+        entryId: covering.id,
+        status: now ? DownloadStatus.downloading : DownloadStatus.waiting,
+        fraction: 0.0,
+        exact: false,
+      );
+    }),
+  );
+});
+
 /// How far one entry has come.
 class DownloadProgress {
   /// Creates the progress.

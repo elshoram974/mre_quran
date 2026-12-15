@@ -4696,4 +4696,27 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get policyUpdatedIntro => 'اقرأ النص الجديد ووافق عليه للمتابعة.';
+
+  @override
+  String dlPauseName(String name) {
+    return 'إيقاف تحميل $name مؤقتًا';
+  }
+
+  @override
+  String dlResumeName(String name) {
+    return 'استئناف تحميل $name';
+  }
+
+  @override
+  String dlPartOfName(String name) {
+    return '$name ضمن تحميل أكبر';
+  }
+
+  @override
+  String get playlistAddSurahs => 'أضف سورًا';
+
+  @override
+  String playlistAddSurahsConfirm(String count) {
+    return 'أضف المختار ($count)';
+  }
 }

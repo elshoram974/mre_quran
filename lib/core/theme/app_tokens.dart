@@ -136,6 +136,9 @@ abstract final class AppTokens {
   /// Minimum touch target height.
   static const double minTarget = 48;
 
+  /// Room kept under a list for a bar of two button rows floating over it.
+  static const double selectionBarRoom = 128;
+
   /// The play and pause button of the recitation bar.
   static const double playButton = 56;
 

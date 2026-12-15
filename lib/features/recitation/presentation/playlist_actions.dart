@@ -8,9 +8,12 @@ import '../../../core/diagnostics/app_logger.dart';
 import '../../../core/widgets/app_confirm_sheet.dart';
 import '../../../core/widgets/app_snack_bar.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../quran_index/application/quran_metadata_provider.dart';
+import '../../quran_index/domain/quran_metadata.dart';
 import '../application/playlists_providers.dart';
 import '../domain/playlist.dart';
 import 'playlist_name_sheet.dart';
+import 'surah_picker_sheet.dart';
 
 /// Opens the page of the playlist [id], when the app has a router (it always
 /// does outside tests).
@@ -49,6 +52,40 @@ Future<T?> guardPlaylist<T>(
     say(l10n.playlistFailed);
   }
   return null;
+}
+
+/// Ticks surahs and adds each whole to the playlist [id], said by the reciter
+/// chosen on the picker.
+Future<void> addSurahsToPlaylist(
+  BuildContext context,
+  WidgetRef ref,
+  String id,
+) async {
+  final l10n = context.l10n;
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final notifier = ref.read(playlistsProvider.notifier);
+  final metadata = await ref.read(quranMetadataProvider.future);
+  if (!context.mounted) return;
+  final picked = await showSurahPickerSheet(
+    context,
+    title: l10n.playlistAddSurahs,
+    confirmLabel: l10n.playlistAddSurahsConfirm,
+    confirmIcon: Icons.playlist_add_rounded,
+    chooseReciter: true,
+  );
+  if (picked == null) return;
+  await guardPlaylist(
+    messenger,
+    l10n,
+    () => notifier.addEntries(id, [
+      for (final n in picked.surahs)
+        (
+          from: AyahRef(n, 1),
+          to: AyahRef(n, metadata.surahs[n - 1].ayahCount),
+          reciterId: picked.reciterId,
+        ),
+    ]),
+  );
 }
 
 /// Asks for a new name for [playlist] and keeps it.

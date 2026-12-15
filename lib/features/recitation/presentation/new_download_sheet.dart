@@ -17,6 +17,7 @@ import 'download_flow.dart';
 import 'download_words.dart';
 import 'listen_range_sheet.dart';
 import 'playlist_reciter.dart';
+import 'surah_picker_sheet.dart';
 
 /// Choose the reciter, then what of theirs to download.
 Future<void> showNewDownloadSheet(BuildContext context) => AppSheet.show<void>(
@@ -67,13 +68,16 @@ class _NewDownloadSheetState extends ConsumerState<_NewDownloadSheet> {
   }
 
   Future<void> _surahs(QuranMetadata metadata) async {
-    final picked = await AppSheet.showFilling<List<int>>(
-      context: context,
-      builder: (_, scroll) => _SurahsPicker(scroll: scroll),
+    final l10n = context.l10n;
+    final picked = await showSurahPickerSheet(
+      context,
+      title: l10n.dlSurahs,
+      confirmLabel: l10n.dlSurahsConfirm,
+      confirmIcon: Icons.download_rounded,
     );
-    if (picked == null || picked.isEmpty || !mounted) return;
+    if (picked == null || !mounted) return;
     _start([
-      for (final n in picked)
+      for (final n in picked.surahs)
         (from: AyahRef(n, 1), to: AyahRef(n, metadata.surahs[n - 1].ayahCount)),
     ]);
   }
@@ -170,71 +174,6 @@ class _JuzPicker extends ConsumerWidget {
             ),
         ],
       ),
-    );
-  }
-}
-
-/// Tick surahs, then download them together; pops with their numbers.
-class _SurahsPicker extends ConsumerStatefulWidget {
-  const _SurahsPicker({required this.scroll});
-
-  final ScrollController scroll;
-
-  @override
-  ConsumerState<_SurahsPicker> createState() => _SurahsPickerState();
-}
-
-class _SurahsPickerState extends ConsumerState<_SurahsPicker> {
-  final Set<int> _picked = {};
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final digits = ref.watch(digitsFormatterProvider);
-    final surahs =
-        ref.watch(quranMetadataProvider).value?.surahs ?? const <Surah>[];
-    return Column(
-      children: [
-        Expanded(
-          child: ListView.builder(
-            controller: widget.scroll,
-            itemCount: surahs.length,
-            itemBuilder: (context, i) {
-              final surah = surahs[i];
-              return CheckboxListTile(
-                key: ValueKey('dlSurah${surah.number}'),
-                value: _picked.contains(surah.number),
-                title: Text(surah.nameIn(l10n.localeName)),
-                secondary: Text(digits(surah.number)),
-                onChanged: (on) => setState(
-                  () => (on ?? false)
-                      ? _picked.add(surah.number)
-                      : _picked.remove(surah.number),
-                ),
-              );
-            },
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(
-            AppTokens.gutterCompact,
-            AppTokens.spaceSmall,
-            AppTokens.gutterCompact,
-            AppTokens.sheetEndPadding,
-          ),
-          child: FilledButton.icon(
-            key: const ValueKey('dl-surahs-confirm'),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(AppTokens.playButton),
-            ),
-            onPressed: _picked.isEmpty
-                ? null
-                : () => Navigator.of(context).pop(_picked.toList()..sort()),
-            icon: const Icon(Icons.download_rounded),
-            label: Text(l10n.dlSurahsConfirm(digits(_picked.length))),
-          ),
-        ),
-      ],
     );
   }
 }

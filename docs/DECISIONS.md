@@ -1964,3 +1964,20 @@ the same cache.
   refresh icon, so the person always sees why the place is asked for. This follows Google Play's April 2026 rule
   that precise location be asked for a visible, one-time action (the Android location button for apps that target
   Android 17); the system button itself waits until the app targets API 37.
+
+## D-138: A download is shown where it was asked, and surahs are picked in one list
+
+- **Asked:** the owner found downloading a surah, and picking surahs to make a playlist, awkward (2026-12-16). A tap on
+  download only raised a notice over the list and changed nothing; one surah's download was behind «⋯»; picking
+  started only by a long press; a playlist was filled one passage at a time.
+- **Decision (downloads):** `SpanDownloadButton` is the one download button of a run, on each surah of Listen and each
+  playlist entry: download, then a ring filling as it comes (a tap pauses, another resumes or retries), then the mark
+  that it is on the phone. A run inside a larger download shows that it waits or is being fetched, and opens the
+  downloads page. «حمّل القائمة» shows the list's progress and pauses it. These say nothing in a notice; downloads
+  started from a sheet or the selection bar still say their size, and the size questions (D-130) are unchanged.
+- **Decision (picking):** «تحديد» stands beside the surahs' heading (a long press still works). The bar is at the
+  bottom, within reach, and picking ends only when cancelled, backed out of or used; unpicking the last surah no longer
+  ends it.
+- **Decision (filling lists):** `showSurahPickerSheet` (search, tick, one button with the count) adds whole surahs to a
+  playlist, with its reciter chip, and chooses surahs to download. A new playlist asks for its surahs right after its
+  name. «أضف مقطعًا» stays for a run of ayahs.
