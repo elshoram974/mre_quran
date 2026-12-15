@@ -1981,3 +1981,24 @@ the same cache.
 - **Decision (filling lists):** `showSurahPickerSheet` (search, tick, one button with the count) adds whole surahs to a
   playlist, with its reciter chip, and chooses surahs to download. A new playlist asks for its surahs right after its
   name. «أضف مقطعًا» stays for a run of ayahs.
+
+## D-142: The nearest mosques from Google Maps too, each mosque once
+
+- **Asked:** the owner asked why the mosques come only from OpenStreetMap, to fetch Google Maps' as well, and never to
+  list one mosque twice, keeping Google's location (2026-12-16). For mosques this overrides D-128's «no paid Google API».
+- **Decision:** where the app draws Google's map (`googleMapsAvailableProvider`), the list also asks the Places API
+  (New) Nearby Search for `mosque`, nearest first, with the lowest field mask (Nearby Search Pro) and the app's own
+  Maps key and app-restriction headers. One request covers the widest circle; its answer is kept in memory for an hour
+  and serves searches within 150 m. Phones without Google services stay on OpenStreetMap alone, as Google's terms
+  require. Any failure of Google falls back to OpenStreetMap with a log line; if OpenStreetMap fails, Google's stand.
+- **Decision (one mosque once):** `MosqueMerge`: the same name (diacritics, hamza, alef, ta marbuta, ya, article and
+  «مسجد/جامع/mosque» aside) within 100 m, or one name holding the other within 50 m, or within 30 m of Google's where
+  names cannot be compared (unnamed, or Arabic against Latin). Google's entry and place stay; OpenStreetMap's
+  facilities, photos and contacts are kept with it. Different names are never merged.
+- **Decision (terms):** «Google Maps» is credited on the list and the sheet; a Google place opens in Google Maps only;
+  no note to OpenStreetMap carries anything of Google's (a mosque only Google has offers no «أضِف تفاصيل»). Pending
+  OpenStreetMap notes are listed as before.
+- **Cost:** 5,000 requests a month free, then US$32 per 1,000 (checked 2026-12-16).
+- **Not verified:** the project's key answered 403 `ACCESS_DENIED` to Places (2026-12-16), so no real answer has been
+  seen; see `docs/GOOGLE_MAPS_SETUP.md`. No device run.
+

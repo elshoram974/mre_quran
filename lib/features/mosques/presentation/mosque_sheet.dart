@@ -16,10 +16,12 @@ import '../../../core/widgets/app_tag.dart';
 import '../application/mosque_providers.dart';
 import '../../settings/application/digits_provider.dart';
 import '../domain/mosque.dart';
+import 'mosque_attribution.dart';
 import 'mosque_labels.dart';
 
 /// Where a mosque is: its name, how far, its address, and the way to it in
-/// Google Maps, on foot or by car, or the place itself on the map.
+/// Google Maps, on foot or by car, or the place itself on the map. One whose
+/// place is Google's is credited, and opens on Google's map only.
 class MosqueSheet extends ConsumerWidget {
   /// Creates the sheet for [mosque], one of [nearby].
   const MosqueSheet({super.key, required this.mosque, required this.nearby});
@@ -49,11 +51,14 @@ class MosqueSheet extends ConsumerWidget {
     final address = mosque.address;
     final name = mosqueName(context, mosque);
     final distance = mosqueDistance(context, ref, nearby.metresTo(mosque));
+    // What a report is about: nothing for a mosque only Google has.
+    final mapEntry = mosque.mapEntry;
     void open(Uri uri) => openLinkOrSay(context, ref, uri);
     Uri way({required bool driving}) => AppConfig.directions(
       mosque.latitude,
       mosque.longitude,
       driving: driving,
+      placeId: mosque.placeId,
     );
     return Padding(
       padding: EdgeInsetsDirectional.fromSTEB(
@@ -89,6 +94,10 @@ class MosqueSheet extends ConsumerWidget {
               ),
             ),
           ],
+          if (mosque.fromGoogle) ...[
+            const SizedBox(height: AppTokens.spaceSmall),
+            MosqueAttribution(mosques: [mosque]),
+          ],
           const SizedBox(height: AppTokens.spaceLarge),
           Wrap(
             spacing: AppTokens.spaceSmall,
@@ -114,26 +123,31 @@ class MosqueSheet extends ConsumerWidget {
               latitude: mosque.latitude,
               longitude: mosque.longitude,
               label: name,
+              googlePlaceId: mosque.placeId,
             ),
             icon: const Icon(Icons.map_outlined),
-            label: Text(l10n.mosqueOnMap),
-          ),
-          const SizedBox(height: AppTokens.spaceLarge),
-          AppSectionHeader(title: l10n.mosqueAbout),
-          _Details(mosque: mosque, open: open),
-          const SizedBox(height: AppTokens.spaceSmall),
-          if (ref.watch(featuresProvider).has(AppFeature.mosqueReports))
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                onPressed: () {
-                  Navigator.of(context).pop();
-                  context.push(AppRoute.mosqueAdd.path, extra: mosque);
-                },
-                icon: const Icon(Icons.edit_note_outlined),
-                label: Text(l10n.mosqueDetailsAdd),
-              ),
+            label: Text(
+              mosque.fromGoogle ? l10n.mosqueOnGoogleMaps : l10n.mosqueOnMap,
             ),
+          ),
+          if (mapEntry != null) ...[
+            const SizedBox(height: AppTokens.spaceLarge),
+            AppSectionHeader(title: l10n.mosqueAbout),
+            _Details(mosque: mosque, open: open),
+            const SizedBox(height: AppTokens.spaceSmall),
+            if (ref.watch(featuresProvider).has(AppFeature.mosqueReports))
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    context.push(AppRoute.mosqueAdd.path, extra: mapEntry);
+                  },
+                  icon: const Icon(Icons.edit_note_outlined),
+                  label: Text(l10n.mosqueDetailsAdd),
+                ),
+              ),
+          ],
         ],
       ),
     );

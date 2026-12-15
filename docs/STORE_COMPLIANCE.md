@@ -7,7 +7,7 @@ What the app asks for, when, and why. Check this list before each release.
 | Permission | Platform | When it is asked | Why | Notes for review |
 |---|---|---|---|---|
 | Notifications (`POST_NOTIFICATIONS`, iOS alert and sound) | Android 13+, iOS | When the person turns on a reminder, or starts a download | Adhkar reminders and download progress | Never at launch |
-| Foreground location (`ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`, iOS "when in use") | Android, iOS | When the person chooses device location or enables a reminder without a saved place | To work out prayer times on the device | The person can choose approximate or precise access where supported, or pick a place manually. Stored coordinates are rounded to four decimals; background location is removed. Google Maps receives the viewed map area when the map is used. The place is named, and searched places are looked up, with OpenStreetMap data (D-128, see below). |
+| Foreground location (`ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`, iOS "when in use") | Android, iOS | When the person chooses device location or enables a reminder without a saved place | To work out prayer times on the device | The person can choose approximate or precise access where supported, or pick a place manually. Stored coordinates are rounded to four decimals; background location is removed. Google Maps receives the viewed map area when the map is used, and the nearest mosques send an approximate place to its Places API where Google's maps are drawn (D-142). The place is named, and searched places are looked up, with OpenStreetMap data (D-128, see below). |
 | `RECEIVE_BOOT_COMPLETED` | Android | Not asked (normal permission) | Lets scheduled reminders survive a reboot, and keeps the background re-plan (a `JobScheduler` job that plans the prayers again with the saved place, never the location) through one | The adhan's and the notices' alarms are armed before the first unlock (direct boot); nothing else of the app runs then |
 | Exact alarms (`SCHEDULE_EXACT_ALARM`) | Android 12+ | The person taps "Allow exact timing" on the prayer times page, or "Allow exact alarms" on the prayer alarms page (shown only while an alarm is on, gone once allowed, D-115); the system opens its own settings page | Alerts at the minute a prayer begins | **Google Play asks for a declaration** for this permission. Use: "notifies the person at the prayer times they chose". Without it the alerts still come as plain notifications, a few minutes late at worst, and the adhan does not play. With it each adhan is an alarm clock (`setAlarmClock`, D-054). To avoid the declaration, delete the one `SCHEDULE_EXACT_ALARM` line in `AndroidManifest.xml`; the "Allow exact timing" button then has nothing to open. `USE_EXACT_ALARM` is not used (it is for alarm and calendar apps) |
 | Full-screen alarm (`USE_FULL_SCREEN_INTENT`) | Android 10+ | Not asked by the app; Android 14+ grants it only to apps Google Play lets use it, and the person may turn it off in the app's settings, where the prayer alarms page sends them with its "Allow" button (D-115) | The screen a prayer alarm the person set fills while it rings, over the lock screen (`PrayerAlarmActivity`, D-105) | **Google Play asks for a declaration** on Android 14+: the app's core use is "alarm" (the alarms the person sets before or after a prayer). Without it the alarm still rings, with a heads-up notice instead of the screen. |
@@ -21,7 +21,7 @@ the store sees no location foreground service.
 
 ## Google Play Data safety
 
-- **Location:** review both approximate and precise location disclosures and Google Maps SDK data handling before release. Prayer calculations run locally and rounded coordinates are saved in app preferences, which may be included in operating-system backups. Loading a map sends the viewed map area to Google Maps. Opening «أقرب مسجد» sends the place, rounded to about 100 m, to OpenStreetMap's Overpass API, and a reported mosque is a public, anonymous OpenStreetMap note (D-112): declare approximate location as collected for app functionality, not linked to the person. Do not reuse the previous coarse-only declaration without review.
+- **Location:** review both approximate and precise location disclosures and Google Maps SDK data handling before release. Prayer calculations run locally and rounded coordinates are saved in app preferences, which may be included in operating-system backups. Loading a map sends the viewed map area to Google Maps. Opening «أقرب مسجد» sends the place, rounded to about 100 m, to OpenStreetMap's Overpass API, and a reported mosque is a public, anonymous OpenStreetMap note (D-112). Where Google's maps are drawn (never on a phone without Google services), the same rounded place, the search radius and the app's language also go to Google's Places API with the app's Maps key and identity (D-142): declare approximate location as collected for app functionality, not linked to the person, and shared with Google. Do not reuse the previous coarse-only declaration without review.
 - **Place search and names (D-128):** the words typed in the map's search (from three letters, after a pause in
   typing, or on the search key) go to Photon (photon.komoot.io, run by komoot), with the middle of the map rounded
   to about 1 km when a place is on it, the app's language when it is English, the app's name in the request, and the
@@ -49,7 +49,7 @@ the store sees no location foreground service.
 
 ## Apple App Privacy
 
-- **Location:** review both coarse and precise location and Google Maps SDK data handling in App Privacy before release; the nearest mosques send an approximate place to OpenStreetMap (D-112), and the map's search and the place's name send the typed words and an approximate place to Photon (komoot) and Nominatim (D-128). The `NSLocationWhenInUseUsageDescription` text is in `ios/Runner/Info.plist`.
+- **Location:** review both coarse and precise location and Google Maps SDK data handling in App Privacy before release; the nearest mosques send an approximate place to OpenStreetMap (D-112) and to Google's Places API (D-142), and the map's search and the place's name send the typed words and an approximate place to Photon (komoot) and Nominatim (D-128). The `NSLocationWhenInUseUsageDescription` text is in `ios/Runner/Info.plist`.
 - **Motion:** the `NSMotionUsageDescription` text is in `ios/Runner/Info.plist`. Nothing from the sensors is collected, so nothing is declared for it.
 - **Crash data (Crashlytics):** "Crash Data" and "Other Diagnostic Data", used for App Functionality, not
   linked to the person, not used for tracking.
@@ -67,6 +67,20 @@ the store sees no location foreground service.
 - **Saving a shared picture (iOS):** the share sheet's "Save Image" needs `NSPhotoLibraryAddUsageDescription`
   (`Info.plist` and both `InfoPlist.strings`). Android needs no permission: the receiving app reads the file
   from the cache through the share plugin's provider.
+
+## Google Places (D-142)
+
+Google Maps Platform terms that the mosques' list must keep to; check after any change to it:
+
+- Places results are shown only where the app draws Google's map (never on a Huawei phone or another without Google
+  services), and a place of Google's opens in Google Maps, never Apple Maps or another map app.
+- «Google Maps», untranslated and on one line, stands with the list and with a mosque's sheet, and so does any other
+  provider Google names in `attributions`.
+- Nothing from Places is saved on the device: it is held in memory only (answers to reuse for an hour, the list shown
+  while the app runs). Nothing from Places is sent to OpenStreetMap: a note is about OpenStreetMap's own entry, and a
+  mosque only Google has offers none.
+- The privacy policy names the Places API and links Google's Maps terms and privacy policy, which Google asks of an
+  app's terms and policy.
 
 ## Privacy policy and consent (D-132)
 

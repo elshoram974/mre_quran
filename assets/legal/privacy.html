@@ -71,7 +71,7 @@
       <circle cx="48" cy="48" r="6.6" fill="var(--gold)"/>
     </svg>
     <h1>مصحفي · Mushafi</h1>
-    <p class="muted"><span lang="ar">آخر تحديث: ١٠ ديسمبر ٢٠٢٦</span> · <span lang="en" dir="ltr">Last updated: 10 December 2026</span></p>
+    <p class="muted"><span lang="ar">آخر تحديث: ١٦ ديسمبر ٢٠٢٦</span> · <span lang="en" dir="ltr">Last updated: 16 December 2026</span></p>
     <nav><a href="#ar">العربية</a><a href="#en">English</a></nav>
   </header>
 
@@ -93,8 +93,8 @@
     <p><strong>ما يخرج من الهاتف:</strong></p>
     <ul>
       <li><strong>تسمية المكان:</strong> يُرسَل مكانك مقرَّبًا إلى نحو ١٠٠ متر إلى خدمة Nominatim التابعة لـ OpenStreetMap، حين تحدّد مكانًا، وكذلك عند فتح التطبيق إن كنت انتقلت وأنت تستخدم موقع هاتفك. وإن تعذّر الرد تُسأل خدمة تسمية الأماكن المدمجة في هاتفك (من Google على أندرويد ومن Apple على iOS) بالمكان كما حُفِظ (نحو ١٠ أمتار).</li>
-      <li><strong>أقرب مسجد:</strong> يُرسَل مكانك، أو المكان الذي اخترته، مقرَّبًا إلى نحو ١٠٠ متر إلى خدمتَي Nominatim وOverpass لخرائط OpenStreetMap (خوادم overpass-api.de وprivate.coffee)، وإلى خدمة ملاحظات OpenStreetMap (api.openstreetmap.org) لعرض ما أبلغ عنه الناس حولك.</li>
-      <li><strong>الخرائط:</strong> حين تفتح خريطة، تُطلب منطقة العرض (وقد تكون حول مكانك) من Google Maps حيث تتوفر خدمات Google Play وعلى iOS، أو من خوادم مربعات OpenStreetMap على الهواتف التي لا تتوفر فيها. وتجمع حزمة Google Maps SDK، وفق إفصاح Google، معلومات الجهاز وعنوان IP ومعرّفًا خاصًا بالحزمة وبيانات استخدام الخريطة وأعطالها.</li>
+      <li><strong>أقرب مسجد:</strong> يُرسَل مكانك، أو المكان الذي اخترته، مقرَّبًا إلى نحو ١٠٠ متر إلى خدمتَي Nominatim وOverpass لخرائط OpenStreetMap (خوادم overpass-api.de وprivate.coffee)، وإلى خدمة ملاحظات OpenStreetMap (api.openstreetmap.org) لعرض ما أبلغ عنه الناس حولك. وحيث تتوفر خرائط Google (على iOS، وعلى أندرويد الذي فيه خدمات Google Play) يُرسَل المكان المقرَّب نفسه، ومعه نطاق البحث ولغة التطبيق، إلى Places API من Google (places.googleapis.com) لعرض المساجد التي تعرفها خرائط Google. يحمل الطلب مفتاح خرائط التطبيق ومعرّف التطبيق، ولا يحمل أي معرّف لك. تبقى نتائج Google في الذاكرة ما دام التطبيق يعمل، ولا تُحفَظ على الجهاز.</li>
+      <li><strong>الخرائط:</strong> حين تفتح خريطة، تُطلب منطقة العرض (وقد تكون حول مكانك) من Google Maps حيث تتوفر خدمات Google Play وعلى iOS، أو من خوادم مربعات OpenStreetMap على الهواتف التي لا تتوفر فيها. وتجمع حزمة Google Maps SDK، وفق إفصاح Google، معلومات الجهاز وعنوان IP ومعرّفًا خاصًا بالحزمة وبيانات استخدام الخريطة وأعطالها. ويخضع استخدامك لميزات خرائط Google ومحتواها <a href="https://maps.google.com/help/terms_maps/">للشروط الإضافية لخرائط Google</a> و<a href="https://policies.google.com/privacy">سياسة خصوصية Google</a>.</li>
       <li><strong>البحث عن مكان:</strong> يُرسَل ما تكتبه (بعد ثلاثة أحرف أو عند الضغط على البحث) إلى خدمة Photon من komoot، ومعه وسط الخريطة مقرَّبًا إلى نحو كيلومتر إن كان عليها مكان. وإن تعذّرت تُسأل خدمة البحث المدمجة في هاتفك (Google أو Apple).</li>
     </ul>
     <p>لا يُرسَل مع أي من ذلك اسم أو حساب، لكن كل خادم يرى عنوان IP الخاص بجهازك، وتخضع البيانات لديه لسياسته.</p>
@@ -162,8 +162,8 @@
     <p><strong>What leaves the phone:</strong></p>
     <ul>
       <li><strong>Naming the place:</strong> your place, rounded to about 100 m, is sent to OpenStreetMap's Nominatim service when you set a place, and also when the app opens after you have moved, if you use your phone's location. When it cannot answer, your phone's built-in place naming (Google's on Android, Apple's on iOS) is asked with the place as saved (about 10 m).</li>
-      <li><strong>Nearest mosque:</strong> your place, or the one you chose, rounded to about 100 m, is sent to OpenStreetMap's Nominatim and Overpass services (the overpass-api.de and private.coffee servers), and to OpenStreetMap's notes service (api.openstreetmap.org) to show what people have reported around you.</li>
-      <li><strong>Maps:</strong> when you open a map, the area shown (which may be around you) is requested from Google Maps where Google Play services is available and on iOS, or from OpenStreetMap's tile servers on phones without it. The Google Maps SDK collects, as Google discloses, device information, IP address, an SDK identifier, and map usage and crash data.</li>
+      <li><strong>Nearest mosque:</strong> your place, or the one you chose, rounded to about 100 m, is sent to OpenStreetMap's Nominatim and Overpass services (the overpass-api.de and private.coffee servers), and to OpenStreetMap's notes service (api.openstreetmap.org) to show what people have reported around you. Where Google Maps is available (on iOS, and on Android with Google Play services), the same rounded place, with the search distance and the app's language, is also sent to Google's Places API (places.googleapis.com) to list the mosques Google Maps knows. The request carries the app's Maps key and app identifier, and no identifier of you. Google's results stay in memory while the app runs and are not saved on the device.</li>
+      <li><strong>Maps:</strong> when you open a map, the area shown (which may be around you) is requested from Google Maps where Google Play services is available and on iOS, or from OpenStreetMap's tile servers on phones without it. The Google Maps SDK collects, as Google discloses, device information, IP address, an SDK identifier, and map usage and crash data. Your use of Google Maps features and content is subject to the <a href="https://maps.google.com/help/terms_maps/">Google Maps/Google Earth Additional Terms of Service</a> and the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.</li>
       <li><strong>Searching for a place:</strong> what you type (from three letters, or when you press search) is sent to komoot's Photon service, with the middle of the map rounded to about 1 km when a place is on it. When it cannot answer, your phone's built-in search (Google or Apple) is asked.</li>
     </ul>
     <p>No name or account goes with any of this, but every server sees your device's IP address, and what it receives is covered by its own policy.</p>

@@ -40,6 +40,7 @@ class _Links implements LinkOpener {
 
 void main() {
   late FakeMosqueSource source;
+  late FakeGoogleMosqueSource google;
   late _Links links;
   late FakeMaps maps;
 
@@ -61,6 +62,7 @@ void main() {
       ..byRadius = {
         3000: [far, near, unnamed],
       };
+    google = FakeGoogleMosqueSource();
     links = _Links();
     maps = FakeMaps();
     GoogleMapsFlutterPlatform.instance = maps;
@@ -74,6 +76,7 @@ void main() {
     ThemeData? theme,
     FakeLocationSource? location,
     Future<void>? hold,
+    bool googleMaps = true,
   }) => pumpPrayerPage(
     tester,
     home: const MosquesPage(),
@@ -83,8 +86,10 @@ void main() {
     theme: theme,
     hold: hold,
     location: location,
+    googleMaps: googleMaps,
     overrides: [
       mosqueSourceProvider.overrideWithValue(source),
+      googleMosqueSourceProvider.overrideWithValue(google),
       linkOpenerProvider.overrideWithValue(links),
     ],
     routes: [
@@ -454,6 +459,139 @@ void main() {
     expect(find.text('مسجد القريب'), findsOneWidget);
     expect(find.text('جامع البعيد'), findsNothing);
     expect(harness.appSettings.settings.mosqueRadius, 300);
+  });
+
+  group('with Google\'s maps', () {
+    // Beside the map's near mosque, and one only Google knows.
+    setUp(() {
+      google.mosques = [
+        googleMosqueAt(
+          'ChIJnew',
+          30.041,
+          31.24,
+          name: 'مسجد قوقل',
+          address: 'شارع التحرير',
+          attributions: const [(provider: 'دليل آخر', uri: null)],
+        ),
+        googleMosqueAt('ChIJnear', 30.0421, 31.24, name: 'مسجد القريب'),
+      ];
+    });
+
+    testWidgets('lists Google\'s mosques with its name, each mosque once', (
+      tester,
+    ) async {
+      await pump(tester);
+      await revealOnPage(tester, find.text('مسجد القريب'));
+      expect(find.text('مسجد قوقل'), findsOneWidget);
+      expect(find.text('مسجد القريب'), findsOneWidget);
+      // Never translated, above the list, with whoever else Google names.
+      final credit = find.text('Google Maps');
+      expect(credit, findsOneWidget);
+      expect(tester.widget<Text>(credit).maxLines, 1);
+      expect(
+        tester.getTopLeft(credit).dy,
+        lessThan(tester.getTopLeft(find.text('مسجد قوقل')).dy),
+      );
+      expect(find.text('دليل آخر'), findsOneWidget);
+      await revealOnPage(tester, find.textContaining('إلى خرائط Google'));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a place of Google\'s opens on Google\'s map only', (
+      tester,
+    ) async {
+      await pump(tester);
+      await revealOnPage(tester, find.text('مسجد قوقل'));
+      await tester.tap(find.text('مسجد قوقل'));
+      await tester.pumpAndSettle();
+      // In the list behind and in the sheet.
+      expect(find.text('Google Maps'), findsNWidgets(2));
+      // Nothing of Google's can be told to OpenStreetMap.
+      expect(find.text('أضِف تفاصيل عن المسجد'), findsNothing);
+      await tester.tap(find.text('الطريق سيرًا على الأقدام'));
+      await tester.pump();
+      await tester.tap(find.text('افتحه في خرائط Google'));
+      await tester.pump();
+      expect(links.opened, [
+        AppConfig.directions(30.041, 31.24, driving: false, placeId: 'ChIJnew'),
+        AppConfig.mapAt(30.041, 31.24, placeId: 'ChIJnew'),
+      ]);
+      expect(
+        links.opened.last.toString(),
+        'https://www.google.com/maps/search/?api=1&query=30.041%2C31.24'
+        '&query_place_id=ChIJnew',
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('details of a merged mosque are about the map\'s entry', (
+      tester,
+    ) async {
+      await pump(tester);
+      await revealOnPage(tester, find.text('مسجد القريب'));
+      await tester.tap(find.text('مسجد القريب'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('أضِف تفاصيل عن المسجد'));
+      await tester.pumpAndSettle();
+      final send = find.widgetWithText(FilledButton, 'أرسِل');
+      await tester.ensureVisible(send);
+      await tester.pumpAndSettle();
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      final report = source.reported.single;
+      expect(report.existing!.id, 'node/1');
+      expect((report.latitude, report.longitude), (30.042, 31.24));
+    });
+
+    testWidgets('without them, the list is OpenStreetMap\'s alone', (
+      tester,
+    ) async {
+      await pump(tester, googleMaps: false);
+      expect(google.asked, isEmpty);
+      expect(find.text('مسجد قوقل'), findsNothing);
+      expect(find.text('Google Maps'), findsNothing);
+      await revealOnPage(tester, find.text('مسجد القريب'));
+      await revealOnPage(tester, find.textContaining('OpenStreetMap المجانية'));
+      expect(find.textContaining('خرائط Google'), findsNothing);
+      await tester.scrollUntilVisible(
+        find.text('مسجد القريب'),
+        -200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('مسجد القريب'));
+      await tester.pumpAndSettle();
+      expect(find.text('افتحه في تطبيق الخرائط'), findsOneWidget);
+    });
+
+    testWidgets('failing, leaves the map\'s list and no error', (tester) async {
+      google.failure = const MosqueSourceException('HTTP 403 ACCESS_DENIED');
+      await pump(tester);
+      await revealOnPage(tester, find.text('مسجد القريب'));
+      expect(find.text('Google Maps'), findsNothing);
+      expect(find.text('تعذّر جلب المساجد'), findsNothing);
+    });
+
+    for (final (name, size, scale, locale, dark) in [
+      ('English, compact, large text', const Size(320, 640), 2.0, 'en', false),
+      ('Arabic, dark, large text', const Size(390, 844), 2.0, 'ar', true),
+      ('expanded', const Size(1200, 800), 1.0, 'en', true),
+    ]) {
+      testWidgets('its name fits: $name', (tester) async {
+        await pump(
+          tester,
+          locale: locale,
+          size: size,
+          textScale: scale,
+          theme: dark ? AppTheme.dark : AppTheme.light,
+        );
+        await revealOnPage(tester, find.text('Google Maps'));
+        await revealOnPage(tester, find.text('مسجد قوقل'));
+        await tester.tap(find.text('مسجد قوقل'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 
   group('the map of the add page', () {

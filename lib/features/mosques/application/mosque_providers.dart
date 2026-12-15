@@ -1,11 +1,21 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/diagnostics/app_logger.dart';
+import '../../../core/maps/map_services.dart';
 import '../../settings/application/settings_provider.dart';
+import '../data/google_mosque_source.dart';
 import '../data/mosque_source.dart';
 import '../domain/mosque.dart';
+import '../domain/mosque_merge.dart';
 
 /// Provides the mosque source. Tests override it.
 final mosqueSourceProvider = Provider<MosqueSource>((ref) => OsmMosqueSource());
+
+/// Provides Google Maps' mosques, asked only where the app draws Google's
+/// map. It keeps its answers while the app runs. Tests override it.
+final googleMosqueSourceProvider = Provider<GoogleMosqueSource>(
+  (ref) => PlacesMosqueSource(),
+);
 
 /// How far around the person chose to look for mosques, in metres; 0 for
 /// the search that widens by itself. Saved with the settings.
@@ -19,7 +29,8 @@ final mosqueRadiusProvider = Provider<int>(
 /// metres, or widening by itself when [radius] is 0.
 typedef MosqueSearch = ({double latitude, double longitude, int radius});
 
-/// The mosques of a [MosqueSearch], nearest first.
+/// The mosques of a [MosqueSearch], nearest first: OpenStreetMap's, and where
+/// the app draws Google's map Google's too, each mosque once ([MosqueMerge]).
 ///
 /// With no radius chosen, the search starts close and widens
 /// ([NearbyMosques.radii]) until [NearbyMosques.enough] mosques are found or
@@ -28,39 +39,86 @@ typedef MosqueSearch = ({double latitude, double longitude, int radius});
 /// ([MosqueSource.limit]) may have left nearer ones out, so the smaller
 /// circles are searched too. The place is rounded to about 100 m first, so
 /// the same street asks once.
+///
+/// Google is asked once, for the widest circle the search may reach: it
+/// gives the nearest first. When it fails, for any reason, the list is
+/// OpenStreetMap's alone; when OpenStreetMap fails and Google does not, it is
+/// Google's alone.
 final nearbyMosquesProvider = FutureProvider.autoDispose
     .family<NearbyMosques, MosqueSearch>((ref, search) async {
       final source = ref.watch(mosqueSourceProvider);
+      final google = ref.watch(googleMosqueSourceProvider);
+      final googleMap = ref.watch(googleMapsAvailableProvider.future);
+      final language = ref.watch(
+        settingsProvider.select(
+          (settings) => settings.value?.localeCode ?? 'ar',
+        ),
+      );
       final latitude = OsmMosqueSource.round(search.latitude);
       final longitude = OsmMosqueSource.round(search.longitude);
       // A list already found is kept while the page is away, so coming back
       // does not ask the server again.
       ref.keepAlive();
-      final found = <Mosque>{};
+      Future<List<Mosque>> askGoogle() async {
+        try {
+          if (!await googleMap) return const [];
+          return await google.around(
+            latitude,
+            longitude,
+            search.radius == 0 ? NearbyMosques.radii.last : search.radius,
+            language: language,
+          );
+        } on Object catch (error) {
+          // Only the kind of an unforeseen error: its words could hold the key.
+          final why = error is MosqueSourceException
+              ? error.message
+              : error.runtimeType;
+          AppLogger.debug('Google mosque search failed: $why');
+          return const [];
+        }
+      }
+
+      final fromGoogle = askGoogle();
+      var osmFailed = false;
+      Future<List<Mosque>> fromOsm(int radius) async {
+        if (osmFailed) return const [];
+        try {
+          return await source.around(latitude, longitude, radius);
+        } on MosqueSourceException catch (error) {
+          if ((await fromGoogle).isEmpty) rethrow;
+          osmFailed = true;
+          AppLogger.debug('OpenStreetMap mosque search failed: $error');
+          return const [];
+        }
+      }
+
+      final osm = <Mosque>{};
       var radius = search.radius;
       bool near(Mosque mosque) =>
           mosque.metresFrom(latitude, longitude) <= radius;
+      Future<Iterable<Mosque>> within() async =>
+          MosqueMerge.merge(await fromGoogle, osm).where(near);
       if (radius == 0) {
         for (radius in NearbyMosques.radii) {
-          found.addAll(await source.around(latitude, longitude, radius));
-          if (found.where(near).length >= NearbyMosques.enough) break;
+          osm.addAll(await fromOsm(radius));
+          if ((await within()).length >= NearbyMosques.enough) break;
         }
       } else {
-        final wide = await source.around(latitude, longitude, radius);
-        found.addAll(wide);
+        final wide = await fromOsm(radius);
+        osm.addAll(wide);
         if (wide.length >= source.limit) {
           for (final smaller in NearbyMosques.radii.where((r) => r < radius)) {
-            found.addAll(await source.around(latitude, longitude, smaller));
+            osm.addAll(await fromOsm(smaller));
           }
         }
       }
-      // A search covers a square: the corners beyond the circle are left out.
-      final within = found.where(near);
+      // A search of OpenStreetMap covers a square: the corners beyond the
+      // circle are left out.
       return NearbyMosques(
         latitude: latitude,
         longitude: longitude,
         radius: radius,
-        mosques: NearbyMosques.sorted(within, latitude, longitude),
+        mosques: NearbyMosques.sorted(await within(), latitude, longitude),
       );
     });
 

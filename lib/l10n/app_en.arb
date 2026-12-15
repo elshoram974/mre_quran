@@ -2495,6 +2495,7 @@
   "qiblaKeywords": "qibla, compass, direction, kaaba, mecca",
   "alarmsKeywords": "alarm, alarms, wake, wake up, prayer, fajr",
   "mosquesPrivacyNote": "To find mosques, your place, rounded to about 100 m, is sent to the free OpenStreetMap service, with nothing that says who you are.",
+  "mosquesPrivacyNoteGoogle": "To find mosques, your place, rounded to about 100 m, is sent to the free OpenStreetMap service and to Google Maps, with nothing that says who you are.",
   "mosquesNearYou": "Mosques near you",
   "mosquesNear": "Mosques near {place}",
   "@mosquesNear": {
@@ -2545,6 +2546,7 @@
   "mosqueWalk": "Walking directions",
   "mosqueDrive": "Driving directions",
   "mosqueOnMap": "Open in a maps app",
+  "mosqueOnGoogleMaps": "Open in Google Maps",
   "mosqueAddTitle": "Add a missing mosque",
   "mosqueAddTileSubtitle": "A mosque near you isn't listed? Add it to the map",
   "mosqueAddHint": "What you send goes as a public note, without your name, to OpenStreetMap's volunteers, who add it to the map; it shows here once they have.",

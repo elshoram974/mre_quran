@@ -71,6 +71,7 @@ class PrayerPageHarness {
 /// [alarmClock] the phone has no alarm clock for the app (iOS before 26).
 /// [location] is the phone's location, finding nothing unless given.
 /// [overrides] are added to the fakes, and [routes] to the pages routed.
+/// Without [googleMaps] the phone cannot draw Google's maps.
 Future<PrayerPageHarness> pumpPrayerPage(
   WidgetTester tester, {
   Widget? home,
@@ -91,6 +92,7 @@ Future<PrayerPageHarness> pumpPrayerPage(
   FakeLocationSource? location,
   List<Override> overrides = const [],
   List<RouteBase> routes = const [],
+  bool googleMaps = true,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -137,7 +139,7 @@ Future<PrayerPageHarness> pumpPrayerPage(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        googleMapsAvailableProvider.overrideWith((ref) => true),
+        googleMapsAvailableProvider.overrideWith((ref) => googleMaps),
         hintsRepositoryProvider.overrideWithValue(NoHintsRepository()),
         reminderSchedulerProvider.overrideWithValue(harness.scheduler),
         prayerSoonPlatformProvider.overrideWithValue(harness.soon),

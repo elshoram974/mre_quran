@@ -5,6 +5,38 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../diagnostics/app_logger.dart';
 
+const MethodChannel _channel = MethodChannel('net.mrecode.mre_quran/maps');
+
+/// What a request to Google's Places API carries: the app's Maps key, and the
+/// headers that show the request comes from this app, which a key restricted
+/// to it asks for.
+typedef PlacesAccess = ({String key, Map<String, String> headers});
+
+/// Reads [PlacesAccess] from the platform, which holds the key the maps are
+/// drawn with (`GoogleMaps.xcconfig`, `local.properties`); null when the
+/// build has none.
+Future<PlacesAccess?> readPlacesAccess() async {
+  try {
+    final values = await _channel.invokeMapMethod<String, String>(
+      'placesAccess',
+    );
+    final key = values?['key'] ?? '';
+    // An xcconfig that sets no key leaves the plist's variable as it is.
+    if (values == null || key.isEmpty || key.startsWith(r'$(')) return null;
+    return (
+      key: key,
+      headers: {
+        'X-Ios-Bundle-Identifier': ?values['bundle'],
+        'X-Android-Package': ?values['package'],
+        'X-Android-Cert': ?values['cert'],
+      },
+    );
+  } on Object catch (error) {
+    AppLogger.debug('Maps key not read: ${error.runtimeType}');
+    return null;
+  }
+}
+
 /// Whether Google's maps can be drawn on this phone. They need Google Play
 /// services, which phones sold without Google's apps lack (Huawei's since
 /// 2019, many sold in China): those draw OpenStreetMap's map (D-113).
@@ -20,9 +52,7 @@ final googleMapsAvailableProvider = FutureProvider<bool>(
 Future<bool> detectGoogleServices() async {
   if (defaultTargetPlatform != TargetPlatform.android) return true;
   try {
-    return await const MethodChannel('net.mrecode.mre_quran/maps')
-            .invokeMethod<bool>('googleMapsAvailable') ??
-        true;
+    return await _channel.invokeMethod<bool>('googleMapsAvailable') ?? true;
   } on Object catch (error) {
     AppLogger.debug('Map services check failed: ${error.runtimeType}');
     return true;

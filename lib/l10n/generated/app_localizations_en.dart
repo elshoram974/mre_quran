@@ -3495,6 +3495,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'To find mosques, your place, rounded to about 100 m, is sent to the free OpenStreetMap service, with nothing that says who you are.';
 
   @override
+  String get mosquesPrivacyNoteGoogle =>
+      'To find mosques, your place, rounded to about 100 m, is sent to the free OpenStreetMap service and to Google Maps, with nothing that says who you are.';
+
+  @override
   String get mosquesNearYou => 'Mosques near you';
 
   @override
@@ -3550,6 +3554,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mosqueOnMap => 'Open in a maps app';
+
+  @override
+  String get mosqueOnGoogleMaps => 'Open in Google Maps';
 
   @override
   String get mosqueAddTitle => 'Add a missing mosque';

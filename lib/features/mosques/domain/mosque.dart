@@ -2,7 +2,10 @@ import 'dart:math' as math;
 
 import 'package:meta/meta.dart';
 
-/// A mosque on OpenStreetMap's map.
+/// Who besides Google a Google place's data comes from, to be named beside it.
+typedef PlaceAttribution = ({String provider, Uri? uri});
+
+/// A mosque on OpenStreetMap's map, on Google Maps, or on both.
 @immutable
 class Mosque {
   /// Creates a mosque at [latitude], [longitude].
@@ -19,11 +22,24 @@ class Mosque {
     this.capacity,
     this.photos = const [],
     this.wikidata,
+    this.placeId,
+    this.attributions = const [],
+    this.osmEntry,
   });
 
-  /// Its OpenStreetMap id, such as `way/123`: the same mosque keeps it from
-  /// search to search.
+  /// Its OpenStreetMap id, such as `way/123`, or `google/…` for one whose
+  /// place is Google's: the same mosque keeps it from search to search.
   final String id;
+
+  /// Google's id of the place, when its name and place are Google's.
+  final String? placeId;
+
+  /// Who else its data from Google is from.
+  final List<PlaceAttribution> attributions;
+
+  /// The OpenStreetMap entry merged into a Google one, as OpenStreetMap has
+  /// it: nothing of Google's is in it.
+  final Mosque? osmEntry;
 
   /// Where it is, in degrees.
   final double latitude;
@@ -73,8 +89,18 @@ class Mosque {
   /// item's.
   bool get mayHavePhoto => photos.isNotEmpty || wikidata != null;
 
+  /// Whether its name and place are Google's, which are shown only with
+  /// Google's name and on Google's map.
+  bool get fromGoogle => placeId != null;
+
+  /// Its entry on OpenStreetMap, which is what a report may be about: what
+  /// Google says of a mosque is never sent there. Null when only Google has
+  /// it.
+  Mosque? get mapEntry => fromGoogle ? osmEntry : this;
+
   /// Its address on OpenStreetMap's website, such as
-  /// `https://www.openstreetmap.org/way/123`.
+  /// `https://www.openstreetmap.org/way/123`. For an OpenStreetMap entry
+  /// ([mapEntry]) only.
   Uri get osmPage => Uri.https('www.openstreetmap.org', '/$id');
 
   /// Its name in [language], else the map's own, else in another language;

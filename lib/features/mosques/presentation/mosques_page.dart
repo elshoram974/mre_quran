@@ -9,6 +9,7 @@ import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/links/link_opener.dart';
 import '../../../core/layout/adaptive_layout.dart';
+import '../../../core/maps/map_services.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_icon_badge.dart';
@@ -31,10 +32,12 @@ import '../../prayer/presentation/prayer_no_place.dart';
 import '../application/mosque_providers.dart';
 import '../data/mosque_source.dart';
 import '../domain/mosque.dart';
+import 'mosque_attribution.dart';
 import 'mosque_labels.dart';
 import 'mosque_sheet.dart';
 
-/// The mosques nearest the person, nearest first, from OpenStreetMap's map.
+/// The mosques nearest the person, nearest first: from OpenStreetMap's map,
+/// and where the app draws Google's map from Google Maps too (D-142).
 ///
 /// The place is the one the prayer times use; the person can read it again
 /// here. A tap on a mosque shows where it is and opens the way to it in
@@ -131,6 +134,8 @@ class _Mosques extends ConsumerWidget {
     final l10n = context.l10n;
     final found = nearby.value;
     final error = nearby.error;
+    // Whether the search asks Google too, which the privacy note says.
+    final google = ref.watch(googleMapsAvailableProvider).value ?? false;
     void retry() => ref.invalidate(nearbyMosquesProvider(search));
     final notes = found == null
         ? const <MapNote>[]
@@ -188,11 +193,16 @@ class _Mosques extends ConsumerWidget {
                 mosqueDistance(context, ref, found.radius.toDouble()),
               ),
             )
-          else
+          else ...[
+            if (found.mosques.any((mosque) => mosque.fromGoogle)) ...[
+              MosqueAttribution(mosques: found.mosques),
+              const SizedBox(height: AppTokens.spaceSmall),
+            ],
             for (final mosque in found.mosques) ...[
               _MosqueTile(mosque: mosque, nearby: found),
               const SizedBox(height: AppTokens.spaceSmall),
             ],
+          ],
           if (found != null && notes.isNotEmpty) ...[
             const SizedBox(height: AppTokens.spaceLarge),
             AppSectionHeader(
@@ -206,7 +216,10 @@ class _Mosques extends ConsumerWidget {
           ],
           if (found != null || error != null) ...[
             const SizedBox(height: AppTokens.spaceMedium),
-            AppNotice(l10n.mosquesPrivacyNote, icon: Icons.info_outline),
+            AppNotice(
+              google ? l10n.mosquesPrivacyNoteGoogle : l10n.mosquesPrivacyNote,
+              icon: Icons.info_outline,
+            ),
             const SizedBox(height: AppTokens.spaceMedium),
             const Center(child: AppMapCredit()),
           ],

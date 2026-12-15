@@ -18,9 +18,7 @@ import os
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     StartupTrace.begin(from: launchOptions)
-    if let key = Bundle.main.object(forInfoDictionaryKey: "GMSApiKey") as? String,
-       !key.isEmpty,
-       !key.hasPrefix("$(") {
+    if let key = Self.mapsKey {
       GMSServices.provideAPIKey(key)
     }
     // Download progress and adhkar reminder notifications. The permission is
@@ -32,9 +30,32 @@ import os
     return result
   }
 
+  /// The Maps key of the build (`GoogleMaps.xcconfig`); nil when it sets none.
+  private static var mapsKey: String? {
+    guard let key = Bundle.main.object(forInfoDictionaryKey: "GMSApiKey") as? String,
+          !key.isEmpty,
+          !key.hasPrefix("$(") else { return nil }
+    return key
+  }
+
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     StartupTrace.mark("engine")
+    // What a request to Google's Places API carries (D-142).
+    let mapsChannel = FlutterMethodChannel(
+      name: "net.mrecode.mre_quran/maps",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    )
+    mapsChannel.setMethodCallHandler { call, callback in
+      guard call.method == "placesAccess" else {
+        callback(FlutterMethodNotImplemented)
+        return
+      }
+      callback([
+        "key": AppDelegate.mapsKey ?? "",
+        "bundle": Bundle.main.bundleIdentifier ?? "",
+      ])
+    }
     let channel = FlutterMethodChannel(
       name: "net.mrecode.mre_quran/prayer_widget",
       binaryMessenger: engineBridge.applicationRegistrar.messenger()

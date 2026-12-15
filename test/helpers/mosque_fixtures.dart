@@ -1,3 +1,4 @@
+import 'package:mre_quran/features/mosques/data/google_mosque_source.dart';
 import 'package:mre_quran/features/mosques/data/mosque_source.dart';
 import 'package:mre_quran/features/mosques/domain/mosque.dart';
 
@@ -15,6 +16,49 @@ Mosque mosqueAt(
   names: {'': ?name},
   address: address,
 );
+
+/// Google's mosque [placeId] named [name] (else unnamed) at [latitude],
+/// [longitude].
+Mosque googleMosqueAt(
+  String placeId,
+  double latitude,
+  double longitude, {
+  String? name,
+  String? address,
+  List<PlaceAttribution> attributions = const [],
+}) => Mosque(
+  id: 'google/$placeId',
+  placeId: placeId,
+  latitude: latitude,
+  longitude: longitude,
+  names: {'': ?name},
+  address: address,
+  attributions: attributions,
+);
+
+/// Google's mosques as a test gives them.
+class FakeGoogleMosqueSource implements GoogleMosqueSource {
+  /// What every search gives.
+  List<Mosque> mosques = [];
+
+  /// When set, every search fails with it.
+  Object? failure;
+
+  /// The searches asked for: latitude, longitude, radius, language.
+  final List<(double, double, int, String)> asked = [];
+
+  @override
+  Future<List<Mosque>> around(
+    double latitude,
+    double longitude,
+    int radius, {
+    required String language,
+  }) async {
+    asked.add((latitude, longitude, radius, language));
+    if (failure case final failure?) throw failure;
+    return mosques;
+  }
+}
 
 /// A mosque source that answers from [byRadius] and keeps what it was asked.
 class FakeMosqueSource implements MosqueSource {

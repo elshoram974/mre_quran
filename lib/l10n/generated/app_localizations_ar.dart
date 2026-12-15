@@ -3480,6 +3480,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'للبحث عن المساجد يُرسَل مكانك تقريبيًا (في حدود ١٠٠ متر) إلى خدمة OpenStreetMap المجانية، دون أي شيء يدل عليك.';
 
   @override
+  String get mosquesPrivacyNoteGoogle =>
+      'للبحث عن المساجد يُرسَل مكانك تقريبيًا (في حدود ١٠٠ متر) إلى خدمة OpenStreetMap المجانية وإلى خرائط Google، دون أي شيء يدل عليك.';
+
+  @override
   String get mosquesNearYou => 'المساجد القريبة منك';
 
   @override
@@ -3534,6 +3538,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get mosqueOnMap => 'افتحه في تطبيق الخرائط';
+
+  @override
+  String get mosqueOnGoogleMaps => 'افتحه في خرائط Google';
 
   @override
   String get mosqueAddTitle => 'أضِف مسجدًا ناقصًا';

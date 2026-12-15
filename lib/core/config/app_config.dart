@@ -42,6 +42,16 @@ abstract final class AppConfig {
   /// Remote Config's default for it (D-132).
   static const int privacyPolicyVersion = 1;
 
+  /// Google's Places API (New) Nearby Search, asked for the mosques Google
+  /// Maps knows where the app draws Google's map (D-142). It takes the app's
+  /// Maps key, which each platform holds.
+  static const String placesNearbySearch =
+      'https://places.googleapis.com/v1/places:searchNearby';
+
+  /// The name Google asks to see beside its places: the same in every
+  /// language.
+  static const String googleMapsName = 'Google Maps';
+
   /// OpenStreetMap's Nominatim search, where the nearest mosques are looked
   /// up first: free and public, with no key. See D-112.
   static const String nominatimSearch =
@@ -94,14 +104,16 @@ abstract final class AppConfig {
   ).replace(fragment: 'map=19/$latitude/$longitude');
 
   /// Opens Google Maps with the way to [latitude], [longitude], on foot or
-  /// by car ([driving]).
+  /// by car ([driving]); to Google's place [placeId] when it is one.
   static Uri directions(
     double latitude,
     double longitude, {
     required bool driving,
+    String? placeId,
   }) => Uri.https('www.google.com', '/maps/dir/', {
     'api': '1',
     'destination': '$latitude,$longitude',
+    'destination_place_id': ?placeId,
     'travelmode': driving ? 'driving' : 'walking',
   });
 
@@ -119,12 +131,14 @@ abstract final class AppConfig {
         'q': label,
       });
 
-  /// Opens Google Maps at [latitude], [longitude].
-  static Uri mapAt(double latitude, double longitude) => Uri.https(
-    'www.google.com',
-    '/maps/search/',
-    {'api': '1', 'query': '$latitude,$longitude'},
-  );
+  /// Opens Google Maps at [latitude], [longitude]; on Google's place
+  /// [placeId] when it is one.
+  static Uri mapAt(double latitude, double longitude, {String? placeId}) =>
+      Uri.https('www.google.com', '/maps/search/', {
+        'api': '1',
+        'query': '$latitude,$longitude',
+        'query_place_id': ?placeId,
+      });
 
   /// The app's page in Google Play. Leave it empty until the app is there:
   /// an empty address is left out of everything that shares the app.

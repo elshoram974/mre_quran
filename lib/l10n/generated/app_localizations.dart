@@ -5800,6 +5800,12 @@ abstract class AppLocalizations {
   /// **'To find mosques, your place, rounded to about 100 m, is sent to the free OpenStreetMap service, with nothing that says who you are.'**
   String get mosquesPrivacyNote;
 
+  /// No description provided for @mosquesPrivacyNoteGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'To find mosques, your place, rounded to about 100 m, is sent to the free OpenStreetMap service and to Google Maps, with nothing that says who you are.'**
+  String get mosquesPrivacyNoteGoogle;
+
   /// No description provided for @mosquesNearYou.
   ///
   /// In en, this message translates to:
@@ -5889,6 +5895,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open in a maps app'**
   String get mosqueOnMap;
+
+  /// No description provided for @mosqueOnGoogleMaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in Google Maps'**
+  String get mosqueOnGoogleMaps;
 
   /// No description provided for @mosqueAddTitle.
   ///
