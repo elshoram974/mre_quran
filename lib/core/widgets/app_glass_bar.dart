@@ -4,8 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_tokens.dart';
 
 /// The floating iOS bar of a page: a [GlassAppBar] over its scroll edge
-/// effect. What scrolls under the bar fades into the page's paper, so the
-/// title and the buttons are always readable (`docs/DECISIONS.md` D-139).
+/// effect. The page's paper covers what scrolls under the bar and fades out
+/// below it, so nothing shows through the title or the buttons
+/// (`docs/DECISIONS.md` D-139).
 ///
 /// Give it to a `GlassScaffold` with `topEdgeFade: false`: the kit's own fade
 /// is all but clear by the middle of the bar. The Mushaf has no such bar, so
@@ -49,30 +50,22 @@ class AppGlassBar extends StatelessWidget implements PreferredSizeWidget {
   );
 }
 
-/// The page's paper from the top of the screen: solid under the status bar,
-/// all but solid down to the bar's foot, then gone over the last
-/// [AppTokens.pageEdge].
+/// The page's paper from the top of the screen: solid down to the bar's foot,
+/// then gone over the last [AppTokens.pageEdge].
 class _ScrollEdge extends StatelessWidget {
   const _ScrollEdge();
 
   @override
   Widget build(BuildContext context) {
     final paper = Theme.of(context).scaffoldBackgroundColor;
-    final foot = MediaQuery.highContrastOf(context)
-        ? 1.0
-        : AppTokens.barEdgeOpacity;
     return LayoutBuilder(
       builder: (context, box) => DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: AlignmentDirectional.topCenter,
             end: AlignmentDirectional.bottomCenter,
-            colors: [
-              paper,
-              paper.withValues(alpha: foot),
-              paper.withValues(alpha: 0),
-            ],
-            stops: [0, 1 - AppTokens.pageEdge / box.maxHeight, 1],
+            colors: [paper, paper.withValues(alpha: 0)],
+            stops: [1 - AppTokens.pageEdge / box.maxHeight, 1],
           ),
         ),
       ),

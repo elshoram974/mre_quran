@@ -32,7 +32,6 @@ Future<void> _pump(
   AppPaper paper = AppPaper.cream,
   TargetPlatform platform = TargetPlatform.iOS,
   double textScale = 1,
-  bool highContrast = false,
 }) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
@@ -48,10 +47,8 @@ Future<void> _pump(
         supportedLocales: AppLocalizations.supportedLocales,
         theme: AppTheme.of(paper, AppAccent.gold).copyWith(platform: platform),
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(
-            textScaler: TextScaler.linear(textScale),
-            highContrast: highContrast,
-          ),
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
           child: child!,
         ),
         home: home,
@@ -167,7 +164,7 @@ void main() {
 
   for (final paper in [AppPaper.cream, AppPaper.navy, AppPaper.sepia]) {
     for (final locale in ['ar', 'en']) {
-      testWidgets('what scrolls under the iOS bar fades into the paper '
+      testWidgets('nothing scrolled under the iOS bar shows through it '
           '(${paper.name}, $locale)', (tester) async {
         await _pump(
           tester,
@@ -186,28 +183,13 @@ void main() {
         ]);
         final page = AppTheme.of(paper, AppAccent.gold).scaffoldBackgroundColor;
         for (final (i, color) in colors.take(_underBar.length).indexed) {
-          expect(_apart(color, page), lessThan(20), reason: '${_underBar[i]}');
+          expect(_apart(color, page), lessThan(2), reason: '${_underBar[i]}');
         }
         // Past the fade the page is untouched.
         expect(_apart(colors.last, _ink), lessThan(2));
       });
     }
   }
-
-  testWidgets('with high contrast nothing shows through the bar', (
-    tester,
-  ) async {
-    await _pump(tester, home: const _InkPage(), highContrast: true);
-    await tester.drag(find.byType(ListView), const Offset(0, -400));
-    await tester.pumpAndSettle();
-    final colors = await _colorsAt(tester, _underBar);
-    for (final color in colors) {
-      expect(
-        _apart(color, AppTheme.light.scaffoldBackgroundColor),
-        lessThan(2),
-      );
-    }
-  });
 
   for (final paper in [AppPaper.cream, AppPaper.navy]) {
     testWidgets('under the glass scaffold an icon with no colour of its own '

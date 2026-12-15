@@ -314,10 +314,6 @@ abstract final class AppTokens {
   /// Height of the floating glass app bar, excluding the status bar.
   static const double appBarHeight = 44;
 
-  /// How much of the paper lies over the page at the foot of the glass app
-  /// bar: enough that what scrolls under never competes with the title.
-  static const double barEdgeOpacity = 0.94;
-
   /// Space reserved below scrollable content for the floating glass bar.
   static const double barClearance = 96;
 
