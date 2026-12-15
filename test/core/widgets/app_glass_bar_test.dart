@@ -209,6 +209,41 @@ void main() {
     }
   });
 
+  for (final paper in [AppPaper.cream, AppPaper.navy]) {
+    testWidgets('under the glass scaffold an icon with no colour of its own '
+        'keeps the theme\'s, not system blue (${paper.name})', (tester) async {
+      final wanted = AppTheme.of(paper, AppAccent.gold).iconTheme.color;
+      final probe = Builder(
+        builder: (context) {
+          expect(IconTheme.of(context).color, wanted);
+          return const Icon(Icons.chevron_right);
+        },
+      );
+
+      await _pump(
+        tester,
+        paper: paper,
+        home: AppPageScaffold(title: 'Title', body: probe),
+      );
+      expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+
+      await _pump(
+        tester,
+        paper: paper,
+        home: Builder(
+          builder: (context) => GlassShell(
+            bottomBar: true,
+            destinations: ShellDestination.of(context),
+            index: 1,
+            onSelected: (_) {},
+            child: probe,
+          ),
+        ),
+      );
+      expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+    });
+  }
+
   testWidgets('Android keeps its Material bar', (tester) async {
     await _pump(
       tester,

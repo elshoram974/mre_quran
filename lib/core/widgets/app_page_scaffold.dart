@@ -183,18 +183,24 @@ class GlassInsetBody extends StatelessWidget {
           bottom: media.padding.bottom + (compact ? AppTokens.barClearance : 0),
         ),
       ),
-      // A glass screen has no Material Scaffold, and a SnackBar has nowhere
-      // to appear without one. This transparent one gives it a place. The
-      // empty bottom bar is the glass bar's room: a SnackBar floats above it,
-      // and the page still runs underneath, as `extendBody` keeps it.
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        resizeToAvoidBottomInset: false,
-        extendBody: true,
-        bottomNavigationBar: compact
-            ? const SizedBox(height: AppTokens.barClearance)
-            : null,
-        body: child,
+      // The glass kit is built on the SDK's Cupertino library, which cannot
+      // see this app's theme: under its scaffold every icon with no colour of
+      // its own would turn system blue.
+      child: IconTheme(
+        data: Theme.of(context).iconTheme,
+        // A glass screen has no Material Scaffold, and a SnackBar has nowhere
+        // to appear without one. This transparent one gives it a place. The
+        // empty bottom bar is the glass bar's room: a SnackBar floats above
+        // it, and the page still runs underneath, as `extendBody` keeps it.
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          resizeToAvoidBottomInset: false,
+          extendBody: true,
+          bottomNavigationBar: compact
+              ? const SizedBox(height: AppTokens.barClearance)
+              : null,
+          body: child,
+        ),
       ),
     );
   }
