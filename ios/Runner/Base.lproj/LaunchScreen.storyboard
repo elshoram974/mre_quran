@@ -9,10 +9,6 @@
         <scene sceneID="EHf-IW-A2E">
             <objects>
                 <viewController id="01J-lp-oVM" sceneMemberID="viewController">
-                    <layoutGuides>
-                        <viewControllerLayoutGuide type="top" id="Ydg-fD-yQy"/>
-                        <viewControllerLayoutGuide type="bottom" id="xbc-2k-c8Z"/>
-                    </layoutGuides>
                     <view key="view" contentMode="scaleToFill" id="Ze5-6b-2t3">
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
@@ -30,7 +26,14 @@
                             <constraint firstItem="YRO-k0-Ey4" firstAttribute="centerX" secondItem="Ze5-6b-2t3" secondAttribute="centerX" id="1a2-6s-vTC"/>
                             <constraint firstItem="YRO-k0-Ey4" firstAttribute="centerY" secondItem="Ze5-6b-2t3" secondAttribute="centerY" id="4X2-HB-R7a"/>
                             <constraint firstItem="Brd-Mr-Cd1" firstAttribute="centerX" secondItem="Ze5-6b-2t3" secondAttribute="centerX" id="Brd-cX-001"/>
-                            <constraint firstItem="xbc-2k-c8Z" firstAttribute="top" secondItem="Brd-Mr-Cd1" secondAttribute="bottom" constant="16" id="Brd-bt-002"/>
+                            <!-- The maker's name hangs from the view's bottom edge,
+                                 48pt up, clear of the home indicator. Not from a
+                                 layout or safe-area guide: Flutter shows this
+                                 view again without its controller, where the
+                                 controller's guide is gone (the name went to the
+                                 top) and the safe area is empty (it would jump
+                                 down). -->
+                            <constraint firstItem="Ze5-6b-2t3" firstAttribute="bottom" secondItem="Brd-Mr-Cd1" secondAttribute="bottom" constant="48" id="Brd-bt-002"/>
                         </constraints>
                     </view>
                 </viewController>
