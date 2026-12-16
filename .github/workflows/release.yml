@@ -43,8 +43,12 @@ on:
         description: 'Optional: the run whose android-release artifact to upload again, without a new build (same version).'
         type: string
         default: ''
+      run_tests:
+        description: 'Tests: those of what changed since they last passed. Untick to skip.'
+        type: boolean
+        default: true
       all_tests:
-        description: 'Run every test, not only those of what changed'
+        description: 'Tests: run the whole suite instead'
         type: boolean
         default: false
 
@@ -92,30 +96,25 @@ jobs:
       - name: Analyze
         run: flutter analyze
 
-      # Only the tests of what changed (tool/affected_tests.py) since the
-      # checks last passed on this branch; on a pull request, since its base;
-      # with neither, since the previous version.
+      # Only the tests of what changed (tool/affected_tests.py) since this
+      # step last passed on this branch; on a pull request, since its base;
+      # with neither, since the previous version. A run by hand can skip them
+      # (run_tests); such a run is not one they passed in.
       #
       # Golden images are drawn on macOS; Linux renders text differently.
       # The prayer and reminder tests put their place in Cairo and read the
       # machine's clock, as the app reads the phone's, so the runner is set to
       # Cairo too: on its own UTC, Fajr has already passed when they start.
       - name: Tests
+        if: github.event_name != 'workflow_dispatch' || inputs.run_tests
         env:
           TZ: Africa/Cairo
           GH_TOKEN: ${{ github.token }}
           ALL_TESTS: ${{ inputs.all_tests }}
         run: |
           set -e
-          if [ -n "$GITHUB_BASE_REF" ]; then
-            base="origin/$GITHUB_BASE_REF"
-          else
-            base=$(gh run list --workflow release.yml --branch "$GITHUB_REF_NAME" \
-              --status success --limit 1 --json headSha --jq '.[0].headSha // ""' || true)
-          fi
-          git cat-file -e "$base^{commit}" 2>/dev/null || base=
-          args=()
-          if [ -n "$base" ]; then args+=(--base "$base"); fi
+          args=(--since-ci)
+          if [ -n "$GITHUB_BASE_REF" ]; then args=(--base "origin/$GITHUB_BASE_REF"); fi
           if [ "$ALL_TESTS" = "true" ]; then args+=(--all); fi
           python3 tool/affected_tests.py "${args[@]}" --run --exclude-tags golden
 

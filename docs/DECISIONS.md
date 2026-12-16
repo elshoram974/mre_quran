@@ -2248,6 +2248,7 @@ the same cache.
 
 - **Asked:** not thousands of tests on every run, and no pile of old versions filling the cache (2026-12-16).
 - **Decision:** the checks run `tool/affected_tests.py`: the tests of the features a change is in, since the checks
-  last passed. Dependency changes run everything, as does the «all_tests» tick box. `cache.yml` deletes each cache a
-  newer one replaced. Codemagic caches nothing.
+  last passed. Dependency changes run everything, as does the «all_tests» tick box; «run_tests», ticked by default,
+  can skip them, and such a run does not count as one they passed in. `cache.yml` deletes each cache a newer one
+  replaced. Codemagic caches nothing.
 - **Accepted:** a change in one feature that breaks another's test is not caught until a full run.

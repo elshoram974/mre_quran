@@ -4,6 +4,7 @@
     python3 tool/affected_tests.py                 since the previous version
     python3 tool/affected_tests.py --base main     since another commit
     python3 tool/affected_tests.py --run           and runs them
+    python3 tool/affected_tests.py --since-ci      since CI's tests last passed
 
 Prints one test file a line, `ALL` when every test must run, or nothing when no
 test is touched. A test is picked when:
@@ -50,6 +51,46 @@ def previous_version() -> str | None:
     """The commit that set the version before the current one."""
     commits = git("log", "--format=%H", "-G^version:", "--", "pubspec.yaml").split()
     return commits[1] if len(commits) > 1 else None
+
+
+def last_tested() -> str | None:
+    """On CI: the newest commit of this branch whose «Tests» step passed. A run
+    that skipped the tests, or failed them, does not count; one whose later
+    upload failed does."""
+
+    def gh(*args: str) -> str:
+        done = subprocess.run(
+            ["gh", *args], cwd=ROOT, capture_output=True, text=True, check=True
+        )
+        return done.stdout
+
+    try:
+        runs = json.loads(
+            gh(
+                "run", "list", "--workflow", "release.yml",
+                "--branch", os.environ.get("GITHUB_REF_NAME", "main"),
+                "--limit", "30", "--json", "databaseId,headSha",
+            )
+        )
+        for run in runs:
+            jobs = json.loads(
+                gh(
+                    "api",
+                    f"repos/{os.environ['GITHUB_REPOSITORY']}"
+                    f"/actions/runs/{run['databaseId']}/jobs",
+                )
+            )["jobs"]
+            if any(
+                step["name"] == "Tests" and step["conclusion"] == "success"
+                for job in jobs
+                for step in job.get("steps", [])
+            ):
+                # Rewritten since: not a commit to compare with.
+                git("cat-file", "-e", run["headSha"] + "^{commit}")
+                return run["headSha"]
+    except (OSError, KeyError, ValueError, subprocess.CalledProcessError) as error:
+        print(f"The last tested commit is unknown: {error}", file=sys.stderr)
+    return None
 
 
 def changed_files(base: str) -> set[str]:
@@ -211,10 +252,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--base", help="the commit to compare with")
     parser.add_argument("--all", action="store_true", help="every test")
+    parser.add_argument(
+        "--since-ci", action="store_true", help="since CI's tests last passed"
+    )
     parser.add_argument("--run", action="store_true", help="run what is listed")
     args, flutter_args = parser.parse_known_args()
 
-    base = args.base or previous_version()
+    base = args.base or (last_tested() if args.since_ci else None)
+    base = base or previous_version()
     chosen = None if args.all or not base else affected(base)
 
     total = sum(1 for _ in (ROOT / "test").rglob("*_test.dart"))
