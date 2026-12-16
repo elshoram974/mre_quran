@@ -226,6 +226,31 @@ void main() {
     });
   }
 
+  for (final inner in [true, false]) {
+    testWidgets('on Android a page rests just below its bar, the status bar '
+        'counted once (${inner ? 'its' : 'an outer'} context)', (tester) async {
+      await _pump(
+        tester,
+        platform: TargetPlatform.android,
+        home: Builder(
+          builder: (outer) => AppPageScaffold(
+            title: 'Title',
+            body: Builder(
+              builder: (context) => ListView(
+                padding: pagePadding(inner ? context : outer),
+                children: const [Text('first line')],
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(
+        tester.getRect(find.text('first line')).top,
+        _status + kToolbarHeight + AppTokens.pageEdge,
+      );
+    });
+  }
+
   testWidgets('Android keeps its Material bar', (tester) async {
     await _pump(
       tester,

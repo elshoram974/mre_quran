@@ -1994,7 +1994,8 @@ the same cache.
   Pro. A gradient, not a blur: the paper is flat, so a blur would add cost and no legibility. A pushed page starts the
   bar's height down and keeps only the status bar in its `MediaQuery` padding, so `pagePadding` is right from any
   context. A page that does not scroll (the mosques' maps) keeps clear with a top `SafeArea`. The Mushaf has no such
-  bar; Android is unchanged.
+  bar. A pushed page on Android keeps its Material bar and is laid out the same way, or `pagePadding` from the page's
+  own context counted the status bar twice and left a gap under the title.
 
 ## D-140: The launch screen stays until what was asked for is drawn, after a notification too
 

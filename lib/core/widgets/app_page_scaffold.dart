@@ -13,7 +13,10 @@ import 'loading_sign.dart';
 ///
 /// iOS gets a glass app bar ([AppGlassBar]) with a glass back button. Android
 /// gets a Material 3 top app bar. Scroll views pad with `pagePadding(context)`,
-/// which on iOS clears the floating bar.
+/// from any context, the page's own included: on both, the page starts the
+/// bar's height down and keeps the status bar in its [MediaQuery] padding, so
+/// its first line rests just below the bar and the status bar is never counted
+/// twice. Scrolled content passes under the bar.
 ///
 /// A page that draws itself before its data has arrived says so in the bar
 /// with [loading] (`docs/UI_RULES.md`, section 5).
@@ -49,7 +52,25 @@ class AppPageScaffold extends StatelessWidget {
           // stays where it is when the line comes and goes.
           flexibleSpace: loading ? const AppBarLoading() : null,
         ),
-        body: body,
+        // The body reaches up behind the bar, which hands it the status bar
+        // and the bar's height as padding; the bar's part is taken back off.
+        extendBodyBehindAppBar: true,
+        body: Builder(
+          builder: (context) {
+            final media = MediaQuery.of(context);
+            return Padding(
+              padding: const EdgeInsetsDirectional.only(top: kToolbarHeight),
+              child: MediaQuery(
+                data: media.copyWith(
+                  padding: media.padding.copyWith(
+                    top: media.padding.top - kToolbarHeight,
+                  ),
+                ),
+                child: body,
+              ),
+            );
+          },
+        ),
       );
     }
     return Material(
@@ -69,10 +90,6 @@ class AppPageScaffold extends StatelessWidget {
           // in the trailing slot does not move it either.
           actions: loading ? const [AppBarLoading()] : null,
         ),
-        // The page starts the bar's height down and keeps the status bar in
-        // its MediaQuery padding, so `pagePadding` from any context, the
-        // page's own included, rests its first line below the bar. Scrolled
-        // content still passes under it.
         body: Padding(
           padding: const EdgeInsetsDirectional.only(
             top: AppTokens.appBarHeight,
