@@ -35,8 +35,11 @@ Future<void> _pump(
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   if (padding != null) {
+    // A side inset is both on a phone; the Mushaf reads the view's own.
     tester.view.padding = padding;
+    tester.view.viewPadding = padding;
     addTearDown(tester.view.resetPadding);
+    addTearDown(tester.view.resetViewPadding);
   }
   final repository = MemorySettingsRepository();
   repository.settings = repository.settings.copyWith(
@@ -371,6 +374,60 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  // An unfolded iPhone Duo keeps a column down its right edge for the status
+  // bar, whatever the language. A notch is narrower and moves nothing.
+  for (final english in [false, true]) {
+    testWidgets('the rail stands away from the system\'s column, and the pages '
+        'in the middle (${english ? 'English' : 'Arabic'})', (tester) async {
+      const size = Size(951, 669);
+      // The test font is square and makes the rail far wider than a phone's.
+      tester.platformDispatcher.textScaleFactorTestValue = 0.5;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await _pump(
+        tester,
+        size,
+        padding: const FakeViewPadding(right: 84),
+        english: english,
+      );
+      final rail = tester.getRect(find.byType(ExpandingNavRail));
+      final page = tester.getRect(find.byType(BookFlip).first);
+      expect(rail.right, lessThan(page.left));
+      expect(rail.overlaps(page), isFalse);
+      expect(page.center.dx, closeTo(size.width / 2, 1));
+      expect(page.right, lessThanOrEqualTo(size.width - 84));
+
+      // Another page keeps clear of both.
+      await tester.tap(find.byIcon(Icons.settings_outlined).first);
+      await tester.pumpAndSettle();
+      // The page widget fills its room; what it shows is inside its padding.
+      final words = find.descendant(
+        of: find.byType(SettingsPage),
+        matching: find.byType(Text),
+      );
+      expect(words, findsWidgets);
+      for (var i = 0; i < words.evaluate().length; i++) {
+        final word = tester.getRect(words.at(i));
+        expect(word.left, greaterThanOrEqualTo(rail.right));
+        expect(word.right, lessThanOrEqualTo(size.width - 84));
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('a camera cutout at the start edge leaves the rail there', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      const Size(951, 669),
+      padding: const FakeViewPadding(right: 40),
+    );
+    final rail = tester.getRect(find.byType(ExpandingNavRail));
+    final page = tester.getRect(find.byType(BookFlip).first);
+    expect(rail.left, greaterThanOrEqualTo(page.right));
+    expect(tester.takeException(), isNull);
+  });
 
   group('at text scale 2.0', () {
     for (final (name, size, ios) in [

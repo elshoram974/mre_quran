@@ -2190,3 +2190,15 @@ the same cache.
 - **Decision:** following the reciter and «أنت هنا» show an open book, not the GPS target; the nearest saved page shows a
   page with a magnifier. A Meccan surah carries a drawn Kaaba and a Medinan one a mosque, in the index and the surah's
   details. The Kaaba is drawn in code (`RevelationMark`), so it needs no image file or licence.
+
+## D-156: The rail stands opposite the system's own column
+
+- **Asked:** no empty strip at the right of the Mushaf in the screenshots (2026-12-16). An unfolded iPhone Duo keeps a
+  column down its right edge for the status bar, in Arabic too, where the rail also stood: all the free room was on
+  one side.
+- **Decision:** on a window whose shortest side is at least 600, where the start edge's inset is wider than the end
+  one by `systemColumnMinWidth` (64) or more, the rail stands at the end edge (`railStandsAtEnd`). The column and the
+  rail's room then stand one at each side, and the pages in the middle (D-152), the spine on the fold.
+- **Not done:** drawing the rail inside the column. The space is the system's, and what it puts there is not ours to
+  cover. A notch or a camera cutout is narrower than the threshold and moves nothing.
+- **Consequence:** in Arabic on that screen the rail is on the left, where it already is in English.

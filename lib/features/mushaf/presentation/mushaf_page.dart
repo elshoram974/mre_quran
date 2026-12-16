@@ -116,29 +116,27 @@ class MushafPage extends ConsumerWidget {
       MediaQuery.paddingOf(context).bottom - safe.bottom,
     );
     final bottom = barRoom + AppTokens.readerControlsLift;
-    // A wide or short window's rail floats at the start edge, beside the
-    // pages. The reader's own bars start past it, so no control lies under
-    // it.
-    final chromeStart = math.max(
-      AppTokens.spaceMedium,
-      ChromeSideRoom.of(context),
-    );
+    // A wide or short window's rail floats at one side, beside the pages. The
+    // reader's own bars start past it, so no control lies under it.
+    final rail = ChromeSideRoom.of(context);
+    final chromeStart = math.max(AppTokens.spaceMedium, rail.start);
+    final chromeEnd = math.max(AppTokens.spaceMedium, rail.end);
     // The pages keep clear of the rail's room. On a window as large as a
     // tablet's, as much is left free at the other side when that costs them
     // little, so the page, or the spine of two facing pages, stands in the
     // middle (on a foldable, on its fold). Where it would cost more, and on a
     // phone on its side, they take all the room past the rail.
-    final rail = ChromeSideRoom.of(context);
     final sides = sideInsets(context);
     final window = MediaQuery.sizeOf(context);
     // How far the middle of the pages' room is from the window's.
-    final lean = sides.start + rail - sides.end;
+    final lean = sides.start + rail.start - sides.end - rail.end;
     var balance = 0.0;
-    if (rail > 0 && window.shortestSide >= mushafSpreadMinShortestSide) {
+    if (rail.horizontal > 0 &&
+        window.shortestSide >= mushafSpreadMinShortestSide) {
       final layout = ref.watch(
         settingsProvider.select((s) => s.value?.readerPageLayout),
       );
-      final beside = window.width - sides.horizontal - rail;
+      final beside = window.width - sides.horizontal - rail.horizontal;
       final pages = mushafPagesWidth(
         window.height - safe.vertical,
         spread: resolveMushafSpread(
@@ -159,14 +157,14 @@ class MushafPage extends ConsumerWidget {
           child: Padding(
             padding: safe,
             child: _UnderFallbackBar(
-              start: rail,
+              room: rail,
               child: Stack(
                 children: [
                   // Whether or not the rail shows, so no text lies under it and
                   // none moves.
                   PositionedDirectional(
-                    start: rail + (lean < 0 ? balance : 0),
-                    end: lean > 0 ? balance : 0,
+                    start: rail.start + (lean < 0 ? balance : 0),
+                    end: rail.end + (lean > 0 ? balance : 0),
                     top: 0,
                     bottom: 0,
                     child: MushafPager(
@@ -178,7 +176,7 @@ class MushafPage extends ConsumerWidget {
                   PositionedDirectional(
                     top: AppTokens.spaceTiny,
                     start: chromeStart,
-                    end: AppTokens.spaceMedium,
+                    end: chromeEnd,
                     // The next prayer's pill hangs under the toolbar, and
                     // comes and goes with it.
                     child: Column(
@@ -193,7 +191,7 @@ class MushafPage extends ConsumerWidget {
                   PositionedDirectional(
                     bottom: bottom,
                     start: chromeStart,
-                    end: AppTokens.spaceMedium,
+                    end: chromeEnd,
                     child: _ReaderControlsLayer(metadata: structure),
                   ),
                   // A recitation going on keeps its controls here once the
@@ -201,7 +199,7 @@ class MushafPage extends ConsumerWidget {
                   PositionedDirectional(
                     bottom: bottom,
                     start: chromeStart,
-                    end: AppTokens.spaceMedium,
+                    end: chromeEnd,
                     child: const ReaderPlaybackLayer(),
                   ),
                   // While ayahs are being chosen, their count and actions take
@@ -211,6 +209,7 @@ class MushafPage extends ConsumerWidget {
                     child: Padding(
                       padding: EdgeInsetsDirectional.only(
                         start: chromeStart - AppTokens.spaceMedium,
+                        end: chromeEnd - AppTokens.spaceMedium,
                       ),
                       child: AyahSelectionLayer(
                         top: AppTokens.spaceTiny,
@@ -445,11 +444,11 @@ class _ReaderControlsLayer extends ConsumerWidget {
 /// the phone and usually comes in a moment, so it only shows after
 /// [AppTokens.loaderDelay]: a quick open never flashes it.
 /// Keeps the [TextFallbackBar] over the pages for as long as the typeset
-/// text stands in for them, clear of a rail taking [start] of the width.
+/// text stands in for them, clear of a rail taking [room] at its side.
 class _UnderFallbackBar extends ConsumerWidget {
-  const _UnderFallbackBar({required this.start, required this.child});
+  const _UnderFallbackBar({required this.room, required this.child});
 
-  final double start;
+  final EdgeInsetsDirectional room;
   final Widget child;
 
   @override
@@ -465,11 +464,7 @@ class _UnderFallbackBar extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (standingIn)
-          Padding(
-            padding: EdgeInsetsDirectional.only(start: start),
-            child: const TextFallbackBar(),
-          ),
+        if (standingIn) Padding(padding: room, child: const TextFallbackBar()),
         Expanded(child: child),
       ],
     );
