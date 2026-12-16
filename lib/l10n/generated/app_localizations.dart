@@ -4971,12 +4971,6 @@ abstract class AppLocalizations {
   /// **'The printed page could not be loaded, so its text is shown.'**
   String get printedFallbackNotice;
 
-  /// No description provided for @printedSwitchedToText.
-  ///
-  /// In en, this message translates to:
-  /// **'There is no internet, and this page is not on your phone, so the Mushaf is now shown as text. The printed Mushaf comes back by itself when the internet does.'**
-  String get printedSwitchedToText;
-
   /// No description provided for @printedBackOnline.
   ///
   /// In en, this message translates to:
@@ -5156,12 +5150,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Settings'**
   String get notificationSettings;
-
-  /// No description provided for @printedTextInstead.
-  ///
-  /// In en, this message translates to:
-  /// **'The {reading} Mushaf shows as typeset text. Its printed pages come back when the internet does.'**
-  String printedTextInstead(String reading);
 
   /// No description provided for @printedBackSaved.
   ///
@@ -8136,6 +8124,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Next surah: {surah}'**
   String teachingDoneNext(String surah);
+
+  /// No description provided for @offlineHubTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get offlineHubTitle;
+
+  /// No description provided for @offlineHubSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The Mushaf, tafsirs and recitations kept on your phone'**
+  String get offlineHubSubtitle;
+
+  /// No description provided for @offlineHubMushaf.
+  ///
+  /// In en, this message translates to:
+  /// **'Printed Mushaf'**
+  String get offlineHubMushaf;
+
+  /// No description provided for @offlineHubTafsir.
+  ///
+  /// In en, this message translates to:
+  /// **'Tafsirs'**
+  String get offlineHubTafsir;
+
+  /// No description provided for @offlineHubTafsirSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Download a whole tafsir to read it without internet'**
+  String get offlineHubTafsirSubtitle;
+
+  /// No description provided for @tafsirDownloadsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Download only the tafsir you read, and it opens without internet. Al-Muyassar is always in the app.'**
+  String get tafsirDownloadsIntro;
+
+  /// No description provided for @tafsirDownloadSurahs.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} surahs on the phone'**
+  String tafsirDownloadSurahs(String done, String total);
+
+  /// No description provided for @tafsirDownloadOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet. What arrived is kept.'**
+  String get tafsirDownloadOffline;
+
+  /// No description provided for @tafsirDownloadStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'The download stopped. Try again.'**
+  String get tafsirDownloadStopped;
+
+  /// No description provided for @tafsirDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} MB will be deleted. You can download it again any time.'**
+  String tafsirDeleteBody(String size);
+
+  /// No description provided for @textFallbackBar.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet · typeset Mushaf'**
+  String get textFallbackBar;
+
+  /// No description provided for @textFallbackPrinted.
+  ///
+  /// In en, this message translates to:
+  /// **'Printed'**
+  String get textFallbackPrinted;
+
+  /// No description provided for @textFallbackStillOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Still no internet, and this page is not saved on your phone.'**
+  String get textFallbackStillOffline;
 }
 
 class _AppLocalizationsDelegate

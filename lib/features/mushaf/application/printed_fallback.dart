@@ -135,6 +135,33 @@ class PrintedFallback extends Notifier<PrintedFallbackEvent?> {
     _emit(PrintedFallbackChange.toTextChosen);
   }
 
+  /// Shows the printed Mushaf of the reading again, as the person asked from
+  /// the typeset text, when [page] can be had: it is on the device, or it
+  /// downloads now. False when the internet is still not there.
+  Future<bool> backToPrinted(int page) async {
+    final store = ref.read(
+      svgPageStoreProvider(ref.read(printedEditionProvider)),
+    );
+    try {
+      if (!await store.isOnDevice(page)) await store.fetch(page);
+    } on Object catch (error) {
+      // A server answering with an error means the internet is there; the
+      // page says so itself.
+      if (error is! PageDownloadException || error.unreachable) return false;
+    }
+    final settings = ref.read(settingsProvider).value;
+    if (settings == null) return false;
+    await ref
+        .read(settingsProvider.notifier)
+        .save(
+          settings.copyWith(
+            readerMode: ReaderMode.printed,
+            textUntilOnline: false,
+          ),
+        );
+    return true;
+  }
+
   /// Shows the printed Mushaf in [edition], which has the page the reader is
   /// on saved on the device, as the person asked from a page that could not
   /// be had offline.

@@ -1704,7 +1704,6 @@
   "packDeleteAck": "أفهم ذلك وأريد الحذف",
   "packDeletePermanently": "حذف نهائي",
   "printedFallbackNotice": "تعذّر تحميل الصفحة المطبوعة، فيُعرض نصها.",
-  "printedSwitchedToText": "لا يوجد إنترنت، وهذه الصفحة ليست على هاتفك، فصار المصحف يُعرض نصًّا مكتوبًا. يعود المصحف المطبوع وحده حين يعود الإنترنت.",
   "printedBackOnline": "عاد الإنترنت، وعاد المصحف المطبوع.",
   "readerTextUntilOnline": "يُعرض النص المكتوب لأن الصفحات المطبوعة تحتاج الإنترنت، ويعود المصحف المطبوع حين يعود الإنترنت. لتقرأه مطبوعًا دون إنترنت نزّله من «المصحف دون اتصال».",
   "adhanExactNote": "بدون «المنبّهات الدقيقة» لا يعمل الأذان، ويصل بدلًا منه إشعار عادي قد يتأخر بضع دقائق.",
@@ -1769,14 +1768,6 @@
     }
   },
   "notificationSettings": "الإعدادات",
-  "printedTextInstead": "يُعرض مصحف {reading} الآن نصًّا مكتوبًا، وتعود صفحاته المطبوعة حين يعود الإنترنت.",
-  "@printedTextInstead": {
-    "placeholders": {
-      "reading": {
-        "type": "String"
-      }
-    }
-  },
   "printedBackSaved": "صفحات المصحف المطبوع كلها على هاتفك الآن، فعاد العرض إليه، بإنترنت أو بدونه.",
   "printedReadText": "اقرأ النص المكتوب",
   "printedSlowNotice": "الصفحة المطبوعة تتأخر، فيُعرض نصها حتى تصل.",
@@ -1807,7 +1798,7 @@
       }
     }
   },
-  "printedPageSavedIn": "وهذه الصفحة محفوظة برواية {reading}.",
+  "printedPageSavedIn": "هذه الصفحة محفوظة برواية {reading}.",
   "@printedPageSavedIn": {
     "placeholders": {
       "reading": {
@@ -2663,5 +2654,18 @@
   "teachingDoneMessage": "انتهت سورة {surah}.",
   "teachingDoneMemorised": "علّمها محفوظة",
   "teachingDoneAgain": "اسمعها مرة أخرى",
-  "teachingDoneNext": "السورة التالية: {surah}"
+  "teachingDoneNext": "السورة التالية: {surah}",
+  "offlineHubTitle": "بدون إنترنت",
+  "offlineHubSubtitle": "المصحف والتفاسير والتلاوات المحفوظة على هاتفك",
+  "offlineHubMushaf": "المصحف المطبوع",
+  "offlineHubTafsir": "التفاسير",
+  "offlineHubTafsirSubtitle": "حمّل التفسير كاملًا ليُقرأ بلا إنترنت",
+  "tafsirDownloadsIntro": "حمّل التفسير الذي تقرؤه فقط، فيفتح بلا إنترنت. «الميسر» داخل التطبيق دائمًا.",
+  "tafsirDownloadSurahs": "{done} من {total} سورة على الهاتف",
+  "tafsirDownloadOffline": "لا يوجد إنترنت. ما نزل محفوظ.",
+  "tafsirDownloadStopped": "توقف التحميل. حاول مرة أخرى.",
+  "tafsirDeleteBody": "سيُحذف {size} ميجابايت. يمكنك تحميله مرة أخرى في أي وقت.",
+  "textFallbackBar": "لا يوجد إنترنت · المصحف المكتوب",
+  "textFallbackPrinted": "المطبوع",
+  "textFallbackStillOffline": "الإنترنت ما زال مقطوعًا، وهذه الصفحة غير محفوظة على هاتفك."
 }

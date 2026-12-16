@@ -2094,7 +2094,6 @@
   "packDeleteAck": "I understand and want to delete it",
   "packDeletePermanently": "Delete permanently",
   "printedFallbackNotice": "The printed page could not be loaded, so its text is shown.",
-  "printedSwitchedToText": "There is no internet, and this page is not on your phone, so the Mushaf is now shown as text. The printed Mushaf comes back by itself when the internet does.",
   "printedBackOnline": "The internet is back, and so is the printed Mushaf.",
   "readerTextUntilOnline": "Text is shown because the printed pages need the internet. The printed Mushaf comes back when the internet does. To read it printed without the internet, download it under Offline Mushaf.",
   "adhanExactNote": "Without exact alarms the adhan does not play: only a plain notification comes, and it may be a few minutes late.",
@@ -2159,14 +2158,6 @@
     }
   },
   "notificationSettings": "Settings",
-  "printedTextInstead": "The {reading} Mushaf shows as typeset text. Its printed pages come back when the internet does.",
-  "@printedTextInstead": {
-    "placeholders": {
-      "reading": {
-        "type": "String"
-      }
-    }
-  },
   "printedBackSaved": "Every page of the printed Mushaf is on your phone now, so it is back, internet or not.",
   "printedReadText": "Read the typeset text",
   "printedSlowNotice": "The printed page is slow to come, so its text is shown until it does.",
@@ -3525,5 +3516,20 @@
   "teachingDoneMemorised": "Mark as memorised",
   "teachingDoneAgain": "Hear it again",
   "teachingDoneNext": "Next surah: {surah}",
-  "@teachingDoneNext": {"placeholders": {"surah": {"type": "String"}}}
+  "@teachingDoneNext": {"placeholders": {"surah": {"type": "String"}}},
+  "offlineHubTitle": "Offline",
+  "offlineHubSubtitle": "The Mushaf, tafsirs and recitations kept on your phone",
+  "offlineHubMushaf": "Printed Mushaf",
+  "offlineHubTafsir": "Tafsirs",
+  "offlineHubTafsirSubtitle": "Download a whole tafsir to read it without internet",
+  "tafsirDownloadsIntro": "Download only the tafsir you read, and it opens without internet. Al-Muyassar is always in the app.",
+  "tafsirDownloadSurahs": "{done} of {total} surahs on the phone",
+  "@tafsirDownloadSurahs": {"placeholders": {"done": {"type": "String"}, "total": {"type": "String"}}},
+  "tafsirDownloadOffline": "No internet. What arrived is kept.",
+  "tafsirDownloadStopped": "The download stopped. Try again.",
+  "tafsirDeleteBody": "{size} MB will be deleted. You can download it again any time.",
+  "@tafsirDeleteBody": {"placeholders": {"size": {"type": "String"}}},
+  "textFallbackBar": "No internet · typeset Mushaf",
+  "textFallbackPrinted": "Printed",
+  "textFallbackStillOffline": "Still no internet, and this page is not saved on your phone."
 }

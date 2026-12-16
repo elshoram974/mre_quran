@@ -2953,10 +2953,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'تعذّر تحميل الصفحة المطبوعة، فيُعرض نصها.';
 
   @override
-  String get printedSwitchedToText =>
-      'لا يوجد إنترنت، وهذه الصفحة ليست على هاتفك، فصار المصحف يُعرض نصًّا مكتوبًا. يعود المصحف المطبوع وحده حين يعود الإنترنت.';
-
-  @override
   String get printedBackOnline => 'عاد الإنترنت، وعاد المصحف المطبوع.';
 
   @override
@@ -3063,11 +3059,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get notificationSettings => 'الإعدادات';
 
   @override
-  String printedTextInstead(String reading) {
-    return 'يُعرض مصحف $reading الآن نصًّا مكتوبًا، وتعود صفحاته المطبوعة حين يعود الإنترنت.';
-  }
-
-  @override
   String get printedBackSaved =>
       'صفحات المصحف المطبوع كلها على هاتفك الآن، فعاد العرض إليه، بإنترنت أو بدونه.';
 
@@ -3104,7 +3095,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String printedPageSavedIn(String reading) {
-    return 'وهذه الصفحة محفوظة برواية $reading.';
+    return 'هذه الصفحة محفوظة برواية $reading.';
   }
 
   @override
@@ -4935,4 +4926,51 @@ class AppLocalizationsAr extends AppLocalizations {
   String teachingDoneNext(String surah) {
     return 'السورة التالية: $surah';
   }
+
+  @override
+  String get offlineHubTitle => 'بدون إنترنت';
+
+  @override
+  String get offlineHubSubtitle =>
+      'المصحف والتفاسير والتلاوات المحفوظة على هاتفك';
+
+  @override
+  String get offlineHubMushaf => 'المصحف المطبوع';
+
+  @override
+  String get offlineHubTafsir => 'التفاسير';
+
+  @override
+  String get offlineHubTafsirSubtitle =>
+      'حمّل التفسير كاملًا ليُقرأ بلا إنترنت';
+
+  @override
+  String get tafsirDownloadsIntro =>
+      'حمّل التفسير الذي تقرؤه فقط، فيفتح بلا إنترنت. «الميسر» داخل التطبيق دائمًا.';
+
+  @override
+  String tafsirDownloadSurahs(String done, String total) {
+    return '$done من $total سورة على الهاتف';
+  }
+
+  @override
+  String get tafsirDownloadOffline => 'لا يوجد إنترنت. ما نزل محفوظ.';
+
+  @override
+  String get tafsirDownloadStopped => 'توقف التحميل. حاول مرة أخرى.';
+
+  @override
+  String tafsirDeleteBody(String size) {
+    return 'سيُحذف $size ميجابايت. يمكنك تحميله مرة أخرى في أي وقت.';
+  }
+
+  @override
+  String get textFallbackBar => 'لا يوجد إنترنت · المصحف المكتوب';
+
+  @override
+  String get textFallbackPrinted => 'المطبوع';
+
+  @override
+  String get textFallbackStillOffline =>
+      'الإنترنت ما زال مقطوعًا، وهذه الصفحة غير محفوظة على هاتفك.';
 }

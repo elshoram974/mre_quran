@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
 import 'package:material_ui/material_ui.dart';
@@ -18,6 +19,9 @@ import 'package:mre_quran/features/mushaf/presentation/reader_page_labels.dart';
 import 'package:mre_quran/features/mushaf/presentation/mushaf_page.dart';
 import 'package:mre_quran/features/mushaf/presentation/mushaf_page_view.dart';
 import 'package:mre_quran/features/mushaf/presentation/mushaf_pager.dart';
+import 'package:mre_quran/features/mushaf/presentation/text_fallback_bar.dart';
+import 'package:mre_quran/features/mushaf/application/svg_page_providers.dart';
+import 'package:mre_quran/features/mushaf/data/svg_page_store.dart';
 import 'package:mre_quran/features/mushaf/presentation/page_scrubber.dart';
 import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
@@ -39,6 +43,7 @@ import '../../helpers/memory_bookmarks_repository.dart';
 import '../../helpers/memory_reading_position_repository.dart';
 import '../../helpers/memory_settings_repository.dart';
 import '../../helpers/quran_fonts.dart';
+import '../../helpers/svg_page_fixtures.dart';
 
 /// A page label by its tooltip. The labels use material_ui's Tooltip,
 /// which `find.byTooltip` (Flutter's own Tooltip) does not match.
@@ -62,6 +67,8 @@ Future<(ProviderContainer, MemoryReadingPositionRepository)> _pump(
   PageTurnStyle pageTurn = PageTurnStyle.auto,
   ReaderPageLayout layout = ReaderPageLayout.auto,
   ThemeData? theme,
+  bool standingIn = false,
+  SvgPageStore? pages,
 }) async {
   tester.view.physicalSize = Size(width, height);
   tester.view.devicePixelRatio = 1;
@@ -84,8 +91,11 @@ Future<(ProviderContainer, MemoryReadingPositionRepository)> _pump(
             pageTurn: pageTurn,
             readerMode: ReaderMode.text,
             readerPageLayout: layout,
+            textUntilOnline: standingIn,
           ),
       ),
+      if (pages != null)
+        svgPageStoreProvider.overrideWith((ref, edition) => pages),
     ],
   );
   addTearDown(container.dispose);
@@ -113,6 +123,66 @@ void main() {
   // The words around a page are set in the bundled Quran font: measured as
   // on a phone.
   setUpAll(() => loadQuranFonts(uiFont: true));
+
+  testWidgets('while the text stands in for want of internet, a bar says so '
+      'and leads back to the printed Mushaf', (tester) async {
+    final root = Directory.systemTemp.createTempSync('bar');
+    addTearDown(() => root.deleteSync(recursive: true));
+    final server = FakePageServer()..offline = true;
+    final (container, _) = await _pump(
+      tester,
+      savedPage: 2,
+      standingIn: true,
+      pages: SvgPageStore(
+        root: () async => root,
+        manifest: () async => fixtureManifest(pages: 604),
+        fetch: server.fetch,
+      ),
+    );
+    final bar = find.byType(TextFallbackBar);
+    expect(find.text('لا يوجد إنترنت · المصحف المكتوب'), findsOneWidget);
+    // It stays with the bars hidden, and lies over no page.
+    container.read(readerImmersiveProvider.notifier).hide();
+    await tester.pumpAndSettle();
+    expect(bar, findsOneWidget);
+    expect(
+      tester.getRect(find.byType(MushafPager)).top,
+      greaterThanOrEqualTo(tester.getRect(bar).bottom),
+    );
+
+    // The store looks at real files: give it real time.
+    Future<void> until(bool Function() done) async {
+      final clock = Stopwatch()..start();
+      while (!done() && clock.elapsed < const Duration(seconds: 30)) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    AppSettings settings() => container.read(settingsProvider).value!;
+    final still = find.text(
+      'الإنترنت ما زال مقطوعًا، وهذه الصفحة غير محفوظة على هاتفك.',
+    );
+    await tester.tap(find.text('المطبوع'));
+    await until(() => still.evaluate().isNotEmpty);
+    expect(still, findsOneWidget);
+    expect(settings().readerMode, ReaderMode.text);
+
+    server.offline = false;
+    await tester.tap(find.text('المطبوع'));
+    await until(() => settings().readerMode == ReaderMode.printed);
+    await tester.pump();
+    expect(settings().textUntilOnline, isFalse);
+    expect(bar, findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('a chosen text reader has no bar', (tester) async {
+    await _pump(tester);
+    expect(find.byType(TextFallbackBar), findsNothing);
+  });
 
   testWidgets('opens at page 1 with the floating bars showing', (tester) async {
     await _pump(tester);

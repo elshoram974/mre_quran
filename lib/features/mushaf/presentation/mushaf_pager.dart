@@ -273,18 +273,21 @@ class _PagerBodyState extends ConsumerState<_PagerBody> {
       }
       if (!mounted) return;
     }
+    // That the text stands in is said by the bar over the pages for as long
+    // as it does; a message only adds another reading that has this page.
+    if (event.change == PrintedFallbackChange.toTextChosen ||
+        (event.change == PrintedFallbackChange.toText && saved == null)) {
+      return;
+    }
     final l10n = context.l10n;
     ScaffoldMessenger.maybeOf(context)
       ?..hideCurrentSnackBar()
       ..showSnackBar(
         AppSnackBar(
           switch (event.change) {
-            PrintedFallbackChange.toText => [
-              l10n.printedSwitchedToText,
-              if (saved != null) l10n.printedPageSavedIn(saved.name(language)),
-            ].join(' '),
-            PrintedFallbackChange.toTextChosen => l10n.printedTextInstead(
-              reading,
+            PrintedFallbackChange.toText ||
+            PrintedFallbackChange.toTextChosen => l10n.printedPageSavedIn(
+              saved!.name(language),
             ),
             PrintedFallbackChange.toPrinted => l10n.printedBackOnline,
             PrintedFallbackChange.toPrintedSaved => l10n.printedBackSaved,

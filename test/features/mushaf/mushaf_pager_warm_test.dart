@@ -190,14 +190,15 @@ void main() {
   });
 
   testWidgets('offline, a page not on the phone turns the whole Mushaf to '
-      'text, saved in the settings and said', (tester) async {
+      'text, saved in the settings', (tester) async {
     await _pump(tester, page: 10, offline: {10});
     await tester.pump(const Duration(milliseconds: 400));
     expect(_settings.settings.readerMode, ReaderMode.text);
     expect(_settings.settings.textUntilOnline, isTrue);
     expect(find.byType(SvgPageView), findsNothing);
     expect(find.byType(MushafPageView), findsOneWidget);
-    expect(find.textContaining('فصار المصحف يُعرض نصًّا'), findsOneWidget);
+    // No message: the bar over the pages says it for as long as it lasts.
+    expect(find.byType(SnackBar), findsNothing);
   });
 
   testWidgets('turned to text offline, it offers a reading that has the page '
@@ -280,10 +281,7 @@ void main() {
       expect(view.texts.fontFamily, MushafEditions.warsh.text!.fontFamily);
       expect(view.texts.ayahsOn(10), isNotEmpty);
       expect(view.bookmarked, isEmpty);
-      expect(
-        find.textContaining('ورش عن نافع الآن نصًّا مكتوبًا'),
-        findsOneWidget,
-      );
+      expect(find.byType(SnackBar), findsNothing);
     });
 
     testWidgets('has no Hafs text standing in and no bookmarks', (

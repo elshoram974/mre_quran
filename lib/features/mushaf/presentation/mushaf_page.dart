@@ -30,6 +30,7 @@ import '../application/svg_page_providers.dart';
 import 'ayah_selection_bar.dart';
 import 'display_options_sheet.dart';
 import 'mushaf_pager.dart';
+import 'text_fallback_bar.dart';
 import 'offline_hint.dart';
 import 'reader_bar.dart';
 import 'reader_controls.dart';
@@ -157,73 +158,76 @@ class MushafPage extends ConsumerWidget {
           color: scheme.surface,
           child: Padding(
             padding: safe,
-            child: Stack(
-              children: [
-                // Whether or not the rail shows, so no text lies under it and
-                // none moves.
-                PositionedDirectional(
-                  start: rail + (lean < 0 ? balance : 0),
-                  end: lean > 0 ? balance : 0,
-                  top: 0,
-                  bottom: 0,
-                  child: MushafPager(
-                    metadata: structure,
-                    text: text.value,
-                    initialPage: page,
-                  ),
-                ),
-                PositionedDirectional(
-                  top: AppTokens.spaceTiny,
-                  start: chromeStart,
-                  end: AppTokens.spaceMedium,
-                  // The next prayer's pill hangs under the toolbar, and
-                  // comes and goes with it.
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _ReaderToolbarLayer(metadata: structure),
-                      const _ReaderPrayerLayer(),
-                    ],
-                  ),
-                ),
-                PositionedDirectional(
-                  bottom: bottom,
-                  start: chromeStart,
-                  end: AppTokens.spaceMedium,
-                  child: _ReaderControlsLayer(metadata: structure),
-                ),
-                // A recitation going on keeps its controls here once the
-                // choosing is over, above the page controls.
-                PositionedDirectional(
-                  bottom: bottom,
-                  start: chromeStart,
-                  end: AppTokens.spaceMedium,
-                  child: const ReaderPlaybackLayer(),
-                ),
-                // While ayahs are being chosen, their count and actions take
-                // the controls' place, and move out of the way of the ayahs
-                // being tapped.
-                Positioned.fill(
-                  child: Padding(
-                    padding: EdgeInsetsDirectional.only(
-                      start: chromeStart - AppTokens.spaceMedium,
-                    ),
-                    child: AyahSelectionLayer(
-                      top: AppTokens.spaceTiny,
-                      bottom: bottom,
+            child: _UnderFallbackBar(
+              start: rail,
+              child: Stack(
+                children: [
+                  // Whether or not the rail shows, so no text lies under it and
+                  // none moves.
+                  PositionedDirectional(
+                    start: rail + (lean < 0 ? balance : 0),
+                    end: lean > 0 ? balance : 0,
+                    top: 0,
+                    bottom: 0,
+                    child: MushafPager(
+                      metadata: structure,
+                      text: text.value,
+                      initialPage: page,
                     ),
                   ),
-                ),
-                // Says the Mushaf needs the internet when a page is not on
-                // the device; draws nothing. Positioned, so it never sizes
-                // the stack.
-                const PositionedDirectional(
-                  start: 0,
-                  top: 0,
-                  child: OfflineMushafHint(),
-                ),
-              ],
+                  PositionedDirectional(
+                    top: AppTokens.spaceTiny,
+                    start: chromeStart,
+                    end: AppTokens.spaceMedium,
+                    // The next prayer's pill hangs under the toolbar, and
+                    // comes and goes with it.
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _ReaderToolbarLayer(metadata: structure),
+                        const _ReaderPrayerLayer(),
+                      ],
+                    ),
+                  ),
+                  PositionedDirectional(
+                    bottom: bottom,
+                    start: chromeStart,
+                    end: AppTokens.spaceMedium,
+                    child: _ReaderControlsLayer(metadata: structure),
+                  ),
+                  // A recitation going on keeps its controls here once the
+                  // choosing is over, above the page controls.
+                  PositionedDirectional(
+                    bottom: bottom,
+                    start: chromeStart,
+                    end: AppTokens.spaceMedium,
+                    child: const ReaderPlaybackLayer(),
+                  ),
+                  // While ayahs are being chosen, their count and actions take
+                  // the controls' place, and move out of the way of the ayahs
+                  // being tapped.
+                  Positioned.fill(
+                    child: Padding(
+                      padding: EdgeInsetsDirectional.only(
+                        start: chromeStart - AppTokens.spaceMedium,
+                      ),
+                      child: AyahSelectionLayer(
+                        top: AppTokens.spaceTiny,
+                        bottom: bottom,
+                      ),
+                    ),
+                  ),
+                  // Says the Mushaf needs the internet when a page is not on
+                  // the device; draws nothing. Positioned, so it never sizes
+                  // the stack.
+                  const PositionedDirectional(
+                    start: 0,
+                    top: 0,
+                    child: OfflineMushafHint(),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -440,6 +444,38 @@ class _ReaderControlsLayer extends ConsumerWidget {
 /// The reader's placeholder before its first page. What it waits for is on
 /// the phone and usually comes in a moment, so it only shows after
 /// [AppTokens.loaderDelay]: a quick open never flashes it.
+/// Keeps the [TextFallbackBar] over the pages for as long as the typeset
+/// text stands in for them, clear of a rail taking [start] of the width.
+class _UnderFallbackBar extends ConsumerWidget {
+  const _UnderFallbackBar({required this.start, required this.child});
+
+  final double start;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final standingIn = ref.watch(
+      settingsProvider.select((s) {
+        final settings = s.value;
+        return settings != null &&
+            settings.textUntilOnline &&
+            settings.readerMode == ReaderMode.text;
+      }),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (standingIn)
+          Padding(
+            padding: EdgeInsetsDirectional.only(start: start),
+            child: const TextFallbackBar(),
+          ),
+        Expanded(child: child),
+      ],
+    );
+  }
+}
+
 class _ReaderSkeleton extends StatelessWidget {
   const _ReaderSkeleton();
 

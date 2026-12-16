@@ -2962,10 +2962,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'The printed page could not be loaded, so its text is shown.';
 
   @override
-  String get printedSwitchedToText =>
-      'There is no internet, and this page is not on your phone, so the Mushaf is now shown as text. The printed Mushaf comes back by itself when the internet does.';
-
-  @override
   String get printedBackOnline =>
       'The internet is back, and so is the printed Mushaf.';
 
@@ -3074,11 +3070,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationSettings => 'Settings';
-
-  @override
-  String printedTextInstead(String reading) {
-    return 'The $reading Mushaf shows as typeset text. Its printed pages come back when the internet does.';
-  }
 
   @override
   String get printedBackSaved =>
@@ -4956,4 +4947,51 @@ class AppLocalizationsEn extends AppLocalizations {
   String teachingDoneNext(String surah) {
     return 'Next surah: $surah';
   }
+
+  @override
+  String get offlineHubTitle => 'Offline';
+
+  @override
+  String get offlineHubSubtitle =>
+      'The Mushaf, tafsirs and recitations kept on your phone';
+
+  @override
+  String get offlineHubMushaf => 'Printed Mushaf';
+
+  @override
+  String get offlineHubTafsir => 'Tafsirs';
+
+  @override
+  String get offlineHubTafsirSubtitle =>
+      'Download a whole tafsir to read it without internet';
+
+  @override
+  String get tafsirDownloadsIntro =>
+      'Download only the tafsir you read, and it opens without internet. Al-Muyassar is always in the app.';
+
+  @override
+  String tafsirDownloadSurahs(String done, String total) {
+    return '$done of $total surahs on the phone';
+  }
+
+  @override
+  String get tafsirDownloadOffline => 'No internet. What arrived is kept.';
+
+  @override
+  String get tafsirDownloadStopped => 'The download stopped. Try again.';
+
+  @override
+  String tafsirDeleteBody(String size) {
+    return '$size MB will be deleted. You can download it again any time.';
+  }
+
+  @override
+  String get textFallbackBar => 'No internet · typeset Mushaf';
+
+  @override
+  String get textFallbackPrinted => 'Printed';
+
+  @override
+  String get textFallbackStillOffline =>
+      'Still no internet, and this page is not saved on your phone.';
 }
