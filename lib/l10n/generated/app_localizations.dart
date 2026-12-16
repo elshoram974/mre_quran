@@ -4108,6 +4108,18 @@ abstract class AppLocalizations {
   /// **'Follow along'**
   String get readerListenFollow;
 
+  /// No description provided for @readerFollowReciter.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow the reciter'**
+  String get readerFollowReciter;
+
+  /// Opens the Mushaf on the ayah being recited; its pages then turn by themselves.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow in the Mushaf'**
+  String get playerFollowInMushaf;
+
   /// No description provided for @readerListenAction.
   ///
   /// In en, this message translates to:

@@ -476,6 +476,48 @@ void main() {
     expect(rig.container.read(readerDetachedProvider), isFalse);
   });
 
+  testWidgets('following switched off stays off, even on the recited page, '
+      'until it is switched on again', (tester) async {
+    final rig = await _pump(tester);
+    await rig.run(() => rig.player.playAyah(const AyahRef(1, 2)));
+    final toggle = find.ancestor(
+      of: find.byTooltip('تتبّع القارئ'),
+      matching: find.byType(IconButton),
+    );
+    expect(tester.widget<IconButton>(toggle).isSelected, isTrue);
+    await tester.tap(toggle);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.widget<IconButton>(toggle).isSelected, isFalse);
+    // The recited ayah is in view, then leaves it: the book stays.
+    await rig.run(() => rig.player.playAyah(const AyahRef(1, 3)));
+    await rig.run(() => rig.player.playAyah(const AyahRef(2, 200)));
+    expect(rig.container.read(readingPositionProvider).value, 1);
+    // On again: straight to the ayah recited, and along from there.
+    await tester.tap(toggle);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(
+      rig.container.read(readingPositionProvider).value,
+      _pageOf(rig, const AyahRef(2, 200)),
+    );
+    expect(rig.highlighted, [const AyahRef(2, 200)]);
+    await rig.run(() => rig.player.playAyah(const AyahRef(3, 100)));
+    expect(
+      rig.container.read(readingPositionProvider).value,
+      _pageOf(rig, const AyahRef(3, 100)),
+    );
+  });
+
+  testWidgets('a paused recitation shows the ayah it stopped on', (
+    tester,
+  ) async {
+    final rig = await _pump(tester);
+    await rig.run(() => rig.player.playAyah(const AyahRef(1, 2)));
+    await rig.run(() => rig.player.pause());
+    expect(rig.highlighted, [const AyahRef(1, 2)]);
+    await rig.run(() => rig.player.stop());
+    expect(rig.highlighted, isEmpty);
+  });
+
   testWidgets('it does not turn while ayahs are being chosen', (tester) async {
     final rig = await _pump(tester);
     await _choose(rig, const AyahRef(1, 3));

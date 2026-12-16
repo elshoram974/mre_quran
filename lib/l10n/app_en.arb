@@ -1640,6 +1640,11 @@
     }
   },
   "readerListenFollow": "Follow along",
+  "readerFollowReciter": "Follow the reciter",
+  "playerFollowInMushaf": "Follow in the Mushaf",
+  "@playerFollowInMushaf": {
+    "description": "Opens the Mushaf on the ayah being recited; its pages then turn by themselves."
+  },
   "readerListenAction": "Listen",
   "selectAyahs": "Select more ayahs",
   "selectionHint": "Tap the last ayah you want, even on another page",

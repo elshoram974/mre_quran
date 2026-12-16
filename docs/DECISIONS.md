@@ -2058,3 +2058,17 @@ the same cache.
   the arrows and «اليوم» stay over the days, except on a window under 480 high, where they scroll with them. The cards
   are `AppSurfaceCard` on both platforms: thirty layers of glass would cost too much.
 - **Iqama:** the settings row follows the iqama page's switch (`prayer_times`), not the adhan sound's.
+
+## D-144: Following the reciter in the Mushaf, from any player
+
+- **Asked:** while listening, a button that opens the Mushaf on what is being read, the ayah highlighted and the pages
+  turning by themselves, also on the reader's floating player (2026-12-16).
+- **Decision (from a player):** the mini player, the full player and the Listen page's now-playing card have «تابِع في
+  المصحف» (`showRecitedInMushaf`): the reader's bars shown, the page of the recited ayah, following on.
+- **Decision (in the reader):** the floating player has a «تتبّع القارئ» toggle. On, pages turn with the reciter; off,
+  they stay, even when the recited ayah comes back into view (a turn by hand still rejoins there, as before). The
+  «تابِع التلاوة» chip stays for the moment the person is away.
+- **Decision (seeing it):** a paused recitation highlights the ayah it stopped on where nothing else is highlighted,
+  and a printed page that scrolls (a phone on its side) scrolls to the recited ayah, as the typeset page already did.
+  Following still does not move the saved reading place.
+- **Mini player:** «next» gives its place to the words under 300 dp of bar.

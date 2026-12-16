@@ -4,25 +4,30 @@ import '../../quran_index/application/quran_metadata_provider.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../quran_text/application/ayah_texts_provider.dart';
 import '../../recitation/application/recitation_controller.dart';
+import 'highlighted_ayah_provider.dart';
+import 'reading_position_provider.dart';
 import 'svg_page_providers.dart';
 
-/// Whether the person has turned or jumped a page by hand while a recitation
-/// goes on, so the reader stops turning pages by itself. It lasts until the
-/// person asks to follow again, the recited ayah comes onto the page they are
-/// on, or the recitation stops.
+/// Whether the reader has stopped turning pages with a recitation: the person
+/// turned or jumped a page by hand, or switched following off. It lasts until
+/// they ask to follow again or the recitation stops; after a turn by hand, the
+/// recited ayah coming onto their page is enough.
 final readerDetachedProvider = NotifierProvider<ReaderDetachedNotifier, bool>(
   ReaderDetachedNotifier.new,
 );
 
 /// Owns whether the reader has been detached from the recitation.
 class ReaderDetachedNotifier extends Notifier<bool> {
+  // Following was switched off: the recited ayah's page does not undo it.
+  bool _held = false;
+
   @override
   bool build() {
     ref.listen(recitationControllerProvider.select((s) => s.isActive), (
       _,
       active,
     ) {
-      if (!active) state = false;
+      if (!active) follow();
     });
     return false;
   }
@@ -33,8 +38,37 @@ class ReaderDetachedNotifier extends Notifier<bool> {
     if (ref.read(recitationControllerProvider).isActive) state = true;
   }
 
+  /// Switches following off, until it is asked for again.
+  void stop() {
+    _held = true;
+    turnedByHand();
+  }
+
+  /// Follows again because the recited ayah is on the page in view, unless
+  /// following was switched off.
+  void rejoin() {
+    if (!_held) state = false;
+  }
+
   /// Goes back to following the recitation.
-  void follow() => state = false;
+  void follow() {
+    _held = false;
+    state = false;
+  }
+
+  /// Follows the recitation and shows the page of the ayah recited now, its
+  /// ayah highlighted in place of one arrived at earlier.
+  Future<void> catchUp() async {
+    follow();
+    ref.read(highlightedAyahProvider.notifier).clear();
+    // The reader may not have been opened yet: its saved page is read first,
+    // or it would land on top of the recited one.
+    await ref.read(readingPositionProvider.future);
+    final page = ref.read(recitedPageProvider);
+    if (page != null) {
+      ref.read(readingPositionProvider.notifier).showPage(page);
+    }
+  }
 }
 
 bool _sounding(RecitationStatus status) =>
@@ -54,8 +88,7 @@ final recitedBasmalaProvider = Provider<int?>((ref) {
 
 /// The ayah to draw as the one being recited: the one playing or loading now,
 /// and none while its surah's basmala is, which is drawn on its own. A paused
-/// or failed recitation draws nothing, so it never covers the ayah the person
-/// arrived at.
+/// recitation's ayah gives way to one arrived at ([pausedAyahProvider]).
 final recitedAyahProvider = Provider<AyahRef?>((ref) {
   final status = ref.watch(
     recitationControllerProvider.select((s) => s.status),
@@ -64,6 +97,17 @@ final recitedAyahProvider = Provider<AyahRef?>((ref) {
     return null;
   }
   return ref.watch(currentAyahProvider);
+});
+
+/// The ayah a paused recitation stopped on. The reader draws it only where
+/// nothing else is highlighted, so it never covers the ayah arrived at.
+final pausedAyahProvider = Provider<AyahRef?>((ref) {
+  final paused = ref.watch(
+    recitationControllerProvider.select(
+      (s) => s.status == RecitationStatus.paused,
+    ),
+  );
+  return paused ? ref.watch(currentAyahProvider) : null;
 });
 
 /// The Mushaf page of the ayah being recited (playing, paused or loading), or

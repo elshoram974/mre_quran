@@ -1267,6 +1267,8 @@
     }
   },
   "readerListenFollow": "تابِع التلاوة",
+  "readerFollowReciter": "تتبّع القارئ",
+  "playerFollowInMushaf": "تابِع في المصحف",
   "readerListenAction": "استمع",
   "selectAyahs": "تحديد أكثر من آية",
   "selectionHint": "اضغط على آخر آية تريدها، ولو في صفحة أخرى",

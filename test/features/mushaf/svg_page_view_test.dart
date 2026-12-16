@@ -695,6 +695,28 @@ void main() {
       expect(sheet.height, closeTo(sheet.width * 550 / 345, 1));
       expect(find.byType(SingleChildScrollView), findsOneWidget);
     });
+
+    testWidgets('a page that scrolls goes down to the ayah selected, and stays '
+        'put for one already in view', (tester) async {
+      Future<double> offsetWith(int ayah) async {
+        await pump(
+          tester,
+          load: (request) async => spreadPicture(request),
+          fillWidth: true,
+          size: const Size(844, 390),
+          selected: AyahRange.single(AyahRef(2, ayah)),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+        return tester
+            .state<ScrollableState>(find.byType(Scrollable))
+            .position
+            .pixels;
+      }
+
+      // The first two lines are on screen; the rest of the page is not.
+      expect(await offsetWith(6), 0);
+      expect(await offsetWith(8), greaterThan(0));
+    });
   });
 
   group('the printed page carries its surah, hizb, juz and number', () {

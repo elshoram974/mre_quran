@@ -130,6 +130,10 @@ Future<PlaylistsHarness> pumpPlaylistsApp(
         builder: (context, state) => const PlaylistsPage(),
       ),
       GoRoute(
+        path: AppRoute.reader.path,
+        builder: (context, state) => const Scaffold(body: SizedBox()),
+      ),
+      GoRoute(
         path: AppRoute.listenPlaylist.path,
         builder: (context, state) =>
             PlaylistDetailPage(playlistId: state.pathParameters['id']!),

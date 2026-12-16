@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_hero_card.dart';
+import '../../mushaf/presentation/show_recited.dart';
 import '../../quran_index/application/quran_metadata_provider.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/last_played_provider.dart';
@@ -309,6 +312,17 @@ class _NowPlayingCard extends ConsumerWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: AppTokens.spaceSmall,
             children: [
+              TextButton.icon(
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(
+                    AppTokens.minTarget,
+                    AppTokens.minTarget,
+                  ),
+                ),
+                onPressed: () => unawaited(showRecitedInMushaf(context, ref)),
+                icon: const Icon(Icons.menu_book_rounded),
+                label: Text(l10n.playerFollowInMushaf),
+              ),
               RecitationReciterChip(reciter: item.reciter),
               _PassageButton(surah: item.surah),
               const AddPlayingButton(),

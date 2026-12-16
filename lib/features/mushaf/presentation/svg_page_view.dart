@@ -522,6 +522,75 @@ class _SvgBody extends ConsumerWidget {
   }
 }
 
+/// A page taller than its room, scrolled when the ayah selected on it is out
+/// of view, so the reader follows a reciter down the page too.
+class _AyahScroll extends StatefulWidget {
+  const _AyahScroll({required this.span, required this.child});
+
+  /// The ayah's top and bottom down the page, or null.
+  final (double, double)? span;
+
+  final Widget child;
+
+  @override
+  State<_AyahScroll> createState() => _AyahScrollState();
+}
+
+class _AyahScrollState extends State<_AyahScroll> {
+  final ScrollController _scroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _reveal();
+  }
+
+  @override
+  void didUpdateWidget(_AyahScroll oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.span != oldWidget.span) _reveal();
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _reveal() {
+    final span = widget.span;
+    if (span == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      final position = _scroll.position;
+      final (top, bottom) = span;
+      if (top >= position.pixels &&
+          bottom <= position.pixels + position.viewportDimension) {
+        return;
+      }
+      final target = (top - position.viewportDimension * 0.2).clamp(
+        position.minScrollExtent,
+        position.maxScrollExtent,
+      );
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _scroll.jumpTo(target);
+      } else {
+        unawaited(
+          _scroll.animateTo(
+            target,
+            duration: AppTokens.motionMedium,
+            curve: Curves.easeOut,
+          ),
+        );
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      SingleChildScrollView(controller: _scroll, child: widget.child);
+}
+
 /// A page that cannot be shown yet: what happened, a button to try again,
 /// and [children], other ways to read on. Scrolls rather than overflows on a
 /// short page or with large text.
@@ -695,7 +764,8 @@ class _SvgArtwork extends StatelessWidget {
       // than the screen scrolls.
       final natural = area.width / aspect;
       final stretch = page.stretch;
-      return SingleChildScrollView(
+      return _AyahScroll(
+        span: _spanOfSelected(area.width / pageBoxWidth(content) * stretch),
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: area.height),
           child: Center(
@@ -713,6 +783,20 @@ class _SvgArtwork extends StatelessWidget {
       );
     },
   );
+
+  /// The top and bottom of the one ayah selected, down a page drawn at
+  /// [scale] screen pixels per page unit, or null without one on this page.
+  (double, double)? _spanOfSelected(double scale) {
+    final range = selected;
+    if (range == null || !range.isSingle) return null;
+    final region = page.layout.regionOf(range.start);
+    if (region == null) return null;
+    final ys = [
+      for (final ring in region.rings)
+        for (final point in ring) point.y - page.layout.content.top,
+    ];
+    return (ys.reduce(math.min) * scale, ys.reduce(math.max) * scale);
+  }
 
   /// The line of the basmala that opens the surah of [region], when it is
   /// the surah's first ayah: a surah's basmala belongs to no ayah region,

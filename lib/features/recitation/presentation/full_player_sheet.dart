@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,6 +9,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../mushaf/presentation/show_recited.dart';
 import '../application/recitation_controller.dart';
 import '../application/recitation_providers.dart';
 import '../domain/reciter.dart';
@@ -161,6 +164,18 @@ class _Header extends ConsumerWidget {
               ),
               const AddPlayingButton(),
             ],
+          ),
+          const SizedBox(height: AppTokens.spaceSmall),
+          FilledButton.tonalIcon(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.square(AppTokens.minTarget),
+            ),
+            onPressed: () {
+              unawaited(showRecitedInMushaf(context, ref));
+              Navigator.of(context).pop();
+            },
+            icon: const Icon(Icons.menu_book_rounded),
+            label: Text(l10n.playerFollowInMushaf),
           ),
           if (error != null) ...[
             const SizedBox(height: AppTokens.spaceMedium),

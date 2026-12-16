@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -58,12 +60,9 @@ class ReaderPlaybackLayer extends ConsumerWidget {
               backgroundColor: Theme.of(context)
                   .colorScheme
                   .surfaceContainerHigh,
-              onPressed: () {
-                ref.read(readerDetachedProvider.notifier).follow();
-                ref
-                    .read(readingPositionProvider.notifier)
-                    .showPage(recitedPage);
-              },
+              onPressed: () => unawaited(
+                ref.read(readerDetachedProvider.notifier).catchUp(),
+              ),
             ),
           );
     return LayoutBuilder(

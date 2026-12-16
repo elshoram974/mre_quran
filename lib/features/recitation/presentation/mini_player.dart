@@ -1,18 +1,23 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../mushaf/presentation/reader_bar.dart';
+import '../../mushaf/presentation/show_recited.dart';
 import '../application/recitation_controller.dart';
 import 'full_player_sheet.dart';
 import 'player_controls.dart';
 import 'player_words.dart';
 import 'sleep_timer_sheet.dart';
 
-/// The compact player: what is playing, play or pause, next, stop (which
-/// closes it), and a thin line of how far the current ayah has played. Tapping its body opens the full
-/// player ([showFullPlayer]).
+/// The compact player: what is playing, play or pause, following it in the
+/// Mushaf ([showRecitedInMushaf]), next, stop (which closes it), and a thin
+/// line of how far the current ayah has played. Tapping its body opens the
+/// full player ([showFullPlayer]). Next gives its place to the words where
+/// the bar is narrow.
 ///
 /// It draws nothing while no recitation is active (loading, playing, paused
 /// or failed). A recording that cannot be played says why in plain words, with
@@ -50,7 +55,7 @@ class MiniPlayer extends ConsumerWidget {
   }
 }
 
-/// The row: play or pause, the words, next (or the retry), stop.
+/// The row: play or pause, the words (or the retry), the Mushaf, next, stop.
 class _MiniBody extends ConsumerWidget {
   const _MiniBody();
 
@@ -126,7 +131,7 @@ class _MiniBody extends ConsumerWidget {
       ],
     );
 
-    return ConstrainedBox(
+    Widget row(bool roomForNext) => ConstrainedBox(
       constraints: const BoxConstraints(minHeight: AppTokens.miniPlayerHeight),
       child: Row(
         children: [
@@ -163,13 +168,21 @@ class _MiniBody extends ConsumerWidget {
               ),
             ),
           ),
-          if (!failed)
+          if (!failed) ...[
             IconButton(
-              tooltip: l10n.recBarNext,
+              tooltip: l10n.playerFollowInMushaf,
               style: _target,
-              onPressed: controller.next,
-              icon: Icon(playerNextIcon(context)),
+              onPressed: () => unawaited(showRecitedInMushaf(context, ref)),
+              icon: const Icon(Icons.menu_book_rounded),
             ),
+            if (roomForNext)
+              IconButton(
+                tooltip: l10n.recBarNext,
+                style: _target,
+                onPressed: controller.next,
+                icon: Icon(playerNextIcon(context)),
+              ),
+          ],
           Padding(
             padding: const EdgeInsetsDirectional.only(
               end: AppTokens.spaceSmall,
@@ -183,6 +196,10 @@ class _MiniBody extends ConsumerWidget {
           ),
         ],
       ),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) =>
+          row(constraints.maxWidth >= AppTokens.miniPlayerNextMinWidth),
     );
   }
 }

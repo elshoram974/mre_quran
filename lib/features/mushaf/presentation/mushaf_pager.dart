@@ -366,7 +366,7 @@ class _PagerBodyState extends ConsumerState<_PagerBody> {
     }
     final playing = ref.read(recitedAyahProvider);
     if (playing != null) return AyahRange.single(playing);
-    final single = _selected ?? highlighted;
+    final single = _selected ?? highlighted ?? ref.read(pausedAyahProvider);
     return single == null ? null : AyahRange.single(single);
   }
 
@@ -380,7 +380,7 @@ class _PagerBodyState extends ConsumerState<_PagerBody> {
     if (shown == null || target == null) return;
     final detached = ref.read(readerDetachedProvider);
     if (detached && pageInView(shown: shown, target: target, spread: spread)) {
-      ref.read(readerDetachedProvider.notifier).follow();
+      ref.read(readerDetachedProvider.notifier).rejoin();
       return;
     }
     final turn = recitationFollowPage(
@@ -536,6 +536,7 @@ class _PagerBodyState extends ConsumerState<_PagerBody> {
         _selectedBasmala ?? (selection == null ? recitedBasmala : null);
     // Rebuilds the pages as the recited ayah changes, so its highlight moves.
     ref.watch(recitedAyahProvider);
+    ref.watch(pausedAyahProvider);
     ref.listen(currentAyahProvider, (_, ayah) {
       if (ayah != null) _follow(spread: spread);
     });

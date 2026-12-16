@@ -145,6 +145,9 @@ abstract final class AppTokens {
   /// Least height of the mini player.
   static const double miniPlayerHeight = 64;
 
+  /// The narrowest mini player that has room for «next» beside its words.
+  static const double miniPlayerNextMinWidth = 300;
+
   /// Widest the players grow on a large window: past it their controls drift
   /// apart.
   static const double playerBarMaxWidth = 640;

@@ -2418,6 +2418,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerListenFollow => 'Follow along';
 
   @override
+  String get readerFollowReciter => 'Follow the reciter';
+
+  @override
+  String get playerFollowInMushaf => 'Follow in the Mushaf';
+
+  @override
   String get readerListenAction => 'Listen';
 
   @override

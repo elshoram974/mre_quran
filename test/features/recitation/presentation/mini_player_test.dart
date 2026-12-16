@@ -24,15 +24,16 @@ Future<RecitationBarHarness> _pump(
   ThemeData? theme,
   Size size = const Size(390, 844),
   double textScale = 1,
+  double width = 360,
 }) => pumpRecitationBar(
   tester,
   locale: locale,
   theme: theme,
   size: size,
   textScale: textScale,
-  body: (_) => const Align(
+  body: (_) => Align(
     alignment: AlignmentDirectional.bottomCenter,
-    child: SizedBox(width: 360, child: MiniPlayer()),
+    child: SizedBox(width: width, child: const MiniPlayer()),
   ),
 );
 
@@ -113,6 +114,17 @@ void main() {
     await _settle(tester);
     expect(h.state.index, 1);
     expect(find.text('سورة الفاتحة · آية ٢'), findsOneWidget);
+  });
+
+  testWidgets('a narrow bar gives «next» up to the words, not the Mushaf', (
+    tester,
+  ) async {
+    final h = await _pump(tester, width: 280);
+    await _play(tester, h);
+    expect(find.byTooltip('تابِع في المصحف'), findsOneWidget);
+    expect(find.byTooltip('الآية التالية'), findsNothing);
+    expect(find.byTooltip('إيقاف'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('loading shows a spinner and a disabled button', (tester) async {
@@ -252,7 +264,7 @@ void main() {
         );
         await _play(tester, h);
         final controls = _inMini.evaluate().toList();
-        expect(controls, hasLength(3));
+        expect(controls, hasLength(4));
         for (final element in controls) {
           final box = tester.getSize(
             find.byElementPredicate((e) => e == element),

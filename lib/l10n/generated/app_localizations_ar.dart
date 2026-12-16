@@ -2403,6 +2403,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get readerListenFollow => 'تابِع التلاوة';
 
   @override
+  String get readerFollowReciter => 'تتبّع القارئ';
+
+  @override
+  String get playerFollowInMushaf => 'تابِع في المصحف';
+
+  @override
   String get readerListenAction => 'استمع';
 
   @override

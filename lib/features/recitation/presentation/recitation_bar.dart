@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,6 +7,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_segmented_control.dart';
+import '../../mushaf/application/recitation_follow.dart';
 import '../../mushaf/presentation/reader_bar.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../settings/application/digits_provider.dart';
@@ -21,7 +24,8 @@ import 'recitation_picker_sheet.dart';
 /// the reciter, whether to stop at that ayah or go on to the end of the
 /// surah, and one big button. While something is queued it is the player:
 /// previous, play or pause, next, the progress of the clip, the reciter,
-/// repeat, speed and stop. A [dense] bar with an ayah [selected] while
+/// following the reciter, repeat, speed and stop. A [dense] bar with an ayah
+/// [selected] while
 /// something is queued keeps the
 /// offer to listen, which replaces what plays, over a short player of it
 /// (previous, play or pause, next, stop). A recording that cannot be played says why, with a
@@ -308,6 +312,7 @@ class _PlayerPanel extends ConsumerWidget {
         icon: Icon(playerNextIcon(context)),
       ),
     ];
+    const follow = _FollowButton();
     const repeat = RecitationRepeatButton();
     const speed = RecitationSpeedButton();
     final problem = failed
@@ -331,9 +336,11 @@ class _PlayerPanel extends ConsumerWidget {
             // Two equal sides keep the transport in the middle.
             : [
                 Expanded(
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: chip,
+                  child: Row(
+                    children: [
+                      follow,
+                      Flexible(child: chip),
+                    ],
                   ),
                 ),
                 ...transport,
@@ -358,6 +365,7 @@ class _PlayerPanel extends ConsumerWidget {
                   child: chip,
                 ),
               ),
+              if (problem == null) follow,
               stop,
             ],
           ),
@@ -399,6 +407,32 @@ class _PlayerPanel extends ConsumerWidget {
           child: _Progress(),
         ),
       ],
+    );
+  }
+}
+
+/// On, the Mushaf turns its pages with the reciter; a tap switches it off, or
+/// on again and back to the ayah being recited.
+class _FollowButton extends ConsumerWidget {
+  const _FollowButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final following = !ref.watch(readerDetachedProvider);
+    return IconButton.filledTonal(
+      tooltip: context.l10n.readerFollowReciter,
+      style: _targetStyle,
+      isSelected: following,
+      onPressed: () {
+        final detached = ref.read(readerDetachedProvider.notifier);
+        if (following) {
+          detached.stop();
+        } else {
+          unawaited(detached.catchUp());
+        }
+      },
+      icon: const Icon(Icons.location_searching_rounded),
+      selectedIcon: const Icon(Icons.my_location_rounded),
     );
   }
 }
