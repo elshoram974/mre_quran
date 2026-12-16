@@ -2166,3 +2166,27 @@ the same cache.
 - **Consequence:** on a 13-inch tablet held tall the whole page now fits without scrolling, and on an unfolded phone the
   spine is on the fold. A large tablet held wide with labels beside the rail would lose more than a tenth: its two pages
   keep their size, beside the rail.
+
+## D-153: Everything kept for no internet has one place
+
+- **Asked:** download each tafsir on its own, and one tile in the settings for everything offline (2026-12-16).
+- **Decision:** the settings have one «بدون إنترنت» row, leading to a row for the printed Mushaf, one for the tafsirs
+  and one for the recitations. Each classical tafsir downloads whole and on its own, is kept surah by surah with its
+  checksums (D-120's store), stops and carries on, and is deleted on its own. Al-Muyassar is part of the app.
+- **Consequence:** a surah read once is still kept, so a book can be partly on the phone before it is downloaded.
+
+## D-154: The typeset text says it is standing in, all the time it does
+
+- **Asked:** without internet, make it clear the written Mushaf is shown, with a button back to the printed one of the
+  same reading, and nothing cluttered (2026-12-16).
+- **Decision:** while the text stands in (`textUntilOnline`), a bar over the pages says so, with «المطبوع». It is beside
+  the pages, never over the Quran's words. The button shows the printed page when it is saved or downloads now, and
+  otherwise says the internet is still not there. The bar replaces the messages that came and went; a message remains
+  only to offer another reading that has the page on the phone.
+
+## D-155: Reading icons say reading; Meccan and Medinan have their own marks
+
+- **Asked:** fix the place icons in reading; use proper pictures where an icon does not fit (2026-12-16).
+- **Decision:** following the reciter and «أنت هنا» show an open book, not the GPS target; the nearest saved page shows a
+  page with a magnifier. A Meccan surah carries a drawn Kaaba and a Medinan one a mosque, in the index and the surah's
+  details. The Kaaba is drawn in code (`RevelationMark`), so it needs no image file or licence.

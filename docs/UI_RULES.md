@@ -25,7 +25,8 @@ The single rule file for UI/UX. `AGENTS.md` points here. The design plan is in
    pale tint alone (owner's request, 2026-11-25).
 3. Bottom sheets: `AppSheet` only. A tall one is draggable and rests wherever it is let go, from a third of the screen to the full height under the status bar (no snapping; a flick up takes it to the top, a pull below a third or a quick flick down closes it), and it always sits above the keyboard and clear of the system navigation bar. Never `showModalBottomSheet`, `GlassModalSheet`, or a hand-built sheet in a screen. Yes/no questions use `AppConfirmSheet`; times use `AppTimePicker`.
 4. Switches: `AppSwitchTile`. Cards: `AppCard` (pass `onTap`, never wrap it in your own `InkWell`); a card holding Quran text: `AppSurfaceCard`; the top highlight of a screen: `AppHeroCard`; a leading icon: `AppIconBadge`; a card that is one row: `AppTileCard`; a card of rows: `AppGroupCard`; the few actions used most at the top of an actions sheet, side by side: `AppActionStrip` (the rest under it in an `AppGroupCard`, an arrow on a row that opens another sheet); headings between groups: `AppSectionHeader`; small labels: `AppTag`; a hint or error line: `AppNotice`; how much of something is had or done: `AppProgressRing` (painted once, filled the way the text runs); a loading placeholder: inside `AppLate`, so a wait under `AppTokens.loaderDelay` shows none. Text inputs: `MRETextField` / `MRETextFormField` from `mre_fields`.
-5. Do not restyle a field, button, or card per screen. Change the theme or the shared widget.
+5. An icon says what the thing is. A GPS target or a location pin is only for a place on the earth, never for a place in the Mushaf (D-155).
+6. Do not restyle a field, button, or card per screen. Change the theme or the shared widget.
 
 ## 2b. Explanatory text
 
