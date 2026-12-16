@@ -14,6 +14,7 @@ import json
 import pathlib
 import re
 import sys
+import time
 import unicodedata
 import urllib.request
 
@@ -255,9 +256,15 @@ def check_version(live):
         return
     if not live:
         return
-    with urllib.request.urlopen(f"https://itunes.apple.com/lookup?id={APP_STORE_ID}", timeout=20) as reply:
-        results = json.load(reply).get("results", [])
-    if not results:
+    # The app is on sale, so an empty answer is a failed question, not a pass.
+    for attempt in range(3):
+        with urllib.request.urlopen(f"https://itunes.apple.com/lookup?id={APP_STORE_ID}", timeout=20) as reply:
+            results = json.load(reply).get("results", [])
+        if results:
+            break
+        time.sleep(5 * (attempt + 1))
+    else:
+        error(pubspec, "the App Store did not say which version it has: run the check again")
         return
     published = results[0]["version"]
     name = tuple(int(part) for part in found.groups()[:3])

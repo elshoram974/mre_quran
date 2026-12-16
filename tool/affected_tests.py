@@ -214,7 +214,7 @@ def affected(base: str) -> list[str] | None:
         path
         for path in changed
         if not path.endswith((".dart", ".arb", ".md"))
-        and path not in ("pubspec.yaml", "pubspec.lock")
+        and path != "pubspec.lock"
     }
     lib_changed = {path for path in dart if path.startswith("lib/")}
     reached = {test: reach(test) for test in tests}
