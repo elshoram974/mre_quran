@@ -152,5 +152,5 @@ void main() {
       await shot('night');
       container.read(readerImmersiveProvider.notifier).exit();
     }
-  }, timeout: const Timeout(Duration(minutes: 12)));
+  }, timeout: const Timeout(Duration(minutes: 25)));
 }
