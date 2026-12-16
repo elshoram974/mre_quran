@@ -52,6 +52,11 @@ String storeUrlOf(AppStore store, RemoteValues values) =>
       AppStore.huawei => AppConfig.appGalleryUrl,
     };
 
+/// [storeUrlOf] with the values Remote Config sent. Tests override it.
+final storeUrlProvider = Provider.family<String, AppStore>(
+  (ref, store) => storeUrlOf(store, ref.watch(remoteValuesProvider)),
+);
+
 /// The stores the app can be shared with, in [AppConfig.stores]'s order,
 /// with the addresses Remote Config sent over the app's own. Tests override
 /// it.

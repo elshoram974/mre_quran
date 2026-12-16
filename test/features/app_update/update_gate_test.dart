@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/core/config/app_version.dart';
+import 'package:mre_quran/core/config/store_links.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/core/links/link_opener.dart';
 import 'package:mre_quran/core/remote_config/remote_values.dart';
@@ -141,6 +142,7 @@ void main() {
             (ref) async => (version: '1.0.0', build: '3'),
           ),
           appStoreProvider.overrideWith((ref) async => AppStore.google),
+          storeUrlProvider.overrideWith((ref, store) => ''),
         ],
         child: const MaterialApp(
           locale: Locale('en'),

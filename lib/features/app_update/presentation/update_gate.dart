@@ -66,8 +66,7 @@ class _UpdateGateState extends ConsumerState<UpdateGate> {
     }
     // Without the store's address the button would do nothing.
     final store = ref.read(appStoreProvider).value;
-    if (store == null ||
-        storeUrlOf(store, ref.read(remoteValuesProvider)).isEmpty) {
+    if (store == null || ref.read(storeUrlProvider(store)).isEmpty) {
       return;
     }
     _offered = true;
@@ -104,7 +103,7 @@ class _UpdateGateState extends ConsumerState<UpdateGate> {
 Future<void> openStore(WidgetRef ref) async {
   try {
     final store = await ref.read(appStoreProvider.future);
-    final url = storeUrlOf(store, ref.read(remoteValuesProvider));
+    final url = ref.read(storeUrlProvider(store));
     if (url.isEmpty) return;
     await ref.read(linkOpenerProvider).open(Uri.parse(url));
   } on Object catch (error) {
@@ -123,8 +122,7 @@ class _UpdateRequired extends ConsumerWidget {
     // Whether there is somewhere to send them; else they are told how.
     final store = ref.watch(appStoreProvider).value;
     final linked =
-        store != null &&
-        storeUrlOf(store, ref.watch(remoteValuesProvider)).isNotEmpty;
+        store != null && ref.watch(storeUrlProvider(store)).isNotEmpty;
     return Material(
       color: scheme.surface,
       child: SafeArea(

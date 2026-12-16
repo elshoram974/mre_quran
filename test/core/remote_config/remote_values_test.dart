@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mre_quran/core/config/store_links.dart';
 import 'package:mre_quran/core/features/app_feature.dart';
 import 'package:mre_quran/core/remote_config/remote_values.dart';
 
@@ -161,15 +162,21 @@ void main() {
     expect(values.disabledEditions, isEmpty);
     expect(values.mediaHosts, isEmpty);
     // The published defaults are the app's own, but for the contact lines,
-    // which the app holds none of.
+    // which the app holds none of. The store links are written out, as the
+    // empty default stands for AppConfig's.
     for (final key in RemoteValues.defaults.keys) {
       if (key == RemoteValues.contactEmailKey ||
           key == RemoteValues.contactWhatsAppKey ||
           key == RemoteValues.updateConfigKey ||
-          key == RemoteValues.privacyPolicyUrlKey) {
+          key == RemoteValues.privacyPolicyUrlKey ||
+          RemoteValues.storeLinkKeys.containsValue(key)) {
         continue;
       }
       expect(value(key), '${RemoteValues.defaults[key]}', reason: key);
+    }
+    for (final MapEntry(key: store, value: key)
+        in RemoteValues.storeLinkKeys.entries) {
+      expect(value(key), storeUrlOf(store, const RemoteValues()), reason: key);
     }
     expect(jsonDecode(value(RemoteValues.enabledFeaturesKey)), [
       for (final feature in AppFeature.values) feature.id,
