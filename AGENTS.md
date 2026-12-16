@@ -6,6 +6,8 @@
 - Run `flutter pub get` after a dependency change.
 - Run `dart format --output=none --set-exit-if-changed lib test`.
 - Run `flutter analyze` and `flutter test` before committing.
+- The prayer and reminder tests expect the machine's clock to be Cairo's, as CI sets it: elsewhere run
+  `TZ=Africa/Cairo flutter test`.
 - Measure performance with the commands in `docs/PERFORMANCE.md` after changing start-up, the shell, sheets, or the index.
 - Releases are built by CI with Shorebird and go to Google Play's closed testing until the owner says otherwise;
   AppGallery and App Store releases go to production (`docs/RELEASE.md`). Raise the build number in `pubspec.yaml` and rewrite the release notes under

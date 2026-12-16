@@ -85,7 +85,12 @@ jobs:
         run: flutter analyze
 
       # Golden images are drawn on macOS; Linux renders text differently.
+      # The prayer and reminder tests put their place in Cairo and read the
+      # machine's clock, as the app reads the phone's, so the runner is set to
+      # Cairo too: on its own UTC, Fajr has already passed when they start.
       - name: Tests
+        env:
+          TZ: Africa/Cairo
         run: flutter test --exclude-tags golden
 
       - name: Store listings within the stores' rules
