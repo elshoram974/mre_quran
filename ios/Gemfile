@@ -1,3 +1,4 @@
 source "https://rubygems.org"
 
-gem "fastlane"
+# The first release that knows the sizes of the iPhone Duo and the 6.3" iPhone.
+gem "fastlane", ">= 2.243.0"

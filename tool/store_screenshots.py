@@ -3,8 +3,10 @@
 
     tool/store_screenshots.py PRESET DEVICE_ID
 
-PRESET is play-phone, play-7, play-10, iphone (6.9") or ipad (13"). DEVICE_ID is
-what `flutter devices` lists. It runs
+PRESET is play-phone, play-7, play-10, iphone (6.9"), iphone-63 (6.3"), ipad
+(13"), duo-outer or duo-inner. DEVICE_ID is what `flutter devices` lists. The
+inner screen of an iPhone Duo is captured only with the simulator unfolded in
+Device Hub, which has no command line for it. It runs
 `integration_test/store_screenshots_test.dart`, which walks the app in Arabic
 and in English, captures the device's screen at each screen it announces, and
 writes JPEGs (no transparency, which both stores require) where fastlane reads
@@ -22,14 +24,24 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 PLAY = ROOT / "android/fastlane/metadata/android"
 APPLE = ROOT / "ios/fastlane/screenshots"
 
-# Preset: Android screen size and density, and the Play folder; for Apple, the
-# file name's prefix, as both devices share a language's folder.
+# Preset: Android screen size and density, and the Play folder.
 ANDROID = {
     "play-phone": ("1080x1920", "420", "phoneScreenshots"),
     "play-7": ("1080x1920", "288", "sevenInchScreenshots"),
     "play-10": ("1440x2560", "288", "tenInchScreenshots"),
 }
-IOS = {"iphone": "iphone_", "ipad": "ipad_"}
+# For Apple, the file name's prefix, as all devices share a language's folder,
+# and the screen to capture on a device that has two.
+IOS = {
+    "iphone": ("iphone_", None),
+    "iphone-63": ("iphone63_", None),
+    "ipad": ("ipad_", None),
+    "duo-outer": ("duo_outer_", "1"),
+    "duo-inner": ("duo_inner_", "3"),
+}
+# The App Store takes ten pictures of an iPhone Duo, both screens together, so
+# each screen gets these five.
+DUO_SHOTS = ("mushaf", "listening", "tafsir", "prayer_times", "adhkar")
 PLAY_LANGUAGE = {"ar": "ar", "en": "en-US"}
 APPLE_LANGUAGE = {"ar": "ar-SA", "en": "en-US"}
 
@@ -80,11 +92,31 @@ def restore(preset, device):
     run("adb", "-s", device, "shell", "wm", "density", "reset")
 
 
+def simulator_screenshot(device, display, png):
+    screen = [f"--display={display}"] if display else []
+    run("xcrun", "simctl", "io", device, "screenshot", *screen, str(png))
+
+
+def screen_is_off(device, display):
+    """Whether the screen is plain black, as a folded Duo's inner one is."""
+    with tempfile.TemporaryDirectory() as work:
+        png = pathlib.Path(work) / "screen.png"
+        bmp = pathlib.Path(work) / "screen.bmp"
+        simulator_screenshot(device, display, png)
+        run("sips", "-Z", "16", "-s", "format", "bmp", str(png),
+            "--out", str(bmp))
+        data = bmp.read_bytes()
+    start = int.from_bytes(data[10:14], "little")
+    step = int.from_bytes(data[28:30], "little") // 8
+    return all(max(data[at:at + 3]) < 8
+               for at in range(start, len(data) - 2, step))
+
+
 def capture(preset, device, target):
     with tempfile.TemporaryDirectory() as work:
         png = pathlib.Path(work) / "shot.png"
         if preset in IOS:
-            run("xcrun", "simctl", "io", device, "screenshot", str(png))
+            simulator_screenshot(device, IOS[preset][1], png)
         else:
             png.write_bytes(subprocess.run(
                 ["adb", "-s", device, "exec-out", "screencap", "-p"],
@@ -99,7 +131,9 @@ def main():
     parser.add_argument("device")
     arguments = parser.parse_args()
     preset, device = arguments.preset, arguments.device
-    prefix = IOS.get(preset, "")
+    prefix, display = IOS.get(preset, ("", None))
+    if display and screen_is_off(device, display):
+        sys.exit("that screen is off: fold or unfold the simulator in Device Hub")
 
     for language in PLAY_LANGUAGE:
         folder = folder_of(preset, language)
@@ -122,6 +156,8 @@ def main():
             if not found:
                 continue
             language, name = found.groups()
+            if preset.startswith("duo-") and name not in DUO_SHOTS:
+                continue
             taken[language] += 1
             target = (folder_of(preset, language)
                       / f"{prefix}{taken[language]:02d}_{name}.jpg")

@@ -24,9 +24,15 @@ Actions ← «Store listing». لا تُعدّل الصور يدويًا: غيّ
 | Google Play تابلت 7" | `play-7` | 1080×1920 |
 | Google Play تابلت 10" | `play-10` | 1440×2560 |
 | App Store iPhone 6.9" | `iphone` | 1320×2868 |
+| App Store iPhone 6.3" | `iphone-63` | 1206×2622 |
+| App Store iPhone Duo، الشاشة الداخلية | `duo-inner` | 2007×2853 |
+| App Store iPhone Duo، الشاشة الخارجية | `duo-outer` | 1398×2034 |
 | App Store iPad 13" | `ipad` | 2064×2752 |
 
 AppGallery: استعمل صور هاتف Google Play.
+
+المتجر يقبل عشر صور لـ iPhone Duo للشاشتين معًا، فتأخذ كل شاشة أول خمس صفحات. الشاشة الداخلية لا تُلتقط إلا
+والمحاكي مفتوح (غير مطوي) من Device Hub، فلا يوجد أمر لفتحه.
 
 ## قواعد
 

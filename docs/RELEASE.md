@@ -71,7 +71,10 @@ shorebird init --display-name "Mushafi"
 ```bash
 tool/store_screenshots.py play-phone <جهاز>   # و play-7 و play-10 على محاكي أندرويد
 tool/store_screenshots.py iphone <جهاز>       # محاكي iPhone 6.9"
+tool/store_screenshots.py iphone-63 <جهاز>    # محاكي iPhone 6.3"
 tool/store_screenshots.py ipad <جهاز>         # محاكي iPad 13"
+tool/store_screenshots.py duo-outer <جهاز>    # محاكي iPhone Duo مطويًا
+tool/store_screenshots.py duo-inner <جهاز>    # ومفتوحًا من Device Hub
 ```
 
 `<جهاز>` من `flutter devices`. الأداة تشغّل التطبيق بالعربية ثم الإنجليزية، وتضبط شريط الحالة، وتكتب صور JPEG في
