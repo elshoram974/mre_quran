@@ -20,7 +20,7 @@ on:
       google_play:
         description: 'Google Play (the track in PLAY_TRACK, closed testing by default)'
         type: boolean
-        default: true
+        default: false
       huawei:
         description: 'Huawei AppGallery (publish = production, after review)'
         type: boolean
@@ -34,10 +34,21 @@ on:
         type: choice
         options: [publish, draft]
         default: publish
+      upload_screenshots:
+        description: 'App Store screenshots: skip leaves them; auto replaces them with the repository ones (needed the first time).'
+        type: choice
+        options: [skip, auto]
+        default: skip
       reuse_android_aab_run_id:
         description: 'Optional: the run whose android-release artifact to upload again, without a new build (same version).'
         type: string
         default: ''
+
+# `actions: read` is for `reuse_android_aab_run_id`, which takes the bundle of
+# another run.
+permissions:
+  contents: read
+  actions: read
 
 concurrency:
   group: release-${{ github.ref }}
@@ -256,6 +267,7 @@ jobs:
         env:
           TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
           APP_ID: ${{ secrets.CODEMAGIC_APP_ID }}
+          SCREENSHOTS: ${{ inputs.upload_screenshots }}
         run: |
           set -e
           [ -n "$TOKEN" ] && [ -n "$APP_ID" ] || { echo "::error::CODEMAGIC_API_TOKEN and CODEMAGIC_APP_ID are not set."; exit 1; }
@@ -266,4 +278,5 @@ jobs:
           curl --fail-with-body -sS -X POST https://api.codemagic.io/builds \
             -H "Content-Type: application/json" \
             -H "x-auth-token: $TOKEN" \
-            -d "{\"appId\": \"$APP_ID\", \"workflowId\": \"$workflow\", \"branch\": \"$GITHUB_REF_NAME\"}"
+            -d "{\"appId\": \"$APP_ID\", \"workflowId\": \"$workflow\", \"branch\": \"$GITHUB_REF_NAME\",
+                 \"environment\": {\"variables\": {\"UPLOAD_SCREENSHOTS\": \"$SCREENSHOTS\"}}}"

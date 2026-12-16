@@ -1,8 +1,48 @@
 default_platform(:ios)
 
+BUNDLE_ID = 'net.mrecode.mreQuran'.freeze
+
+# The store page: texts always, screenshots when asked. Sending screenshots
+# replaces the whole set on App Store Connect. Nothing is submitted for review.
+def send_listing(api_key, screenshots:, app_version: nil)
+  options = {
+    api_key: api_key,
+    app_identifier: BUNDLE_ID,
+    metadata_path: File.join(__dir__, 'metadata'),
+    screenshots_path: File.join(__dir__, 'screenshots'),
+    skip_binary_upload: true,
+    skip_screenshots: !screenshots,
+    overwrite_screenshots: screenshots,
+    submit_for_review: false,
+    run_precheck_before_submit: false,
+    # No HTML preview to confirm on a runner.
+    force: true
+  }
+  options[:app_version] = app_version if app_version
+  upload_to_app_store(options)
+end
+
+# `1.0.1+3` is App Store version 1.0.1.
+def pubspec_version
+  line = File.foreach(File.join(__dir__, '..', '..', 'pubspec.yaml')).find { |l| l.start_with?('version:') }
+  UI.user_error!('No version in pubspec.yaml') unless line
+  line.split(':', 2).last.strip.split('+').first
+end
+
 platform :ios do
-  # Builds go to TestFlight from Codemagic (codemagic.yaml); only the listing
-  # is sent from here. Nothing is submitted for review.
+  # Runs on Codemagic during `ios-release` (codemagic.yaml), before the build is
+  # uploaded. The `CI CD` integration there provides the API key.
+  desc 'Create the App Store version of this release and send its store page'
+  lane :release do
+    api_key = app_store_connect_api_key(
+      key_id: ENV['APP_STORE_CONNECT_KEY_IDENTIFIER'],
+      issuer_id: ENV['APP_STORE_CONNECT_ISSUER_ID'],
+      key_content: ENV['APP_STORE_CONNECT_PRIVATE_KEY']
+    )
+    send_listing(api_key, screenshots: ENV['UPLOAD_SCREENSHOTS'] == 'auto', app_version: pubspec_version)
+  end
+
+  # Runs from the GitHub "Store listing" workflow, between releases.
   desc 'Send the store listing (texts and screenshots) to App Store Connect'
   lane :upload_listing do
     api_key = app_store_connect_api_key(
@@ -11,17 +51,6 @@ platform :ios do
       key_content: ENV['ASC_KEY_BASE64'],
       is_key_content_base64: true
     )
-    upload_to_app_store(
-      api_key: api_key,
-      app_identifier: 'net.mrecode.mreQuran',
-      metadata_path: File.join(__dir__, 'metadata'),
-      screenshots_path: File.join(__dir__, 'screenshots'),
-      skip_binary_upload: true,
-      overwrite_screenshots: true,
-      submit_for_review: false,
-      run_precheck_before_submit: false,
-      # No HTML preview to confirm on a runner.
-      force: true
-    )
+    send_listing(api_key, screenshots: true)
   end
 end

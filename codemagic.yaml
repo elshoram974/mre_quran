@@ -9,13 +9,19 @@ workflows:
     max_build_duration: 60
     integrations:
       app_store_connect: 'CI CD'
-    environment:
+    environment: &environment
       flutter: 3.50.2
       xcode: latest
       groups:
         - shorebird_credentials # SHOREBIRD_TOKEN
         - mushafi_keys # GOOGLE_MAPS_API_KEY
         # CERTIFICATE_PRIVATE_KEY, needed to sign, lives in either group.
+      vars:
+        # An App Store release takes its store page with it.
+        STORE_PAGE: 'send'
+        # auto replaces the live screenshots with the repository's; skip leaves
+        # them. The GitHub release workflow sets it per run.
+        UPLOAD_SCREENSHOTS: 'skip'
     cache:
       cache_paths:
         - $HOME/.shorebird
@@ -36,8 +42,10 @@ workflows:
             app-store-connect fetch-signing-files "$bundle" --type IOS_APP_STORE --create
           done
           keychain add-certificates
-          # Writes $HOME/export_options.plist for the profiles fetched.
-          xcode-project use-profiles
+          # Writes $HOME/export_options.plist for the profiles fetched. Xcode
+          # must not renumber the build, or patches would not find the release.
+          xcode-project use-profiles \
+            --custom-export-options='{"manageAppVersionAndBuildNumber": false}'
       - name: Shorebird
         script: |
           if [ ! -d "$HOME/.shorebird" ]; then
@@ -63,6 +71,14 @@ workflows:
             --export-options-plist="$HOME/export_options.plist"
       - name: Dart symbols to Crashlytics
         script: tool/upload_dart_symbols.sh ios || echo "Symbols not uploaded"
+      - name: Store page
+        # A failure here must not lose the build: Shorebird has already recorded
+        # this version, so it has to reach App Store Connect.
+        script: |
+          if [ "$STORE_PAGE" != "send" ]; then exit 0; fi
+          cd ios
+          bundle install && bundle exec fastlane release \
+            || echo "WARNING: the store page was not sent. Read the log above."
     artifacts:
       - build/ios/ipa/*.ipa
       - build/symbols/**
@@ -79,6 +95,10 @@ workflows:
   ios-testflight:
     <<: *ios
     name: iOS to TestFlight only (Shorebird)
+    environment:
+      <<: *environment
+      vars:
+        STORE_PAGE: 'skip'
     publishing:
       app_store_connect:
         auth: integration
