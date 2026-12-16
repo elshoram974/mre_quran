@@ -46,6 +46,60 @@ void main() {
     );
   }
 
+  // The tabs sit under a Theme of their own (app_shell.dart), and a sheet
+  // copies the themes around its button once: a page colour chosen in an open
+  // sheet would leave that sheet in the old one.
+  testWidgets('an open sheet follows a change of the app\'s theme', (
+    tester,
+  ) async {
+    final theme = ValueNotifier(AppTheme.light);
+    addTearDown(theme.dispose);
+    await tester.pumpWidget(
+      ValueListenableBuilder(
+        valueListenable: theme,
+        builder: (_, value, _) => MaterialApp(
+          theme: value,
+          home: Builder(
+            builder: (context) =>
+                Theme(data: Theme.of(context), child: const _Opener()),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    Color painted() =>
+        tester.widget<ColoredBox>(find.byKey(const Key('paint'))).color;
+    expect(painted(), AppTheme.light.colorScheme.surface);
+
+    theme.value = AppTheme.dark;
+    await tester.pump();
+    await tester.pump(kThemeAnimationDuration ~/ 2);
+    // Half way there: the colour is animated, not swapped.
+    expect(painted(), isNot(AppTheme.light.colorScheme.surface));
+    expect(painted(), isNot(AppTheme.dark.colorScheme.surface));
+    await tester.pumpAndSettle();
+    expect(painted(), AppTheme.dark.colorScheme.surface);
+  });
+
+  testWidgets('a sheet keeps the theme of a screen that has its own', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Theme(data: AppTheme.dark, child: const _Opener()),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<ColoredBox>(find.byKey(const Key('paint'))).color,
+      AppTheme.dark.colorScheme.surface,
+    );
+  });
+
   testWidgets('an Apple sheet hides what is behind it', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -328,4 +382,28 @@ void main() {
     expect(find.text('over 2'), findsNothing);
     expect(find.text('under'), findsOneWidget);
   });
+}
+
+/// A screen with a button that opens a sheet painted in the theme's surface.
+class _Opener extends StatelessWidget {
+  const _Opener();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: ElevatedButton(
+      onPressed: () => AppSheet.show<void>(
+        context: context,
+        builder: (_) => Builder(
+          builder: (context) => SizedBox.square(
+            dimension: 100,
+            child: ColoredBox(
+              key: const Key('paint'),
+              color: Theme.of(context).colorScheme.surface,
+            ),
+          ),
+        ),
+      ),
+      child: const Text('open'),
+    ),
+  );
 }

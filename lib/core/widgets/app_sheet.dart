@@ -93,8 +93,15 @@ abstract final class AppSheet {
 
   static Future<T?> _present<T>(BuildContext context, WidgetBuilder sheet) {
     final cupertino = context.isCupertino;
+    // A modal sheet copies the themes around the button that opens it, and a
+    // copy never changes: a page colour chosen in an open sheet would leave
+    // that sheet in the old one. Where the button's colours are the app's own,
+    // as on every tab, open from the navigator, which has nothing to copy; a
+    // screen with colours of its own keeps them.
+    final app = Navigator.of(context, rootNavigator: true).context;
+    final own = Theme.of(context).colorScheme != Theme.of(app).colorScheme;
     return showModalBottomSheet<T>(
-      context: context,
+      context: own ? context : app,
       isScrollControlled: true,
       useSafeArea: true,
       useRootNavigator: true,
