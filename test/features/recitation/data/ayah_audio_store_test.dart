@@ -257,7 +257,11 @@ void main() {
     final target = store(fetcher);
     final token = AyahAudioToken();
     final save = target.save('r1', 1, 1, _url, token: token);
-    await pumpEventQueue();
+    // The request is out, waiting for its answer. The file work before it can
+    // take more than a turn of the event queue on a loaded machine.
+    while (fetcher.opened.isEmpty) {
+      await Future<void>.delayed(const Duration(milliseconds: 1));
+    }
     token.cancel();
     await expectLater(save, _failure(AyahAudioFailure.cancelled));
     fetcher.gate!.complete();
