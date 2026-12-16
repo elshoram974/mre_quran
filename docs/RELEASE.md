@@ -29,7 +29,7 @@
 | `HUAWEI_CLIENT_ID`، `HUAWEI_CLIENT_SECRET`، `HUAWEI_APP_ID` | لـ AppGallery فقط |
 | `CODEMAGIC_API_TOKEN`، `CODEMAGIC_APP_ID` | لـ iOS فقط |
 | `IOS_MAPS_API_KEY` | لـ patch iOS فقط |
-| `ASC_KEY_ID`، `ASC_ISSUER_ID`، `ASC_KEY_BASE64` | لرفع بيانات App Store فقط: مفتاح API من App Store Connect (Users and Access ← Integrations) بصلاحية App Manager، و`base64` لملف `.p8` |
+| `ASC_KEY_ID`، `ASC_ISSUER_ID`، `ASC_KEY_BASE64` | لتشغيل «Store listing» لـ App Store فقط (اختياري): مفتاح API من App Store Connect (Users and Access ← Integrations) بصلاحية App Manager، و`base64` لملف `.p8` |
 
 المتغير (Variables) `PLAY_TRACK` اختياري. قيمته الافتراضية `alpha`، وهو مسار الاختبار المغلق الأول. إن كان مسارك
 المغلق مخصصًا باسم آخر فاكتب اسمه هنا.
@@ -39,18 +39,32 @@
 في `codemagic.yaml` مساران: `ios-release` يقدّم النسخة إلى App Store، و`ios-testflight` يرفعها إلى TestFlight فقط.
 يختار «Release & Deploy» بينهما حسب `publish_mode`.
 
-أضف المستودع في Codemagic، واربط App Store Connect باسم `CI CD`، وأنشئ مجموعتي المتغيرات
-`shorebird_credentials` (`SHOREBIRD_TOKEN`) و`mushafi_keys` (`GOOGLE_MAPS_API_KEY`). فعّل App Groups
-(`group.net.mrecode.mreQuran`) وTime Sensitive Notifications على معرّف التطبيق، وApp Groups على
-`net.mrecode.mreQuran.PrayerWidget`.
+الترتيب:
 
-يحتاج التوقيع أيضًا إلى `CERTIFICATE_PRIVATE_KEY` (Secret) في إحدى المجموعتين: المفتاح الخاص لشهادة التوزيع.
-استعمل مفتاح تطبيق سابق لنفس فريق Apple إن وُجد، لأن Apple تحدّ عدد شهادات التوزيع. وإلا فأنشئ واحدًا واحفظه
-خارج المستودع، ثم الصق الملف كاملًا:
+1. **Apple Developer** ← Identifiers: `net.mrecode.mreQuran` (فعّل **App Groups** بالمجموعة
+   `group.net.mrecode.mreQuran`، و**Time Sensitive Notifications**)، و`net.mrecode.mreQuran.PrayerWidget` (**App Groups**
+   بنفس المجموعة).
+2. **App Store Connect** ← تطبيق جديد بـ Bundle ID `net.mrecode.mreQuran`، واملأ الخصوصية والتقييم العمري والسعر والدول
+   وبيانات المراجعة.
+3. **ارفع الكود على GitHub.** Codemagic بيقرا `codemagic.yaml` من المستودع.
+4. **Codemagic** ← Team settings ← Team integrations ← **Developer Portal**: مفتاح API اسمه `CI CD` بالظبط. لو هو نفس
+   حساب Apple بتاع تطبيق سابق فهو موجود، ومش هتضيفه تاني.
+5. **Codemagic** ← **Add application** ← المستودع ← `codemagic.yaml`.
+6. **Environment variables** في التطبيق (أو في مجموعات الفريق لو عاوزها مشتركة):
 
-```bash
-ssh-keygen -t rsa -b 2048 -m PEM -f ~/ios_distribution_private_key -q -N ""
-```
+   | المجموعة | المتغير | القيمة |
+   |---|---|---|
+   | `shorebird_credentials` | `SHOREBIRD_TOKEN` | نفس بتاع GitHub |
+   | `shorebird_credentials` | `CERTIFICATE_PRIVATE_KEY` | محتوى المفتاح الخاص لشهادة التوزيع كله |
+   | `mushafi_keys` | `GOOGLE_MAPS_API_KEY` | مفتاح خرائط iOS |
+
+   علّمهم كلهم **Secret**. `CERTIFICATE_PRIVATE_KEY`: استعمل مفتاح تطبيقك السابق لنفس فريق Apple (Apple بتحدد عدد
+   الشهادات)، ولو مفيش: `ssh-keygen -t rsa -b 2048 -m PEM -f ~/ios_distribution_private_key -q -N ""`.
+7. **GitHub secrets:** `CODEMAGIC_APP_ID` (من رابط التطبيق)، و`CODEMAGIC_API_TOKEN` (نفس توكن تطبيقك السابق).
+8. **أول تجربة:** Release & Deploy، علّم `ios` بس، و`publish_mode: draft` (TestFlight).
+
+مع كل إصدار `publish` يرسل `ios-release` صفحة App Store (النصوص دائمًا، والصور عند `upload_screenshots: auto`)
+بمفتاح `CI CD` قبل رفع النسخة. إن فشلت هذه الخطوة تُرفع النسخة ويظهر تحذير في السجل.
 
 ## إصدار جديد
 
@@ -59,7 +73,8 @@ ssh-keygen -t rsa -b 2048 -m PEM -f ~/ios_distribution_private_key -q -N ""
 3. إن أضافت النسخة ميزة جديدة، أضف اسمها إلى `enabled_features` في Firebase Remote Config وانشره، وإلا وصلت
    متوقفة (`docs/REMOTE_CONFIG_KEYS.md`).
 4. حدّث `ios/fastlane/metadata/{ar-SA,en-US}/release_notes.txt` لـ App Store.
-5. شغّل «Release & Deploy» يدويًا من Actions، وعلّم على المتاجر الثلاثة، و`publish_mode: publish`.
+5. شغّل «Release & Deploy» يدويًا من Actions، وعلّم على ما تريد من المتاجر (كل منصة وحدها ممكنة)، و`publish_mode: publish`.
+   في أول إصدار على App Store اختر `upload_screenshots: auto`.
 
 | `publish_mode` | Google Play | AppGallery | iOS |
 |---|---|---|---|

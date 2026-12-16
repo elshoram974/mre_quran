@@ -109,19 +109,40 @@ github.com/elshoram974/mre_quran ← Settings ← Secrets and variables ← Acti
 | `HUAWEI_APP_ID` | AppGallery Connect ← التطبيق ← **App information** ← APP ID | Huawei |
 | `CODEMAGIC_API_TOKEN`، `CODEMAGIC_APP_ID` | من Codemagic (التوكن من إعدادات حسابك، والرقم من رابط التطبيق) | iOS |
 | `IOS_MAPS_API_KEY` | مفتاح خرائط iOS | patch لـ iOS |
-| `ASC_KEY_ID`، `ASC_ISSUER_ID`، `ASC_KEY_BASE64` | App Store Connect ← Users and Access ← Integrations، مفتاح بصلاحية App Manager، و`base64` لملف `.p8` | رفع وصف وصور App Store |
+| `ASC_KEY_ID`، `ASC_ISSUER_ID`، `ASC_KEY_BASE64` | App Store Connect ← Users and Access ← Integrations، مفتاح بصلاحية App Manager، و`base64` لملف `.p8` | «Store listing» لـ App Store بس (اختياري) |
 
 المتغيّر (Variables) `PLAY_TRACK` اختياري، وقيمته الافتراضية `alpha` (الاختبار المغلق).
 
 ### مرة واحدة: Codemagic (iOS)
 
-1. ضيف المستودع، واربط App Store Connect باسم `CI CD` بالظبط.
-2. مجموعة `shorebird_credentials` فيها `SHOREBIRD_TOKEN`.
-3. مجموعة `mushafi_keys` فيها `GOOGLE_MAPS_API_KEY`.
-4. في أي مجموعة منهم `CERTIFICATE_PRIVATE_KEY` (Secret): المفتاح الخاص لشهادة التوزيع. استعمل مفتاح تطبيق سابق لنفس
-   فريق Apple لو موجود، وإلا: `ssh-keygen -t rsa -b 2048 -m PEM -f ~/ios_distribution_private_key -q -N ""`.
-5. في Apple Developer: فعّل App Groups (`group.net.mrecode.mreQuran`) وTime Sensitive Notifications على
-   `net.mrecode.mreQuran`، وApp Groups على `net.mrecode.mreQuran.PrayerWidget`.
+الترتيب مهم:
+
+1. **Apple Developer** ← Identifiers: `net.mrecode.mreQuran` (فعّل **App Groups** بالمجموعة
+   `group.net.mrecode.mreQuran`، و**Time Sensitive Notifications**)، و`net.mrecode.mreQuran.PrayerWidget` (**App Groups**
+   بنفس المجموعة).
+2. **App Store Connect** ← تطبيق جديد بـ Bundle ID `net.mrecode.mreQuran`، واملأ الخصوصية والتقييم العمري والسعر والدول
+   وبيانات المراجعة.
+3. **ارفع الكود على GitHub.** Codemagic بيقرا `codemagic.yaml` من المستودع.
+4. **Codemagic** ← Team settings ← Team integrations ← **Developer Portal**: مفتاح API اسمه `CI CD` بالظبط. لو هو نفس
+   حساب Apple بتاع تطبيق سابق فهو موجود، ومش هتضيفه تاني.
+5. **Codemagic** ← **Add application** ← المستودع ← `codemagic.yaml`.
+6. **Environment variables** في التطبيق (أو في مجموعات الفريق لو عاوزها مشتركة):
+
+   | المجموعة | المتغير | القيمة |
+   |---|---|---|
+   | `shorebird_credentials` | `SHOREBIRD_TOKEN` | نفس بتاع GitHub |
+   | `shorebird_credentials` | `CERTIFICATE_PRIVATE_KEY` | محتوى المفتاح الخاص لشهادة التوزيع كله |
+   | `mushafi_keys` | `GOOGLE_MAPS_API_KEY` | مفتاح خرائط iOS |
+
+   علّمهم كلهم **Secret**. `CERTIFICATE_PRIVATE_KEY`: استعمل مفتاح تطبيقك السابق لنفس فريق Apple (Apple بتحدد عدد
+   الشهادات)، ولو مفيش: `ssh-keygen -t rsa -b 2048 -m PEM -f ~/ios_distribution_private_key -q -N ""`.
+7. **GitHub secrets:** `CODEMAGIC_APP_ID` (من رابط التطبيق)، و`CODEMAGIC_API_TOKEN` (نفس توكن تطبيقك السابق).
+8. **أول تجربة:** Release & Deploy، علّم `ios` بس، و`publish_mode: draft` (TestFlight).
+
+**المفاتيح تتحط فين؟** اللي بيبني هو اللي بياخد المفتاح: بناء iOS على Codemagic، فمفاتيحه هناك. GitHub محتاج بس يشغّل
+Codemagic (`CODEMAGIC_*`)، وpatch لـ iOS بيتبني على GitHub فبياخد `SHOREBIRD_TOKEN` و`IOS_MAPS_API_KEY`.
+
+مع كل `publish` بيبعت Codemagic وصف App Store بمفتاح `CI CD`. الصور بتتبعت لو اخترت `upload_screenshots: auto`.
 
 ### كل إصدار
 
@@ -131,7 +152,8 @@ github.com/elshoram974/mre_quran ← Settings ← Secrets and variables ← Acti
    - `ios/fastlane/metadata/{ar-SA,en-US}/release_notes.txt`.
 3. لو فيه ميزة جديدة: ضيف اسمها لـ `enabled_features` في Firebase Remote Config، وإلا هتوصل مقفولة.
 4. شغّل الفحص، وبعدين commit وpush.
-5. GitHub ← Actions ← **Release & Deploy** ← Run workflow، وعلّم على المتاجر:
+5. GitHub ← Actions ← **Release & Deploy** ← Run workflow، وعلّم على المتجر أو المتاجر اللي عاوزها. كل منصة لوحدها
+   ينفع. أول مرة على App Store اختار `upload_screenshots: auto`.
 
 | `publish_mode` | Google Play | AppGallery | iOS |
 |---|---|---|---|
@@ -140,7 +162,8 @@ github.com/elshoram974/mre_quran ← Settings ← Secrets and variables ← Acti
 
 - رفع فرع `production` بيشغّل **Google Play لوحده**. متعلّمش على Google Play بعده يدويًا لنفس رقم البناء، عشان
   Shorebird بيرفض إصدارين لنفس النسخة.
-- لو الرفع للمتجر فشل بعد البناء: أعد التشغيل وحط رقم التشغيلة في `reuse_android_aab_run_id`.
+- لو الرفع للمتجر فشل بعد البناء: أعد التشغيل وحط رقم التشغيلة في `reuse_android_aab_run_id`. ونفس الطريقة لو
+  رفعت Google Play وعاوز AppGallery بنفس رقم البناء بعدين.
 - أول إصدار على App Store: لو Codemagic ما عرفش يقدّمه، النسخة بتبقى اترفعت. اختارها في App Store Connect واضغط
   **Add for Review**.
 
