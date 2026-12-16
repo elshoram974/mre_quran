@@ -124,6 +124,15 @@ void main() {
         showTafsir(root, MushafEditions.hafs, text!, const AyahRef(2, 255)),
       );
       await run(3);
+      // On a short screen, as the Duo's outer one, this long ayah fills the
+      // sheet and the picture would hold no tafsir.
+      if (tester.view.physicalSize.height / tester.view.devicePixelRatio <
+          700) {
+        await tester.drag(
+          find.byType(SheetAyahCard).first,
+          const Offset(0, -260),
+        );
+      }
       await shot('tafsir');
       Navigator.of(root, rootNavigator: true).pop();
       await run(2);
