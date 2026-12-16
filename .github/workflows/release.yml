@@ -43,9 +43,13 @@ on:
         description: 'Optional: the run whose android-release artifact to upload again, without a new build (same version).'
         type: string
         default: ''
+      all_tests:
+        description: 'Run every test, not only those of what changed'
+        type: boolean
+        default: false
 
 # `actions: read` is for `reuse_android_aab_run_id`, which takes the bundle of
-# another run.
+# another run, and for the checks to find the last run that passed.
 permissions:
   contents: read
   actions: read
@@ -68,7 +72,11 @@ jobs:
     name: Checks
     runs-on: ubuntu-latest
     steps:
+      # The history, to tell what changed (file contents come as needed).
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
 
       - uses: subosito/flutter-action@v2
         with:
@@ -84,6 +92,10 @@ jobs:
       - name: Analyze
         run: flutter analyze
 
+      # Only the tests of what changed (tool/affected_tests.py) since the
+      # checks last passed on this branch; on a pull request, since its base;
+      # with neither, since the previous version.
+      #
       # Golden images are drawn on macOS; Linux renders text differently.
       # The prayer and reminder tests put their place in Cairo and read the
       # machine's clock, as the app reads the phone's, so the runner is set to
@@ -91,7 +103,21 @@ jobs:
       - name: Tests
         env:
           TZ: Africa/Cairo
-        run: flutter test --exclude-tags golden
+          GH_TOKEN: ${{ github.token }}
+          ALL_TESTS: ${{ inputs.all_tests }}
+        run: |
+          set -e
+          if [ -n "$GITHUB_BASE_REF" ]; then
+            base="origin/$GITHUB_BASE_REF"
+          else
+            base=$(gh run list --workflow release.yml --branch "$GITHUB_REF_NAME" \
+              --status success --limit 1 --json headSha --jq '.[0].headSha // ""' || true)
+          fi
+          git cat-file -e "$base^{commit}" 2>/dev/null || base=
+          args=()
+          if [ -n "$base" ]; then args+=(--base "$base"); fi
+          if [ "$ALL_TESTS" = "true" ]; then args+=(--all); fi
+          python3 tool/affected_tests.py "${args[@]}" --run --exclude-tags golden
 
       - name: Store listings within the stores' rules
         run: python3 tool/validate_store_metadata.py

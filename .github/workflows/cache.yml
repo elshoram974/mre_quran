@@ -1,0 +1,29 @@
+# After each run of the other workflows, only the newest of each cache is kept
+# (tool/prune_caches.py): old Flutter, Gradle and Shorebird ones would fill the
+# repository's 10 GB.
+name: Cache cleanup
+
+on:
+  workflow_run:
+    workflows: ['Release & Deploy', 'Shorebird Patch']
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: cache-cleanup
+
+jobs:
+  prune:
+    name: Delete replaced caches
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Delete
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tool/prune_caches.py

@@ -2243,3 +2243,11 @@ the same cache.
 - **Found, not fixed (2026-12-16):** places beside the date line (Samoa, Kiritimati) get the prayer times of the
   wrong day; in the far north and south Asr can fall after Maghrib; the bundled zone database is older than some
   phones' (Vancouver, Edmonton, Winnipeg, Havana), so an app reminder there can come an hour off on Android.
+
+## D-160: CI runs the tests of what changed, and keeps one of each cache
+
+- **Asked:** not thousands of tests on every run, and no pile of old versions filling the cache (2026-12-16).
+- **Decision:** the checks run `tool/affected_tests.py`: the tests of the features a change is in, since the checks
+  last passed. Dependency changes run everything, as does the «all_tests» tick box. `cache.yml` deletes each cache a
+  newer one replaced. Codemagic caches nothing.
+- **Accepted:** a change in one feature that breaks another's test is not caught until a full run.

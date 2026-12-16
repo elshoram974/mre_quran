@@ -22,10 +22,8 @@ workflows:
         # auto replaces the live screenshots with the repository's; skip leaves
         # them. The GitHub release workflow sets it per run.
         UPLOAD_SCREENSHOTS: 'skip'
-    cache:
-      cache_paths:
-        - $HOME/.shorebird
-        - $HOME/.pub-cache
+    # No cache: Codemagic keeps one for each workflow and only adds to it, old
+    # Shorebird Flutters and packages included, for a few releases a month.
     scripts:
       - name: Store texts and version
         # Before anything is built: Shorebird releases a version once only.

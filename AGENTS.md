@@ -5,9 +5,10 @@
 - Use the latest stable Flutter (3.50.0, Dart 3.14.0) on the PATH. No FVM or other version manager.
 - Run `flutter pub get` after a dependency change.
 - Run `dart format --output=none --set-exit-if-changed lib test`.
-- Run `flutter analyze` and `flutter test` before committing.
+- Run `flutter analyze` and `python3 tool/affected_tests.py --base HEAD --run` (the tests of what changed, D-160)
+  before committing. The whole suite runs only when asked for.
 - The prayer and reminder tests expect the machine's clock to be Cairo's, as CI sets it: elsewhere run
-  `TZ=Africa/Cairo flutter test`.
+  `TZ=Africa/Cairo` in front of the command.
 - Measure performance with the commands in `docs/PERFORMANCE.md` after changing start-up, the shell, sheets, or the index.
 - Releases are built by CI with Shorebird and go to Google Play's closed testing until the owner says otherwise;
   AppGallery and App Store releases go to production (`docs/RELEASE.md`). Raise the build number in `pubspec.yaml` and rewrite the release notes under
