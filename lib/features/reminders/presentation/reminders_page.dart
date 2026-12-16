@@ -25,12 +25,12 @@ import '../../adhkar/domain/adhkar_collection.dart';
 import '../../adhkar/domain/adhkar_reminder_plan.dart';
 import '../../adhkar/domain/reminder_setting.dart';
 import '../../adhkar/domain/weekly_reminder.dart';
-import '../../fasting/application/fasting_reminders_provider.dart';
 import '../../fasting/presentation/fasting_reminders_section.dart';
 import '../../prayer/application/prayer_provider.dart';
 import '../../prayer/domain/prayer_alerts.dart';
 import '../../prayer/domain/prayer_times.dart';
 import '../../settings/application/digits_provider.dart';
+import '../application/active_reminders_provider.dart';
 import '../application/custom_reminders_provider.dart';
 import 'after_prayer_adhkar_setting.dart';
 import 'my_reminders_section.dart';
@@ -148,18 +148,7 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
     // Some reminders are on from the start. Where the phone lets none show,
     // that is said here, where the person came for them, with the button that
     // allows them: opening the page asks for nothing.
-    final someOn =
-        !waiting &&
-        (weeklySettings.values.any((setting) => setting.enabled) ||
-            settings.values.any((setting) => setting.enabled) ||
-            (ref.watch(fastingRemindersProvider).value?.fasts.isNotEmpty ??
-                false) ||
-            (ref
-                    .watch(customRemindersProvider)
-                    .value
-                    ?.any((reminder) => reminder.enabled) ??
-                false) ||
-            prayer.settings.adhkarReminder);
+    final someOn = !waiting && ref.watch(activeReminderCountProvider) > 0;
 
     final features = ref.watch(featuresProvider);
     Widget timeRow(int minutes, Future<void> Function(int) save) =>
