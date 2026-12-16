@@ -1438,9 +1438,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get shortcutPrayer => 'مواقيت الصلاة والأذان';
 
   @override
-  String get shortcutAdhkar => 'الأذكار والأدعية';
-
-  @override
   String get shortcutReader => 'متابعة القراءة';
 
   @override

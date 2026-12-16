@@ -735,7 +735,6 @@
   },
   "qiblaTitle": "القبلة",
   "shortcutPrayer": "مواقيت الصلاة والأذان",
-  "shortcutAdhkar": "الأذكار والأدعية",
   "shortcutReader": "متابعة القراءة",
   "qiblaTileSubtitle": "بوصلة تشير إلى الكعبة",
   "qiblaDirectionLine": "القبلة: {degrees}° · {direction}",

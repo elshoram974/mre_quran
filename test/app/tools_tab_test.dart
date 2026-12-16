@@ -192,10 +192,15 @@ void main() {
     expect(find.byType(ToolsPage, skipOffstage: false), findsOneWidget);
   });
 
-  testWidgets('the adhkar shortcut opens the Tools tab', (tester) async {
+  testWidgets('the adhkar shortcut opens the adhkar section over the Tools '
+      'tab', (tester) async {
     final container = await _pump(tester, AppRoute.reader.path);
     await AppShortcut.adhkar.open(container.read(routerProvider));
     await tester.pumpAndSettle();
-    expect(find.byType(ToolsPage), findsOneWidget);
+    final page = tester.widget<AdhkarSectionPage>(
+      find.byType(AdhkarSectionPage),
+    );
+    expect(page.section.name, 'adhkar');
+    expect(find.byType(ToolsPage, skipOffstage: false), findsOneWidget);
   });
 }

@@ -850,7 +850,6 @@
   },
   "qiblaTitle": "Qibla",
   "shortcutPrayer": "Prayer times and adhan",
-  "shortcutAdhkar": "Adhkar and duas",
   "shortcutReader": "Continue reading",
   "qiblaTileSubtitle": "A compass that points to the Kaaba",
   "qiblaDirectionLine": "Qibla: {degrees}° · {direction}",

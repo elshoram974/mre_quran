@@ -268,6 +268,7 @@
 - **Decision:** `quick_actions` (Flutter team) offers prayer times and adhan, Qibla, adhkar, and continue
   reading on a long press of the icon, named in the app's language and opened through the typed routes. Their
   icons are the app's own Material icons, drawn by `tool/app_icon/render_shortcut_icons_test.dart`.
+  Which four, and in what order, is D-150.
 
 ## D-032: The launch screen goes the moment the first screen is ready
 
@@ -2130,3 +2131,12 @@ the same cache.
 - **For parents:** the section is for a parent teaching their child. The store audience stays 13 and over, so the app
   is not under Google Play's Families policy (`docs/STORE_SUBMISSION.md`).
 
+## D-150: The icon's shortcuts follow what the person uses
+
+- **Asked:** a shortcut for every feature; the feature gone into moves to the top and pushes the others down, and
+  only as many as a launcher shows are offered (2026-12-16).
+- **Decision:** every feature with a page of its own can be a shortcut. Four are offered, the last used first; until
+  something is used they are the prayer times, the adhkar, the Qibla and the reader. A use is opening the page, not
+  returning to it. A feature turned off by Remote Config is not offered. The order is kept on the phone only.
+- **Consequence:** the reader drops out of the four once four other features were used; tapping the app's icon
+  still opens on it.

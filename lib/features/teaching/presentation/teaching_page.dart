@@ -56,7 +56,7 @@ class TeachingPage extends ConsumerWidget {
                 padding: pagePadding(context),
                 children: [
                   AppHeroCard(
-                    watermark: Icons.child_care_outlined,
+                    watermark: Icons.school_outlined,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [

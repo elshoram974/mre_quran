@@ -1448,9 +1448,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shortcutPrayer => 'Prayer times and adhan';
 
   @override
-  String get shortcutAdhkar => 'Adhkar and duas';
-
-  @override
   String get shortcutReader => 'Continue reading';
 
   @override

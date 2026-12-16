@@ -33,6 +33,15 @@ const Map<AppShortcut, IconData> _icons = {
   AppShortcut.mosques: Icons.place_outlined,
   AppShortcut.adhkar: Icons.volunteer_activism_outlined,
   AppShortcut.reader: Icons.auto_stories_outlined,
+  AppShortcut.listen: Icons.headphones_outlined,
+  AppShortcut.teaching: Icons.school_outlined,
+  AppShortcut.duas: Icons.front_hand_outlined,
+  AppShortcut.prayerCalendar: Icons.calendar_month_outlined,
+  AppShortcut.prayerGuide: Icons.menu_book_outlined,
+  AppShortcut.prayerAlarms: Icons.alarm_outlined,
+  AppShortcut.reminders: Icons.notifications_active_outlined,
+  AppShortcut.playlists: Icons.queue_music_outlined,
+  AppShortcut.search: Icons.search,
 };
 
 void main() {

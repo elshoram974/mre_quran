@@ -17,7 +17,7 @@ extension ToolsFeatureView on ToolsFeature {
     ToolsFeature.qibla => Icons.explore_outlined,
     ToolsFeature.prayerAlarms => Icons.alarm_outlined,
     ToolsFeature.prayerCalendar => Icons.calendar_month_outlined,
-    ToolsFeature.teaching => Icons.child_care_outlined,
+    ToolsFeature.teaching => Icons.school_outlined,
     ToolsFeature.listen => Icons.headphones_outlined,
   };
 
