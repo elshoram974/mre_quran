@@ -191,16 +191,20 @@ def wanted?(options, key)
   options[key].to_s.strip.downcase != 'false'
 end
 
-# AppGallery refuses a submission while it is still processing the bundle.
-def submit_huawei!(credentials)
-  attempts = 6
+# AppGallery refuses a submission while it is still processing the bundle,
+# which can take a while: asked every minute, for 20 minutes.
+def submit_huawei!(credentials, attempts: 20)
   attempts.times do |attempt|
     begin
       huawei_appgallery_connect_submit_for_review(credentials)
       return
     rescue StandardError => e
       busy = ['204144727', '204144660', 'being compiled', 'currently processing']
-      raise e unless busy.any? { |code| e.message.include?(code) } && attempt < attempts - 1
+      raise e unless busy.any? { |code| e.message.include?(code) }
+      if attempt == attempts - 1
+        UI.user_error!("AppGallery is still processing the bundle. It is uploaded: " \
+                       "submit it for review from AppGallery Connect. #{e.message}")
+      end
 
       UI.important('AppGallery is still processing the bundle; trying again in a minute.')
       sleep(60)
@@ -208,29 +212,60 @@ def submit_huawei!(credentials)
   end
 end
 
+# The store page on Google Play, without a release. Play keeps a listing with a
+# release, so the newest one on the track is named; nothing in it changes.
+def send_play_listing(track:, texts:, pictures:, check:)
+  codes = google_play_track_version_codes(track: track, json_key: ENV['PLAY_CONFIG_JSON'])
+  UI.user_error!("The '#{track}' track has no release yet: send one first.") if codes.empty?
+  upload_to_play_store(
+    track: track,
+    version_code: codes.map(&:to_i).max,
+    json_key: ENV['PLAY_CONFIG_JSON'],
+    metadata_path: pictures ? play_listing : PLAY_METADATA,
+    skip_upload_apk: true,
+    skip_upload_aab: true,
+    skip_upload_changelogs: true,
+    skip_upload_metadata: !texts,
+    skip_upload_images: !pictures,
+    skip_upload_screenshots: !pictures,
+    sync_image_upload: true,
+    validate_only: check
+  )
+end
+
 platform :android do
   # A published release takes the store page with it: the texts unless
   # texts:false, the icon, feature graphic and screenshots unless
   # pictures:false. Pictures already on Google Play are not sent again, and an
   # empty folder leaves Play's own. A draft takes only its notes.
+  #
+  # The page goes after the release and apart from it, so that a refused text or
+  # picture cannot lose a release Shorebird has already recorded.
   desc 'Send the bundle, its release notes and the store page to a Google Play track (closed testing by default)'
   lane :deploy_play_store do |options|
     draft = draft?(options)
-    texts = !draft && wanted?(options, :texts)
-    pictures = !draft && wanted?(options, :pictures)
+    track = options[:track] || 'alpha'
     upload_to_play_store(
-      track: options[:track] || 'alpha',
+      track: track,
       aab: artifact!(options),
       json_key: ENV['PLAY_CONFIG_JSON'],
       release_status: draft ? 'draft' : 'completed',
-      metadata_path: pictures ? play_listing : PLAY_METADATA,
+      metadata_path: PLAY_METADATA,
       skip_upload_apk: true,
-      skip_upload_metadata: !texts,
-      skip_upload_images: !pictures,
-      skip_upload_screenshots: !pictures,
-      skip_upload_changelogs: false,
-      sync_image_upload: true
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+      skip_upload_changelogs: false
     )
+    texts = wanted?(options, :texts)
+    pictures = wanted?(options, :pictures)
+    next if draft || !(texts || pictures)
+
+    begin
+      send_play_listing(track: track, texts: texts, pictures: pictures, check: false)
+    rescue StandardError => e
+      warn_visibly("The release is on Google Play, but its store page was not sent: #{e.message}")
+    end
   end
 
   # The page (texts:, pictures:) must not fail a release: the bundle is already
@@ -258,30 +293,13 @@ platform :android do
     submit_huawei!(credentials) unless draft?(options)
   end
 
-  # Google Play keeps a listing with a release, so the newest one on the track
-  # is named; nothing in it changes.
   desc 'Send the store listing (texts:, pictures:) to Google Play'
   lane :upload_listing do |options|
     texts = wanted?(options, :texts)
     pictures = wanted?(options, :pictures)
     UI.user_error!('Neither texts nor pictures were asked for.') unless texts || pictures
-    track = options[:track] || 'alpha'
-    codes = google_play_track_version_codes(track: track, json_key: ENV['PLAY_CONFIG_JSON'])
-    UI.user_error!("The '#{track}' track has no release yet: send one first.") if codes.empty?
-    upload_to_play_store(
-      track: track,
-      version_code: codes.map(&:to_i).max,
-      json_key: ENV['PLAY_CONFIG_JSON'],
-      metadata_path: pictures ? play_listing : PLAY_METADATA,
-      skip_upload_apk: true,
-      skip_upload_aab: true,
-      skip_upload_changelogs: true,
-      skip_upload_metadata: !texts,
-      skip_upload_images: !pictures,
-      skip_upload_screenshots: !pictures,
-      sync_image_upload: true,
-      validate_only: options[:check].to_s != 'false'
-    )
+    send_play_listing(track: options[:track] || 'alpha', texts: texts, pictures: pictures,
+                      check: options[:check].to_s != 'false')
   end
 
   # Waits in AppGallery Connect for a submission from its console.
