@@ -2,6 +2,7 @@
 """Takes the store screenshots from a running simulator or emulator.
 
     tool/store_screenshots.py PRESET DEVICE_ID
+    tool/store_screenshots.py appgallery
 
 PRESET is play-phone, play-7, play-10, iphone (6.9"), iphone-63 (6.3"), ipad
 (13"), duo-outer or duo-inner. DEVICE_ID is what `flutter devices` lists. The
@@ -11,6 +12,10 @@ Device Hub, which has no command line for it. It runs
 and in English, captures the device's screen at each screen it announces, and
 writes JPEGs (no transparency, which both stores require) where fastlane reads
 them. An Android emulator is given the preset's screen size for the run.
+
+AppGallery's pictures are made from Google Play's: its icon from the 512 one,
+and its screenshots from the first five phone ones, at the 720x1280 its table
+gives for phones. play-phone remakes them; `appgallery` alone does only that.
 """
 
 import argparse
@@ -23,6 +28,8 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PLAY = ROOT / "android/fastlane/metadata/android"
 APPLE = ROOT / "ios/fastlane/screenshots"
+APPGALLERY = ROOT / "android/fastlane/metadata/huawei"
+STORE = ROOT / "app_assets/store"
 
 # Preset: Android screen size and density, and the Play folder.
 ANDROID = {
@@ -125,12 +132,34 @@ def capture(preset, device, target):
             str(png), "--out", str(target))
 
 
+def appgallery():
+    """AppGallery's icon and screenshots, from Google Play's."""
+    run("sips", "-z", "216", "216", str(STORE / "icon-512.png"),
+        "--out", str(STORE / "icon-216.png"))
+    for language in PLAY_LANGUAGE.values():
+        phone = PLAY / language / "images" / "phoneScreenshots"
+        folder = APPGALLERY / language / "screenshots"
+        folder.mkdir(parents=True, exist_ok=True)
+        for old in folder.glob("*.jpg"):
+            old.unlink()
+        for source in sorted(phone.glob("[0-9]*.jpg"))[:5]:
+            run("sips", "-z", "1280", "720", "-s", "format", "jpeg",
+                "-s", "formatOptions", "90", str(source),
+                "--out", str(folder / source.name))
+            print(f"made {(folder / source.name).relative_to(ROOT)}", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("preset", choices=[*ANDROID, *IOS])
-    parser.add_argument("device")
+    parser.add_argument("preset", choices=[*ANDROID, *IOS, "appgallery"])
+    parser.add_argument("device", nargs="?")
     arguments = parser.parse_args()
     preset, device = arguments.preset, arguments.device
+    if preset == "appgallery":
+        appgallery()
+        return
+    if not device:
+        parser.error("DEVICE_ID is needed to take screenshots")
     prefix, display = IOS.get(preset, ("", None))
     if display and screen_is_off(device, display):
         sys.exit("that screen is off: fold or unfold the simulator in Device Hub")
@@ -167,6 +196,8 @@ def main():
             sys.exit(f"the run failed; captured {taken}")
     finally:
         restore(preset, device)
+    if preset == "play-phone":
+        appgallery()
 
 
 if __name__ == "__main__":

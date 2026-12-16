@@ -29,7 +29,8 @@ Actions ← «Store listing». لا تُعدّل الصور يدويًا: غيّ
 | App Store iPhone Duo، الشاشة الخارجية | `duo-outer` | 1398×2034 |
 | App Store iPad 13" | `ipad` | 2064×2752 |
 
-AppGallery: استعمل صور هاتف Google Play.
+AppGallery: أول خمس صور هاتف Google Play بمقاس 720×1280، وأيقونة 216×216، تصنعها `tool/store_screenshots.py appgallery`
+(ويصنعها `play-phone` وحده) في `android/fastlane/metadata/huawei/` و`app_assets/store/icon-216.png`.
 
 المتجر يقبل عشر صور لـ iPhone Duo للشاشتين معًا، فتأخذ كل شاشة أول خمس صفحات. الشاشة الداخلية لا تُلتقط إلا
 والمحاكي مفتوح (غير مطوي) من Device Hub، فلا يوجد أمر لفتحه.

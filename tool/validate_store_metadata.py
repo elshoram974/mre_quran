@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Checks the store listings in the repository against what the stores accept.
 
-Run it after any change under `*/fastlane/metadata`, `ios/fastlane/screenshots`
-or `app_assets/store` (rules: docs/STORE_METADATA.md). CI runs it before every
+Run it after any change under `*/fastlane/metadata`, `ios/fastlane/screenshots`,
+`app_assets/store` or the app's name (rules: docs/STORE_METADATA.md). CI runs it before every
 release and listing upload, so that a refused text stops the run before
 anything is built or sent.
 
@@ -21,13 +21,16 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 PLAY = ROOT / "android/fastlane/metadata/android"
 IOS = ROOT / "ios/fastlane/metadata"
 SHOTS = ROOT / "ios/fastlane/screenshots"
+APPGALLERY = ROOT / "android/fastlane/metadata/huawei"
+STORE = ROOT / "app_assets/store"
 APP_STORE_ID = "6845454966"
 
 PLAY_LANGUAGES = ("ar", "en-US")
 IOS_LANGUAGES = ("ar-SA", "en-US")
 
 # Characters, counted as Unicode code points. AppGallery takes the Play texts
-# (android/fastlane/Fastfile), and its limits are no lower than Play's.
+# (android/fastlane/Fastfile), and its limits are no lower than Play's; its app
+# name is the one under the icon (android/app/src/main/res/values*/strings.xml).
 PLAY_LIMITS = {
     "title.txt": 30,
     "short_description.txt": 80,
@@ -174,19 +177,47 @@ def check_play_pictures():
                 if size is None:
                     error(path, "not a PNG or JPEG")
                     continue
-                width, height, _ = size
+                width, height, alpha = size
+                if alpha:
+                    error(path, "has an alpha channel, which Google Play refuses")
                 short, long = sorted((width, height))
                 if short < 320 or long > 3840 or long > 2 * short:
                     error(path, f"{width}x{height}: sides 320 to 3840, the long one at most twice the short")
                 if path.stat().st_size > 8 * 1024 * 1024:
                     error(path, "over 8 MB")
     for name, wanted, most in (("feature-graphic.png", (1024, 500), 15), ("icon-512.png", (512, 512), 1)):
-        path = ROOT / "app_assets/store" / name
+        path = STORE / name
         size = picture(path) if path.is_file() else None
         if size is None or size[:2] != wanted:
             error(path, f"must be a {wanted[0]}x{wanted[1]} picture")
         elif path.stat().st_size > most * 1024 * 1024:
             error(path, f"over {most} MB")
+        elif name == "feature-graphic.png" and size[2]:
+            error(path, "has an alpha channel, which Google Play refuses")
+
+
+def check_appgallery():
+    """The name under the icon, and the pictures `tool/store_screenshots.py appgallery` makes."""
+    for values, language in (("values-ar", "ar"), ("values", "en-US")):
+        path = ROOT / "android/app/src/main/res" / values / "strings.xml"
+        found = re.search(r'<string name="app_name">([^<]+)</string>', path.read_text(encoding="utf-8"))
+        if not found or not 1 <= len(found.group(1).strip()) <= 64:
+            error(path, "AppGallery needs app_name, 1 to 64 characters")
+        folder = APPGALLERY / language / "screenshots"
+        found = pictures(folder)
+        if not 3 <= len(found) <= 5:
+            error(folder, f"{len(found)} pictures, AppGallery takes 3 to 5")
+        for path in found:
+            size = picture(path)
+            if size is None or size[:2] != (720, 1280):
+                error(path, "must be a 720x1280 PNG or JPEG")
+            elif path.stat().st_size > 2 * 1024 * 1024:
+                error(path, "over 2 MB")
+    icon = STORE / "icon-216.png"
+    if not icon.is_file() or icon.read_bytes()[:4] != b"\x89PNG" or picture(icon)[:2] != (216, 216):
+        error(icon, "AppGallery's icon must be a 216x216 PNG")
+    elif icon.stat().st_size > 500 * 1024:
+        error(icon, "over 500 KB")
 
 
 def check_apple_pictures():
@@ -237,6 +268,7 @@ def check_version(live):
 def main():
     check_texts()
     check_play_pictures()
+    check_appgallery()
     check_apple_pictures()
     check_version("--live" in sys.argv[1:])
     if errors:

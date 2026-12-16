@@ -32,7 +32,9 @@ Characters, not bytes (`wc -c` overcounts Arabic).
 | | `description.txt` | 4000 |
 | | `release_notes.txt` | 4000 |
 
-AppGallery has no files of its own: it takes the Google Play texts, so they must suit both.
+AppGallery has no texts of its own: it takes the Google Play texts, so they must suit both. Its app name is the
+one under the icon, `app_name` in `android/app/src/main/res/values{,-ar}/strings.xml`, so the store and the phone
+show the same name.
 
 There are two languages, Arabic and English. A change goes into both, saying the same things. Add no other
 language unless the owner asks.
@@ -69,7 +71,9 @@ language unless the owner asks.
 - Taken from the real app with `tool/store_screenshots.py`, never drawn or edited to show what the app does not do.
 - Retake them when a screen they show changes. The memorising page is left out on purpose.
 - Google Play: 2 to 8 phone pictures, up to 8 for each tablet size, sides 320 to 3840, the long one at most
-  twice the short, 8 MB. Feature graphic 1024x500, icon 512x512.
+  twice the short, 8 MB, no transparency. Feature graphic 1024x500 without transparency, icon 512x512.
+- AppGallery: made from Google Play's by `tool/store_screenshots.py appgallery` (play-phone runs it too), never by
+  hand: the first five phone pictures at 720x1280, 2 MB at most, and a 216x216 PNG icon under 500 KB.
 - App Store: 1 to 10 for each screen, at Apple's exact sizes (the script lists them), no transparency. iPhone 6.9"
   and iPad 13" are required.
 
