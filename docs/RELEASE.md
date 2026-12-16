@@ -39,6 +39,14 @@ shorebird init --display-name "Mushafi"
 (`group.net.mrecode.mreQuran`) وTime Sensitive Notifications على معرّف التطبيق، وApp Groups على
 `net.mrecode.mreQuran.PrayerWidget`.
 
+يحتاج التوقيع أيضًا إلى `CERTIFICATE_PRIVATE_KEY` (Secret) في إحدى المجموعتين: المفتاح الخاص لشهادة التوزيع.
+استعمل مفتاح تطبيق سابق لنفس فريق Apple إن وُجد، لأن Apple تحدّ عدد شهادات التوزيع. وإلا فأنشئ واحدًا واحفظه
+خارج المستودع، ثم الصق الملف كاملًا:
+
+```bash
+ssh-keygen -t rsa -b 2048 -m PEM -f ~/ios_distribution_private_key -q -N ""
+```
+
 ## إصدار جديد
 
 1. ارفع رقم البناء في `version` في `pubspec.yaml` (مثل `1.0.1+3`). المتجر يرفض رقمًا سبق رفعه.

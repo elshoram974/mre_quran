@@ -13,6 +13,7 @@ workflows:
       groups:
         - shorebird_credentials # SHOREBIRD_TOKEN
         - mushafi_keys # GOOGLE_MAPS_API_KEY
+        # CERTIFICATE_PRIVATE_KEY, needed to sign, lives in either group.
     cache:
       cache_paths:
         - $HOME/.shorebird
