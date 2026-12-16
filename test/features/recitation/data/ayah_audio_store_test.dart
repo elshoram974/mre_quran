@@ -113,6 +113,20 @@ void main() {
     await file.setLastModified(now.subtract(age));
   }
 
+  test('tidying while the first download waits leaves its folder', () async {
+    final fetcher = _FakeFetcher()..gate = Completer<void>();
+    final target = store(fetcher);
+    // The first ayah of a reciter: the folder holds nothing else yet.
+    final saving = target.save('husary', 1, 1, _url);
+    while (fetcher.opened.isEmpty) {
+      await Future<void>.delayed(const Duration(milliseconds: 1));
+    }
+    // What the storage cap does when a recitation starts.
+    await target.trim(1 << 30);
+    fetcher.gate!.complete();
+    expect((await saving).existsSync(), isTrue);
+  });
+
   test('saves under reciter/SSSAAA.mp3 and finds it again', () async {
     final progress = <double>[];
     final target = store(_FakeFetcher());

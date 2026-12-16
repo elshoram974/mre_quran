@@ -271,7 +271,9 @@ class FileAyahAudioStore implements AyahAudioStore {
     IOSink? sink;
     StreamSubscription<List<int>>? subscription;
     try {
-      await target.parent.create(recursive: true);
+      // Made before the answer is awaited: a folder with nothing in it is
+      // tidied away, and the first download of a reciter would lose its own.
+      await partial.create(recursive: true);
       if (token.isCancelled) throw cancelled;
       final opening = fetcher.open(url, token: token);
       final AyahAudioResponse response;
@@ -543,8 +545,11 @@ class FileAyahAudioStore implements AyahAudioStore {
     final root = await _folder;
     if (!await root.exists()) return;
     await for (final entity in root.list()) {
-      if (entity is Directory && await entity.list().isEmpty) {
+      if (entity is! Directory || !await entity.list().isEmpty) continue;
+      try {
         await entity.delete();
+      } on FileSystemException {
+        // A download put its file there meanwhile.
       }
     }
   }
