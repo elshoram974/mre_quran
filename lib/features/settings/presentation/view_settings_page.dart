@@ -14,6 +14,8 @@ import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_select_field.dart';
 import '../../../core/widgets/app_switch_tile.dart';
 import '../../../core/widgets/text_size_slider.dart';
+import '../../mushaf/presentation/mushaf_edition_field.dart';
+import '../../mushaf/presentation/reader_orientation.dart';
 import '../../mushaf/presentation/page_turn_field.dart';
 import '../../mushaf/presentation/reader_page_layout_field.dart';
 import '../../mushaf/presentation/surah_frame_field.dart';
@@ -127,25 +129,6 @@ class ViewSettingsPage extends ConsumerWidget {
             ),
             const SizedBox(height: AppTokens.spaceSection),
             AppSectionHeader(title: l10n.reader),
-            AppSelectField<StartupBehavior>(
-              label: l10n.startup,
-              value: settings.startupBehavior,
-              options: [
-                AppSelectOption(
-                  value: StartupBehavior.reader,
-                  label: l10n.startupMushaf,
-                  icon: Icons.menu_book_outlined,
-                ),
-                AppSelectOption(
-                  value: StartupBehavior.lastTab,
-                  label: l10n.startupLastTab,
-                  icon: Icons.history,
-                ),
-              ],
-              onChanged: (value) =>
-                  notifier.save(settings.copyWith(startupBehavior: value)),
-            ),
-            const SizedBox(height: AppTokens.spaceMedium),
             AppSelectField<ReaderMode>(
               label: l10n.readerMode,
               value: settings.readerMode,
@@ -171,12 +154,19 @@ class ViewSettingsPage extends ConsumerWidget {
                 icon: Icons.cloud_off_outlined,
               ),
             ],
+            // The reading, as the reader's own sheet offers it.
+            const SizedBox(height: AppTokens.spaceMedium),
+            MushafEditionField(
+              savedPages: settings.readerMode == ReaderMode.printed,
+            ),
             const SizedBox(height: AppTokens.spaceMedium),
             const ReaderPageLayoutField(),
             const SizedBox(height: AppTokens.spaceMedium),
             const SurahFrameField(),
             const SizedBox(height: AppTokens.spaceMedium),
             const PageTurnField(),
+            // On a phone only; it brings its own gap.
+            const ReaderOrientationField(),
             const SizedBox(height: AppTokens.spaceSection),
             AppSectionHeader(title: l10n.settingsFeel),
             AppGroupCard(
@@ -210,6 +200,26 @@ class ViewSettingsPage extends ConsumerWidget {
                       : l10n.settingsHapticsUnsupported,
                 ),
               ],
+            ),
+            const SizedBox(height: AppTokens.spaceSection),
+            AppSectionHeader(title: l10n.settingsGroupGeneral),
+            AppSelectField<StartupBehavior>(
+              label: l10n.startup,
+              value: settings.startupBehavior,
+              options: [
+                AppSelectOption(
+                  value: StartupBehavior.reader,
+                  label: l10n.startupMushaf,
+                  icon: Icons.menu_book_outlined,
+                ),
+                AppSelectOption(
+                  value: StartupBehavior.lastTab,
+                  label: l10n.startupLastTab,
+                  icon: Icons.history,
+                ),
+              ],
+              onChanged: (value) =>
+                  notifier.save(settings.copyWith(startupBehavior: value)),
             ),
           ],
         ),
