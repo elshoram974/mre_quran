@@ -27,6 +27,15 @@ workflows:
     # No cache: Codemagic keeps one for each workflow and only adds to it, old
     # Shorebird Flutters and packages included, for a few releases a month.
     scripts:
+      - name: The commit that was checked
+        # GitHub sends the commit its checks passed on; the branch may have
+        # moved since. A build started by hand has none and takes the branch.
+        script: |
+          set -e
+          if [ -z "${BUILD_COMMIT:-}" ]; then exit 0; fi
+          git cat-file -e "$BUILD_COMMIT^{commit}" 2>/dev/null || git fetch --quiet origin "$BUILD_COMMIT"
+          git checkout --quiet --detach "$BUILD_COMMIT"
+          git log -1 --format='Building %H %s'
       - name: Store texts and version
         # Before anything is built: Shorebird releases a version once only.
         script: python3 tool/validate_store_metadata.py --live

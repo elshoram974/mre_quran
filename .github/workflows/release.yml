@@ -89,52 +89,10 @@ env:
 jobs:
   verify:
     name: Checks
-    runs-on: ubuntu-latest
-    steps:
-      # The history, to tell what changed (file contents come as needed).
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          filter: blob:none
-
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          cache: true
-
-      - name: Packages
-        run: flutter pub get
-
-      - name: Format
-        run: dart format --output=none --set-exit-if-changed lib test
-
-      - name: Analyze
-        run: flutter analyze
-
-      # Only the tests of what changed (tool/affected_tests.py) since this
-      # step last passed on this branch; on a pull request, since its base;
-      # with neither, since the previous version. A run by hand can skip them
-      # (run_tests); such a run is not one they passed in.
-      #
-      # Golden images are drawn on macOS; Linux renders text differently.
-      # The prayer and reminder tests put their place in Cairo and read the
-      # machine's clock, as the app reads the phone's, so the runner is set to
-      # Cairo too: on its own UTC, Fajr has already passed when they start.
-      - name: Tests
-        if: github.event_name != 'workflow_dispatch' || inputs.run_tests
-        env:
-          TZ: Africa/Cairo
-          GH_TOKEN: ${{ github.token }}
-          ALL_TESTS: ${{ inputs.all_tests }}
-        run: |
-          set -e
-          args=(--since-ci)
-          if [ -n "$GITHUB_BASE_REF" ]; then args=(--base "origin/$GITHUB_BASE_REF"); fi
-          if [ "$ALL_TESTS" = "true" ]; then args+=(--all); fi
-          python3 tool/affected_tests.py "${args[@]}" --run --exclude-tags golden
-
-      - name: Store listings within the stores' rules
-        run: python3 tool/validate_store_metadata.py
+    uses: ./.github/workflows/checks.yml
+    with:
+      run_tests: ${{ github.event_name != 'workflow_dispatch' || inputs.run_tests }}
+      all_tests: ${{ inputs.all_tests == true }}
 
   build_android:
     name: Shorebird release (AAB)
@@ -306,6 +264,8 @@ jobs:
     needs: verify
     if: github.event_name == 'workflow_dispatch' && inputs.ios
     runs-on: ubuntu-latest
+    # Codemagic stops a build at 60 minutes; the rest is its queue.
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v7
 
@@ -313,7 +273,10 @@ jobs:
       - name: A version above the App Store's
         run: python3 tool/validate_store_metadata.py --live
 
+      # Codemagic takes a branch, not a commit: the commit checked here is
+      # sent along, and codemagic.yaml builds that one.
       - name: Start the Codemagic build
+        id: codemagic
         env:
           TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
           APP_ID: ${{ secrets.CODEMAGIC_APP_ID }}
@@ -326,8 +289,19 @@ jobs:
           if [ "$SUBMIT" = "true" ]; then workflow=ios-release; fi
           # The store page goes with ios-release only (codemagic.yaml).
           echo "iOS: the Codemagic workflow $workflow, texts $TEXTS, screenshots $SCREENSHOTS." >> "$GITHUB_STEP_SUMMARY"
-          curl --fail-with-body -sS -X POST https://api.codemagic.io/builds \
+          reply=$(curl --fail-with-body -sS -X POST https://api.codemagic.io/builds \
             -H "Content-Type: application/json" \
             -H "x-auth-token: $TOKEN" \
             -d "{\"appId\": \"$APP_ID\", \"workflowId\": \"$workflow\", \"branch\": \"$GITHUB_REF_NAME\",
-                 \"environment\": {\"variables\": {\"UPLOAD_SCREENSHOTS\": \"$SCREENSHOTS\", \"STORE_TEXTS\": \"$TEXTS\"}}}"
+                 \"environment\": {\"variables\": {\"UPLOAD_SCREENSHOTS\": \"$SCREENSHOTS\", \"STORE_TEXTS\": \"$TEXTS\",
+                                                  \"BUILD_COMMIT\": \"$GITHUB_SHA\"}}}")
+          build=$(echo "$reply" | python3 -c 'import json, sys; print(json.load(sys.stdin)["buildId"])')
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "https://codemagic.io/app/$APP_ID/build/$build" >> "$GITHUB_STEP_SUMMARY"
+
+      # Without this the job is green as soon as the build is asked for.
+      - name: Wait for the Codemagic build
+        env:
+          TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
+          BUILD: ${{ steps.codemagic.outputs.build }}
+        run: python3 tool/wait_for_codemagic.py "$BUILD"

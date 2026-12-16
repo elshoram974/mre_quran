@@ -1,9 +1,11 @@
 name: Shorebird Patch
 
 # An over-the-air fix to the Dart code of a release already installed. Nothing
-# goes to any store. Run by hand from the branch holding the fix. What a patch
-# cannot carry (native code, assets, fonts, a new permission) needs a new
-# release instead: docs/RELEASE.md.
+# goes to any store. Run by hand from the branch holding the fix, which must
+# pass the release's checks first: a patch reaches every phone at once. What a
+# patch cannot carry (native code, assets, fonts, a new permission) needs a new
+# release instead: docs/RELEASE.md. Shorebird obfuscates a patch by itself when
+# its release was obfuscated.
 
 on:
   workflow_dispatch:
@@ -29,6 +31,11 @@ on:
         type: boolean
         default: false
 
+# `actions: read` is for the checks to find the last run that passed.
+permissions:
+  contents: read
+  actions: read
+
 concurrency:
   group: shorebird-patch-${{ github.ref }}
   cancel-in-progress: false
@@ -37,8 +44,13 @@ env:
   SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
 
 jobs:
+  verify:
+    name: Checks
+    uses: ./.github/workflows/checks.yml
+
   patch_android:
     name: Patch Android
+    needs: verify
     if: inputs.android
     runs-on: ubuntu-latest
     steps:
@@ -92,6 +104,15 @@ jobs:
           shorebird patch android "${flags[@]}"
           echo "Patched $version (dry run: ${{ inputs.dry_run }})." >> "$GITHUB_STEP_SUMMARY"
 
+      # Without them the patched code's crash reports cannot be read.
+      - name: Keep the symbols
+        if: ${{ !inputs.dry_run }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: patch-symbols-android
+          retention-days: 90
+          path: build/symbols
+
       - name: Dart symbols to Crashlytics
         if: ${{ !inputs.dry_run }}
         run: |
@@ -100,6 +121,7 @@ jobs:
 
   patch_ios:
     name: Patch iOS
+    needs: verify
     if: inputs.ios
     runs-on: macos-latest
     steps:
@@ -128,3 +150,11 @@ jobs:
           if [ "${{ inputs.allow_asset_diffs }}" = "true" ]; then flags+=(--allow-asset-diffs); fi
           shorebird patch ios "${flags[@]}"
           echo "Patched $version (dry run: ${{ inputs.dry_run }})." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the symbols
+        if: ${{ !inputs.dry_run }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: patch-symbols-ios
+          retention-days: 90
+          path: build/symbols

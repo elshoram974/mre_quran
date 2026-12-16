@@ -1,0 +1,70 @@
+# What must pass before anything goes to a phone: a release (release.yml) and an
+# over-the-air patch (patch.yml) both run it first.
+name: Checks
+
+on:
+  workflow_call:
+    inputs:
+      run_tests:
+        description: 'Run the tests of what changed'
+        type: boolean
+        default: true
+      all_tests:
+        description: 'Run the whole suite'
+        type: boolean
+        default: false
+
+env:
+  # The same as in release.yml and codemagic.yaml.
+  FLUTTER_VERSION: '3.50.2'
+
+jobs:
+  checks:
+    name: Format, analyze, tests
+    runs-on: ubuntu-latest
+    steps:
+      # The history, to tell what changed (file contents come as needed).
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Packages
+        run: flutter pub get
+
+      - name: Format
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: Analyze
+        run: flutter analyze
+
+      # Only the tests of what changed (tool/affected_tests.py) since this
+      # step last passed on this branch; on a pull request, since its base;
+      # with neither, since the previous version. A run by hand can skip them
+      # (run_tests); such a run is not one they passed in. The step's name is
+      # what tool/affected_tests.py looks for.
+      #
+      # Golden images are drawn on macOS; Linux renders text differently.
+      # The prayer and reminder tests put their place in Cairo and read the
+      # machine's clock, as the app reads the phone's, so the runner is set to
+      # Cairo too: on its own UTC, Fajr has already passed when they start.
+      - name: Tests
+        if: inputs.run_tests
+        env:
+          TZ: Africa/Cairo
+          GH_TOKEN: ${{ github.token }}
+          ALL_TESTS: ${{ inputs.all_tests }}
+        run: |
+          set -e
+          args=(--since-ci)
+          if [ -n "$GITHUB_BASE_REF" ]; then args=(--base "origin/$GITHUB_BASE_REF"); fi
+          if [ "$ALL_TESTS" = "true" ]; then args+=(--all); fi
+          python3 tool/affected_tests.py "${args[@]}" --run --exclude-tags golden
+
+      - name: Store listings within the stores' rules
+        run: python3 tool/validate_store_metadata.py
