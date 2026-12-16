@@ -17,6 +17,7 @@ extension ToolsFeatureView on ToolsFeature {
     ToolsFeature.qibla => Icons.explore_outlined,
     ToolsFeature.prayerAlarms => Icons.alarm_outlined,
     ToolsFeature.prayerCalendar => Icons.calendar_month_outlined,
+    ToolsFeature.teaching => Icons.child_care_outlined,
     ToolsFeature.listen => Icons.headphones_outlined,
   };
 
@@ -26,6 +27,7 @@ extension ToolsFeatureView on ToolsFeature {
     ToolsFeature.qibla => l10n.qiblaTileSubtitle,
     ToolsFeature.prayerAlarms => l10n.alarmsTileSubtitle,
     ToolsFeature.prayerCalendar => l10n.prayerCalendarTileSubtitle,
+    ToolsFeature.teaching => l10n.teachingTileSubtitle,
     ToolsFeature.listen => l10n.listenToolsTileSubtitle,
   };
 
@@ -35,6 +37,7 @@ extension ToolsFeatureView on ToolsFeature {
     ToolsFeature.qibla => AppRoute.qibla,
     ToolsFeature.prayerAlarms => AppRoute.prayerAlarms,
     ToolsFeature.prayerCalendar => AppRoute.prayerCalendar,
+    ToolsFeature.teaching => AppRoute.teaching,
     ToolsFeature.listen => AppRoute.listen,
   };
 

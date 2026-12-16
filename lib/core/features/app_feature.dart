@@ -19,6 +19,9 @@ enum AppFeature {
   /// The player for the car.
   carMode('car_mode', needs: listen),
 
+  /// The children's lessons: Al-Fatiha and Juz Amma after a teacher.
+  teaching('quran_teaching', needs: listen),
+
   /// The recitation's sleep timer.
   sleepTimer('sleep_timer'),
 

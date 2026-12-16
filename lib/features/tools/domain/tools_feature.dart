@@ -16,6 +16,9 @@ enum ToolsFeature {
   /// The prayer times of each day of a Hijri month.
   prayerCalendar(AppFeature.prayerTimes),
 
+  /// The children's lessons: Al-Fatiha and Juz Amma after a teacher.
+  teaching(AppFeature.teaching),
+
   /// The Listen tab: the Quran recited, by surah, ayah or passage.
   listen(AppFeature.listen);
 

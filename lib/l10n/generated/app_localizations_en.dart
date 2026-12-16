@@ -4863,4 +4863,71 @@ class AppLocalizationsEn extends AppLocalizations {
   String playlistAddSurahsConfirm(String count) {
     return 'Add selected ($count)';
   }
+
+  @override
+  String get teachingTitle => 'Teaching children';
+
+  @override
+  String get teachingTileSubtitle =>
+      'Al-Fatiha and Juz Amma, repeated after a teacher';
+
+  @override
+  String get teachingKeywords =>
+      'child, children, kids, teach, teaching, learn, memorise, memorize, hifz, juz amma, repeat';
+
+  @override
+  String get teachingIntro =>
+      'Listen together and let your child repeat after the teacher. A little every day is best.';
+
+  @override
+  String teachingMemorisedCount(String done, String total) {
+    return 'Memorised $done of $total surahs';
+  }
+
+  @override
+  String get teachingMemorised => 'Memorised';
+
+  @override
+  String get teachingMarkMemorised => 'This surah is memorised';
+
+  @override
+  String get teachingPlay => 'Listen and repeat';
+
+  @override
+  String get teachingPause => 'Pause';
+
+  @override
+  String get teachingFromStart => 'From the start of the surah';
+
+  @override
+  String teachingAyahOf(String ayah, String total) {
+    return 'Ayah $ayah of $total';
+  }
+
+  @override
+  String get teachingRepeatTitle => 'Times each ayah is repeated';
+
+  @override
+  String get teachingTeacherTitle => 'Teacher';
+
+  @override
+  String get teachingTeacherChildren => 'With children';
+
+  @override
+  String get teachingTeacherPause => 'With a pause';
+
+  @override
+  String get teachingTeacherChildrenNote =>
+      'Sheikh Al-Minshawi recites and children repeat after each part.';
+
+  @override
+  String get teachingTeacherPauseNote =>
+      'Sheikh Al-Husary recites, then stays silent for your child to repeat.';
+
+  @override
+  String get teachingOffline =>
+      'Keep this surah for listening without internet';
+
+  @override
+  String get teachingLoadError => 'The surahs could not be loaded';
 }

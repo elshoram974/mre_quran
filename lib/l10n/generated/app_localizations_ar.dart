@@ -4844,4 +4844,69 @@ class AppLocalizationsAr extends AppLocalizations {
   String playlistAddSurahsConfirm(String count) {
     return 'أضف المختار ($count)';
   }
+
+  @override
+  String get teachingTitle => 'تحفيظ الصغار';
+
+  @override
+  String get teachingTileSubtitle => 'الفاتحة وجزء عمّ بالترديد وراء المعلّم';
+
+  @override
+  String get teachingKeywords =>
+      'طفل, أطفال, اطفال, صغار, تعليم, تحفيظ, حفظ, جزء عم, المعلم, ترديد';
+
+  @override
+  String get teachingIntro =>
+      'اسمعوا معًا، ودَع طفلك يردّد وراء المعلّم. القليل كل يوم خير.';
+
+  @override
+  String teachingMemorisedCount(String done, String total) {
+    return 'المحفوظ $done من $total سورة';
+  }
+
+  @override
+  String get teachingMemorised => 'محفوظة';
+
+  @override
+  String get teachingMarkMemorised => 'هذه السورة محفوظة';
+
+  @override
+  String get teachingPlay => 'اسمع وردّد';
+
+  @override
+  String get teachingPause => 'إيقاف مؤقت';
+
+  @override
+  String get teachingFromStart => 'من أول السورة';
+
+  @override
+  String teachingAyahOf(String ayah, String total) {
+    return 'الآية $ayah من $total';
+  }
+
+  @override
+  String get teachingRepeatTitle => 'عدد مرات تكرار كل آية';
+
+  @override
+  String get teachingTeacherTitle => 'المعلّم';
+
+  @override
+  String get teachingTeacherChildren => 'مع الأطفال';
+
+  @override
+  String get teachingTeacherPause => 'بسكتة للترديد';
+
+  @override
+  String get teachingTeacherChildrenNote =>
+      'الشيخ المنشاوي يقرأ ويردّد الأطفال وراءه.';
+
+  @override
+  String get teachingTeacherPauseNote =>
+      'الشيخ الحصري يقرأ ثم يسكت ليردّد طفلك.';
+
+  @override
+  String get teachingOffline => 'احفظ السورة للاستماع بدون إنترنت';
+
+  @override
+  String get teachingLoadError => 'تعذّر تحميل السور';
 }

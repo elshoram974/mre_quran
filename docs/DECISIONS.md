@@ -2114,3 +2114,19 @@ the same cache.
 - **Why not production:** moving there is the owner's decision, made by setting one variable.
 - Setup and secrets: `docs/RELEASE.md`.
 
+## D-149: Teaching children, after a teacher's recitation
+
+- **Asked:** add teaching the Quran to children (2026-12-16).
+- **Decision:** a «تحفيظ الصغار» page in the Tools tab: Al-Fatiha, then Juz Amma from An-Nas to An-Naba. A lesson shows
+  one ayah, large, and plays from it to the surah's end, each ayah 1, 3, 5 or 10 times (3 at first). The repeat is the
+  lesson's own: the person's saved listening choice is untouched. A surah can be marked memorised; that, the teacher and
+  the repeat stay on the phone. The feature is `quran_teaching` in `enabled_features`.
+- **The child's turn is in the recording**, so the app times nothing: Al-Minshawi with children repeating
+  (`Minshawy_Teacher_128kbps`) or Al-Husary with a silence to repeat in (`Husary_Muallim_128kbps`). Both are also
+  offered in the reciter lists. Checked 2026-12-16: all 571 files of the lessons answer on everyayah.com;
+  QuranicAudio mirrors Al-Husary's byte for byte (sampled) and not Al-Minshawi's.
+- **Source and licence:** EveryAyah, under the owner's exception for recitations (D-120): the licence was not checked
+  and no checksum is catalogued.
+- **For parents:** the section is for a parent teaching their child. The store audience stays 13 and over, so the app
+  is not under Google Play's Families policy (`docs/STORE_SUBMISSION.md`).
+

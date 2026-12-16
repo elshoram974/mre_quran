@@ -301,6 +301,10 @@ abstract final class AppTokens {
   /// the person's own text size is applied.
   static const double sheetAyahFontSize = 22;
 
+  /// Size of the ayah a child learns, before the person's own text size is
+  /// applied: large enough to read along from beside them.
+  static const double teachingAyahFontSize = 34;
+
   /// What steps back in explanatory text (a chain of narrators, where a
   /// hadith is found), as a share of the prose's size.
   static const double readingAsideScale = 0.85;

@@ -385,6 +385,7 @@
 | `playlists` | قوائم التشغيل | `listen` |
 | `recitation_downloads` | تحميل التلاوات | `listen` |
 | `car_mode` | وضع السيارة | `listen` |
+| `quran_teaching` | تحفيظ الصغار | `listen` |
 | `sleep_timer` | مؤقت النوم | |
 | `quran_search` | البحث في القرآن | |
 | `bookmarks` | العلامات | |

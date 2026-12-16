@@ -7986,6 +7986,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add selected ({count})'**
   String playlistAddSurahsConfirm(String count);
+
+  /// No description provided for @teachingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Teaching children'**
+  String get teachingTitle;
+
+  /// No description provided for @teachingTileSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Al-Fatiha and Juz Amma, repeated after a teacher'**
+  String get teachingTileSubtitle;
+
+  /// No description provided for @teachingKeywords.
+  ///
+  /// In en, this message translates to:
+  /// **'child, children, kids, teach, teaching, learn, memorise, memorize, hifz, juz amma, repeat'**
+  String get teachingKeywords;
+
+  /// No description provided for @teachingIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen together and let your child repeat after the teacher. A little every day is best.'**
+  String get teachingIntro;
+
+  /// No description provided for @teachingMemorisedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Memorised {done} of {total} surahs'**
+  String teachingMemorisedCount(String done, String total);
+
+  /// No description provided for @teachingMemorised.
+  ///
+  /// In en, this message translates to:
+  /// **'Memorised'**
+  String get teachingMemorised;
+
+  /// No description provided for @teachingMarkMemorised.
+  ///
+  /// In en, this message translates to:
+  /// **'This surah is memorised'**
+  String get teachingMarkMemorised;
+
+  /// No description provided for @teachingPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen and repeat'**
+  String get teachingPlay;
+
+  /// No description provided for @teachingPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get teachingPause;
+
+  /// No description provided for @teachingFromStart.
+  ///
+  /// In en, this message translates to:
+  /// **'From the start of the surah'**
+  String get teachingFromStart;
+
+  /// No description provided for @teachingAyahOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Ayah {ayah} of {total}'**
+  String teachingAyahOf(String ayah, String total);
+
+  /// No description provided for @teachingRepeatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Times each ayah is repeated'**
+  String get teachingRepeatTitle;
+
+  /// No description provided for @teachingTeacherTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Teacher'**
+  String get teachingTeacherTitle;
+
+  /// No description provided for @teachingTeacherChildren.
+  ///
+  /// In en, this message translates to:
+  /// **'With children'**
+  String get teachingTeacherChildren;
+
+  /// No description provided for @teachingTeacherPause.
+  ///
+  /// In en, this message translates to:
+  /// **'With a pause'**
+  String get teachingTeacherPause;
+
+  /// No description provided for @teachingTeacherChildrenNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Sheikh Al-Minshawi recites and children repeat after each part.'**
+  String get teachingTeacherChildrenNote;
+
+  /// No description provided for @teachingTeacherPauseNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Sheikh Al-Husary recites, then stays silent for your child to repeat.'**
+  String get teachingTeacherPauseNote;
+
+  /// No description provided for @teachingOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep this surah for listening without internet'**
+  String get teachingOffline;
+
+  /// No description provided for @teachingLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'The surahs could not be loaded'**
+  String get teachingLoadError;
 }
 
 class _AppLocalizationsDelegate

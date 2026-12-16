@@ -12,6 +12,9 @@ import '../features/about/presentation/licences_page.dart';
 import '../features/home_widgets/presentation/home_widgets_page.dart';
 import '../features/adhkar/presentation/adhkar_group_page.dart';
 import '../features/adhkar/domain/adhkar_collection.dart';
+import '../features/teaching/domain/teaching.dart';
+import '../features/teaching/presentation/teaching_page.dart';
+import '../features/teaching/presentation/teaching_surah_page.dart';
 import '../features/tools/domain/tools_section.dart';
 import '../features/tools/presentation/tools_search_page.dart';
 import '../features/adhkar/presentation/adhkar_section_page.dart';
@@ -372,6 +375,7 @@ bool isLocationAllowed(Features features, String path) {
       AppFeature.readerListening,
     ],
     _ when under(AppRoute.settingsOffline) => [AppFeature.offlineMushaf],
+    _ when under(AppRoute.teaching) => [AppFeature.teaching],
     _ when under(AppRoute.prayerGuide) => [AppFeature.prayerGuide],
     _ when under(AppRoute.toolsAdhkar) => [AppFeature.adhkar],
     _ when under(AppRoute.toolsDuas) => [AppFeature.duas],
@@ -429,6 +433,23 @@ List<RouteBase> toolsRoutes([GlobalKey<NavigatorState>? root]) {
     routes: under,
   );
   return [
+    route(AppRoute.teaching, const TeachingPage(), [
+      GoRoute(
+        path: AppRoute.teachingSurah.segment,
+        parentNavigatorKey: root,
+        redirect: (context, state) =>
+            teachingSurahs.contains(
+              int.tryParse(state.pathParameters['surah'] ?? ''),
+            )
+            ? null
+            : AppRoute.teaching.path,
+        pageBuilder: (context, state) => _page(
+          context,
+          state,
+          TeachingSurahPage(surah: int.parse(state.pathParameters['surah']!)),
+        ),
+      ),
+    ]),
     route(AppRoute.prayerGuide, const PrayerGuidePage(), [
       route(
         AppRoute.toolsPrayerSearch,
@@ -576,6 +597,8 @@ enum AppRoute {
   listenPlaylist('/listen/playlists/:id'),
   listenCar('/listen/car'),
   tools('/tools'),
+  teaching('/tools/teaching'),
+  teachingSurah('/tools/teaching/:surah'),
   prayerGuide('/tools/prayer'),
   toolsPrayerSearch('/tools/prayer/search'),
   prayerGuideCompare('/tools/prayer/compare'),
@@ -638,6 +661,10 @@ enum AppRoute {
   /// Path of the playlist [id].
   static String playlistPath(String id) =>
       listenPlaylist.path.replaceFirst(':id', Uri.encodeComponent(id));
+
+  /// Path of the lesson of [surah].
+  static String teachingSurahPath(int surah) =>
+      teachingSurah.path.replaceFirst(':surah', '$surah');
 
   /// Path of the prayer guide's topic [id].
   static String prayerGuideTopicPath(String id) =>

@@ -1,0 +1,47 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../data/teaching_repository.dart';
+import '../domain/teaching.dart';
+
+/// Where the lessons' progress is kept. Tests override it.
+final teachingRepositoryProvider = Provider<TeachingRepository>(
+  (ref) => LocalTeachingRepository(SharedPreferencesAsync()),
+);
+
+/// The lessons' progress, loaded once and saved at each change.
+final teachingProvider =
+    AsyncNotifierProvider<TeachingController, TeachingProgress>(
+      TeachingController.new,
+    );
+
+/// Holds [TeachingProgress] and keeps it on the device.
+class TeachingController extends AsyncNotifier<TeachingProgress> {
+  @override
+  Future<TeachingProgress> build() =>
+      ref.read(teachingRepositoryProvider).load();
+
+  /// Lessons are heard in [teacher]'s recitation from now on.
+  Future<void> setTeacher(Teacher teacher) =>
+      _change((progress) => progress.copyWith(teacher: teacher));
+
+  /// Each ayah plays [times] times from now on.
+  Future<void> setRepeat(int times) =>
+      _change((progress) => progress.copyWith(repeat: times));
+
+  /// Marks [surah] as memorised, or takes the mark back.
+  Future<void> setMemorised(int surah, {required bool memorised}) =>
+      _change((progress) {
+        final surahs = <int>{...progress.memorised};
+        memorised ? surahs.add(surah) : surahs.remove(surah);
+        return progress.copyWith(memorised: surahs);
+      });
+
+  Future<void> _change(
+    TeachingProgress Function(TeachingProgress current) edit,
+  ) async {
+    final next = edit(await future);
+    state = AsyncData(next);
+    await ref.read(teachingRepositoryProvider).save(next);
+  }
+}

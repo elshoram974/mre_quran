@@ -42,7 +42,9 @@ shorebird init --display-name "Mushafi"
 
 1. ارفع رقم البناء في `version` في `pubspec.yaml` (مثل `1.0.1+3`). المتجر يرفض رقمًا سبق رفعه.
 2. حدّث `android/fastlane/metadata/android/{ar,en-US}/changelogs/default.txt` (حتى 500 حرف).
-3. ادمج في فرع `production` وارفعه. يعمل «Release & Deploy»: فحص، ثم Shorebird release، ثم الاختبار المغلق.
+3. إن أضافت النسخة ميزة جديدة، أضف اسمها إلى `enabled_features` في Firebase Remote Config وانشره، وإلا وصلت
+   متوقفة (`docs/REMOTE_CONFIG_KEYS.md`).
+4. ادمج في فرع `production` وارفعه. يعمل «Release & Deploy»: فحص، ثم Shorebird release، ثم الاختبار المغلق.
 
 أو شغّله يدويًا من Actions واختر الوجهة. `publish_mode: draft` يرفع دون إرسال للمختبرين.
 
