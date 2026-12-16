@@ -41,6 +41,10 @@ the store sees no location foreground service.
   sends its Firebase installation ID, the app's version and the platform. Declare it under "Device or other
   IDs" (already declared for Crashlytics), purpose App functionality. Collected: Yes. Shared: No. Required: Yes
   (it cannot be turned off; nothing is read about the person). See `docs/REMOTE_CONFIG_PLAN.md`.
+- **Shorebird (D-148):** at each launch a store build asks api.shorebird.dev for a fix, sending the app id, release
+  and patch numbers, platform and processor, and a random per-install id (used to count installs). In Google Play's
+  Data safety form declare it under *Device or other IDs* (app functionality, not shared, no account), and likewise
+  under *Identifiers* in App Store privacy.
 - **Tafsir books (D-147):** opening a tab other than الميسر requests that surah's file from the app's GitHub Pages
   (`elshoram974.github.io`), which can see the IP address and which book and surah were asked for. No account,
   identifier or permission; nothing is requested for a surah already kept. The privacy policy names it.

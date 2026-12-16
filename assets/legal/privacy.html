@@ -77,7 +77,7 @@
 
   <section id="ar" lang="ar">
     <h2>باختصار</h2>
-    <p>مصحفي يعمل على جهازك. لا حسابات، ولا إعلانات، ولا أدوات تحليل أو تتبّع، ولا نبيع بياناتك. لكن بعض الأمور تخرج من هاتفك: تقارير الأعطال (ويمكنك إيقافها)، واتصال الإعدادات عن بُعد من Google، وما تحتاجه ميزات تستخدمها أنت (الموقع والخرائط والبحث والتنزيلات والبلاغات). كل ذلك مفصّل أدناه مع من يستقبله. وكل الاتصالات التي يجريها التطبيق مشفّرة (HTTPS).</p>
+    <p>مصحفي يعمل على جهازك. لا حسابات، ولا إعلانات، ولا أدوات تحليل أو تتبّع، ولا نبيع بياناتك. لكن بعض الأمور تخرج من هاتفك: تقارير الأعطال (ويمكنك إيقافها)، واتصال الإعدادات عن بُعد من Google، وفحص الإصلاحات السريعة، وما تحتاجه ميزات تستخدمها أنت (الموقع والخرائط والبحث والتنزيلات والبلاغات). كل ذلك مفصّل أدناه مع من يستقبله. وكل الاتصالات التي يجريها التطبيق مشفّرة (HTTPS).</p>
 
     <h2>ما يُحفَظ على جهازك</h2>
     <ul>
@@ -111,6 +111,9 @@
       <li>هذه السياسة نفسها من <code>elshoram974.github.io</code>.</li>
     </ul>
     <p>هذه تنزيلات ملفات: لا نرسل فيها معرّفًا لك، ويرى كل خادم عنوان IP الخاص بجهازك.</p>
+
+    <h2>الإصلاحات السريعة (Shorebird)</h2>
+    <p>ليصل إصلاح الأخطاء دون انتظار المتجر، يسأل التطبيق عند فتحه خدمة Shorebird (api.shorebird.dev) إن كان لنسخته إصلاح، وينزّله إن وُجد. يُرسَل مع السؤال: معرّف التطبيق، ونسخته ورقم الإصلاح المثبّت، والمنصة ونوع المعالج، ومعرّف عشوائي لهذا التثبيت ينشئه Shorebird ولا يُشتق من جهازك، ويُستعمل لعدّ النسخ المثبّتة. ويرى الخادم عنوان IP. يزول المعرّف بحذف التطبيق أو بمسح بياناته. انظر <a href="https://shorebird.dev/privacy/">خصوصية Shorebird</a>.</p>
 
     <h2>الإعدادات عن بُعد (Firebase Remote Config)</h2>
     <p>يتصل التطبيق عند تشغيله بخدمة Firebase Remote Config من Google ليعرف إن كان تحديث مطلوبًا، وأي الميزات متاحة، وعنوان التواصل، ونسخة هذه السياسة. تُرسَل معه معرّف تثبيت Firebase (رقم عشوائي لهذا التثبيت)، ونسخة التطبيق، والمنصة ونسختها، واللغة، والدولة، والمنطقة الزمنية، وعنوان IP. لا يرتبط باسمك، ولا يُستخدم للإعلانات. تحتفظ Google بالمعرّف حتى يُطلب حذفه، ثم تزيله خلال مدة تصل إلى ١٨٠ يومًا. وفي هواتف هواوي والهواتف التي لا تتوفر فيها خدمات Google لا يبدأ هذا الاتصال قبل موافقتك على هذه السياسة. انظر <a href="https://firebase.google.com/support/privacy">خصوصية Firebase</a>.</p>
@@ -147,7 +150,7 @@
 
   <section id="en" lang="en">
     <h2>In short</h2>
-    <p>Mushafi works on your device. There are no accounts, no ads, no analytics or tracking, and we do not sell your data. Some things do leave your phone: crash reports (you can turn them off), Google's remote settings connection, and what the features you use need (location, maps, search, downloads, reports). Each is set out below with who receives it. Every connection the app makes is encrypted (HTTPS).</p>
+    <p>Mushafi works on your device. There are no accounts, no ads, no analytics or tracking, and we do not sell your data. Some things do leave your phone: crash reports (you can turn them off), Google's remote settings connection, the check for quick fixes, and what the features you use need (location, maps, search, downloads, reports). Each is set out below with who receives it. Every connection the app makes is encrypted (HTTPS).</p>
 
     <h2>Kept on your device</h2>
     <ul>
@@ -181,6 +184,9 @@
       <li>This policy itself, from <code>elshoram974.github.io</code>.</li>
     </ul>
     <p>These are file downloads: we send nothing that identifies you, and each server sees your device's IP address.</p>
+
+    <h2>Quick fixes (Shorebird)</h2>
+    <p>So that a fix can reach you without waiting for the store, the app asks Shorebird (api.shorebird.dev) when it opens whether its version has a fix, and downloads it if there is one. The request carries the app's identifier, its version and installed fix number, the platform and processor type, and a random identifier of this installation, made by Shorebird and not derived from your device, which is used to count installations. The server sees your IP address. The identifier goes when you delete the app or clear its data. See <a href="https://shorebird.dev/privacy/">Shorebird's privacy policy</a>.</p>
 
     <h2>Remote settings (Firebase Remote Config)</h2>
     <p>When the app starts it asks Google's Firebase Remote Config whether an update is needed, which features are available, the contact address and this policy's version. With that go a Firebase installation ID (a random number for this install), the app version, the platform and its version, the language, country, time zone, and your IP address. It is not tied to your name and is not used for ads. Google keeps the ID until its deletion is asked for, then removes it within up to 180 days. On Huawei phones and phones without Google services this connection does not start before you agree to this policy. See <a href="https://firebase.google.com/support/privacy">Firebase privacy</a>.</p>
