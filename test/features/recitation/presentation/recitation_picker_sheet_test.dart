@@ -106,6 +106,8 @@ void main() {
     tester,
   ) async {
     final h = await _open(tester);
+    await tester.ensureVisible(find.text('ماهر المعيقلي'));
+    await _settle(tester);
     await tester.tap(find.text('ماهر المعيقلي'));
     await _settle(tester);
     expect(find.byType(ReciterPickerSheet), findsNothing);
@@ -122,6 +124,8 @@ void main() {
     expect(h.state.item!.reciter.id, 'alafasy');
     final before = h.engine.setCalls.length;
     await tester.tap(find.byTooltip('تغيير القارئ'));
+    await _settle(tester);
+    await tester.ensureVisible(find.text('ماهر المعيقلي'));
     await _settle(tester);
     await tester.tap(find.text('ماهر المعيقلي'));
     await _settle(tester);

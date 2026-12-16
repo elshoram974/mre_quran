@@ -3,9 +3,11 @@ import 'package:mre_quran/features/recitation/domain/reciter.dart';
 /// The reciters offered for recitation, grouped by qiraa.
 ///
 /// All folders were verified to answer 200 for `001001.mp3` and `114006.mp3`
-/// on 2026-12-09. Each [Reciter.mirrors] entry was checked on 2026-12-10 to
+/// on 2026-12-09; the two teaching recitations for every ayah of Al-Fatiha and
+/// Juz Amma on 2026-12-16. Each [Reciter.mirrors] entry was checked on 2026-12-10 to
 /// carry the same files, byte for byte, for ayahs across the Mushaf (D-135).
-/// Al-Muaiqly, Al-Budair, Mustafa Ismail and the Warsh reciters have none.
+/// Al-Muaiqly, Al-Budair, Mustafa Ismail, Al-Minshawi's teaching recitation
+/// and the Warsh reciters have none.
 abstract final class RecitersCatalogue {
   /// Every reciter, Hafs first, then Warsh.
   static const List<Reciter> all = [
@@ -40,6 +42,18 @@ abstract final class RecitersCatalogue {
       mirrors: [QuranicAudioMirror()],
     ),
     Reciter(
+      id: 'husary-muallim',
+      qiraaId: 'hafs',
+      names: {
+        'ar': 'محمود خليل الحصري (المعلّم)',
+        'en': 'Al-Husary (Teaching)',
+      },
+      folder: 'Husary_Muallim_128kbps',
+      kbps: 128,
+      basmalaFile: '001001.mp3',
+      mirrors: [QuranicAudioMirror()],
+    ),
+    Reciter(
       id: 'minshawi',
       qiraaId: 'hafs',
       names: {
@@ -62,6 +76,17 @@ abstract final class RecitersCatalogue {
       kbps: 192,
       basmalaFile: '001001.mp3',
       mirrors: [QuranicAudioMirror()],
+    ),
+    Reciter(
+      id: 'minshawi-teacher',
+      qiraaId: 'hafs',
+      names: {
+        'ar': 'المنشاوي (المعلّم مع ترديد الأطفال)',
+        'en': 'Al-Minshawi (with children)',
+      },
+      folder: 'Minshawy_Teacher_128kbps',
+      kbps: 128,
+      basmalaFile: '001001.mp3',
     ),
     Reciter(
       id: 'abdulbasit',
