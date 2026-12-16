@@ -183,6 +183,31 @@ void main() {
     );
   });
 
+  test('a span can play each ayah its own number of times, without touching '
+      'the saved choice', () async {
+    build();
+    await controller().playSpan(
+      from: const AyahRef(3, 2),
+      to: const AyahRef(3, 3),
+      repeatEach: 3,
+    );
+    await _pump();
+    expect(current().repeatEach, 3);
+    for (var i = 1; i < 8; i++) {
+      engine.stepTo(i);
+      await _pump();
+      if (engine.playlist.length == i + 1) break;
+    }
+    // Two ayahs, three times each, and nothing after them.
+    expect(engine.playlist, hasLength(6));
+    expect(prefs.prefs.repeat, RecitationPrefs.defaultRepeat);
+
+    await controller().playQueue(ayahs(2));
+    await _pump();
+    expect(current().repeatEach, RecitationPrefs.defaultRepeat);
+    expect(engine.playlist, hasLength(2));
+  });
+
   group('notification buttons', () {
     RecitationQueue surah(int number, int count, {int from = 1}) =>
         RecitationQueue(<RecitationItem>[

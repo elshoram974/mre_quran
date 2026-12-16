@@ -428,6 +428,13 @@ class RecitationController extends Notifier<RecitationState>
 
   bool get _busy => _loading != null;
 
+  /// The queue's own count of plays of each ayah, or null for the person's
+  /// saved choice.
+  int? _ownRepeatEach;
+
+  /// How many times each ayah of the queue plays.
+  int get _each => _ownRepeatEach ?? _prefs.repeat;
+
   /// A state with nothing queued that keeps the repeat choices.
   RecitationState _fresh([RecitationStatus status = RecitationStatus.idle]) =>
       RecitationState(status: status, repeatEach: _prefs.repeat);
@@ -464,6 +471,7 @@ class RecitationController extends Notifier<RecitationState>
     Future<RecitationQueue> Function() build, {
     int repeat = RecitationState.defaultRepeatQueue,
     int Function(RecitationQueue queue)? startAt,
+    int? repeatEach,
   }) async {
     final starting = state.status == RecitationStatus.idle;
     if (state.queue.isEmpty && state.status == RecitationStatus.loading) {
@@ -488,6 +496,7 @@ class RecitationController extends Notifier<RecitationState>
       queue,
       startIndex: startAt?.call(queue) ?? 0,
       repeat: repeat,
+      repeatEach: repeatEach,
     );
   }
 
@@ -566,19 +575,26 @@ class RecitationController extends Notifier<RecitationState>
   /// surah's part that starts at ayah 1 opens with its basmala. It stops at
   /// [to], never going on past it, after [repeat] plays of it (1 once, 2 to
   /// 99, 0 without end). [reciterId] null is the current reciter.
+  /// [repeatEach] plays each ayah that many times in this queue alone, without
+  /// touching the saved choice.
   Future<void> playSpan({
     required AyahRef from,
     required AyahRef to,
     String? title,
     int repeat = RecitationState.defaultRepeatQueue,
     String? reciterId,
-  }) => _playBuilt(() async {
-    final metadata = await ref.read(quranMetadataProvider.future);
-    return RecitationQueue(
-      _spanItems(metadata, _reciterFor(reciterId), from, to),
-      title: title,
-    );
-  }, repeat: repeat);
+    int? repeatEach,
+  }) => _playBuilt(
+    () async {
+      final metadata = await ref.read(quranMetadataProvider.future);
+      return RecitationQueue(
+        _spanItems(metadata, _reciterFor(reciterId), from, to),
+        title: title,
+      );
+    },
+    repeat: repeat,
+    repeatEach: repeatEach,
+  );
 
   Reciter _reciterFor(String? id, [Reciter? fallback]) =>
       (id == null ? null : RecitersCatalogue.byId(id)) ??
@@ -787,11 +803,13 @@ class RecitationController extends Notifier<RecitationState>
     RecitationQueue queue, {
     int startIndex = 0,
     int repeat = RecitationState.defaultRepeatQueue,
+    int? repeatEach,
   }) => _play(
     queue,
     startIndex,
     ++_generation,
     repeatQueue: _queueRepeat(repeat),
+    repeatEach: repeatEach,
   );
 
   static int _queueRepeat(int times) => times < 0
@@ -807,6 +825,7 @@ class RecitationController extends Notifier<RecitationState>
     int generation, {
     Duration? seek,
     int repeatQueue = RecitationState.defaultRepeatQueue,
+    int? repeatEach,
   }) async {
     if (queue.isEmpty || !ref.read(featuresProvider).recites) return;
     final start = startIndex.clamp(0, queue.length - 1);
@@ -815,11 +834,15 @@ class RecitationController extends Notifier<RecitationState>
     _reachedSurah = 0;
     // A new queue started by the person cancels the sleep timer.
     _endSleep();
+    _ownRepeatEach = repeatEach?.clamp(
+      RecitationPrefs.minRepeat,
+      RecitationPrefs.maxRepeat,
+    );
     state = RecitationState(
       queue: queue,
       index: start,
       status: RecitationStatus.loading,
-      repeatEach: _prefs.repeat,
+      repeatEach: _each,
       repeatQueue: repeatQueue,
     );
     _lastLap = 0;
@@ -1130,6 +1153,7 @@ class RecitationController extends Notifier<RecitationState>
     _slots = <_Slot>[];
     _dropPendingSeek();
     final engine = _engine;
+    _ownRepeatEach = null;
     state = _fresh();
     _engineWantsToPlay = false;
     _handler?.clearItem();
@@ -1253,7 +1277,7 @@ class RecitationController extends Notifier<RecitationState>
       final last =
           slot != null &&
           !slot.basmala &&
-          slot.round + 1 >= _prefs.repeat &&
+          slot.round + 1 >= _each &&
           _sleepEndsAfter(state.queue.items[slot.item]);
       final length = state.duration;
       final left = last && length != null ? length - state.position : null;
@@ -1342,6 +1366,7 @@ class RecitationController extends Notifier<RecitationState>
       RecitationPrefs.minRepeat,
       RecitationPrefs.maxRepeat,
     );
+    _ownRepeatEach = null;
     _prefs = _prefs.copyWith(repeat: repeat);
     state = state.copyWith(repeatEach: repeat);
     await ref
@@ -1462,7 +1487,12 @@ class RecitationController extends Notifier<RecitationState>
     }
     // Still starting: nothing is loaded to keep the place in.
     if (_engine == null || _labels == null) {
-      await playQueue(rebuilt, startIndex: index, repeat: state.repeatQueue);
+      await playQueue(
+        rebuilt,
+        startIndex: index,
+        repeat: state.repeatQueue,
+        repeatEach: _ownRepeatEach,
+      );
       return;
     }
     _resolver.cancelPrefetch();
@@ -1504,7 +1534,7 @@ class RecitationController extends Notifier<RecitationState>
     await engine.setSpeed(prefs.speed);
     _prefs = prefs;
     _metadata = metadata;
-    state = state.copyWith(repeatEach: prefs.repeat);
+    state = state.copyWith(repeatEach: _each);
     unawaited(_loadLetters());
     handler.commands = this;
     _handler = handler;
@@ -1621,7 +1651,7 @@ class RecitationController extends Notifier<RecitationState>
   _Slot? _after(_Slot slot) {
     // The basmala is followed by its ayah, the same repetition.
     if (slot.basmala) return _Slot(slot.item, slot.round, lap: slot.lap);
-    if (slot.round + 1 < _prefs.repeat) {
+    if (slot.round + 1 < _each) {
       return _first(slot.item, slot.round + 1, slot.lap);
     }
     // A sleep timer for the end of the surah or juz stops here: no next
