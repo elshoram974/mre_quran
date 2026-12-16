@@ -4493,11 +4493,6 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String playlistReciterCurrent(String name) {
-    return '$name (الحالي)';
-  }
-
-  @override
   String playlistReciterChip(String name) {
     return 'القارئ: $name';
   }

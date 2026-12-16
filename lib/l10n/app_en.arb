@@ -3320,14 +3320,6 @@
       }
     }
   },
-  "playlistReciterCurrent": "{name} (current)",
-  "@playlistReciterCurrent": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "playlistReciterChip": "Reciter: {name}",
   "@playlistReciterChip": {
     "placeholders": {

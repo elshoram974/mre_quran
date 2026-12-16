@@ -416,7 +416,7 @@ void main() {
       expect(find.text('البقرة ٢٥٥'), findsOneWidget);
       expect(find.text('البقرة ٢٥٥ ← آل عمران ٣'), findsOneWidget);
       expect(find.text('الملك'), findsOneWidget);
-      expect(find.textContaining('(الحالي)'), findsNWidgets(3));
+      expect(find.text('مشاري راشد العفاسي'), findsNWidgets(3));
       await _tap(tester, find.byKey(const ValueKey('playlist-play')));
       expect(h.state.queue.playlistId, 'a');
       expect(h.state.item!.entryId, 'a-e0');
@@ -537,7 +537,7 @@ void main() {
       await _tap(tester, find.text('تغيير القارئ').last);
       await _tap(tester, find.byType(ListTile).at(2));
       expect(h.repo.value.single.entries.last.reciterId, isNotNull);
-      expect(find.textContaining('(الحالي)'), findsNWidgets(2));
+      expect(find.text('مشاري راشد العفاسي'), findsNWidgets(2));
     });
 
     testWidgets('reorder by dragging the handle', (tester) async {
@@ -787,7 +787,7 @@ void main() {
       expect(find.text('Play'), findsOneWidget);
       expect(find.text('Shuffle'), findsOneWidget);
       expect(find.textContaining('→'), findsOneWidget);
-      expect(find.textContaining('(current)'), findsNWidgets(3));
+      expect(find.text('Mishary Alafasy'), findsNWidgets(3));
     });
   });
 

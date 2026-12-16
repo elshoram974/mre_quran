@@ -2510,7 +2510,6 @@
   "recStorageReciterSheetHint": "السور المحفوظة لهذا القارئ",
   "playlistAddAction": "إضافة",
   "playlistAddedCount": "أُضيف ✓ ({count})",
-  "playlistReciterCurrent": "{name} (الحالي)",
   "playlistReciterChip": "القارئ: {name}",
   "playlistSelectedCount": "{count} محدد",
   "playlistSelect": "تحديد",

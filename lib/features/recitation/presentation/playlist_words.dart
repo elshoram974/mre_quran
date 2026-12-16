@@ -79,18 +79,13 @@ class PlaylistWords {
     );
   }
 
-  /// Who recites [entry], always by name: the name alone for another voice
-  /// than the current one, and «الاسم (الحالي)» for the current one (an entry
-  /// with no reciter of its own is heard in it).
+  /// Who recites [entry], by name: an entry with no reciter of its own is
+  /// heard in the current one.
   String reciter(PlaylistEntry entry) {
     final own = entry.reciterId == null
         ? null
         : RecitersCatalogue.byId(entry.reciterId!);
-    final shown = own ?? currentReciter;
-    final name = shown.name(language);
-    return shown.id == currentReciter.id
-        ? l10n.playlistReciterCurrent(name)
-        : name;
+    return (own ?? currentReciter).name(language);
   }
 
   /// «٣ مقاطع».

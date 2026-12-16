@@ -7406,12 +7406,6 @@ abstract class AppLocalizations {
   /// **'Added ✓ ({count})'**
   String playlistAddedCount(String count);
 
-  /// No description provided for @playlistReciterCurrent.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} (current)'**
-  String playlistReciterCurrent(String name);
-
   /// No description provided for @playlistReciterChip.
   ///
   /// In en, this message translates to:

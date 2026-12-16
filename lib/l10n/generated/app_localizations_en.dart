@@ -4508,11 +4508,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String playlistReciterCurrent(String name) {
-    return '$name (current)';
-  }
-
-  @override
   String playlistReciterChip(String name) {
     return 'Reciter: $name';
   }

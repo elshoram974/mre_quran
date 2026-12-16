@@ -35,7 +35,8 @@ import 'playlist_reciter.dart';
 import 'playlist_words.dart';
 import 'span_download_button.dart';
 
-/// One playlist: its name (a tap renames it), big «تشغيل» and «عشوائي»
+/// One playlist: its name (a tap renames it) with its menu, how many passages
+/// it has and whether they are all on the phone, big «تشغيل» and «عشوائي»
 /// buttons, how many times to repeat the list, and the passages as rows to
 /// play from, to reorder (by dragging the handle, or by the move actions a
 /// screen reader or keyboard offers), to give another reciter and to remove.
@@ -167,7 +168,8 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
     final words = PlaylistWords.watch(context, ref);
     final entries = playlist.entries;
     return AppPageScaffold(
-      title: playlist.name,
+      // The playlist's own name heads the page, where a tap renames it.
+      title: l10n.playlistsTitle,
       body: ContentContainer(
         child: CustomScrollView(
           slivers: [
@@ -276,39 +278,30 @@ class _Header extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          button: true,
-          label: '${playlist.name}, ${l10n.playlistRename}',
-          excludeSemantics: true,
-          onTap: () => renamePlaylist(context, ref, playlist),
-          child: InkWell(
-            key: const ValueKey('playlist-title'),
-            borderRadius: BorderRadius.circular(AppTokens.radiusField),
-            onTap: () => renamePlaylist(context, ref, playlist),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: AppTokens.minTarget),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      playlist.name,
-                      style: theme.textTheme.headlineSmall,
-                    ),
-                  ),
-                  const SizedBox(width: AppTokens.spaceSmall),
-                  const Icon(Icons.edit_outlined),
-                ],
-              ),
-            ),
-          ),
-        ),
         Row(
           children: [
             Expanded(
-              child: Text(
-                words.passages(playlist),
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+              child: Semantics(
+                button: true,
+                label: '${playlist.name}, ${l10n.playlistRename}',
+                excludeSemantics: true,
+                onTap: () => renamePlaylist(context, ref, playlist),
+                child: InkWell(
+                  key: const ValueKey('playlist-title'),
+                  borderRadius: BorderRadius.circular(AppTokens.radiusField),
+                  onTap: () => renamePlaylist(context, ref, playlist),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: AppTokens.minTarget,
+                    ),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        playlist.name,
+                        style: theme.textTheme.headlineSmall,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -318,6 +311,7 @@ class _Header extends ConsumerWidget {
             ),
           ],
         ),
+        _Summary(playlist: playlist, passages: words.passages(playlist)),
         const SizedBox(height: AppTokens.spaceMedium),
         if (!empty) ...[
           Row(
@@ -354,9 +348,8 @@ class _Header extends ConsumerWidget {
                 r.choice(l10n, display),
             ],
           ),
-          const SizedBox(height: AppTokens.spaceMedium),
           _PlaylistDownload(playlist: playlist),
-          const SizedBox(height: AppTokens.spaceSmall),
+          const SizedBox(height: AppTokens.spaceMedium),
         ],
         Row(
           spacing: AppTokens.spaceSmall,
@@ -495,6 +488,64 @@ class _EntryRow extends ConsumerWidget {
   }
 }
 
+/// «٣ مقاطع», and that the playlist is on the phone once all of it is.
+class _Summary extends ConsumerWidget {
+  const _Summary({required this.playlist, required this.passages});
+
+  final Playlist playlist;
+  final String passages;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final style = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Wrap(
+      spacing: AppTokens.spaceMedium,
+      runSpacing: AppTokens.spaceHairline,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(passages, style: style),
+        if (_allSaved(ref, playlist))
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: AppTokens.spaceTiny,
+            children: [
+              Icon(
+                Icons.offline_pin_rounded,
+                size: AppTokens.iconInButton,
+                color: theme.colorScheme.primary,
+              ),
+              Flexible(child: Text(context.l10n.dlPlaylistSaved, style: style)),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+/// Whether every passage of [playlist] is on the phone, watched.
+bool _allSaved(WidgetRef ref, Playlist playlist) {
+  if (!ref.watch(featuresProvider).has(AppFeature.recitationDownloads)) {
+    return false;
+  }
+  final current = ref.watch(currentReciterProvider);
+  var all = playlist.entries.isNotEmpty;
+  for (final entry in playlist.entries) {
+    final reciter = _voiceOf(entry, current);
+    final saved = ref.watch(
+      spanSavedProvider((
+        reciterId: reciter.id,
+        from: entry.from,
+        to: entry.to,
+      )),
+    );
+    all = all && saved;
+  }
+  return all;
+}
+
 /// Who says [entry]: its own reciter, else the current one.
 Reciter _voiceOf(PlaylistEntry entry, Reciter current) =>
     (entry.reciterId == null
@@ -502,8 +553,8 @@ Reciter _voiceOf(PlaylistEntry entry, Reciter current) =>
         : RecitersCatalogue.byId(entry.reciterId!)) ??
     current;
 
-/// «حمّل القائمة»; while it comes, how far it is (a tap pauses); then that it
-/// is all on the phone.
+/// «حمّل القائمة», and while it comes, how far it is (a tap pauses). Once it
+/// is all on the phone there is nothing to press, and [_Summary] says so.
 class _PlaylistDownload extends ConsumerWidget {
   const _PlaylistDownload({required this.playlist});
 
@@ -511,7 +562,8 @@ class _PlaylistDownload extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(featuresProvider).has(AppFeature.recitationDownloads)) {
+    if (!ref.watch(featuresProvider).has(AppFeature.recitationDownloads) ||
+        _allSaved(ref, playlist)) {
       return const SizedBox.shrink();
     }
     final l10n = context.l10n;
@@ -520,7 +572,6 @@ class _PlaylistDownload extends ConsumerWidget {
     final requests = <DownloadRequest>[];
     final waiting = <String>{};
     final fetching = <String>{};
-    var all = true;
     var done = 0.0;
     var total = 0;
     for (final entry in playlist.entries) {
@@ -538,7 +589,6 @@ class _PlaylistDownload extends ConsumerWidget {
         done += ayahs;
         continue;
       }
-      all = false;
       done += ayahs * (download?.fraction ?? 0);
       if (download == null || !download.exact) continue;
       if (download.status == DownloadStatus.downloading) {
@@ -559,35 +609,34 @@ class _PlaylistDownload extends ConsumerWidget {
       }
     }
 
-    return OutlinedButton.icon(
-      key: const ValueKey('playlist-download'),
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size.fromHeight(AppTokens.minTarget),
-      ),
-      onPressed: all
-          ? null
-          : going
-          ? () => unawaited(pause())
-          : () => unawaited(
-              startDownload(
-                context,
-                ProviderScope.containerOf(context),
-                requests,
-                announce: false,
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(top: AppTokens.spaceMedium),
+      child: OutlinedButton.icon(
+        key: const ValueKey('playlist-download'),
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size.fromHeight(AppTokens.minTarget),
+        ),
+        onPressed: going
+            ? () => unawaited(pause())
+            : () => unawaited(
+                startDownload(
+                  context,
+                  ProviderScope.containerOf(context),
+                  requests,
+                  announce: false,
+                ),
               ),
-            ),
-      icon: going
-          ? AppProgressRing(
-              value: fraction,
-              child: const Icon(Icons.pause_rounded),
-            )
-          : Icon(all ? Icons.offline_pin_rounded : Icons.download_rounded),
-      label: Text(
-        all
-            ? l10n.dlPlaylistSaved
-            : going
-            ? l10n.dlTileActive(digits('${(fraction * 100).floor()}'))
-            : l10n.dlDownloadPlaylist,
+        icon: going
+            ? AppProgressRing(
+                value: fraction,
+                child: const Icon(Icons.pause_rounded),
+              )
+            : const Icon(Icons.download_rounded),
+        label: Text(
+          going
+              ? l10n.dlTileActive(digits('${(fraction * 100).floor()}'))
+              : l10n.dlDownloadPlaylist,
+        ),
       ),
     );
   }
