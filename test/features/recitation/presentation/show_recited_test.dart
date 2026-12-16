@@ -33,8 +33,8 @@ void main() {
       final player = h.container.read(recitationControllerProvider.notifier);
       unawaited(player.playFromAyah(const AyahRef(2, 255)));
       await settlePlaylists(tester);
-      // Bars put away and a page turned by hand earlier: both are undone.
-      h.container.read(readerImmersiveProvider.notifier).hide();
+      // A page turned by hand earlier is undone; the bars showing give way to
+      // the whole page.
       h.container.read(readerDetachedProvider.notifier).stop();
 
       if (fromFullPlayer) {
@@ -51,7 +51,7 @@ void main() {
       // Ayat al-Kursi is on page 42; the saved place stays where it was.
       expect(h.container.read(readingPositionProvider).value, 42);
       expect(positions.page, 1);
-      expect(h.container.read(readerImmersiveProvider), isFalse);
+      expect(h.container.read(readerImmersiveProvider), isTrue);
       expect(h.container.read(readerDetachedProvider), isFalse);
       await h.container.read(recitationControllerProvider.notifier).stop();
       await settlePlaylists(tester);
