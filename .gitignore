@@ -78,3 +78,6 @@ ios/**/Flutter/ephemeral/
 .fvm/
 # Machine-specific editor settings (personal Claude config path)
 .vscode/settings.json
+
+# A release bundle is built (tool/build_android_release.sh, or CI), never kept here.
+*.aab
