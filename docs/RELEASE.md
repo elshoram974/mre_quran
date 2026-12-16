@@ -68,13 +68,14 @@
 
 ## إصدار جديد
 
-1. ارفع رقم البناء في `version` في `pubspec.yaml` (مثل `1.0.1+3`). المتجر يرفض رقمًا سبق رفعه.
+1. ارفع `version` في `pubspec.yaml` (مثل `1.0.2+4`): الاسم أعلى من المنشور على App Store، ورقم البناء لم يُرفع قبل.
+   الفحص: `python3 tool/validate_store_metadata.py --live`.
 2. حدّث `android/fastlane/metadata/android/{ar,en-US}/changelogs/default.txt` (حتى 500 حرف).
 3. إن أضافت النسخة ميزة جديدة، أضف اسمها إلى `enabled_features` في Firebase Remote Config وانشره، وإلا وصلت
    متوقفة (`docs/REMOTE_CONFIG_KEYS.md`).
 4. حدّث `ios/fastlane/metadata/{ar-SA,en-US}/release_notes.txt` لـ App Store.
 5. شغّل «Release & Deploy» يدويًا من Actions، وعلّم على ما تريد من المتاجر (كل منصة وحدها ممكنة)، و`publish_mode: publish`.
-   في أول إصدار على App Store اختر `upload_screenshots: auto`.
+   إن تغيّرت الشاشات أو لم تُرفع الصور الحالية بعد فاختر `upload_screenshots: auto`.
 
 | `publish_mode` | Google Play | AppGallery | iOS |
 |---|---|---|---|
@@ -84,13 +85,13 @@
 رفع فرع `production` يشغّله تلقائيًا، لكن **لـ Google Play وحده** (الاختبار المغلق). لا تعلّم على Google Play بعده في
 تشغيل يدوي لنفس رقم البناء: Shorebird يرفض إصدارًا ثانيًا لنفس النسخة.
 
-**أول إصدار على App Store:** املأ صفحة التطبيق في App Store Connect أولًا (الخصوصية، التقييم العمري، السعر والدول،
-الصور، بيانات المراجعة). إن رفض Codemagic خطوة الإرسال فالنسخة تكون قد رُفعت: اخترها في App Store Connect واضغط
-«Add for Review». لم يُجرَّب هذا المسار بعد.
+**App Store:** التطبيق منشور (1.0.1)، فكل إصدار تحديث. إن رفض Codemagic خطوة الإرسال فالنسخة تكون قد رُفعت: أنشئ
+الإصدار في App Store Connect واخترها واضغط «Add for Review». لم يُجرَّب مسار CI هذا بعد.
 
 ## بيانات المتاجر (الوصف والصور و«ما الجديد»)
 
 مصدرها الوحيد ملفات المستودع. ما يُرفع منها يحل محل المكتوب في لوحة المتجر.
+قواعد كتابتها وحدود الحروف وفحصها الإلزامي في [STORE_METADATA.md](STORE_METADATA.md).
 
 | المتجر | الملفات |
 |---|---|
@@ -103,7 +104,7 @@
   (`google_play_check_only`)؛ أزل العلامة لينشر.
 - AppGallery: **الصور والأيقونة تُرفع يدويًا من اللوحة**، فلم أتحقق من رموز أنواع الملفات في واجهة Huawei. ولم أتحقق
   أيضًا من رمز اللغة العربية `ar` لديهم؛ إن رُفض فاستعمل الرمز الظاهر في اللوحة.
-- App Store: التطبيق يجب أن يكون منشأً في App Store Connect. «ما الجديد» يتجاوزه fastlane في الإصدار الأول.
+- App Store: التطبيق يجب أن يكون منشأً في App Store Connect. الصور تحل محل صور الإصدار الذي يُحرَّر.
 
 ## السكرينات
 

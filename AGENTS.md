@@ -48,6 +48,12 @@
 - Any new store-specific behaviour (updates, reviews, sharing links, in-app purchases) is keyed by `AppStore`, not
   by `Platform` checks scattered in features.
 
+## Store listings
+
+- Before writing or changing anything a store shows (texts, release notes, screenshots, graphics, the version),
+  read `docs/STORE_METADATA.md` and follow it.
+- Run `python3 tool/validate_store_metadata.py` afterwards; the work is not done until it exits 0.
+
 ## Media and app facts
 
 - Host every file the app downloads (audio, images, any media) in `mre_quran_global`, the folder beside this

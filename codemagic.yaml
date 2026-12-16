@@ -27,6 +27,9 @@ workflows:
         - $HOME/.shorebird
         - $HOME/.pub-cache
     scripts:
+      - name: Store texts and version
+        # Before anything is built: Shorebird releases a version once only.
+        script: python3 tool/validate_store_metadata.py --live
       - name: Maps key
         script: echo "GOOGLE_MAPS_API_KEY=$GOOGLE_MAPS_API_KEY" > ios/Flutter/GoogleMaps.xcconfig
       - name: Packages

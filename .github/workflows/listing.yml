@@ -30,6 +30,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Store listings within the stores' rules
+        run: python3 tool/validate_store_metadata.py
+
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: '4.0.6'
@@ -56,6 +59,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Store listings within the stores' rules
+        run: python3 tool/validate_store_metadata.py
+
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: '4.0.6'
@@ -76,6 +82,9 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
+
+      - name: Store listings within the stores' rules
+        run: python3 tool/validate_store_metadata.py
 
       - uses: ruby/setup-ruby@v1
         with:

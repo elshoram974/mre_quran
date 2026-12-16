@@ -88,16 +88,8 @@ jobs:
       - name: Tests
         run: flutter test --exclude-tags golden
 
-      - name: Release notes within Google Play's 500 characters
-        run: |
-          set -e
-          for notes in android/fastlane/metadata/android/*/changelogs/default.txt; do
-            length=$(python3 -c 'import sys; print(len(open(sys.argv[1], encoding="utf-8").read().strip()))' "$notes")
-            if [ "$length" -lt 1 ] || [ "$length" -gt 500 ]; then
-              echo "::error::$notes is $length characters; it must be 1 to 500."
-              exit 1
-            fi
-          done
+      - name: Store listings within the stores' rules
+        run: python3 tool/validate_store_metadata.py
 
   build_android:
     name: Shorebird release (AAB)
@@ -264,6 +256,12 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.ios
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v7
+
+      # A refused version would still use up its Shorebird release.
+      - name: A version above the App Store's
+        run: python3 tool/validate_store_metadata.py --live
+
       - name: Start the Codemagic build
         env:
           TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
