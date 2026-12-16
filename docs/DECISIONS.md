@@ -2155,3 +2155,14 @@ the same cache.
   - A failure says what happened and offers to try again. The whole download row is the button.
 - **The lesson stays apart from listening:** it plays at the normal speed whatever the saved speed is, is not kept as
   the last thing listened to, and the Mushaf does not follow it.
+
+## D-152: The Mushaf stands in the middle of a large window
+
+- **Asked:** on a tablet the Mushaf has an empty strip at one side (2026-12-16).
+- **Decision:** where the rail stands beside the pages (D-136) on a window whose shortest side is at least 600, the
+  same room is kept free at the other side when the pages stay at least nine tenths of the width they would have
+  (`readerFitLeast`). The page, or the spine of two facing pages, is then in the middle whether the bars show or not,
+  so nothing moves. A phone on its side keeps every bit of width.
+- **Consequence:** on a 13-inch tablet held tall the whole page now fits without scrolling, and on an unfolded phone the
+  spine is on the fold. A large tablet held wide with labels beside the rail would lose more than a tenth: its two pages
+  keep their size, beside the rail.

@@ -11,6 +11,7 @@ import '../../bookmarks/application/bookmarks_provider.dart';
 import '../../recitation/application/recitation_controller.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../quran_text/domain/ayah_range.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../quran_text/domain/ayah_texts.dart';
 import '../../quran_text/domain/quran_text.dart';
 import '../../settings/application/settings_provider.dart';
@@ -28,12 +29,14 @@ import '../application/page_prefetcher.dart';
 import '../application/printed_fallback.dart';
 import '../application/recitation_follow.dart';
 import '../application/svg_page_providers.dart';
+import '../domain/svg_page.dart';
 import '../../startup/application/startup_providers.dart';
 import '../../quran_text/application/ayah_texts_provider.dart';
 import 'ayah_actions_sheet.dart';
 import 'ayah_share_format.dart';
 import 'basmala_actions_sheet.dart';
 import 'flip/book_flip.dart';
+import 'mushaf_page_frame.dart';
 import 'mushaf_page_view.dart';
 import 'page_elsewhere_options.dart';
 import 'reader_orientation.dart';
@@ -76,6 +79,16 @@ bool resolveMushafSpread(
   ReaderPageLayout.single => false,
   ReaderPageLayout.spread => true,
 };
+
+/// How wide the pages are when a printed page is as tall as a window [height]
+/// tall lets it be, under its header and over its footer: twice one page's
+/// width when two face each other ([spread]).
+double mushafPagesWidth(double height, {required bool spread}) {
+  const gutter = AppTokens.readerGutterPrinted;
+  final body = MushafPageFrame.bodyIn(Size(0, height), gutter: gutter);
+  final page = body.height * SvgPageLayout.fullPageAspect + 2 * gutter;
+  return spread ? 2 * page : page;
+}
 
 /// Whether the Mushaf turns its pages like paper ([BookFlip.realistic]) in a
 /// window of [size] that shows two facing pages when [spread] is true.

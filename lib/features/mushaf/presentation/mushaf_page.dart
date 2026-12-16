@@ -122,6 +122,35 @@ class MushafPage extends ConsumerWidget {
       AppTokens.spaceMedium,
       ChromeSideRoom.of(context),
     );
+    // The pages keep clear of the rail's room. On a window as large as a
+    // tablet's, as much is left free at the other side when that costs them
+    // little, so the page, or the spine of two facing pages, stands in the
+    // middle (on a foldable, on its fold). Where it would cost more, and on a
+    // phone on its side, they take all the room past the rail.
+    final rail = ChromeSideRoom.of(context);
+    final sides = sideInsets(context);
+    final window = MediaQuery.sizeOf(context);
+    // How far the middle of the pages' room is from the window's.
+    final lean = sides.start + rail - sides.end;
+    var balance = 0.0;
+    if (rail > 0 && window.shortestSide >= mushafSpreadMinShortestSide) {
+      final layout = ref.watch(
+        settingsProvider.select((s) => s.value?.readerPageLayout),
+      );
+      final beside = window.width - sides.horizontal - rail;
+      final pages = mushafPagesWidth(
+        window.height - safe.vertical,
+        spread: resolveMushafSpread(
+          layout ?? ReaderPageLayout.auto,
+          window,
+          features: MediaQuery.displayFeaturesOf(context),
+        ),
+      );
+      if (beside - lean.abs() >=
+          AppTokens.readerFitLeast * math.min(pages, beside)) {
+        balance = lean.abs();
+      }
+    }
     return ReaderOrientationScope(
       child: _EndChoosingOnBack(
         child: ColoredBox(
@@ -130,11 +159,11 @@ class MushafPage extends ConsumerWidget {
             padding: safe,
             child: Stack(
               children: [
-                // The pages keep clear of the rail's room whether or not
-                // it shows, so no text lies under it and none moves.
+                // Whether or not the rail shows, so no text lies under it and
+                // none moves.
                 PositionedDirectional(
-                  start: ChromeSideRoom.of(context),
-                  end: 0,
+                  start: rail + (lean < 0 ? balance : 0),
+                  end: lean > 0 ? balance : 0,
                   top: 0,
                   bottom: 0,
                   child: MushafPager(

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/foundation.dart';
@@ -6,6 +8,7 @@ import 'package:mre_quran/app/shell/expanding_nav_rail.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:mre_quran/app/quran_app.dart';
 import 'package:mre_quran/app/shell/expanding_nav_bar.dart';
+import 'package:mre_quran/core/theme/app_tokens.dart';
 import 'package:mre_quran/features/mushaf/application/reader_immersive_provider.dart';
 import 'package:mre_quran/features/mushaf/application/reading_position_provider.dart';
 import 'package:mre_quran/features/mushaf/presentation/mushaf_pager.dart';
@@ -87,6 +90,10 @@ void main() {
   for (final (name, size) in [
     ('a phone on its side', const Size(780, 360)),
     ('a wide phone on its side', const Size(932, 430)),
+    ('a tablet held tall', const Size(1032, 1376)),
+    ('a small tablet held wide', const Size(1133, 744)),
+    ('a large tablet held wide', const Size(1376, 1032)),
+    ('an unfolded phone', const Size(951, 669)),
   ]) {
     testWidgets(
       '$name gets the rail, and the reader\'s bars keep clear of it',
@@ -137,6 +144,20 @@ void main() {
         final page = tester.getRect(find.byType(MushafPager));
         expect(page.overlaps(rail), isFalse);
         expect(page.width, lessThan(size.width));
+        // A large window leaves as much free at the other side, so the page,
+        // or the spine of two, stands in the middle, unless that would take
+        // more than a tenth of the pages' width. A phone on its side gives
+        // them all the room past the rail. (Arabic: the rail is at the right.)
+        final room = size.width - page.right;
+        final beside = size.width - room;
+        final pages = mushafPagesWidth(
+          size.height,
+          spread: resolveMushafSpread(ReaderPageLayout.auto, size),
+        );
+        final centred =
+            size.shortestSide >= mushafSpreadMinShortestSide &&
+            beside - room >= AppTokens.readerFitLeast * math.min(pages, beside);
+        expect(page.left, moreOrLessEquals(centred ? room : 0));
         expect(tester.takeException(), isNull);
       },
     );

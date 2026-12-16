@@ -393,7 +393,8 @@ abstract final class AppTokens {
 
   /// The least a single printed page a little taller than its room is made,
   /// as a share of its width, so it fits without scrolling. A page that
-  /// would have to be made smaller than this scrolls instead.
+  /// would have to be made smaller than this scrolls instead. Standing the
+  /// pages in the middle of a large window may cost them as much (D-152).
   static const double readerFitLeast = 0.9;
 
   /// The narrowest margin beside a printed page in which the start of a
