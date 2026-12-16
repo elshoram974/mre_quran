@@ -42,7 +42,7 @@ Quick access
 Your privacy
 - No sign-in.
 - No permission is asked when the app opens; each is asked when you use a feature that needs it.
-- Prayer times are calculated on the phone. To find mosques or name a place, an approximate location is sent to OpenStreetMap services.
+- Prayer times are calculated on the phone. To find mosques or name a place, an approximate location is sent to OpenStreetMap services, and to Google Maps to find mosques.
 - Crash reports can be turned off in Settings.
 
 Sources
