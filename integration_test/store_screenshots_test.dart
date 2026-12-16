@@ -1,0 +1,156 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mre_quran/app/quran_app.dart';
+import 'package:mre_quran/app/router.dart';
+import 'package:mre_quran/core/hints/hints.dart';
+import 'package:mre_quran/features/mushaf/application/reader_immersive_provider.dart';
+import 'package:mre_quran/features/mushaf/application/reading_position_provider.dart';
+import 'package:mre_quran/features/mushaf/presentation/tafsir_sheet.dart';
+import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
+import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
+import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
+import 'package:mre_quran/features/quran_text/application/ayah_texts_provider.dart';
+import 'package:mre_quran/features/recitation/application/recitation_controller.dart';
+import 'package:mre_quran/features/settings/application/settings_provider.dart';
+import 'package:mre_quran/features/settings/domain/app_settings.dart';
+import 'package:mre_quran/main.dart' as app;
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Walks the app through the screens the stores show, in Arabic and then in
+/// English. When a screen is ready it prints `SHOT <language> <name>` and
+/// holds still, so `tool/store_screenshots.py`, which runs this, can capture
+/// the device's screen with its status bar. It makes no assertions about how
+/// the screens look: the pictures are looked at.
+void main() {
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
+
+  testWidgets('the store screenshots', (tester) async {
+    // No invitation may stand over a picture.
+    await SharedPreferencesAsync().setStringList('hints.dismissed', [
+      for (final hint in AppHint.values) hint.name,
+    ]);
+    // The app installs its own error handlers; keep the test's.
+    final testErrors = FlutterError.onError;
+    await app.main();
+    FlutterError.onError = (details) {
+      // A debug-only rounding assert of the framework: a pager of 604 pages on
+      // a screen of a fractional width. The picture is not affected.
+      if (details.exceptionAsString().contains('not an even')) return;
+      testErrors?.call(details);
+    };
+
+    // Not `pumpAndSettle`: a page still loading shimmers for as long as it
+    // loads.
+    Future<void> run(int seconds) async {
+      for (var tenth = 0; tenth < seconds * 10; tenth++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await run(8);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(QuranApp)),
+    );
+    final router = container.read(routerProvider);
+    final player = container.read(recitationControllerProvider.notifier);
+
+    Future<void> settings(AppSettings Function(AppSettings) change) async {
+      final now = container.read(settingsProvider).value!;
+      await container.read(settingsProvider.notifier).save(change(now));
+      await run(2);
+    }
+
+    Future<void> open(String path, {bool push = false}) async {
+      if (push) {
+        unawaited(router.push<void>(path));
+      } else {
+        router.go(path);
+      }
+      await run(3);
+    }
+
+    for (final language in ['ar', 'en']) {
+      Future<void> shot(String name) async {
+        await run(3);
+        // ignore: avoid_print
+        print('SHOT $language $name');
+        await run(6);
+      }
+
+      await settings(
+        (s) => s.copyWith(
+          localeCode: language,
+          theme: AppThemePreference.light,
+          readerMode: ReaderMode.printed,
+          tafsirBook: AppSettings.muyassarTafsir,
+        ),
+      );
+      // A public place, so no one's own is shown.
+      await container.read(prayerProvider.future);
+      await container
+          .read(prayerProvider.notifier)
+          .setPlace(
+            PrayerPlace(
+              21.4225,
+              39.8262,
+              name: language == 'ar' ? 'مكة المكرمة' : 'Makkah',
+            ),
+          );
+
+      await open(AppRoute.reader.path);
+      container.read(readingPositionProvider.notifier).showPage(293);
+      await run(6);
+      // The page alone, as it is read.
+      container.read(readerImmersiveProvider.notifier).hide();
+      await shot('mushaf');
+      container.read(readerImmersiveProvider.notifier).exit();
+
+      // High on the page, so the player does not stand over what is recited.
+      await player.playFromAyah(const AyahRef(17, 107));
+      await run(6);
+      await shot('listening');
+      await player.stop();
+
+      final text = await container.read(
+        editionTextsProvider(MushafEditions.hafs).future,
+      );
+      final root = router.routerDelegate.navigatorKey.currentContext!;
+      unawaited(
+        showTafsir(root, MushafEditions.hafs, text!, const AyahRef(2, 255)),
+      );
+      await run(3);
+      await shot('tafsir');
+      Navigator.of(root, rootNavigator: true).pop();
+      await run(2);
+
+      await open(AppRoute.prayerTimes.path);
+      await shot('prayer_times');
+
+      await open(AppRoute.adhkarSessionPath('morning'), push: true);
+      await shot('adhkar');
+      router.pop();
+      await run(2);
+
+      await open(AppRoute.listen.path);
+      await shot('reciters');
+
+      await open(AppRoute.prayerCalendar.path, push: true);
+      await shot('calendar');
+      router.pop();
+      await run(2);
+
+      await settings((s) => s.copyWith(theme: AppThemePreference.dark));
+      await open(AppRoute.reader.path);
+      container.read(readingPositionProvider.notifier).showPage(1);
+      await run(6);
+      container.read(readerImmersiveProvider.notifier).hide();
+      await shot('night');
+      container.read(readerImmersiveProvider.notifier).exit();
+    }
+  }, timeout: const Timeout(Duration(minutes: 12)));
+}
