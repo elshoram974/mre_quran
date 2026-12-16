@@ -2,14 +2,18 @@ default_platform(:ios)
 
 BUNDLE_ID = 'net.mrecode.mreQuran'.freeze
 
+# This folder, in full. Actions run from the one above it, where a path relative
+# to here finds nothing and fastlane still reports that it uploaded.
+HERE = File.expand_path(__dir__)
+
 # The store page: texts always, screenshots when asked. Sending screenshots
 # replaces the whole set on App Store Connect. Nothing is submitted for review.
 def send_listing(api_key, screenshots:, app_version: nil)
   options = {
     api_key: api_key,
     app_identifier: BUNDLE_ID,
-    metadata_path: File.join(__dir__, 'metadata'),
-    screenshots_path: File.join(__dir__, 'screenshots'),
+    metadata_path: File.join(HERE, 'metadata'),
+    screenshots_path: File.join(HERE, 'screenshots'),
     skip_binary_upload: true,
     skip_screenshots: !screenshots,
     overwrite_screenshots: screenshots,
@@ -50,7 +54,7 @@ end
 
 # `1.0.1+3` is App Store version 1.0.1.
 def pubspec_version
-  line = File.foreach(File.join(__dir__, '..', '..', 'pubspec.yaml')).find { |l| l.start_with?('version:') }
+  line = File.foreach(File.join(HERE, '..', '..', 'pubspec.yaml')).find { |l| l.start_with?('version:') }
   UI.user_error!('No version in pubspec.yaml') unless line
   line.split(':', 2).last.strip.split('+').first
 end
