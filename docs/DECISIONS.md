@@ -2252,3 +2252,17 @@ the same cache.
   can skip them, and such a run does not count as one they passed in. `cache.yml` deletes each cache a newer one
   replaced. Codemagic caches nothing.
 - **Accepted:** a change in one feature that breaks another's test is not caught until a full run.
+
+## D-161: The app plans only what changed
+
+- **Asked:** not working every alert out again at each opening; performance first (2026-12-16).
+- **Was:** each start cancelled and re-planned everything: prayer alerts, adhan, prayer alarms, adhkar, custom and
+  fasting reminders.
+- **Decision:** `PlanGate` keeps, for each of those, what it was made from: its choices, the point and the minutes the
+  height moves the times, the day, the time zone and offset, the notification permissions and the app version. At start
+  and on return it is planned only when that differs. It is all forgotten when the clock was set back since the app last
+  looked, and on Android when the system dropped the app's alarms (`AlarmWitness`: a force stop, a restart, an update),
+  which the app could not tell before. A change made in the app, and the background re-plan, plan outright.
+- **So:** the first opening of a day plans once (unless the background already did), to keep the days ahead full; the
+  later ones plan nothing.
+- **Accepted:** what no input covers (a Shorebird patch that changes the words of a notice) takes effect the next day.

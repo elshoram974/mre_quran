@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/features/app_feature.dart';
 import '../../../core/features/features_provider.dart';
 import '../../../core/diagnostics/app_logger.dart';
+import '../../../core/notifications/plan_gate.dart';
 import '../../../core/notifications/reminder_payload.dart';
 import '../../../core/notifications/reminder_scheduler.dart';
 import '../../../core/notifications/reminder_scheduler_provider.dart';
@@ -65,7 +66,7 @@ class FastingRemindersNotifier extends AsyncNotifier<FastingSettings> {
       featuresProvider.select((f) => f.has(AppFeature.fastingReminders)),
     );
     final settings = await _repository.load();
-    unawaited(_schedule(settings));
+    unawaited(_schedule(settings, ifChanged: true));
     return settings;
   }
 
@@ -112,18 +113,44 @@ class FastingRemindersNotifier extends AsyncNotifier<FastingSettings> {
 
   /// Replaces the planned reminders with those of [settings], one at a time
   /// so an older plan never lands after a newer one.
-  Future<void> _schedule(FastingSettings settings) {
-    final next = _queue.then((_) => _replace(settings));
+  Future<void> _schedule(FastingSettings settings, {bool ifChanged = false}) {
+    final next = _queue.then(
+      (_) => !ref.mounted
+          ? null
+          : ref
+                .read(planGateProvider)
+                .run(
+                  'fasting',
+                  ifChanged: ifChanged,
+                  inputs: () async {
+                    await ref.read(settingsProvider.future);
+                    final app = ref.read(settingsProvider).value;
+                    return [
+                      settings.toJson(),
+                      ref.read(hijriShiftProvider),
+                      app?.localeCode,
+                      app?.appArabicDigits,
+                      ref
+                          .read(featuresProvider)
+                          .has(AppFeature.fastingReminders),
+                    ];
+                  },
+                  plan: () => _replace(settings),
+                ),
+    );
     _queue = next;
     return next;
   }
 
-  Future<void> _replace(FastingSettings settings) async {
+  /// Returns whether the phone was given the plan.
+  Future<bool> _replace(FastingSettings settings) async {
     try {
       for (final id in await _scheduler.pendingIds()) {
         if (FastingPlan.owns(id)) await _scheduler.cancel(id);
       }
-      if (!ref.read(featuresProvider).has(AppFeature.fastingReminders)) return;
+      if (!ref.read(featuresProvider).has(AppFeature.fastingReminders)) {
+        return true;
+      }
       final ios = defaultTargetPlatform == TargetPlatform.iOS;
       final reminders = FastingPlan.compute(
         now: ref.read(clockProvider)(),
@@ -147,8 +174,10 @@ class FastingRemindersNotifier extends AsyncNotifier<FastingSettings> {
           settingsLabel: l10n.notificationSettings,
         );
       }
+      return true;
     } on Object catch (error) {
       AppLogger.debug('Fasting schedule failed: ${error.runtimeType}');
+      return false;
     }
   }
 }

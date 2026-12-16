@@ -26,6 +26,12 @@
 - Route through typed `go_router` routes. Do not add direct navigation stacks for app flows.
 - Keep public APIs documented, types explicit, and files focused.
 
+## Planning
+
+- Opening the app plans nothing that has not changed (D-161). A planner goes through `PlanGate.run` and lists in
+  `inputs` everything its alerts are made from; a new setting that changes an alert goes in that list.
+- Open problems to solve are in `docs/PLAN.md`; remove one once it is fixed.
+
 ## Time
 
 - The person may change the clock, travel, or cross summer time, and Egypt moves its clocks at midnight. Count days

@@ -230,6 +230,17 @@ class PlannedReminderScheduler implements ReminderScheduler {
     await _flush();
   });
 
+  /// Hands the phone everything wanted again: the system dropped its alarms
+  /// (a force stop), while the plugin still lists them as pending.
+  Future<void> restore() => _exclusive(() async {
+    await _ensureLoaded();
+    final now = _now();
+    _prune(now);
+    _held.clear();
+    await _apply(now, handOver: true);
+    await _flush();
+  });
+
   /// Waits until the saved plan is written.
   Future<void> flush() => _exclusive(_flush);
 

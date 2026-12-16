@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/features/app_feature.dart';
 import '../../../core/features/features_provider.dart';
 import '../../../core/diagnostics/app_logger.dart';
+import '../../../core/notifications/plan_gate.dart';
 import '../../../core/notifications/reminder_payload.dart';
 import '../../../core/notifications/reminder_scheduler.dart';
 import '../../../core/notifications/reminder_scheduler_provider.dart';
@@ -127,6 +128,26 @@ class PrayerState {
     final here = place;
     return here == null ? PrayerTuning.none : settings.tuningAt(here);
   }
+
+  /// What the times of [day] are made from, for [PlanGate]: the point, the
+  /// method and how they are moved. The height counts as the minutes it moves
+  /// sunrise and sunset, so a GPS fix that wanders a few metres changes
+  /// nothing.
+  List<Object?> timesInputs(DateTime day) {
+    final here = place;
+    if (here == null) return const [];
+    final moved = tuning;
+    final horizon = PrayerElevation.shift(here, day, moved.elevation);
+    return [
+      here.latitude,
+      here.longitude,
+      method?.name,
+      [for (final prayer in DailyPrayer.values) moved.offsetOf(prayer)],
+      moved.daylight.name,
+      horizon.sunrise,
+      horizon.sunset,
+    ];
+  }
 }
 
 /// Outcome of an action that needs a permission.
@@ -229,12 +250,12 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
     ref.listen(adhanSettingsProvider, (previous, next) {
       final current = state.value;
       if (previous?.value == next.value || current == null) return;
-      unawaited(_schedule(current.settings, current.place));
+      unawaited(_schedule(current.settings, current.place, ifChanged: true));
     });
     ref.listen(featuresProvider, (previous, next) {
       final current = state.value;
       if (previous == next || current == null) return;
-      unawaited(_schedule(current.settings, current.place));
+      unawaited(_schedule(current.settings, current.place, ifChanged: true));
     });
     final settings = await _repository.loadSettings();
     final place = await _repository.loadPlace();
@@ -247,7 +268,7 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
         (place != null || settings.needsSchedule)) {
       unawaited(_refreshPlace(place));
     } else if (settings.needsSchedule) {
-      unawaited(_schedule(settings, place));
+      unawaited(_schedule(settings, place, ifChanged: true));
     }
     if (place != null) _nameLater(place);
     return PrayerState(settings: settings, place: place);
@@ -297,7 +318,9 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
       }
     }
     final settings = state.value?.settings ?? current.settings;
-    if (settings.needsSchedule) await _schedule(settings, place);
+    if (settings.needsSchedule) {
+      await _schedule(settings, place, ifChanged: true);
+    }
   }
 
   /// The read of the device's place under way, which a second tap joins
@@ -560,11 +583,12 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
     return allowed;
   }
 
-  /// Replaces pending alarms using the current permissions and settings.
-  Future<void> reschedule() async {
+  /// Replaces pending alarms using the current permissions and settings. With
+  /// [ifChanged], only when they differ from what the phone holds.
+  Future<void> reschedule({bool ifChanged = false}) async {
     final current = await future;
     if (current.settings.needsSchedule) {
-      await _schedule(current.settings, current.place);
+      await _schedule(current.settings, current.place, ifChanged: ifChanged);
     }
   }
 
@@ -725,15 +749,32 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
   /// still waiting its turn is replaced by the newer one rather than run:
   /// thirty taps on a stepper plan at most twice, not thirty times. The
   /// future completes once the plan that covers this call is made.
-  Future<void> _schedule(PrayerSettings settings, PrayerPlace? place) {
+  Future<void> _schedule(
+    PrayerSettings settings,
+    PrayerPlace? place, {
+    bool ifChanged = false,
+  }) {
+    // A plan still waiting is replaced by this one, which may be skipped only
+    // when both might be.
+    _waitingIfChanged = ifChanged && (_waitingRun == null || _waitingIfChanged);
     _waitingPlan = (settings: settings, place: place);
     final waiting = _waitingRun;
     if (waiting != null) return waiting;
     final next = _scheduleQueue.then((_) {
       final plan = _waitingPlan!;
+      final onlyIfChanged = _waitingIfChanged;
       _waitingPlan = null;
       _waitingRun = null;
-      return _replaceSchedule(plan.settings, plan.place);
+      // Queued before the provider was closed: nothing is left to plan with.
+      if (!ref.mounted) return null;
+      return ref
+          .read(planGateProvider)
+          .run(
+            'prayers',
+            ifChanged: onlyIfChanged,
+            inputs: () => _planInputs(plan.settings, plan.place),
+            plan: () => _replaceSchedule(plan.settings, plan.place),
+          );
     });
     _waitingRun = next;
     _scheduleQueue = next;
@@ -743,8 +784,55 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
   /// The newest plan not started yet, and the run that will make it.
   ({PrayerSettings settings, PrayerPlace? place})? _waitingPlan;
   Future<void>? _waitingRun;
+  bool _waitingIfChanged = false;
 
-  Future<void> _replaceSchedule(
+  /// Everything the alerts for [settings] at [place] are made from.
+  Future<Object?> _planInputs(
+    PrayerSettings settings,
+    PrayerPlace? place,
+  ) async {
+    // What still loads would read as its default, and be planned for twice.
+    await ref.read(settingsProvider.future);
+    final app = ref.read(settingsProvider).value;
+    final features = ref.read(featuresProvider);
+    final adhan = await ref.read(adhanSettingsProvider.future);
+    // The recordings' files, which come and go apart from the choice of them.
+    final files = await buildAdhanConfig(
+      settings: adhan,
+      voices: await ref.read(adhanCatalogProvider.future),
+      store: ref.read(voiceStoreProvider),
+      l10n: lookupAppLocalizations(Locale(app?.localeCode ?? 'ar')),
+    );
+    return [
+      settings.toJson(),
+      PrayerState(
+        settings: settings,
+        place: place,
+      ).timesInputs(ref.read(clockProvider)()),
+      app?.localeCode,
+      app?.appArabicDigits,
+      features.has(AppFeature.prayerTimes),
+      features.has(AppFeature.adhan),
+      planDays,
+      [
+        adhan.playAdhan,
+        adhan.announce,
+        adhan.duaAfter,
+        adhan.dua.name,
+        adhan.stopWhenFlipped,
+        adhan.stopWithVolumeKeys,
+        adhan.sunriseBirds,
+        adhan.voiceId,
+        adhan.fajrVoiceId,
+        files.voicePath,
+        files.fajrVoicePath,
+        files.duaPath,
+      ],
+    ];
+  }
+
+  /// Returns whether the phone was given the plan.
+  Future<bool> _replaceSchedule(
     PrayerSettings settings,
     PrayerPlace? place,
   ) async {
@@ -757,7 +845,7 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
           !ref.read(featuresProvider).has(AppFeature.prayerTimes)) {
         await ref.read(adhanPlatformProvider).cancelAll();
         await ref.read(prayerSoonPlatformProvider).cancelAll();
-        return;
+        return true;
       }
       // In the background the settings are still loading: the notices wait
       // for them, so they come in the person's language and digits.
@@ -958,7 +1046,7 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
                 _plainAlarm(alert, plainOf(alert)),
           ],
         );
-        if (taken) return;
+        if (taken) return true;
         // The plugin takes them instead: an older plan Android still holds
         // goes, so they do not ring twice.
         await ref.read(prayerSoonPlatformProvider).cancelAll();
@@ -1001,8 +1089,10 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
           payload: ReminderPayload.prayerTimes,
         );
       }
+      return true;
     } on Object catch (error) {
       AppLogger.debug('Prayer schedule failed: ${error.runtimeType}');
+      return false;
     }
   }
 

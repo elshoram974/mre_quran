@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/diagnostics/app_logger.dart';
+import '../../../core/notifications/plan_gate.dart';
 import '../../../core/notifications/planned_reminder_scheduler.dart';
 import '../../../core/notifications/reminder_scheduler_provider.dart';
 import '../../../core/time/ticking_clock.dart';
@@ -104,6 +105,8 @@ class ReminderClockWatcher extends Notifier<ClockReading?> {
   /// Reads the clock again, and plans every reminder afresh when it moved
   /// since the last reading. Returns whether it did.
   Future<bool> check() async {
+    // The zone and the permissions may have changed while the app was away.
+    ref.read(planGateProvider).refresh();
     String? zone;
     try {
       zone = await ref.read(deviceTimeZoneProvider)();
@@ -132,6 +135,7 @@ class ReminderClockWatcher extends Notifier<ClockReading?> {
   /// Plans every reminder afresh: for when the phone only now lets them show.
   void planAgain() {
     AppLogger.debug('Planning the reminders again');
+    unawaited(ref.read(planGateProvider).forgetAll());
     _planAgain();
   }
 
@@ -162,8 +166,10 @@ class ReminderClockWatcher extends Notifier<ClockReading?> {
 
   Future<void> _planPrayers() async {
     try {
-      await ref.read(prayerProvider.notifier).reschedule();
-      await ref.read(prayerAlarmsProvider.notifier).reschedule();
+      // A new day, zone or clock differs from what was planned, unless the
+      // background re-plan got there first.
+      await ref.read(prayerProvider.notifier).reschedule(ifChanged: true);
+      await ref.read(prayerAlarmsProvider.notifier).reschedule(ifChanged: true);
     } on Object catch (error) {
       AppLogger.debug('Prayer plan not renewed: ${error.runtimeType}');
     }

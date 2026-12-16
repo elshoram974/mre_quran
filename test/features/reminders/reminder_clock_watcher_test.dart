@@ -34,7 +34,7 @@ class _CountingPrayerNotifier extends PrayerNotifier {
       const PrayerState(settings: PrayerSettings());
 
   @override
-  Future<void> reschedule() async => plans++;
+  Future<void> reschedule({bool ifChanged = false}) async => plans++;
 }
 
 void main() {

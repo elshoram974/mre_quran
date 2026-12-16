@@ -16,6 +16,7 @@ import 'core/diagnostics/app_logger.dart';
 import 'core/features/feature_store.dart';
 import 'core/features/features_provider.dart';
 import 'core/haptics/haptics.dart';
+import 'core/notifications/plan_gate.dart';
 import 'core/notifications/planned_reminder_scheduler.dart';
 import 'core/notifications/reminder_scheduler.dart';
 import 'core/theme/app_tokens.dart';
@@ -190,6 +191,11 @@ Future<void> _start(
   final initialLocation = isLocationAllowed(features, saved)
       ? saved
       : AppRoute.reader.path;
+  // Every scheduled notification goes through the one planner.
+  final notices = PlannedReminderScheduler.forDevice(
+    reminderScheduler,
+    renewalIds: {PrayerAlertPlan.renewId},
+  );
   _trace.mark('dart:runApp');
   unawaited(_reportStalledLaunch(crashReporter));
   _appStarted = true;
@@ -206,13 +212,9 @@ Future<void> _start(
                 ? const NoRemoteConfigSource()
                 : FirebaseRemoteConfigSource(),
           ),
-          reminderSchedulerProvider.overrideWithValue(
-            // Every scheduled notification goes through the one planner.
-            PlannedReminderScheduler.forDevice(
-              reminderScheduler,
-              renewalIds: {PrayerAlertPlan.renewId},
-            ),
-          ),
+          reminderSchedulerProvider.overrideWithValue(notices),
+          // What has not changed since it was planned is not planned again.
+          planGateProvider.overrideWithValue(SavedPlanGate.forDevice(notices)),
           prayerSoonPlatformProvider.overrideWithValue(
             const ChannelPrayerSoonPlatform(),
           ),

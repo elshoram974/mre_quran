@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'core/diagnostics/app_logger.dart';
 import 'core/features/feature_store.dart';
 import 'core/features/features_provider.dart';
+import 'core/notifications/plan_gate.dart';
 import 'core/notifications/planned_reminder_scheduler.dart';
 import 'core/notifications/reminder_scheduler.dart';
 import 'core/notifications/reminder_scheduler_provider.dart';
@@ -48,6 +49,8 @@ Future<void> backgroundReplan() async {
         await const FeatureStore().load(),
       ),
       reminderSchedulerProvider.overrideWithValue(scheduler),
+      // Plans here whatever it holds, and notes it, so the app need not again.
+      planGateProvider.overrideWithValue(SavedPlanGate.forDevice(scheduler)),
       prayerSoonPlatformProvider.overrideWithValue(
         const ChannelPrayerSoonPlatform(),
       ),

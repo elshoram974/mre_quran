@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/features/app_feature.dart';
 import '../../../core/features/features_provider.dart';
 import '../../../core/diagnostics/app_logger.dart';
+import '../../../core/notifications/plan_gate.dart';
 import '../../../core/notifications/reminder_payload.dart';
 import '../../../core/notifications/reminder_scheduler.dart';
 import '../../../core/notifications/reminder_scheduler_provider.dart';
@@ -78,7 +79,7 @@ class CustomRemindersNotifier extends AsyncNotifier<List<CustomReminder>> {
     ref.watch(featuresProvider.select((f) => f.has(AppFeature.reminders)));
     final reminders = await _repository.load();
     for (final reminder in reminders) {
-      unawaited(_sync(reminder, language));
+      unawaited(_sync(reminder, language, ifChanged: true));
     }
     return reminders;
   }
@@ -167,7 +168,10 @@ class CustomRemindersNotifier extends AsyncNotifier<List<CustomReminder>> {
     try {
       await _repository.save(next);
       final language = ref.read(settingsProvider).value?.localeCode ?? 'ar';
-      if (removed != null) await _cancelAll(removed.id);
+      if (removed != null) {
+        await _cancelAll(removed.id);
+        await ref.read(planGateProvider).forget('custom:${removed.id}');
+      }
       if (changed != null) await _sync(changed, language);
     } on Object catch (error) {
       AppLogger.debug('Reminder update failed: ${error.runtimeType}');
@@ -193,18 +197,43 @@ class CustomRemindersNotifier extends AsyncNotifier<List<CustomReminder>> {
   /// Puts the schedule of [reminder] right: all its moments cleared, and its
   /// current ones set when it is on. One change at a time, so an older plan
   /// never lands after a newer one.
-  Future<void> _sync(CustomReminder reminder, String language) {
-    final next = _queue.then((_) => _replace(reminder, language));
+  Future<void> _sync(
+    CustomReminder reminder,
+    String language, {
+    bool ifChanged = false,
+  }) {
+    final next = _queue.then(
+      (_) => !ref.mounted
+          ? null
+          : ref
+                .read(planGateProvider)
+                .run(
+                  'custom:${reminder.id}',
+                  ifChanged: ifChanged,
+                  inputs: () async => [
+                    reminder.toJson(),
+                    language,
+                    ref.read(featuresProvider).has(AppFeature.reminders),
+                    if (reminder.prayer != null)
+                      ref
+                          .read(prayerProvider)
+                          .value
+                          ?.timesInputs(ref.read(clockProvider)()),
+                  ],
+                  plan: () => _replace(reminder, language),
+                ),
+    );
     _queue = next;
     return next;
   }
 
-  Future<void> _replace(CustomReminder reminder, String language) async {
+  /// Returns whether the phone was given the plan.
+  Future<bool> _replace(CustomReminder reminder, String language) async {
     try {
       await _cancelAll(reminder.id);
       if (!reminder.enabled ||
           !ref.read(featuresProvider).has(AppFeature.reminders)) {
-        return;
+        return true;
       }
       final l10n = lookupAppLocalizations(Locale(language));
       final body = reminder.note.isEmpty
@@ -235,7 +264,7 @@ class CustomRemindersNotifier extends AsyncNotifier<List<CustomReminder>> {
             settingsLabel: l10n.notificationSettings,
           );
         }
-        return;
+        return true;
       }
       final slots = reminder.slots;
       for (var index = 0; index < slots.length; index++) {
@@ -253,8 +282,10 @@ class CustomRemindersNotifier extends AsyncNotifier<List<CustomReminder>> {
           settingsLabel: l10n.notificationSettings,
         );
       }
+      return true;
     } on Object catch (error) {
       AppLogger.debug('Reminder schedule failed: ${error.runtimeType}');
+      return false;
     }
   }
 }

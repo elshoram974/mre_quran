@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/features/app_feature.dart';
 import '../../../core/features/features_provider.dart';
 import '../../../core/diagnostics/app_logger.dart';
+import '../../../core/notifications/plan_gate.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../core/time/ticking_clock.dart';
 import '../../prayer/application/prayer_provider.dart';
@@ -100,7 +101,7 @@ class RemindersNotifier extends AsyncNotifier<Map<String, ReminderSetting>> {
     for (final collection in catalog.collections) {
       final setting = settings[collection.id];
       if (setting != null && setting.enabled) {
-        unawaited(_sync(collection, setting, language));
+        unawaited(_sync(collection, setting, language, ifChanged: true));
       }
     }
     return settings;
@@ -183,14 +184,40 @@ class RemindersNotifier extends AsyncNotifier<Map<String, ReminderSetting>> {
   Future<void> _sync(
     AdhkarCollection collection,
     ReminderSetting setting,
-    String language,
-  ) {
-    final next = _queue.then((_) => _replace(collection, setting, language));
+    String language, {
+    bool ifChanged = false,
+  }) {
+    final next = _queue.then(
+      (_) => !ref.mounted
+          ? null
+          : ref
+                .read(planGateProvider)
+                .run(
+                  'adhkar:${collection.id}',
+                  ifChanged: ifChanged,
+                  inputs: () async {
+                    final features = ref.read(featuresProvider);
+                    return [
+                      setting.toJson(),
+                      language,
+                      features.has(AppFeature.reminders),
+                      features.any(const [AppFeature.adhkar, AppFeature.duas]),
+                      if (setting.prayer != null)
+                        ref
+                            .read(prayerProvider)
+                            .value
+                            ?.timesInputs(ref.read(clockProvider)()),
+                    ];
+                  },
+                  plan: () => _replace(collection, setting, language),
+                ),
+    );
     _queue = next;
     return next;
   }
 
-  Future<void> _replace(
+  /// Returns whether the phone was given the plan.
+  Future<bool> _replace(
     AdhkarCollection collection,
     ReminderSetting setting,
     String language,
@@ -207,7 +234,7 @@ class RemindersNotifier extends AsyncNotifier<Map<String, ReminderSetting>> {
       if (!setting.enabled ||
           !features.has(AppFeature.reminders) ||
           !features.any(const [AppFeature.adhkar, AppFeature.duas])) {
-        return;
+        return true;
       }
       final l10n = lookupAppLocalizations(Locale(language));
       final title = collection.title(language);
@@ -224,7 +251,7 @@ class RemindersNotifier extends AsyncNotifier<Map<String, ReminderSetting>> {
           payload: ReminderPayload.forCollection(collection.id),
           settingsLabel: l10n.notificationSettings,
         );
-        return;
+        return true;
       }
       final ios = defaultTargetPlatform == TargetPlatform.iOS;
       final planned = AdhkarReminderPlan.compute(
@@ -247,8 +274,10 @@ class RemindersNotifier extends AsyncNotifier<Map<String, ReminderSetting>> {
           settingsLabel: l10n.notificationSettings,
         );
       }
+      return true;
     } on Object catch (error) {
       AppLogger.debug('Reminder schedule failed: ${error.runtimeType}');
+      return false;
     }
   }
 }

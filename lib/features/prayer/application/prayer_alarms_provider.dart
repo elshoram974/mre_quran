@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/features/app_feature.dart';
 import '../../../core/features/features_provider.dart';
 import '../../../core/diagnostics/app_logger.dart';
+import '../../../core/notifications/plan_gate.dart';
 import '../../../core/notifications/reminder_payload.dart';
 import '../../../core/notifications/reminder_scheduler.dart';
 import '../../../core/notifications/reminder_scheduler_provider.dart';
@@ -231,17 +232,17 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
               before?.settings == after.settings)) {
         return;
       }
-      unawaited(reschedule());
+      unawaited(reschedule(ifChanged: true));
     });
     ref.listen(featuresProvider, (previous, next) {
       if (previous?.has(AppFeature.prayerAlarms) !=
           next.has(AppFeature.prayerAlarms)) {
-        unawaited(reschedule());
+        unawaited(reschedule(ifChanged: true));
       }
     });
     final alarms = await _repository.load();
     if (alarms.any((alarm) => alarm.enabled)) {
-      unawaited(Future(() => _plan(alarms)));
+      unawaited(Future(() => _plan(alarms, ifChanged: true)));
     }
     return alarms;
   }
@@ -357,11 +358,11 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
     }
   }
 
-  /// Sets the phone's alarms again from the saved ones: at start-up, and in
-  /// the background re-plan.
-  Future<void> reschedule() async {
+  /// Sets the phone's alarms again from the saved ones. With [ifChanged],
+  /// only when they differ from what the phone holds.
+  Future<void> reschedule({bool ifChanged = false}) async {
     final alarms = await future;
-    await _plan(alarms);
+    await _plan(alarms, ifChanged: ifChanged);
   }
 
   Future<void> _apply(List<PrayerAlarm> next) async {
@@ -476,10 +477,39 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
   /// one (a ring dismissed while the start-up plan was running).
   Future<void> _planning = Future.value();
 
-  Future<void> _plan(List<PrayerAlarm> alarms) =>
-      _planning = _planning.then((_) => _planNow(alarms));
+  Future<void> _plan(List<PrayerAlarm> alarms, {bool ifChanged = false}) =>
+      _planning = _planning.then(
+        (_) => !ref.mounted
+            ? null
+            : ref
+                  .read(planGateProvider)
+                  .run(
+                    'alarms',
+                    ifChanged: ifChanged,
+                    inputs: () => _planInputs(alarms),
+                    plan: () => _planNow(alarms),
+                  ),
+      );
 
-  Future<void> _planNow(List<PrayerAlarm> alarms) async {
+  /// Everything the phone's alarms are made from.
+  Future<Object?> _planInputs(List<PrayerAlarm> alarms) async {
+    final prayer = await ref.read(prayerProvider.future);
+    await ref.read(settingsProvider.future);
+    final app = ref.read(settingsProvider).value;
+    return [
+      [for (final alarm in alarms) alarm.toJson()],
+      (await _options()).toJson(),
+      (await _repository.loadSkipped()).keys.toList()..sort(),
+      prayer.settings.toJson(),
+      prayer.timesInputs(ref.read(clockProvider)()),
+      app?.localeCode,
+      app?.appArabicDigits,
+      ref.read(featuresProvider).has(AppFeature.prayerAlarms),
+    ];
+  }
+
+  /// Returns whether the phone was given the plan.
+  Future<bool> _planNow(List<PrayerAlarm> alarms) async {
     try {
       // Turned off, the saved alarms are kept and none is armed.
       if (!ref.read(featuresProvider).has(AppFeature.prayerAlarms)) {
@@ -510,7 +540,7 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
       if (rings.isEmpty) {
         if (handed.isNotEmpty) await _repository.saveNotices(const {});
         await platform.cancelAll();
-        return;
+        return true;
       }
       await ref.read(settingsProvider.future);
       final language = ref.read(settingsProvider).value?.localeCode ?? 'ar';
@@ -582,13 +612,13 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
         );
         if (taken && defaultTargetPlatform == TargetPlatform.android) {
           if (handed.isNotEmpty) await _repository.saveNotices(const {});
-          return;
+          return true;
         }
         if (taken) {
           await _repository.saveNotices(
             await _planUpcoming(rings, now, lead, handed, l10n, upcoming),
           );
-          return;
+          return true;
         }
       }
       // Elsewhere, or when Android did not take them: notices that cut
@@ -609,8 +639,10 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
       await _repository.saveNotices(
         await _planUpcoming(rings, now, lead, handed, l10n, upcoming),
       );
+      return true;
     } on Object catch (error) {
       AppLogger.debug('Prayer alarm schedule failed: ${error.runtimeType}');
+      return false;
     }
   }
 }

@@ -16,12 +16,16 @@ import org.json.JSONObject
 internal object SchedulingChannels {
     const val ADHAN = "net.mrecode.mre_quran/adhan"
     private const val PRAYER_SOON = "net.mrecode.mre_quran/prayer_soon"
+    private const val PLAN = "net.mrecode.mre_quran/plan"
     const val PRAYER_ALARM = "net.mrecode.mre_quran/prayer_alarm"
 
     /** Registers the notices' and the prayer alarms' channels on [messenger]. */
     fun register(context: Context, messenger: BinaryMessenger) {
         // The daily job that keeps the alerts going without the app opened.
         Replan.ensureDaily(context)
+        MethodChannel(messenger, PLAN).setMethodCallHandler { call, result ->
+            if (call.method == "dropped") result.success(AlarmWitness.dropped(context)) else result.notImplemented()
+        }
         MethodChannel(messenger, PRAYER_ALARM).setMethodCallHandler { call, result ->
             if (!answerPrayerAlarm(context, call, result)) result.notImplemented()
         }

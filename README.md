@@ -16,7 +16,7 @@
 | الأداة | النسخة | لإيه |
 |---|---|---|
 | Flutter على الـ `PATH` | 3.50.2 (Dart 3.14)، وهي نفس نسخة الـ CI | الكل. من غير FVM |
-| JDK | 17 | Android |
+| JDK | 21 أو أحدث (الذي مع Android Studio يكفي)؛ بـ 17 يقع فحص lint في بناء الإصدار | Android |
 | Android Studio + Android SDK | أحدث مستقرة | Android |
 | Mac + Xcode | 27 | iOS. المكتبات بـ Swift Package Manager، مفيش CocoaPods |
 | Firebase CLI (`firebase login`) | أحدث | رفع رموز Crashlytics عند البناء على الجهاز فقط |
