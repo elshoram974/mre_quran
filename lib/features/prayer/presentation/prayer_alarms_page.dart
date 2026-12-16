@@ -29,6 +29,7 @@ import '../../../core/notifications/reminder_scheduler_provider.dart';
 import '../../adhan/presentation/adhan_battery_notice.dart';
 import '../../reminders/presentation/reminder_labels.dart';
 import '../../settings/application/digits_provider.dart';
+import '../../reminders/presentation/notifications_off_notice.dart';
 import '../application/exact_alarms_provider.dart';
 import '../application/prayer_alarms_provider.dart';
 import '../application/prayer_provider.dart';
@@ -105,6 +106,14 @@ class PrayerAlarmsPage extends ConsumerWidget {
               ],
               if (ringsAsAlarm && list.any((alarm) => alarm.enabled))
                 ..._permissionCards(context, ref),
+              // Where the phone has no alarm clock for the app, the alarms
+              // are notices: said when those are off.
+              if (abilities != null &&
+                  !ringsAsAlarm &&
+                  list.any((alarm) => alarm.enabled)) ...[
+                const SizedBox(height: AppTokens.spaceSmall),
+                const NotificationsOffNotice(),
+              ],
               if (ringsAsAlarm &&
                   list.any((alarm) => alarm.enabled) &&
                   ref.watch(alarmFillsScreenProvider).value == false) ...[

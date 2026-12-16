@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -25,9 +27,19 @@ Future<MapPoint?> readPlaceForMap(BuildContext context, WidgetRef ref) async {
   if (!context.mounted) return null;
   final l10n = context.l10n;
   final problem = ref.read(locationProblemProvider);
+  final source = ref.read(locationSourceProvider);
+  // Where the settings are what puts it right, the way there is offered.
+  final action = locationProblemAction(l10n, problem);
   ScaffoldMessenger.maybeOf(context)?.showSnackBar(
     AppSnackBar(
       locationProblemMessage(l10n, problem) ?? l10n.mosqueLocationFailed,
+      duration: Duration(seconds: action == null ? 3 : 6),
+      action: action == null
+          ? null
+          : SnackBarAction(
+              label: action,
+              onPressed: () => unawaited(source.openSettings(problem)),
+            ),
     ),
   );
   return null;
