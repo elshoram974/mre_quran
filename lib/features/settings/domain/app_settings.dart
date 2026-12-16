@@ -29,7 +29,15 @@ class AppSettings {
     this.widgetLocaleCode = 'app',
     this.mosqueRadius = 0,
     this.toolsFeaturesOpen = true,
+    this.tafsirBook = muyassarTafsir,
   });
+
+  /// The tafsir every installation has: Al-Tafsir Al-Muyassar.
+  static const String muyassarTafsir = 'muyassar';
+
+  /// The tafsir last chosen in the tafsir sheet: [muyassarTafsir], or a
+  /// book's id in the tafsir catalogue.
+  final String tafsirBook;
 
   /// How far around the nearest mosques are looked for, in metres; 0 for
   /// the search that widens by itself until a few are found.
@@ -152,6 +160,7 @@ class AppSettings {
     String? widgetLocaleCode,
     int? mosqueRadius,
     bool? toolsFeaturesOpen,
+    String? tafsirBook,
   }) => AppSettings(
     theme: theme ?? this.theme,
     accent: accent ?? this.accent,
@@ -173,6 +182,7 @@ class AppSettings {
     widgetLocaleCode: widgetLocaleCode ?? this.widgetLocaleCode,
     mosqueRadius: mosqueRadius ?? this.mosqueRadius,
     toolsFeaturesOpen: toolsFeaturesOpen ?? this.toolsFeaturesOpen,
+    tafsirBook: tafsirBook ?? this.tafsirBook,
   );
 }
 

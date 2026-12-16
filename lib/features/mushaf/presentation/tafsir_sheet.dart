@@ -1,33 +1,44 @@
+import 'dart:async';
+
 import '../../../core/widgets/app_snack_bar.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/links/link_opener.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/quran_colors.dart';
 import '../../../core/text/reading_runs.dart';
 import '../../../core/widgets/app_late.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_reading_text.dart';
+import '../../../core/widgets/app_segmented_control.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/app_surface_card.dart';
 import '../../settings/application/reading_font_scale_provider.dart';
+import '../../settings/application/settings_provider.dart';
+import '../../settings/domain/app_settings.dart';
 import '../../settings/presentation/reading_text_pinch.dart';
 import '../../quran_index/domain/quran_metadata.dart';
+import '../../quran_text/application/tafsir_books_provider.dart';
 import '../../quran_text/application/tafsir_provider.dart';
+import '../../quran_text/data/tafsir_book_store.dart';
 import '../../quran_text/domain/ayah_range.dart';
 import '../../quran_text/domain/ayah_share_text.dart';
 import '../../quran_text/domain/ayah_texts.dart';
 import '../../quran_text/domain/tafsir.dart';
-import '../domain/mushaf_edition.dart';
+import '../../quran_text/domain/tafsir_book.dart';
 import '../../settings/application/digits_provider.dart';
+import '../../../l10n/generated/app_localizations.dart';
 
-/// Opens Al-Tafsir Al-Muyassar of [ayah] of [edition], with the ayah above
-/// it in the reading's own script, and steps to the ayah before or after it.
-/// An ayah of a reading that numbers it otherwise gets the tafsir of the
-/// Hafs ayah(s) it is.
+/// Opens the tafsir of [ayah] of [edition], with the ayah above it in the
+/// reading's own script, and steps to the ayah before or after it. A tab
+/// picks the book: Al-Tafsir Al-Muyassar, which the app carries, or one of
+/// the classical tafsirs, downloaded a surah at a time. An ayah of a reading
+/// that numbers it otherwise gets the tafsir of the Hafs ayah(s) it is.
 Future<void> showTafsir(
   BuildContext context,
   MushafEdition edition,
@@ -73,10 +84,27 @@ class _TafsirSheetState extends ConsumerState<TafsirSheet> {
     initialPage: _order.indexOf(_ayah),
   );
 
+  /// The tafsir picked since the sheet opened; until then, the one kept in
+  /// the settings.
+  String? _chosen;
+
   @override
   void dispose() {
     _pages.dispose();
     super.dispose();
+  }
+
+  void _choose(String book) {
+    setState(() => _chosen = book);
+    // Read from its start.
+    if (widget.scroll.positions.length == 1) widget.scroll.jumpTo(0);
+    final settings = ref.read(settingsProvider).value;
+    if (settings == null) return;
+    unawaited(
+      ref
+          .read(settingsProvider.notifier)
+          .save(settings.copyWith(tafsirBook: book)),
+    );
   }
 
   void _step(int by) {
@@ -93,16 +121,39 @@ class _TafsirSheetState extends ConsumerState<TafsirSheet> {
   }
 
   /// The tafsir to paste: its words, the quoted Quran in the usual ornate
-  /// brackets (the source writes them in the Mushaf font's own glyphs), and
+  /// brackets (Al-Muyassar writes them in the Mushaf font's own glyphs), and
   /// where it is from.
-  String _copyText(List<({AyahRef hafs, Tafsir tafsir})> tafsir, String place) {
-    final words = tafsir
-        .map((entry) => entry.tafsir.plain)
-        .join('\n')
-        .replaceAll('ﵡ', '﴿')
-        .replaceAll('ﵠ', '﴾');
-    return AyahShareText.rightToLeft(
-      '$words\n[${context.l10n.tafsirTitle} · $place]',
+  String _copyText(Iterable<String> passages, String book, String place) {
+    final words = passages.join('\n').replaceAll('ﵡ', '﴿').replaceAll('ﵠ', '﴾');
+    return AyahShareText.rightToLeft('$words\n[$book · $place]');
+  }
+
+  /// What copying the tafsir on screen puts on the clipboard; null while it
+  /// has nothing to copy.
+  String? _copyOf(TafsirBook? book, String place) {
+    if (book == null) {
+      final tafsir = ref.watch(readingTafsirProvider((widget.edition, _ayah)));
+      final entries = tafsir.value;
+      if (entries == null) return null;
+      return _copyText(
+        entries.map((entry) => entry.tafsir.plain),
+        context.l10n.tafsirTitle,
+        place,
+      );
+    }
+    final hafs = ref.watch(hafsAyahsProvider((widget.edition, _ayah))).value;
+    if (hafs == null) return null;
+    final surah = ref.watch(tafsirSurahProvider((book, _ayah.surah))).value;
+    if (surah == null) return null;
+    final passages = {
+      for (final ayah in hafs)
+        if (surah.passageOf(ayah.ayah) case final passage?) passage.text,
+    };
+    if (passages.isEmpty) return null;
+    return _copyText(
+      passages.map((text) => Tafsir.parse(text).plain),
+      '${book.title}، ${_nameOf(context.l10n, book)}',
+      place,
     );
   }
 
@@ -111,12 +162,19 @@ class _TafsirSheetState extends ConsumerState<TafsirSheet> {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final digits = ref.watch(digitsFormatterProvider);
-    final tafsir = ref.watch(readingTafsirProvider((widget.edition, _ayah)));
+    final books = ref.watch(tafsirBooksProvider).value ?? const [];
+    final chosen =
+        _chosen ??
+        ref.watch(
+          settingsProvider.select((settings) => settings.value?.tafsirBook),
+        );
+    final book = books.where((book) => book.id == chosen).firstOrNull;
     final place =
         '${widget.text.metadata.surah(_ayah.surah).arabicName} · '
         '${l10n.ayahNumber(digits(_ayah.ayah))}';
     final index = _order.indexOf(_ayah);
     final messenger = ScaffoldMessenger.maybeOf(context);
+    final copy = _copyOf(book, place);
     // Two fingers change the size of the words, as in the adhkar, and by the
     // same setting: the tafsir is read the way the adhkar are.
     return ReadingTextPinch(
@@ -138,7 +196,7 @@ class _TafsirSheetState extends ConsumerState<TafsirSheet> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          l10n.tafsirTitle,
+                          l10n.tafsirAction,
                           style: theme.textTheme.titleLarge,
                         ),
                         Text(
@@ -164,6 +222,23 @@ class _TafsirSheetState extends ConsumerState<TafsirSheet> {
               ),
             ),
           ),
+          if (books.isNotEmpty)
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                AppTokens.gutterCompact,
+                0,
+                AppTokens.gutterCompact,
+                AppTokens.spaceSmall,
+              ),
+              child: AppSegmentedControl<String>(
+                segments: {
+                  AppSettings.muyassarTafsir: l10n.tafsirNameMuyassar,
+                  for (final book in books) book.id: _nameOf(l10n, book),
+                },
+                value: book?.id ?? AppSettings.muyassarTafsir,
+                onChanged: _choose,
+              ),
+            ),
           Expanded(
             child: PageView.builder(
               controller: _pages,
@@ -174,86 +249,29 @@ class _TafsirSheetState extends ConsumerState<TafsirSheet> {
               itemBuilder: (context, page) {
                 final ayah = _order.at(page);
                 return Consumer(
-                  builder: (context, ref, _) {
-                    final tafsir = ref.watch(
-                      readingTafsirProvider((widget.edition, ayah)),
-                    );
-                    return ListView(
-                      key: ValueKey(ayah),
-                      primary: false,
-                      controller: page == _order.indexOf(_ayah)
-                          ? widget.scroll
-                          : null,
-                      padding: const EdgeInsetsDirectional.fromSTEB(
-                        AppTokens.gutterCompact,
-                        0,
-                        AppTokens.gutterCompact,
-                        AppTokens.gutterCompact,
-                      ),
-                      children: [
-                        SheetAyahCard(text: widget.text, ayah: ayah),
-                        const SizedBox(height: AppTokens.spaceLarge),
-                        switch (tafsir) {
-                          // Said plainly when the source has nothing for it.
-                          AsyncValue(:final value?)
-                              when value.every(
-                                (entry) => entry.tafsir.plain.trim().isEmpty,
-                              ) =>
-                            AppNotice(
-                              l10n.tafsirNone,
-                              icon: Icons.info_outline,
-                            ),
-                          AsyncValue(:final value?) => Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              for (final entry in value) ...[
-                                // Said when the tafsir is of another number, as Hafs
-                                // counts it.
-                                if (value.length > 1 || entry.hafs != ayah)
-                                  Padding(
-                                    padding: const EdgeInsetsDirectional.only(
-                                      bottom: AppTokens.spaceSmall,
-                                    ),
-                                    child: Semantics(
-                                      header: true,
-                                      child: Text(
-                                        l10n.tafsirOfHafsAyah(
-                                          digits(entry.hafs.ayah),
-                                        ),
-                                        style: theme.textTheme.titleSmall
-                                            ?.copyWith(
-                                              color: theme.colorScheme.primary,
-                                            ),
-                                      ),
-                                    ),
-                                  ),
-                                _TafsirText(tafsir: entry.tafsir),
-                                const SizedBox(height: AppTokens.spaceMedium),
-                              ],
-                            ],
-                          ),
-                          AsyncValue(hasError: true) => Text(
-                            l10n.tafsirLoadError,
-                          ),
-                          _ => const AppLate(
-                            child: Padding(
-                              padding: EdgeInsetsDirectional.all(
-                                AppTokens.gutterWide,
-                              ),
-                              child: Center(child: CircularProgressIndicator()),
-                            ),
-                          ),
-                        },
-                        const SizedBox(height: AppTokens.spaceMedium),
-                        Text(
-                          l10n.tafsirCredit,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    );
-                  },
+                  builder: (context, ref, _) => ListView(
+                    key: ValueKey(ayah),
+                    primary: false,
+                    controller: page == _order.indexOf(_ayah)
+                        ? widget.scroll
+                        : null,
+                    padding: const EdgeInsetsDirectional.fromSTEB(
+                      AppTokens.gutterCompact,
+                      0,
+                      AppTokens.gutterCompact,
+                      AppTokens.gutterCompact,
+                    ),
+                    children: [
+                      SheetAyahCard(text: widget.text, ayah: ayah),
+                      const SizedBox(height: AppTokens.spaceLarge),
+                      // Each paragraph a child of the list, so a long
+                      // passage is laid out only as it is scrolled to.
+                      if (book == null)
+                        ..._muyassar(context, ref, ayah)
+                      else
+                        ..._classical(context, ref, book, ayah),
+                    ],
+                  ),
                 );
               },
             ),
@@ -267,12 +285,10 @@ class _TafsirSheetState extends ConsumerState<TafsirSheet> {
                 MediaQuery.paddingOf(context).bottom + AppTokens.spaceMedium,
               ),
               child: OutlinedButton.icon(
-                onPressed: tafsir.value == null
+                onPressed: copy == null
                     ? null
                     : () async {
-                        await Clipboard.setData(
-                          ClipboardData(text: _copyText(tafsir.value!, place)),
-                        );
+                        await Clipboard.setData(ClipboardData(text: copy));
                         messenger?.showSnackBar(AppSnackBar(l10n.tafsirCopied));
                       },
                 icon: const Icon(Icons.copy_outlined),
@@ -284,6 +300,200 @@ class _TafsirSheetState extends ConsumerState<TafsirSheet> {
       ),
     );
   }
+
+  /// Al-Muyassar's words on [ayah], and its credit.
+  List<Widget> _muyassar(BuildContext context, WidgetRef ref, AyahRef ayah) {
+    final l10n = context.l10n;
+    final tafsir = ref.watch(readingTafsirProvider((widget.edition, ayah)));
+    return [
+      ...switch (tafsir) {
+        // Said plainly when the source has nothing for it.
+        AsyncValue(:final value?)
+            when value.every((entry) => entry.tafsir.plain.trim().isEmpty) =>
+          [AppNotice(l10n.tafsirNone, icon: Icons.info_outline)],
+        AsyncValue(:final value?) => [
+          for (final entry in value) ...[
+            // Said when the tafsir is of another number, as Hafs counts it.
+            if (value.length > 1 || entry.hafs != ayah)
+              _Heading(
+                l10n.tafsirOfHafsAyah(
+                  ref.watch(digitsFormatterProvider)(entry.hafs.ayah),
+                ),
+              ),
+            _TafsirText(tafsir: entry.tafsir),
+            const SizedBox(height: AppTokens.spaceMedium),
+          ],
+        ],
+        AsyncValue(hasError: true) => [Text(l10n.tafsirLoadError)],
+        _ => const [_Waiting()],
+      },
+      const SizedBox(height: AppTokens.spaceMedium),
+      _Credit(l10n.tafsirCredit),
+    ];
+  }
+
+  /// [book]'s passage(s) on [ayah], downloading its surah when needed, and
+  /// its credit.
+  List<Widget> _classical(
+    BuildContext context,
+    WidgetRef ref,
+    TafsirBook book,
+    AyahRef ayah,
+  ) {
+    final l10n = context.l10n;
+    final digits = ref.watch(digitsFormatterProvider);
+    final hafs = ref.watch(hafsAyahsProvider((widget.edition, ayah)));
+    final key = (book, ayah.surah);
+    final surah = ref.watch(tafsirSurahProvider(key));
+    final List<Widget> words;
+    if (hafs.value case final ayahs? when surah.hasValue) {
+      final shown = <String>{};
+      words = [
+        for (final number in ayahs)
+          if (surah.requireValue.passageOf(number.ayah) case final passage?
+              // Once, when it explains both.
+              when shown.add(passage.text)) ...[
+            if (ayahs.length > 1 || number != ayah)
+              _Heading(l10n.tafsirOfHafsAyah(digits(number.ayah))),
+            if (passage.first != passage.last)
+              _Heading(
+                l10n.tafsirSharedAyahs(
+                  digits(passage.first),
+                  digits(passage.last),
+                ),
+              ),
+            for (final paragraph in passage.text.split('\n'))
+              if (paragraph.trim().isNotEmpty) ...[
+                _TafsirText(
+                  tafsir: Tafsir.parse(paragraph),
+                  // The books quote in the usual Arabic letters, which the
+                  // Mushaf's own font does not draw.
+                  quranFont: AppTokens.quranFontFamily,
+                ),
+                const SizedBox(height: AppTokens.spaceSmall),
+              ],
+          ],
+      ];
+      if (words.isEmpty) {
+        words.add(AppNotice(l10n.tafsirNone, icon: Icons.info_outline));
+      }
+    } else if (surah.isLoading) {
+      words = [_Waiting(message: l10n.tafsirDownloading)];
+    } else if (surah.error case final error?) {
+      words = [
+        AppNotice(
+          error is TafsirDownloadException && error.unreachable
+              ? l10n.tafsirOffline
+              : l10n.tafsirDownloadFailed,
+          important: true,
+          action: FilledButton.tonalIcon(
+            onPressed: () => ref.invalidate(tafsirSurahProvider(key)),
+            icon: const Icon(Icons.refresh_rounded),
+            label: Text(l10n.retry),
+          ),
+        ),
+      ];
+    } else {
+      words = const [_Waiting()];
+    }
+    return [
+      ...words,
+      const SizedBox(height: AppTokens.spaceMedium),
+      _Credit(
+        l10n.tafsirBookCredit(
+          book.title,
+          book.author,
+          book.edition,
+          book.version,
+        ),
+      ),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: TextButton.icon(
+          onPressed: () => openLinkOrSay(context, ref, AppConfig.quranpedia),
+          icon: const Icon(Icons.open_in_new_rounded),
+          label: Text(l10n.tafsirOpenSource),
+        ),
+      ),
+    ];
+  }
+}
+
+/// A book's short name, as its tab says it.
+String _nameOf(AppLocalizations l10n, TafsirBook book) => switch (book.id) {
+  'tabari' => l10n.tafsirNameTabari,
+  'ibn_kathir' => l10n.tafsirNameIbnKathir,
+  'baghawi' => l10n.tafsirNameBaghawi,
+  'qurtubi' => l10n.tafsirNameQurtubi,
+  'jalalayn' => l10n.tafsirNameJalalayn,
+  _ => book.title,
+};
+
+/// What the words under it are about.
+class _Heading extends StatelessWidget {
+  const _Heading(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(bottom: AppTokens.spaceSmall),
+      child: Semantics(
+        header: true,
+        child: Text(
+          text,
+          style: theme.textTheme.titleSmall?.copyWith(
+            color: theme.colorScheme.primary,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Where the words above are from.
+class _Credit extends StatelessWidget {
+  const _Credit(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Text(
+      text,
+      style: theme.textTheme.bodySmall?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
+    );
+  }
+}
+
+/// The tafsir is on its way. Shown late, so words read from the device do
+/// not flash it.
+class _Waiting extends StatelessWidget {
+  const _Waiting({this.message});
+
+  /// What is being waited for.
+  final String? message;
+
+  @override
+  Widget build(BuildContext context) => AppLate(
+    child: Padding(
+      padding: const EdgeInsetsDirectional.all(AppTokens.gutterWide),
+      child: Column(
+        children: [
+          const CircularProgressIndicator(),
+          if (message case final message?) ...[
+            const SizedBox(height: AppTokens.spaceMedium),
+            Text(message, textAlign: TextAlign.center),
+          ],
+        ],
+      ),
+    ),
+  );
 }
 
 /// An ayah, whole, in its reading's script and with its number, set apart
@@ -337,12 +547,19 @@ class SheetAyahCard extends ConsumerWidget {
 }
 
 /// The tafsir's words, right to left, set as explanatory text is
-/// (`AppReadingText`): the Quran it quotes in the Mushaf's script and the
-/// accent colour, words it quotes «…» bold, the ayah's number «[256]» muted.
+/// (`AppReadingText`): the Quran it quotes in a Quran font and the accent
+/// colour, words it quotes «…» bold, the ayah's number «[256]» muted.
 class _TafsirText extends ConsumerWidget {
-  const _TafsirText({required this.tafsir});
+  const _TafsirText({
+    required this.tafsir,
+    this.quranFont = AppTokens.mushafFontFamily,
+  });
 
   final Tafsir tafsir;
+
+  /// The font the quoted Quran is set in: the Mushaf's, for Al-Muyassar's
+  /// glyphs.
+  final String quranFont;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -367,10 +584,10 @@ class _TafsirText extends ConsumerWidget {
               ...readingRuns(part.text, term: false),
         ],
         style: body,
-        // The Mushaf's own script sets the Quran apart already; its letters
-        // are drawn at their own weight, never thickened.
-        ayahStyle: const TextStyle(
-          fontFamily: AppTokens.mushafFontFamily,
+        // The Quran's script sets it apart already; its letters are drawn at
+        // their own weight, never thickened.
+        ayahStyle: TextStyle(
+          fontFamily: quranFont,
           fontWeight: FontWeight.normal,
         ),
         textAlign: TextAlign.justify,

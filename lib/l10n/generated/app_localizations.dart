@@ -3994,6 +3994,89 @@ abstract class AppLocalizations {
   /// **'Al-Tafsir Al-Muyassar, by a group of scholars of tafsir, from the King Fahd Glorious Quran Printing Complex\'s data (version 3), unchanged. It is in Arabic.'**
   String get tafsirCredit;
 
+  /// No description provided for @tafsirNameMuyassar.
+  ///
+  /// In en, this message translates to:
+  /// **'Muyassar'**
+  String get tafsirNameMuyassar;
+
+  /// No description provided for @tafsirNameTabari.
+  ///
+  /// In en, this message translates to:
+  /// **'Tabari'**
+  String get tafsirNameTabari;
+
+  /// No description provided for @tafsirNameIbnKathir.
+  ///
+  /// In en, this message translates to:
+  /// **'Ibn Kathir'**
+  String get tafsirNameIbnKathir;
+
+  /// No description provided for @tafsirNameBaghawi.
+  ///
+  /// In en, this message translates to:
+  /// **'Baghawi'**
+  String get tafsirNameBaghawi;
+
+  /// No description provided for @tafsirNameQurtubi.
+  ///
+  /// In en, this message translates to:
+  /// **'Qurtubi'**
+  String get tafsirNameQurtubi;
+
+  /// No description provided for @tafsirNameJalalayn.
+  ///
+  /// In en, this message translates to:
+  /// **'Jalalayn'**
+  String get tafsirNameJalalayn;
+
+  /// No description provided for @tafsirSharedAyahs.
+  ///
+  /// In en, this message translates to:
+  /// **'Explains ayahs {from}–{to} together'**
+  String tafsirSharedAyahs(String from, String to);
+
+  /// No description provided for @tafsirDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading this surah’s tafsir once; after that it opens offline.'**
+  String get tafsirDownloading;
+
+  /// No description provided for @tafsirOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet connection. A surah’s tafsir is downloaded once, then opens offline.'**
+  String get tafsirOffline;
+
+  /// No description provided for @tafsirDownloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The tafsir could not be downloaded. Try again in a while.'**
+  String get tafsirDownloadFailed;
+
+  /// No description provided for @tafsirBookCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'«{title}», by {author}. {edition}. From Quranpedia’s data (quranpedia.net), version {version}. The text is unchanged, without the editor’s introductions and footnotes. It is in Arabic.'**
+  String tafsirBookCredit(
+    String title,
+    String author,
+    String edition,
+    String version,
+  );
+
+  /// No description provided for @tafsirOpenSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Quranpedia website'**
+  String get tafsirOpenSource;
+
+  /// No description provided for @creditsTafsirBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Classical tafsirs from Quranpedia’s data (quranpedia.net), under its data licence, which allows use inside apps. The editors’ introductions and footnotes are left out; each surah is downloaded when it is read and checked by its checksum.\n{books}'**
+  String creditsTafsirBooks(String books);
+
   /// No description provided for @tafsirCopy.
   ///
   /// In en, this message translates to:

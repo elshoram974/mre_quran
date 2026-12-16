@@ -41,6 +41,7 @@ class LocalSettingsRepository implements SettingsRepository {
   static const _textUntilOnlineKey = 'settings.text_until_online';
   static const _mosqueRadiusKey = 'settings.mosque_radius';
   static const _toolsFeaturesOpenKey = 'settings.tools_features_open';
+  static const _tafsirBookKey = 'settings.tafsir_book';
 
   @override
   Future<AppSettings> load() async {
@@ -70,9 +71,10 @@ class LocalSettingsRepository implements SettingsRepository {
       (
         _preferences.getInt(_mosqueRadiusKey),
         _preferences.getBool(_toolsFeaturesOpenKey),
+        _preferences.getString(_tafsirBookKey),
       ).wait,
     ).wait;
-    final (mosqueRadius, toolsFeaturesOpen) = tools;
+    final (mosqueRadius, toolsFeaturesOpen, tafsirBook) = tools;
     final (
       theme,
       locale,
@@ -140,6 +142,7 @@ class LocalSettingsRepository implements SettingsRepository {
           : 'app',
       mosqueRadius: (mosqueRadius ?? 0).clamp(0, 50000),
       toolsFeaturesOpen: toolsFeaturesOpen ?? true,
+      tafsirBook: tafsirBook ?? AppSettings.muyassarTafsir,
     );
   }
 
@@ -201,6 +204,8 @@ class LocalSettingsRepository implements SettingsRepository {
         _preferences.setInt(_mosqueRadiusKey, settings.mosqueRadius),
       if (changed((value) => value.toolsFeaturesOpen))
         _preferences.setBool(_toolsFeaturesOpenKey, settings.toolsFeaturesOpen),
+      if (changed((value) => value.tafsirBook))
+        _preferences.setString(_tafsirBookKey, settings.tafsirBook),
       if (changed((value) => value.readerPageLayout))
         _preferences.setString(
           _readerPageLayoutKey,

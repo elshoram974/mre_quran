@@ -2353,6 +2353,59 @@ class AppLocalizationsEn extends AppLocalizations {
       'Al-Tafsir Al-Muyassar, by a group of scholars of tafsir, from the King Fahd Glorious Quran Printing Complex\'s data (version 3), unchanged. It is in Arabic.';
 
   @override
+  String get tafsirNameMuyassar => 'Muyassar';
+
+  @override
+  String get tafsirNameTabari => 'Tabari';
+
+  @override
+  String get tafsirNameIbnKathir => 'Ibn Kathir';
+
+  @override
+  String get tafsirNameBaghawi => 'Baghawi';
+
+  @override
+  String get tafsirNameQurtubi => 'Qurtubi';
+
+  @override
+  String get tafsirNameJalalayn => 'Jalalayn';
+
+  @override
+  String tafsirSharedAyahs(String from, String to) {
+    return 'Explains ayahs $from–$to together';
+  }
+
+  @override
+  String get tafsirDownloading =>
+      'Downloading this surah’s tafsir once; after that it opens offline.';
+
+  @override
+  String get tafsirOffline =>
+      'No internet connection. A surah’s tafsir is downloaded once, then opens offline.';
+
+  @override
+  String get tafsirDownloadFailed =>
+      'The tafsir could not be downloaded. Try again in a while.';
+
+  @override
+  String tafsirBookCredit(
+    String title,
+    String author,
+    String edition,
+    String version,
+  ) {
+    return '«$title», by $author. $edition. From Quranpedia’s data (quranpedia.net), version $version. The text is unchanged, without the editor’s introductions and footnotes. It is in Arabic.';
+  }
+
+  @override
+  String get tafsirOpenSource => 'Quranpedia website';
+
+  @override
+  String creditsTafsirBooks(String books) {
+    return 'Classical tafsirs from Quranpedia’s data (quranpedia.net), under its data licence, which allows use inside apps. The editors’ introductions and footnotes are left out; each surah is downloaded when it is read and checked by its checksum.\n$books';
+  }
+
+  @override
   String get tafsirCopy => 'Copy the tafsir';
 
   @override

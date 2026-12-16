@@ -545,3 +545,31 @@ script line by line on 469 of 604 pages. Shu'bah, Qalun and Al-Duri draw
 words and their marks in no line order, so each contour is placed by where
 it lies; checked against Hafs's verified split, that is wrong for 0.028% of
 contours.
+
+## 16. Classical tafsirs (downloaded on demand, never bundled)
+
+Al-Tabari, Ibn Kathir, Al-Baghawi, Al-Qurtubi and Al-Jalalayn, from Quranpedia's dumps
+`https://quranpedia.net/dumps/tafsir-book-<id>.json.gz` (ids 4, 136, 2, 366, 272), under its data licence
+(<https://quranpedia.net/dumps/LICENSE.md>, version 2026-12-12; checked 2026-12-16). The edition each was typed
+from is in `assets/quran/tafsir/books.json` and is shown under its text.
+
+`tool/build_tafsir_books.py` pins each dump's SHA-256 and writes:
+
+- `mre_quran_global/tafsir/<book>/<surah>.json.gz`, served by GitHub Pages, about 24 MB for the five;
+- `assets/quran/tafsir/books.json`: each book's details, dump version and the size and SHA-256 of every file.
+
+The words are the source's. Taken out: markup, the editors' introductions, footnotes and footnote numbers, stray
+manuscript folio marks. A passage that explains several ayahs is stored once. Known limits:
+
+- A footnote number whose note is missing from the dump stays in the text (a few hundred in 24 MB).
+- Ibn Kathir has no passage for 39 ayahs, Al-Jalalayn for 12; the app says so there.
+- The source divides a book by printed pages, so a passage (Al-Qurtubi above all) can open with the end of what
+  comes before it.
+
+The app keeps a surah after its first download and refuses a file whose SHA-256 differs. To rebuild:
+
+```bash
+python3 tool/build_tafsir_books.py --cache <folder> --out ../mre_quran_global
+```
+
+then commit and push `mre_quran_global` before the app that carries the new checksums is released.

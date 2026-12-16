@@ -12,6 +12,7 @@ import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_tag.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../adhan/application/adhan_providers.dart';
+import '../../quran_text/application/tafsir_books_provider.dart';
 
 /// On what terms something in the app is used.
 enum _Terms {
@@ -56,6 +57,7 @@ class LicencesPage extends ConsumerWidget {
     final catalogue = ref.watch(adhanCatalogProvider);
     final version = ref.watch(appVersionProvider).value;
     final voices = catalogue.value ?? const [];
+    final tafsirs = ref.watch(tafsirBooksProvider).value ?? const [];
     return AppPageScaffold(
       title: l10n.licencesTitle,
       // The page is drawn at once; the voices from the bundled catalogue
@@ -88,6 +90,17 @@ class LicencesPage extends ConsumerWidget {
                   _Entry(l10n.creditsTanzil, _Terms.open, 'CC BY 3.0'),
                   _Entry(l10n.creditsMushafScript, _Terms.publisher),
                   _Entry(l10n.creditsAsbab, _Terms.publisher),
+                  if (tafsirs.isNotEmpty)
+                    _Entry(
+                      l10n.creditsTafsirBooks(
+                        [
+                          for (final book in tafsirs)
+                            '«${book.title}»، ${book.author} '
+                                '(\u2066${book.version}\u2069)',
+                        ].join('\n'),
+                      ),
+                      _Terms.publisher,
+                    ),
                 ],
               ),
               _Section(

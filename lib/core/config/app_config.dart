@@ -34,6 +34,10 @@ abstract final class AppConfig {
   static const String islamicNetworkAudioBase =
       'https://cdn.islamic.network/quran/audio/';
 
+  /// Quranpedia (الموسوعة القرآنية), whose data the classical tafsirs are
+  /// built from; its licence asks a republisher to link to it.
+  static final Uri quranpedia = Uri.https('quranpedia.net', '/');
+
   /// The privacy policy, in the same place. Both stores ask for it too.
   static const String privacyPolicy = '${mediaBase}privacy/';
 

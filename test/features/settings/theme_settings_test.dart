@@ -76,7 +76,7 @@ void main() {
             .load();
         try {
           await Future<void>.delayed(Duration.zero);
-          expect(platform.started, hasLength(20));
+          expect(platform.started, hasLength(21));
           expect(
             platform.started,
             containsAll([
@@ -88,6 +88,7 @@ void main() {
               'settings.text_until_online',
               'settings.mosque_radius',
               'settings.tools_features_open',
+              'settings.tafsir_book',
             ]),
           );
         } finally {
@@ -110,6 +111,13 @@ void main() {
         expect(loaded.textUntilOnline, isTrue);
       },
     );
+
+    test('keeps the tafsir the person chose; Al-Muyassar until then', () async {
+      final repository = LocalSettingsRepository(SharedPreferencesAsync());
+      expect((await repository.load()).tafsirBook, AppSettings.muyassarTafsir);
+      await repository.save(const AppSettings(tafsirBook: 'tabari'));
+      expect((await repository.load()).tafsirBook, 'tabari');
+    });
 
     test('turns pages automatically until the person chooses, and keeps '
         'the choice', () async {

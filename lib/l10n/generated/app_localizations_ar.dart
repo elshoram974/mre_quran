@@ -2304,7 +2304,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String asbabSource(String version) {
-    return 'من كتاب «أسباب نزول القرآن» للإمام الواحدي، عن الموسوعة القرآنية (quranpedia.net)، نسخة $version.';
+    return 'من كتاب «أسباب نزول القرآن» للإمام الواحدي، عن الموسوعة القرآنية (quranpedia.net)، نسخة ‎$version.';
   }
 
   @override
@@ -2325,7 +2325,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get creditsAsbab =>
-      'أسباب النزول: كتاب «أسباب نزول القرآن» للإمام أبي الحسن الواحدي (ت 468هـ)، من بيانات الموسوعة القرآنية (quranpedia.net، نسخة 2026-08-10)، برخصة بياناتها: الاستعمال مجاني داخل التطبيقات. النص كما هو، حُذف منه التنسيق فقط، ويُتحقق منه بالبصمة.';
+      'أسباب النزول: كتاب «أسباب نزول القرآن» للإمام أبي الحسن الواحدي (ت 468هـ)، من بيانات الموسوعة القرآنية (quranpedia.net، نسخة ‎2026-08-10)، برخصة بياناتها: الاستعمال مجاني داخل التطبيقات. النص كما هو، حُذف منه التنسيق فقط، ويُتحقق منه بالبصمة.';
 
   @override
   String tafsirOfHafsAyah(String number) {
@@ -2335,6 +2335,59 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get tafsirCredit =>
       'التفسير الميسر لنخبة من أساتذة التفسير، من بيانات مجمع الملك فهد لطباعة المصحف الشريف (الإصدار 3). النص كما هو دون تعديل.';
+
+  @override
+  String get tafsirNameMuyassar => 'الميسر';
+
+  @override
+  String get tafsirNameTabari => 'الطبري';
+
+  @override
+  String get tafsirNameIbnKathir => 'ابن كثير';
+
+  @override
+  String get tafsirNameBaghawi => 'البغوي';
+
+  @override
+  String get tafsirNameQurtubi => 'القرطبي';
+
+  @override
+  String get tafsirNameJalalayn => 'الجلالين';
+
+  @override
+  String tafsirSharedAyahs(String from, String to) {
+    return 'تفسير الآيات $from–$to معًا';
+  }
+
+  @override
+  String get tafsirDownloading =>
+      'يُنزَّل تفسير هذه السورة مرة واحدة، ثم يُقرأ دون إنترنت.';
+
+  @override
+  String get tafsirOffline =>
+      'لا يوجد اتصال بالإنترنت. يُنزَّل تفسير كل سورة مرة واحدة، ثم يُقرأ دون إنترنت.';
+
+  @override
+  String get tafsirDownloadFailed =>
+      'تعذّر تنزيل التفسير. حاول مرة أخرى بعد قليل.';
+
+  @override
+  String tafsirBookCredit(
+    String title,
+    String author,
+    String edition,
+    String version,
+  ) {
+    return '«$title»، $author. $edition. من بيانات موسوعة القرآن (quranpedia.net)، إصدار ‎$version. النص كما هو، دون مقدمات المحقق وحواشيه.';
+  }
+
+  @override
+  String get tafsirOpenSource => 'موقع موسوعة القرآن';
+
+  @override
+  String creditsTafsirBooks(String books) {
+    return 'تفاسير أئمة التفسير من بيانات موسوعة القرآن (quranpedia.net)، بموجب رخصة بياناتها التي تبيح استخدامها داخل التطبيقات. حُذفت مقدمات المحققين وحواشيهم، وتُنزَّل سورةً سورةً عند قراءتها وتُفحص ببصمتها.\n$books';
+  }
 
   @override
   String get tafsirCopy => 'نسخ التفسير';

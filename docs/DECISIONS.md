@@ -2092,3 +2092,14 @@ the same cache.
 - **Names:** the adhan's page is «صوت الأذان» (the tab keeps «الأذان», D-050), and the guide on how to pray is
   «دليل الصلاة», not «الصلاة».
 
+## D-147: Classical tafsirs in tabs beside Al-Muyassar
+
+- **Asked:** tafsirs such as Al-Tabari, each in its own tab, with accurate references (2026-12-16).
+- **Decision:** the tafsir sheet has tabs: الميسر (bundled), الطبري، ابن كثير، البغوي، القرطبي، الجلالين. Each names
+  the book, its author, the printed edition, the source and its version under the text, and a copy carries the
+  book's name. The tab chosen is kept.
+- **Downloaded, not bundled:** about 24 MB; a surah comes when it is read and then opens offline. No permission is
+  asked. Offline with nothing kept, the tab says so and offers a retry.
+- **Only what may be used:** classical works from Quranpedia's licensed data, without the modern editors'
+  introductions and footnotes. Contemporary tafsirs (Al-Saadi, Ibn Ashur) wait for written permission.
+

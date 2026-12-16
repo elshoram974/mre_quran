@@ -11,6 +11,7 @@ import 'package:mre_quran/features/mushaf/presentation/tafsir_sheet.dart';
 import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
 import 'package:mre_quran/features/quran_text/application/quran_text_providers.dart';
+import 'package:mre_quran/features/quran_text/application/tafsir_books_provider.dart';
 import 'package:mre_quran/features/quran_text/application/tafsir_provider.dart';
 import 'package:mre_quran/features/quran_text/data/kfgqpc_tafsir_parser.dart';
 import 'package:mre_quran/features/quran_text/data/quran_text_source.dart';
@@ -35,6 +36,9 @@ ProviderContainer _container({double adhkarScale = 1}) => ProviderContainer(
     quranTextSourceProvider.overrideWithValue(FakeQuranTextSource()),
     tafsirBytesProvider.overrideWithValue(
       () async => File(QuranTextSource.mushafAsset).readAsBytesSync(),
+    ),
+    tafsirCatalogueProvider.overrideWithValue(
+      () async => File(tafsirCatalogueAsset).readAsStringSync(),
     ),
   ],
 );
@@ -179,7 +183,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('التفسير'));
     await tester.pumpAndSettle();
-    expect(find.text('التفسير الميسر'), findsOneWidget);
+    expect(find.text('الميسر'), findsOneWidget);
     expect(find.textContaining('البقرة · آية ٢٥٦'), findsOneWidget);
     expect(find.textContaining('[256]', findRichText: true), findsOneWidget);
 

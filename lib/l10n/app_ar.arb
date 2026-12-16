@@ -1177,7 +1177,7 @@
       }
     }
   },
-  "asbabSource": "من كتاب «أسباب نزول القرآن» للإمام الواحدي، عن الموسوعة القرآنية (quranpedia.net)، نسخة {version}.",
+  "asbabSource": "من كتاب «أسباب نزول القرآن» للإمام الواحدي، عن الموسوعة القرآنية (quranpedia.net)، نسخة \u200E{version}.",
   "@asbabSource": {
     "placeholders": {
       "version": {
@@ -1197,7 +1197,7 @@
       }
     }
   },
-  "creditsAsbab": "أسباب النزول: كتاب «أسباب نزول القرآن» للإمام أبي الحسن الواحدي (ت 468هـ)، من بيانات الموسوعة القرآنية (quranpedia.net، نسخة 2026-08-10)، برخصة بياناتها: الاستعمال مجاني داخل التطبيقات. النص كما هو، حُذف منه التنسيق فقط، ويُتحقق منه بالبصمة.",
+  "creditsAsbab": "أسباب النزول: كتاب «أسباب نزول القرآن» للإمام أبي الحسن الواحدي (ت 468هـ)، من بيانات الموسوعة القرآنية (quranpedia.net، نسخة \u200E2026-08-10)، برخصة بياناتها: الاستعمال مجاني داخل التطبيقات. النص كما هو، حُذف منه التنسيق فقط، ويُتحقق منه بالبصمة.",
   "tafsirOfHafsAyah": "تفسير الآية {number} بترقيم حفص",
   "@tafsirOfHafsAyah": {
     "placeholders": {
@@ -1207,6 +1207,52 @@
     }
   },
   "tafsirCredit": "التفسير الميسر لنخبة من أساتذة التفسير، من بيانات مجمع الملك فهد لطباعة المصحف الشريف (الإصدار 3). النص كما هو دون تعديل.",
+  "tafsirNameMuyassar": "الميسر",
+  "tafsirNameTabari": "الطبري",
+  "tafsirNameIbnKathir": "ابن كثير",
+  "tafsirNameBaghawi": "البغوي",
+  "tafsirNameQurtubi": "القرطبي",
+  "tafsirNameJalalayn": "الجلالين",
+  "tafsirSharedAyahs": "تفسير الآيات {from}–{to} معًا",
+  "@tafsirSharedAyahs": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "tafsirDownloading": "يُنزَّل تفسير هذه السورة مرة واحدة، ثم يُقرأ دون إنترنت.",
+  "tafsirOffline": "لا يوجد اتصال بالإنترنت. يُنزَّل تفسير كل سورة مرة واحدة، ثم يُقرأ دون إنترنت.",
+  "tafsirDownloadFailed": "تعذّر تنزيل التفسير. حاول مرة أخرى بعد قليل.",
+  "tafsirBookCredit": "«{title}»، {author}. {edition}. من بيانات موسوعة القرآن (quranpedia.net)، إصدار \u200E{version}. النص كما هو، دون مقدمات المحقق وحواشيه.",
+  "@tafsirBookCredit": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "author": {
+        "type": "String"
+      },
+      "edition": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "tafsirOpenSource": "موقع موسوعة القرآن",
+  "creditsTafsirBooks": "تفاسير أئمة التفسير من بيانات موسوعة القرآن (quranpedia.net)، بموجب رخصة بياناتها التي تبيح استخدامها داخل التطبيقات. حُذفت مقدمات المحققين وحواشيهم، وتُنزَّل سورةً سورةً عند قراءتها وتُفحص ببصمتها.\n{books}",
+  "@creditsTafsirBooks": {
+    "placeholders": {
+      "books": {
+        "type": "String"
+      }
+    }
+  },
   "tafsirCopy": "نسخ التفسير",
   "tafsirCopied": "تم نسخ التفسير",
   "tafsirLoadError": "تعذّر تحميل التفسير.",

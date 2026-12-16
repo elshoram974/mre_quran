@@ -1580,6 +1580,52 @@
     }
   },
   "tafsirCredit": "Al-Tafsir Al-Muyassar, by a group of scholars of tafsir, from the King Fahd Glorious Quran Printing Complex's data (version 3), unchanged. It is in Arabic.",
+  "tafsirNameMuyassar": "Muyassar",
+  "tafsirNameTabari": "Tabari",
+  "tafsirNameIbnKathir": "Ibn Kathir",
+  "tafsirNameBaghawi": "Baghawi",
+  "tafsirNameQurtubi": "Qurtubi",
+  "tafsirNameJalalayn": "Jalalayn",
+  "tafsirSharedAyahs": "Explains ayahs {from}–{to} together",
+  "@tafsirSharedAyahs": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "tafsirDownloading": "Downloading this surah’s tafsir once; after that it opens offline.",
+  "tafsirOffline": "No internet connection. A surah’s tafsir is downloaded once, then opens offline.",
+  "tafsirDownloadFailed": "The tafsir could not be downloaded. Try again in a while.",
+  "tafsirBookCredit": "«{title}», by {author}. {edition}. From Quranpedia’s data (quranpedia.net), version {version}. The text is unchanged, without the editor’s introductions and footnotes. It is in Arabic.",
+  "@tafsirBookCredit": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "author": {
+        "type": "String"
+      },
+      "edition": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "tafsirOpenSource": "Quranpedia website",
+  "creditsTafsirBooks": "Classical tafsirs from Quranpedia’s data (quranpedia.net), under its data licence, which allows use inside apps. The editors’ introductions and footnotes are left out; each surah is downloaded when it is read and checked by its checksum.\n{books}",
+  "@creditsTafsirBooks": {
+    "placeholders": {
+      "books": {
+        "type": "String"
+      }
+    }
+  },
   "tafsirCopy": "Copy the tafsir",
   "tafsirCopied": "Tafsir copied",
   "tafsirLoadError": "The tafsir could not be loaded.",
