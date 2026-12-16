@@ -548,11 +548,10 @@ void main() {
     );
     await _pump();
     final media = handler.mediaItem.value!;
-    expect(media.title, 'سورة س2 · آية ٢٥٥');
+    expect(media.title, 'سورة س2');
     expect(media.artist, '${reciter.name('ar')} · الجزء ٣');
     expect(media.album, 'قائمتي');
     expect(media.extras, containsPair('surah', 2));
-    expect(media.extras, containsPair('ayah', 255));
     expect(media.extras, containsPair('juz', 3));
 
     engine.length(const Duration(seconds: 9));
@@ -735,7 +734,7 @@ void main() {
     build();
     await controller().playQueue(ayahs(1));
     await _pump();
-    expect(handler.mediaItem.value!.title, 'سورة س3 · آية ١');
+    expect(handler.mediaItem.value!.title, 'سورة س3');
 
     labels = RecitationLabels(
       languageCode: 'en',
@@ -745,7 +744,7 @@ void main() {
     container.invalidate(recitationLabelsProvider);
     await controller().playQueue(ayahs(1));
     await _pump();
-    expect(handler.mediaItem.value!.title, 'Surah S3 · Ayah 1');
+    expect(handler.mediaItem.value!.title, 'Surah S3');
   });
 
   test('changeReciter puts the whole queue in the new voice, same place, and '
@@ -967,12 +966,12 @@ void main() {
         expect(url(engine.setCalls.first), endsWith('/bismillah.mp3'));
         expect(engine.playlist, hasLength(2));
         expect(url(engine.playlist.last), endsWith('/113001.mp3'));
-        expect(handler.mediaItem.value!.title, 'سورة س113 · آية ١');
+        expect(handler.mediaItem.value!.title, 'سورة س113');
 
         engine.stepTo(1);
         await _pump();
         expect(current().index, 0, reason: 'still the same item');
-        expect(handler.mediaItem.value!.title, 'سورة س113 · آية ١');
+        expect(handler.mediaItem.value!.title, 'سورة س113');
         engine.stepTo(2);
         await _pump();
         expect(current().index, 1);
@@ -1306,6 +1305,27 @@ void main() {
       await _pump();
       expect(current().index, 3);
       expect(current().position, const Duration(seconds: 2));
+    });
+
+    test('the notification bar is the surah, from its first ayah', () async {
+      build();
+      await controller().playFromAyah(const AyahRef(113, 4));
+      await _pump();
+      engine.length(const Duration(seconds: 10));
+      await _pump();
+      final bar = handler.mediaItem.value!.duration!;
+      // The three ayahs ahead of where listening started are on the bar too.
+      expect(bar, greaterThan(current().queueDuration!));
+      expect(
+        handler.playbackState.value.updatePosition,
+        greaterThan(Duration.zero),
+      );
+
+      // A seek back past the start opens the whole surah there.
+      await handler.seek(Duration.zero);
+      await _pump();
+      expect(current().queue.items.first.ayah, 1);
+      expect(current().index, 0);
     });
 
     test('the notification shows the queue, not one item', () async {

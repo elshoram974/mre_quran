@@ -24,6 +24,7 @@ import '../domain/recitation_prefs.dart';
 import '../domain/qiraa.dart';
 import '../domain/reciter.dart';
 import '../domain/sleep_timer.dart';
+import '../domain/surah_bar.dart';
 import '../data/reciters_catalogue.dart';
 import 'clip_lengths.dart';
 import 'last_played_provider.dart';
@@ -438,6 +439,7 @@ class RecitationController extends Notifier<RecitationState>
 
   /// What is known about how long the recordings are, for the timeline.
   final ClipLengths _lengths = ClipLengths();
+  final SteadyLength _barLength = SteadyLength();
 
   /// The queue whose saved files were measured, so it is done once.
   RecitationQueue? _probedQueue;
@@ -1097,7 +1099,6 @@ class RecitationController extends Notifier<RecitationState>
   /// The place shown is the target at once and stays there until the player
   /// has got there, so a bar does not snap back. If the item turns out to be
   /// shorter than its estimate, the place is kept inside it.
-  @override
   Future<void> seekInQueue(Duration target) async {
     if (state.item == null) return;
     final timeline = state.timeline;
@@ -1123,6 +1124,30 @@ class RecitationController extends Notifier<RecitationState>
       shown: inItem,
       autoplay: !_paused,
     );
+  }
+
+  /// A place on the notification's bar: that place of the surah being heard,
+  /// loading the whole surah first when it lies before what is queued.
+  @override
+  Future<void> seekInSurah(Duration target) async {
+    final item = state.item;
+    if (item == null) return;
+    final bar = _surahBar();
+    if (bar == null) return seekInQueue(target);
+    var at = SteadyLength.rescale(
+      target,
+      from: _shownLength(bar),
+      to: bar.total,
+    );
+    // The end of the bar is the end of this surah, not the start of the next.
+    final end = bar.total - const Duration(milliseconds: 200);
+    if (at > end) at = end;
+    if (at < Duration.zero) at = Duration.zero;
+    if (at < bar.before) {
+      await _openSurah(item.surah);
+      return seekInQueue(at);
+    }
+    await seekInQueue(state.timeline.offsetOf(bar.first) + at - bar.before);
   }
 
   /// Moves to [position] in the current item, never before its start nor
@@ -2250,7 +2275,95 @@ class RecitationController extends Notifier<RecitationState>
     );
   }
 
+  /// The surah being heard, laid out for the notification's bar; null while
+  /// nothing is known about the lengths, or nothing is queued.
+  SurahBar? _surahBar() {
+    final item = state.item;
+    final timeline = state.timeline;
+    final index = state.index;
+    if (item == null || index >= timeline.length) return null;
+    final items = state.queue.items;
+    bool same(int i) =>
+        items[i].surah == item.surah && items[i].entryId == item.entryId;
+    var first = index;
+    while (first > 0 && same(first - 1)) {
+      first--;
+    }
+    var last = index;
+    while (last + 1 < timeline.length && same(last + 1)) {
+      last++;
+    }
+    final queued =
+        timeline.offsetOf(last) +
+        timeline.lengthOf(last) -
+        timeline.offsetOf(first);
+    var before = Duration.zero;
+    var estimated = timeline.estimated;
+    // Listening to surahs may start in the middle of one.
+    if (state.queue.continuesToNextSurah && items[first].ayah > 1) {
+      final average = queued ~/ (last - first + 1);
+      for (final earlier in RecitationQueue.surahItems(
+        item.reciter,
+        item.surah,
+        (_) => items[first].ayah - 1,
+      )) {
+        final known = _lengths.lengthOf(earlier);
+        before += known?.length ?? average;
+        estimated = estimated || (known?.estimated ?? true);
+      }
+    }
+    return SurahBar(
+      first: first,
+      last: last,
+      before: before,
+      total: before + queued,
+      estimated: estimated,
+    );
+  }
+
+  /// The length published for [bar], still while it is an estimate.
+  Duration _shownLength(SurahBar bar) {
+    final items = state.queue.items;
+    final first = items[bar.first];
+    return _barLength.of(
+      (
+        first.reciterId,
+        first.surah,
+        first.entryId,
+        state.queue.continuesToNextSurah ? 1 : first.ayah,
+        items[bar.last].ayah,
+      ),
+      bar.total,
+      estimated: bar.estimated,
+    );
+  }
+
+  /// The length of the notification's bar and the place on it.
+  ({Duration? length, Duration position}) _notificationBar() {
+    final bar = _surahBar();
+    if (bar == null) {
+      return (length: state.queueDuration, position: state.queuePosition);
+    }
+    var at =
+        bar.before +
+        state.timeline.offsetOf(state.index) -
+        state.timeline.offsetOf(bar.first) +
+        state.position;
+    if (at > bar.total) at = bar.total;
+    final length = _shownLength(bar);
+    return (
+      length: length,
+      position: SteadyLength.rescale(at, from: bar.total, to: length),
+    );
+  }
+
   void _publishItem() {
+    if (state.item == null || _handler == null || _labels == null) return;
+    _showItem(_notificationBar().length);
+    _publishPlayback();
+  }
+
+  void _showItem(Duration? length) {
     final item = state.item;
     final handler = _handler;
     final labels = _labels;
@@ -2260,9 +2373,8 @@ class RecitationController extends Notifier<RecitationState>
       labels: labels,
       queue: state.queue,
       juz: _metadata?.juzOf(item.ayahRef),
-      duration: state.queueDuration,
+      duration: length,
     );
-    _publishPlayback();
   }
 
   /// Tells the system what it draws. The play/pause button follows what the
@@ -2272,6 +2384,10 @@ class RecitationController extends Notifier<RecitationState>
     final handler = _handler;
     if (handler == null) return;
     final status = state.status;
+    final bar = _notificationBar();
+    final shown = handler.mediaItem.value;
+    // The bar's length and the place on it must go together.
+    if (shown != null && shown.duration != bar.length) _showItem(bar.length);
     handler.showPlayback(
       processing: switch (status) {
         RecitationStatus.idle => AudioProcessingState.idle,
@@ -2283,7 +2399,7 @@ class RecitationController extends Notifier<RecitationState>
           _engineWantsToPlay &&
           status != RecitationStatus.idle &&
           status != RecitationStatus.error,
-      position: state.queuePosition,
+      position: bar.position,
       speed: _speed,
     );
   }

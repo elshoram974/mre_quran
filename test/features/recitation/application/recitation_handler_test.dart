@@ -19,7 +19,7 @@ class _Commands implements RecitationCommands {
   @override
   Future<void> skipBy(Duration by) async => calls.add('skip ${by.inSeconds}');
   @override
-  Future<void> seekInQueue(Duration position) async =>
+  Future<void> seekInSurah(Duration position) async =>
       calls.add('seek $position');
   @override
   Future<void> stop() async => calls.add('stop');
@@ -43,27 +43,10 @@ void main() {
     formatNumber: (n) => formatDigits(n, arabic: false),
   );
 
-  test('titles in Arabic with Arabic digits, in English with Western', () {
+  test('the title is the surah, in the app language, never the ayah', () {
     final ayah = RecitationItem(reciter: reciter, surah: 2, ayah: 255);
-    expect(ar.title(ayah), 'سورة البقرة · آية ٢٥٥');
-    expect(en.title(ayah), 'Surah Al-Baqarah · Ayah 255');
-    // The basmala that opens ayah 1 is not named: it is the same item.
-    final first = RecitationItem(
-      reciter: reciter,
-      surah: 2,
-      ayah: 1,
-      hasBasmala: true,
-    );
-    expect(ar.title(first), 'سورة البقرة · آية ١');
-    expect(en.title(first), 'Surah Al-Baqarah · Ayah 1');
-    expect(
-      RecitationLabels(
-        languageCode: 'ar',
-        surahName: (_) => 'x',
-        formatNumber: (n) => formatDigits(n, arabic: false),
-      ).title(ayah),
-      'سورة x · آية 255',
-    );
+    expect(ar.title(ayah), 'سورة البقرة');
+    expect(en.title(ayah), 'Surah Al-Baqarah');
   });
 
   test('the notification channel is named from the ARB files', () {
@@ -89,7 +72,6 @@ void main() {
     expect(media.extras, {
       'artist': media.artist,
       'surah': 2,
-      'ayah': 255,
       'reciter': 'alafasy',
       'juz': 3,
     });

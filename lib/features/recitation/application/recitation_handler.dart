@@ -57,12 +57,9 @@ class RecitationLabels {
     };
   }
 
-  /// Title of [item], for example «سورة البقرة · آية ٢٥٥».
-  String title(RecitationItem item) {
-    final l10n = _l10n;
-    final surah = l10n.surahTitle(surahName(item.surah));
-    return '$surah · ${l10n.ayahNumber(formatNumber(item.ayah))}';
-  }
+  /// Title of [item]: its surah, for example «سورة البقرة». The ayah is not
+  /// named: the notification stands for the listening, not for one ayah.
+  String title(RecitationItem item) => _l10n.surahTitle(surahName(item.surah));
 
   /// The line under the title: the reciter's name, then the juz when known,
   /// since the notification shows no other part of the item.
@@ -112,8 +109,9 @@ abstract interface class RecitationCommands {
   /// Moves [by] through the whole queue, backwards when negative.
   Future<void> skipBy(Duration by);
 
-  /// Moves to [position] in the whole queue.
-  Future<void> seekInQueue(Duration position);
+  /// Moves to [position] on the notification's bar, which runs over the surah
+  /// being heard.
+  Future<void> seekInSurah(Duration position);
 
   /// Stops and removes the notification.
   Future<void> stop();
@@ -133,7 +131,8 @@ MediaItem recitationMediaItem(
 }) {
   final artist = labels.artist(item.reciter, juz: juz);
   return MediaItem(
-    id: '${item.reciterId}/${item.surah}/${item.ayah}',
+    // One id a surah, so the system does not take each ayah for a new track.
+    id: '${item.reciterId}/${item.surah}',
     title: labels.title(item),
     artist: _withNote(artist, sleepNote),
     album: labels.album(queue, item.reciter),
@@ -141,7 +140,6 @@ MediaItem recitationMediaItem(
     extras: <String, Object?>{
       'artist': artist,
       'surah': item.surah,
-      'ayah': item.ayah,
       'reciter': item.reciterId,
       'juz': ?juz,
     },
@@ -228,16 +226,25 @@ class RecitationHandler extends BaseAudioHandler {
     Duration? duration,
   }) {
     _labels = labels;
-    mediaItem.add(
-      recitationMediaItem(
-        item,
-        labels: labels,
-        queue: queue,
-        juz: juz,
-        duration: duration,
-        sleepNote: _sleepNote,
-      ),
+    final next = recitationMediaItem(
+      item,
+      labels: labels,
+      queue: queue,
+      juz: juz,
+      duration: duration,
+      sleepNote: _sleepNote,
     );
+    // Nothing to redraw from one ayah of a surah to the next.
+    final shown = mediaItem.value;
+    if (shown != null &&
+        shown.id == next.id &&
+        shown.title == next.title &&
+        shown.artist == next.artist &&
+        shown.album == next.album &&
+        shown.duration == next.duration) {
+      return;
+    }
+    mediaItem.add(next);
   }
 
   /// Publishes the playback state the system draws its buttons from.
@@ -303,7 +310,7 @@ class RecitationHandler extends BaseAudioHandler {
   Future<void> fastForward() async => commands?.skipBy(recitationSkip);
 
   @override
-  Future<void> seek(Duration position) async => commands?.seekInQueue(position);
+  Future<void> seek(Duration position) async => commands?.seekInSurah(position);
 
   @override
   Future<void> setSpeed(double speed) async => commands?.setSpeed(speed);
