@@ -120,6 +120,9 @@ abstract interface class ReminderScheduler {
   /// Call it only from an action the person took.
   Future<bool> requestPermission();
 
+  /// Whether the phone lets notifications show, without asking.
+  Future<bool> isAllowed();
+
   /// Whether alarms may fire at the exact minute. Always true off Android.
   Future<bool> canScheduleExact();
 
@@ -440,6 +443,24 @@ class LocalReminderScheduler implements ReminderScheduler {
     } on Object catch (error) {
       AppLogger.debug('Notification permission failed: ${error.runtimeType}');
       return false;
+    }
+  }
+
+  @override
+  Future<bool> isAllowed() async {
+    try {
+      final android = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      if (android != null) {
+        return await android.areNotificationsEnabled() ?? true;
+      }
+      return !await _refusedByIos();
+    } on Object catch (error) {
+      AppLogger.debug('Notification state unreadable: ${error.runtimeType}');
+      // Not known to be off: nothing is said.
+      return true;
     }
   }
 

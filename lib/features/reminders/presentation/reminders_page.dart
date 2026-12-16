@@ -10,7 +10,6 @@ import '../../../core/features/features_provider.dart';
 import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
-import '../../../core/notifications/reminder_scheduler_provider.dart';
 import '../../../core/widgets/app_directional_icon.dart';
 import '../../../core/widgets/app_group_card.dart';
 import '../../../core/widgets/app_inert.dart';
@@ -37,6 +36,7 @@ import 'after_prayer_adhkar_setting.dart';
 import 'my_reminders_section.dart';
 import 'reminder_labels.dart';
 import 'reminder_time_row.dart';
+import 'notifications_off_notice.dart';
 import 'reminder_timing_editor.dart';
 
 /// Why a switch stayed off.
@@ -54,42 +54,6 @@ class RemindersPage extends ConsumerStatefulWidget {
 
 class _RemindersPageState extends ConsumerState<RemindersPage> {
   _Notice? _notice;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => unawaited(_checkNotifications()),
-    );
-  }
-
-  /// Some reminders are on from the start. If any is, and the phone does not
-  /// let the app notify, say so here, where the person came for them, rather
-  /// than let a switch that is on promise what cannot happen. Asking is the
-  /// person's own: they opened this page.
-  Future<void> _checkNotifications() async {
-    final bool anyOn;
-    try {
-      final weekly = await ref.read(weeklyRemindersProvider.future);
-      final daily = await ref.read(remindersProvider.future);
-      final fasting = await ref.read(fastingRemindersProvider.future);
-      final mine = await ref.read(customRemindersProvider.future);
-      anyOn =
-          weekly.values.any((setting) => setting.enabled) ||
-          daily.values.any((setting) => setting.enabled) ||
-          fasting.fasts.isNotEmpty ||
-          mine.any((reminder) => reminder.enabled);
-    } on Object {
-      // Reminders that cannot be read are not on.
-      return;
-    }
-    if (!mounted || !anyOn) return;
-    final allowed = await ref
-        .read(reminderSchedulerProvider)
-        .requestPermission();
-    if (!mounted || allowed) return;
-    setState(() => _notice = _Notice.notifications);
-  }
 
   void _denied() => setState(() => _notice = _Notice.notifications);
 
@@ -181,6 +145,22 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
         if (settings.containsKey(collection.id)) collection,
     ];
 
+    // Some reminders are on from the start. Where the phone lets none show,
+    // that is said here, where the person came for them, with the button that
+    // allows them: opening the page asks for nothing.
+    final someOn =
+        !waiting &&
+        (weeklySettings.values.any((setting) => setting.enabled) ||
+            settings.values.any((setting) => setting.enabled) ||
+            (ref.watch(fastingRemindersProvider).value?.fasts.isNotEmpty ??
+                false) ||
+            (ref
+                    .watch(customRemindersProvider)
+                    .value
+                    ?.any((reminder) => reminder.enabled) ??
+                false) ||
+            prayer.settings.adhkarReminder);
+
     final features = ref.watch(featuresProvider);
     Widget timeRow(int minutes, Future<void> Function(int) save) =>
         ReminderTimeRow(
@@ -197,12 +177,10 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
           child: ListView(
             padding: pagePadding(context),
             children: [
-              // Red and boxed, first: reminders that are on cannot reach the
-              // person without it.
-              if (_notice == _Notice.notifications) ...[
-                AppNotice(l10n.adhkarPermissionDenied, important: true),
-                const SizedBox(height: 12),
-              ],
+              // First: reminders that are on cannot reach the person without
+              // it.
+              if (someOn || _notice == _Notice.notifications)
+                const NotificationsOffNotice(),
               MyRemindersSection(
                 onAdd: () => _edit(null),
                 onEdit: (reminder) => _edit(reminder.id),

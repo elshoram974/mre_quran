@@ -254,6 +254,9 @@ class FakeReminderScheduler implements ReminderScheduler {
   }
 
   @override
+  Future<bool> isAllowed() async => allow;
+
+  @override
   Future<void> schedule({
     required int id,
     required int minutes,

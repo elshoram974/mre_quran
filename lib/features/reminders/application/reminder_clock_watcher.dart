@@ -110,8 +110,15 @@ class ReminderClockWatcher extends Notifier<ClockReading?> {
       await _replanNotices();
       return false;
     }
+    AppLogger.debug('Clock moved');
     _planAgain();
     return true;
+  }
+
+  /// Plans every reminder afresh: for when the phone only now lets them show.
+  void planAgain() {
+    AppLogger.debug('Planning the reminders again');
+    _planAgain();
   }
 
   Future<void> _replanNotices() async {
@@ -125,7 +132,6 @@ class ReminderClockWatcher extends Notifier<ClockReading?> {
   }
 
   void _planAgain() {
-    AppLogger.debug('Clock moved: planning the reminders again');
     // Each plans afresh as it builds.
     ref
       ..invalidate(remindersProvider)

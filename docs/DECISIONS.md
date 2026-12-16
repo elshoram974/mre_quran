@@ -488,9 +488,7 @@
   keeps them off when the place changes. Nothing is asked at launch.
 - **Weekly reminders** (`assets/reminders/weekly.json`) take `"enabled": true` to be on until the person turns them
   off (the Friday Surat Al-Kahf reminder does); without it they are off until turned on. A reminder that is on is
-  scheduled when the app starts, without asking. The reminders sheet asks once when it opens with a reminder on, and,
-  if the phone refuses notifications, says so in red at the top: a switch that is on must not promise what cannot
-  happen.
+  scheduled when the app starts, without asking. Opening a page asks for nothing (D-145).
 
 ## D-050: The prayer page is a tab, and the settings are a list of pages
 
@@ -2065,7 +2063,8 @@ the same cache.
 - **Asked:** while listening, a button that opens the Mushaf on what is being read, the ayah highlighted and the pages
   turning by themselves, also on the reader's floating player (2026-12-16).
 - **Decision (from a player):** the mini player, the full player and the Listen page's now-playing card have «تابِع في
-  المصحف» (`showRecitedInMushaf`): the reader's bars shown, the page of the recited ayah, following on.
+  المصحف» (`showRecitedInMushaf`): the page of the recited ayah, following on, with the reader's bars put away: the
+  floating player covers the page's last lines, where the recited ayah often is. A tap brings the bars back.
 - **Decision (in the reader):** the floating player has a «تتبّع القارئ» toggle. On, pages turn with the reciter; off,
   they stay, even when the recited ayah comes back into view (a turn by hand still rejoins there, as before). The
   «تابِع التلاوة» chip stays for the moment the person is away.
@@ -2073,3 +2072,14 @@ the same cache.
   and a printed page that scrolls (a phone on its side) scrolls to the recited ayah, as the typeset page already did.
   Following still does not move the saved reading place.
 - **Mini player:** «next» gives its place to the words under 300 dp of bar.
+
+## D-145: Notifications that are off are said where they matter, with the button that allows them
+
+- **Asked:** every permission button in its right place (2026-12-16).
+- **Decision:** the reminders, prayer times, adhan and iqama pages read whether notifications may show, without
+  asking. Where they may not and something there is on, a red notice stands first with «السماح بالإشعارات»; once
+  the phone stops asking, the button opens the app's settings. It is read again on coming back to the app, and once
+  allowed everything is planned again. Opening a page never prompts.
+- **Exact alarms:** their warning stands right under the prayer times and above the adhan's switches, and says the
+  adhan will not play where it is on: it was below the switches, where it was not seen.
+

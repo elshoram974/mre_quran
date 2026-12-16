@@ -175,6 +175,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get hintPermissionsAction => 'متابعة';
 
   @override
+  String get notificationsOffNote =>
+      'الإشعارات مغلقة لهذا التطبيق، فلن يصلك ما فعّلته.';
+
+  @override
+  String get notificationsAllow => 'السماح بالإشعارات';
+
+  @override
+  String get notificationsOpenSettings => 'فتح إعدادات التطبيق';
+
+  @override
   String get hintAlertsTitle => 'تنبيه وقت الصلاة';
 
   @override

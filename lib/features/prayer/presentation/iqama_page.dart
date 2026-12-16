@@ -13,6 +13,7 @@ import '../../../core/widgets/app_stepper.dart';
 import '../../../core/widgets/app_switch_tile.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../settings/application/digits_provider.dart';
+import '../../reminders/presentation/notifications_off_notice.dart';
 import '../application/prayer_provider.dart';
 import '../domain/prayer_alerts.dart';
 import '../domain/prayer_times.dart';
@@ -77,13 +78,9 @@ class _IqamaPageState extends ConsumerState<IqamaPage> {
                           const SizedBox(height: 12),
                           // Red and boxed, first: without them the switch
                           // promises what cannot happen.
-                          if (_result == PrayerResult.notificationsDenied) ...[
-                            AppNotice(
-                              l10n.adhkarPermissionDenied,
-                              important: true,
-                            ),
-                            const SizedBox(height: 12),
-                          ],
+                          if (settings.iqamaReminder ||
+                              _result == PrayerResult.notificationsDenied)
+                            const NotificationsOffNotice(),
                           if (_result == PrayerResult.locationDenied) ...[
                             AppNotice(l10n.adhkarLocationDenied, error: true),
                             const SizedBox(height: 12),

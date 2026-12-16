@@ -586,8 +586,10 @@ void main() {
   });
 
   group('reminders that are on from the start', () {
-    testWidgets('the Friday reminder shows on; if notifications are refused '
-        'the sheet says so in red', (tester) async {
+    testWidgets('the Friday reminder shows on; where notifications are off '
+        'the page says so in red and asks only from its button', (
+      tester,
+    ) async {
       final scheduler = await pumpAdhkarApp(
         tester,
         allowNotifications: false,
@@ -595,14 +597,19 @@ void main() {
       );
       await tapVisible(tester, find.text('التذكيرات'));
       await tester.pumpAndSettle();
-      expect(find.text('سورة الكهف'), findsOneWidget);
-      expect(scheduler.permissionRequests, 1);
-      final notice = find.textContaining('الإشعارات متوقفة');
+      // Opening the page asks for nothing.
+      expect(scheduler.permissionRequests, 0);
+      final notice = find.textContaining('الإشعارات مغلقة');
       expect(notice, findsOneWidget);
       expect(
         tester.widget<Text>(notice).style?.color,
         AppTheme.light.colorScheme.error,
       );
+      await tester.tap(find.text('السماح بالإشعارات'));
+      await tester.pumpAndSettle();
+      expect(scheduler.permissionRequests, 1);
+      // Refused: from then on the button opens the settings.
+      expect(find.text('فتح إعدادات التطبيق'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -612,7 +619,7 @@ void main() {
       await tapVisible(tester, find.text('التذكيرات'));
       await tester.pumpAndSettle();
       expect(find.text('سورة الكهف'), findsOneWidget);
-      expect(find.textContaining('الإشعارات متوقفة'), findsNothing);
+      expect(find.textContaining('الإشعارات مغلقة'), findsNothing);
     });
   });
 
@@ -1045,7 +1052,7 @@ void main() {
       await tester.tap(find.byType(Switch).first);
       await tester.pumpAndSettle();
       expect(scheduler.scheduled, isEmpty);
-      expect(find.textContaining('الإشعارات متوقفة'), findsOneWidget);
+      expect(find.textContaining('الإشعارات مغلقة'), findsOneWidget);
       expect(find.text('وقت التذكير'), findsNothing);
     });
   });

@@ -334,7 +334,7 @@ void main() {
       await _save(tester);
       expect(repository.reminders.single.enabled, isFalse);
       expect(scheduler.scheduled, isEmpty);
-      expect(find.textContaining('الإشعارات متوقفة'), findsOneWidget);
+      expect(find.textContaining('الإشعارات مغلقة'), findsOneWidget);
       expect(find.textContaining('متوقف · '), findsOneWidget);
     });
   });

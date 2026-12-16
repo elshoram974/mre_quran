@@ -602,9 +602,10 @@ void main() {
         startsWith('باقي '),
       );
       // Back up to the day's times, which the page scrolled past.
-      await tester.drag(find.byType(Scrollable).first, const Offset(0, 1500));
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
       await tester.pumpAndSettle();
       expect(find.byTooltip(_alertOn), findsNWidgets(5));
+      // The note stands right under the times.
       await _reveal(tester, find.textContaining('قد يؤخّر أندرويد'));
       expect(find.textContaining('قد يؤخّر أندرويد'), findsOneWidget);
 

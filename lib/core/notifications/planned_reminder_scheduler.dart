@@ -121,6 +121,9 @@ class PlannedReminderScheduler implements ReminderScheduler {
   Future<bool> requestPermission() => _inner.requestPermission();
 
   @override
+  Future<bool> isAllowed() => _inner.isAllowed();
+
+  @override
   Future<bool> canScheduleExact() => _inner.canScheduleExact();
 
   @override

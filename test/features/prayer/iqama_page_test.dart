@@ -206,7 +206,7 @@ void main() {
     await tester.tap(find.text('تنبيه الإقامة'));
     await tester.pumpAndSettle();
     expect(harness.repository.settings.iqamaReminder, isFalse);
-    expect(find.textContaining('الإشعارات متوقفة'), findsOneWidget);
+    expect(find.textContaining('الإشعارات مغلقة'), findsOneWidget);
   });
 
   testWidgets('the prayer times page leads here', (tester) async {

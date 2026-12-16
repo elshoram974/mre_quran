@@ -176,6 +176,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hintPermissionsAction => 'Continue';
 
   @override
+  String get notificationsOffNote =>
+      'Notifications are off for this app, so what you have switched on will not arrive.';
+
+  @override
+  String get notificationsAllow => 'Allow notifications';
+
+  @override
+  String get notificationsOpenSettings => 'Open app settings';
+
+  @override
   String get hintAlertsTitle => 'Alerts at prayer time';
 
   @override

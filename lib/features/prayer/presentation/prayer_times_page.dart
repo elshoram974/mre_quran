@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router.dart';
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../core/hints/hints.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/app_hint_sheet.dart';
@@ -34,6 +36,7 @@ import 'prayer_no_place.dart';
 import 'second_clock.dart';
 import '../../adhan/presentation/adhan_battery_notice.dart';
 import '../../home_widgets/presentation/widget_hint.dart';
+import '../../reminders/presentation/notifications_off_notice.dart';
 
 /// Today's prayer times at the person's place, an alert for each prayer, and
 /// how the times are worked out.
@@ -268,6 +271,10 @@ class _Content extends ConsumerWidget {
     final method = state?.method;
     final place = state?.place;
     final exact = ref.watch(exactAlarmsAllowedProvider).value ?? true;
+    // With the adhan on, a phone without exact alarms plays none at all.
+    final adhanOn =
+        ref.watch(featuresProvider).has(AppFeature.adhan) &&
+        (ref.watch(adhanSettingsProvider).value?.playAdhan ?? false);
     // Kept while the page is open: the battery notice below scrolls out of
     // view, and without this the system was asked again each time it came
     // back, and the notice popped in under the finger.
@@ -373,6 +380,27 @@ class _Content extends ConsumerWidget {
             ),
           ],
           const SizedBox(height: 12),
+          // Right under the times, what would stop their alerts.
+          if (settings.alerts.isNotEmpty ||
+              settings.adhkarReminder ||
+              result == PrayerResult.notificationsDenied)
+            const NotificationsOffNotice(),
+          if (settings.alerts.isNotEmpty && !exact) ...[
+            // Red and boxed: without it the alerts come late, and the adhan
+            // not at all.
+            AppNotice(
+              adhanOn ? l10n.adhanExactNote : l10n.prayerExactNote,
+              important: true,
+              action: FilledButton(
+                onPressed: () async {
+                  await notifier.allowExactAlarms();
+                  ref.invalidate(exactAlarmsAllowedProvider);
+                },
+                child: Text(l10n.prayerExactAllow),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           // The same times for the whole month, right under today's.
           AppTileCard(
             icon: Icons.calendar_month_outlined,
@@ -428,22 +456,6 @@ class _Content extends ConsumerWidget {
                   subtitle: l10n.prayerAlertsHint,
                   icon: Icons.notifications_active_outlined,
                 ),
-                if (settings.alerts.isNotEmpty && !exact)
-                  Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 8),
-                    // Red and boxed: without it the alerts can come late.
-                    child: AppNotice(
-                      l10n.prayerExactNote,
-                      important: true,
-                      action: FilledButton(
-                        onPressed: () async {
-                          await notifier.allowExactAlarms();
-                          ref.invalidate(exactAlarmsAllowedProvider);
-                        },
-                        child: Text(l10n.prayerExactAllow),
-                      ),
-                    ),
-                  ),
                 // The adhan plays at the prayers that alert: battery saving
                 // must not hold it back.
                 if (settings.alerts.isNotEmpty)
@@ -589,12 +601,11 @@ class _Content extends ConsumerWidget {
             subtitle: l10n.prayerChooseMapHint,
             onTap: () => context.push(AppRoute.prayerLocationPicker.path),
           ),
-          if (result != PrayerResult.ok)
+          // A refused notification permission is said under the times.
+          if (result == PrayerResult.locationDenied)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: result == PrayerResult.locationDenied
-                  ? LocationProblemNotice(fallback: l10n.adhkarLocationDenied)
-                  : AppNotice(l10n.adhkarPermissionDenied, error: true),
+              child: LocationProblemNotice(fallback: l10n.adhkarLocationDenied),
             ),
         ],
       ),

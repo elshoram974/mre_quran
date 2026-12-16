@@ -413,6 +413,24 @@ abstract class AppLocalizations {
   /// **'Continue'**
   String get hintPermissionsAction;
 
+  /// No description provided for @notificationsOffNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are off for this app, so what you have switched on will not arrive.'**
+  String get notificationsOffNote;
+
+  /// No description provided for @notificationsAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notifications'**
+  String get notificationsAllow;
+
+  /// No description provided for @notificationsOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open app settings'**
+  String get notificationsOpenSettings;
+
   /// No description provided for @hintAlertsTitle.
   ///
   /// In en, this message translates to:

@@ -20,6 +20,7 @@ import '../data/voice_store.dart';
 import '../domain/adhan_settings.dart';
 import '../domain/adhan_voice.dart';
 import '../../home_widgets/presentation/widget_hint.dart';
+import '../../reminders/presentation/notifications_off_notice.dart';
 import '../../prayer/application/exact_alarms_provider.dart';
 import '../../prayer/application/prayer_provider.dart';
 import 'adhan_battery_notice.dart';
@@ -171,6 +172,11 @@ class _AlertSection extends ConsumerWidget {
     final l10n = context.l10n;
     final notifier = ref.read(adhanSettingsProvider.notifier);
     final exact = ref.watch(exactAlarmsAllowedProvider).value ?? true;
+    final alerting = ref.watch(
+      prayerProvider.select(
+        (s) => s.value?.settings.alerts.isNotEmpty ?? false,
+      ),
+    );
     final announcements = ref.watch(adhanAnnouncementsProvider).value ?? false;
     // A chosen dua that is not on the phone (its file deleted) is not what
     // plays: the bundled one is, and is shown as in use.
@@ -185,6 +191,29 @@ class _AlertSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // What would stop the alert comes first, above the switches.
+        if (alerting) const NotificationsOffNotice(),
+        if (settings.playAdhan && !exact) ...[
+          // Red and boxed: without it the adhan does not play at all.
+          AppNotice(
+            l10n.adhanExactNote,
+            important: true,
+            action: FilledButton(
+              onPressed: () async {
+                final allowed = await ref
+                    .read(reminderSchedulerProvider)
+                    .requestExact();
+                if (!context.mounted) return;
+                if (allowed) {
+                  await ref.read(prayerProvider.notifier).reschedule();
+                }
+                if (context.mounted) ref.invalidate(exactAlarmsAllowedProvider);
+              },
+              child: Text(l10n.prayerExactAllow),
+            ),
+          ),
+          const SizedBox(height: AppTokens.spaceMedium),
+        ],
         AppGroupCard(
           children: [
             AppSwitchTile(
@@ -253,27 +282,6 @@ class _AlertSection extends ConsumerWidget {
             ),
           ],
         ),
-        if (settings.playAdhan && !exact) ...[
-          const SizedBox(height: 8),
-          // Red and boxed: without it the adhan does not play at all.
-          AppNotice(
-            l10n.adhanExactNote,
-            important: true,
-            action: FilledButton(
-              onPressed: () async {
-                final allowed = await ref
-                    .read(reminderSchedulerProvider)
-                    .requestExact();
-                if (!context.mounted) return;
-                if (allowed) {
-                  await ref.read(prayerProvider.notifier).reschedule();
-                }
-                if (context.mounted) ref.invalidate(exactAlarmsAllowedProvider);
-              },
-              child: Text(l10n.prayerExactAllow),
-            ),
-          ),
-        ],
         // Red and boxed too: battery saving can hold the adhan back.
         const AdhanBatteryNotice(autostartTip: true),
         const SizedBox(height: 12),

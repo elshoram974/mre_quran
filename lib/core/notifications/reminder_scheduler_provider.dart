@@ -32,6 +32,10 @@ class _NoopReminderScheduler implements ReminderScheduler {
   @override
   Future<bool> requestPermission() async => false;
 
+  // Nothing to allow where there are no notifications.
+  @override
+  Future<bool> isAllowed() async => true;
+
   @override
   Future<void> schedule({
     required int id,
