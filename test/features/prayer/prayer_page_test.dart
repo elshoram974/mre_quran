@@ -502,23 +502,50 @@ void main() {
       expect(handedOver(harness.scheduler, harness.soon), isEmpty);
     });
 
-    testWidgets('the first alert says what it asks for first, then offers '
-        'to try the adhan', (tester) async {
+    testWidgets('a place with no alerts is offered them, saying what is asked, '
+        'then the adhan is offered to try', (tester) async {
       final harness = await _pump(tester, place: _cairo, hints: _AllHints());
-      await _reveal(tester, find.text('تنبيه للصلوات الخمس'));
-      await tester.tap(find.text('تنبيه للصلوات الخمس'));
-      await tester.pumpAndSettle();
       // Before anything is asked for.
-      expect(find.text('سنطلب إذنين'), findsOneWidget);
+      expect(find.text('تنبيه وقت الصلاة'), findsOneWidget);
       expect(harness.scheduler.permissionRequests, 0);
-      await tester.tap(find.text('متابعة'));
+      await tester.tap(find.text('تفعيل التنبيهات'));
       await tester.pumpAndSettle();
       expect(harness.scheduler.permissionRequests, 1);
+      expect(harness.repository.settings.alerts, DailyPrayer.values.toSet());
       expect(handedOver(harness.scheduler, harness.soon), isNotEmpty);
       expect(find.text('جرّب الأذان الآن'), findsOneWidget);
       await tester.tap(find.text('لاحقًا'));
       await tester.pumpAndSettle();
       expect(find.text('جرّب الأذان الآن'), findsNothing);
+    });
+
+    testWidgets('the offer put off asks nothing, and the switch still turns '
+        'the alerts on', (tester) async {
+      final harness = await _pump(tester, place: _cairo, hints: _AllHints());
+      await tester.tap(find.text('لاحقًا'));
+      await tester.pumpAndSettle();
+      expect(harness.scheduler.permissionRequests, 0);
+      expect(harness.repository.settings.alerts, isEmpty);
+      await _reveal(tester, find.text('تنبيه للصلوات الخمس'));
+      await tester.tap(find.text('تنبيه للصلوات الخمس'));
+      await tester.pumpAndSettle();
+      expect(harness.scheduler.permissionRequests, 1);
+      expect(harness.repository.settings.alerts, DailyPrayer.values.toSet());
+    });
+
+    testWidgets('the location given here says what is asked first, and the '
+        'alerts come on with it', (tester) async {
+      final harness = await _pump(tester, hints: _AllHints());
+      await tester.tap(find.text('استخدم موقعي'));
+      await tester.pumpAndSettle();
+      expect(find.text('سنطلب إذنين'), findsOneWidget);
+      expect(harness.location.requests, 0);
+      expect(harness.scheduler.permissionRequests, 0);
+      await tester.tap(find.text('متابعة'));
+      await tester.pumpAndSettle();
+      expect(harness.location.requests, 1);
+      expect(harness.scheduler.permissionRequests, 1);
+      expect(harness.repository.settings.alerts, DailyPrayer.values.toSet());
     });
 
     testWidgets('all five at once, with a way to allow exact timing', (
@@ -606,10 +633,7 @@ void main() {
         scheduler: scheduler,
         hints: _AllHints(),
       );
-      await _reveal(tester, find.text('تنبيه للصلوات الخمس'));
-      await tester.tap(find.text('تنبيه للصلوات الخمس'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('متابعة'));
+      await tester.tap(find.text('تفعيل التنبيهات'));
       await tester.pumpAndSettle();
       expect(find.text('السماح بالتوقيت الدقيق'), findsWidgets);
       expect(scheduler.exactRequests, 0);

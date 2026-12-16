@@ -480,11 +480,12 @@
 
 ## D-049: The alerts and the Friday reminder are on until the person turns them off
 
-- **Decision:** The first time a place is given (the phone's location, or a point on the map), the alert at each of
-  the five prayers comes on, and the notification permission is asked for then: the person's own tap set the
-  place. If it is refused the place still saves and the alerts stay off, and nothing asks again. It happens once: a
-  place set before, or alerts already chosen, leave it alone, and a person who turned them off keeps them off when
-  the place changes. Nothing is asked at launch.
+- **Decision:** The alerts are offered by the prayer times page, where they are, and nowhere else. When the location
+  is given there, what will be asked is said first, then the alert at each of the five prayers comes on and the
+  notification permission is asked for. A place given from the qibla, the mosques, the calendar or the map asks
+  nothing about notifications: the prayer times page offers the alerts the next time it is shown, once, and asks only
+  if the person accepts. If it is refused the alerts stay off and nothing asks again; a person who turned them off
+  keeps them off when the place changes. Nothing is asked at launch.
 - **Weekly reminders** (`assets/reminders/weekly.json`) take `"enabled": true` to be on until the person turns them
   off (the Friday Surat Al-Kahf reminder does); without it they are off until turned on. A reminder that is on is
   scheduled when the app starts, without asking. The reminders sheet asks once when it opens with a reminder on, and,

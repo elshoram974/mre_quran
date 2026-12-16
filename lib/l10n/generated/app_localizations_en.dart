@@ -176,6 +176,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hintPermissionsAction => 'Continue';
 
   @override
+  String get hintAlertsTitle => 'Alerts at prayer time';
+
+  @override
+  String get hintAlertsBody =>
+      'To alert you at each prayer we need notification permission. You can turn any prayer off with the bell beside it.';
+
+  @override
+  String get hintAlertsAction => 'Turn on alerts';
+
+  @override
   String get hintTryAdhanTitle => 'Try the adhan now';
 
   @override

@@ -48,43 +48,112 @@ class PrayerTimesPage extends ConsumerStatefulWidget {
 class _PrayerTimesPageState extends ConsumerState<PrayerTimesPage> {
   PrayerResult _result = PrayerResult.ok;
 
+  /// Whether the page was in sight at the last look.
+  bool _visible = false;
+
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => unawaited(_offerWidgetsOnOpen()),
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (visible && !_visible) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => unawaited(_onShown()),
+      );
+    }
+    _visible = visible;
+  }
+
+  /// Each time the page comes into sight with a place: the alerts are offered
+  /// while none is on (the place may have been set from the qibla or the
+  /// mosques), and after that the home-screen widgets.
+  Future<void> _onShown() async {
+    if (!mounted) return;
+    final PrayerState state;
+    final HintsState hints;
+    try {
+      state = await ref.read(prayerProvider.future);
+      hints = await ref.read(hintsProvider.future);
+    } on Object {
+      return;
+    }
+    if (state.place == null || !mounted) return;
+    if (state.settings.alerts.isEmpty && hints.allows(AppHint.permissions)) {
+      final l10n = context.l10n;
+      final wanted = await showAppHint(
+        context,
+        ref,
+        hint: AppHint.permissions,
+        icon: Icons.notifications_active_outlined,
+        title: l10n.hintAlertsTitle,
+        body: l10n.hintAlertsBody,
+        action: l10n.hintAlertsAction,
+        once: true,
+      );
+      if (wanted && mounted) await _turnAlertsOn();
+      return;
+    }
+    // Offered while none is on the home screen, whatever was tried before.
+    await offerWidgets(context, ref);
+  }
+
+  bool get _noAlerts =>
+      ref.read(prayerProvider).value?.settings.alerts.isEmpty ?? true;
+
+  /// Says, once ever, which permissions are about to be asked for.
+  Future<void> _explainPermissions() async {
+    final l10n = context.l10n;
+    await showAppHint(
+      context,
+      ref,
+      hint: AppHint.permissions,
+      icon: Icons.verified_user_outlined,
+      title: l10n.hintPermissionsTitle,
+      body: l10n.hintPermissionsBody,
+      action: l10n.hintPermissionsAction,
+      once: true,
     );
   }
 
   /// Runs [action]. When it turns the first alert on ([enabling]), the
-  /// permissions it asks for are said first, once ever; once the alerts are
-  /// on, the adhan is offered to try.
+  /// permissions it asks for are said first.
   Future<void> _run(
     Future<PrayerResult> Function() action, {
     bool enabling = false,
   }) async {
-    final l10n = context.l10n;
-    final first =
-        enabling &&
-        (ref.read(prayerProvider).value?.settings.alerts.isEmpty ?? true);
-    if (first) {
-      await showAppHint(
-        context,
-        ref,
-        hint: AppHint.permissions,
-        icon: Icons.verified_user_outlined,
-        title: l10n.hintPermissionsTitle,
-        body: l10n.hintPermissionsBody,
-        action: l10n.hintPermissionsAction,
-        once: true,
-      );
-      if (!mounted) return;
-    }
+    final first = enabling && _noAlerts;
+    if (first) await _explainPermissions();
+    if (!mounted) return;
     final result = await action();
     if (!mounted) return;
     setState(() => _result = result);
-    final on = ref.read(prayerProvider).value?.settings.alerts.isNotEmpty;
-    if (!first || result != PrayerResult.ok || on != true) return;
+    if (first && result == PrayerResult.ok) await _followUp();
+  }
+
+  /// Reads the phone's location for the first place, with which the alerts
+  /// come on: what will be asked is said first.
+  Future<void> _locate() async {
+    await _explainPermissions();
+    if (!mounted) return;
+    final result = await ref.read(prayerProvider.notifier).locate();
+    if (!mounted) return;
+    setState(() => _result = result);
+    if (result == PrayerResult.ok && _noAlerts) await _turnAlertsOn();
+  }
+
+  /// Turns every alert on, asking for the notification permission, and then
+  /// what the alerts need besides.
+  Future<void> _turnAlertsOn() async {
+    final result = await ref.read(prayerProvider.notifier).setAllAlerts(true);
+    if (!mounted) return;
+    setState(() => _result = result);
+    if (result == PrayerResult.ok) await _followUp();
+  }
+
+  /// Once the alerts are on: exact alarms where the phone needs them allowed,
+  /// then the adhan to try, then the widgets.
+  Future<void> _followUp() async {
+    if (_noAlerts) return;
+    final l10n = context.l10n;
     final exact = await ref.read(reminderSchedulerProvider).canScheduleExact();
     if (!mounted) return;
     if (!exact) {
@@ -124,19 +193,6 @@ class _PrayerTimesPageState extends ConsumerState<PrayerTimesPage> {
     await offerWidgets(context, ref);
   }
 
-  /// Once the times are shown, the home-screen widgets are offered (while
-  /// none is on the home screen), whatever was tried before.
-  Future<void> _offerWidgetsOnOpen() async {
-    final PrayerState state;
-    try {
-      state = await ref.read(prayerProvider.future);
-    } on Object {
-      return;
-    }
-    if (state.place == null || !mounted) return;
-    await offerWidgets(context, ref);
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -158,7 +214,7 @@ class _PrayerTimesPageState extends ConsumerState<PrayerTimesPage> {
         key: const ValueKey(#noPlace),
         child: PrayerNoPlace(
           denied: _result == PrayerResult.locationDenied,
-          onLocate: () => _run(ref.read(prayerProvider.notifier).locate),
+          onLocate: () => unawaited(_locate()),
           onChooseMap: () => context.push(AppRoute.prayerLocationPicker.path),
         ),
       );

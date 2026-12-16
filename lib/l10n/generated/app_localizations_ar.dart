@@ -175,6 +175,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get hintPermissionsAction => 'متابعة';
 
   @override
+  String get hintAlertsTitle => 'تنبيه وقت الصلاة';
+
+  @override
+  String get hintAlertsBody =>
+      'لننبّهك بالأذان عند كل صلاة نحتاج إذن الإشعارات. ويمكنك إيقاف أي صلاة من الجرس بجانبها.';
+
+  @override
+  String get hintAlertsAction => 'تفعيل التنبيهات';
+
+  @override
   String get hintTryAdhanTitle => 'جرّب الأذان الآن';
 
   @override

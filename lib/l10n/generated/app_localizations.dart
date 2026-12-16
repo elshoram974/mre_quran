@@ -413,6 +413,24 @@ abstract class AppLocalizations {
   /// **'Continue'**
   String get hintPermissionsAction;
 
+  /// No description provided for @hintAlertsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts at prayer time'**
+  String get hintAlertsTitle;
+
+  /// No description provided for @hintAlertsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'To alert you at each prayer we need notification permission. You can turn any prayer off with the bell beside it.'**
+  String get hintAlertsBody;
+
+  /// No description provided for @hintAlertsAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on alerts'**
+  String get hintAlertsAction;
+
   /// No description provided for @hintTryAdhanTitle.
   ///
   /// In en, this message translates to:
