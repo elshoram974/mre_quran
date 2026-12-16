@@ -43,17 +43,19 @@ void main() {
     expect(store.saved.every((k) => k.startsWith('alafasy/')), isTrue);
   });
 
-  test('a save trims a moment later, once for several', () async {
+  // testWidgets for its clock: the first trim and the one it sets off are
+  // a few milliseconds apart, too close to time on a busy machine.
+  testWidgets('a save trims a moment later, once for several', (tester) async {
     keeper.start();
-    await wait();
+    await tester.pump(const Duration(milliseconds: 80));
     store.trims.clear();
     store.put('husary', 1, 5);
     // The fake announces deletes and trims, as the real store does a save.
     await store.deleteSurah('nobody', 9);
     await store.deleteSurah('nobody', 9);
-    await wait(30);
+    await tester.pump(const Duration(milliseconds: 30));
     expect(store.trims, hasLength(1));
-    await wait();
+    await tester.pump(const Duration(milliseconds: 80));
     expect(await store.totalBytes(), lessThanOrEqualTo(3000));
   });
 
