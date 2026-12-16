@@ -36,5 +36,5 @@ bool shouldSuggestAdhan({
 }) {
   if (alertsEnabled && adhanEnabled) return false;
   return lastShown == null ||
-      now.difference(lastShown) >= const Duration(days: 7);
+      now.difference(lastShown).abs() >= const Duration(days: 7);
 }

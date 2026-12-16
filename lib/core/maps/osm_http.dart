@@ -31,7 +31,8 @@ class OsmHttp {
   static Future<void> spaceNominatim() async {
     final last = _lastAsked;
     if (last != null) {
-      final since = DateTime.now().difference(last);
+      // Either way round: the phone's clock may have been set back.
+      final since = DateTime.now().difference(last).abs();
       if (since < _spacing) await Future<void>.delayed(_spacing - since);
     }
     _lastAsked = DateTime.now();

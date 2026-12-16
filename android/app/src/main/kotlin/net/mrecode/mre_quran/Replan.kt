@@ -8,6 +8,7 @@ import android.content.Context
 import android.os.Build
 import android.os.PersistableBundle
 import java.util.TimeZone
+import kotlin.math.abs
 
 /**
  * When the prayers are to be planned again without the app being opened:
@@ -67,7 +68,8 @@ internal object Replan {
         if (!running(context) && !exactLost(context)) return
         val preferences = BootSafeStorage.preferences(context, PREFERENCES)
         val now = System.currentTimeMillis()
-        if (now - preferences.getLong(LAST_TRY, 0) < RETRY_MILLIS) return
+        // Either way round: a clock set back must not hold the next try off.
+        if (abs(now - preferences.getLong(LAST_TRY, 0)) < RETRY_MILLIS) return
         if (request(context, 0)) preferences.edit().putLong(LAST_TRY, now).apply()
     }
 
@@ -82,11 +84,11 @@ internal object Replan {
     }
 
     /**
-     * After the clock was set: set forward past most of the plan, or past all
-     * of it (nothing is armed then, and no alarm would ever ask again).
+     * After the clock was set, by hand or by the network: the plan is made
+     * again, whichever way and however far it moved.
      */
     fun afterClockChange(context: Context) {
-        if (running(context)) request(context, ZONE_DELAY_MILLIS)
+        if (planned(context)) request(context, ZONE_DELAY_MILLIS)
     }
 
     /** After the time zone changed: the plan's words name times in the old one. */
@@ -126,13 +128,17 @@ internal object Replan {
     fun daily(context: Context): Boolean {
         chains().forEach { it.armAll(context) }
         if (!planned(context)) return false
-        val last = chains().maxOf { it.plannedAt(context) }
-        return System.currentTimeMillis() - last >= FRESH_MILLIS
+        val now = System.currentTimeMillis()
+        // A plan dated in the future (the clock was set back since) is not fresh.
+        return chains().none { abs(now - it.plannedAt(context)) < FRESH_MILLIS }
     }
 
     /** Whether the app planned after [requested], so a re-plan asked for then is not needed. */
-    fun plannedSince(context: Context, requested: Long): Boolean =
-        chains().maxOf { it.plannedAt(context) } >= requested
+    fun plannedSince(context: Context, requested: Long): Boolean {
+        // Not after now: a plan dated in the future was made before the clock was set back.
+        val since = requested..System.currentTimeMillis()
+        return chains().any { it.plannedAt(context) in since }
+    }
 
     private fun chains() = listOf(AdhanScheduler.chain, PrayerSoonScheduler.chain, PrayerAlarmScheduler.chain)
 

@@ -1193,6 +1193,9 @@ class RecitationController extends Notifier<RecitationState>
 
   Timer? _sleepTicker;
   DateTime? _sleepDeadline;
+
+  /// The clock at the timer's last tick.
+  DateTime? _sleepSeen;
   double _sleepVolume = 1;
   bool _sleepEnded = false;
 
@@ -1220,8 +1223,10 @@ class RecitationController extends Notifier<RecitationState>
     final hadEnd = _endKind(state.sleep?.spec);
     _sleepTicker?.cancel();
     _sleepEnded = false;
+    final started = ref.read(sleepClockProvider)();
+    _sleepSeen = started;
     _sleepDeadline = spec.kind == SleepTimerKind.minutes
-        ? ref.read(sleepClockProvider)().add(Duration(minutes: spec.minutes!))
+        ? started.add(Duration(minutes: spec.minutes!))
         : null;
     state = state.copyWith(
       sleep: SleepTimerState(
@@ -1284,9 +1289,13 @@ class RecitationController extends Notifier<RecitationState>
     final SleepTimerState next;
     double volume;
     if (sleep.spec.kind == SleepTimerKind.minutes) {
-      final remaining = _sleepDeadline!.difference(
-        ref.read(sleepClockProvider)(),
-      );
+      final now = ref.read(sleepClockProvider)();
+      // A clock set back by hand must not make the timer longer.
+      if (_sleepSeen case final seen? when now.isBefore(seen)) {
+        _sleepDeadline = _sleepDeadline!.subtract(seen.difference(now));
+      }
+      _sleepSeen = now;
+      final remaining = _sleepDeadline!.difference(now);
       if (remaining <= Duration.zero) {
         unawaited(_sleepFinish());
         return;
@@ -2221,7 +2230,9 @@ class RecitationController extends Notifier<RecitationState>
     }
     final now = ref.read(lastPlayedClockProvider)();
     final last = _lastSaved;
-    if (!force && last != null && now.difference(last) < lastPlayedSaveEvery) {
+    if (!force &&
+        last != null &&
+        now.difference(last).abs() < lastPlayedSaveEvery) {
       return;
     }
     final record = LastPlayed.ofQueue(state.queue, item, state.position);

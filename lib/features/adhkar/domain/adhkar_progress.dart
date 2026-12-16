@@ -196,7 +196,9 @@ class AdhkarProgress {
     final window = collection.sessionWindowMinutes;
     final at = touched[collection.id];
     if (window == null || at == null) return false;
-    return now.millisecondsSinceEpoch - at <= window * 60 * 1000;
+    // Either way round: a clock set back must not keep a session open for as
+    // long as it was set back.
+    return (now.millisecondsSinceEpoch - at).abs() <= window * 60 * 1000;
   }
 
   /// Progress with the counts of every windowed collection whose window has

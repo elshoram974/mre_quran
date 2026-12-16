@@ -306,7 +306,7 @@ class _SlowGateState extends State<_SlowGate> {
   bool _heal(VoidCallback reset) {
     final now = DateTime.now();
     final last = _healedAt;
-    _heals = last != null && now.difference(last) < _healWindow
+    _heals = last != null && now.difference(last).abs() < _healWindow
         ? _heals + 1
         : 1;
     _healedAt = now;

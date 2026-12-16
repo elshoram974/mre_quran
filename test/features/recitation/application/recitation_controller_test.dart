@@ -2438,6 +2438,22 @@ void main() {
       },
     );
 
+    test('minutes: a clock set back does not make it longer', () async {
+      build();
+      await controller().playQueue(ayahs(3));
+      await _pump();
+      await controller().startSleepTimer(SleepTimerSpec.minutes(20));
+      await _pump();
+      await advance(const Duration(minutes: 5));
+      now = now.subtract(const Duration(hours: 3));
+      await advance(const Duration(seconds: 1));
+      expect(
+        sleep()!.remaining,
+        lessThanOrEqualTo(const Duration(minutes: 15)),
+      );
+      expect(sleep()!.remaining, greaterThan(const Duration(minutes: 14)));
+    });
+
     test('minutes: the notification says how long is left', () async {
       build();
       await controller().playQueue(ayahs(3));

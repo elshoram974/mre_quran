@@ -83,7 +83,7 @@ class PlacesMosqueSource implements GoogleMosqueSource {
     required String language,
   }) async {
     final now = _clock();
-    _answers.removeWhere((answer) => now.difference(answer.at) >= keep);
+    _answers.removeWhere((answer) => now.difference(answer.at).abs() >= keep);
     for (final answer in _answers.reversed.toList()) {
       if (answer.language != language ||
           Geo.metresBetween(

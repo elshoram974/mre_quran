@@ -233,6 +233,39 @@ void main() {
       }
     });
 
+    // Egypt moves its clocks at midnight: on 24 April 2026 the day starts at
+    // one, and the last hour of 29 October comes twice.
+    for (final (way, monday, change) in [
+      ('forward', DateTime(2026, 4, 20, 1), 24),
+      ('back', DateTime(2026, 10, 26, 1), 30),
+    ]) {
+      test('a week the clocks go $way keeps five prayers a day', () {
+        final alerts = plan(
+          PrayerSettings(
+            alerts: DailyPrayer.values.toSet(),
+            beforeReminder: false,
+          ),
+          now: monday,
+        );
+        expect(alerts, hasLength(35));
+        expect(alerts.map((a) => a.id).toSet(), hasLength(35));
+        for (var i = 1; i < alerts.length; i++) {
+          expect(alerts[i].at.isAfter(alerts[i - 1].at), isTrue);
+        }
+        int dhuhrHour(int day) => alerts
+            .singleWhere(
+              (a) => a.prayer == DailyPrayer.dhuhr && a.day.day == day,
+            )
+            .at
+            .hour;
+        // Noon prayer moves with the clock on the day it changes.
+        expect(
+          dhuhrHour(change) - dhuhrHour(change - 1),
+          way == 'forward' ? 1 : -1,
+        );
+      });
+    }
+
     test('birdsong comes at each sunrise only while Fajr\'s alert is on', () {
       List<PrayerAlert> sunrises(Set<DailyPrayer> alerts) =>
           PrayerAlertPlan.compute(

@@ -204,6 +204,15 @@ void main() {
       expect(reading(offset: hour * 3).movedFrom(reading()), isTrue);
     });
 
+    test('moved when the clock was set back, not when it went on', () {
+      ClockReading at(int hour, [int minute = 0]) =>
+          ClockReading.at(DateTime(2026, 11, 30, hour, minute), 'Africa/Cairo');
+      expect(at(9).movedFrom(at(12)), isTrue);
+      expect(at(15).movedFrom(at(12)), isFalse);
+      // The network's own small correction.
+      expect(at(12).movedFrom(at(12, 1)), isFalse);
+    });
+
     test('did not move when only the zone is unknown', () {
       expect(reading(zone: null).movedFrom(reading()), isFalse);
       expect(reading().movedFrom(reading(zone: null)), isFalse);

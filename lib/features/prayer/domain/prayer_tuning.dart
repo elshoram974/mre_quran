@@ -154,7 +154,10 @@ abstract final class PrayerElevation {
   /// The sun's hour angle, in degrees, when it is [altitude] degrees above
   /// the horizon at [latitude] on [date]; NaN when it never is.
   static double _hourAngle(double latitude, DateTime date, double altitude) {
-    final day = date.difference(DateTime(date.year)).inDays + 1;
+    // Counted on the calendar: between local dates the hour summer time takes
+    // loses a whole day.
+    final today = DateTime.utc(date.year, date.month, date.day);
+    final day = today.difference(DateTime.utc(date.year)).inDays + 1;
     // Cooper's approximation of the sun's declination: good to half a degree,
     // which moves the result by far less than a minute.
     final declination =

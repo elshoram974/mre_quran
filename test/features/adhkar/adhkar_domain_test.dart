@@ -217,6 +217,14 @@ void main() {
       );
       final later = start.add(const Duration(minutes: 50));
       expect(progress.isSessionActive(prayer, later), isTrue);
+      // A clock set back by days ends the session too.
+      expect(
+        progress.isSessionActive(
+          prayer,
+          start.subtract(const Duration(days: 2)),
+        ),
+        isFalse,
+      );
       expect(
         progress.settle([prayer], later).countOf(prayer, prayer.entries.first),
         2,

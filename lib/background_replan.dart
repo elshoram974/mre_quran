@@ -26,8 +26,9 @@ import 'features/reminders/application/custom_reminders_provider.dart';
 /// so the adhan, the prayer notices, the prayer alarms and the fasting
 /// reminders go on without the app being opened: on Android
 /// (`ReplanJobService.kt`) once a day, when the month's plan runs low, after a
-/// restart or once the time zone has changed; on iOS (`BackgroundReplan` in
-/// `AppDelegate.swift`) at the background refreshes iOS allows.
+/// restart or once the clock or the time zone has changed; on iOS
+/// (`BackgroundReplan` in `AppDelegate.swift`) at the background refreshes iOS
+/// allows.
 ///
 /// It sets up only what planning needs (the notifications plugin and the
 /// native schedulers' channels), plans with [replanWithSavedPlace], and tells

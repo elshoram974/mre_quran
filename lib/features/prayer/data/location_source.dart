@@ -129,10 +129,9 @@ class GeolocatorLocationSource implements LocationSource {
     final cacheAge = cached == null
         ? null
         : DateTime.now().difference(cached.timestamp);
+    // Either way round: the phone's clock may differ from the fix's.
     final usableCache =
-        cacheAge != null &&
-            !cacheAge.isNegative &&
-            cacheAge <= const Duration(minutes: 5)
+        cacheAge != null && cacheAge.abs() <= const Duration(minutes: 5)
         ? cached
         : null;
     if (!preferFresh && usableCache != null) return _placeOf(usableCache);
@@ -146,7 +145,9 @@ class GeolocatorLocationSource implements LocationSource {
         ),
       );
       final age = DateTime.now().difference(position.timestamp);
-      if (!age.isNegative && age <= const Duration(minutes: 5)) {
+      // A fix just asked for that reads as from the future is new: the phone's
+      // clock is behind.
+      if (age <= const Duration(minutes: 5)) {
         return _placeOf(position);
       }
       return usableCache == null ? null : _placeOf(usableCache);

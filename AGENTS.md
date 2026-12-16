@@ -25,6 +25,12 @@
 - Route through typed `go_router` routes. Do not add direct navigation stacks for app flows.
 - Keep public APIs documented, types explicit, and files focused.
 
+## Time
+
+- The person may change the clock, travel, or cross summer time, and Egypt moves its clocks at midnight. Count days
+  on the calendar (`DateTime(y, m, d + 1)`, or UTC dates for a difference), never as 24 hours.
+- Code comparing two readings of the clock must hold when the second is earlier than the first (D-159).
+
 ## Quran content
 
 - Never hand-edit Quran text, page map, glyph sequence, or ayah metadata.

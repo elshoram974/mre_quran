@@ -17,8 +17,8 @@ import android.content.Intent
  * - an update of the app, which also forgets them;
  * - the clock set by hand or by the network, and a new time zone: the armed
  *   alarm may be one the clock has passed, which the chain then passes over
- *   rather than playing (see [AlarmChain.clockJumped]); a clock set past
- *   most of the plan asks for a new one;
+ *   rather than playing (see [AlarmChain.clockJumped]); either one asks for
+ *   the plan to be made again;
  * - exact alarms allowed again, so the next ones come to the minute.
  *
  * The date changing at midnight needs nothing: the alarms are moments, not

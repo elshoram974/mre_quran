@@ -428,7 +428,8 @@ class _PagerBodyState extends ConsumerState<_PagerBody> {
   void _suggestBiggerText() {
     final now = DateTime.now();
     final last = _suggestedAt;
-    if (last != null && now.difference(last) < const Duration(seconds: 10)) {
+    if (last != null &&
+        now.difference(last).abs() < const Duration(seconds: 10)) {
       return;
     }
     final l10n = context.l10n;

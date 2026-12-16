@@ -2224,3 +2224,22 @@ the same cache.
   `production` still sends Google Play's closed testing and nothing else: a store release is started by hand.
 - **Not verified:** no run yet (no `shorebird.yaml`, store secrets or Codemagic app when this was written). A first
   App Store submission can be refused until the app's page is filled in; the build is uploaded before that step.
+
+## D-159: A changed clock, summer time or zone never breaks the times
+
+- **Asked:** no trouble from time: a person playing with the clock, summer time starting or ending (2026-12-16).
+- **Already so:** prayer times and their alerts are moments, not times of day; Android re-arms and plans again when
+  the clock or zone is changed (`AlarmRestoreReceiver`, `AlarmChain.clockJumped`); the app plans again on return when
+  the zone, offset or date changed; the bundled zone database holds Egypt's summer time.
+- **Decision:** the app also plans again when the clock was set back. Nothing measures elapsed time assuming the
+  clock only goes forward (sleep timer, saved place, adhkar session, waits and throttles). A slow phone clock no
+  longer refuses a new location fix. Days are counted on the calendar, not from hours. In the background, Android
+  plans again after any change of the clock, not only when the plan runs low, and a plan dated in the future (the
+  clock was set back since) no longer passes for a fresh one.
+- **Tests:** they read the machine's clock as a phone in Cairo would, so CI is set to `Africa/Cairo`; the plan is
+  checked across both of Egypt's 2026 clock changes.
+- **Not covered:** on an iPhone nothing runs for a clock or zone change, so it is taken up when the app is next
+  opened or at a background refresh iOS allows; alerts already scheduled still come at the right moment.
+- **Found, not fixed (2026-12-16):** places beside the date line (Samoa, Kiritimati) get the prayer times of the
+  wrong day; in the far north and south Asr can fall after Maghrib; the bundled zone database is older than some
+  phones' (Vancouver, Edmonton, Winnipeg, Havana), so an app reminder there can come an hour off on Android.
