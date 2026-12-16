@@ -128,4 +128,31 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('a required update with no store address says how, with no '
+      'button that would do nothing', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          remoteConfigSourceProvider.overrideWithValue(
+            _Source(_rules({'min_build': 9})),
+          ),
+          appVersionProvider.overrideWith(
+            (ref) async => (version: '1.0.0', build: '3'),
+          ),
+          appStoreProvider.overrideWith((ref) async => AppStore.google),
+        ],
+        child: const MaterialApp(
+          locale: Locale('en'),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: UpdateGate(child: Scaffold(body: Text('the app'))),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    expect(find.text(l10n.updateRequiredByHand(l10n.appTitle)), findsOneWidget);
+    expect(find.text(l10n.updateNow), findsNothing);
+  });
 }

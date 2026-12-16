@@ -2272,6 +2272,12 @@ abstract class AppLocalizations {
   /// **'This version of the app is no longer supported. Update it from the store to go on.'**
   String get updateRequiredBody;
 
+  /// No description provided for @updateRequiredByHand.
+  ///
+  /// In en, this message translates to:
+  /// **'This version of the app is no longer supported. Open the app store on your phone, search for {app}, and tap Update.'**
+  String updateRequiredByHand(String app);
+
   /// No description provided for @updateAvailableTitle.
   ///
   /// In en, this message translates to:

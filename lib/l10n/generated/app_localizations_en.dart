@@ -1289,6 +1289,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'This version of the app is no longer supported. Update it from the store to go on.';
 
   @override
+  String updateRequiredByHand(String app) {
+    return 'This version of the app is no longer supported. Open the app store on your phone, search for $app, and tap Update.';
+  }
+
+  @override
   String get updateAvailableTitle => 'A new update';
 
   @override

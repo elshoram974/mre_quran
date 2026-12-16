@@ -640,6 +640,7 @@
   "alarmChannelName": "منبهات الصلاة",
   "updateRequiredTitle": "تحديث مطلوب",
   "updateRequiredBody": "هذه النسخة من التطبيق لم تعد مدعومة. حدّثه من المتجر لتكمل.",
+  "updateRequiredByHand": "هذه النسخة من التطبيق لم تعد مدعومة. افتح متجر التطبيقات على هاتفك، وابحث عن «{app}»، ثم اضغط «تحديث».",
   "updateAvailableTitle": "تحديث جديد",
   "updateAvailableBody": "نسخة أحدث من التطبيق متاحة في المتجر.",
   "updateNow": "تحديث",

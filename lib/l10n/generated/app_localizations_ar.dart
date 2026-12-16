@@ -1274,6 +1274,11 @@ class AppLocalizationsAr extends AppLocalizations {
       'هذه النسخة من التطبيق لم تعد مدعومة. حدّثه من المتجر لتكمل.';
 
   @override
+  String updateRequiredByHand(String app) {
+    return 'هذه النسخة من التطبيق لم تعد مدعومة. افتح متجر التطبيقات على هاتفك، وابحث عن «$app»، ثم اضغط «تحديث».';
+  }
+
+  @override
   String get updateAvailableTitle => 'تحديث جديد';
 
   @override

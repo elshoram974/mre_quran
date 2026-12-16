@@ -64,6 +64,12 @@ class _UpdateGateState extends ConsumerState<UpdateGate> {
       _retry = Timer(const Duration(seconds: 5), () => unawaited(_offer()));
       return;
     }
+    // Without the store's address the button would do nothing.
+    final store = ref.read(appStoreProvider).value;
+    if (store == null ||
+        storeUrlOf(store, ref.read(remoteValuesProvider)).isEmpty) {
+      return;
+    }
     _offered = true;
     final context = navigator.context;
     final l10n = context.l10n;
@@ -114,6 +120,11 @@ class _UpdateRequired extends ConsumerWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    // Whether there is somewhere to send them; else they are told how.
+    final store = ref.watch(appStoreProvider).value;
+    final linked =
+        store != null &&
+        storeUrlOf(store, ref.watch(remoteValuesProvider)).isNotEmpty;
     return Material(
       color: scheme.surface,
       child: SafeArea(
@@ -140,18 +151,22 @@ class _UpdateRequired extends ConsumerWidget {
                   ),
                   const SizedBox(height: AppTokens.spaceSmall),
                   Text(
-                    l10n.updateRequiredBody,
+                    linked
+                        ? l10n.updateRequiredBody
+                        : l10n.updateRequiredByHand(l10n.appTitle),
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyLarge?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(height: AppTokens.spaceLarge),
-                  FilledButton.icon(
-                    onPressed: () => openStore(ref),
-                    icon: const Icon(Icons.open_in_new),
-                    label: Text(l10n.updateNow),
-                  ),
+                  if (linked) ...[
+                    const SizedBox(height: AppTokens.spaceLarge),
+                    FilledButton.icon(
+                      onPressed: () => openStore(ref),
+                      icon: const Icon(Icons.open_in_new),
+                      label: Text(l10n.updateNow),
+                    ),
+                  ],
                 ],
               ),
             ),
