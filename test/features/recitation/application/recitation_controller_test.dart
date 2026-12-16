@@ -1178,7 +1178,14 @@ void main() {
       store.realFiles['alafasy/3/2'] = file;
       await controller().playQueue(ayahs(3));
       await _pump();
-      expect(current().timeline.lengthOf(1), const Duration(seconds: 10));
+      // The size is read from a real file, which can take longer on a busy
+      // machine than the pumps above.
+      const measured = Duration(seconds: 10);
+      for (var i = 0; i < 200; i++) {
+        if (current().timeline.lengthOf(1) == measured) break;
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(current().timeline.lengthOf(1), measured);
     });
 
     test(
