@@ -105,7 +105,8 @@ github.com/elshoram974/mre_quran ← Settings ← Secrets and variables ← Acti
 | `STORE_PASSWORD`، `KEY_PASSWORD`، `KEY_ALIAS` | من `android/key.properties` | Android |
 | `MAPS_API_KEY` | مفتاح خرائط Android | Android |
 | `PLAY_JSON_BASE64` | `base64` لملف حساب خدمة Google، وله صلاحية الإصدار على التطبيق في Play Console | Google Play |
-| `HUAWEI_CLIENT_ID`، `HUAWEI_CLIENT_SECRET`، `HUAWEI_APP_ID` | AppGallery Connect ← Users and permissions ← API key، ورقم التطبيق من App information | Huawei |
+| `HUAWEI_CLIENT_ID`، `HUAWEI_CLIENT_SECRET` | AppGallery Connect ← Users and permissions ← API key ← Connect API ← تبويب **API client** (الـ Project لازم `N/A`). عمود **ID** هو الـ client id، وعمود **Key** هو الـ secret | Huawei |
+| `HUAWEI_APP_ID` | AppGallery Connect ← التطبيق ← **App information** ← APP ID | Huawei |
 | `CODEMAGIC_API_TOKEN`، `CODEMAGIC_APP_ID` | من Codemagic (التوكن من إعدادات حسابك، والرقم من رابط التطبيق) | iOS |
 | `IOS_MAPS_API_KEY` | مفتاح خرائط iOS | patch لـ iOS |
 | `ASC_KEY_ID`، `ASC_ISSUER_ID`، `ASC_KEY_BASE64` | App Store Connect ← Users and Access ← Integrations، مفتاح بصلاحية App Manager، و`base64` لملف `.p8` | رفع وصف وصور App Store |
