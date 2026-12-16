@@ -27,6 +27,14 @@ private func displayDigits(_ value: Int, arabic: Bool) -> String {
   return String(String(value).map { $0.wholeNumberValue.map { digits[$0] } ?? $0 })
 }
 
+/// The widget's own words in the language it was given, which need not be the
+/// phone's: an Arabic widget on an English phone says them in Arabic.
+private func words(_ key: String, arabic: Bool) -> String {
+  guard let path = Bundle.main.path(forResource: arabic ? "ar" : "en", ofType: "lproj"),
+    let bundle = Bundle(path: path) else { return NSLocalizedString(key, comment: "") }
+  return bundle.localizedString(forKey: key, value: key, table: nil)
+}
+
 private struct Row: Identifiable {
   let id: String; let name: String; let time: String; let at: Date
 }
@@ -62,7 +70,7 @@ private struct Payload {
       ? [("fajr", "الفجر", "٤:٥٤ ص", -6.0), ("sunrise", "الشروق", "٦:٢٠ ص", -4.5), ("dhuhr", "الظهر", "١١:٤٢ ص", -1.0), ("asr", "العصر", "٢:٣٧ م", 1.4), ("maghrib", "المغرب", "٤:٥٧ م", 3.7), ("isha", "العشاء", "٦:١٨ م", 5.1)]
       : [("fajr", "Fajr", "4:54 AM", -6.0), ("sunrise", "Sunrise", "6:20 AM", -4.5), ("dhuhr", "Dhuhr", "11:42 AM", -1.0), ("asr", "Asr", "2:37 PM", 1.4), ("maghrib", "Maghrib", "4:57 PM", 3.7), ("isha", "Isha", "6:18 PM", 5.1)]
     let rows = names.map { Row(id: $0.0, name: $0.1, time: $0.2, at: now.addingTimeInterval($0.3 * 3600)) }
-    let date = DateFormatter(); date.locale = Locale(identifier: ar ? "ar" : "en"); date.setLocalizedDateFormatFromTemplate("EEE d MMM")
+    let date = DateFormatter(); date.locale = widgetLocale(rtl: ar, arabicDigits: ar); date.setLocalizedDateFormatFromTemplate("EEE d MMM")
     let hijri = DateFormatter(); hijri.locale = date.locale; hijri.calendar = Calendar(identifier: .islamicUmmAlQura); hijri.setLocalizedDateFormatFromTemplate("d MMM y")
     let day = Day(start: now.addingTimeInterval(-12 * 3600), end: now.addingTimeInterval(12 * 3600), date: date.string(from: now), hijri: hijri.string(from: now), rows: rows)
     return Payload(labels: ar ? ["next": "الصلاة القادمة", "remaining": "بعد %1$s", "hours": "%1$s س %2$s د", "minutes": "%1$s د", "empty": ""] : ["next": "Next prayer", "remaining": "%1$s left", "hours": "%1$s h %2$s min", "minutes": "%1$s min", "empty": ""], days: [day], rtl: ar, arabicDigits: ar)
@@ -108,10 +116,12 @@ private struct Provider: TimelineProvider {
     let payload = Payload.read()
     let current = Entry(date: now, payload: payload)
     // If WidgetKit defers our reload, a pre-rendered entry still advances
-    // the prayer and date. Its first tap requests a fresh timeline.
-    let boundaries = Set((payload?.days ?? []).flatMap { day in
+    // the prayer and date. Its first tap requests a fresh timeline. Two days
+    // of them are enough: a reload is asked for at the next prayer, and every
+    // entry drawn ahead costs the widget time.
+    let boundaries = Array(Set((payload?.days ?? []).flatMap { day in
       day.rows.filter { $0.id != "sunrise" }.map(\.at) + [day.end]
-    }).filter { $0 > now }.sorted()
+    }).filter { $0 > now }.sorted().prefix(12))
     let entries = [current] + boundaries.map { Entry(date: $0, payload: payload, awaitingReload: true) }
     completion(Timeline(entries: entries, policy: .after(boundaries.first ?? now.addingTimeInterval(3600))))
   }
@@ -178,7 +188,7 @@ private extension Entry {
 /// What a prayer widget says before it has a place to work times out for.
 private struct Empty: View {
   var body: some View {
-    Text(Payload.read()?.labels["empty"] ?? NSLocalizedString("Open Mushafi to set your location", comment: ""))
+    Text(Payload.read()?.labels["empty"] ?? words("Open Mushafi to set your location", arabic: Payload.read()?.rtl ?? systemIsArabic))
       .font(.caption).lineLimit(5).minimumScaleFactor(0.7)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
   }
@@ -192,8 +202,8 @@ private struct NextView: View {
     let data = entry.shown
     Group {
       if let data, let next = data.next(entry.date) {
-        let label = Text(data.labels["next"] ?? "").foregroundStyle(.secondary)
-        let left = TimeLeft(data: data, at: next.at, now: entry.date).foregroundStyle(.secondary)
+        let label = Text(data.labels["next"] ?? "").foregroundStyle(widgetGold)
+        let left = TimeLeft(data: data, at: next.at, now: entry.date).foregroundStyle(widgetGold)
         if family == .systemSmall {
           VStack(alignment: .leading, spacing: 2) {
             label.font(.caption).oneLine()
@@ -234,29 +244,37 @@ private struct TimeLeft: View {
       .environment(\.locale, widgetLocale(rtl: data.rtl, arabicDigits: data.arabicDigits))
   }
 }
-private let cardNavy = Color(red: 0x16 / 255, green: 0x1B / 255, blue: 0x26 / 255)
-private let cardNavyEnd = Color(red: 0x23 / 255, green: 0x2B / 255, blue: 0x3D / 255)
-private let cardGold = Color(red: 0xE3 / 255, green: 0xC2 / 255, blue: 0x7A / 255)
-private let cardCream = Color(red: 0xF4 / 255, green: 0xEB / 255, blue: 0xD8 / 255)
+// The widgets' own colours, the same as Android's (`values/widget_colors.xml`,
+// `values/widget_card_colors.xml`) and the previews in the app
+// (`WidgetPalette`): green, and the app icon's navy for the prayer card.
+private func rgb(_ value: Int, _ opacity: Double = 1) -> Color {
+  Color(red: Double(value >> 16 & 0xFF) / 255, green: Double(value >> 8 & 0xFF) / 255,
+        blue: Double(value & 0xFF) / 255, opacity: opacity)
+}
+private let greenStart = rgb(0x17372F)
+private let greenEnd = rgb(0x2C5A4B)
+private let cardNavy = rgb(0x161B26)
+private let cardNavyEnd = rgb(0x232B3D)
+private let cardGold = rgb(0xE3C27A)
+private let cardCream = rgb(0xF4EBD8)
+private let widgetMuted = rgb(0xC9C1AE)
+private let widgetGold = rgb(0xE9C46A)
 /// WidgetKit owns the removable background, including Home Screen clear and tinted modes.
 private struct WidgetSurface: ViewModifier {
   var card: Bool = false
-  @Environment(\.colorScheme) private var scheme
   private let style = UserDefaults(suiteName: appGroup)?.string(forKey: "widgetAppearance") ?? "automatic"
 
-  @ViewBuilder private var backdrop: some View {
-    if style == "green" {
-      LinearGradient(colors: [Color(red: 0.09, green: 0.22, blue: 0.18), Color(red: 0.17, green: 0.35, blue: 0.29)],
-        startPoint: .topLeading, endPoint: .bottomTrailing)
-    } else if style == "navy" || card {
-      LinearGradient(colors: [cardNavy, cardNavyEnd], startPoint: .topLeading, endPoint: .bottomTrailing)
-    } else {
-      Color(uiColor: .secondarySystemBackground)
-    }
+  /// Left automatic, each widget keeps its own colours: navy for the prayer
+  /// card, green for the others. Both are dark, in light mode too.
+  private var backdrop: some View {
+    let navy = style == "navy" || (style != "green" && card)
+    return LinearGradient(colors: navy ? [cardNavy, cardNavyEnd] : [greenStart, greenEnd],
+      startPoint: .topLeading, endPoint: .bottomTrailing)
   }
 
   @ViewBuilder func body(content: Content) -> some View {
-    let ink = content.environment(\.colorScheme, style == "automatic" && !card ? scheme : .dark)
+    let ink = content.foregroundStyle(cardCream, widgetMuted).tint(widgetGold)
+      .environment(\.colorScheme, .dark)
     if #available(iOS 17.0, *) {
       ink.padding(.horizontal, 12).padding(.vertical, 10).containerBackground(for: .widget) { backdrop }
     } else {
@@ -353,7 +371,10 @@ private struct ScheduleView: View {
         Fitting(choices: boards(data, day: day, options: options)) { board in
           let upcomingOnly = board.columns.first?.first.map { row in !day.rows.contains { $0.at == row.at } } ?? false
           VStack(alignment: .leading, spacing: family == .systemLarge ? 6 : 2) {
-            if board.date != .hidden { header(day, line: board.date) }
+            if board.date != .hidden {
+              header(day, line: board.date)
+              Rectangle().fill(widgetGold.opacity(0.25)).frame(height: 1).padding(.horizontal, 4)
+            }
             HStack(alignment: .top, spacing: 10) {
               ForEach(board.columns.indices, id: \.self) { index in
                 column(board.columns[index], data: data, next: next,
@@ -392,7 +413,7 @@ private struct ScheduleView: View {
 
   @ViewBuilder private func header(_ day: Day, line: DateLine) -> some View {
     let date = Text(day.date).bold()
-    let hijri = Text(day.hijri).foregroundStyle(.secondary)
+    let hijri = Text(day.hijri).foregroundStyle(widgetGold)
     let stacked = VStack(alignment: .leading, spacing: 0) { date.oneLine(); hijri.oneLine(0.6) }
     Group {
       if line == .short {
@@ -419,19 +440,21 @@ private struct ScheduleView: View {
         VStack(spacing: 0) {
           if coming, showCountdown, let next {
             TimeLeft(data: data, at: next.at, now: entry.date)
-              .font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center)
+              .font(.caption2).foregroundStyle(widgetGold).multilineTextAlignment(.center)
           }
           HStack(spacing: 4) {
             Text(row.name).oneLine()
             Spacer(minLength: 0)
             Text(coming ? (next?.time ?? row.time) : row.time).monospacedDigit().bold().oneLine()
           }.font(font)
+          // Sunrise is no prayer: it is said more quietly.
+          .foregroundStyle(row.id == "sunrise" ? widgetMuted : cardCream)
         }
         // A row keeps its own height: the framed one needs more than its share.
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 4)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(RoundedRectangle(cornerRadius: 6).fill(coming ? Color.primary.opacity(0.1) : .clear))
+        .background(RoundedRectangle(cornerRadius: 10).fill(coming ? widgetGold.opacity(0.2) : .clear))
         .accessibilityElement(children: .combine)
       }
     }
@@ -451,14 +474,14 @@ private struct SuggestedDhikrView: View {
       // A long name with large text drops the count first, then the label.
       Fitting(choices: [(label: true, count: true), (label: true, count: false), (label: false, count: false)]) { show in
         VStack(alignment: .leading, spacing: 6) {
-          if show.label { Text(data.label).font(.caption).foregroundStyle(.secondary).oneLine() }
+          if show.label { Text(data.label).font(.caption.weight(.bold)).foregroundStyle(widgetGold).oneLine() }
           Text(data.title).font(.headline).lineLimit(family == .systemSmall ? 3 : 2).minimumScaleFactor(0.7)
           ProgressView(value: data.fraction)
           if show.count { Text(data.progressLabel ?? "\(data.done) / \(data.total)").font(.caption2).foregroundStyle(.secondary).oneLine() }
         }.frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.leading)
       }
     } else {
-      Text("Open Mushafi to load your adhkar.").font(.caption).lineLimit(5).minimumScaleFactor(0.7)
+      Text(words("Open Mushafi to load your adhkar.", arabic: Payload.read()?.rtl ?? systemIsArabic)).font(.caption).lineLimit(5).minimumScaleFactor(0.7)
         .frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.leading)
     } }
       .dynamicTypeSize(...typeLimit(family))
@@ -517,18 +540,19 @@ private struct InteractiveTasbihView: View {
   let entry: TasbihEntry
   var body: some View {
     let count = displayDigits(entry.count, arabic: AdhkarPayload.read()?.arabicDigits ?? systemIsArabic)
+    let ar = AdhkarPayload.read()?.rtl ?? Payload.read()?.rtl ?? systemIsArabic
     VStack(spacing: 6) {
-      Text("Tasbih").font(.caption).foregroundStyle(.secondary).oneLine()
+      Text(words("Tasbih", arabic: ar)).font(.caption.weight(.bold)).foregroundStyle(widgetGold).oneLine()
       Button(intent: TasbihCountIntent()) {
         Text(verbatim: count).widgetAccentable().font(.system(size: 44, weight: .bold))
           .monospacedDigit().oneLine(0.4)
           .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
       }.buttonStyle(.plain)
-        .accessibilityLabel(Text("Count")).accessibilityValue(Text(verbatim: count))
+        .accessibilityLabel(Text(words("Count", arabic: ar))).accessibilityValue(Text(verbatim: count))
         .sensoryFeedback(.impact(weight: .medium), trigger: entry.count) { old, new in
           new > old && entry.haptics
         }
-      Button(intent: TasbihResetIntent()) { Text("Reset").font(.caption).oneLine() }.buttonStyle(.bordered).disabled(entry.count == 0)
+      Button(intent: TasbihResetIntent()) { Text(words("Reset", arabic: ar)).font(.caption).oneLine() }.buttonStyle(.bordered).tint(cardCream).disabled(entry.count == 0)
     }.frame(maxWidth: .infinity, maxHeight: .infinity)
   }
 }
@@ -536,10 +560,11 @@ private struct LegacyTasbihView: View {
   let entry: TasbihEntry
   var body: some View {
     let count = displayDigits(entry.count, arabic: AdhkarPayload.read()?.arabicDigits ?? systemIsArabic)
+    let ar = AdhkarPayload.read()?.rtl ?? Payload.read()?.rtl ?? systemIsArabic
     VStack(spacing: 6) {
-      Text("Tasbih").font(.caption).foregroundStyle(.secondary).oneLine()
+      Text(words("Tasbih", arabic: ar)).font(.caption.weight(.bold)).foregroundStyle(widgetGold).oneLine()
       Text(verbatim: count).font(.system(size: 44, weight: .bold)).oneLine(0.4)
-      Text("Update iOS to use the tasbih").font(.caption2).foregroundStyle(.secondary)
+      Text(words("Update iOS to use the tasbih", arabic: ar)).font(.caption2).foregroundStyle(.secondary)
         .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.7)
     }.frame(maxWidth: .infinity, maxHeight: .infinity)
   }

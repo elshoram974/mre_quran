@@ -2202,3 +2202,14 @@ the same cache.
 - **Not done:** drawing the rail inside the column. The space is the system's, and what it puts there is not ours to
   cover. A notch or a camera cutout is narrower than the threshold and moves nothing.
 - **Consequence:** in Arabic on that screen the rail is on the left, where it already is in English.
+
+## D-157: The iPhone widgets wear the same colours as the Android ones
+
+- **Asked:** the widget on the iPhone was not in the app's style, and was slow to show (2026-12-16).
+- **Cause of the style:** left at their original colours, the iOS widgets other than the card drew the system's white
+  or grey background, while Android and the in-app previews drew green.
+- **Decision:** the iOS widgets draw the Android palette (`widget_colors.xml`, `widget_card_colors.xml`): green, navy
+  for the prayer card, gold titles and cream text, in light and dark. The widget's own words (tasbih, reset) follow
+  the widgets' language, not the phone's.
+- **Timeline:** twelve entries ahead (about two days) instead of the whole week: a reload is asked for at the next
+  prayer anyway, and every entry is drawn in advance.
