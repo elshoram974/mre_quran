@@ -10,13 +10,11 @@
 
 ### 1. Shorebird
 
-```bash
-shorebird login
-shorebird init --display-name "Mushafi"
-```
+**تم:** التطبيق مسجّل باسم «Mushafi»، و`shorebird.yaml` في المستودع وضمن `assets` في `pubspec.yaml`. لا تشغّل
+`shorebird init` ثانية، فخيار `--force` ينشئ تطبيقًا آخر. (أداة `init` تفشل في تعديل `pubspec.yaml` بسبب
+`platforms: [ios]`، فأُضيف السطر يدويًا.)
 
-ينشئ `shorebird.yaml` ويضيفه إلى `assets` في `pubspec.yaml`. اعمل commit للملفين.
-ثم أنشئ مفتاح API من [console.shorebird.dev](https://console.shorebird.dev) (المنظمة ← Service accounts)،
+أنشئ مفتاح API من [console.shorebird.dev](https://console.shorebird.dev) (المنظمة ← Service accounts)،
 ويبدأ بـ `sb_api_`. رموز `shorebird login:ci` القديمة توقفت في 1-10-2026.
 
 ### 2. أسرار GitHub (Settings ← Secrets and variables ← Actions)

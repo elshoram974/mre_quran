@@ -135,6 +135,8 @@ flutter:
     - path: assets/adhan/ios/sunrise_birds.caf
       platforms: [ios]
     - assets/adhkar/LICENSE.seen-arabic.txt
+    # The app's id on Shorebird, which its updater reads; no secret in it.
+    - shorebird.yaml
   fonts:
     - family: AmiriQuran
       fonts:
