@@ -10,6 +10,7 @@ import '../../../core/features/features_provider.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_progress_ring.dart';
+import '../../../core/widgets/app_tile_card.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/downloads_providers.dart';
@@ -18,7 +19,7 @@ import 'download_flow.dart';
 
 /// One run's download, told where the run is: the button that starts it, then
 /// a ring filling as it comes (a tap pauses, another goes on), then a mark
-/// that it is on the phone.
+/// that it is on the phone. With a [title] it is a whole row, tapped anywhere.
 class SpanDownloadButton extends ConsumerWidget {
   /// Creates the button of [from]..[to] said by [reciter]; [name] is what the
   /// run is called to a screen reader.
@@ -28,6 +29,7 @@ class SpanDownloadButton extends ConsumerWidget {
     required this.from,
     required this.to,
     required this.name,
+    this.title,
   });
 
   /// Who says the run.
@@ -42,12 +44,15 @@ class SpanDownloadButton extends ConsumerWidget {
   /// What it is called.
   final String name;
 
+  /// The row's words, or null for the button alone.
+  final String? title;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final key = (reciterId: reciter.id, from: from, to: to);
     if (ref.watch(spanSavedProvider(key))) {
-      return SizedBox.square(
+      final mark = SizedBox.square(
         dimension: AppTokens.minTarget,
         child: Icon(
           Icons.offline_pin_rounded,
@@ -55,6 +60,9 @@ class SpanDownloadButton extends ConsumerWidget {
           color: Theme.of(context).colorScheme.primary,
         ),
       );
+      return title == null
+          ? mark
+          : AppTileCard(title: l10n.dlSaved, trailing: mark);
     }
     if (!ref.watch(featuresProvider).has(AppFeature.recitationDownloads)) {
       return const SizedBox.shrink();
@@ -63,17 +71,27 @@ class SpanDownloadButton extends ConsumerWidget {
     final style = IconButton.styleFrom(
       minimumSize: const Size.square(AppTokens.minTarget),
     );
+    Widget control(String label, VoidCallback act, Widget icon) => title == null
+        ? IconButton(tooltip: label, style: style, onPressed: act, icon: icon)
+        // The row is the button; the icon only shows where the download is.
+        : AppTileCard(
+            title: title!,
+            trailing: SizedBox.square(
+              dimension: AppTokens.minTarget,
+              child: Center(child: icon),
+            ),
+            onTap: act,
+          );
     // Nothing asked, or all of it came and the files are still being counted.
     if (download == null || download.status == DownloadStatus.saved) {
-      return IconButton(
-        tooltip: l10n.dlDownloadName(name),
-        style: style,
-        onPressed: () => unawaited(
+      return control(
+        l10n.dlDownloadName(name),
+        () => unawaited(
           startDownload(context, ProviderScope.containerOf(context), [
             (reciter: reciter, span: (from: from, to: to)),
           ], announce: false),
         ),
-        icon: const Icon(Icons.download_rounded),
+        const Icon(Icons.download_rounded),
       );
     }
     final digits = ref.watch(displayDigitsFormatterProvider);
@@ -113,11 +131,10 @@ class SpanDownloadButton extends ConsumerWidget {
       value: download.exact
           ? '${digits('${(download.fraction * 100).floor()}')}٪'
           : null,
-      child: IconButton(
-        tooltip: label,
-        style: style,
-        onPressed: act,
-        icon: AppProgressRing(value: download.fraction, child: Icon(icon)),
+      child: control(
+        label,
+        act,
+        AppProgressRing(value: download.fraction, child: Icon(icon)),
       ),
     );
   }

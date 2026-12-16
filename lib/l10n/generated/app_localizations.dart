@@ -8086,7 +8086,7 @@ abstract class AppLocalizations {
   /// No description provided for @teachingOffline.
   ///
   /// In en, this message translates to:
-  /// **'Keep this surah for listening without internet'**
+  /// **'Download this surah to hear it without internet'**
   String get teachingOffline;
 
   /// No description provided for @teachingLoadError.
@@ -8094,6 +8094,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The surahs could not be loaded'**
   String get teachingLoadError;
+
+  /// No description provided for @teachingContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue: {surah}, ayah {ayah}'**
+  String teachingContinue(String surah, String ayah);
+
+  /// No description provided for @teachingDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Well done!'**
+  String get teachingDoneTitle;
+
+  /// No description provided for @teachingDoneMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You finished {surah}.'**
+  String teachingDoneMessage(String surah);
+
+  /// No description provided for @teachingDoneMemorised.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as memorised'**
+  String get teachingDoneMemorised;
+
+  /// No description provided for @teachingDoneAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Hear it again'**
+  String get teachingDoneAgain;
+
+  /// No description provided for @teachingDoneNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next surah: {surah}'**
+  String teachingDoneNext(String surah);
 }
 
 class _AppLocalizationsDelegate

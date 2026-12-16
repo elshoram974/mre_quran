@@ -111,10 +111,14 @@ final pausedAyahProvider = Provider<AyahRef?>((ref) {
 });
 
 /// The Mushaf page of the ayah being recited (playing, paused or loading), or
-/// null when none is.
+/// null when none is. A lesson has none: the Mushaf stays where the person
+/// reads.
 final recitedPageProvider = Provider<int?>((ref) {
   final ayah = ref.watch(currentAyahProvider);
-  if (ayah == null) return null;
+  final lesson = ref.watch(
+    recitationControllerProvider.select((state) => state.queue.lesson),
+  );
+  if (ayah == null || lesson) return null;
   final metadata = ref.watch(quranMetadataProvider).value;
   if (metadata == null) return null;
   final edition = ref.watch(printedEditionProvider);

@@ -4923,8 +4923,32 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get teachingOffline =>
-      'Keep this surah for listening without internet';
+      'Download this surah to hear it without internet';
 
   @override
   String get teachingLoadError => 'The surahs could not be loaded';
+
+  @override
+  String teachingContinue(String surah, String ayah) {
+    return 'Continue: $surah, ayah $ayah';
+  }
+
+  @override
+  String get teachingDoneTitle => 'Well done!';
+
+  @override
+  String teachingDoneMessage(String surah) {
+    return 'You finished $surah.';
+  }
+
+  @override
+  String get teachingDoneMemorised => 'Mark as memorised';
+
+  @override
+  String get teachingDoneAgain => 'Hear it again';
+
+  @override
+  String teachingDoneNext(String surah) {
+    return 'Next surah: $surah';
+  }
 }

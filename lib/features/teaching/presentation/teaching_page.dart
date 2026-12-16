@@ -35,6 +35,7 @@ class TeachingPage extends ConsumerWidget {
     final memorised = ref.watch(
       teachingProvider.select((p) => p.value?.memorised ?? const <int>{}),
     );
+    final place = ref.watch(teachingProvider.select((p) => p.value?.place));
     final surahs = metadata.value?.surahs;
     final count = l10n.teachingMemorisedCount(
       digits(memorised.length),
@@ -79,6 +80,30 @@ class TeachingPage extends ConsumerWidget {
                             color: theme.colorScheme.onPrimaryContainer,
                           ),
                         ),
+                        // One tap goes back to where the last lesson was.
+                        if (place != null && surahs != null) ...[
+                          const SizedBox(height: AppTokens.spaceMedium),
+                          FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size.fromHeight(
+                                AppTokens.minTarget,
+                              ),
+                            ),
+                            onPressed: () => unawaited(
+                              context.push<void>(
+                                AppRoute.teachingSurahPath(place.surah),
+                              ),
+                            ),
+                            icon: const Icon(Icons.play_arrow_rounded),
+                            label: Text(
+                              l10n.teachingContinue(
+                                surahs[place.surah - 1].nameIn(language),
+                                digits(place.ayah),
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),

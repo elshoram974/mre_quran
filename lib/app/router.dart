@@ -443,11 +443,16 @@ List<RouteBase> toolsRoutes([GlobalKey<NavigatorState>? root]) {
             )
             ? null
             : AppRoute.teaching.path,
-        pageBuilder: (context, state) => _page(
-          context,
-          state,
-          TeachingSurahPage(surah: int.parse(state.pathParameters['surah']!)),
-        ),
+        pageBuilder: (context, state) {
+          final surah = int.parse(state.pathParameters['surah']!);
+          return _page(
+            context,
+            state,
+            // The lesson has its own play buttons.
+            TeachingSurahPage(key: ValueKey(surah), surah: surah),
+            player: false,
+          );
+        },
       ),
     ]),
     route(AppRoute.prayerGuide, const PrayerGuidePage(), [

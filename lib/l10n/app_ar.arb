@@ -2652,9 +2652,15 @@
   "teachingRepeatTitle": "عدد مرات تكرار كل آية",
   "teachingTeacherTitle": "المعلّم",
   "teachingTeacherChildren": "مع الأطفال",
-  "teachingTeacherPause": "بسكتة للترديد",
+  "teachingTeacherPause": "مع وقفة للترديد",
   "teachingTeacherChildrenNote": "الشيخ المنشاوي يقرأ ويردّد الأطفال وراءه.",
   "teachingTeacherPauseNote": "الشيخ الحصري يقرأ ثم يسكت ليردّد طفلك.",
-  "teachingOffline": "احفظ السورة للاستماع بدون إنترنت",
-  "teachingLoadError": "تعذّر تحميل السور"
+  "teachingOffline": "نزّل السورة لتسمعها بدون إنترنت",
+  "teachingLoadError": "تعذّر تحميل السور",
+  "teachingContinue": "تابع: {surah}، الآية {ayah}",
+  "teachingDoneTitle": "أحسنت!",
+  "teachingDoneMessage": "انتهت سورة {surah}.",
+  "teachingDoneMemorised": "علّمها محفوظة",
+  "teachingDoneAgain": "اسمعها مرة أخرى",
+  "teachingDoneNext": "السورة التالية: {surah}"
 }

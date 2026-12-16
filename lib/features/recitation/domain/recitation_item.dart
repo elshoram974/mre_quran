@@ -92,6 +92,7 @@ class RecitationQueue {
     this.title,
     this.continuesToNextSurah = false,
     this.playlistId,
+    this.lesson = false,
   });
 
   /// The empty queue.
@@ -111,6 +112,10 @@ class RecitationQueue {
   /// snapshot: editing the playlist does not change it.
   final String? playlistId;
 
+  /// Whether it is a lesson (D-149): heard at normal speed, never kept as
+  /// what was listened to last, and the Mushaf does not follow it.
+  final bool lesson;
+
   /// Number of items.
   int get length => items.length;
 
@@ -123,6 +128,7 @@ class RecitationQueue {
     title: title,
     continuesToNextSurah: continuesToNextSurah,
     playlistId: playlistId,
+    lesson: lesson,
   );
 
   /// Surahs that are said without a basmala of their own.

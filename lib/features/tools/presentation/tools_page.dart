@@ -25,17 +25,38 @@ import 'tools_section_view.dart';
 
 /// The Tools tab: a search through every section, what the adhkar offer now
 /// (first, as it is what people come for), the sections as tiles (the prayer
-/// guide, the adhkar, the duas), the features under them (the nearest
+/// guide, the adhkar, the duas, and the children's lessons beside them, so no
+/// one has to look for them), the features under them (the nearest
 /// mosques, the Qibla, the prayer alarms, the prayer calendar), which fold
 /// away, and the reminders.
 class ToolsPage extends ConsumerWidget {
   /// Creates the tab.
   const ToolsPage({super.key});
 
+  /// Four tiles make a square on a phone and a tablet.
+  static int _square(WindowSize size) => size == WindowSize.expanded ? 4 : 2;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final features = ref.watch(featuresProvider);
+    final tiles = <Widget>[
+      for (final section in ToolsSection.pages)
+        if (section.allowedBy(features))
+          _GridTile(
+            key: ValueKey(section),
+            icon: section.icon,
+            label: section.label(l10n),
+            onTap: () => context.push(section.route.path),
+          ),
+      if (features.has(AppFeature.teaching))
+        _GridTile(
+          key: const ValueKey(ToolsFeature.teaching),
+          icon: ToolsFeature.teaching.icon,
+          label: ToolsFeature.teaching.title(l10n),
+          onTap: () => ToolsFeature.teaching.open(context),
+        ),
+    ];
     return ContentContainer(
       child: ListView(
         padding: pagePadding(context),
@@ -50,18 +71,15 @@ class ToolsPage extends ConsumerWidget {
             const AdhkarNow(),
             const SizedBox(height: AppTokens.spaceSection),
           ],
-          // Two across on a phone, the odd one first and across the row.
+          // Two across on a phone, an odd one first and across the row.
           AppTileGrid(
-            columns: AppTileGrid.tiles,
+            columns: tiles.length == 4 ? _square : AppTileGrid.tiles,
             spreadShortRow: true,
-            children: [
-              for (final section in ToolsSection.pages)
-                if (section.allowedBy(features))
-                  _SectionTile(key: ValueKey(section), section: section),
-            ],
+            equalHeights: true,
+            children: tiles,
           ),
           const SizedBox(height: AppTokens.spaceLarge),
-          if (ToolsFeature.values.any((f) => features.has(f.appFeature)))
+          if (ToolsFeature.folded.any((f) => features.has(f.appFeature)))
             const _Features(),
           if (features.has(AppFeature.reminders)) ...[
             const SizedBox(height: AppTokens.spaceSection),
@@ -111,7 +129,7 @@ class _Features extends ConsumerWidget {
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final feature in ToolsFeature.values.where(
+                    for (final feature in ToolsFeature.folded.where(
                       (f) => ref.watch(featuresProvider).has(f.appFeature),
                     )) ...[
                       const SizedBox(height: AppTokens.spaceSmall),
@@ -144,37 +162,40 @@ class _FeatureTile extends StatelessWidget {
   }
 }
 
-/// A large tile that opens one section.
-class _SectionTile extends StatelessWidget {
-  const _SectionTile({super.key, required this.section});
+/// A large tile of the grid: an icon over a name, the whole of it a button.
+class _GridTile extends StatelessWidget {
+  const _GridTile({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
 
-  final ToolsSection section;
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final label = section.label(context.l10n);
-    void open() => context.push(section.route.path);
-    return Semantics(
-      button: true,
-      label: label,
-      // The node replaces its children's semantics, so it carries the tap.
-      onTap: open,
-      excludeSemantics: true,
-      child: AppCard(
-        padding: const EdgeInsetsDirectional.all(AppTokens.cardPadding),
-        onTap: open,
-        child: Column(
-          children: [
-            AppIconBadge(section.icon, size: AppIconBadgeSize.large),
-            const SizedBox(height: AppTokens.spaceMedium),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-          ],
-        ),
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: label,
+    // The node replaces its children's semantics, so it carries the tap.
+    onTap: onTap,
+    excludeSemantics: true,
+    child: AppCard(
+      padding: const EdgeInsetsDirectional.all(AppTokens.cardPadding),
+      onTap: onTap,
+      child: Column(
+        children: [
+          AppIconBadge(icon, size: AppIconBadgeSize.large),
+          const SizedBox(height: AppTokens.spaceMedium),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }

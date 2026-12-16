@@ -288,6 +288,25 @@ const Duration sleepFadeDuration = Duration(seconds: 30);
 /// override it with a seeded one.
 final playlistShuffleRandomProvider = Provider<Random>((ref) => Random());
 
+/// The last lesson heard to its end; null until one was. Each end is a new
+/// value, also of the same surah again.
+final lessonEndProvider = NotifierProvider<LessonEndNotifier, LessonEnd?>(
+  LessonEndNotifier.new,
+);
+
+/// A lesson of [surah] heard to its end, the [number]th lesson to end.
+typedef LessonEnd = ({int surah, int number});
+
+/// Owns [lessonEndProvider].
+class LessonEndNotifier extends Notifier<LessonEnd?> {
+  @override
+  LessonEnd? build() => null;
+
+  /// Notes that the lesson of [surah] ended.
+  void ended(int surah) =>
+      state = (surah: surah, number: (state?.number ?? 0) + 1);
+}
+
 /// The player. Starts nothing until a recitation is asked for.
 final recitationControllerProvider =
     NotifierProvider<RecitationController, RecitationState>(
@@ -435,6 +454,9 @@ class RecitationController extends Notifier<RecitationState>
   /// How many times each ayah of the queue plays.
   int get _each => _ownRepeatEach ?? _prefs.repeat;
 
+  /// The speed heard now: the saved one, and normal for a lesson.
+  double _speed = RecitationPrefs.defaultSpeed;
+
   /// A state with nothing queued that keeps the repeat choices.
   RecitationState _fresh([RecitationStatus status = RecitationStatus.idle]) =>
       RecitationState(status: status, repeatEach: _prefs.repeat);
@@ -576,7 +598,8 @@ class RecitationController extends Notifier<RecitationState>
   /// [to], never going on past it, after [repeat] plays of it (1 once, 2 to
   /// 99, 0 without end). [reciterId] null is the current reciter.
   /// [repeatEach] plays each ayah that many times in this queue alone, without
-  /// touching the saved choice.
+  /// touching the saved choice. A [lesson] leaves the person's own listening
+  /// as it was (see [RecitationQueue.lesson]).
   Future<void> playSpan({
     required AyahRef from,
     required AyahRef to,
@@ -584,12 +607,14 @@ class RecitationController extends Notifier<RecitationState>
     int repeat = RecitationState.defaultRepeatQueue,
     String? reciterId,
     int? repeatEach,
+    bool lesson = false,
   }) => _playBuilt(
     () async {
       final metadata = await ref.read(quranMetadataProvider.future);
       return RecitationQueue(
         _spanItems(metadata, _reciterFor(reciterId), from, to),
         title: title,
+        lesson: lesson,
       );
     },
     repeat: repeat,
@@ -855,6 +880,9 @@ class RecitationController extends Notifier<RecitationState>
       if (!_stale(generation)) _fail(RecitationErrorKind.other);
       return;
     }
+    if (_stale(generation)) return;
+    _speed = queue.lesson ? RecitationPrefs.defaultSpeed : _prefs.speed;
+    await _engine?.setSpeed(_speed);
     if (_stale(generation)) return;
     _rebuildTimeline();
     unawaited(_probeSaved());
@@ -1352,6 +1380,7 @@ class RecitationController extends Notifier<RecitationState>
       RecitationPrefs.maxSpeed,
     );
     await _engine?.setSpeed(clamped);
+    _speed = clamped;
     await ref
         .read(recitationPrefsProvider.notifier)
         .change((prefs) => prefs.copyWith(speed: clamped));
@@ -1478,6 +1507,7 @@ class RecitationController extends Notifier<RecitationState>
       title: queue.title,
       continuesToNextSurah: queue.continuesToNextSurah,
       playlistId: queue.playlistId,
+      lesson: queue.lesson,
     );
     final index = state.index;
     if (state.status == RecitationStatus.error) {
@@ -1532,6 +1562,7 @@ class RecitationController extends Notifier<RecitationState>
     final handler = await ref.read(recitationHandlerProvider.future);
     final engine = ref.read(recitationEngineProvider);
     await engine.setSpeed(prefs.speed);
+    _speed = prefs.speed;
     _prefs = prefs;
     _metadata = metadata;
     state = state.copyWith(repeatEach: _each);
@@ -2052,8 +2083,10 @@ class RecitationController extends Notifier<RecitationState>
       return;
     }
     // Ended: what is kept is the last recording, from its start.
+    final lessonOf = state.queue.lesson ? state.queue.items.last.surah : null;
     state = state.copyWith(position: Duration.zero);
     await stop();
+    if (lessonOf != null) ref.read(lessonEndProvider.notifier).ended(lessonOf);
   }
 
   void _onError(RecitationEngineError error) {
@@ -2181,6 +2214,7 @@ class RecitationController extends Notifier<RecitationState>
     final item = state.item;
     if (_disposed ||
         item == null ||
+        state.queue.lesson ||
         state.status == RecitationStatus.idle ||
         state.status == RecitationStatus.error) {
       return;
@@ -2239,7 +2273,7 @@ class RecitationController extends Notifier<RecitationState>
           status != RecitationStatus.idle &&
           status != RecitationStatus.error,
       position: state.queuePosition,
-      speed: _prefs.speed,
+      speed: _speed,
     );
   }
 }

@@ -4891,7 +4891,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get teachingTeacherChildren => 'مع الأطفال';
 
   @override
-  String get teachingTeacherPause => 'بسكتة للترديد';
+  String get teachingTeacherPause => 'مع وقفة للترديد';
 
   @override
   String get teachingTeacherChildrenNote =>
@@ -4902,8 +4902,32 @@ class AppLocalizationsAr extends AppLocalizations {
       'الشيخ الحصري يقرأ ثم يسكت ليردّد طفلك.';
 
   @override
-  String get teachingOffline => 'احفظ السورة للاستماع بدون إنترنت';
+  String get teachingOffline => 'نزّل السورة لتسمعها بدون إنترنت';
 
   @override
   String get teachingLoadError => 'تعذّر تحميل السور';
+
+  @override
+  String teachingContinue(String surah, String ayah) {
+    return 'تابع: $surah، الآية $ayah';
+  }
+
+  @override
+  String get teachingDoneTitle => 'أحسنت!';
+
+  @override
+  String teachingDoneMessage(String surah) {
+    return 'انتهت سورة $surah.';
+  }
+
+  @override
+  String get teachingDoneMemorised => 'علّمها محفوظة';
+
+  @override
+  String get teachingDoneAgain => 'اسمعها مرة أخرى';
+
+  @override
+  String teachingDoneNext(String surah) {
+    return 'السورة التالية: $surah';
+  }
 }

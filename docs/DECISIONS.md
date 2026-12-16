@@ -2140,3 +2140,18 @@ the same cache.
   returning to it. A feature turned off by Remote Config is not offered. The order is kept on the phone only.
 - **Consequence:** the reader drops out of the four once four other features were used; tapping the app's icon
   still opens on it.
+
+## D-151: The lesson asks for nothing to be found
+
+- **Asked:** make teaching children easier, for any person however unsure with a phone (2026-12-16).
+- **Decision:**
+  - The lessons are the fourth large tile of the Tools tab, beside the sections, two across on a phone; they are not
+    folded with the features.
+  - The lesson's three buttons (the ayah before, play or pause, the ayah after) are large and stay at the bottom; the
+    lesson has no mini player of its own to compete with them.
+  - The lesson opens at the ayah it was left at, and the list offers «تابع» to it in one tap.
+  - A surah heard to its end says «أحسنت!» and offers: mark it memorised, hear it again, the next surah.
+  - A change of ayah, teacher or repeat is heard at once while the lesson sounds, and only shown while it is paused.
+  - A failure says what happened and offers to try again. The whole download row is the button.
+- **The lesson stays apart from listening:** it plays at the normal speed whatever the saved speed is, is not kept as
+  the last thing listened to, and the Mushaf does not follow it.

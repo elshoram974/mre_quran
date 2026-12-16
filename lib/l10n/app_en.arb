@@ -3507,6 +3507,15 @@
   "teachingTeacherPause": "With a pause",
   "teachingTeacherChildrenNote": "Sheikh Al-Minshawi recites and children repeat after each part.",
   "teachingTeacherPauseNote": "Sheikh Al-Husary recites, then stays silent for your child to repeat.",
-  "teachingOffline": "Keep this surah for listening without internet",
-  "teachingLoadError": "The surahs could not be loaded"
+  "teachingOffline": "Download this surah to hear it without internet",
+  "teachingLoadError": "The surahs could not be loaded",
+  "teachingContinue": "Continue: {surah}, ayah {ayah}",
+  "@teachingContinue": {"placeholders": {"surah": {"type": "String"}, "ayah": {"type": "String"}}},
+  "teachingDoneTitle": "Well done!",
+  "teachingDoneMessage": "You finished {surah}.",
+  "@teachingDoneMessage": {"placeholders": {"surah": {"type": "String"}}},
+  "teachingDoneMemorised": "Mark as memorised",
+  "teachingDoneAgain": "Hear it again",
+  "teachingDoneNext": "Next surah: {surah}",
+  "@teachingDoneNext": {"placeholders": {"surah": {"type": "String"}}}
 }

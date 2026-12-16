@@ -20,12 +20,14 @@ class LocalTeachingRepository implements TeachingRepository {
   static const String _memorisedKey = 'teaching.memorised';
   static const String _teacherKey = 'teaching.teacher';
   static const String _repeatKey = 'teaching.repeat';
+  static const String _placeKey = 'teaching.place';
 
   @override
   Future<TeachingProgress> load() async {
     try {
       final memorised = await _preferences.getStringList(_memorisedKey);
       final repeat = await _preferences.getInt(_repeatKey);
+      final place = await _preferences.getString(_placeKey);
       return TeachingProgress(
         memorised: <int>{
           for (final value in memorised ?? const <String>[])
@@ -37,6 +39,7 @@ class LocalTeachingRepository implements TeachingRepository {
         repeat: TeachingProgress.repeats.contains(repeat)
             ? repeat!
             : TeachingProgress.defaultRepeat,
+        place: _placeOf(place),
       );
     } on Object {
       // A key holding another type than expected must not close the lessons.
@@ -51,5 +54,18 @@ class LocalTeachingRepository implements TeachingRepository {
     ]);
     await _preferences.setString(_teacherKey, progress.teacher.reciterId);
     await _preferences.setInt(_repeatKey, progress.repeat);
+    if (progress.place case final place?) {
+      await _preferences.setString(_placeKey, '${place.surah}:${place.ayah}');
+    }
+  }
+
+  /// "surah:ayah" of a surah that is taught, or null.
+  static TeachingPlace? _placeOf(String? saved) {
+    final parts = saved?.split(':');
+    if (parts == null || parts.length != 2) return null;
+    final surah = int.tryParse(parts[0]);
+    final ayah = int.tryParse(parts[1]);
+    if (surah == null || ayah == null || ayah < 1) return null;
+    return teachingSurahs.contains(surah) ? (surah: surah, ayah: ayah) : null;
   }
 }

@@ -29,8 +29,11 @@ enum Teacher {
   );
 }
 
-/// What the lessons keep on the device: the surahs marked as memorised and how
-/// the person likes a lesson played.
+/// Where a lesson was last heard.
+typedef TeachingPlace = ({int surah, int ayah});
+
+/// What the lessons keep on the device: the surahs marked as memorised, how
+/// the person likes a lesson played, and where the last one was.
 @immutable
 class TeachingProgress {
   /// Creates the progress.
@@ -38,6 +41,7 @@ class TeachingProgress {
     this.memorised = const <int>{},
     this.teacher = Teacher.withChildren,
     this.repeat = defaultRepeat,
+    this.place,
   });
 
   /// How many times an ayah can be played before the next.
@@ -55,15 +59,20 @@ class TeachingProgress {
   /// How many times each ayah plays, one of [repeats].
   final int repeat;
 
+  /// Where the last lesson was, or null before the first one.
+  final TeachingPlace? place;
+
   /// A copy with the given parts replaced.
   TeachingProgress copyWith({
     Set<int>? memorised,
     Teacher? teacher,
     int? repeat,
+    TeachingPlace? place,
   }) => TeachingProgress(
     memorised: memorised ?? this.memorised,
     teacher: teacher ?? this.teacher,
     repeat: repeat ?? this.repeat,
+    place: place ?? this.place,
   );
 
   @override
@@ -71,9 +80,10 @@ class TeachingProgress {
       other is TeachingProgress &&
       other.teacher == teacher &&
       other.repeat == repeat &&
+      other.place == place &&
       setEquals(other.memorised, memorised);
 
   @override
   int get hashCode =>
-      Object.hash(teacher, repeat, Object.hashAllUnordered(memorised));
+      Object.hash(teacher, repeat, place, Object.hashAllUnordered(memorised));
 }

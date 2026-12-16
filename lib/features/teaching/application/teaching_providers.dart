@@ -29,6 +29,11 @@ class TeachingController extends AsyncNotifier<TeachingProgress> {
   Future<void> setRepeat(int times) =>
       _change((progress) => progress.copyWith(repeat: times));
 
+  /// The lesson is at [ayah] of [surah] now.
+  Future<void> setPlace(int surah, int ayah) => _change(
+    (progress) => progress.copyWith(place: (surah: surah, ayah: ayah)),
+  );
+
   /// Marks [surah] as memorised, or takes the mark back.
   Future<void> setMemorised(int surah, {required bool memorised}) =>
       _change((progress) {

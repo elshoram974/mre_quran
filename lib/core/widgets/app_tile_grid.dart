@@ -18,6 +18,7 @@ class AppTileGrid extends StatelessWidget {
     required this.children,
     this.columns = cards,
     this.spreadShortRow = false,
+    this.equalHeights = false,
   });
 
   /// The tiles, in reading order.
@@ -30,6 +31,10 @@ class AppTileGrid extends StatelessWidget {
   /// its whole width, so no row ends in a gap. For a handful of tiles of equal
   /// weight, such as the sections of a tab.
   final bool spreadShortRow;
+
+  /// Whether the tiles of a row are as tall as its tallest, so a name that
+  /// takes a second line does not leave its neighbour short.
+  final bool equalHeights;
 
   /// Cards that hold a row of text: one across on a phone, two wider.
   static int cards(WindowSize size) => size == WindowSize.compact ? 1 : 2;
@@ -60,22 +65,29 @@ class AppTileGrid extends StatelessWidget {
         sizes.add(left < across ? left : across);
       }
       var next = 0;
+      // A row as tall as its tallest tile when they are to match.
+      Widget level(Widget row) =>
+          equalHeights ? IntrinsicHeight(child: row) : row;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppTokens.spaceMedium,
         children: [
           for (final size in sizes)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: AppTokens.spaceMedium,
-              children: [
-                for (var i = 0; i < size; i++)
-                  Expanded(child: children[next++]),
-                // A last row that is not full keeps the columns above it.
-                if (!spreadShortRow)
-                  for (var i = size; i < across; i++)
-                    const Expanded(child: SizedBox.shrink()),
-              ],
+            level(
+              Row(
+                crossAxisAlignment: equalHeights
+                    ? CrossAxisAlignment.stretch
+                    : CrossAxisAlignment.start,
+                spacing: AppTokens.spaceMedium,
+                children: [
+                  for (var i = 0; i < size; i++)
+                    Expanded(child: children[next++]),
+                  // A last row that is not full keeps the columns above it.
+                  if (!spreadShortRow)
+                    for (var i = size; i < across; i++)
+                      const Expanded(child: SizedBox.shrink()),
+                ],
+              ),
             ),
         ],
       );

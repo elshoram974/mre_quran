@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/core/theme/app_palette.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
+import 'package:mre_quran/core/widgets/app_tile_card.dart';
+import 'package:mre_quran/features/mushaf/application/recitation_follow.dart';
 import 'package:mre_quran/features/quran_text/application/quran_text_providers.dart';
 import 'package:mre_quran/features/recitation/application/recitation_controller.dart';
 import 'package:mre_quran/features/teaching/application/teaching_providers.dart';
@@ -12,6 +14,7 @@ import 'package:mre_quran/features/teaching/presentation/teaching_surah_page.dar
 import 'package:wakelock_plus_platform_interface/wakelock_plus_platform_interface.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../../helpers/fake_ayah_audio_store.dart';
 import '../../helpers/fake_quran_text_source.dart';
 import '../../helpers/listen_page_app.dart';
 
@@ -46,8 +49,10 @@ Future<ListenPageHarness> _pump(
   ThemeData? theme,
   Size size = const Size(390, 844),
   double textScale = 1,
+  FakeAyahAudioStore? store,
 }) => pumpListenPage(
   tester,
+  store: store,
   home: page,
   locale: locale,
   theme: theme,
@@ -126,9 +131,9 @@ void main() {
     await tester.tap(find.byTooltip('الآية التالية'));
     await settle(tester);
 
-    await tester.ensureVisible(find.text('بسكتة للترديد'));
+    await tester.ensureVisible(find.text('مع وقفة للترديد'));
     await settle(tester);
-    await tester.tap(find.text('بسكتة للترديد'));
+    await tester.tap(find.text('مع وقفة للترديد'));
     await settle(tester);
     expect(lesson.state.item?.reciter.id, 'husary-muallim');
     expect(lesson.state.item?.ayah, 2);
@@ -144,6 +149,131 @@ void main() {
     await tester.tap(find.byType(Switch));
     await settle(tester);
     expect(repository.progress.memorised, {112});
+  });
+
+  testWidgets('a lesson opens where it was left', (tester) async {
+    final repository = _MemoryTeaching(
+      const TeachingProgress(place: (surah: 112, ayah: 3)),
+    );
+    final lesson = await _pump(
+      tester,
+      const TeachingSurahPage(surah: 112),
+      repository: repository,
+    );
+    expect(find.text('الآية ٣ من ٤'), findsOneWidget);
+
+    await tester.tap(find.text('اسمع وردّد'));
+    await settle(tester);
+    expect(lesson.state.item?.ayah, 3);
+
+    await tester.tap(find.byTooltip('الآية التالية'));
+    await settle(tester);
+    expect(repository.progress.place, (surah: 112, ayah: 4));
+  });
+
+  testWidgets('the list offers to go on from there', (tester) async {
+    await _pump(
+      tester,
+      const TeachingPage(),
+      repository: _MemoryTeaching(
+        const TeachingProgress(place: (surah: 112, ayah: 3)),
+      ),
+    );
+    expect(find.textContaining('تابع:'), findsOneWidget);
+  });
+
+  testWidgets('a paused lesson stays silent when something is changed', (
+    tester,
+  ) async {
+    final lesson = await _pump(tester, const TeachingSurahPage(surah: 112));
+    await tester.tap(find.text('اسمع وردّد'));
+    await settle(tester);
+    await tester.tap(find.text('إيقاف مؤقت'));
+    await settle(tester);
+
+    await tester.tap(find.byTooltip('الآية التالية'));
+    await settle(tester);
+    expect(lesson.engine.isPlaying, isFalse);
+    expect(find.text('الآية ٢ من ٤'), findsOneWidget);
+
+    await tester.tap(find.text('اسمع وردّد'));
+    await settle(tester);
+    expect(lesson.state.item?.ayah, 2);
+    expect(lesson.engine.isPlaying, isTrue);
+  });
+
+  testWidgets('a lesson plays at the normal speed and leaves the listening '
+      'place and the Mushaf alone', (tester) async {
+    final lesson = await _pump(tester, const TeachingSurahPage(surah: 112));
+    await lesson.controller.setSpeed(1.5);
+
+    await tester.tap(find.text('اسمع وردّد'));
+    await settle(tester);
+    expect(lesson.engine.speed, 1);
+    expect(lesson.container.read(recitedPageProvider), isNull);
+
+    await tester.tap(find.text('إيقاف مؤقت'));
+    await settle(tester);
+    expect(lesson.last.saves, isEmpty);
+  });
+
+  testWidgets('the end of a surah says well done and offers to go again', (
+    tester,
+  ) async {
+    final repository = _MemoryTeaching(
+      const TeachingProgress(repeat: 1, place: (surah: 112, ayah: 4)),
+    );
+    final lesson = await _pump(
+      tester,
+      const TeachingSurahPage(surah: 112),
+      repository: repository,
+    );
+    await tester.tap(find.text('اسمع وردّد'));
+    await settle(tester);
+
+    lesson.engine.finish();
+    await tester.pumpAndSettle();
+    expect(find.text('أحسنت!'), findsOneWidget);
+    expect(repository.progress.place, (surah: 112, ayah: 1));
+
+    await tester.tap(find.text('علّمها محفوظة'));
+    await tester.pumpAndSettle();
+    expect(repository.progress.memorised, {112});
+
+    await tester.tap(find.text('اسمعها مرة أخرى'));
+    await tester.pumpAndSettle();
+    expect(lesson.state.item?.ayah, 1);
+    expect(lesson.engine.isPlaying, isTrue);
+  });
+
+  testWidgets('the whole download row is one button, and says when the surah '
+      'is on the phone', (tester) async {
+    const title = 'نزّل السورة لتسمعها بدون إنترنت';
+    await _pump(tester, const TeachingSurahPage(surah: 112));
+    await tester.scrollUntilVisible(
+      find.text(title),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    final row = tester.widget<AppTileCard>(
+      find.widgetWithText(AppTileCard, title),
+    );
+    expect(row.onTap, isNotNull);
+
+    // The surah's four ayahs, and the basmala said before them.
+    final saved = FakeAyahAudioStore()
+      ..saved.addAll([
+        'minshawi-teacher/1/1',
+        for (var ayah = 1; ayah <= 4; ayah++) 'minshawi-teacher/112/$ayah',
+      ]);
+    await tester.pumpWidget(const SizedBox());
+    await _pump(tester, const TeachingSurahPage(surah: 112), store: saved);
+    await tester.scrollUntilVisible(
+      find.text('محمّل'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byIcon(Icons.offline_pin_rounded), findsOneWidget);
   });
 
   testWidgets('both pages fit every width, language, theme and text size', (

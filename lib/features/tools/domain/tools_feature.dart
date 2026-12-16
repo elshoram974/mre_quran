@@ -24,6 +24,12 @@ enum ToolsFeature {
 
   const ToolsFeature(this.appFeature);
 
+  /// Those listed under the tab's fold; the lessons have a tile in the grid
+  /// above it.
+  static final List<ToolsFeature> folded = List<ToolsFeature>.unmodifiable(
+    values.where((feature) => feature != teaching),
+  );
+
   /// What turns it on or off.
   final AppFeature appFeature;
 }

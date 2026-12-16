@@ -9,6 +9,7 @@ import 'package:mre_quran/core/widgets/app_tag.dart';
 import 'package:mre_quran/features/adhkar/presentation/adhkar_section_page.dart';
 import 'package:mre_quran/features/adhkar/presentation/collection_card.dart';
 import 'package:mre_quran/features/prayer_guide/presentation/prayer_guide_page.dart';
+import 'package:mre_quran/features/teaching/presentation/teaching_page.dart';
 import 'package:mre_quran/features/tools/domain/tools_feature.dart';
 import 'package:mre_quran/features/tools/domain/tools_section.dart';
 import 'package:mre_quran/features/tools/presentation/tools_feature_view.dart';
@@ -24,8 +25,8 @@ Finder _tile(ToolsSection section) => find.byKey(ValueKey(section));
 
 void main() {
   group('the sections grid', () {
-    testWidgets('Arabic RTL on a phone: the prayer across the top, then the '
-        'adhkar on the right and the duas on the left', (tester) async {
+    testWidgets('Arabic RTL on a phone: two across, the prayer guide first on '
+        'the right, the lessons last', (tester) async {
       await pumpAdhkarApp(tester);
       expect(
         Directionality.of(tester.element(find.byType(ToolsPage))),
@@ -34,11 +35,22 @@ void main() {
       final prayer = tester.getRect(_tile(ToolsSection.prayer));
       final adhkar = tester.getRect(_tile(ToolsSection.adhkar));
       final duas = tester.getRect(_tile(ToolsSection.duas));
-      expect(adhkar.top, duas.top);
-      expect(prayer.bottom, lessThan(adhkar.top));
-      expect(prayer.width, greaterThan(adhkar.width * 1.9));
-      expect(adhkar.center.dx, greaterThan(duas.center.dx));
-      for (final label in ['دليل الصلاة', 'الأذكار', 'الأدعية']) {
+      final lessons = tester.getRect(
+        find.byKey(const ValueKey(ToolsFeature.teaching)),
+      );
+      expect(prayer.top, adhkar.top);
+      expect(duas.top, lessons.top);
+      expect(prayer.bottom, lessThan(duas.top));
+      expect(prayer.size, adhkar.size);
+      expect(duas.size, lessons.size);
+      expect(prayer.center.dx, greaterThan(adhkar.center.dx));
+      expect(duas.center.dx, greaterThan(lessons.center.dx));
+      for (final label in [
+        'دليل الصلاة',
+        'الأذكار',
+        'الأدعية',
+        'تحفيظ الصغار',
+      ]) {
         expect(find.text(label), findsOneWidget, reason: label);
       }
       expect(find.text('ابحث في الأذكار والأدعية والصلاة'), findsOneWidget);
@@ -54,25 +66,29 @@ void main() {
         expect(find.text(label), findsOneWidget, reason: label);
       }
       expect(
-        tester.getCenter(_tile(ToolsSection.adhkar)).dx,
-        lessThan(tester.getCenter(_tile(ToolsSection.duas)).dx),
+        tester.getCenter(_tile(ToolsSection.prayer)).dx,
+        lessThan(tester.getCenter(_tile(ToolsSection.adhkar)).dx),
       );
     });
 
     for (final (name, size, oneRow) in [
       ('compact', const Size(320, 640), false),
-      ('medium', const Size(700, 900), true),
+      ('medium', const Size(700, 900), false),
       ('expanded', const Size(1100, 800), true),
     ]) {
-      testWidgets('$name: ${oneRow ? 'one row of three' : 'two rows'}', (
+      testWidgets('$name: ${oneRow ? 'one row of four' : 'two rows of two'}', (
         tester,
       ) async {
         await pumpAdhkarApp(tester, size: size);
         expect(tester.takeException(), isNull);
-        final tops = {
-          for (final section in ToolsSection.pages)
-            tester.getTopLeft(_tile(section)).dy,
-        };
+        final tops = <double>{};
+        for (final tile in [
+          for (final section in ToolsSection.pages) _tile(section),
+          find.byKey(const ValueKey(ToolsFeature.teaching)),
+        ]) {
+          await scrollToFind(tester, tile);
+          tops.add(tester.getTopLeft(tile).dy);
+        }
         expect(tops, hasLength(oneRow ? 1 : 2));
       });
     }
@@ -171,6 +187,29 @@ void main() {
   });
 
   group('the features', () {
+    testWidgets('the lessons are in the grid, above the folded features', (
+      tester,
+    ) async {
+      final settings = MemorySettingsRepository();
+      await pumpAdhkarApp(
+        tester,
+        settings: settings,
+        size: const Size(390, 1400),
+      );
+      final lessons = find.byKey(const ValueKey(ToolsFeature.teaching));
+      final header = find.byKey(const ValueKey('toolsFeaturesHeader'));
+      expect(
+        tester.getBottomLeft(lessons).dy,
+        lessThan(tester.getTopLeft(header).dy),
+      );
+      await tester.tap(header);
+      await tester.pumpAndSettle();
+      expect(lessons, findsOneWidget);
+      await tester.tap(lessons);
+      await tester.pumpAndSettle();
+      expect(find.byType(TeachingPage), findsOneWidget);
+    });
+
     for (final (feature, title) in [
       (ToolsFeature.mosques, 'أقرب مسجد'),
       (ToolsFeature.qibla, 'القبلة'),
@@ -191,7 +230,9 @@ void main() {
       tester,
     ) async {
       final settings = MemorySettingsRepository();
-      await pumpAdhkarApp(tester, settings: settings);
+      // Tall, so the features under the lessons are built.
+      const tall = Size(390, 1400);
+      await pumpAdhkarApp(tester, settings: settings, size: tall);
       final mosques = find.byKey(const ValueKey(ToolsFeature.mosques));
       expect(
         tester.getTopLeft(mosques).dy,
@@ -213,7 +254,7 @@ void main() {
       expect(mosques, findsNothing);
       expect(settings.settings.toolsFeaturesOpen, isFalse);
       // Opened again, the tab remembers.
-      await pumpAdhkarApp(tester, settings: settings);
+      await pumpAdhkarApp(tester, settings: settings, size: tall);
       expect(mosques, findsNothing);
       await tester.tap(header);
       await tester.pumpAndSettle();
@@ -227,7 +268,11 @@ void main() {
     ]) {
       testWidgets('the fold header is a card with its chevron at the end: '
           '$locale', (tester) async {
-        await pumpAdhkarApp(tester, locale: locale);
+        await pumpAdhkarApp(
+          tester,
+          locale: locale,
+          size: const Size(390, 1400),
+        );
         final header = find.byKey(const ValueKey('toolsFeaturesHeader'));
         final card = find.descendant(
           of: header,

@@ -1031,7 +1031,7 @@ void main() {
     ) async {
       // No weekly reminder, so what is scheduled is this one alone.
       final scheduler = await pumpAdhkarApp(tester, weeklyReminders: const []);
-      await tester.tap(find.text('التذكيرات'));
+      await tapVisible(tester, find.text('التذكيرات'));
       await tester.pumpAndSettle();
       await tester.tap(find.byType(Switch).first);
       await tester.pumpAndSettle();
@@ -1048,7 +1048,7 @@ void main() {
         allowNotifications: false,
         weeklyReminders: const [],
       );
-      await tester.tap(find.text('التذكيرات'));
+      await tapVisible(tester, find.text('التذكيرات'));
       await tester.pumpAndSettle();
       await tester.tap(find.byType(Switch).first);
       await tester.pumpAndSettle();
