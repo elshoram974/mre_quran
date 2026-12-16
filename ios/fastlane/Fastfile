@@ -1,0 +1,27 @@
+default_platform(:ios)
+
+platform :ios do
+  # Builds go to TestFlight from Codemagic (codemagic.yaml); only the listing
+  # is sent from here. Nothing is submitted for review.
+  desc 'Send the store listing (texts and screenshots) to App Store Connect'
+  lane :upload_listing do
+    api_key = app_store_connect_api_key(
+      key_id: ENV['ASC_KEY_ID'],
+      issuer_id: ENV['ASC_ISSUER_ID'],
+      key_content: ENV['ASC_KEY_BASE64'],
+      is_key_content_base64: true
+    )
+    upload_to_app_store(
+      api_key: api_key,
+      app_identifier: 'net.mrecode.mreQuran',
+      metadata_path: File.join(__dir__, 'metadata'),
+      screenshots_path: File.join(__dir__, 'screenshots'),
+      skip_binary_upload: true,
+      overwrite_screenshots: true,
+      submit_for_review: false,
+      run_precheck_before_submit: false,
+      # No HTML preview to confirm on a runner.
+      force: true
+    )
+  end
+end

@@ -27,6 +27,7 @@ shorebird init --display-name "Mushafi"
 | `HUAWEI_CLIENT_ID`، `HUAWEI_CLIENT_SECRET`، `HUAWEI_APP_ID` | لـ AppGallery فقط |
 | `CODEMAGIC_API_TOKEN`، `CODEMAGIC_APP_ID` | لـ iOS فقط |
 | `IOS_MAPS_API_KEY` | لـ patch iOS فقط |
+| `ASC_KEY_ID`، `ASC_ISSUER_ID`، `ASC_KEY_BASE64` | لرفع بيانات App Store فقط: مفتاح API من App Store Connect (Users and Access ← Integrations) بصلاحية App Manager، و`base64` لملف `.p8` |
 
 المتغير (Variables) `PLAY_TRACK` اختياري. قيمته الافتراضية `alpha`، وهو مسار الاختبار المغلق الأول. إن كان مسارك
 المغلق مخصصًا باسم آخر فاكتب اسمه هنا.
@@ -47,6 +48,34 @@ shorebird init --display-name "Mushafi"
 4. ادمج في فرع `production` وارفعه. يعمل «Release & Deploy»: فحص، ثم Shorebird release، ثم الاختبار المغلق.
 
 أو شغّله يدويًا من Actions واختر الوجهة. `publish_mode: draft` يرفع دون إرسال للمختبرين.
+
+## بيانات المتاجر (الوصف والصور و«ما الجديد»)
+
+مصدرها الوحيد ملفات المستودع. ما يُرفع منها يحل محل المكتوب في لوحة المتجر.
+
+| المتجر | الملفات |
+|---|---|
+| Google Play | `android/fastlane/metadata/android/{ar,en-US}/`: العنوان والوصف و`changelogs/default.txt` و`images/*Screenshots/`. الأيقونة وصورة الغلاف من `app_assets/store/` |
+| App Store | `ios/fastlane/metadata/{ar-SA,en-US}/` و`ios/fastlane/screenshots/{ar-SA,en-US}/` |
+| AppGallery | نصوص Google Play نفسها (الوصف والمقدمة و«ما الجديد»). اسم التطبيق «مصحفي» / «Mushafi» يُكتب في اللوحة |
+
+- «ما الجديد» يذهب مع كل إصدار: Google Play من `changelogs/default.txt`، وAppGallery منه أيضًا.
+- لرفع الوصف والصور: Actions ← «Store listing»، واختر المتجر. Google Play يبدأ بوضع الفحص فقط
+  (`google_play_check_only`)؛ أزل العلامة لينشر.
+- AppGallery: **الصور والأيقونة تُرفع يدويًا من اللوحة**، فلم أتحقق من رموز أنواع الملفات في واجهة Huawei. ولم أتحقق
+  أيضًا من رمز اللغة العربية `ar` لديهم؛ إن رُفض فاستعمل الرمز الظاهر في اللوحة.
+- App Store: التطبيق يجب أن يكون منشأً في App Store Connect. «ما الجديد» يتجاوزه fastlane في الإصدار الأول.
+
+## السكرينات
+
+```bash
+tool/store_screenshots.py play-phone <جهاز>   # و play-7 و play-10 على محاكي أندرويد
+tool/store_screenshots.py iphone <جهاز>       # محاكي iPhone 6.9"
+tool/store_screenshots.py ipad <جهاز>         # محاكي iPad 13"
+```
+
+`<جهاز>` من `flutter devices`. الأداة تشغّل التطبيق بالعربية ثم الإنجليزية، وتضبط شريط الحالة، وتكتب صور JPEG في
+أماكنها أعلاه. المكان المعروض مكة المكرمة. صفحة التحفيظ غير مصوّرة عمدًا حتى لا تبدو القائمة موجهة للأطفال.
 
 ## إصلاح سريع (patch)
 

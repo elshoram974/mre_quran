@@ -1,0 +1,95 @@
+# The store listings, from the files in the repository (docs/RELEASE.md). Run by
+# hand only: what it sends replaces what the consoles show.
+name: Store listing
+
+on:
+  workflow_dispatch:
+    inputs:
+      google_play:
+        description: 'Google Play: texts, icon, feature graphic, screenshots'
+        type: boolean
+        default: false
+      google_play_check_only:
+        description: 'Google Play: only check the listing, publish nothing'
+        type: boolean
+        default: true
+      huawei:
+        description: 'Huawei AppGallery: description, introduction, what is new'
+        type: boolean
+        default: false
+      app_store:
+        description: 'App Store: texts and screenshots (nothing is submitted)'
+        type: boolean
+        default: false
+
+jobs:
+  google_play:
+    name: Google Play
+    if: inputs.google_play
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0.6'
+          bundler-cache: true
+          working-directory: android
+
+      - name: Upload
+        working-directory: android
+        env:
+          PLAY_JSON_BASE64: ${{ secrets.PLAY_JSON_BASE64 }}
+          PLAY_CONFIG_JSON: play_config.json
+          PLAY_TRACK: ${{ vars.PLAY_TRACK || 'alpha' }}
+          CHECK: ${{ inputs.google_play_check_only }}
+        run: |
+          set -e
+          [ -n "$PLAY_JSON_BASE64" ] || { echo "::error::The secret PLAY_JSON_BASE64 is not set."; exit 1; }
+          echo "$PLAY_JSON_BASE64" | base64 --decode > play_config.json
+          bundle exec fastlane upload_listing track:"$PLAY_TRACK" check:"$CHECK"
+
+  huawei:
+    name: Huawei AppGallery
+    if: inputs.huawei
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0.6'
+          bundler-cache: true
+          working-directory: android
+
+      - name: Upload
+        working-directory: android
+        env:
+          HUAWEI_CLIENT_ID: ${{ secrets.HUAWEI_CLIENT_ID }}
+          HUAWEI_CLIENT_SECRET: ${{ secrets.HUAWEI_CLIENT_SECRET }}
+          HUAWEI_APP_ID: ${{ secrets.HUAWEI_APP_ID }}
+        run: bundle exec fastlane upload_huawei_listing
+
+  app_store:
+    name: App Store
+    if: inputs.app_store
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0.6'
+          bundler-cache: true
+          working-directory: ios
+
+      - name: Upload
+        working-directory: ios
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_BASE64: ${{ secrets.ASC_KEY_BASE64 }}
+        run: |
+          set -e
+          [ -n "$ASC_KEY_BASE64" ] || { echo "::error::The secret ASC_KEY_BASE64 is not set."; exit 1; }
+          bundle exec fastlane upload_listing

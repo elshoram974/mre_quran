@@ -3,9 +3,58 @@ default_platform(:android)
 # Where Shorebird leaves the bundle, from android/.
 AAB_PATH = '../build/app/outputs/bundle/release/app-release.aab'.freeze
 
-# The release notes, one folder a language. The store listing itself is managed
-# in the consoles; only the bundle and these notes are sent.
+# The store listing and release notes, one folder a language. A release sends
+# the bundle and its notes; the listing goes only when asked (upload_listing).
 PLAY_METADATA = 'fastlane/metadata/android'.freeze
+
+# The repository's root, for paths that must not depend on where Ruby runs.
+ROOT = File.expand_path('../..', __dir__)
+
+# A copy of the listing with the icon and the feature graphic where supply
+# looks for them, so each is kept once in the repository.
+def play_listing
+  require 'fileutils'
+  require 'tmpdir'
+  staging = Dir.mktmpdir('play-listing')
+  FileUtils.cp_r("#{File.join(__dir__, 'metadata', 'android')}/.", staging)
+  Dir.children(staging).each do |language|
+    images = File.join(staging, language, 'images')
+    FileUtils.mkdir_p(images)
+    FileUtils.cp(File.join(ROOT, 'app_assets/store/icon-512.png'), File.join(images, 'icon.png'))
+    FileUtils.cp(File.join(ROOT, 'app_assets/store/feature-graphic.png'),
+                 File.join(images, 'featureGraphic.png'))
+  end
+  staging
+end
+
+# AppGallery's description, brief introduction and «what's new», taken from the
+# Play texts so they are written once.
+def huawei_listing
+  require 'fileutils'
+  require 'tmpdir'
+  staging = Dir.mktmpdir('huawei-listing')
+  play = File.join(__dir__, 'metadata', 'android')
+  Dir.children(play).each do |language|
+    folder = File.join(staging, language)
+    FileUtils.mkdir_p(folder)
+    {
+      'full_description.txt' => 'app_description.txt',
+      'short_description.txt' => 'introduction.txt',
+      'changelogs/default.txt' => 'release_notes.txt'
+    }.each do |from, to|
+      File.write(File.join(folder, to), File.read(File.join(play, language, from)).strip)
+    end
+  end
+  staging
+end
+
+def huawei_credentials
+  {
+    client_id: ENV['HUAWEI_CLIENT_ID'],
+    client_secret: ENV['HUAWEI_CLIENT_SECRET'],
+    app_id: ENV['HUAWEI_APP_ID']
+  }
+end
 
 def artifact!(options)
   path = options[:aab_path] || AAB_PATH
@@ -52,16 +101,40 @@ platform :android do
     )
   end
 
-  desc 'Send the bundle to Huawei AppGallery'
+  desc 'Send the bundle and «what is new» to Huawei AppGallery'
   lane :deploy_huawei do |options|
-    credentials = {
-      client_id: ENV['HUAWEI_CLIENT_ID'],
-      client_secret: ENV['HUAWEI_CLIENT_SECRET'],
-      app_id: ENV['HUAWEI_APP_ID']
-    }
+    credentials = huawei_credentials
     huawei_appgallery_connect(
       credentials.merge(apk_path: artifact!(options), is_aab: true, submit_for_review: false)
     )
+    # Texts must not fail a release: they can be typed in the console.
+    begin
+      upload_huawei_listing
+    rescue StandardError => e
+      UI.important("The listing texts were not sent to AppGallery: #{e.message}")
+    end
     submit_huawei!(credentials) unless draft?(options)
+  end
+
+  desc 'Send the store listing (texts, graphics, screenshots) to Google Play'
+  lane :upload_listing do |options|
+    # Google Play asks for a track with a release even when only the listing
+    # changes; no release in it is touched.
+    upload_to_play_store(
+      track: options[:track] || 'alpha',
+      json_key: ENV['PLAY_CONFIG_JSON'],
+      metadata_path: play_listing,
+      skip_upload_apk: true,
+      skip_upload_aab: true,
+      skip_upload_changelogs: true,
+      validate_only: options[:check].to_s != 'false'
+    )
+  end
+
+  desc 'Send the listing texts and «what is new» to Huawei AppGallery'
+  lane :upload_huawei_listing do
+    huawei_appgallery_connect_update_app_localization(
+      huawei_credentials.merge(metadata_path: huawei_listing)
+    )
   end
 end
