@@ -2083,3 +2083,12 @@ the same cache.
 - **Exact alarms:** their warning stands right under the prayer times and above the adhan's switches, and says the
   adhan will not play where it is on: it was below the switches, where it was not seen.
 
+## D-146: The settings in groups, and names that say what a page is
+
+- **Asked:** settings and pages in order and clear, nothing muddled (2026-12-16).
+- **Decision:** the settings stand under three headings: *Mushaf and display* (display, the offline Mushaf, the
+  recitations' storage), *Prayer* (times and alerts, the adhan sound, the iqama, the prayer alarms, the nearest
+  mosque) and *General* (reminders, widgets, privacy). «المواقيت والتنبيهات» leads to the prayer times tab.
+- **Names:** the adhan's page is «صوت الأذان» (the tab keeps «الأذان», D-050), and the guide on how to pray is
+  «دليل الصلاة», not «الصلاة».
+

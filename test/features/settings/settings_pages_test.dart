@@ -143,11 +143,13 @@ void main() {
       (
         'ar',
         [
+          'المصحف والعرض',
           'العرض',
-          'الأذان',
+          'المصحف دون اتصال',
+          'المواقيت والتنبيهات',
+          'صوت الأذان',
           'الإقامة',
           'التذكيرات',
-          'المصحف دون اتصال',
           'أدوات الشاشة الرئيسية',
           'الخصوصية',
         ],
@@ -155,11 +157,13 @@ void main() {
       (
         'en',
         [
+          'Mushaf and display',
           'Display',
-          'Adhan',
+          'Offline Mushaf',
+          'Times and alerts',
+          'Adhan sound',
           'The iqama',
           'Reminders',
-          'Offline Mushaf',
           'Home-screen widgets',
           'Privacy',
         ],
@@ -184,11 +188,11 @@ void main() {
       await _pump(tester, const SettingsPage(), visited: visited);
       final paths = {
         'العرض': AppRoute.settingsView.path,
-        'الأذان': AppRoute.adhan.path,
-        'الإقامة': AppRoute.iqama.path,
-        'منبهات الصلاة': AppRoute.prayerAlarms.path,
         'المصحف دون اتصال': AppRoute.settingsOffline.path,
         'تخزين التلاوة': AppRoute.recitationStorage.path,
+        'صوت الأذان': AppRoute.adhan.path,
+        'الإقامة': AppRoute.iqama.path,
+        'منبهات الصلاة': AppRoute.prayerAlarms.path,
         'أدوات الشاشة الرئيسية': AppRoute.widgets.path,
         'الخصوصية': AppRoute.settingsPrivacy.path,
       };
@@ -204,7 +208,9 @@ void main() {
 
     testWidgets('the iqama sits right under the adhan', (tester) async {
       await _pump(tester, const SettingsPage());
-      final adhan = tester.getRect(find.widgetWithText(AppTileCard, 'الأذان'));
+      final adhan = tester.getRect(
+        find.widgetWithText(AppTileCard, 'صوت الأذان'),
+      );
       final iqama = tester.getRect(find.widgetWithText(AppTileCard, 'الإقامة'));
       expect(iqama.top, adhan.bottom + AppTokens.spaceMedium);
     });
@@ -221,7 +227,7 @@ void main() {
           const SettingsPage(),
           remote: RemoteValues(features: Features.of(features), received: true),
         );
-        expect(find.text('الأذان'), adhan ? findsOneWidget : findsNothing);
+        expect(find.text('صوت الأذان'), adhan ? findsOneWidget : findsNothing);
         expect(find.text('الإقامة'), iqama ? findsOneWidget : findsNothing);
       });
     }

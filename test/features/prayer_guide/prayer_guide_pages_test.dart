@@ -49,7 +49,7 @@ void main() {
         Directionality.of(tester.element(find.byType(PrayerGuidePage))),
         TextDirection.rtl,
       );
-      expect(find.text('الصلاة'), findsOneWidget);
+      expect(find.text('دليل الصلاة'), findsOneWidget);
       expect(find.text('ابحث في دليل الصلاة'), findsOneWidget);
       expect(find.text('الصلوات الخمس في جدول'), findsOneWidget);
       expect(find.text('الصلوات الخمس'), findsOneWidget);
@@ -67,7 +67,7 @@ void main() {
         Directionality.of(tester.element(find.byType(PrayerGuidePage))),
         TextDirection.ltr,
       );
-      expect(find.text('Prayer'), findsOneWidget);
+      expect(find.text('Prayer guide'), findsOneWidget);
       expect(find.text('Search the prayer guide'), findsOneWidget);
       expect(find.text('The five prayers at a glance'), findsOneWidget);
       expect(find.text('صلاة الفجر'), findsOneWidget);

@@ -1009,7 +1009,7 @@ abstract class AppLocalizations {
   /// The section of the Tools tab that explains the prayers.
   ///
   /// In en, this message translates to:
-  /// **'Prayer'**
+  /// **'Prayer guide'**
   String get toolsPrayer;
 
   /// No description provided for @toolsAdhkar.
@@ -2809,7 +2809,7 @@ abstract class AppLocalizations {
   /// No description provided for @adhanTitle.
   ///
   /// In en, this message translates to:
-  /// **'Adhan'**
+  /// **'Adhan sound'**
   String get adhanTitle;
 
   /// No description provided for @adhanLoadError.
@@ -3201,6 +3201,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The adhkar, and Surat Al-Kahf on Friday'**
   String get settingsRemindersHint;
+
+  /// No description provided for @settingsGroupQuran.
+  ///
+  /// In en, this message translates to:
+  /// **'Mushaf and display'**
+  String get settingsGroupQuran;
+
+  /// No description provided for @settingsGroupPrayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer'**
+  String get settingsGroupPrayer;
+
+  /// No description provided for @settingsGroupGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'General'**
+  String get settingsGroupGeneral;
+
+  /// No description provided for @settingsPrayerTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'Times and alerts'**
+  String get settingsPrayerTimes;
+
+  /// No description provided for @settingsPrayerTimesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Location, calculation method and each prayer\'s alert'**
+  String get settingsPrayerTimesHint;
 
   /// No description provided for @settingsViewHint.
   ///

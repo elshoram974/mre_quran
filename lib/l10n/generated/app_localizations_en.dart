@@ -521,7 +521,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tools => 'Tools';
 
   @override
-  String get toolsPrayer => 'Prayer';
+  String get toolsPrayer => 'Prayer guide';
 
   @override
   String get toolsAdhkar => 'Adhkar';
@@ -1615,7 +1615,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get prayerWidgetEmpty => 'Open Mushafi to refresh prayer times';
 
   @override
-  String get adhanTitle => 'Adhan';
+  String get adhanTitle => 'Adhan sound';
 
   @override
   String get adhanLoadError => 'The adhan settings could not be loaded.';
@@ -1853,6 +1853,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsRemindersHint => 'The adhkar, and Surat Al-Kahf on Friday';
+
+  @override
+  String get settingsGroupQuran => 'Mushaf and display';
+
+  @override
+  String get settingsGroupPrayer => 'Prayer';
+
+  @override
+  String get settingsGroupGeneral => 'General';
+
+  @override
+  String get settingsPrayerTimes => 'Times and alerts';
+
+  @override
+  String get settingsPrayerTimesHint =>
+      'Location, calculation method and each prayer\'s alert';
 
   @override
   String get settingsViewHint =>

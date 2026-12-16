@@ -68,7 +68,7 @@ void main() {
       expect(find.text('أذكار الصباح'), findsOneWidget);
       expect(find.text('ابدأ'), findsOneWidget);
       // The tab leads to its sections; their groups are inside them.
-      for (final section in ['الصلاة', 'الأذكار', 'الأدعية']) {
+      for (final section in ['دليل الصلاة', 'الأذكار', 'الأدعية']) {
         expect(find.text(section), findsOneWidget, reason: section);
       }
       expect(find.text('الأذكار اليومية'), findsNothing);

@@ -36,98 +36,105 @@ class SettingsPage extends ConsumerWidget {
         (values) => (values.contactEmail, values.contactWhatsApp),
       ),
     );
+    // What is set is grouped by what it is for; a group with nothing in it
+    // says nothing.
+    List<Widget> group(String title, List<Widget> tiles) => [
+      if (tiles.isNotEmpty) ...[
+        AppSectionHeader(title: title),
+        for (final (index, tile) in tiles.indexed) ...[
+          if (index > 0) const SizedBox(height: AppTokens.spaceMedium),
+          tile,
+        ],
+        const SizedBox(height: AppTokens.spaceSection),
+      ],
+    ];
     return ListView(
       padding: pagePadding(context),
       children: [
-        AppTileCard(
-          icon: Icons.palette_outlined,
-          title: l10n.displayOptions,
-          subtitle: l10n.settingsViewHint,
-          onTap: () => context.push(AppRoute.settingsView.path),
-        ),
-        if (features.has(AppFeature.adhan)) ...[
-          const SizedBox(height: AppTokens.spaceMedium),
+        ...group(l10n.settingsGroupQuran, [
           AppTileCard(
-            icon: Icons.volume_up_outlined,
-            title: l10n.adhanTitle,
-            subtitle: l10n.adhanTileSubtitle,
-            onTap: () => context.push(AppRoute.adhan.path),
+            icon: Icons.palette_outlined,
+            title: l10n.displayOptions,
+            subtitle: l10n.settingsViewHint,
+            onTap: () => context.push(AppRoute.settingsView.path),
           ),
-        ],
-        // Right under the adhan's. It comes with the prayer times, as its
-        // page does, whether or not the adhan's sound is on.
-        if (features.has(AppFeature.prayerTimes)) ...[
-          const SizedBox(height: AppTokens.spaceMedium),
+          if (features.has(AppFeature.offlineMushaf))
+            AppTileCard(
+              icon: Icons.download_for_offline_outlined,
+              title: l10n.offlineMushaf,
+              subtitle: l10n.settingsOfflineHint,
+              onTap: () => context.push(AppRoute.settingsOffline.path),
+            ),
+          if (features.recites)
+            AppTileCard(
+              icon: Icons.library_music_outlined,
+              title: l10n.recStorageTitle,
+              subtitle: l10n.recStorageTileSubtitle,
+              onTap: () => context.push(AppRoute.recitationStorage.path),
+            ),
+        ]),
+        ...group(l10n.settingsGroupPrayer, [
+          if (features.has(AppFeature.prayerTimes))
+            AppTileCard(
+              icon: Icons.schedule,
+              title: l10n.settingsPrayerTimes,
+              subtitle: l10n.settingsPrayerTimesHint,
+              onTap: () => context.go(AppRoute.prayerTimes.path),
+            ),
+          if (features.has(AppFeature.adhan))
+            AppTileCard(
+              icon: Icons.volume_up_outlined,
+              title: l10n.adhanTitle,
+              subtitle: l10n.adhanTileSubtitle,
+              onTap: () => context.push(AppRoute.adhan.path),
+            ),
+          // Right under the adhan's. It comes with the prayer times, as its page
+          // does, whether or not the adhan's sound is on.
+          if (features.has(AppFeature.prayerTimes))
+            AppTileCard(
+              icon: Icons.record_voice_over_outlined,
+              title: l10n.iqamaPageTitle,
+              subtitle: l10n.iqamaTileSubtitle,
+              onTap: () => context.push(AppRoute.iqama.path),
+            ),
+          if (features.has(AppFeature.prayerAlarms))
+            AppTileCard(
+              icon: Icons.alarm_outlined,
+              title: l10n.alarmsTitle,
+              subtitle: l10n.alarmsTileSubtitle,
+              onTap: () => context.push(AppRoute.prayerAlarms.path),
+            ),
+          if (features.has(AppFeature.mosques))
+            AppTileCard(
+              icon: Icons.place_outlined,
+              title: l10n.mosquesTitle,
+              subtitle: l10n.mosquesTileSubtitle,
+              onTap: () => context.push(AppRoute.mosques.path),
+            ),
+        ]),
+        ...group(l10n.settingsGroupGeneral, [
+          if (features.has(AppFeature.reminders))
+            AppTileCard(
+              icon: Icons.notifications_none_outlined,
+              title: l10n.adhkarReminders,
+              subtitle: l10n.settingsRemindersHint,
+              onTap: () => context.push(AppRoute.reminders.path),
+            ),
+          if (features.has(AppFeature.homeWidgets))
+            AppTileCard(
+              icon: Icons.widgets_outlined,
+              title: l10n.widgetsTitle,
+              subtitle: l10n.widgetsIntro,
+              onTap: () => context.push(AppRoute.widgets.path),
+            ),
           AppTileCard(
-            icon: Icons.record_voice_over_outlined,
-            title: l10n.iqamaPageTitle,
-            subtitle: l10n.iqamaTileSubtitle,
-            onTap: () => context.push(AppRoute.iqama.path),
+            icon: Icons.shield_outlined,
+            title: l10n.privacy,
+            subtitle: l10n.settingsPrivacyHint,
+            onTap: () => context.push(AppRoute.settingsPrivacy.path),
           ),
-        ],
-        if (features.has(AppFeature.prayerAlarms)) ...[
-          const SizedBox(height: AppTokens.spaceMedium),
-          AppTileCard(
-            icon: Icons.alarm_outlined,
-            title: l10n.alarmsTitle,
-            subtitle: l10n.alarmsTileSubtitle,
-            onTap: () => context.push(AppRoute.prayerAlarms.path),
-          ),
-        ],
-        if (features.has(AppFeature.mosques)) ...[
-          const SizedBox(height: AppTokens.spaceMedium),
-          AppTileCard(
-            icon: Icons.place_outlined,
-            title: l10n.mosquesTitle,
-            subtitle: l10n.mosquesTileSubtitle,
-            onTap: () => context.push(AppRoute.mosques.path),
-          ),
-        ],
-        if (features.has(AppFeature.reminders)) ...[
-          const SizedBox(height: AppTokens.spaceMedium),
-          AppTileCard(
-            icon: Icons.notifications_none_outlined,
-            title: l10n.adhkarReminders,
-            subtitle: l10n.settingsRemindersHint,
-            onTap: () => context.push(AppRoute.reminders.path),
-          ),
-        ],
-        if (features.has(AppFeature.offlineMushaf)) ...[
-          const SizedBox(height: AppTokens.spaceMedium),
-          AppTileCard(
-            icon: Icons.download_for_offline_outlined,
-            title: l10n.offlineMushaf,
-            subtitle: l10n.settingsOfflineHint,
-            onTap: () => context.push(AppRoute.settingsOffline.path),
-          ),
-        ],
-        if (features.recites) ...[
-          const SizedBox(height: AppTokens.spaceMedium),
-          AppTileCard(
-            icon: Icons.library_music_outlined,
-            title: l10n.recStorageTitle,
-            subtitle: l10n.recStorageTileSubtitle,
-            onTap: () => context.push(AppRoute.recitationStorage.path),
-          ),
-        ],
-        if (features.has(AppFeature.homeWidgets)) ...[
-          const SizedBox(height: AppTokens.spaceMedium),
-          AppTileCard(
-            icon: Icons.widgets_outlined,
-            title: l10n.widgetsTitle,
-            subtitle: l10n.widgetsIntro,
-            onTap: () => context.push(AppRoute.widgets.path),
-          ),
-        ],
-        const SizedBox(height: AppTokens.spaceMedium),
-        AppTileCard(
-          icon: Icons.shield_outlined,
-          title: l10n.privacy,
-          subtitle: l10n.settingsPrivacyHint,
-          onTap: () => context.push(AppRoute.settingsPrivacy.path),
-        ),
+        ]),
         if (email.isNotEmpty || phone.isNotEmpty) ...[
-          const SizedBox(height: AppTokens.spaceSection),
           AppSectionHeader(title: l10n.contactUs),
           if (phone.isNotEmpty)
             AppTileCard(

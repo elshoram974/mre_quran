@@ -38,7 +38,7 @@ void main() {
       expect(prayer.bottom, lessThan(adhkar.top));
       expect(prayer.width, greaterThan(adhkar.width * 1.9));
       expect(adhkar.center.dx, greaterThan(duas.center.dx));
-      for (final label in ['الصلاة', 'الأذكار', 'الأدعية']) {
+      for (final label in ['دليل الصلاة', 'الأذكار', 'الأدعية']) {
         expect(find.text(label), findsOneWidget, reason: label);
       }
       expect(find.text('ابحث في الأذكار والأدعية والصلاة'), findsOneWidget);
@@ -50,7 +50,7 @@ void main() {
         Directionality.of(tester.element(find.byType(ToolsPage))),
         TextDirection.ltr,
       );
-      for (final label in ['Prayer', 'Adhkar', 'Duas']) {
+      for (final label in ['Prayer guide', 'Adhkar', 'Duas']) {
         expect(find.text(label), findsOneWidget, reason: label);
       }
       expect(

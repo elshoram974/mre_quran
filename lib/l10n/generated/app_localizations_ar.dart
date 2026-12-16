@@ -514,7 +514,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get tools => 'أدوات';
 
   @override
-  String get toolsPrayer => 'الصلاة';
+  String get toolsPrayer => 'دليل الصلاة';
 
   @override
   String get toolsAdhkar => 'الأذكار';
@@ -1604,7 +1604,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get prayerWidgetEmpty => 'افتح مصحفي لتحديث مواقيت الصلاة';
 
   @override
-  String get adhanTitle => 'الأذان';
+  String get adhanTitle => 'صوت الأذان';
 
   @override
   String get adhanLoadError => 'تعذّر تحميل إعدادات الأذان.';
@@ -1836,6 +1836,21 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsRemindersHint => 'الأذكار وسورة الكهف يوم الجمعة';
+
+  @override
+  String get settingsGroupQuran => 'المصحف والعرض';
+
+  @override
+  String get settingsGroupPrayer => 'الصلاة';
+
+  @override
+  String get settingsGroupGeneral => 'عام';
+
+  @override
+  String get settingsPrayerTimes => 'المواقيت والتنبيهات';
+
+  @override
+  String get settingsPrayerTimesHint => 'الموقع وطريقة الحساب وتنبيه كل صلاة';
 
   @override
   String get settingsViewHint => 'الألوان واللغة وحجم الخط وشكل المصحف';
