@@ -47,6 +47,8 @@ import '../features/mosques/presentation/mosques_page.dart';
 import '../features/quran_index/presentation/quran_index_page.dart';
 import '../features/quran_text/presentation/quran_search_page.dart';
 import '../features/recitation/presentation/recitation_storage_page.dart';
+import '../features/quran_text/presentation/tafsir_downloads_page.dart';
+import '../features/settings/presentation/offline_hub_page.dart';
 import '../features/settings/presentation/offline_settings_page.dart';
 import '../features/privacy/presentation/privacy_policy_page.dart';
 import '../features/settings/presentation/privacy_settings_page.dart';
@@ -290,6 +292,16 @@ final routerProvider = Provider<GoRouter>((ref) {
             _page(context, state, const ViewSettingsPage()),
       ),
       GoRoute(
+        path: AppRoute.settingsDownloads.path,
+        pageBuilder: (context, state) =>
+            _page(context, state, const OfflineHubPage()),
+      ),
+      GoRoute(
+        path: AppRoute.settingsTafsirDownloads.path,
+        pageBuilder: (context, state) =>
+            _page(context, state, const TafsirDownloadsPage()),
+      ),
+      GoRoute(
         path: AppRoute.settingsOffline.path,
         pageBuilder: (context, state) =>
             _page(context, state, const OfflineSettingsPage()),
@@ -375,6 +387,14 @@ bool isLocationAllowed(Features features, String path) {
       AppFeature.readerListening,
     ],
     _ when under(AppRoute.settingsOffline) => [AppFeature.offlineMushaf],
+    _ when under(AppRoute.settingsTafsirDownloads) => [AppFeature.tafsir],
+    // The hub serves every kind kept on the phone.
+    _ when under(AppRoute.settingsDownloads) => [
+      AppFeature.offlineMushaf,
+      AppFeature.tafsir,
+      AppFeature.listen,
+      AppFeature.readerListening,
+    ],
     _ when under(AppRoute.teaching) => [AppFeature.teaching],
     _ when under(AppRoute.prayerGuide) => [AppFeature.prayerGuide],
     _ when under(AppRoute.toolsAdhkar) => [AppFeature.adhkar],
@@ -615,6 +635,8 @@ enum AppRoute {
   toolsSearch('/tools/search'),
   settings('/settings'),
   settingsView('/settings/view'),
+  settingsDownloads('/settings/downloads'),
+  settingsTafsirDownloads('/settings/downloads/tafsir'),
   settingsOffline('/settings/offline'),
   recitationStorage('/settings/recitation-storage'),
   settingsPrivacy('/settings/privacy'),

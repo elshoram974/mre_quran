@@ -15,6 +15,7 @@ import 'package:mre_quran/core/theme/app_tokens.dart';
 import 'package:mre_quran/core/widgets/app_tile_card.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
 import 'package:mre_quran/features/settings/domain/app_settings.dart';
+import 'package:mre_quran/features/settings/presentation/offline_hub_page.dart';
 import 'package:mre_quran/features/settings/presentation/offline_settings_page.dart';
 import 'package:mre_quran/features/settings/presentation/privacy_settings_page.dart';
 import 'package:mre_quran/features/settings/presentation/settings_page.dart';
@@ -145,7 +146,7 @@ void main() {
         [
           'المصحف والعرض',
           'العرض',
-          'المصحف دون اتصال',
+          'بدون إنترنت',
           'المواقيت والتنبيهات',
           'صوت الأذان',
           'الإقامة',
@@ -159,7 +160,7 @@ void main() {
         [
           'Mushaf and display',
           'Display',
-          'Offline Mushaf',
+          'Offline',
           'Times and alerts',
           'Adhan sound',
           'The iqama',
@@ -188,8 +189,7 @@ void main() {
       await _pump(tester, const SettingsPage(), visited: visited);
       final paths = {
         'العرض': AppRoute.settingsView.path,
-        'المصحف دون اتصال': AppRoute.settingsOffline.path,
-        'تخزين التلاوة': AppRoute.recitationStorage.path,
+        'بدون إنترنت': AppRoute.settingsDownloads.path,
         'صوت الأذان': AppRoute.adhan.path,
         'الإقامة': AppRoute.iqama.path,
         'منبهات الصلاة': AppRoute.prayerAlarms.path,
@@ -198,6 +198,23 @@ void main() {
       };
       for (final entry in paths.entries) {
         await _reveal(tester, find.text(entry.key));
+        await tester.tap(find.text(entry.key));
+        await tester.pumpAndSettle();
+        expect(visited.last, entry.value);
+        router(tester).pop();
+        await tester.pumpAndSettle();
+      }
+    });
+
+    testWidgets('the offline page leads to the Mushaf, the tafsirs and the '
+        'recitations, a row each', (tester) async {
+      final visited = <String>[];
+      await _pump(tester, const OfflineHubPage(), visited: visited);
+      for (final entry in {
+        'المصحف المطبوع': AppRoute.settingsOffline.path,
+        'التفاسير': AppRoute.settingsTafsirDownloads.path,
+        'تخزين التلاوة': AppRoute.recitationStorage.path,
+      }.entries) {
         await tester.tap(find.text(entry.key));
         await tester.pumpAndSettle();
         expect(visited.last, entry.value);

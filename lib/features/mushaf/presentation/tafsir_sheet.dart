@@ -24,6 +24,7 @@ import '../../settings/domain/app_settings.dart';
 import '../../settings/presentation/reading_text_pinch.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../quran_text/application/tafsir_books_provider.dart';
+import '../../quran_text/presentation/tafsir_names.dart';
 import '../../quran_text/application/tafsir_provider.dart';
 import '../../quran_text/data/tafsir_book_store.dart';
 import '../../quran_text/domain/ayah_range.dart';
@@ -32,7 +33,6 @@ import '../../quran_text/domain/ayah_texts.dart';
 import '../../quran_text/domain/tafsir.dart';
 import '../../quran_text/domain/tafsir_book.dart';
 import '../../settings/application/digits_provider.dart';
-import '../../../l10n/generated/app_localizations.dart';
 
 /// Opens the tafsir of [ayah] of [edition], with the ayah above it in the
 /// reading's own script, and steps to the ayah before or after it. A tab
@@ -152,7 +152,7 @@ class _TafsirSheetState extends ConsumerState<TafsirSheet> {
     if (passages.isEmpty) return null;
     return _copyText(
       passages.map((text) => Tafsir.parse(text).plain),
-      '${book.title}، ${_nameOf(context.l10n, book)}',
+      '${book.title}، ${tafsirShortName(context.l10n, book)}',
       place,
     );
   }
@@ -233,7 +233,8 @@ class _TafsirSheetState extends ConsumerState<TafsirSheet> {
               child: AppSegmentedControl<String>(
                 segments: {
                   AppSettings.muyassarTafsir: l10n.tafsirNameMuyassar,
-                  for (final book in books) book.id: _nameOf(l10n, book),
+                  for (final book in books)
+                    book.id: tafsirShortName(l10n, book),
                 },
                 value: book?.id ?? AppSettings.muyassarTafsir,
                 onChanged: _choose,
@@ -418,16 +419,6 @@ class _TafsirSheetState extends ConsumerState<TafsirSheet> {
     ];
   }
 }
-
-/// A book's short name, as its tab says it.
-String _nameOf(AppLocalizations l10n, TafsirBook book) => switch (book.id) {
-  'tabari' => l10n.tafsirNameTabari,
-  'ibn_kathir' => l10n.tafsirNameIbnKathir,
-  'baghawi' => l10n.tafsirNameBaghawi,
-  'qurtubi' => l10n.tafsirNameQurtubi,
-  'jalalayn' => l10n.tafsirNameJalalayn,
-  _ => book.title,
-};
 
 /// What the words under it are about.
 class _Heading extends StatelessWidget {

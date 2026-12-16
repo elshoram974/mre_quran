@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -15,6 +16,7 @@ import 'package:mre_quran/features/quran_index/application/quran_metadata_provid
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
 import 'package:mre_quran/features/quran_text/application/quran_text_providers.dart';
 import 'package:mre_quran/features/quran_text/application/tafsir_books_provider.dart';
+import 'package:mre_quran/features/quran_text/application/tafsir_downloads_provider.dart';
 import 'package:mre_quran/features/quran_text/application/tafsir_provider.dart';
 import 'package:mre_quran/features/quran_text/data/quran_text_source.dart';
 import 'package:mre_quran/features/quran_text/data/tafsir_book_store.dart';
@@ -141,6 +143,113 @@ void main() {
           .writeAsStringSync('damaged');
       expect((await kept.surah(_book(bytes), 2)).texts, ['قول']);
       expect(downloads, 2);
+    });
+
+    test('says which surahs are on the device, and deletes them', () async {
+      final book = _book(bytes);
+      final kept = store((_) async => bytes);
+      expect(await kept.kept(book), isEmpty);
+      await kept.surah(book, 2);
+      await kept.surah(book, 5);
+      expect(await kept.kept(book), {2, 5});
+      await kept.delete(book);
+      expect(await kept.kept(book), isEmpty);
+    });
+  });
+
+  group('downloading a whole book', () {
+    late Directory directory;
+    setUp(() => directory = Directory.systemTemp.createTempSync('tafsir'));
+    tearDown(() => directory.deleteSync(recursive: true));
+
+    final bytes = _file(['قول'], [0]);
+    final book = _book(bytes);
+    final provider = tafsirDownloadProvider(book);
+
+    ProviderContainer make(TafsirFetch fetch) {
+      final container = ProviderContainer(
+        overrides: [
+          tafsirBookStoreProvider.overrideWithValue(
+            TafsirBookStore(directory: () async => directory, fetch: fetch),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      // Watched, as its page does.
+      container.listen(provider, (_, _) {});
+      return container;
+    }
+
+    test('fetches every surah once, counts them, and deletes them', () async {
+      var asked = 0;
+      final container = make((_) async {
+        asked++;
+        return bytes;
+      });
+      expect((await container.read(provider.future)).surahs, 0);
+
+      await container.read(provider.notifier).start();
+      final state = container.read(provider).value!;
+      expect(asked, 114);
+      expect(state.complete, isTrue);
+      expect(state.active, isFalse);
+      expect(state.fraction, 1);
+
+      await container.read(provider.notifier).delete();
+      expect(container.read(provider).value!.surahs, 0);
+    });
+
+    test(
+      'offline, keeps what arrived, says so, and carries on later',
+      () async {
+        var online = 10;
+        var asked = 0;
+        final container = make((_) async {
+          asked++;
+          if (online-- <= 0) {
+            throw const TafsirDownloadException('gone', unreachable: true);
+          }
+          return bytes;
+        });
+        await container.read(provider.notifier).start();
+        var state = container.read(provider).value!;
+        expect(state.offline, isTrue);
+        expect(state.surahs, 10);
+        expect(state.partial, isTrue);
+
+        online = 200;
+        asked = 0;
+        await container.read(provider.notifier).start();
+        state = container.read(provider).value!;
+        expect(state.complete, isTrue);
+        expect(asked, 104);
+      },
+    );
+
+    test('stops when asked, keeping what arrived', () async {
+      final waiting = <Completer<Uint8List>>[];
+      final container = make((_) {
+        final answer = Completer<Uint8List>();
+        waiting.add(answer);
+        return answer.future;
+      });
+      final notifier = container.read(provider.notifier);
+      final running = notifier.start();
+      while (waiting.length < 4) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      expect(container.read(provider).value!.active, isTrue);
+
+      final stopped = notifier.stop();
+      for (final answer in waiting) {
+        answer.complete(bytes);
+      }
+      await stopped;
+      await running;
+      final state = container.read(provider).value!;
+      expect(state.active, isFalse);
+      expect(state.surahs, 4);
+      expect(waiting, hasLength(4));
     });
   });
 

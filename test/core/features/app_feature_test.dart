@@ -45,6 +45,8 @@ void main() {
       AppRoute.toolsDuas,
       AppRoute.settingsOffline,
       AppRoute.recitationStorage,
+      AppRoute.settingsDownloads,
+      AppRoute.settingsTafsirDownloads,
     ]) {
       expect(isLocationAllowed(some, route.path), isFalse, reason: route.path);
       expect(isLocationAllowed(Features.all, route.path), isTrue);

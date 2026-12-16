@@ -58,19 +58,14 @@ class SettingsPage extends ConsumerWidget {
             subtitle: l10n.settingsViewHint,
             onTap: () => context.push(AppRoute.settingsView.path),
           ),
-          if (features.has(AppFeature.offlineMushaf))
+          if (features.has(AppFeature.offlineMushaf) ||
+              features.has(AppFeature.tafsir) ||
+              features.recites)
             AppTileCard(
               icon: Icons.download_for_offline_outlined,
-              title: l10n.offlineMushaf,
-              subtitle: l10n.settingsOfflineHint,
-              onTap: () => context.push(AppRoute.settingsOffline.path),
-            ),
-          if (features.recites)
-            AppTileCard(
-              icon: Icons.library_music_outlined,
-              title: l10n.recStorageTitle,
-              subtitle: l10n.recStorageTileSubtitle,
-              onTap: () => context.push(AppRoute.recitationStorage.path),
+              title: l10n.offlineHubTitle,
+              subtitle: l10n.offlineHubSubtitle,
+              onTap: () => context.push(AppRoute.settingsDownloads.path),
             ),
         ]),
         ...group(l10n.settingsGroupPrayer, [

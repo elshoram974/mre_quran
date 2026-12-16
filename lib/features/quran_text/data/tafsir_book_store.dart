@@ -58,11 +58,37 @@ class TafsirBookStore {
     });
   }
 
+  /// The surahs of [book] kept on the device. A file is taken at its name,
+  /// which carries its checksum; it is checked when it is read.
+  Future<Set<int>> kept(TafsirBook book) async {
+    final folder = await _folderOf(book);
+    if (!await folder.exists()) return {};
+    final names = {
+      await for (final entry in folder.list()) entry.uri.pathSegments.last,
+    };
+    return {
+      for (var surah = 1; surah <= book.files.length; surah++)
+        if (names.contains(_fileName(book, surah))) surah,
+    };
+  }
+
+  /// Deletes every surah of [book] from the device.
+  Future<void> delete(TafsirBook book) async {
+    final folder = await _folderOf(book);
+    if (await folder.exists()) await folder.delete(recursive: true);
+  }
+
+  Future<Directory> _folderOf(TafsirBook book) async =>
+      Directory('${(await _directory()).path}/tafsir/${book.id}');
+
+  // Named by its checksum too, so a rebuilt book is downloaded again.
+  static String _fileName(TafsirBook book, int surah) =>
+      '$surah-${book.files[surah - 1].sha256.substring(0, 12)}.json.gz';
+
   Future<TafsirSurah> _surah(TafsirBook book, int surah) async {
     final expected = book.files[surah - 1].sha256;
-    final folder = '${(await _directory()).path}/tafsir/${book.id}';
-    // Named by its checksum too, so a rebuilt book is downloaded again.
-    final kept = File('$folder/$surah-${expected.substring(0, 12)}.json.gz');
+    final folder = await _folderOf(book);
+    final kept = File('${folder.path}/${_fileName(book, surah)}');
     if (await kept.exists()) {
       final read = await _read(await kept.readAsBytes(), expected);
       if (read != null) return read;
@@ -73,7 +99,7 @@ class TafsirBookStore {
     );
     final read = await _read(bytes, expected);
     if (read == null) throw const TafsirDownloadException('checksum mismatch');
-    await Directory(folder).create(recursive: true);
+    await folder.create(recursive: true);
     final part = File('${kept.path}.part');
     await part.writeAsBytes(bytes, flush: true);
     await part.rename(kept.path);
