@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
+import '../theme/app_glass.dart';
 import '../theme/app_platform.dart';
 import '../theme/app_tokens.dart';
 
@@ -426,10 +427,7 @@ class _SheetSurface extends StatelessWidget {
       child: GlassContainer(
         useOwnLayer: true,
         quality: GlassQuality.premium,
-        settings: LiquidGlassSettings(
-          blur: 16,
-          glassColor: scheme.surface.withValues(alpha: 0.45),
-        ),
+        settings: sheetGlass(scheme),
         shape: const LiquidRoundedSuperellipse(
           borderRadius: AppTokens.radiusSheetFloating,
         ),

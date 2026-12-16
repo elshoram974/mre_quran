@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/core/widgets/app_sheet.dart';
 
@@ -44,6 +45,31 @@ void main() {
       },
     );
   }
+
+  testWidgets('an Apple sheet hides what is behind it', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light.copyWith(platform: TargetPlatform.iOS),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: ElevatedButton(
+              onPressed: () => AppSheet.show<void>(
+                context: context,
+                builder: (_) => const Text('body'),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    final glass = tester.widget<GlassContainer>(find.byType(GlassContainer));
+    // Long text is read on it, over the Quran's page as often as not.
+    expect(glass.settings!.glassColor.a, greaterThan(0.9));
+  });
 
   testWidgets('a short sheet clears the system bar at the bottom', (
     tester,

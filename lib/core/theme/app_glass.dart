@@ -22,6 +22,18 @@ LiquidGlassSettings navigationGlass(
   bodyMode: GlassBodyMode.clear,
 );
 
+/// The glass of an Apple bottom sheet. It lies over whatever was on screen,
+/// often the Quran's text, and holds long reading of its own, so it takes the
+/// tint of the navigation over text: what is behind never shows through the
+/// words.
+LiquidGlassSettings sheetGlass(ColorScheme scheme) => LiquidGlassSettings(
+  blur: AppTokens.chromeGlassBlur,
+  glassColor: scheme.surface.withValues(
+    alpha: AppTokens.chromeGlassTintOverText,
+  ),
+  bodyMode: GlassBodyMode.clear,
+);
+
 /// Whether an Apple platform's navigation is glass: not with high contrast
 /// asked for, where it is the solid raised surface.
 bool useNavigationGlass(BuildContext context) =>
