@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +8,7 @@ import 'package:mre_quran/core/time/ticking_clock.dart';
 import 'package:mre_quran/features/prayer/application/place_search_provider.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
 import 'package:mre_quran/features/prayer/data/location_source.dart';
+import 'package:mre_quran/features/prayer/data/place_name_source.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_alerts.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
@@ -37,6 +39,14 @@ class _SlowLocation implements LocationSource {
 }
 
 final _saved = PrayerPlace(30.0444, 31.2357, name: 'Cairo, Egypt');
+
+/// Names a place only when the test says so.
+class _SlowNames implements PlaceNameSource {
+  final Completer<String?> name = Completer<String?>();
+
+  @override
+  Future<String?> nameOf(PrayerPlace place, Locale locale) => name.future;
+}
 
 void main() {
   late MemoryPrayerRepository repository;
@@ -71,6 +81,30 @@ void main() {
     names = FakePlaceNameSource('Somewhere else');
     location = _SlowLocation();
     soon = FakePrayerSoonPlatform();
+  });
+
+  test('a name that comes after the provider is closed is dropped', () async {
+    final slow = _SlowNames();
+    repository.place = PrayerPlace(30.0444, 31.2357);
+    final c = ProviderContainer(
+      overrides: [
+        placeNameSourceProvider.overrideWithValue(slow),
+        reminderSchedulerProvider.overrideWithValue(scheduler),
+        prayerSoonPlatformProvider.overrideWithValue(soon),
+        locationSourceProvider.overrideWithValue(location),
+        prayerRepositoryProvider.overrideWithValue(repository),
+        clockProvider.overrideWithValue(() => DateTime(2026, 10, 8, 3)),
+        settingsRepositoryProvider.overrideWithValue(
+          MemorySettingsRepository(),
+        ),
+      ],
+    );
+    await c.read(prayerProvider.future);
+    c.dispose();
+    slow.name.complete('Cairo');
+    // Nothing is thrown, and nothing is kept.
+    await pumpEventQueue();
+    expect(repository.place!.name, isNull);
   });
 
   test('the saved place shows at once, without waiting for a fix', () async {

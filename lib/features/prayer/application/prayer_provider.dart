@@ -342,6 +342,8 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
     final name = await ref
         .read(placeNameSourceProvider)
         .nameOf(place, Locale(code));
+    // The name can come after the provider was rebuilt or closed.
+    if (!ref.mounted) return;
     final current = state.value;
     // Still the place asked about, and not named meanwhile.
     if (name == null || current == null || current.place != place) return;
