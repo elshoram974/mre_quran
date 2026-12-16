@@ -93,8 +93,9 @@ jobs:
 
       - name: Dart symbols to Crashlytics
         if: ${{ !inputs.dry_run }}
-        continue-on-error: true
-        run: tool/upload_dart_symbols.sh android
+        run: |
+          tool/upload_dart_symbols.sh android ||
+            echo "::warning::Crash symbols were not uploaded to Crashlytics."
 
   patch_ios:
     name: Patch iOS

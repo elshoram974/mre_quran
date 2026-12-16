@@ -119,6 +119,18 @@ tool/store_screenshots.py duo-inner <جهاز>    # ومفتوحًا من Device
 `<جهاز>` من `flutter devices`. الأداة تشغّل التطبيق بالعربية ثم الإنجليزية، وتضبط شريط الحالة، وتكتب صور JPEG في
 أماكنها أعلاه. المكان المعروض مكة المكرمة. صفحة التحفيظ غير مصوّرة عمدًا حتى لا تبدو القائمة موجهة للأطفال.
 
+## تقارير الأعطال (Crashlytics)
+
+الرموز تُرفع وحدها مع كل بناء، ولا مفتاح لها:
+
+- **Android:** ملف R8 ترفعه إضافة Gradle، ورموز Dart يرفعها `tool/upload_dart_symbols.sh android` (في الإصدار وفي
+  الـ patch).
+- **iOS:** ملفات dSYM، ومنها رموز Dart، يرفعها `tool/upload_dart_symbols.sh ios` على Codemagic.
+
+إن فشل الرفع لا يفشل الإصدار، ويظهر تحذير في السجل. الرموز محفوظة مع التشغيلة (GitHub: `android-symbols`،
+Codemagic: artifacts) فتُرفع يدويًا بالأداة نفسها. لم تُجرَّب تشغيلة CI بعد: بعد أول إصدار تأكد في Firebase Console
+← Crashlytics أنه لا توجد dSYM مفقودة.
+
 ## إصلاح سريع (patch)
 
 Actions ← «Shorebird Patch» من الفرع الذي فيه الإصلاح. يصل لكود Dart فقط. أي تغيير في كود أندرويد أو iOS أو

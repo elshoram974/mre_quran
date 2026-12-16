@@ -39,8 +39,8 @@
 - **Reason:** The owner needs crash data to fix problems before and after release. The privacy policy,
   the Data safety answers and the App Privacy answers say what a report holds.
 - **Release builds:** they are obfuscated (`--obfuscate --split-debug-info=build/symbols`); upload the
-  Dart symbols after each build or the Dart stack traces stay unreadable:
-  `firebase crashlytics:symbols:upload --app=<Firebase app ID> build/symbols`.
+  symbols after each build or the stack traces stay unreadable. `tool/upload_dart_symbols.sh` does it: the
+  Dart symbols on Android, the archive's dSYMs on iOS. The release workflows (GitHub and Codemagic) run it, and
   `tool/build_android_release.sh` builds and uploads in one step.
 - **Breadcrumbs:** every `AppLogger.debug` line also goes to Crashlytics' log (`AppLogger.attach`), so a report
   carries the steps before it; the lines name kinds of failures and steps, never what the person read or where

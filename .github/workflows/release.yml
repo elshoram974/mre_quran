@@ -175,8 +175,9 @@ jobs:
 
       - name: Dart symbols to Crashlytics
         if: env.REUSE == ''
-        continue-on-error: true
-        run: tool/upload_dart_symbols.sh android
+        run: |
+          tool/upload_dart_symbols.sh android ||
+            echo "::warning::Crash symbols were not uploaded to Crashlytics."
 
       - name: Keep the symbols
         if: env.REUSE == ''

@@ -69,8 +69,10 @@ workflows:
           shorebird release ios --flutter-version 3.50.2 \
             --obfuscate --split-debug-info=build/symbols \
             --export-options-plist="$HOME/export_options.plist"
-      - name: Dart symbols to Crashlytics
-        script: tool/upload_dart_symbols.sh ios || echo "Symbols not uploaded"
+      - name: Crash symbols to Crashlytics
+        script: |
+          tool/upload_dart_symbols.sh ios \
+            || echo "WARNING: crash symbols not uploaded. The dSYMs are in the artifacts."
       - name: Store page
         # A failure here must not lose the build: Shorebird has already recorded
         # this version, so it has to reach App Store Connect.
@@ -82,6 +84,7 @@ workflows:
     artifacts:
       - build/ios/ipa/*.ipa
       - build/symbols/**
+      - build/ios/archive/*.xcarchive/dSYMs/**
     publishing:
       app_store_connect:
         auth: integration
