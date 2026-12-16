@@ -4140,7 +4140,7 @@ abstract class AppLocalizations {
   /// No description provided for @widgetPreviewIosHint.
   ///
   /// In en, this message translates to:
-  /// **'Previews show the default Android designs. On iPhone, widgets follow your choices and Home Screen appearance.'**
+  /// **'Previews show the default designs. On iPhone, widgets follow your choices and Home Screen appearance.'**
   String get widgetPreviewIosHint;
 
   /// No description provided for @copyText.

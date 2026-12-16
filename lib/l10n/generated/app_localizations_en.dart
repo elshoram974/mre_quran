@@ -2439,7 +2439,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get widgetPreviewIosHint =>
-      'Previews show the default Android designs. On iPhone, widgets follow your choices and Home Screen appearance.';
+      'Previews show the default designs. On iPhone, widgets follow your choices and Home Screen appearance.';
 
   @override
   String get copyText => 'Copy';

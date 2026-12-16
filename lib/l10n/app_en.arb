@@ -1643,7 +1643,7 @@
   "shareAsImage": "Share as image",
   "printAyahs": "Print verses",
   "printFailed": "Could not print. Please try again.",
-  "widgetPreviewIosHint": "Previews show the default Android designs. On iPhone, widgets follow your choices and Home Screen appearance.",
+  "widgetPreviewIosHint": "Previews show the default designs. On iPhone, widgets follow your choices and Home Screen appearance.",
   "copyText": "Copy",
   "ayahsCopied": "Copied",
   "shareFailed": "Could not share",

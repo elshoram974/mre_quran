@@ -2423,7 +2423,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get widgetPreviewIosHint =>
-      'تعرض الصور تصميم أندرويد الافتراضي. على iPhone تتبع الأداة إعداداتك ومظهر الشاشة الرئيسية.';
+      'تعرض الصور التصميم الافتراضي. على iPhone تتبع الأداة إعداداتك ومظهر الشاشة الرئيسية.';
 
   @override
   String get copyText => 'نسخ';
