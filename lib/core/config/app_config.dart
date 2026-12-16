@@ -144,15 +144,19 @@ abstract final class AppConfig {
         'query_place_id': ?placeId,
       });
 
-  /// The app's page in Google Play. Leave it empty until the app is there:
-  /// an empty address is left out of everything that shares the app.
-  static const String googlePlayUrl = '';
+  /// The app's page in Google Play; while the app is in closed testing it
+  /// opens for testers only. Remote Config's `play_store_link` goes over it,
+  /// and an empty address is left out of everything that shares the app.
+  static const String googlePlayUrl =
+      'https://play.google.com/store/apps/details?id=net.mrecode.mre_quran';
 
-  /// The app's page in the App Store. Empty until it is there.
-  static const String appStoreUrl = '';
+  /// The app's page in the App Store, with no country, so that it opens in
+  /// the reader's own store (`app_store_link`).
+  static const String appStoreUrl = 'https://apps.apple.com/app/id6845454966';
 
-  /// The app's page in Huawei AppGallery. Empty until it is there.
-  static const String appGalleryUrl = '';
+  /// The app's page in Huawei AppGallery (`app_gallery_link`).
+  static const String appGalleryUrl =
+      'https://appgallery.huawei.com/app/C120233613';
 
   /// The stores, each with the name people know it by (which never changes
   /// with the language) and its address; the ones with no address are

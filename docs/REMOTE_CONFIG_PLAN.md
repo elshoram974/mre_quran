@@ -51,7 +51,7 @@ Play لا تُرفعان معًا دائمًا.
 
 ### ب) روابط المتاجر
 
-`play_store_link`، `app_store_link`، `app_gallery_link`. الآن فارغة في `AppConfig`، لأن صفحات المتاجر لم تُنشأ.
+`play_store_link`، `app_store_link`، `app_gallery_link`. مكتوبة في `AppConfig`.
 لو لم تكن Remote Config، فالنسخة الأولى لن تعرف أبدًا إلى أين ترسل المستخدم ليحدّث. الافتراضي داخل التطبيق
 يبقى في `lib/core/config/app_config.dart` (قاعدة `AGENTS.md`)، وRemote Config يغطّي عليه فقط.
 
@@ -106,8 +106,8 @@ Play لا تُرفعان معًا دائمًا.
 1. Firebase console، مشروع `mre-golden-quran-2026`، ثم Remote Config.
 2. القائمة (⋮) ثم «Publish from a file» (نشر من ملف)، واختر `firebase/remote_config_template.json`، ثم Publish.
    يضع المجموعات الخمس (`App_Update`، `Store_Links`، `Content`، `Legal`، `Support`) بمفاتيحها ووصف كل مفتاح.
-3. القيم في القالب لا تطلب أي تحديث ولا تخفي شيئًا. روابط المتاجر فارغة (فتبقى روابط
-   `AppConfig`) حتى تُنشأ صفحات المتاجر، ثم تُكتب هنا بلا تحديث للتطبيق.
+3. القيم في القالب لا تطلب أي تحديث ولا تخفي شيئًا. روابط المتاجر مكتوبة فيه، وتتغير من الـ console بلا تحديث
+   للتطبيق.
 4. عند كل رفع لنسخة جديدة: ارفع `current_version` للمتجر المعني إلى رقم بنائها، و`show_update: true` ليُعرض
    التحديث الاختياري. `min_build` لا يُرفع إلا لسبب قوي (القسم 2-أ)، فهو يغلق التطبيق كله على النسخ الأقدم.
 5. اختبار `test/core/remote_config/remote_values_test.dart` يتأكد أن القالب يحمل كل مفتاح يقرؤه التطبيق؛ مفتاح

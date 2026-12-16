@@ -514,7 +514,7 @@
 - **Identity:** `AppSnackBar` (the app's mark, the accent's edge), `AppBrand` (the mark and the name) on the
   confirmation and hint sheets, and one set of paper, edge and corners for dialogs, the time picker, menus and
   tooltips in `AppTheme`. `AppMark` draws the launch screen's star.
-- **The app's links:** `AppConfig.googlePlayUrl`, `appStoreUrl` and `appGalleryUrl`, empty until the app is in that
+- **The app's links:** `AppConfig.googlePlayUrl`, `appStoreUrl` and `appGalleryUrl`, each the app's page in that
   store. `StoreLink.available` keeps the ones that are real web addresses. Shared ayahs (as text or beside pictures)
   end with the app's name and one line per store, each line from the right; copying takes the ayahs alone. A
   *Share the app* tile in the settings sends the same lines, and is not there while no store has the app.

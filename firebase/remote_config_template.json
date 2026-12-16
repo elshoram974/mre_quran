@@ -17,21 +17,21 @@
       "parameters": {
         "play_store_link": {
           "defaultValue": {
-            "value": ""
+            "value": "https://play.google.com/store/apps/details?id=net.mrecode.mre_quran"
           },
           "description": "رابط صفحة التطبيق في Google Play، مثل https://play.google.com/store/apps/details?id=net.mrecode.mre_quran. يفتحه زر التحديث ويُضاف للمشاركة. فارغ = رابط AppConfig داخل التطبيق. يُقبل https وhttp فقط.",
           "valueType": "STRING"
         },
         "app_store_link": {
           "defaultValue": {
-            "value": ""
+            "value": "https://apps.apple.com/app/id6845454966"
           },
           "description": "رابط صفحة التطبيق في App Store، مثل https://apps.apple.com/app/id1234567890. يفتحه زر التحديث على iOS ويُضاف للمشاركة. فارغ = رابط AppConfig داخل التطبيق. يُقبل https وhttp فقط.",
           "valueType": "STRING"
         },
         "app_gallery_link": {
           "defaultValue": {
-            "value": ""
+            "value": "https://appgallery.huawei.com/app/C120233613"
           },
           "description": "رابط صفحة التطبيق في Huawei AppGallery، مثل https://appgallery.huawei.com/app/C123456789. يفتحه زر التحديث لمن ثبّت من AppGallery ويُضاف للمشاركة. فارغ = رابط AppConfig. https وhttp فقط.",
           "valueType": "STRING"
