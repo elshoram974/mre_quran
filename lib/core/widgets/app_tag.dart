@@ -20,19 +20,24 @@ enum AppTagTone {
 /// A small label on a rounded background, for a note about an item such as
 /// "after Maghrib only", or a fact about it such as "Meccan" or "7 ayahs".
 class AppTag extends StatelessWidget {
-  /// Creates a tag reading [label], with an optional leading [icon].
+  /// Creates a tag reading [label], with an optional leading [icon] or
+  /// [mark], a drawing that takes an icon's size and colour.
   const AppTag(
     this.label, {
     super.key,
     this.icon,
+    this.mark,
     this.tone = AppTagTone.accent,
-  });
+  }) : assert(icon == null || mark == null, 'one leading mark');
 
   /// The text.
   final String label;
 
   /// A small icon before the text.
   final IconData? icon;
+
+  /// A drawing before the text, where no icon fits.
+  final Widget? mark;
 
   /// Its colours.
   final AppTagTone tone;
@@ -69,12 +74,18 @@ class AppTag extends StatelessWidget {
         color: background,
         borderRadius: BorderRadius.circular(AppTokens.radiusField),
       ),
-      child: icon == null
+      child: icon == null && mark == null
           ? text
           : Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: AppTokens.iconSmall, color: foreground),
+                IconTheme.merge(
+                  data: IconThemeData(
+                    size: AppTokens.iconSmall,
+                    color: foreground,
+                  ),
+                  child: mark ?? Icon(icon),
+                ),
                 const SizedBox(width: AppTokens.spaceTiny),
                 Flexible(child: text),
               ],

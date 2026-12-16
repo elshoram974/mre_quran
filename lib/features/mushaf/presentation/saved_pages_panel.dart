@@ -90,7 +90,7 @@ class SavedPagesPanel extends ConsumerWidget {
           if (nearest != null) ...[
             FilledButton.tonalIcon(
               onPressed: () => onGo(nearest),
-              icon: const Icon(Icons.near_me_outlined),
+              icon: const Icon(Icons.find_in_page_outlined),
               label: Text(l10n.printedNearestSaved(digits(nearest))),
             ),
             const SizedBox(height: AppTokens.spaceLarge),

@@ -431,8 +431,8 @@ class _FollowButton extends ConsumerWidget {
           unawaited(detached.catchUp());
         }
       },
-      icon: const Icon(Icons.location_searching_rounded),
-      selectedIcon: const Icon(Icons.my_location_rounded),
+      icon: const Icon(Icons.auto_stories_outlined),
+      selectedIcon: const Icon(Icons.auto_stories_rounded),
     );
   }
 }

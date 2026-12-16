@@ -55,7 +55,7 @@ class ReaderPlaybackLayer extends ConsumerWidget {
         : Align(
             alignment: AlignmentDirectional.center,
             child: ActionChip(
-              avatar: const Icon(Icons.my_location_rounded),
+              avatar: const Icon(Icons.auto_stories_rounded),
               label: Text(context.l10n.readerListenFollow),
               backgroundColor: Theme.of(context)
                   .colorScheme

@@ -52,7 +52,7 @@ class PageElsewhereOptions extends ConsumerWidget {
           TextButton.icon(
             onPressed: () =>
                 ref.read(readingPositionProvider.notifier).setPage(nearest),
-            icon: const Icon(Icons.near_me_outlined),
+            icon: const Icon(Icons.find_in_page_outlined),
             label: Text(l10n.printedNearestSaved(digits(nearest))),
           ),
           TextButton.icon(

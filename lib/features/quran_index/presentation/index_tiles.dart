@@ -7,6 +7,7 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_tag.dart';
 import '../../../core/widgets/press_scale.dart';
 import '../domain/quran_metadata.dart';
+import 'revelation_mark.dart';
 
 /// The tag that says where [surah] was revealed: one colour for Meccan, another
 /// for Medinan, so the two kinds tell apart at a glance down the list.
@@ -23,10 +24,12 @@ class RevelationTag extends StatelessWidget {
     return switch (surah.revelation) {
       Revelation.meccan => AppTag(
         l10n.revelationMeccan,
+        mark: const RevelationMark(Revelation.meccan),
         tone: AppTagTone.primary,
       ),
       Revelation.medinan => AppTag(
         l10n.revelationMedinan,
+        mark: const RevelationMark(Revelation.medinan),
         tone: AppTagTone.accent,
       ),
     };
@@ -342,7 +345,7 @@ class IndexRow extends StatelessWidget {
       if (current)
         AppTag(
           context.l10n.indexYouAreHere,
-          icon: Icons.my_location_rounded,
+          icon: Icons.auto_stories_rounded,
           tone: AppTagTone.primary,
         ),
       ...this.tags,

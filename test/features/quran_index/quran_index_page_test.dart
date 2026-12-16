@@ -500,9 +500,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('العلق'), findsOneWidget);
     expect(find.text('ترتيب النزول ١'), findsOneWidget);
+    // In the Mushaf's order al-Muddaththir (74) would come first.
     expect(
       tester.getTopLeft(find.text('العلق')).dy,
-      lessThan(tester.getTopLeft(find.text('الفاتحة')).dy),
+      lessThan(tester.getTopLeft(find.text('المدثر')).dy),
     );
     // No juz headings: the juz do not follow each other in this order.
     expect(find.text('الجزء ٣٠'), findsNothing);

@@ -14,6 +14,7 @@ import '../../mushaf/presentation/asbab_sheet.dart';
 import '../../quran_text/application/asbab_provider.dart';
 import '../domain/quran_metadata.dart';
 import 'index_tiles.dart';
+import 'revelation_mark.dart';
 
 /// Shows what there is to know about [surah]: where it was revealed, how many
 /// ayahs, its place in the Mushaf and in the order of revelation, the surahs
@@ -144,6 +145,7 @@ class SurahInfo extends ConsumerWidget {
                 surah.revelation == Revelation.meccan
                     ? l10n.revelationMeccan
                     : l10n.revelationMedinan,
+                mark: RevelationMark(surah.revelation),
               ),
               _Fact(
                 l10n.surahInfoRevelationOrder,
@@ -206,10 +208,13 @@ class SurahInfo extends ConsumerWidget {
 /// One fact of the surah: what it is at the start, its value at the end in
 /// the accent colour. Both wrap, so large text never pushes the value out.
 class _Fact extends StatelessWidget {
-  const _Fact(this.label, this.value);
+  const _Fact(this.label, this.value, {this.mark});
 
   final String label;
   final String value;
+
+  /// A drawing before the value.
+  final Widget? mark;
 
   @override
   Widget build(BuildContext context) {
@@ -226,6 +231,16 @@ class _Fact extends StatelessWidget {
             children: [
               Expanded(child: Text(label, style: theme.textTheme.bodyLarge)),
               const SizedBox(width: AppTokens.spaceMedium),
+              if (mark != null) ...[
+                IconTheme.merge(
+                  data: IconThemeData(
+                    size: AppTokens.iconMedium,
+                    color: theme.colorScheme.primary,
+                  ),
+                  child: mark!,
+                ),
+                const SizedBox(width: AppTokens.spaceTiny),
+              ],
               Flexible(
                 child: Text(
                   value,
