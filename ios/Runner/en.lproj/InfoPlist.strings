@@ -1,3 +1,7 @@
 "CFBundleDisplayName" = "Mushafi";
 "CFBundleName" = "Mushafi";
 "NSPhotoLibraryAddUsageDescription" = "Saves the ayah image you share to your photo library.";
+"NSLocationWhenInUseUsageDescription" = "Your location is used for prayer times and the Qibla direction, worked out on your device. An approximate location is sent to OpenStreetMap and Google Maps to name the place and find nearby mosques.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Your location is used for prayer times, the Qibla direction and nearby mosques; the app does not track your location in the background.";
+"NSAlarmKitUsageDescription" = "The prayer alarms you set ring like the Clock app's, over the lock screen, with Stop and Snooze.";
+"NSMotionUsageDescription" = "The Qibla compass reads your device's motion sensors to tell which way the phone points and how it is tilted; the readings never leave your device.";

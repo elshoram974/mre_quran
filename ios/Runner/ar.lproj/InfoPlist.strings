@@ -1,3 +1,7 @@
 "CFBundleDisplayName" = "مصحفي";
 "CFBundleName" = "مصحفي";
 "NSPhotoLibraryAddUsageDescription" = "يحفظ صورة الآية التي تشاركها في مكتبة صورك.";
+"NSLocationWhenInUseUsageDescription" = "يُستخدم موقعك لمواقيت الصلاة واتجاه القبلة، وتُحسب على جهازك. ويُرسل موقع تقريبي إلى OpenStreetMap وخرائط جوجل لتسمية المكان وإيجاد المساجد القريبة.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "يُستخدم موقعك لمواقيت الصلاة واتجاه القبلة وإيجاد المساجد القريبة، ولا يتتبّع التطبيق موقعك في الخلفية.";
+"NSAlarmKitUsageDescription" = "منبهات الصلاة التي تضبطها ترن كمنبه الساعة، فوق شاشة القفل، مع الإيقاف والغفوة.";
+"NSMotionUsageDescription" = "تقرأ بوصلة القبلة حساسات الحركة لتعرف اتجاه الهاتف وميله، ولا تغادر قراءاتها جهازك.";
