@@ -64,7 +64,9 @@
 8. **أول تجربة:** Release & Deploy، علّم `ios` بس، و`publish_mode: draft` (TestFlight).
 
 مع كل إصدار `publish` يرسل `ios-release` صفحة App Store (النصوص دائمًا، والصور عند `upload_screenshots: auto`)
-بمفتاح `CI CD` قبل رفع النسخة. إن فشلت هذه الخطوة تُرفع النسخة ويظهر تحذير في السجل.
+بمفتاح `CI CD` قبل رفع النسخة. إن فشلت هذه الخطوة تظهر **Store page** فاشلة في Codemagic وتُرفع النسخة، فافتح
+سجلها. لرفع الصور وحدها بلا بناء: Actions ← «Store listing» ← `app_store` (يلزم `ASC_*`). إصدار «Waiting for Review»
+لا تتغير صوره: اسحبه من المراجعة أولًا.
 
 ## إصدار جديد
 

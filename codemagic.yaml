@@ -19,9 +19,9 @@ workflows:
       vars:
         # An App Store release takes its store page with it.
         STORE_PAGE: 'send'
-        # auto replaces the live screenshots with the repository's; skip leaves
-        # them. The GitHub release workflow sets it per run.
-        UPLOAD_SCREENSHOTS: 'skip'
+        # UPLOAD_SCREENSHOTS is not set here, so that nothing stands over the
+        # value the GitHub release workflow sends: auto replaces the live
+        # screenshots with the repository's, anything else leaves them.
     # No cache: Codemagic keeps one for each workflow and only adds to it, old
     # Shorebird Flutters and packages included, for a few releases a month.
     scripts:
@@ -76,12 +76,16 @@ workflows:
             || echo "WARNING: crash symbols not uploaded. The dSYMs are in the artifacts."
       - name: Store page
         # A failure here must not lose the build: Shorebird has already recorded
-        # this version, so it has to reach App Store Connect.
+        # this version, so it has to reach App Store Connect. The step shows as
+        # failed and the build goes on.
+        ignore_failure: true
         script: |
+          set -e
           if [ "$STORE_PAGE" != "send" ]; then exit 0; fi
+          echo "Screenshots: ${UPLOAD_SCREENSHOTS:-skip}"
           cd ios
-          bundle install && bundle exec fastlane release \
-            || echo "WARNING: the store page was not sent. Read the log above."
+          bundle install
+          bundle exec fastlane release
     artifacts:
       - build/ios/ipa/*.ipa
       - build/symbols/**
