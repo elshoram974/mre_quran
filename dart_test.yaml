@@ -1,0 +1,3 @@
+tags:
+  # Compares against images drawn on macOS; CI (Linux) leaves these out.
+  golden:

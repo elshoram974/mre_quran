@@ -1,0 +1,128 @@
+name: Shorebird Patch
+
+# An over-the-air fix to the Dart code of a release already installed. Nothing
+# goes to any store. Run by hand from the branch holding the fix. What a patch
+# cannot carry (native code, assets, fonts, a new permission) needs a new
+# release instead: docs/RELEASE.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      android:
+        description: 'Patch Android (Google Play and AppGallery installs)'
+        type: boolean
+        default: true
+      ios:
+        description: 'Patch iOS'
+        type: boolean
+        default: false
+      release_version:
+        description: 'The release to patch, e.g. 1.0.1+3. Empty: the version in pubspec.yaml.'
+        type: string
+        default: ''
+      dry_run:
+        description: 'Build the patch without publishing it'
+        type: boolean
+        default: false
+      allow_asset_diffs:
+        description: 'Publish even if assets changed. The changed files do NOT reach phones.'
+        type: boolean
+        default: false
+
+concurrency:
+  group: shorebird-patch-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+
+jobs:
+  patch_android:
+    name: Patch Android
+    if: inputs.android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android/ndk /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo apt-get clean
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: '17'
+          cache: gradle
+
+      - name: Setup Shorebird
+        uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
+
+      - name: Signing key and Maps key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          MAPS_API_KEY: ${{ secrets.MAPS_API_KEY }}
+        run: |
+          set -e
+          echo "$KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
+          {
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyPassword=$KEY_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "storeFile=upload-keystore.jks"
+          } > android/key.properties
+          echo "MAPS_API_KEY=$MAPS_API_KEY" >> android/local.properties
+
+      - name: Shorebird patch
+        env:
+          GRADLE_OPTS: '-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs=-Xmx4096m'
+          RELEASE: ${{ inputs.release_version }}
+        run: |
+          set -e
+          version=${RELEASE:-$(grep '^version:' pubspec.yaml | awk '{print $2}')}
+          flags=(--release-version "$version" --split-debug-info=build/symbols --no-confirm)
+          if [ "${{ inputs.dry_run }}" = "true" ]; then flags+=(--dry-run); fi
+          if [ "${{ inputs.allow_asset_diffs }}" = "true" ]; then flags+=(--allow-asset-diffs); fi
+          shorebird patch android "${flags[@]}"
+          echo "Patched $version (dry run: ${{ inputs.dry_run }})." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Dart symbols to Crashlytics
+        if: ${{ !inputs.dry_run }}
+        continue-on-error: true
+        run: tool/upload_dart_symbols.sh android
+
+  patch_ios:
+    name: Patch iOS
+    if: inputs.ios
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Shorebird
+        uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
+
+      - name: Maps key
+        env:
+          MAPS_API_KEY: ${{ secrets.IOS_MAPS_API_KEY }}
+        run: echo "GOOGLE_MAPS_API_KEY=$MAPS_API_KEY" > ios/Flutter/GoogleMaps.xcconfig
+
+      # The signing files live on Codemagic; a patch needs only the compiled
+      # Dart, so it is built without signing.
+      - name: Shorebird patch
+        env:
+          RELEASE: ${{ inputs.release_version }}
+        run: |
+          set -e
+          version=${RELEASE:-$(grep '^version:' pubspec.yaml | awk '{print $2}')}
+          flags=(--release-version "$version" --split-debug-info=build/symbols --no-confirm --no-codesign)
+          if [ "${{ inputs.dry_run }}" = "true" ]; then flags+=(--dry-run); fi
+          if [ "${{ inputs.allow_asset_diffs }}" = "true" ]; then flags+=(--allow-asset-diffs); fi
+          shorebird patch ios "${flags[@]}"
+          echo "Patched $version (dry run: ${{ inputs.dry_run }})." >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,67 @@
+default_platform(:android)
+
+# Where Shorebird leaves the bundle, from android/.
+AAB_PATH = '../build/app/outputs/bundle/release/app-release.aab'.freeze
+
+# The release notes, one folder a language. The store listing itself is managed
+# in the consoles; only the bundle and these notes are sent.
+PLAY_METADATA = 'fastlane/metadata/android'.freeze
+
+def artifact!(options)
+  path = options[:aab_path] || AAB_PATH
+  UI.user_error!("No bundle at #{File.expand_path(path)}") unless File.exist?(File.expand_path(path))
+  path
+end
+
+# Lane options arrive as strings.
+def draft?(options)
+  options[:submit].to_s.strip.downcase == 'false'
+end
+
+# AppGallery refuses a submission while it is still processing the bundle.
+def submit_huawei!(credentials)
+  attempts = 6
+  attempts.times do |attempt|
+    begin
+      huawei_appgallery_connect_submit_for_review(credentials)
+      return
+    rescue StandardError => e
+      busy = ['204144727', '204144660', 'being compiled', 'currently processing']
+      raise e unless busy.any? { |code| e.message.include?(code) } && attempt < attempts - 1
+
+      UI.important('AppGallery is still processing the bundle; trying again in a minute.')
+      sleep(60)
+    end
+  end
+end
+
+platform :android do
+  desc 'Send the bundle and release notes to a Google Play track (closed testing by default)'
+  lane :deploy_play_store do |options|
+    upload_to_play_store(
+      track: options[:track] || 'alpha',
+      aab: artifact!(options),
+      json_key: ENV['PLAY_CONFIG_JSON'],
+      release_status: draft?(options) ? 'draft' : 'completed',
+      metadata_path: PLAY_METADATA,
+      skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+      skip_upload_changelogs: false
+    )
+  end
+
+  desc 'Send the bundle to Huawei AppGallery'
+  lane :deploy_huawei do |options|
+    credentials = {
+      client_id: ENV['HUAWEI_CLIENT_ID'],
+      client_secret: ENV['HUAWEI_CLIENT_SECRET'],
+      app_id: ENV['HUAWEI_APP_ID']
+    }
+    huawei_appgallery_connect(
+      credentials.merge(apk_path: artifact!(options), is_aab: true, submit_for_review: false)
+    )
+    submit_huawei!(credentials) unless draft?(options)
+  end
+end

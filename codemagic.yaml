@@ -1,0 +1,62 @@
+# iOS releases: built and signed here, uploaded to TestFlight. Started by the
+# GitHub "Release & Deploy" workflow, or by hand. Setting it up: docs/RELEASE.md.
+workflows:
+  ios-release:
+    name: iOS release (Shorebird, TestFlight)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: 'CI CD'
+    environment:
+      flutter: 3.50.2
+      xcode: latest
+      groups:
+        - shorebird_credentials # SHOREBIRD_TOKEN
+        - mushafi_keys # GOOGLE_MAPS_API_KEY
+    cache:
+      cache_paths:
+        - $HOME/.shorebird
+        - $HOME/.pub-cache
+    scripts:
+      - name: Maps key
+        script: echo "GOOGLE_MAPS_API_KEY=$GOOGLE_MAPS_API_KEY" > ios/Flutter/GoogleMaps.xcconfig
+      - name: Packages
+        script: |
+          set -e
+          flutter pub get
+          flutter build ios --config-only
+      - name: Code signing
+        script: |
+          set -e
+          keychain initialize
+          for bundle in net.mrecode.mreQuran net.mrecode.mreQuran.PrayerWidget; do
+            app-store-connect fetch-signing-files "$bundle" --type IOS_APP_STORE --create
+          done
+          keychain add-certificates
+          # Writes $HOME/export_options.plist for the profiles fetched.
+          xcode-project use-profiles
+      - name: Shorebird
+        script: |
+          if [ ! -d "$HOME/.shorebird" ]; then
+            curl --proto '=https' --tlsv1.2 -sSf \
+              https://raw.githubusercontent.com/shorebirdtech/install/main/install.sh | bash
+          fi
+      - name: Release
+        script: |
+          set -e
+          export PATH="$HOME/.shorebird/bin:$PATH"
+          shorebird release ios --flutter-version 3.50.2 \
+            --obfuscate --split-debug-info=build/symbols \
+            --export-options-plist="$HOME/export_options.plist"
+      - name: Dart symbols to Crashlytics
+        script: tool/upload_dart_symbols.sh ios || echo "Symbols not uploaded"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - build/symbols/**
+    publishing:
+      app_store_connect:
+        auth: integration
+        # Internal testers get the build in TestFlight. Nothing is submitted to
+        # the App Store.
+        submit_to_testflight: false
+        submit_to_app_store: false

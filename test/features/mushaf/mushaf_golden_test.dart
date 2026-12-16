@@ -236,7 +236,9 @@ void main() {
           find.byType(MushafPageView),
           matchesGoldenFile('goldens/page_${page}_$name.png'),
         );
-      });
+        // Compared only where the images were drawn (macOS): CI leaves them
+        // out.
+      }, tags: 'golden');
     }
   }
 }

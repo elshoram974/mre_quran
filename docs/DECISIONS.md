@@ -2103,3 +2103,14 @@ the same cache.
 - **Only what may be used:** classical works from Quranpedia's licensed data, without the modern editors'
   introductions and footnotes. Contemporary tafsirs (Al-Saadi, Ibn Ashur) wait for written permission.
 
+## D-148: Releases by CI with Shorebird, to closed testing
+
+- **Asked:** updates by CI/CD with Shorebird as the ledger app does them; Google Play is still in closed testing, so
+  updates go to closed testing until the owner says otherwise (2026-12-16).
+- **Decision:** a push to `production` runs the checks, builds a Shorebird release of the Android bundle
+  (obfuscated, symbols to Crashlytics) and sends it with its release notes to the Play track in the repository
+  variable `PLAY_TRACK`, `alpha` (closed testing) when unset. Huawei and iOS (Codemagic, TestFlight) are run by hand.
+  Dart fixes go out with the patch workflow. The store listing is never uploaded: it is managed in the consoles.
+- **Why not production:** moving there is the owner's decision, made by setting one variable.
+- Setup and secrets: `docs/RELEASE.md`.
+

@@ -7,7 +7,10 @@
 - Run `dart format --output=none --set-exit-if-changed lib test`.
 - Run `flutter analyze` and `flutter test` before committing.
 - Measure performance with the commands in `docs/PERFORMANCE.md` after changing start-up, the shell, sheets, or the index.
-- Build Android release candidates with `tool/build_android_release.sh`: it runs
+- Releases are built by CI with Shorebird and go to Google Play's closed testing until the owner says otherwise
+  (`docs/RELEASE.md`). Raise the build number in `pubspec.yaml` and rewrite the release notes under
+  `android/fastlane/metadata/android/*/changelogs/` for each one.
+- Build Android release candidates on this machine with `tool/build_android_release.sh`: it runs
   `flutter build appbundle --release --obfuscate --split-debug-info=build/symbols` and uploads the Dart
   symbols to Crashlytics, without which its crash reports cannot be read.
 
