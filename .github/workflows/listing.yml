@@ -1,26 +1,36 @@
 # The store listings, from the files in the repository (docs/RELEASE.md). Run by
-# hand only: what it sends replaces what the consoles show.
+# hand only: what it sends replaces what the consoles show. Tick a store alone
+# to send only its page, and choose its texts, its pictures, or both.
 name: Store listing
 
 on:
   workflow_dispatch:
     inputs:
       google_play:
-        description: 'Google Play: texts, icon, feature graphic, screenshots'
+        description: 'Google Play'
         type: boolean
         default: false
+      huawei:
+        description: 'Huawei AppGallery (waits for a submission from its console)'
+        type: boolean
+        default: false
+      app_store:
+        description: 'App Store (nothing is submitted)'
+        type: boolean
+        default: false
+      send:
+        description: 'What to send to the stores ticked above'
+        type: choice
+        options: [texts and pictures, texts only, pictures only]
+        default: texts and pictures
       google_play_check_only:
         description: 'Google Play: only check the listing, publish nothing'
         type: boolean
         default: true
-      huawei:
-        description: 'Huawei AppGallery: description, introduction, what is new'
-        type: boolean
-        default: false
-      app_store:
-        description: 'App Store: texts and screenshots (nothing is submitted)'
-        type: boolean
-        default: false
+
+env:
+  TEXTS: ${{ inputs.send != 'pictures only' }}
+  PICTURES: ${{ inputs.send != 'texts only' }}
 
 jobs:
   google_play:
@@ -50,7 +60,8 @@ jobs:
           set -e
           [ -n "$PLAY_JSON_BASE64" ] || { echo "::error::The secret PLAY_JSON_BASE64 is not set."; exit 1; }
           echo "$PLAY_JSON_BASE64" | base64 --decode > play_config.json
-          bundle exec fastlane upload_listing track:"$PLAY_TRACK" check:"$CHECK"
+          echo "Google Play: texts $TEXTS, pictures $PICTURES, check only $CHECK." >> "$GITHUB_STEP_SUMMARY"
+          bundle exec fastlane upload_listing track:"$PLAY_TRACK" check:"$CHECK" texts:"$TEXTS" pictures:"$PICTURES"
 
   huawei:
     name: Huawei AppGallery
@@ -74,7 +85,10 @@ jobs:
           HUAWEI_CLIENT_ID: ${{ secrets.HUAWEI_CLIENT_ID }}
           HUAWEI_CLIENT_SECRET: ${{ secrets.HUAWEI_CLIENT_SECRET }}
           HUAWEI_APP_ID: ${{ secrets.HUAWEI_APP_ID }}
-        run: bundle exec fastlane upload_huawei_listing
+        run: |
+          set -e
+          echo "AppGallery: texts $TEXTS, pictures $PICTURES. Submit them from its console." >> "$GITHUB_STEP_SUMMARY"
+          bundle exec fastlane upload_huawei_listing texts:"$TEXTS" pictures:"$PICTURES"
 
   app_store:
     name: App Store
@@ -101,4 +115,5 @@ jobs:
         run: |
           set -e
           [ -n "$ASC_KEY_BASE64" ] || { echo "::error::The secret ASC_KEY_BASE64 is not set."; exit 1; }
-          bundle exec fastlane upload_listing
+          echo "App Store: texts $TEXTS, screenshots $PICTURES." >> "$GITHUB_STEP_SUMMARY"
+          bundle exec fastlane upload_listing texts:"$TEXTS" pictures:"$PICTURES"

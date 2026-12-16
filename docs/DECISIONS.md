@@ -2266,3 +2266,17 @@ the same cache.
 - **So:** the first opening of a day plans once (unless the background already did), to keep the days ahead full; the
   later ones plan nothing.
 - **Accepted:** what no input covers (a Shorebird patch that changes the words of a notice) takes effect the next day.
+
+## D-162: Each store's page goes with its release, its texts and pictures chosen apart
+
+- **Asked:** the App Store and Google Play releases went out without their screenshots; every store's page sent from
+  the GitHub options, the pictures of one store alone if wanted, AppGallery included (2026-12-16).
+- **Was:** the iOS lane read its folders relative to where fastlane runs its actions and found nothing, yet said it had
+  uploaded; a Google Play release sent the bundle and notes only; AppGallery's pictures were put in by hand.
+- **Decision:** in «Release & Deploy», `store_texts` and `pictures_google_play`, `pictures_huawei`,
+  `pictures_app_store` (all on) send each store's page with its release; «Store listing» sends texts, pictures or both
+  to the stores ticked, without a release. Fastfile paths are absolute. AppGallery's name is the label under the icon,
+  its pictures the first five Play phone ones at 720x1280 and a 216x216 icon, made by `tool/store_screenshots.py` and
+  sent through the Publishing API, one call a set so a set replaces the console's.
+- **So:** a Google Play `draft` still takes only its notes; an AppGallery page that fails warns on the run and the
+  release goes on; an empty picture folder never clears a store's pictures.

@@ -126,7 +126,7 @@ No sign-in needed. Location is optional, asked only after the user taps an actio
 
 ## نصوص المتجر
 
-في ملفات Google Play في `android/fastlane/metadata/android/{ar,en-US}/` (الوصف الكامل، والمقدمة هي الوصف القصير، و«ما الجديد»). اسم التطبيق: «مصحفي» و«Mushafi». ترفعها Actions ← «Store listing» (`docs/RELEASE.md`)، فعدّلها هناك لا في اللوحة.
+في ملفات Google Play في `android/fastlane/metadata/android/{ar,en-US}/` (الوصف الكامل، والمقدمة هي الوصف القصير، و«ما الجديد»). اسم التطبيق هو المكتوب تحت الأيقونة: «مصحفي» و«Mushafi». ترفعها مع كل إصدار «Release & Deploy»، أو وحدها Actions ← «Store listing» (`docs/RELEASE.md`)، فعدّلها هناك لا في اللوحة.
 
 ## مخاطر يجب أن تعرفها قبل الرفع
 
@@ -136,4 +136,5 @@ No sign-in needed. Location is optional, asked only after the user taps an actio
 
 ## لقطات الشاشة
 
-المقاسات والترتيب في [screenshots.md](screenshots.md).
+المقاسات والترتيب في [screenshots.md](screenshots.md). الأيقونة والصور تُرفع مثل النصوص، من `pictures_huawei` في «Release & Deploy»
+أو من «Store listing».

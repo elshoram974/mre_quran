@@ -1,23 +1,45 @@
 default_platform(:android)
 
+require 'digest'
+require 'fileutils'
+require 'json'
+require 'net/http'
+require 'tmpdir'
+
 # Where Shorebird leaves the bundle, from android/.
 AAB_PATH = '../build/app/outputs/bundle/release/app-release.aab'.freeze
 
-# The store listing and release notes, one folder a language. A release sends
-# the bundle and its notes; the listing goes only when asked (upload_listing).
-PLAY_METADATA = 'fastlane/metadata/android'.freeze
+# This folder, in full. Lanes run here and actions in the folder above, so a
+# path relative to either finds nothing in the other.
+HERE = File.expand_path(__dir__)
 
-# The repository's root, for paths that must not depend on where Ruby runs.
-ROOT = File.expand_path('../..', __dir__)
+# The store listing and release notes, one folder a language.
+PLAY_METADATA = File.join(HERE, 'metadata', 'android').freeze
+
+# The repository's root.
+ROOT = File.expand_path('../..', HERE)
+
+# AppGallery's phone screenshots, one folder a language, and its icon: made
+# from Google Play's by `tool/store_screenshots.py appgallery`.
+APPGALLERY_PICTURES = File.join(HERE, 'metadata', 'huawei').freeze
+APPGALLERY_ICON = File.join(ROOT, 'app_assets', 'store', 'icon-216.png').freeze
+
+# The resources holding the name under the icon, by AppGallery language.
+APPGALLERY_LABELS = { 'ar' => 'values-ar', 'en-US' => 'values' }.freeze
+
+APPGALLERY_API = 'https://connect-api.cloud.huawei.com/api'.freeze
+
+# The language folders in a folder, without what Finder leaves there.
+def languages(folder)
+  Dir.children(folder).reject { |name| name.start_with?('.') }.select { |name| File.directory?(File.join(folder, name)) }.sort
+end
 
 # A copy of the listing with the icon and the feature graphic where supply
 # looks for them, so each is kept once in the repository.
 def play_listing
-  require 'fileutils'
-  require 'tmpdir'
   staging = Dir.mktmpdir('play-listing')
-  FileUtils.cp_r("#{File.join(__dir__, 'metadata', 'android')}/.", staging)
-  Dir.children(staging).each do |language|
+  FileUtils.cp_r("#{PLAY_METADATA}/.", staging)
+  languages(staging).each do |language|
     images = File.join(staging, language, 'images')
     FileUtils.mkdir_p(images)
     FileUtils.cp(File.join(ROOT, 'app_assets/store/icon-512.png'), File.join(images, 'icon.png'))
@@ -27,22 +49,28 @@ def play_listing
   staging
 end
 
-# AppGallery's description, brief introduction and «what's new», taken from the
-# Play texts so they are written once.
-def huawei_listing
-  require 'fileutils'
-  require 'tmpdir'
+# The name under the icon on the phone, which AppGallery shows as the app's.
+def device_label(language)
+  values = APPGALLERY_LABELS.fetch(language) { UI.user_error!("No app name for the AppGallery language #{language}") }
+  xml = File.read(File.join(ROOT, 'android/app/src/main/res', values, 'strings.xml'))
+  xml[%r{<string name="app_name">([^<]+)</string>}, 1].to_s.strip
+end
+
+# AppGallery's «what's new», and with texts its name, description and brief
+# introduction: the Play texts, so each is written once.
+def huawei_listing(texts:)
   staging = Dir.mktmpdir('huawei-listing')
-  play = File.join(__dir__, 'metadata', 'android')
-  Dir.children(play).each do |language|
+  languages(PLAY_METADATA).each do |language|
     folder = File.join(staging, language)
     FileUtils.mkdir_p(folder)
-    {
-      'full_description.txt' => 'app_description.txt',
-      'short_description.txt' => 'introduction.txt',
-      'changelogs/default.txt' => 'release_notes.txt'
-    }.each do |from, to|
-      File.write(File.join(folder, to), File.read(File.join(play, language, from)).strip)
+    files = { 'changelogs/default.txt' => 'release_notes.txt' }
+    if texts
+      files['full_description.txt'] = 'app_description.txt'
+      files['short_description.txt'] = 'introduction.txt'
+      File.write(File.join(folder, 'app_name.txt'), device_label(language))
+    end
+    files.each do |from, to|
+      File.write(File.join(folder, to), File.read(File.join(PLAY_METADATA, language, from)).strip)
     end
   end
   staging
@@ -56,6 +84,97 @@ def huawei_credentials
   }
 end
 
+# One call to AppGallery Connect's Publishing API; any refusal stops the lane.
+def appgallery(request_class, path, token: nil, body: nil)
+  uri = URI("#{APPGALLERY_API}#{path}")
+  request = request_class.new(uri)
+  request['Content-Type'] = 'application/json'
+  if token
+    request['client_id'] = ENV['HUAWEI_CLIENT_ID']
+    request['Authorization'] = "Bearer #{token}"
+  end
+  request.body = body.to_json if body
+  response = Net::HTTP.start(uri.host, uri.port, use_ssl: true, read_timeout: 120) { |http| http.request(request) }
+  json = begin
+    JSON.parse(response.body.to_s)
+  rescue JSON::ParserError
+    {}
+  end
+  code = json.dig('ret', 'code')
+  return json if response.is_a?(Net::HTTPSuccess) && (code.nil? || code.to_i.zero?)
+
+  UI.user_error!("AppGallery refused #{path.split('?').first}: HTTP #{response.code} " \
+                 "#{json['ret'] || response.body.to_s[0, 300]}")
+end
+
+def appgallery_token
+  credentials = huawei_credentials
+  json = appgallery(Net::HTTP::Post, '/oauth2/v1/token',
+                    body: { grant_type: 'client_credentials',
+                            client_id: credentials[:client_id], client_secret: credentials[:client_secret] })
+  json['access_token'] || UI.user_error!('AppGallery gave no token: check HUAWEI_CLIENT_ID and HUAWEI_CLIENT_SECRET.')
+end
+
+# Sends a file to AppGallery's storage and returns the id it is known by there.
+def appgallery_upload(token, path)
+  bytes = File.binread(path)
+  query = URI.encode_www_form(appId: ENV['HUAWEI_APP_ID'], fileName: File.basename(path),
+                              contentLength: bytes.bytesize, sha256: Digest::SHA256.hexdigest(bytes))
+  info = appgallery(Net::HTTP::Get, "/publish/v2/upload-url/for-obs?#{query}", token: token).fetch('urlInfo')
+  uri = URI(info.fetch('url'))
+  request = Net::HTTP::Put.new(uri)
+  info.fetch('headers').each { |key, value| request[key] = value }
+  request.body = bytes
+  response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == 'https', read_timeout: 300) do |http|
+    http.request(request)
+  end
+  UI.user_error!("AppGallery did not store #{File.basename(path)}: HTTP #{response.code}") unless response.is_a?(Net::HTTPSuccess)
+  info.fetch('objectId')
+end
+
+# Replaces one kind of picture for one language with these files, in this order.
+def appgallery_pictures(token, language, file_type, paths, **extra)
+  files = paths.map { |path| { fileName: File.basename(path), fileDestUrl: appgallery_upload(token, path) } }
+  body = { lang: language, fileType: file_type, files: files }.merge(extra)
+  path = "/publish/v2/app-file-info?appId=#{ENV['HUAWEI_APP_ID']}"
+  begin
+    appgallery(Net::HTTP::Put, path, token: token, body: body)
+  rescue FastlaneCore::Interface::FastlaneError => e
+    # An app for several kinds of device must say which one the pictures show.
+    UI.important("#{e.message}. Trying again for phones.")
+    appgallery(Net::HTTP::Put, path, token: token, body: body.merge(deviceType: 4))
+  end
+end
+
+# AppGallery's icon and phone screenshots. Each set replaces the console's, so
+# all are checked before any is sent.
+def send_huawei_pictures
+  sets = languages(APPGALLERY_PICTURES).to_h do |language|
+    shots = Dir.glob(File.join(APPGALLERY_PICTURES, language, 'screenshots', '*.{jpg,jpeg,png}')).sort
+    UI.user_error!("#{shots.size} AppGallery screenshots for #{language}; it takes 3 to 5.") unless shots.size.between?(3, 5)
+    [language, shots]
+  end
+  UI.user_error!("No AppGallery icon at #{APPGALLERY_ICON}") unless File.file?(APPGALLERY_ICON)
+  token = appgallery_token
+  sets.each do |language, shots|
+    appgallery_pictures(token, language, 0, [APPGALLERY_ICON])
+    # imgShowType 0: portrait.
+    appgallery_pictures(token, language, 2, shots, imgShowType: 0)
+    UI.success("AppGallery #{language}: icon and #{shots.size} screenshots.")
+  end
+end
+
+# Shown in the run's log, and on GitHub as a warning on the run's page.
+def warn_visibly(message)
+  UI.important(message)
+  return unless ENV['GITHUB_ACTIONS']
+
+  # Not `puts`, which a Fastfile prints with a time in front: GitHub reads the
+  # command only at the start of a line.
+  $stdout.puts "::warning::#{message.tr("\n", ' ')}"
+  File.write(ENV['GITHUB_STEP_SUMMARY'], "- Warning: #{message}\n", mode: 'a') if ENV['GITHUB_STEP_SUMMARY']
+end
+
 def artifact!(options)
   path = options[:aab_path] || AAB_PATH
   UI.user_error!("No bundle at #{File.expand_path(path)}") unless File.exist?(File.expand_path(path))
@@ -65,6 +184,11 @@ end
 # Lane options arrive as strings.
 def draft?(options)
   options[:submit].to_s.strip.downcase == 'false'
+end
+
+# texts: and pictures: are on unless given as false.
+def wanted?(options, key)
+  options[key].to_s.strip.downcase != 'false'
 end
 
 # AppGallery refuses a submission while it is still processing the bundle.
@@ -85,56 +209,92 @@ def submit_huawei!(credentials)
 end
 
 platform :android do
-  desc 'Send the bundle and release notes to a Google Play track (closed testing by default)'
+  # A published release takes the store page with it: the texts unless
+  # texts:false, the icon, feature graphic and screenshots unless
+  # pictures:false. Pictures already on Google Play are not sent again, and an
+  # empty folder leaves Play's own. A draft takes only its notes.
+  desc 'Send the bundle, its release notes and the store page to a Google Play track (closed testing by default)'
   lane :deploy_play_store do |options|
+    draft = draft?(options)
+    texts = !draft && wanted?(options, :texts)
+    pictures = !draft && wanted?(options, :pictures)
     upload_to_play_store(
       track: options[:track] || 'alpha',
       aab: artifact!(options),
       json_key: ENV['PLAY_CONFIG_JSON'],
-      release_status: draft?(options) ? 'draft' : 'completed',
-      metadata_path: PLAY_METADATA,
+      release_status: draft ? 'draft' : 'completed',
+      metadata_path: pictures ? play_listing : PLAY_METADATA,
       skip_upload_apk: true,
-      skip_upload_metadata: true,
-      skip_upload_images: true,
-      skip_upload_screenshots: true,
-      skip_upload_changelogs: false
+      skip_upload_metadata: !texts,
+      skip_upload_images: !pictures,
+      skip_upload_screenshots: !pictures,
+      skip_upload_changelogs: false,
+      sync_image_upload: true
     )
   end
 
-  desc 'Send the bundle and «what is new» to Huawei AppGallery'
+  # The page (texts:, pictures:) must not fail a release: the bundle is already
+  # in, and the page can be sent again with the "Store listing" workflow.
+  desc 'Send the bundle, «what is new» and the store page to Huawei AppGallery'
   lane :deploy_huawei do |options|
     credentials = huawei_credentials
     huawei_appgallery_connect(
       credentials.merge(apk_path: artifact!(options), is_aab: true, submit_for_review: false)
     )
-    # Texts must not fail a release: they can be typed in the console.
     begin
-      upload_huawei_listing
+      huawei_appgallery_connect_update_app_localization(
+        credentials.merge(metadata_path: huawei_listing(texts: wanted?(options, :texts)))
+      )
     rescue StandardError => e
-      UI.important("The listing texts were not sent to AppGallery: #{e.message}")
+      warn_visibly("AppGallery texts were not sent: #{e.message}")
+    end
+    if wanted?(options, :pictures)
+      begin
+        send_huawei_pictures
+      rescue StandardError => e
+        warn_visibly("AppGallery pictures were not sent: #{e.message}")
+      end
     end
     submit_huawei!(credentials) unless draft?(options)
   end
 
-  desc 'Send the store listing (texts, graphics, screenshots) to Google Play'
+  # Google Play keeps a listing with a release, so the newest one on the track
+  # is named; nothing in it changes.
+  desc 'Send the store listing (texts:, pictures:) to Google Play'
   lane :upload_listing do |options|
-    # Google Play asks for a track with a release even when only the listing
-    # changes; no release in it is touched.
+    texts = wanted?(options, :texts)
+    pictures = wanted?(options, :pictures)
+    UI.user_error!('Neither texts nor pictures were asked for.') unless texts || pictures
+    track = options[:track] || 'alpha'
+    codes = google_play_track_version_codes(track: track, json_key: ENV['PLAY_CONFIG_JSON'])
+    UI.user_error!("The '#{track}' track has no release yet: send one first.") if codes.empty?
     upload_to_play_store(
-      track: options[:track] || 'alpha',
+      track: track,
+      version_code: codes.map(&:to_i).max,
       json_key: ENV['PLAY_CONFIG_JSON'],
-      metadata_path: play_listing,
+      metadata_path: pictures ? play_listing : PLAY_METADATA,
       skip_upload_apk: true,
       skip_upload_aab: true,
       skip_upload_changelogs: true,
+      skip_upload_metadata: !texts,
+      skip_upload_images: !pictures,
+      skip_upload_screenshots: !pictures,
+      sync_image_upload: true,
       validate_only: options[:check].to_s != 'false'
     )
   end
 
-  desc 'Send the listing texts and «what is new» to Huawei AppGallery'
-  lane :upload_huawei_listing do
-    huawei_appgallery_connect_update_app_localization(
-      huawei_credentials.merge(metadata_path: huawei_listing)
-    )
+  # Waits in AppGallery Connect for a submission from its console.
+  desc 'Send the store page (texts:, pictures:) to Huawei AppGallery'
+  lane :upload_huawei_listing do |options|
+    texts = wanted?(options, :texts)
+    pictures = wanted?(options, :pictures)
+    UI.user_error!('Neither texts nor pictures were asked for.') unless texts || pictures
+    if texts
+      huawei_appgallery_connect_update_app_localization(
+        huawei_credentials.merge(metadata_path: huawei_listing(texts: true))
+      )
+    end
+    send_huawei_pictures if pictures
   end
 end

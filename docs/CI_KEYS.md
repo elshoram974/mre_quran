@@ -122,13 +122,13 @@ GitHub وCodemagic بيبنوا من اللي مرفوع، مش من جهازك.
 - [ ] **App Privacy** (الإجابات في `docs/STORE_SUBMISSION.md` قسم 3.2).
 - [ ] التقييم العمري، السعر (مجاني)، الدول (**من غير الصين القارية**).
 - [ ] **أجهزة Mac (Apple Silicon):** في **Pricing and Availability** سيب «Make this app available on Mac» متعلّمة (متعلّمة لوحدها). التطبيق بيظهر هناك باسم «مصحفي»، ومنبهات الصلاة بتشتغل عليه كإشعارات. جرّبه على Mac من TestFlight قبل الإنتاج.
-- [ ] الصور والوصف بيتبعتوا مع أول إصدار لو اخترت `upload_screenshots: auto`.
+- [ ] الصور والوصف بيتبعتوا مع كل إصدار (`store_texts` و`pictures_app_store` متعلّمين افتراضيًا).
 - [ ] بيانات المراجعة وملاحظتها (قسم 2.5 في نفس الملف).
 - [ ] أول مرة: لو Codemagic ما عرفش يقدّم، النسخة هتكون اترفعت. اختارها واضغط **Add for Review**.
 
 ### AppGallery Connect
 - [ ] تطبيق جديد بـ Package `net.mrecode.mre_quran`.
-- [ ] الأيقونة والصور **بالإيد** (صور `android/fastlane/metadata/android/*/images/`).
+- [ ] الاسم والوصف والأيقونة والصور بتتبعت مع الإصدار (`store_texts` و`pictures_huawei`)، أو لوحدها من «Store listing».
 - [ ] رابط الخصوصية: `https://elshoram974.github.io/mre_quran_global/privacy/`.
 - [ ] نموذج الخصوصية، التقييم العمري، الدول (من غير الصين القارية).
 
@@ -145,7 +145,8 @@ GitHub وCodemagic بيبنوا من اللي مرفوع، مش من جهازك.
 2. راجع «ما الجديد»: `android/fastlane/metadata/android/*/changelogs/default.txt` و`ios/fastlane/metadata/*/release_notes.txt`.
 3. ارفع على `main`.
 4. GitHub ← **Actions** ← **Release & Deploy** ← **Run workflow**.
-5. علّم اللي عاوزه من `google_play` و`huawei` و`ios`، وسيب `publish_mode` على `publish`. أول مرة على App Store: `upload_screenshots: auto`.
+5. علّم اللي عاوزه من `google_play` و`huawei` و`ios`، وسيب `publish_mode` على `publish`. صفحة كل متجر بتروح معاه:
+   شيل `pictures_…` بتاع متجر عشان صوره تفضل زي ما هي، أو `store_texts` عشان النصوص.
 6. تابع: Android وHuawei من GitHub، وiOS من Codemagic.
 
 للتجربة الأولى الأأمن: `publish_mode: draft`، مفيش حاجة بتروح للمراجعة.

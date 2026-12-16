@@ -63,10 +63,10 @@
 7. **GitHub secrets:** `CODEMAGIC_APP_ID` (من رابط التطبيق)، و`CODEMAGIC_API_TOKEN` (نفس توكن تطبيقك السابق).
 8. **أول تجربة:** Release & Deploy، علّم `ios` بس، و`publish_mode: draft` (TestFlight).
 
-مع كل إصدار `publish` يرسل `ios-release` صفحة App Store (النصوص دائمًا، والصور عند `upload_screenshots: auto`)
-بمفتاح `CI CD` قبل رفع النسخة. إن فشلت هذه الخطوة تظهر **Store page** فاشلة في Codemagic وتُرفع النسخة، فافتح
-سجلها. لرفع الصور وحدها بلا بناء: Actions ← «Store listing» ← `app_store` (يلزم `ASC_*`). إصدار «Waiting for Review»
-لا تتغير صوره: اسحبه من المراجعة أولًا.
+مع كل إصدار `publish` يرسل `ios-release` صفحة App Store بمفتاح `CI CD` قبل رفع النسخة: النصوص عند `store_texts`،
+والصور عند `pictures_app_store` (الاثنان معلَّمان افتراضيًا). إن فشلت هذه الخطوة تظهر **Store page** فاشلة في Codemagic
+وتُرفع النسخة، فافتح سجلها. لرفع الصفحة بلا بناء: Actions ← «Store listing» ← `app_store` (يلزم `ASC_*`). إصدار
+«Waiting for Review» لا تتغير صوره: اسحبه من المراجعة أولًا.
 
 ## إصدار جديد
 
@@ -77,14 +77,25 @@
    متوقفة (`docs/REMOTE_CONFIG_KEYS.md`).
 4. حدّث `ios/fastlane/metadata/{ar-SA,en-US}/release_notes.txt` لـ App Store.
 5. شغّل «Release & Deploy» يدويًا من Actions، وعلّم على ما تريد من المتاجر (كل منصة وحدها ممكنة)، و`publish_mode: publish`.
-   إن تغيّرت الشاشات أو لم تُرفع الصور الحالية بعد فاختر `upload_screenshots: auto`.
+   كل إصدار يأخذ معه صفحة متجره، وكلها معلَّمة افتراضيًا:
+
+   | الخيار | ما يرسله |
+   |---|---|
+   | `store_texts` | النصوص (الاسم والوصف والكلمات) لكل متجر معلَّم. «ما الجديد» يذهب دائمًا |
+   | `pictures_google_play` | أيقونة Google Play وغلافه وصوره. ما عليه منها لا يُرفع ثانيًا |
+   | `pictures_huawei` | أيقونة AppGallery وصوره، بدل التي عليه |
+   | `pictures_app_store` | صور App Store، بدل التي عليه |
+
+   أزل علامة متجر لتبقى صوره كما هي. مجلد صور فارغ لا يمسح صور المتجر. على Google Play، `draft` يرفع النسخة
+   وملاحظاتها فقط، والصفحة تذهب مع `publish` أو من «Store listing». فشل صفحة AppGallery لا يوقف الإصدار: يظهر
+   تحذيرًا في صفحة التشغيل، فأعد إرسالها من «Store listing».
 
 | `publish_mode` | Google Play | AppGallery | iOS |
 |---|---|---|---|
 | `publish` | الاختبار المغلق | إرسال للمراجعة (إنتاج) | إرسال إلى App Store (إنتاج) |
 | `draft` | مسودة | رفع دون إرسال | TestFlight فقط |
 
-رفع فرع `production` يشغّله تلقائيًا، لكن **لـ Google Play وحده** (الاختبار المغلق). لا تعلّم على Google Play بعده في
+رفع فرع `production` يشغّله تلقائيًا، لكن **لـ Google Play وحده** (الاختبار المغلق)، مع صفحته كاملة. لا تعلّم على Google Play بعده في
 تشغيل يدوي لنفس رقم البناء: Shorebird يرفض إصدارًا ثانيًا لنفس النسخة.
 
 **App Store:** التطبيق منشور (1.0.1)، فكل إصدار تحديث. إن رفض Codemagic خطوة الإرسال فالنسخة تكون قد رُفعت: أنشئ
@@ -109,13 +120,13 @@
 |---|---|
 | Google Play | `android/fastlane/metadata/android/{ar,en-US}/`: العنوان والوصف و`changelogs/default.txt` و`images/*Screenshots/`. الأيقونة وصورة الغلاف من `app_assets/store/` |
 | App Store | `ios/fastlane/metadata/{ar-SA,en-US}/` و`ios/fastlane/screenshots/{ar-SA,en-US}/` |
-| AppGallery | نصوص Google Play نفسها (الوصف والمقدمة و«ما الجديد»). اسم التطبيق «مصحفي» / «Mushafi» يُكتب في اللوحة |
+| AppGallery | نصوص Google Play نفسها (الوصف والمقدمة و«ما الجديد»). الاسم هو المكتوب تحت الأيقونة (`app_name` في `android/app/src/main/res/values{,-ar}/strings.xml`): «مصحفي» و«Mushafi». الصور في `android/fastlane/metadata/huawei/{ar,en-US}/screenshots/` والأيقونة `app_assets/store/icon-216.png` |
 
 - «ما الجديد» يذهب مع كل إصدار: Google Play من `changelogs/default.txt`، وAppGallery منه أيضًا.
-- لرفع الوصف والصور: Actions ← «Store listing»، واختر المتجر. Google Play يبدأ بوضع الفحص فقط
-  (`google_play_check_only`)؛ أزل العلامة لينشر.
-- AppGallery: **الصور والأيقونة تُرفع يدويًا من اللوحة**، فلم أتحقق من رموز أنواع الملفات في واجهة Huawei. ولم أتحقق
-  أيضًا من رمز اللغة العربية `ar` لديهم؛ إن رُفض فاستعمل الرمز الظاهر في اللوحة.
+- لرفع صفحة بلا إصدار: Actions ← «Store listing»، علّم المتجر (أو المتاجر)، واختر في `send` النصوص والصور معًا أو
+  النصوص وحدها أو الصور وحدها. Google Play يبدأ بوضع الفحص فقط (`google_play_check_only`)؛ أزل العلامة لينشر.
+- AppGallery: رمزا اللغتين `ar` و`en-US`. ما يُرفع بلا إصدار ينتظر في AppGallery Connect حتى ترسله للمراجعة من
+  اللوحة. الأيقونة 216×216 والصور من 3 إلى 5، 720×1280، أي 9:16 ([جدول Huawei](https://developer.huawei.com/consumer/en/doc/AppGallery-connect-References/agcapi-file-requirement-0000001158365071)).
 - App Store: التطبيق يجب أن يكون منشأً في App Store Connect. الصور تحل محل صور الإصدار الذي يُحرَّر.
 
 ## السكرينات
@@ -127,6 +138,7 @@ tool/store_screenshots.py iphone-63 <جهاز>    # محاكي iPhone 6.3"
 tool/store_screenshots.py ipad <جهاز>         # محاكي iPad 13"
 tool/store_screenshots.py duo-outer <جهاز>    # محاكي iPhone Duo مطويًا
 tool/store_screenshots.py duo-inner <جهاز>    # ومفتوحًا من Device Hub
+tool/store_screenshots.py appgallery          # صور AppGallery وأيقونته من صور Google Play (يعملها play-phone وحده)
 ```
 
 `<جهاز>` من `flutter devices`. الأداة تشغّل التطبيق بالعربية ثم الإنجليزية، وتضبط شريط الحالة، وتكتب صور JPEG في

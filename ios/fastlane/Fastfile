@@ -6,17 +6,23 @@ BUNDLE_ID = 'net.mrecode.mreQuran'.freeze
 # to here finds nothing and fastlane still reports that it uploaded.
 HERE = File.expand_path(__dir__)
 
-# The store page: texts always, screenshots when asked. Sending screenshots
-# replaces the whole set on App Store Connect. Nothing is submitted for review.
-def send_listing(api_key, screenshots:, app_version: nil)
+# The store page: its texts and its screenshots, each when asked. Sending
+# screenshots replaces the whole set on App Store Connect, so none are sent
+# when the repository has none. Nothing is submitted for review. With an
+# app_version, that version is made on App Store Connect if it is not there.
+def send_listing(api_key, texts:, screenshots:, app_version: nil)
+  shots = screenshots && Dir.glob(File.join(HERE, 'screenshots', '*', '*.{png,jpg,jpeg}')).any?
+  UI.important('No screenshots in ios/fastlane/screenshots: the App Store keeps its own.') if screenshots && !shots
+  UI.message("Store page: texts #{texts ? 'sent' : 'kept'}, screenshots #{shots ? 'replaced' : 'kept'}.")
   options = {
     api_key: api_key,
     app_identifier: BUNDLE_ID,
     metadata_path: File.join(HERE, 'metadata'),
     screenshots_path: File.join(HERE, 'screenshots'),
     skip_binary_upload: true,
-    skip_screenshots: !screenshots,
-    overwrite_screenshots: screenshots,
+    skip_metadata: !texts,
+    skip_screenshots: !shots,
+    overwrite_screenshots: shots,
     submit_for_review: false,
     run_precheck_before_submit: false,
     # No HTML preview to confirm on a runner.
@@ -59,9 +65,16 @@ def pubspec_version
   line.split(':', 2).last.strip.split('+').first
 end
 
+# texts: and pictures: are on unless given as false.
+def wanted?(options, key)
+  options[key].to_s.strip.downcase != 'false'
+end
+
 platform :ios do
   # Runs on Codemagic during `ios-release` (codemagic.yaml), before the build is
-  # uploaded. The `CI CD` integration there provides the API key.
+  # uploaded. The `CI CD` integration there provides the API key. The GitHub
+  # release workflow sets STORE_TEXTS (false keeps the texts) and
+  # UPLOAD_SCREENSHOTS (auto replaces the screenshots).
   desc 'Create the App Store version of this release and send its store page'
   lane :release do
     api_key = app_store_connect_api_key(
@@ -69,17 +82,23 @@ platform :ios do
       issuer_id: ENV['APP_STORE_CONNECT_ISSUER_ID'],
       key_content: api_key_pem(ENV['APP_STORE_CONNECT_PRIVATE_KEY'])
     )
-    send_listing(api_key, screenshots: ENV['UPLOAD_SCREENSHOTS'] == 'auto', app_version: pubspec_version)
+    send_listing(api_key,
+                 texts: ENV['STORE_TEXTS'].to_s.strip.downcase != 'false',
+                 screenshots: %w[auto true].include?(ENV['UPLOAD_SCREENSHOTS'].to_s.strip.downcase),
+                 app_version: pubspec_version)
   end
 
   # Runs from the GitHub "Store listing" workflow, between releases.
-  desc 'Send the store listing (texts and screenshots) to App Store Connect'
-  lane :upload_listing do
+  desc 'Send the store listing (texts:, pictures:) to App Store Connect'
+  lane :upload_listing do |options|
+    texts = wanted?(options, :texts)
+    pictures = wanted?(options, :pictures)
+    UI.user_error!('Neither texts nor pictures were asked for.') unless texts || pictures
     api_key = app_store_connect_api_key(
       key_id: ENV['ASC_KEY_ID'],
       issuer_id: ENV['ASC_ISSUER_ID'],
       key_content: api_key_pem(ENV['ASC_KEY_BASE64'])
     )
-    send_listing(api_key, screenshots: true)
+    send_listing(api_key, texts: texts, screenshots: pictures)
   end
 end

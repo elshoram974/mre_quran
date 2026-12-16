@@ -6,6 +6,8 @@ name: Release & Deploy
 #  3. run by hand         -> a tick box per destination; publish or draft.
 #                            Google Play: closed testing. AppGallery and the
 #                            App Store: production, after their review.
+#                            Each store's page goes with it: the texts, and
+#                            the pictures of each store ticked below.
 #
 # Setting it up, the secrets it needs and how to move Google Play to
 # production later: docs/RELEASE.md.
@@ -34,11 +36,22 @@ on:
         type: choice
         options: [publish, draft]
         default: publish
-      upload_screenshots:
-        description: 'App Store screenshots: skip leaves them; auto replaces them with the repository ones (needed the first time).'
-        type: choice
-        options: [skip, auto]
-        default: skip
+      store_texts:
+        description: 'Store page texts (name, descriptions, keywords) on the stores ticked above. Release notes always go.'
+        type: boolean
+        default: true
+      pictures_google_play:
+        description: 'Pictures, Google Play: icon, feature graphic, screenshots (those already there are not sent again)'
+        type: boolean
+        default: true
+      pictures_huawei:
+        description: 'Pictures, AppGallery: icon and screenshots, replacing its own'
+        type: boolean
+        default: true
+      pictures_app_store:
+        description: 'Pictures, App Store: screenshots, replacing its own'
+        type: boolean
+        default: true
       reuse_android_aab_run_id:
         description: 'Optional: the run whose android-release artifact to upload again, without a new build (same version).'
         type: string
@@ -70,6 +83,8 @@ env:
   # later, set the repository variable PLAY_TRACK (docs/RELEASE.md).
   PLAY_TRACK: ${{ vars.PLAY_TRACK || 'alpha' }}
   SUBMIT: ${{ (inputs.publish_mode || 'publish') == 'publish' }}
+  # The store page with a release; a push to production sends all of it.
+  TEXTS: ${{ github.event_name != 'workflow_dispatch' || inputs.store_texts }}
 
 jobs:
   verify:
@@ -241,14 +256,16 @@ jobs:
         env:
           PLAY_JSON_BASE64: ${{ secrets.PLAY_JSON_BASE64 }}
           PLAY_CONFIG_JSON: play_config.json
+          PICTURES: ${{ github.event_name != 'workflow_dispatch' || inputs.pictures_google_play }}
         run: |
           set -e
           [ -n "$PLAY_JSON_BASE64" ] || { echo "::error::The secret PLAY_JSON_BASE64 is not set."; exit 1; }
           echo "$PLAY_JSON_BASE64" | base64 --decode > play_config.json
-          echo "Sending to the '$PLAY_TRACK' track (submit: $SUBMIT)." >> "$GITHUB_STEP_SUMMARY"
+          # A draft takes only its release notes (android/fastlane/Fastfile).
+          echo "Google Play: the '$PLAY_TRACK' track, submit $SUBMIT, texts $TEXTS, pictures $PICTURES." >> "$GITHUB_STEP_SUMMARY"
           bundle exec fastlane deploy_play_store \
             aab_path:"$GITHUB_WORKSPACE/build/app/outputs/bundle/release/app-release.aab" \
-            track:"$PLAY_TRACK" submit:"$SUBMIT"
+            track:"$PLAY_TRACK" submit:"$SUBMIT" texts:"$TEXTS" pictures:"$PICTURES"
 
   deploy_huawei:
     name: Huawei AppGallery
@@ -275,10 +292,13 @@ jobs:
           HUAWEI_CLIENT_ID: ${{ secrets.HUAWEI_CLIENT_ID }}
           HUAWEI_CLIENT_SECRET: ${{ secrets.HUAWEI_CLIENT_SECRET }}
           HUAWEI_APP_ID: ${{ secrets.HUAWEI_APP_ID }}
+          PICTURES: ${{ inputs.pictures_huawei }}
         run: |
+          set -e
+          echo "AppGallery: submit $SUBMIT, texts $TEXTS, pictures $PICTURES." >> "$GITHUB_STEP_SUMMARY"
           bundle exec fastlane deploy_huawei \
             aab_path:"$GITHUB_WORKSPACE/build/app/outputs/bundle/release/app-release.aab" \
-            submit:"$SUBMIT"
+            submit:"$SUBMIT" texts:"$TEXTS" pictures:"$PICTURES"
 
   # iOS is built and signed on Codemagic (codemagic.yaml); this only starts it.
   deploy_ios:
@@ -297,16 +317,17 @@ jobs:
         env:
           TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
           APP_ID: ${{ secrets.CODEMAGIC_APP_ID }}
-          SCREENSHOTS: ${{ inputs.upload_screenshots }}
+          SCREENSHOTS: ${{ inputs.pictures_app_store && 'auto' || 'skip' }}
         run: |
           set -e
           [ -n "$TOKEN" ] && [ -n "$APP_ID" ] || { echo "::error::CODEMAGIC_API_TOKEN and CODEMAGIC_APP_ID are not set."; exit 1; }
           # publish goes to the App Store; draft stops at TestFlight.
           workflow=ios-testflight
           if [ "$SUBMIT" = "true" ]; then workflow=ios-release; fi
-          echo "Starting the Codemagic workflow $workflow." >> "$GITHUB_STEP_SUMMARY"
+          # The store page goes with ios-release only (codemagic.yaml).
+          echo "iOS: the Codemagic workflow $workflow, texts $TEXTS, screenshots $SCREENSHOTS." >> "$GITHUB_STEP_SUMMARY"
           curl --fail-with-body -sS -X POST https://api.codemagic.io/builds \
             -H "Content-Type: application/json" \
             -H "x-auth-token: $TOKEN" \
             -d "{\"appId\": \"$APP_ID\", \"workflowId\": \"$workflow\", \"branch\": \"$GITHUB_REF_NAME\",
-                 \"environment\": {\"variables\": {\"UPLOAD_SCREENSHOTS\": \"$SCREENSHOTS\"}}}"
+                 \"environment\": {\"variables\": {\"UPLOAD_SCREENSHOTS\": \"$SCREENSHOTS\", \"STORE_TEXTS\": \"$TEXTS\"}}}"

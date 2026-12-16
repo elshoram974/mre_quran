@@ -19,9 +19,11 @@ workflows:
       vars:
         # An App Store release takes its store page with it.
         STORE_PAGE: 'send'
-        # UPLOAD_SCREENSHOTS is not set here, so that nothing stands over the
-        # value the GitHub release workflow sends: auto replaces the live
-        # screenshots with the repository's, anything else leaves them.
+        # UPLOAD_SCREENSHOTS and STORE_TEXTS are not set here, so that nothing
+        # stands over the values the GitHub release workflow sends:
+        # UPLOAD_SCREENSHOTS auto replaces the live screenshots with the
+        # repository's, anything else leaves them; STORE_TEXTS false leaves the
+        # texts. Started by hand, the texts go and the screenshots stay.
     # No cache: Codemagic keeps one for each workflow and only adds to it, old
     # Shorebird Flutters and packages included, for a few releases a month.
     scripts:
@@ -82,7 +84,7 @@ workflows:
         script: |
           set -e
           if [ "$STORE_PAGE" != "send" ]; then exit 0; fi
-          echo "Screenshots: ${UPLOAD_SCREENSHOTS:-skip}"
+          echo "Texts: ${STORE_TEXTS:-true}. Screenshots: ${UPLOAD_SCREENSHOTS:-skip}."
           cd ios
           bundle install
           bundle exec fastlane release

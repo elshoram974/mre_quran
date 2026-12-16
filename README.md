@@ -142,7 +142,8 @@ github.com/elshoram974/mre_quran ← Settings ← Secrets and variables ← Acti
 **المفاتيح تتحط فين؟** اللي بيبني هو اللي بياخد المفتاح: بناء iOS على Codemagic، فمفاتيحه هناك. GitHub محتاج بس يشغّل
 Codemagic (`CODEMAGIC_*`)، وpatch لـ iOS بيتبني على GitHub فبياخد `SHOREBIRD_TOKEN` و`IOS_MAPS_API_KEY`.
 
-مع كل `publish` بيبعت Codemagic وصف App Store بمفتاح `CI CD`. الصور بتتبعت لو اخترت `upload_screenshots: auto`.
+مع كل `publish` بيبعت Codemagic صفحة App Store بمفتاح `CI CD`: النصوص لو `store_texts` متعلّمة، والصور لو
+`pictures_app_store` متعلّمة (الاتنين متعلّمين افتراضيًا).
 
 ### كل إصدار
 
@@ -153,7 +154,8 @@ Codemagic (`CODEMAGIC_*`)، وpatch لـ iOS بيتبني على GitHub فبيا
 3. لو فيه ميزة جديدة: ضيف اسمها لـ `enabled_features` في Firebase Remote Config، وإلا هتوصل مقفولة.
 4. شغّل الفحص، وبعدين commit وpush.
 5. GitHub ← Actions ← **Release & Deploy** ← Run workflow، وعلّم على المتجر أو المتاجر اللي عاوزها. كل منصة لوحدها
-   ينفع. أول مرة على App Store اختار `upload_screenshots: auto`.
+   ينفع. صفحة كل متجر بتروح معاه: `store_texts` للنصوص، و`pictures_google_play` و`pictures_huawei` و`pictures_app_store`
+   لصور كل متجر لوحده. شيل علامة متجر عشان صوره تفضل زي ما هي.
 
 | `publish_mode` | Google Play | AppGallery | iOS |
 |---|---|---|---|
