@@ -2213,3 +2213,14 @@ the same cache.
   the widgets' language, not the phone's.
 - **Timeline:** twelve entries ahead (about two days) instead of the whole week: a reload is asked for at the next
   prayer anyway, and every entry is drawn in advance.
+
+## D-158: AppGallery and the App Store get production releases
+
+- **Asked:** what goes up now is production on iOS and Huawei; Google Play stays in closed testing, whose production
+  access has not been asked for (2026-12-16).
+- **Before:** AppGallery was already submitted for release. iOS stopped at TestFlight.
+- **Decision:** a published run of «Release & Deploy» submits the iOS build to App Review (Codemagic workflow
+  `ios-release`, released on approval); a draft run uploads to TestFlight only (`ios-testflight`). A push to
+  `production` still sends Google Play's closed testing and nothing else: a store release is started by hand.
+- **Not verified:** no run yet (no `shorebird.yaml`, store secrets or Codemagic app when this was written). A first
+  App Store submission can be refused until the app's page is filled in; the build is uploaded before that step.

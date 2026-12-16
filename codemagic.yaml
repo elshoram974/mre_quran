@@ -1,8 +1,10 @@
-# iOS releases: built and signed here, uploaded to TestFlight. Started by the
-# GitHub "Release & Deploy" workflow, or by hand. Setting it up: docs/RELEASE.md.
+# iOS releases: built and signed here. `ios-release` submits the build to the
+# App Store (production, released when Apple approves it); `ios-testflight`
+# only uploads it. Started by the GitHub "Release & Deploy" workflow, or by
+# hand. Setting it up: docs/RELEASE.md.
 workflows:
-  ios-release:
-    name: iOS release (Shorebird, TestFlight)
+  ios-release: &ios
+    name: iOS release (Shorebird, App Store)
     instance_type: mac_mini_m2
     max_build_duration: 60
     integrations:
@@ -42,6 +44,16 @@ workflows:
             curl --proto '=https' --tlsv1.2 -sSf \
               https://raw.githubusercontent.com/shorebirdtech/install/main/install.sh | bash
           fi
+      - name: What is new
+        # Codemagic reads release_notes.json from here: the store's «What's
+        # New», and TestFlight's «What to Test».
+        script: |
+          python3 - <<'PY'
+          import json, pathlib
+          notes = [{"language": path.parent.name, "text": path.read_text(encoding="utf-8").strip()}
+                   for path in sorted(pathlib.Path("ios/fastlane/metadata").glob("*/release_notes.txt"))]
+          pathlib.Path("release_notes.json").write_text(json.dumps(notes, ensure_ascii=False), encoding="utf-8")
+          PY
       - name: Release
         script: |
           set -e
@@ -54,6 +66,19 @@ workflows:
     artifacts:
       - build/ios/ipa/*.ipa
       - build/symbols/**
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        # Production: sent to App Review, and released once approved. The
+        # build is uploaded first, so a refused submission (a store page not
+        # yet filled in) can be sent by hand from App Store Connect.
+        submit_to_app_store: true
+        release_type: AFTER_APPROVAL
+
+  ios-testflight:
+    <<: *ios
+    name: iOS to TestFlight only (Shorebird)
     publishing:
       app_store_connect:
         auth: integration

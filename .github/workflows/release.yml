@@ -4,9 +4,11 @@ name: Release & Deploy
 #  2. push to production  -> checks, then a Shorebird release of the Android
 #                            bundle, sent to Google Play's CLOSED TESTING.
 #  3. run by hand         -> a tick box per destination; publish or draft.
+#                            Google Play: closed testing. AppGallery and the
+#                            App Store: production, after their review.
 #
-# Setting it up, the secrets it needs and how to move to production later:
-# docs/RELEASE.md.
+# Setting it up, the secrets it needs and how to move Google Play to
+# production later: docs/RELEASE.md.
 
 on:
   pull_request:
@@ -20,15 +22,15 @@ on:
         type: boolean
         default: true
       huawei:
-        description: 'Huawei AppGallery'
+        description: 'Huawei AppGallery (publish = production, after review)'
         type: boolean
         default: false
-      ios_testflight:
-        description: 'iOS to TestFlight (built on Codemagic)'
+      ios:
+        description: 'iOS (publish = App Store production, draft = TestFlight only)'
         type: boolean
         default: false
       publish_mode:
-        description: 'publish = send to testers. draft = upload and wait for you in the store console.'
+        description: 'publish = send it out. draft = upload and wait for you in the store console.'
         type: choice
         options: [publish, draft]
         default: publish
@@ -245,9 +247,9 @@ jobs:
 
   # iOS is built and signed on Codemagic (codemagic.yaml); this only starts it.
   deploy_ios:
-    name: iOS to TestFlight (Codemagic)
+    name: iOS (Codemagic)
     needs: verify
-    if: github.event_name == 'workflow_dispatch' && inputs.ios_testflight
+    if: github.event_name == 'workflow_dispatch' && inputs.ios
     runs-on: ubuntu-latest
     steps:
       - name: Start the Codemagic build
@@ -257,7 +259,11 @@ jobs:
         run: |
           set -e
           [ -n "$TOKEN" ] && [ -n "$APP_ID" ] || { echo "::error::CODEMAGIC_API_TOKEN and CODEMAGIC_APP_ID are not set."; exit 1; }
+          # publish goes to the App Store; draft stops at TestFlight.
+          workflow=ios-testflight
+          if [ "$SUBMIT" = "true" ]; then workflow=ios-release; fi
+          echo "Starting the Codemagic workflow $workflow." >> "$GITHUB_STEP_SUMMARY"
           curl --fail-with-body -sS -X POST https://api.codemagic.io/builds \
             -H "Content-Type: application/json" \
             -H "x-auth-token: $TOKEN" \
-            -d "{\"appId\": \"$APP_ID\", \"workflowId\": \"ios-release\", \"branch\": \"$GITHUB_REF_NAME\"}"
+            -d "{\"appId\": \"$APP_ID\", \"workflowId\": \"$workflow\", \"branch\": \"$GITHUB_REF_NAME\"}"
