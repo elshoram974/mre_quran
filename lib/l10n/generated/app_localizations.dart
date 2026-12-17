@@ -8233,6 +8233,42 @@ abstract class AppLocalizations {
   /// **'From Al-Mursalat back to Al-Baqara'**
   String get teachingGroupRestNote;
 
+  /// No description provided for @teachingGroupFirstNotePages.
+  ///
+  /// In en, this message translates to:
+  /// **'Al-Fatiha and Juz Amma, a page at a time from the end of the Mushaf'**
+  String get teachingGroupFirstNotePages;
+
+  /// No description provided for @teachingOrderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Order of the surahs'**
+  String get teachingOrderTitle;
+
+  /// No description provided for @teachingOrderBackwards.
+  ///
+  /// In en, this message translates to:
+  /// **'Back from An-Nas'**
+  String get teachingOrderBackwards;
+
+  /// No description provided for @teachingOrderByPage.
+  ///
+  /// In en, this message translates to:
+  /// **'From the last page'**
+  String get teachingOrderByPage;
+
+  /// No description provided for @teachingOrderBackwardsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Al-Fatiha first, then An-Nas, Al-Falaq and Al-Ikhlas, back to An-Naba.'**
+  String get teachingOrderBackwardsNote;
+
+  /// No description provided for @teachingOrderByPageNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Al-Fatiha first, then the page of Al-Ikhlas (Al-Ikhlas, Al-Falaq, An-Nas), then the page of Al-Kafirun (Al-Kafirun, An-Nasr, Al-Masad), and so on, a page at a time backwards.'**
+  String get teachingOrderByPageNote;
+
   /// No description provided for @teachingGroupProgress.
   ///
   /// In en, this message translates to:

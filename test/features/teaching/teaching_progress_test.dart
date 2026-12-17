@@ -36,6 +36,63 @@ void main() {
     expect(teachingSurahs.skip(38), teachingRestSurahs);
   });
 
+  // The page of the Madinah Mushaf each of the last surahs starts on.
+  int pageOf(int surah) => switch (surah) {
+    >= 112 => 604,
+    >= 109 => 603,
+    >= 106 => 602,
+    >= 103 => 601,
+    >= 101 => 600,
+    _ => surah * 5,
+  };
+
+  test('the plain order goes back from An-Nas, then from Al-Mursalat', () {
+    final path = TeachingPath.of(TeachingOrder.backwards, pageOf);
+    expect(path.first, teachingFirstSurahs);
+    expect(path.rest, teachingRestSurahs);
+    expect(path.all, teachingSurahs);
+    expect(path.after(1), 114);
+    expect(path.after(78), 77);
+    expect(path.after(2), isNull);
+  });
+
+  test('by page it begins with the page of Al-Ikhlas, then Al-Kafirun', () {
+    final path = TeachingPath.of(TeachingOrder.byPage, pageOf);
+    expect(path.first.take(10), [
+      1,
+      112,
+      113,
+      114,
+      109,
+      110,
+      111,
+      106,
+      107,
+      108,
+    ]);
+    expect(path.first.take(13).last, 105);
+    expect(path.first, hasLength(38));
+    expect(path.first.toSet(), teachingFirstSurahs.toSet());
+    // The rest goes back a page at a time as well.
+    expect(path.rest.first, 77);
+    expect(path.rest.last, 2);
+    expect(path.rest.toSet(), teachingRestSurahs.toSet());
+    // Each surah once, and the next of the last is none.
+    expect(path.all.toSet(), hasLength(114));
+    expect(path.after(1), 112);
+    expect(path.after(114), 109);
+    expect(path.after(2), isNull);
+  });
+
+  test('on one page the surahs keep the Mushaf order', () {
+    final path = TeachingPath.of(TeachingOrder.byPage, (_) => 10);
+    // Every surah on one page: the first group is simply in number order.
+    expect(path.first, [
+      1,
+      ...[for (var s = 78; s <= 114; s++) s],
+    ]);
+  });
+
   test('every teacher has a recitation in the catalogue', () {
     for (final teacher in Teacher.values) {
       final reciter = RecitersCatalogue.byId(teacher.reciterId);
@@ -56,6 +113,22 @@ void main() {
     await repository.save(progress);
     expect(await repository.load(), progress);
   });
+
+  test(
+    'the order chosen is kept, and an unknown one is the plain order',
+    () async {
+      await repository.save(
+        const TeachingProgress(order: TeachingOrder.byPage),
+      );
+      expect((await repository.load()).order, TeachingOrder.byPage);
+      await SharedPreferencesAsync().setString('teaching.order', 'gone');
+      expect((await repository.load()).order, TeachingOrder.backwards);
+      expect(
+        const TeachingProgress(),
+        isNot(const TeachingProgress(order: TeachingOrder.byPage)),
+      );
+    },
+  );
 
   test('values the lessons do not offer are dropped', () async {
     final preferences = SharedPreferencesAsync();

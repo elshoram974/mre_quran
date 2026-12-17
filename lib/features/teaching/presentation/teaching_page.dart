@@ -13,6 +13,7 @@ import '../../../core/widgets/app_hero_card.dart';
 import '../../../core/widgets/app_icon_badge.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_section_header.dart';
+import '../../../core/widgets/app_segmented_control.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../../core/widgets/app_tile_grid.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -56,6 +57,10 @@ class _TeachingPageState extends ConsumerState<TeachingPage> {
     );
     final place = ref.watch(teachingProvider.select((p) => p.value?.place));
     final surahs = metadata.value?.surahs;
+    final path = ref.watch(teachingPathProvider);
+    final order = ref.watch(
+      teachingProvider.select((p) => p.value?.order ?? TeachingOrder.backwards),
+    );
     final searching = _search.text.trim().isNotEmpty;
     final found = searching
         ? ref.watch(indexSearcherProvider).value?.surahs(_search.text) ??
@@ -199,16 +204,37 @@ class _TeachingPageState extends ConsumerState<TeachingPage> {
                     else
                       AppTileGrid(children: [for (final s in found) tile(s)])
                   else if (surahs != null) ...[
+                    // The order the surahs are taught in is the person's to choose.
+                    AppSectionHeader(title: l10n.teachingOrderTitle),
+                    AppSegmentedControl<TeachingOrder>(
+                      segments: {
+                        TeachingOrder.backwards: l10n.teachingOrderBackwards,
+                        TeachingOrder.byPage: l10n.teachingOrderByPage,
+                      },
+                      value: order,
+                      onChanged: (chosen) => unawaited(
+                        ref.read(teachingProvider.notifier).setOrder(chosen),
+                      ),
+                    ),
+                    const SizedBox(height: AppTokens.spaceSmall),
+                    Text(switch (order) {
+                      TeachingOrder.backwards =>
+                        l10n.teachingOrderBackwardsNote,
+                      TeachingOrder.byPage => l10n.teachingOrderByPageNote,
+                    }, style: theme.textTheme.bodyMedium),
+                    const SizedBox(height: AppTokens.spaceLarge),
                     group(
                       l10n.teachingGroupFirst,
-                      l10n.teachingGroupFirstNote,
-                      teachingFirstSurahs,
+                      order == TeachingOrder.byPage
+                          ? l10n.teachingGroupFirstNotePages
+                          : l10n.teachingGroupFirstNote,
+                      path.first,
                     ),
                     const SizedBox(height: AppTokens.spaceLarge),
                     group(
                       l10n.teachingGroupRest,
                       l10n.teachingGroupRestNote,
-                      teachingRestSurahs,
+                      path.rest,
                     ),
                   ],
                 ],

@@ -4987,6 +4987,27 @@ class AppLocalizationsAr extends AppLocalizations {
   String get teachingGroupRestNote => 'من المرسلات رجوعًا إلى البقرة';
 
   @override
+  String get teachingGroupFirstNotePages =>
+      'الفاتحة وجزء عمّ، صفحة صفحة من آخر المصحف';
+
+  @override
+  String get teachingOrderTitle => 'ترتيب السور';
+
+  @override
+  String get teachingOrderBackwards => 'من الناس رجوعًا';
+
+  @override
+  String get teachingOrderByPage => 'من آخر صفحة';
+
+  @override
+  String get teachingOrderBackwardsNote =>
+      'نبدأ بالفاتحة، ثم الناس فالفلق فالإخلاص، رجوعًا إلى النبأ.';
+
+  @override
+  String get teachingOrderByPageNote =>
+      'نبدأ بالفاتحة، ثم صفحة الإخلاص (الإخلاص والفلق والناس)، ثم صفحة الكافرون (الكافرون والنصر والمسد)، وهكذا صفحة صفحة إلى الوراء.';
+
+  @override
   String teachingGroupProgress(String note, String done, String total) {
     return '$note · محفوظ $done من $total';
   }

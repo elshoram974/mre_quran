@@ -2363,3 +2363,15 @@ the same cache.
   (`warsh_Abdul_Basit_128kbps`, 47 files missing, another ayah division at 2:1). Nothing else.
 - **So:** a choice saved for either falls back like any recording no longer listed (`docs/RECITERS.md`); a person who kept
   files of them can still delete them in the storage sheet. Warsh has two sheikhs left.
+
+## D-168: The order the surahs are taught in is the person's to choose
+
+- **Asked:** the surahs of the memorising page began at An-Nas; many begin from the page of Al-Ikhlas, then the page of
+  Al-Kafirun; wanted both, by choice (2026-12-17).
+- **Decision:** `TeachingOrder` is kept with the progress (`teaching.order`). *Back from An-Nas* is as D-166 says.
+  *From the last page* goes back one page of the Mushaf at a time, each page as it is read: Al-Ikhlas, Al-Falaq, An-Nas
+  (page 604), then Al-Kafirun, An-Nasr, Al-Masad (603), Al-Quraysh, Al-Ma'un, Al-Kawthar (602), and so on; the rest of the
+  Quran after Juz Amma goes back by page in the same way. Al-Fatiha is first in both. `TeachingPath` makes the list from the
+  page each surah starts on, and "the next surah" at the end of a lesson follows it. The plain order is the default.
+- **Not known:** whether the curriculum the owner means puts Al-Kafirun straight after Al-Ikhlas (the surahs of a page
+  taken together here, as a Mushaf page holds them).

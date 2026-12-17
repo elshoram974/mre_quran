@@ -21,6 +21,7 @@ class LocalTeachingRepository implements TeachingRepository {
   static const String _teacherKey = 'teaching.teacher';
   static const String _repeatKey = 'teaching.repeat';
   static const String _placeKey = 'teaching.place';
+  static const String _orderKey = 'teaching.order';
 
   @override
   Future<TeachingProgress> load() async {
@@ -39,6 +40,7 @@ class LocalTeachingRepository implements TeachingRepository {
         repeat: TeachingProgress.repeats.contains(repeat)
             ? repeat!
             : TeachingProgress.defaultRepeat,
+        order: TeachingOrder.byName(await _preferences.getString(_orderKey)),
         place: _placeOf(place),
       );
     } on Object {
@@ -54,6 +56,7 @@ class LocalTeachingRepository implements TeachingRepository {
     ]);
     await _preferences.setString(_teacherKey, progress.teacher.reciterId);
     await _preferences.setInt(_repeatKey, progress.repeat);
+    await _preferences.setString(_orderKey, progress.order.name);
     if (progress.place case final place?) {
       await _preferences.setString(_placeKey, '${place.surah}:${place.ayah}');
     }

@@ -140,13 +140,11 @@ class _TeachingSurahPageState extends ConsumerState<TeachingSurahPage> {
     });
     ref.listen(lessonEndProvider, (_, end) {
       if (end == null || end.surah != widget.surah || surah == null) return;
-      final next = teachingSurahs.indexOf(widget.surah) + 1;
+      final next = ref.read(teachingPathProvider).after(widget.surah);
       unawaited(
         _finished(
           surah,
-          next < teachingSurahs.length
-              ? text.requireValue.metadata.surah(teachingSurahs[next])
-              : null,
+          next == null ? null : text.requireValue.metadata.surah(next),
         ),
       );
     });

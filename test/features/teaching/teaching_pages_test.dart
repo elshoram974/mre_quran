@@ -223,6 +223,31 @@ void main() {
     expect(find.byKey(const ValueKey(2)), findsOneWidget);
   });
 
+  testWidgets('the order of the surahs is the person\'s to choose', (
+    tester,
+  ) async {
+    final repository = _MemoryTeaching();
+    await _pump(tester, const TeachingPage(), repository: repository);
+    expect(find.text('ترتيب السور'), findsOneWidget);
+    expect(find.text('من الناس رجوعًا'), findsOneWidget);
+    expect(find.text('من آخر صفحة'), findsOneWidget);
+    double top(int surah) => tester.getTopLeft(find.byKey(ValueKey(surah))).dy;
+    // Back from An-Nas: An-Nas comes before Al-Ikhlas.
+    expect(top(114), lessThan(top(112)));
+
+    await tester.tap(find.text('من آخر صفحة'));
+    await settle(tester);
+    expect(repository.progress.order, TeachingOrder.byPage);
+    expect(
+      find.text('الفاتحة وجزء عمّ، صفحة صفحة من آخر المصحف · محفوظ ٠ من ٣٨'),
+      findsOneWidget,
+    );
+    // By page: Al-Ikhlas first, then Al-Falaq and An-Nas, then Al-Kafirun.
+    expect(top(112), lessThan(top(113)));
+    expect(top(113), lessThan(top(114)));
+    expect(top(114), lessThan(top(109)));
+  });
+
   testWidgets('before the first lesson one button starts with Al-Fatiha', (
     tester,
   ) async {

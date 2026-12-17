@@ -5008,6 +5008,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get teachingGroupRestNote => 'From Al-Mursalat back to Al-Baqara';
 
   @override
+  String get teachingGroupFirstNotePages =>
+      'Al-Fatiha and Juz Amma, a page at a time from the end of the Mushaf';
+
+  @override
+  String get teachingOrderTitle => 'Order of the surahs';
+
+  @override
+  String get teachingOrderBackwards => 'Back from An-Nas';
+
+  @override
+  String get teachingOrderByPage => 'From the last page';
+
+  @override
+  String get teachingOrderBackwardsNote =>
+      'Al-Fatiha first, then An-Nas, Al-Falaq and Al-Ikhlas, back to An-Naba.';
+
+  @override
+  String get teachingOrderByPageNote =>
+      'Al-Fatiha first, then the page of Al-Ikhlas (Al-Ikhlas, Al-Falaq, An-Nas), then the page of Al-Kafirun (Al-Kafirun, An-Nasr, Al-Masad), and so on, a page at a time backwards.';
+
+  @override
   String teachingGroupProgress(String note, String done, String total) {
     return '$note · $done of $total memorised';
   }
