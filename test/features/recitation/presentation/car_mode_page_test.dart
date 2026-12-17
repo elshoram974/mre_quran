@@ -95,6 +95,9 @@ void main() {
         await h.controller.playSurah(67);
         await settle(tester);
         expect(find.text('الملك'), findsOneWidget);
+        expect(_text('البسملة'), findsOneWidget);
+        await h.controller.next();
+        await settle(tester);
         expect(_text('الآية ١'), findsOneWidget);
         expect(wakelock.on, isTrue);
         expect(tester.takeException(), isNull);
@@ -111,6 +114,9 @@ void main() {
       await tester.tap(find.byTooltip('تشغيل'));
       await settle(tester);
       expect(h.state.status, RecitationStatus.playing);
+      // Past the basmala, which is a step of its own.
+      await h.controller.next();
+      await settle(tester);
       final ayah = h.state.item!.ayah;
       await tester.tap(find.byKey(const ValueKey('carNext')));
       await settle(tester);

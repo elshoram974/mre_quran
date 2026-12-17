@@ -153,6 +153,9 @@ class _TeachingSurahPageState extends ConsumerState<TeachingSurahPage> {
     final sounding =
         lesson?.status == RecitationStatus.playing ||
         lesson?.status == RecitationStatus.loading;
+    final basmala =
+        lesson != null &&
+        ref.watch(recitationControllerProvider.select((s) => s.basmalaPlaying));
     final player = ref.read(recitationControllerProvider.notifier);
 
     /// Plays on from [ayah] with [choice]; a paused lesson stays silent, and
@@ -227,10 +230,12 @@ class _TeachingSurahPageState extends ConsumerState<TeachingSurahPage> {
                               ),
                               const SizedBox(height: AppTokens.spaceMedium),
                               Text(
-                                l10n.teachingAyahOf(
-                                  digits(_ayah),
-                                  digits(surah.ayahCount),
-                                ),
+                                basmala
+                                    ? l10n.basmalaName
+                                    : l10n.teachingAyahOf(
+                                        digits(_ayah),
+                                        digits(surah.ayahCount),
+                                      ),
                                 textAlign: TextAlign.center,
                                 style: theme.textTheme.titleMedium,
                               ),
@@ -335,7 +340,13 @@ class _TeachingSurahPageState extends ConsumerState<TeachingSurahPage> {
                     sounding: sounding,
                     onPrevious: _ayah > 1 ? () => goTo(surah, _ayah - 1) : null,
                     onPlay: saved == null ? null : () => playOrPause(surah),
-                    onNext: _ayah < surah.ayahCount
+                    // After the basmala comes the ayah it opens. A paused
+                    // lesson stays silent.
+                    onNext: basmala
+                        ? () => sounding
+                              ? unawaited(player.next())
+                              : goTo(surah, 1)
+                        : _ayah < surah.ayahCount
                         ? () => goTo(surah, _ayah + 1)
                         : null,
                   ),

@@ -996,41 +996,74 @@ void main() {
       expect(current().position, const Duration(seconds: 5));
     });
 
-    test('next and previous take the pair as one step', () async {
+    test('the basmala is a step of its own for next and previous', () async {
       build();
       await controller().playSurah(113);
       await _pump();
-      engine.stepTo(1);
+      expect(current().basmalaPlaying, isTrue);
+      await controller().next();
       await _pump();
+      expect(current().index, 0);
+      expect(current().basmalaPlaying, isFalse);
+      expect(
+        url(engine.setCalls.last),
+        matches(RegExp(r'(113001|113/1)\.mp3$')),
+      );
+
       await controller().next();
       await _pump();
       expect(current().index, 1);
-      expect(
-        url(engine.setCalls.last),
-        matches(RegExp(r'(113002|113/2)\.mp3$')),
-      );
 
       await controller().previous();
       await _pump();
+      expect(current().index, 0);
+      expect(current().basmalaPlaying, isFalse);
+
+      await controller().previous();
+      await _pump();
+      expect(current().index, 0);
+      expect(current().basmalaPlaying, isTrue);
+    });
+
+    test('a repeat plays the basmala by itself, then its ayah', () async {
+      build(initial: const RecitationPrefs(repeat: 2));
+      await controller().playSurah(113);
+      await _pump();
+      final seen = <bool>[current().basmalaPlaying];
+      for (final slot in [1, 2, 3]) {
+        engine.stepTo(slot);
+        await _pump();
+        expect(current().index, 0, reason: 'slot $slot');
+        seen.add(current().basmalaPlaying);
+      }
+      expect(seen, [true, true, false, false]);
+      engine.stepTo(4);
+      await _pump();
+      expect(current().index, 1);
+    });
+
+    test('a seek into the basmala from a repeated ayah loads it', () async {
+      build(initial: const RecitationPrefs(repeat: 2));
+      await controller().playSurah(113);
+      await _pump();
+      engine.length(const Duration(seconds: 3));
+      for (final slot in [1, 2]) {
+        engine.stepTo(slot);
+        await _pump();
+      }
+      engine.length(const Duration(seconds: 5));
+      engine.stepTo(3);
+      await _pump();
+      engine.length(const Duration(seconds: 5));
+
+      await controller().seekInQueue(const Duration(seconds: 1));
+      await _pump();
+      expect(current().basmalaPlaying, isTrue);
       expect(current().index, 0);
       expect(
         url(engine.setCalls.last),
         matches(RegExp(r'(bismillah|0/0)\.mp3$')),
       );
-    });
-
-    test('repeat plays the pair each time', () async {
-      build(initial: const RecitationPrefs(repeat: 2));
-      await controller().playSurah(113);
-      await _pump();
-      for (final slot in [1, 2, 3]) {
-        engine.stepTo(slot);
-        await _pump();
-        expect(current().index, 0, reason: 'slot $slot');
-      }
-      engine.stepTo(4);
-      await _pump();
-      expect(current().index, 1);
     });
 
     test('seeking crosses from one recording to the other', () async {
@@ -1874,7 +1907,7 @@ void main() {
       },
     );
 
-    test('a changed repeat with the basmala playing keeps the pair', () async {
+    test('a changed repeat with the basmala playing repeats it', () async {
       build();
       await controller().playQueue(
         RecitationQueue(<RecitationItem>[
@@ -1888,7 +1921,10 @@ void main() {
       await _pump();
       expect(engine.removedAfter, [0]);
       expect(engine.playlist, hasLength(2));
-      expect(path(engine.playlist[1]), endsWith('/2/1.mp3'));
+      expect(
+        path(engine.playlist[1]),
+        matches(RegExp(r'(bismillah|0/0)\.mp3$')),
+      );
       for (final (slot, index) in [(1, 0), (2, 0), (3, 0), (4, 1)]) {
         engine.stepTo(slot);
         await _pump();
@@ -2850,7 +2886,7 @@ void main() {
       expect(current().basmalaPlaying, isFalse);
     });
 
-    test('each play of an ayah repeated opens with its basmala', () async {
+    test('is repeated on its own, not with each play of the ayah', () async {
       build(initial: const RecitationPrefs(repeat: 2));
       await controller().playQueue(pairQueue());
       await _pump();
@@ -2860,8 +2896,8 @@ void main() {
         await _pump();
         seen.add(current().basmalaPlaying);
       }
-      // basmala, ayah, basmala, ayah, then the plain next item.
-      expect(seen, [true, false, true, false, false]);
+      // basmala twice, ayah twice, then the plain next item.
+      expect(seen, [true, true, false, false, false]);
     });
 
     test('a resume after the basmala is not flagged', () async {

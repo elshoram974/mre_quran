@@ -315,8 +315,8 @@ final recitationControllerProvider =
     );
 
 /// The Mushaf edition's ayah of the recording playing now, or null when
-/// nothing plays. The basmala that opens a surah counts as part of its first
-/// ayah.
+/// nothing plays. While a surah's basmala plays it is its first ayah: the
+/// basmala itself is told by [RecitationState.basmalaSurah].
 final currentAyahProvider = Provider<AyahRef?>((ref) {
   final hafs = ref.watch(
     recitationControllerProvider.select((state) => state.item?.ayahRef),
@@ -326,8 +326,9 @@ final currentAyahProvider = Provider<AyahRef?>((ref) {
 });
 
 /// One place in the engine's playlist: a recording of an item, in which
-/// repetition. An item that opens with the basmala takes two places in a row,
-/// the basmala's and the ayah's; the player shows them as one.
+/// repetition. An item that opens with the basmala takes two kinds of place,
+/// the basmala's and then the ayah's: each is repeated and stepped to on its
+/// own, as an ayah is.
 class _Slot {
   const _Slot(this.item, this.round, {this.basmala = false, this.lap = 0});
   final int item;
@@ -339,9 +340,10 @@ class _Slot {
   /// Whether this place is the basmala that opens the item.
   final bool basmala;
 
-  /// Whether [other] is a place of the same item and repetition.
-  bool sameUnit(_Slot other) =>
-      item == other.item && round == other.round && lap == other.lap;
+  /// Whether going from this place to [other] goes on within one item, from
+  /// its basmala to its ayah or back, rather than starting something again.
+  bool goesOnTo(_Slot other) =>
+      item == other.item && lap == other.lap && basmala != other.basmala;
 
   @override
   bool operator ==(Object other) =>
@@ -944,6 +946,8 @@ class RecitationController extends Notifier<RecitationState>
   /// the end.
   _Slot? _nextItemSlot() {
     final lap = _lap;
+    // The ayah a basmala opens comes right after it.
+    if (state.basmalaPlaying) return _Slot(state.index, 0, lap: lap);
     if (state.index + 1 < state.queue.length) {
       return _first(state.index + 1, 0, lap);
     }
@@ -965,14 +969,28 @@ class RecitationController extends Notifier<RecitationState>
   }
 
   /// Restarts the current recording when it has played a while, else goes to
-  /// the one before.
+  /// the one before. A surah's basmala is a recording of its own.
   Future<void> previous() async {
-    if (state.item == null) return;
-    if (state.position > _restartBeyond || state.index == 0) {
+    final item = state.item;
+    if (item == null) return;
+    final afterBasmala = item.hasBasmala && !state.basmalaPlaying;
+    // Where the recording being heard starts within its item.
+    final start = afterBasmala
+        ? _basmalaLength ?? Duration.zero
+        : Duration.zero;
+    if (state.position - start > _restartBeyond) {
+      await _seekWithinItem(start);
+      return;
+    }
+    if (afterBasmala) {
+      await _startAt(_first(state.index), ++_generation);
+      return;
+    }
+    if (state.index == 0) {
       await _seekWithinItem(Duration.zero);
       return;
     }
-    await _startAt(_first(state.index - 1), ++_generation);
+    await _startAt(_Slot(state.index - 1, 0, lap: _lap), ++_generation);
   }
 
   // The part of the queue an item belongs to: its playlist entry, else its
@@ -1187,8 +1205,22 @@ class RecitationController extends Notifier<RecitationState>
           basmala != null && target > basmala ? basmala : target,
         );
       }
-    } else if (basmala != null && target < basmala && _slot > 0) {
-      await engine.seek(target, index: _slot - 1);
+    } else if (basmala != null && target < basmala) {
+      // Back into the basmala: its place is just before only when the ayah is
+      // not on a repetition; else the basmala is loaded again.
+      final before = _slot > 0 ? _slots[_slot - 1] : null;
+      if (before != null && before.basmala && before.goesOnTo(_slots[_slot])) {
+        await engine.seek(target, index: _slot - 1);
+      } else {
+        await _startAt(
+          _first(state.index),
+          ++_generation,
+          seek: target,
+          clamp: true,
+          shown: target,
+          autoplay: !_paused,
+        );
+      }
     } else {
       await engine.seek(target - (basmala ?? Duration.zero));
     }
@@ -1714,11 +1746,16 @@ class RecitationController extends Notifier<RecitationState>
   /// The place after [slot], or null at the end. Past the end of a surah
   /// queue it takes the next surah when the person allows it.
   _Slot? _after(_Slot slot) {
-    // The basmala is followed by its ayah, the same repetition.
-    if (slot.basmala) return _Slot(slot.item, slot.round, lap: slot.lap);
+    // The basmala is repeated on its own, then its ayah is.
     if (slot.round + 1 < _each) {
-      return _first(slot.item, slot.round + 1, slot.lap);
+      return _Slot(
+        slot.item,
+        slot.round + 1,
+        basmala: slot.basmala,
+        lap: slot.lap,
+      );
     }
+    if (slot.basmala) return _Slot(slot.item, 0, lap: slot.lap);
     // A sleep timer for the end of the surah or juz stops here: no next
     // surah, no other lap.
     if (_sleepEndsAfter(state.queue.items[slot.item])) return null;
@@ -1832,7 +1869,7 @@ class RecitationController extends Notifier<RecitationState>
     if (state.basmalaPlaying != slot.basmala) {
       state = state.copyWith(basmalaPlaying: slot.basmala);
     }
-    if (before != null && before.sameUnit(slot)) {
+    if (before != null && before.goesOnTo(slot)) {
       // From the basmala to its ayah (or back): the same item goes on, from
       // where the first recording left off.
       final start = _inItem(Duration.zero);
@@ -1855,6 +1892,8 @@ class RecitationController extends Notifier<RecitationState>
       clearError: true,
       timeline: _timelineAt(slot.item),
     );
+    // A repeated ayah of an item with a basmala starts after it on the bar.
+    state = state.copyWith(position: _inItem(Duration.zero));
     _publishItem();
     _afterSlotChanged();
   }
@@ -2194,7 +2233,7 @@ class RecitationController extends Notifier<RecitationState>
           await _resolver.recover(item, basmala: failed.basmala);
           if (_stale(generation)) return;
           _loading = null;
-          await _startAt(_first(failed.item), generation, autoplay: autoplay);
+          await _startAt(failed, generation, autoplay: autoplay);
           return;
         } on AyahAudioException catch (e) {
           kind = switch (e.failure) {

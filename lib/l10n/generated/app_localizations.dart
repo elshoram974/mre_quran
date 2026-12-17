@@ -7363,11 +7363,11 @@ abstract class AppLocalizations {
   /// **'Playing now'**
   String get recStorageNowPlaying;
 
-  /// No description provided for @recStorageBasmala.
+  /// No description provided for @basmalaName.
   ///
   /// In en, this message translates to:
   /// **'Basmala'**
-  String get recStorageBasmala;
+  String get basmalaName;
 
   /// No description provided for @recStorageBasmalaNote.
   ///

@@ -109,9 +109,15 @@ class _Header extends ConsumerWidget {
     final Reciter current = ref.watch(currentReciterProvider);
     final Reciter reciter = item?.reciter ?? current;
     final words = PlayerWords.watch(context, ref);
+    final basmala = ref.watch(
+      recitationControllerProvider.select((state) => state.basmalaPlaying),
+    );
     final detail = item == null
         ? ''
-        : <String?>[words.part(item), words.juz(item)].nonNulls.join(' · ');
+        : <String?>[
+            words.part(item, basmala: basmala),
+            words.juz(item),
+          ].nonNulls.join(' · ');
     return Padding(
       padding: _gutter.add(
         const EdgeInsetsDirectional.only(top: AppTokens.spaceSmall),

@@ -4478,7 +4478,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recStorageNowPlaying => 'Playing now';
 
   @override
-  String get recStorageBasmala => 'Basmala';
+  String get basmalaName => 'Basmala';
 
   @override
   String get recStorageBasmalaNote => 'Removed only with the whole reciter';

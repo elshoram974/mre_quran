@@ -3275,7 +3275,7 @@
     }
   },
   "recStorageNowPlaying": "Playing now",
-  "recStorageBasmala": "Basmala",
+  "basmalaName": "Basmala",
   "recStorageBasmalaNote": "Removed only with the whole reciter",
   "recStorageOtherReading": "Other",
   "recStorageEmptyTitle": "No recitation saved yet",

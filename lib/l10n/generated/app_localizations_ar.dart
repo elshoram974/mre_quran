@@ -4463,7 +4463,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get recStorageNowPlaying => 'يشغل الآن';
 
   @override
-  String get recStorageBasmala => 'البسملة';
+  String get basmalaName => 'البسملة';
 
   @override
   String get recStorageBasmalaNote => 'تُحذف مع القارئ كله فقط';

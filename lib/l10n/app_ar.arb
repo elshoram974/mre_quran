@@ -2528,7 +2528,7 @@
   "recStorageAgoMonths": "{count, plural, =1{منذ شهر} =2{منذ شهرين} few{منذ {formatted} أشهر} other{منذ {formatted} شهرًا}}",
   "recStorageLastUsed": "آخر استماع: {when}",
   "recStorageNowPlaying": "يشغل الآن",
-  "recStorageBasmala": "البسملة",
+  "basmalaName": "البسملة",
   "recStorageBasmalaNote": "تُحذف مع القارئ كله فقط",
   "recStorageOtherReading": "أخرى",
   "recStorageEmptyTitle": "لا توجد تلاوات محفوظة بعد",

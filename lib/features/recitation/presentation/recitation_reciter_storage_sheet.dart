@@ -175,7 +175,7 @@ class ReciterStorageSheet extends ConsumerWidget {
                         ? null
                         : metadata.surahs[number - 1];
                     final name = isBasmala
-                        ? l10n.recStorageBasmala
+                        ? l10n.basmalaName
                         : info?.nameIn(l10n.localeName) ?? digits('$number');
                     final saved = isBasmala || info == null
                         ? l10n.ayahCount(surah.files, digits('${surah.files}'))

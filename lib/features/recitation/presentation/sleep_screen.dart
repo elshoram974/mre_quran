@@ -82,6 +82,9 @@ class _SleepScreenState extends ConsumerState<SleepScreen> {
     final status = ref.watch(
       recitationControllerProvider.select((state) => state.status),
     );
+    final basmala = ref.watch(
+      recitationControllerProvider.select((state) => state.basmalaPlaying),
+    );
     final sleep = ref.watch(
       recitationControllerProvider.select((state) => state.sleep),
     );
@@ -146,7 +149,7 @@ class _SleepScreenState extends ConsumerState<SleepScreen> {
                             const SizedBox(height: AppTokens.spaceLarge),
                             if (item != null) ...[
                               Text(
-                                words.title(item),
+                                words.title(item, basmala: basmala),
                                 textAlign: TextAlign.center,
                                 style: theme.textTheme.titleMedium?.copyWith(
                                   color: faint,

@@ -102,6 +102,13 @@ void main() {
     expect(lesson.state.queue.length, 4);
     expect(lesson.state.repeatEach, 3);
     expect(wakelock.on, isTrue);
+    expect(find.text('البسملة'), findsOneWidget);
+
+    // The basmala is a step of its own before the first ayah.
+    await tester.tap(find.byTooltip('الآية التالية'));
+    await settle(tester);
+    expect(lesson.state.item?.ayah, 1);
+    expect(find.text('الآية ١ من ٤'), findsOneWidget);
 
     await tester.tap(find.byTooltip('الآية التالية'));
     await settle(tester);
@@ -127,6 +134,8 @@ void main() {
       repository: repository,
     );
     await tester.tap(find.text('اسمع وردّد'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('الآية التالية'));
     await settle(tester);
     await tester.tap(find.byTooltip('الآية التالية'));
     await settle(tester);
@@ -191,6 +200,10 @@ void main() {
     await tester.tap(find.text('إيقاف مؤقت'));
     await settle(tester);
 
+    await tester.tap(find.byTooltip('الآية التالية'));
+    await settle(tester);
+    expect(lesson.engine.isPlaying, isFalse);
+    expect(find.text('الآية ١ من ٤'), findsOneWidget);
     await tester.tap(find.byTooltip('الآية التالية'));
     await settle(tester);
     expect(lesson.engine.isPlaying, isFalse);

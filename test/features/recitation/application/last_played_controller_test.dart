@@ -127,6 +127,9 @@ void main() {
       build();
       await controller().playSurah(18);
       await _pump();
+      // Past the basmala, which is a step of its own.
+      await controller().next();
+      await _pump();
       final from = current().item!.ayah;
       await controller().next();
       await _pump();

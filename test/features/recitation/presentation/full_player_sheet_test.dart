@@ -112,7 +112,8 @@ void main() {
     await _open(tester);
     expect(find.byType(FullPlayerSheet), findsOneWidget);
     expect(find.text('سورة البقرة'), findsOneWidget);
-    expect(find.textContaining('آية ١ · الجزء ١'), findsOneWidget);
+    // A surah opens with its basmala, which is named as itself.
+    expect(find.textContaining('البسملة · الجزء ١'), findsOneWidget);
     expect(find.text('مشاري راشد العفاسي'), findsOneWidget);
     expect(find.text('قائمة التشغيل'), findsOneWidget);
     expect(find.byTooltip('إيقاف مؤقت'), findsOneWidget);
@@ -126,7 +127,7 @@ void main() {
     await _open(tester, locale: const Locale('en'));
     expect(find.text('Surah Al-Baqara'), findsOneWidget);
     expect(find.text('Playlist'), findsOneWidget);
-    expect(find.textContaining('Ayah 1 · Juz 1'), findsOneWidget);
+    expect(find.textContaining('Basmala · Juz 1'), findsOneWidget);
   });
 
   testWidgets('the playlist title shows when the queue has one', (
@@ -232,6 +233,12 @@ void main() {
     tester,
   ) async {
     final h = await _open(tester);
+    // After the basmala comes the ayah it opens, then the next one.
+    await tester.tap(find.byTooltip('الآية التالية'));
+    await _settle(tester);
+    expect(h.state.index, 0);
+    expect(h.state.basmalaPlaying, isFalse);
+    expect(find.textContaining('آية ١ · الجزء ١'), findsOneWidget);
     await tester.tap(find.byTooltip('الآية التالية'));
     await _settle(tester);
     expect(h.state.index, 1);

@@ -89,6 +89,9 @@ void main() {
     expect(h.state.status, RecitationStatus.paused);
     expect(find.byTooltip('تشغيل'), findsOneWidget);
 
+    // Past the basmala, which is a step of its own.
+    await h.controller.next();
+    await settle(tester);
     final ayah = h.state.item!.ayah;
     await _tapVisible(tester, find.byTooltip('الآية التالية'));
     await settle(tester);

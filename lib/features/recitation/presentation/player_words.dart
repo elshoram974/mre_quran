@@ -10,8 +10,7 @@ import '../../settings/application/digits_provider.dart';
 import '../domain/recitation_item.dart';
 
 /// The words the players show for a recording, in the app's language and
-/// digits: the same wording as the media notification («سورة البقرة · آية
-/// ٢٥٥»).
+/// digits, such as «سورة البقرة · آية ٢٥٥».
 class PlayerWords {
   /// Creates words from the pieces they are made of.
   const PlayerWords({
@@ -51,11 +50,13 @@ class PlayerWords {
     return l10n.surahTitle(name);
   }
 
-  /// «آية ٢٥٥».
-  String part(RecitationItem item) => l10n.ayahNumber(digits('${item.ayah}'));
+  /// «آية ٢٥٥», or «البسملة» while the [basmala] that opens a surah plays.
+  String part(RecitationItem item, {bool basmala = false}) =>
+      basmala ? l10n.basmalaName : l10n.ayahNumber(digits('${item.ayah}'));
 
   /// «سورة البقرة · آية ٢٥٥».
-  String title(RecitationItem item) => '${surah(item)} · ${part(item)}';
+  String title(RecitationItem item, {bool basmala = false}) =>
+      '${surah(item)} · ${part(item, basmala: basmala)}';
 
   /// «الجزء ٣» of [item], or null while the data loads.
   String? juz(RecitationItem item) {

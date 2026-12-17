@@ -84,7 +84,10 @@ class _MiniBody extends ConsumerWidget {
       first = playerErrorMessage(l10n, error ?? RecitationErrorKind.other);
       second = '';
     } else {
-      first = item == null ? '' : words.title(item);
+      final basmala = ref.watch(
+        recitationControllerProvider.select((state) => state.basmalaPlaying),
+      );
+      first = item == null ? '' : words.title(item, basmala: basmala);
       second = item?.reciter.name(language) ?? '';
     }
 
