@@ -84,8 +84,19 @@ void main() {
     expect(RecitersCatalogue.sheikhsOf('warsh').map((Sheikh s) => s.id), [
       'warsh-dosary',
       'warsh-jazaery',
-      'warsh-abdulbasit',
     ]);
+  });
+
+  test('the recordings that were incomplete are gone', () {
+    for (final id in ['mustafa-ismail', 'warsh-abdulbasit']) {
+      expect(RecitersCatalogue.byId(id), isNull, reason: id);
+      expect(RecitersCatalogue.recitationsOf(id), isEmpty, reason: id);
+      expect(
+        RecitersCatalogue.sheikhs.where((Sheikh s) => s.id == id),
+        isEmpty,
+        reason: id,
+      );
+    }
   });
 
   test('a sheikh answers to his name in either language', () {

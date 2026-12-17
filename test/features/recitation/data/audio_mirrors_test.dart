@@ -88,11 +88,9 @@ void main() {
     for (final id in [
       'muaiqly',
       'budair',
-      'mustafa-ismail',
       'minshawi-teacher',
       'warsh-dosary',
       'warsh-jazaery',
-      'warsh-abdulbasit',
       'ajmi',
       'fares-abbad',
       'qatami',
@@ -106,7 +104,7 @@ void main() {
     }
     expect(
       RecitersCatalogue.all.where((r) => r.mirrors.isEmpty),
-      hasLength(15),
+      hasLength(13),
     );
     final other = Uri.parse('https://example.test/001001.mp3');
     expect(clipUriCandidates(other), [other]);

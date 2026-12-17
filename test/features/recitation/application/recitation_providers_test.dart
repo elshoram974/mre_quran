@@ -108,6 +108,23 @@ void main() {
     expect(container.read(currentReciterProvider).id, 'husary');
   });
 
+  test('a reciter that was taken out of the list is not used', () async {
+    final container = _container(
+      MushafEditions.hafs,
+      repository: MemoryRecitationPrefsRepository(
+        const RecitationPrefs(
+          lastReciterByQiraa: {'hafs': 'mustafa-ismail'},
+          favouriteSheikhs: ['mustafa-ismail'],
+        ),
+      ),
+    );
+    await container.read(recitationPrefsProvider.future);
+    expect(
+      container.read(currentReciterProvider),
+      RecitersCatalogue.defaultOf('hafs'),
+    );
+  });
+
   test(
     'a saved reciter of another reading or a removed one is ignored',
     () async {

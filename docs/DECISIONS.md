@@ -2322,8 +2322,8 @@ the same cache.
   all 6,236 files and the basmala as a file of its own. No recording was removed.
 - **Order:** an estimate from listen counters (`docs/RECITERS.md`), not a survey; the picker does not call it a
   ranking.
-- **Not done:** removing `Mustafa_Ismail_48kbps` (2,016 of 6,236 files) and the incomplete Warsh Abdul Basit, which
-  need the owner's word; reciters that exist only as a file per surah.
+- **Not done:** reciters that exist only as a file per surah. The two incomplete recordings were taken out afterwards
+  (D-167).
 
 ## D-165: A stretch of a recording that belongs to another ayah is stepped over
 
@@ -2355,3 +2355,11 @@ the same cache.
   EveryAyah (2026-12-17). Whether each ayah of them is as clean as 2:255 is not known (`docs/RECITERS.md`).
 - **Store text:** the memorising line of the descriptions says every surah; it still says nothing about children
   (`docs/STORE_METADATA.md`). The release notes are rewritten at the release.
+
+## D-167: Two recordings that EveryAyah has only in part are taken out
+
+- **Asked:** the owner said to remove them (2026-12-17), after being told what was found.
+- **Taken out:** Mustafa Ismail (`Mustafa_Ismail_48kbps`, 2,016 of 6,236 files) and the Warsh recitation of Abdul Basit
+  (`warsh_Abdul_Basit_128kbps`, 47 files missing, another ayah division at 2:1). Nothing else.
+- **So:** a choice saved for either falls back like any recording no longer listed (`docs/RECITERS.md`); a person who kept
+  files of them can still delete them in the storage sheet. Warsh has two sheikhs left.

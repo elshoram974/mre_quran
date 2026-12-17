@@ -55,20 +55,25 @@ All say the basmala as its own `001001.mp3` (`basmalaFile`), none has a mirror.
 
 Not added, though EveryAyah lists them: folders where the **basmala is inside ayah 1** (the app would say it
 twice if it added one): `AbdulSamad_64kbps_QuranExplorer`, `Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net`,
-`Menshawi_32kbps`, `Muhammad_AbdulKareem_128kbps`, `Mustafa_Ismail_48kbps`, `mahmoud_ali_al_banna_32kbps`,
+`Menshawi_32kbps`, `Muhammad_AbdulKareem_128kbps`, `Mustafa_Ismail_48kbps` (also incomplete), `mahmoud_ali_al_banna_32kbps`,
 `warsh_yassin_al_jazaery_64kbps`.
 
-## Known defects in what is already offered
+## Taken out (2026-12-17, the owner's word)
 
-Not fixed; removing a reciter is the owner's call.
+Two recordings that EveryAyah has only in part were removed from the list; nothing else was:
 
-- **`mustafa-ismail`** (`Mustafa_Ismail_48kbps`): only 2,016 of 6,236 files exist. From surah 3 on most ayat
-  answer 404 (`009001` too). The app streams, so those ayat fail for this reciter.
-- **`warsh-abdulbasit`** (`warsh/warsh_Abdul_Basit_128kbps`): 6,189 of 6,236 files (47 missing, among them
-  `002286`, `004176`, `011122` and `011123`, `018106` to `018110`), and its ayah division differs from the
-  Hafs count at least at 2:1.
-- **`warsh-jazaery`** (`warsh_yassin_al_jazaery_64kbps`): says the basmala inside ayah 1. Warsh recitations
-  have no `basmalaFile`, so this is the one place a double basmala may be heard. Not listened to.
+- `mustafa-ismail` (`Mustafa_Ismail_48kbps`): only 2,016 of 6,236 files exist; from surah 3 on most ayat answer 404
+  (`009001` too), so they failed when streamed.
+- `warsh-abdulbasit` (`warsh/warsh_Abdul_Basit_128kbps`): 6,189 of 6,236 files (47 missing, among them `002286`,
+  `004176`, `011122`, `011123` and `018106` to `018110`), and its ayah division differs from the Hafs count at least at
+  2:1.
+
+A saved choice of either (the last reciter, a star, a playlist entry, a queued download) falls back to the default or the
+current reciter, the same as any recording no longer in the list; files already kept on a phone show in the storage
+sheet by their id and can be deleted there. Warsh now has two sheikhs.
+
+Still open: `warsh-jazaery` (`warsh_yassin_al_jazaery_64kbps`) says the basmala inside ayah 1, and Warsh recitations have
+no `basmalaFile`, so it is the one place a double basmala may be heard. Not listened to.
 
 ## The teacher recordings
 

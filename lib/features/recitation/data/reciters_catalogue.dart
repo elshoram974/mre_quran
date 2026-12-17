@@ -6,7 +6,7 @@ import 'package:mre_quran/features/recitation/domain/reciter.dart';
 /// on 2026-12-09; the two teaching recitations for every ayah of Al-Fatiha and
 /// Juz Amma on 2026-12-16. Each [Reciter.mirrors] entry was checked on 2026-12-10 to
 /// carry the same files, byte for byte, for ayahs across the Mushaf (D-135).
-/// Al-Muaiqly, Al-Budair, Mustafa Ismail, Al-Minshawi's teaching recitation,
+/// Al-Muaiqly, Al-Budair, Al-Minshawi's teaching recitation,
 /// the reciters added on 2026-12-17 and the Warsh reciters have none.
 ///
 /// The reciters added on 2026-12-17 (Al-Ajmi, Fares Abbad, Al-Qatami, Al-Matroud,
@@ -234,15 +234,6 @@ abstract final class RecitersCatalogue {
       mirrors: [QuranicAudioMirror()],
     ),
     Reciter(
-      id: 'mustafa-ismail',
-      sheikhId: 'mustafa-ismail',
-      qiraaId: 'hafs',
-      names: {'ar': 'مصطفى إسماعيل', 'en': 'Mustafa Ismail'},
-      folder: 'Mustafa_Ismail_48kbps',
-      kbps: 48,
-      basmalaFile: '001001.mp3',
-    ),
-    Reciter(
       id: 'dussary',
       sheikhId: 'dussary',
       qiraaId: 'hafs',
@@ -339,14 +330,6 @@ abstract final class RecitersCatalogue {
       names: {'ar': 'ياسين الجزائري', 'en': 'Yassin Al-Jazaery'},
       folder: 'warsh/warsh_yassin_al_jazaery_64kbps',
       kbps: 64,
-    ),
-    Reciter(
-      id: 'warsh-abdulbasit',
-      sheikhId: 'warsh-abdulbasit',
-      qiraaId: 'warsh',
-      names: {'ar': 'عبد الباسط عبد الصمد', 'en': 'Abdul Basit Abdus-Samad'},
-      folder: 'warsh/warsh_Abdul_Basit_128kbps',
-      kbps: 128,
     ),
   ];
 
@@ -450,11 +433,6 @@ abstract final class RecitersCatalogue {
       names: {'ar': 'محمد الطبلاوي', 'en': 'Mohammad Al-Tablawi'},
     ),
     Sheikh(
-      id: 'mustafa-ismail',
-      qiraaId: 'hafs',
-      names: {'ar': 'مصطفى إسماعيل', 'en': 'Mustafa Ismail'},
-    ),
-    Sheikh(
       id: 'ali-jaber',
       qiraaId: 'hafs',
       names: {'ar': 'علي جابر', 'en': 'Ali Jaber'},
@@ -483,11 +461,6 @@ abstract final class RecitersCatalogue {
       id: 'warsh-jazaery',
       qiraaId: 'warsh',
       names: {'ar': 'ياسين الجزائري', 'en': 'Yassin Al-Jazaery'},
-    ),
-    Sheikh(
-      id: 'warsh-abdulbasit',
-      qiraaId: 'warsh',
-      names: {'ar': 'عبد الباسط عبد الصمد', 'en': 'Abdul Basit Abdus-Samad'},
     ),
   ];
 
