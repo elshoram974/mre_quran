@@ -258,14 +258,16 @@ jobs:
             aab_path:"$GITHUB_WORKSPACE/build/app/outputs/bundle/release/app-release.aab" \
             submit:"$SUBMIT" texts:"$TEXTS" pictures:"$PICTURES"
 
-  # iOS is built and signed on Codemagic (codemagic.yaml); this only starts it.
+  # iOS is built and signed on Codemagic (codemagic.yaml); this only starts it
+  # and ends. It never waits for the build: GitHub's minutes are not for
+  # watching another service; the result is on Codemagic, by the link in this
+  # run's summary.
   deploy_ios:
     name: iOS (Codemagic)
     needs: verify
     if: github.event_name == 'workflow_dispatch' && inputs.ios
     runs-on: ubuntu-latest
-    # Codemagic stops a build at 60 minutes; the rest is its queue.
-    timeout-minutes: 150
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
 
@@ -276,7 +278,6 @@ jobs:
       # Codemagic takes a branch, not a commit: the commit checked here is
       # sent along, and codemagic.yaml builds that one.
       - name: Start the Codemagic build
-        id: codemagic
         env:
           TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
           APP_ID: ${{ secrets.CODEMAGIC_APP_ID }}
@@ -296,12 +297,4 @@ jobs:
                  \"environment\": {\"variables\": {\"UPLOAD_SCREENSHOTS\": \"$SCREENSHOTS\", \"STORE_TEXTS\": \"$TEXTS\",
                                                   \"BUILD_COMMIT\": \"$GITHUB_SHA\"}}}")
           build=$(echo "$reply" | python3 -c 'import json, sys; print(json.load(sys.stdin)["buildId"])')
-          echo "build=$build" >> "$GITHUB_OUTPUT"
           echo "https://codemagic.io/app/$APP_ID/build/$build" >> "$GITHUB_STEP_SUMMARY"
-
-      # Without this the job is green as soon as the build is asked for.
-      - name: Wait for the Codemagic build
-        env:
-          TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
-          BUILD: ${{ steps.codemagic.outputs.build }}
-        run: python3 tool/wait_for_codemagic.py "$BUILD"
