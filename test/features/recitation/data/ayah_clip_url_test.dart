@@ -35,6 +35,7 @@ void main() {
   test('a reciter without a basmala file has no basmala address', () {
     const none = Reciter(
       id: 'x',
+      sheikhId: 'x',
       qiraaId: 'hafs',
       names: {'ar': 'x'},
       folder: 'X',

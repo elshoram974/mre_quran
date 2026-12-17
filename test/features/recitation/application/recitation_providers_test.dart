@@ -61,6 +61,22 @@ void main() {
     expect(repository.prefs.qiraaOverride, isNull);
   });
 
+  test('a star on a sheikh is saved, and taken off by a second tap', () async {
+    final repository = MemoryRecitationPrefsRepository();
+    final container = _container(MushafEditions.hafs, repository: repository);
+    await container.read(recitationPrefsProvider.future);
+    final notifier = container.read(recitationPrefsProvider.notifier);
+    await notifier.toggleFavouriteSheikh('sudais');
+    await notifier.toggleFavouriteSheikh('shuraym');
+    expect(repository.prefs.favouriteSheikhs, ['sudais', 'shuraym']);
+    await notifier.toggleFavouriteSheikh('sudais');
+    expect(repository.prefs.favouriteSheikhs, ['shuraym']);
+    expect(
+      container.read(recitationPrefsProvider).requireValue.favouriteSheikhs,
+      ['shuraym'],
+    );
+  });
+
   test('an unknown saved reading falls back to the Mushaf', () async {
     final container = _container(
       MushafEditions.warsh,

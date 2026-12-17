@@ -220,8 +220,12 @@ void main() {
       );
       await settlePlaylists(tester);
       await _tap(tester, find.byKey(const ValueKey('playlist-reciter-chip')));
-      final voice = RecitersCatalogue.all[2];
-      await _tap(tester, find.widgetWithText(ListTile, voice.name('ar')).last);
+      // The sheikh, then how he recites.
+      final voice = RecitersCatalogue.byId('husary-mujawwad')!;
+      await tester.enterText(find.byType(TextField).last, 'الحصري');
+      await settlePlaylists(tester);
+      await _tap(tester, find.byKey(ValueKey('sheikh-${voice.sheikhId}')));
+      await _tap(tester, find.byKey(ValueKey('style-${voice.id}')));
       final chosen = voice.id;
       await _tap(tester, find.byKey(const ValueKey('a')));
       expect(h.repo.value.single.entries.last.reciterId, chosen);
@@ -535,8 +539,8 @@ void main() {
       );
       await _tap(tester, find.byTooltip('المزيد عن الملك'));
       await _tap(tester, find.text('تغيير القارئ').last);
-      await _tap(tester, find.byType(ListTile).at(2));
-      expect(h.repo.value.single.entries.last.reciterId, isNotNull);
+      await _tap(tester, find.byKey(const ValueKey('sheikh-muaiqly')));
+      expect(h.repo.value.single.entries.last.reciterId, 'muaiqly');
       expect(find.text('مشاري راشد العفاسي'), findsNWidgets(2));
     });
 

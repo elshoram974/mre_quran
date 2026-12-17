@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
 import 'package:mre_quran/features/recitation/data/reciters_catalogue.dart';
-import 'package:mre_quran/features/recitation/presentation/recitation_picker_sheet.dart';
 
 import '../../../helpers/recitation_bar_app.dart';
 
@@ -28,8 +27,15 @@ void main() {
     }
     await tester.tap(find.byTooltip('تغيير القارئ'));
     await _settle(tester);
-    final (name, _) = ReciterPickerSheet.splitName(other.name('ar'));
-    await tester.tap(find.text(name).first);
+    // The sheikh, then (he has several) how he recites.
+    final sheikh = RecitersCatalogue.sheikhs.firstWhere(
+      (s) => s.id == other.sheikhId,
+    );
+    await tester.enterText(find.byType(TextField), sheikh.name('ar'));
+    await _settle(tester);
+    await tester.tap(find.byKey(ValueKey('sheikh-${sheikh.id}')));
+    await _settle(tester);
+    await tester.tap(find.byKey(ValueKey('style-${other.id}')));
     await _settle(tester);
     return h;
   }

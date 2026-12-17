@@ -2306,3 +2306,21 @@ the same cache.
   again.
 - **Recitation (audio):** the basmala of a surah is a recording of its own: repeated by itself, then its ayah; next and
   previous step over it. At-Tawba and Al-Fatiha have none to play.
+
+## D-164: The reciter picker lists sheikhs, with a search, stars and how each recites
+
+- **Asked:** choosing a sheikh was hard and disordered: Al-Husary, Al-Minshawi and Abdul Basit were one row for each style
+  in one long list; wanted a search, favourites first, a choice of style once the sheikh is chosen, more reciters and
+  the most listened to first (2026-12-17).
+- **Was:** `RecitersCatalogue.all` as a flat list of 24 recordings, the style written in brackets in the name.
+- **Decision:** a `Sheikh` (id, reading, names) has one or more `Reciter` recordings, each with a `ReciterStyle`. The
+  picker (`ReciterChooser`, shared by the reciter sheet and the playlist's) lists sheikhs: starred ones first under
+  «المفضلة», then the rest in the order of `RecitersCatalogue.sheikhs`, most listened to first. A search matches the
+  Arabic or English name and the style names, with the same folding as the other searches. A sheikh with one recording
+  is chosen by a tap; one with several opens to show his styles as chips, and the sheikh in use starts open. Stars are
+  kept in `RecitationPrefs.favouriteSheikhs` by sheikh id. Eight sheikhs were added from EveryAyah's folders that have
+  all 6,236 files and the basmala as a file of its own. No recording was removed.
+- **Order:** an estimate from listen counters (`docs/RECITERS.md`), not a survey; the picker does not call it a
+  ranking.
+- **Not done:** removing `Mustafa_Ismail_48kbps` (2,016 of 6,236 files) and the incomplete Warsh Abdul Basit, which
+  need the owner's word; reciters that exist only as a file per surah.

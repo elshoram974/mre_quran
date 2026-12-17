@@ -3063,6 +3063,31 @@
   "recPickerTitle": "Reciter",
   "recPickerReadings": "Reading",
   "recPickerAudioOnly": "The reading here is for the sound only, the Mushaf stays as it is",
+  "recPickerSearchHint": "Search for a reciter",
+  "recPickerNoMatch": "No reciter has this name.",
+  "recPickerFavourites": "Favourites",
+  "recPickerAll": "All reciters, most listened to first",
+  "recPickerStyles": "Choose how it is recited",
+  "recPickerAddFavourite": "Add {name} to favourites",
+  "@recPickerAddFavourite": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recPickerRemoveFavourite": "Remove {name} from favourites",
+  "@recPickerRemoveFavourite": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recStyleMurattal": "Murattal",
+  "recStyleMujawwad": "Mujawwad",
+  "recStyleMuallim": "Teacher, with a pause to repeat",
+  "recStyleMuallimChildren": "Teacher, children repeating",
   "playlistsTitle": "My playlists",
   "playlistNew": "New playlist",
   "playlistNewTitle": "Name the playlist",

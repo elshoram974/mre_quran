@@ -7016,6 +7016,72 @@ abstract class AppLocalizations {
   /// **'The reading here is for the sound only, the Mushaf stays as it is'**
   String get recPickerAudioOnly;
 
+  /// No description provided for @recPickerSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for a reciter'**
+  String get recPickerSearchHint;
+
+  /// No description provided for @recPickerNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No reciter has this name.'**
+  String get recPickerNoMatch;
+
+  /// No description provided for @recPickerFavourites.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourites'**
+  String get recPickerFavourites;
+
+  /// No description provided for @recPickerAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All reciters, most listened to first'**
+  String get recPickerAll;
+
+  /// No description provided for @recPickerStyles.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose how it is recited'**
+  String get recPickerStyles;
+
+  /// No description provided for @recPickerAddFavourite.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {name} to favourites'**
+  String recPickerAddFavourite(String name);
+
+  /// No description provided for @recPickerRemoveFavourite.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name} from favourites'**
+  String recPickerRemoveFavourite(String name);
+
+  /// No description provided for @recStyleMurattal.
+  ///
+  /// In en, this message translates to:
+  /// **'Murattal'**
+  String get recStyleMurattal;
+
+  /// No description provided for @recStyleMujawwad.
+  ///
+  /// In en, this message translates to:
+  /// **'Mujawwad'**
+  String get recStyleMujawwad;
+
+  /// No description provided for @recStyleMuallim.
+  ///
+  /// In en, this message translates to:
+  /// **'Teacher, with a pause to repeat'**
+  String get recStyleMuallim;
+
+  /// No description provided for @recStyleMuallimChildren.
+  ///
+  /// In en, this message translates to:
+  /// **'Teacher, children repeating'**
+  String get recStyleMuallimChildren;
+
   /// No description provided for @playlistsTitle.
   ///
   /// In en, this message translates to:

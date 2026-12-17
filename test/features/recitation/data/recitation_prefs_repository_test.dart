@@ -27,6 +27,7 @@ void main() {
     expect(prefs.speed, 1.0);
     expect(prefs.repeat, 1);
     expect(prefs.continueToEnd, isTrue);
+    expect(prefs.favouriteSheikhs, isEmpty);
   });
 
   test('every choice survives a round trip', () async {
@@ -40,9 +41,23 @@ void main() {
       speed: 1.5,
       repeat: 3,
       continueToEnd: false,
+      favouriteSheikhs: <String>['sudais', 'muaiqly'],
     );
     await repository.save(saved);
     expect(await repository.load(), saved);
+  });
+
+  test('the favourite sheikhs keep their order, which is part of the '
+      'choice', () async {
+    const RecitationPrefs saved = RecitationPrefs(
+      favouriteSheikhs: <String>['b', 'a'],
+    );
+    await repository.save(saved);
+    expect((await repository.load()).favouriteSheikhs, ['b', 'a']);
+    expect(
+      saved,
+      isNot(equals(saved.copyWith(favouriteSheikhs: const ['a', 'b']))),
+    );
   });
 
   test('clearing the override removes it', () async {

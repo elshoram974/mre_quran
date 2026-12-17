@@ -4234,6 +4234,43 @@ class AppLocalizationsEn extends AppLocalizations {
       'The reading here is for the sound only, the Mushaf stays as it is';
 
   @override
+  String get recPickerSearchHint => 'Search for a reciter';
+
+  @override
+  String get recPickerNoMatch => 'No reciter has this name.';
+
+  @override
+  String get recPickerFavourites => 'Favourites';
+
+  @override
+  String get recPickerAll => 'All reciters, most listened to first';
+
+  @override
+  String get recPickerStyles => 'Choose how it is recited';
+
+  @override
+  String recPickerAddFavourite(String name) {
+    return 'Add $name to favourites';
+  }
+
+  @override
+  String recPickerRemoveFavourite(String name) {
+    return 'Remove $name from favourites';
+  }
+
+  @override
+  String get recStyleMurattal => 'Murattal';
+
+  @override
+  String get recStyleMujawwad => 'Mujawwad';
+
+  @override
+  String get recStyleMuallim => 'Teacher, with a pause to repeat';
+
+  @override
+  String get recStyleMuallimChildren => 'Teacher, children repeating';
+
+  @override
   String get playlistsTitle => 'My playlists';
 
   @override

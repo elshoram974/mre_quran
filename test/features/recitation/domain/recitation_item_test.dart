@@ -14,6 +14,7 @@ void main() {
   final Reciter reciter = RecitersCatalogue.all.first;
   const Reciter noBasmala = Reciter(
     id: 'x',
+    sheikhId: 'x',
     qiraaId: 'hafs',
     names: {'ar': 'x'},
     folder: 'X',

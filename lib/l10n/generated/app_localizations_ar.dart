@@ -4210,6 +4210,43 @@ class AppLocalizationsAr extends AppLocalizations {
   String get recPickerAudioOnly => 'القراءة هنا للصوت فقط، المصحف كما هو';
 
   @override
+  String get recPickerSearchHint => 'ابحث عن قارئ';
+
+  @override
+  String get recPickerNoMatch => 'لا يوجد قارئ بهذا الاسم.';
+
+  @override
+  String get recPickerFavourites => 'المفضلة';
+
+  @override
+  String get recPickerAll => 'كل القرّاء، الأكثر سماعًا أولًا';
+
+  @override
+  String get recPickerStyles => 'اختر طريقة التلاوة';
+
+  @override
+  String recPickerAddFavourite(String name) {
+    return 'أضف $name إلى المفضلة';
+  }
+
+  @override
+  String recPickerRemoveFavourite(String name) {
+    return 'أزل $name من المفضلة';
+  }
+
+  @override
+  String get recStyleMurattal => 'مرتّل';
+
+  @override
+  String get recStyleMujawwad => 'مجوَّد';
+
+  @override
+  String get recStyleMuallim => 'المعلّم مع وقفة للترديد';
+
+  @override
+  String get recStyleMuallimChildren => 'المعلّم مع ترديد الأطفال';
+
+  @override
   String get playlistsTitle => 'قوائمي';
 
   @override

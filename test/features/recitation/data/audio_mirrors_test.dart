@@ -93,10 +93,21 @@ void main() {
       'warsh-dosary',
       'warsh-jazaery',
       'warsh-abdulbasit',
+      'ajmi',
+      'fares-abbad',
+      'qatami',
+      'matroud',
+      'ali-jaber',
+      'jibreel',
+      'bukhatir',
+      'basfar',
     ]) {
       expect(RecitersCatalogue.byId(id)!.mirrors, isEmpty, reason: id);
     }
-    expect(RecitersCatalogue.all.where((r) => r.mirrors.isEmpty), hasLength(7));
+    expect(
+      RecitersCatalogue.all.where((r) => r.mirrors.isEmpty),
+      hasLength(15),
+    );
     final other = Uri.parse('https://example.test/001001.mp3');
     expect(clipUriCandidates(other), [other]);
   });

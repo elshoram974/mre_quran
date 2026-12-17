@@ -31,4 +31,67 @@ void main() {
     expect(RecitersCatalogue.defaultOf('hafs').id, 'alafasy');
     expect(RecitersCatalogue.defaultOf('warsh').id, 'warsh-dosary');
   });
+
+  test('every reciter belongs to a sheikh of its own reading', () {
+    final ids = RecitersCatalogue.sheikhs.map((Sheikh s) => s.id).toList();
+    expect(ids.toSet().length, ids.length);
+    for (final Reciter r in RecitersCatalogue.all) {
+      final Sheikh? sheikh = RecitersCatalogue.sheikhs
+          .where((Sheikh s) => s.id == r.sheikhId)
+          .firstOrNull;
+      expect(sheikh, isNotNull, reason: r.id);
+      expect(sheikh!.qiraaId, r.qiraaId, reason: r.id);
+    }
+  });
+
+  test('every sheikh has recordings, one of each style at most', () {
+    for (final Sheikh s in RecitersCatalogue.sheikhs) {
+      final List<Reciter> recitations = RecitersCatalogue.recitationsOf(s.id);
+      expect(recitations, isNotEmpty, reason: s.id);
+      final styles = recitations.map((Reciter r) => r.style).toList();
+      expect(styles.toSet().length, styles.length, reason: s.id);
+      expect(s.names['ar'], isNotEmpty);
+      expect(s.names['en'], isNotEmpty);
+    }
+  });
+
+  test('a sheikh lists his plain recitation first, then the rest', () {
+    expect(RecitersCatalogue.recitationsOf('husary').map((Reciter r) => r.id), [
+      'husary',
+      'husary-mujawwad',
+      'husary-muallim',
+    ]);
+    expect(
+      RecitersCatalogue.recitationsOf('minshawi').map((Reciter r) => r.style),
+      [
+        ReciterStyle.murattal,
+        ReciterStyle.mujawwad,
+        ReciterStyle.muallimChildren,
+      ],
+    );
+    expect(
+      RecitersCatalogue.recitationsOf('muaiqly').map((Reciter r) => r.id),
+      ['muaiqly'],
+    );
+  });
+
+  test('the sheikhs of a reading keep the order of the list', () {
+    final List<String> hafs = RecitersCatalogue.sheikhsOf('hafs')
+        .map((Sheikh s) => s.id)
+        .toList();
+    expect(hafs.take(3), ['muaiqly', 'alafasy', 'ghamdi']);
+    expect(hafs, isNot(contains('warsh-dosary')));
+    expect(RecitersCatalogue.sheikhsOf('warsh').map((Sheikh s) => s.id), [
+      'warsh-dosary',
+      'warsh-jazaery',
+      'warsh-abdulbasit',
+    ]);
+  });
+
+  test('a sheikh answers to his name in either language', () {
+    final Sheikh s = RecitersCatalogue.sheikhs.first;
+    expect(s.name('ar'), 'ماهر المعيقلي');
+    expect(s.name('en'), 'Maher Al-Muaiqly');
+    expect(s.name('fr'), s.name('ar'));
+  });
 }

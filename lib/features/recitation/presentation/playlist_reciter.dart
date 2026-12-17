@@ -6,7 +6,7 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../application/recitation_providers.dart';
 import '../data/reciters_catalogue.dart';
-import '../domain/reciter.dart';
+import 'reciter_chooser.dart';
 
 /// What the reciter sheet answers: [id] null is «the current reciter».
 typedef PlaylistReciterChoice = ({String? id});
@@ -18,10 +18,13 @@ Future<PlaylistReciterChoice?> showPlaylistReciterSheet(
   BuildContext context, {
   required String? current,
   bool allowCurrent = false,
-}) => AppSheet.show<PlaylistReciterChoice>(
+}) => AppSheet.showFilling<PlaylistReciterChoice>(
   context: context,
-  expandable: true,
-  builder: (_) => _ReciterSheet(current: current, allowCurrent: allowCurrent),
+  builder: (_, scroll) => _ReciterSheet(
+    scroll: scroll,
+    current: current,
+    allowCurrent: allowCurrent,
+  ),
 );
 
 /// A chip showing the reciter a passage will be said by, which opens the
@@ -71,8 +74,13 @@ class PlaylistReciterChip extends ConsumerWidget {
 }
 
 class _ReciterSheet extends StatelessWidget {
-  const _ReciterSheet({required this.current, required this.allowCurrent});
+  const _ReciterSheet({
+    required this.scroll,
+    required this.current,
+    required this.allowCurrent,
+  });
 
+  final ScrollController scroll;
   final String? current;
   final bool allowCurrent;
 
@@ -80,37 +88,46 @@ class _ReciterSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final language = Localizations.localeOf(context).languageCode;
-    Widget row(String? id, String name) => ListTile(
-      minTileHeight: AppTokens.minTarget + AppTokens.spaceMedium,
-      selected: id == current,
-      title: Text(name),
-      trailing: id == current ? const Icon(Icons.check_circle_rounded) : null,
-      onTap: () => Navigator.of(context).pop<PlaylistReciterChoice>((id: id)),
-    );
-    return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(
-        AppTokens.gutterCompact,
-        0,
-        AppTokens.gutterCompact,
-        AppTokens.spaceLarge,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(
-              l10n.playlistReciterTitle,
-              style: theme.textTheme.titleLarge,
+    void answer(String? id) =>
+        Navigator.of(context).pop<PlaylistReciterChoice>((id: id));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppSheetDragArea(
+          child: Padding(
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: AppTokens.gutterCompact,
+            ),
+            child: Semantics(
+              header: true,
+              child: Text(
+                l10n.playlistReciterTitle,
+                style: theme.textTheme.titleLarge,
+              ),
             ),
           ),
-          const SizedBox(height: AppTokens.spaceSmall),
-          if (allowCurrent) row(null, l10n.playlistCurrentReciter),
-          for (final Reciter r in RecitersCatalogue.all)
-            row(r.id, r.name(language)),
-        ],
-      ),
+        ),
+        Expanded(
+          child: ReciterChooser(
+            scroll: scroll,
+            sheikhs: RecitersCatalogue.sheikhs,
+            chosenId: current,
+            onPick: (reciter) => answer(reciter.id),
+            leading: allowCurrent
+                ? ListTile(
+                    key: const ValueKey('playlist-current-reciter'),
+                    minTileHeight: AppTokens.minTarget + AppTokens.spaceMedium,
+                    selected: current == null,
+                    title: Text(l10n.playlistCurrentReciter),
+                    trailing: current == null
+                        ? const Icon(Icons.check_circle_rounded)
+                        : null,
+                    onTap: () => answer(null),
+                  )
+                : null,
+          ),
+        ),
+      ],
     );
   }
 }

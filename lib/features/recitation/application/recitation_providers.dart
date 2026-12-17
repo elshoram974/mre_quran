@@ -72,6 +72,18 @@ class RecitationPrefsNotifier extends AsyncNotifier<RecitationPrefs> {
     ),
   );
 
+  /// Stars [sheikhId] so the picker lists him first, or takes the star off.
+  Future<void> toggleFavouriteSheikh(String sheikhId) => change(
+    (prefs) => prefs.copyWith(
+      favouriteSheikhs: prefs.favouriteSheikhs.contains(sheikhId)
+          ? [
+              for (final id in prefs.favouriteSheikhs)
+                if (id != sheikhId) id,
+            ]
+          : [...prefs.favouriteSheikhs, sheikhId],
+    ),
+  );
+
   /// Remembers [reciter] as the last one of their reading.
   Future<void> setReciter(Reciter reciter) => change(
     (prefs) => prefs.copyWith(

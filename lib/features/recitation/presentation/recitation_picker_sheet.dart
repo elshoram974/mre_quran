@@ -11,25 +11,27 @@ import '../data/reciters_catalogue.dart';
 import '../domain/qiraa.dart';
 import '../domain/reciter.dart';
 import 'download_flow.dart';
+import 'reciter_chooser.dart';
 
 /// Opens the reciter picker over [context]'s screen.
-Future<void> showReciterPicker(BuildContext context) => AppSheet.show<void>(
-  context: context,
-  builder: (_) => const ReciterPickerSheet(),
-);
+Future<void> showReciterPicker(BuildContext context) =>
+    AppSheet.showFilling<void>(
+      context: context,
+      builder: (_, scroll) => ReciterPickerSheet(scroll: scroll),
+    );
 
-/// Choose the reading to listen in, then one of its reciters.
+/// Choose the reading to listen in, then one of its sheikhs, then how he
+/// recites (murattal, mujawwad, a teacher's).
 ///
 /// The reading chosen here changes only what is heard; the Mushaf keeps its
-/// own edition. Choosing a reciter closes the sheet and, when something is
+/// own edition. Choosing a recording closes the sheet and, when something is
 /// playing, plays the current ayah again in that voice.
 class ReciterPickerSheet extends ConsumerWidget {
-  /// Creates the sheet.
-  const ReciterPickerSheet({super.key});
+  /// Creates the sheet, listing in [scroll].
+  const ReciterPickerSheet({super.key, required this.scroll});
 
-  /// The part of a name in brackets, which says the style (murattal,
-  /// mujawwad), and the name without it.
-  static final RegExp _styled = RegExp(r'^(.*?)\s*[(（](.+?)[)）]\s*$');
+  /// The list's scroll controller, from the filling sheet.
+  final ScrollController scroll;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -54,54 +56,65 @@ class ReciterPickerSheet extends ConsumerWidget {
       changeReciterWithNotice(navigator.context, container, reciter);
     }
 
-    return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(
-        AppTokens.gutterCompact,
-        0,
-        AppTokens.gutterCompact,
-        AppTokens.spaceLarge,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(l10n.recPickerTitle, style: theme.textTheme.titleLarge),
-          const SizedBox(height: AppTokens.spaceMedium),
-          if (readings.length > 1)
-            Semantics(
-              label: l10n.recPickerReadings,
-              container: true,
-              child: AppSegmentedControl<Qiraa>(
-                segments: {
-                  for (final qiraa in readings)
-                    qiraa: _shortName(qiraa, language),
-                },
-                value: listening,
-                onChanged: pickReading,
-              ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppSheetDragArea(
+          child: Padding(
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: AppTokens.gutterCompact,
             ),
-          if (audioOnly)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(
-                top: AppTokens.spaceSmall,
-              ),
-              child: Text(
-                l10n.recPickerAudioOnly,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    l10n.recPickerTitle,
+                    style: theme.textTheme.titleLarge,
+                  ),
                 ),
-              ),
+                const SizedBox(height: AppTokens.spaceMedium),
+                if (readings.length > 1)
+                  Semantics(
+                    label: l10n.recPickerReadings,
+                    container: true,
+                    child: AppSegmentedControl<Qiraa>(
+                      segments: {
+                        for (final qiraa in readings)
+                          qiraa: _shortName(qiraa, language),
+                      },
+                      value: listening,
+                      onChanged: pickReading,
+                    ),
+                  ),
+                if (audioOnly)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      top: AppTokens.spaceSmall,
+                    ),
+                    child: Text(
+                      l10n.recPickerAudioOnly,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+              ],
             ),
-          const SizedBox(height: AppTokens.spaceSmall),
-          for (final reciter in RecitersCatalogue.of(listening.id))
-            _ReciterRow(
-              reciter: reciter,
-              selected: reciter == chosen,
-              language: language,
-              onTap: () => pickReciter(reciter),
-            ),
-        ],
-      ),
+          ),
+        ),
+        Expanded(
+          child: ReciterChooser(
+            // A new reading is a new list: start it closed and cleared.
+            key: ValueKey('chooser-${listening.id}'),
+            scroll: scroll,
+            sheikhs: RecitersCatalogue.sheikhsOf(listening.id),
+            chosenId: chosen.id,
+            onPick: pickReciter,
+          ),
+        ),
+      ],
     );
   }
 
@@ -112,83 +125,5 @@ class ReciterPickerSheet extends ConsumerWidget {
     final cut = language == 'ar' ? ' عن ' : ' from ';
     final at = name.indexOf(cut);
     return at > 0 ? name.substring(0, at) : name;
-  }
-
-  /// [name] split into the name proper and its bracketed style, if any.
-  static (String, String?) splitName(String name) {
-    final match = _styled.firstMatch(name);
-    return match == null ? (name, null) : (match.group(1)!, match.group(2));
-  }
-}
-
-class _ReciterRow extends StatelessWidget {
-  const _ReciterRow({
-    required this.reciter,
-    required this.selected,
-    required this.language,
-    required this.onTap,
-  });
-
-  final Reciter reciter;
-  final bool selected;
-  final String language;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final full = reciter.name(language);
-    final (name, style) = ReciterPickerSheet.splitName(full);
-    return Semantics(
-      button: true,
-      selected: selected,
-      inMutuallyExclusiveGroup: true,
-      label: full,
-      excludeSemantics: true,
-      onTap: onTap,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppTokens.radiusField),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: AppTokens.minTarget + AppTokens.spaceMedium,
-          ),
-          child: Padding(
-            padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: AppTokens.spaceSmall,
-              vertical: AppTokens.spaceSmall,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        name,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: selected ? FontWeight.w700 : null,
-                        ),
-                      ),
-                      if (style != null)
-                        Text(
-                          style,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                if (selected)
-                  Icon(Icons.check_circle_rounded, color: scheme.primary),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }

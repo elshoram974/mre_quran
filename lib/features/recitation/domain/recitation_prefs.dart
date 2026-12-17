@@ -14,6 +14,7 @@ class RecitationPrefs {
     this.speed = defaultSpeed,
     this.repeat = defaultRepeat,
     this.continueToEnd = true,
+    this.favouriteSheikhs = const <String>[],
   });
 
   /// Default download cap: 1 GiB.
@@ -65,6 +66,9 @@ class RecitationPrefs {
   /// ayah.
   final bool continueToEnd;
 
+  /// The ids of the sheikhs the person starred, listed first in the picker.
+  final List<String> favouriteSheikhs;
+
   /// Returns a copy with the given changes; [speed] and [repeat] are clamped.
   ///
   /// Set [clearQiraaOverride] to go back to following the Mushaf edition.
@@ -79,6 +83,7 @@ class RecitationPrefs {
     double? speed,
     int? repeat,
     bool? continueToEnd,
+    List<String>? favouriteSheikhs,
   }) {
     return RecitationPrefs(
       qiraaOverride: clearQiraaOverride
@@ -92,8 +97,14 @@ class RecitationPrefs {
       speed: (speed ?? this.speed).clamp(minSpeed, maxSpeed),
       repeat: (repeat ?? this.repeat).clamp(minRepeat, maxRepeat),
       continueToEnd: continueToEnd ?? this.continueToEnd,
+      favouriteSheikhs: favouriteSheikhs ?? this.favouriteSheikhs,
     );
   }
+
+  bool _sameFavourites(List<String> other) =>
+      other.length == favouriteSheikhs.length &&
+      [for (var i = 0; i < other.length; i++) other[i] == favouriteSheikhs[i]]
+          .every((same) => same);
 
   bool _sameReciters(Map<String, String> other) =>
       other.length == lastReciterByQiraa.length &&
@@ -110,7 +121,8 @@ class RecitationPrefs {
       other.autoNextSurah == autoNextSurah &&
       other.speed == speed &&
       other.repeat == repeat &&
-      other.continueToEnd == continueToEnd;
+      other.continueToEnd == continueToEnd &&
+      _sameFavourites(other.favouriteSheikhs);
 
   @override
   int get hashCode => Object.hash(
@@ -125,5 +137,6 @@ class RecitationPrefs {
     speed,
     repeat,
     continueToEnd,
+    Object.hashAll(favouriteSheikhs),
   );
 }

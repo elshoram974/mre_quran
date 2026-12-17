@@ -28,6 +28,7 @@ class LocalRecitationPrefsRepository implements RecitationPrefsRepository {
   static const _speedKey = 'recitation.speed';
   static const _repeatKey = 'recitation.repeat';
   static const _continueKey = 'recitation.continueToEnd';
+  static const _favouritesKey = 'recitation.favouriteSheikhs';
 
   @override
   Future<RecitationPrefs> load() async {
@@ -69,6 +70,9 @@ class LocalRecitationPrefsRepository implements RecitationPrefsRepository {
           : defaults.repeat,
       continueToEnd:
           await _preferences.getBool(_continueKey) ?? defaults.continueToEnd,
+      favouriteSheikhs:
+          await _preferences.getStringList(_favouritesKey) ??
+          defaults.favouriteSheikhs,
     );
   }
 
@@ -91,6 +95,7 @@ class LocalRecitationPrefsRepository implements RecitationPrefsRepository {
     await _preferences.setDouble(_speedKey, prefs.speed);
     await _preferences.setInt(_repeatKey, prefs.repeat);
     await _preferences.setBool(_continueKey, prefs.continueToEnd);
+    await _preferences.setStringList(_favouritesKey, prefs.favouriteSheikhs);
   }
 
   static Map<String, String> _decode(String? raw) {
