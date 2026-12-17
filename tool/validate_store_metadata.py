@@ -68,6 +68,13 @@ NOT_IN_A_NAME = (
 NOT_FOR_CHILDREN = (r"\bkids?\b", r"\bchild", r"أطفال", r"اطفال", r"الصغار", r"للصغار", r"\bطفل")
 # AI products are never named (they are not part of the app).
 NOT_AN_AI = (r"chatgpt", r"openai", r"\bgpt\b", r"claude", r"anthropic")
+# A listing holds no list of sources, no line about who the app is not
+# affiliated with, and no invitation to report a mistake: the credits are in the
+# app (the licences page), and the owner does not want them in a store.
+NO_SOURCES_OR_NOTICES = (
+    r"^(sources|المصادر)$", r"affiliated with", r"غير تابع",
+    r"contact us from settings", r"فراسلنا",
+)
 NAME_FILES = {"title.txt", "short_description.txt", "name.txt", "subtitle.txt"}
 
 # Portrait and landscape sizes App Store Connect takes, by the screen.
@@ -137,6 +144,9 @@ def text(path, limit, language, banned):
     for pattern in NOT_FOR_CHILDREN:
         if re.search(pattern, lowered):
             error(path, f"speaks of children: {pattern}")
+    for pattern in NO_SOURCES_OR_NOTICES:
+        if re.search(pattern, lowered, re.MULTILINE):
+            error(path, f"holds a sources list or a notice the listing leaves out: {pattern}")
     if path.name in NAME_FILES:
         for pattern in NOT_IN_A_NAME:
             if re.search(pattern, lowered):

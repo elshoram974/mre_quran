@@ -45,7 +45,10 @@ language unless the owner asks.
   not from memory or plans. List only what a user can see in this build; leave out what Remote Config's
   `enabled_features` keeps off, and internal work (CI, refactors, tests).
 - **Descriptions change only when features do.** A new feature is added in its section; a removed one is taken out.
-  Keep the sources, the licences, and the line saying the app is not affiliated with the King Fahd Complex.
+  A description ends with its last feature section and the privacy lines. It holds **no "Sources" section, no
+  licences, no line saying the app is not affiliated with anyone, and no "if you notice a mistake, contact us from
+  Settings" or "available in Arabic and English" closing line** (the owner, 2026-12-17): the credits are on the app's
+  licences page, not in a store. The validator refuses them.
 - **No ayah or hadith is typed into a listing.**
 - **No other platform or store.** Google Play texts name no Apple product and no store; App Store texts name no
   Android, Huawei or other store.

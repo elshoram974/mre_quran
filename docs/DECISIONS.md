@@ -2419,3 +2419,16 @@ the same cache.
   the anchor being in the text; the titles on the list are the first words of the saying, so a long story (2, 24, 29)
   begins with its first words, not a name.
 
+
+## D-171: GitHub does not wait for Codemagic, and a listing has no sources list
+
+- **Asked:** the owner (2026-12-17). GitHub's minutes are not paid for, so a job that only watches Codemagic uses
+  up the monthly quota for nothing; and the closing part of a description (the sources, the line saying the app is
+  not affiliated with the King Fahd Complex, the line asking to report a mistake from Settings) is of no use there.
+- **Decision:** the `deploy_ios` job of `release.yml` starts the Codemagic build, writes its link in the run's
+  summary, and ends (10 minutes at most). `tool/wait_for_codemagic.py` is removed. The result of the iOS build is read
+  on Codemagic, not on GitHub: a failed iOS build no longer turns the GitHub run red.
+- **Listings:** the four descriptions end after the privacy lines. `docs/STORE_METADATA.md` says so and
+  `tool/validate_store_metadata.py` refuses a "Sources" heading, a non-affiliation line and a "contact us from
+  Settings" line. The credits stay on the app's licences page. The non-affiliation sentence is now nowhere in the
+  app or the stores.
