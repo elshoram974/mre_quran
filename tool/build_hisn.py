@@ -176,7 +176,26 @@ def build(cache, hisn_path):
             continue
         kept = []
         seen = set()
+        manuals = [m for m in config["manual"] if m["variant"] == number]
+        placed = set()
+
+        def add_manual(manual):
+            order = number * 100 + len(kept) + 1
+            built = base.entry_for(editions, spec, manual, order)
+            key = base.fold(built["content"])
+            if key in seen:
+                return
+            seen.add(key)
+            entries.append(built)
+            kept.append(order)
+
         for item in chapter["array"]:
+            # A hand-checked dua stands in the place of the index item it
+            # replaces, so the chapter keeps the order the index gives.
+            for manual in manuals:
+                if manual.get("item") == item["id"]:
+                    add_manual(manual)
+                    placed.add(manual["id"])
             dua, rest = split_entry(item["text"])
             query = base.fold(dua)
             if len(query) < MIN_LETTERS:
@@ -227,15 +246,12 @@ def build(cache, hisn_path):
                 }
             )
             kept.append(order)
-        for manual in config["manual"]:
-            if manual["variant"] != number:
+        for manual in manuals:
+            if manual["id"] in placed:
                 continue
-            order = number * 100 + len(kept) + 1
-            built = base.entry_for(editions, spec, manual, order)
-            if base.fold(built["content"]) in seen:
-                continue
-            entries.append(built)
-            kept.append(order)
+            if "item" in manual:
+                raise SystemExit(f"{manual['id']}: chapter {number} has no item {manual['item']}")
+            add_manual(manual)
         if not kept:
             continue
         collections.append(

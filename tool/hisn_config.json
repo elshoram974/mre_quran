@@ -214,6 +214,329 @@
           "number": "2035"
         }
       ]
+    },
+    {
+      "id": "hisn10-nur",
+      "variant": 10,
+      "item": 1,
+      "order": 1,
+      "count": 1,
+      "text": {
+        "from": {
+          "edition": "ara-muslim",
+          "number": "763.12"
+        },
+        "start": "اللهم اجعل في قلبي نورا",
+        "end": "اللهم أعطني نورا"
+      },
+      "evidence": [
+        {
+          "edition": "ara-muslim",
+          "number": "763.12"
+        },
+        {
+          "edition": "ara-bukhari",
+          "number": "6316"
+        }
+      ]
+    },
+    {
+      "id": "hisn11-abwab-rahma",
+      "variant": 11,
+      "order": 1,
+      "count": 1,
+      "text": {
+        "from": {
+          "edition": "ara-muslim",
+          "number": "713.01"
+        },
+        "start": "اللهم افتح لي أبواب رحمتك",
+        "end": "اللهم افتح لي أبواب رحمتك"
+      },
+      "evidence": [
+        {
+          "edition": "ara-muslim",
+          "number": "713.01"
+        }
+      ]
+    },
+    {
+      "id": "hisn18-kabira",
+      "variant": 18,
+      "item": 5,
+      "order": 1,
+      "count": 1,
+      "text": {
+        "from": {
+          "edition": "ara-muslim",
+          "number": "601"
+        },
+        "start": "الله أكبر كبيرا",
+        "end": "بكرة وأصيلا"
+      },
+      "evidence": [
+        {
+          "edition": "ara-muslim",
+          "number": "601"
+        }
+      ]
+    },
+    {
+      "id": "hisn19-azim",
+      "variant": 19,
+      "item": 1,
+      "order": 1,
+      "count": 3,
+      "text": {
+        "from": {
+          "edition": "ara-tirmidhi",
+          "number": "262"
+        },
+        "start": "سبحان ربي العظيم",
+        "end": "سبحان ربي العظيم"
+      },
+      "evidence": [
+        {
+          "edition": "ara-tirmidhi",
+          "number": "262"
+        },
+        {
+          "edition": "ara-abudawud",
+          "number": "871"
+        }
+      ],
+      "note": "وعدد التسبيح ثلاث: يستحب أهل العلم ألا ينقص المصلي عنها، ذكره الترمذي بعد الحديث 261."
+    },
+    {
+      "id": "hisn20-mil",
+      "variant": 20,
+      "item": 3,
+      "order": 1,
+      "count": 1,
+      "text": {
+        "from": {
+          "edition": "ara-muslim",
+          "number": "477"
+        },
+        "start": "ربنا لك الحمد ملء السموات",
+        "end": "منك الجد"
+      },
+      "evidence": [
+        {
+          "edition": "ara-muslim",
+          "number": "477"
+        }
+      ]
+    },
+    {
+      "id": "hisn21-ala",
+      "variant": 21,
+      "item": 1,
+      "order": 1,
+      "count": 3,
+      "text": {
+        "from": {
+          "edition": "ara-tirmidhi",
+          "number": "262"
+        },
+        "start": "سبحان ربي الأعلى",
+        "end": "سبحان ربي الأعلى"
+      },
+      "evidence": [
+        {
+          "edition": "ara-tirmidhi",
+          "number": "262"
+        },
+        {
+          "edition": "ara-abudawud",
+          "number": "871"
+        }
+      ],
+      "note": "وعدد التسبيح ثلاث: يستحب أهل العلم ألا ينقص المصلي عنها، ذكره الترمذي بعد الحديث 261."
+    },
+    {
+      "id": "hisn22-rabbi",
+      "variant": 22,
+      "item": 1,
+      "order": 1,
+      "count": 1,
+      "text": {
+        "from": {
+          "edition": "ara-abudawud",
+          "number": "874"
+        },
+        "start": "رب اغفر لي",
+        "end": "رب اغفر لي رب اغفر لي"
+      },
+      "evidence": [
+        {
+          "edition": "ara-abudawud",
+          "number": "874"
+        },
+        {
+          "edition": "ara-ibnmajah",
+          "number": "897"
+        }
+      ]
+    },
+    {
+      "id": "hisn22-ighfir",
+      "variant": 22,
+      "item": 2,
+      "order": 1,
+      "count": 1,
+      "text": {
+        "from": {
+          "edition": "ara-tirmidhi",
+          "number": "284"
+        },
+        "start": "اللهم اغفر لي وارحمني",
+        "end": "وارزقني"
+      },
+      "evidence": [
+        {
+          "edition": "ara-tirmidhi",
+          "number": "284"
+        }
+      ]
+    },
+    {
+      "id": "hisn25-ibrahimiya",
+      "variant": 25,
+      "item": 1,
+      "order": 1,
+      "count": 1,
+      "text": {
+        "from": {
+          "edition": "ara-bukhari",
+          "number": "3370"
+        },
+        "start": "اللهم صل على محمد",
+        "end": "كما باركت على إبراهيم وعلى آل إبراهيم إنك حميد مجيد"
+      },
+      "evidence": [
+        {
+          "edition": "ara-bukhari",
+          "number": "3370"
+        },
+        {
+          "edition": "ara-muslim",
+          "number": "406.01"
+        }
+      ]
+    },
+    {
+      "id": "hisn26-arba",
+      "variant": 26,
+      "item": 1,
+      "order": 1,
+      "count": 1,
+      "text": {
+        "from": {
+          "edition": "ara-muslim",
+          "number": "588.01"
+        },
+        "start": "اللهم إني أعوذ بك من عذاب جهنم",
+        "end": "فتنة المسيح الدجال"
+      },
+      "evidence": [
+        {
+          "edition": "ara-muslim",
+          "number": "588.01"
+        }
+      ]
+    },
+    {
+      "id": "hisn26-manan",
+      "variant": 26,
+      "item": 10,
+      "order": 1,
+      "count": 1,
+      "text": {
+        "from": {
+          "edition": "ara-abudawud",
+          "number": "1495"
+        },
+        "start": "اللهم إني أسألك بأن لك الحمد",
+        "end": "يا حي يا قيوم"
+      },
+      "evidence": [
+        {
+          "edition": "ara-abudawud",
+          "number": "1495"
+        },
+        {
+          "edition": "ara-nasai",
+          "number": "1300"
+        }
+      ]
+    },
+    {
+      "id": "hisn33-quddus",
+      "variant": 33,
+      "item": 1,
+      "order": 1,
+      "count": 3,
+      "text": {
+        "from": {
+          "edition": "ara-nasai",
+          "number": "1732"
+        },
+        "start": "سبحان الملك القدوس",
+        "end": "سبحان الملك القدوس"
+      },
+      "evidence": [
+        {
+          "edition": "ara-nasai",
+          "number": "1732"
+        },
+        {
+          "edition": "ara-abudawud",
+          "number": "1430"
+        }
+      ]
+    },
+    {
+      "id": "hisn61-rih",
+      "variant": 61,
+      "item": 2,
+      "order": 1,
+      "count": 1,
+      "text": {
+        "from": {
+          "edition": "ara-muslim",
+          "number": "899.02"
+        },
+        "start": "اللهم إني أسألك خيرها",
+        "end": "وشر ما أرسلت به"
+      },
+      "evidence": [
+        {
+          "edition": "ara-muslim",
+          "number": "899.02"
+        }
+      ]
+    },
+    {
+      "id": "hisn64-sayyiban",
+      "variant": 64,
+      "item": 1,
+      "order": 1,
+      "count": 1,
+      "text": {
+        "from": {
+          "edition": "ara-bukhari",
+          "number": "1032"
+        },
+        "start": "صيبا نافعا",
+        "end": "صيبا نافعا"
+      },
+      "evidence": [
+        {
+          "edition": "ara-bukhari",
+          "number": "1032"
+        }
+      ]
     }
   ],
   "feminine": {

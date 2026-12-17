@@ -777,6 +777,38 @@
       ]
     },
     {
+      "id": "ap-fajr-ilm",
+      "variant": 10,
+      "order": 12,
+      "count": 1,
+      "text": {
+        "from": {
+          "edition": "ara-ibnmajah",
+          "number": "925"
+        },
+        "start": "اللهم إني أسألك علما نافعا",
+        "end": "وعملا متقبلا"
+      },
+      "when": [
+        "fajr"
+      ],
+      "evidence": [
+        {
+          "edition": "ara-ibnmajah",
+          "number": "925"
+        }
+      ],
+      "mustContain": [
+        {
+          "from": {
+            "edition": "ara-ibnmajah",
+            "number": "925"
+          },
+          "phrase": "إذا صلى الصبح حين يسلم"
+        }
+      ]
+    },
+    {
       "id": "quran-baqara-127",
       "variant": 40,
       "order": 1,

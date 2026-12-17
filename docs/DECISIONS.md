@@ -2375,3 +2375,29 @@ the same cache.
   page each surah starts on, and "the next surah" at the end of a lesson follows it. The plain order is the default.
 - **Not known:** whether the curriculum the owner means puts Al-Kafirun straight after Al-Ikhlas (the surahs of a page
   taken together here, as a Mushaf page holds them).
+
+## D-169: The adhkar are checked against the order of Hisn al-Muslim, and what was missing is added
+
+- **Asked:** the owner felt the order of the adhkar, above all after the prayer, was incomplete, with adhkar and duas
+  missing (2026-12-17).
+- **Order, checked:** the after-prayer list (variant 10) follows chapter 27 of Hisn al-Muslim: istighfar three times and
+  "اللهم أنت السلام"; "لا إله إلا الله وحده… اللهم لا مانع"; "…لا حول ولا قوة إلا بالله"; the three tasbihs and the
+  completion of the hundred; Ayat al-Kursi; the three surahs; the ten tahlils. Sleep and morning/evening follow the same
+  book. Nothing was moved.
+- **Added to the after-prayer list:** "اللهم إني أسألك علما نافعا ورزقا طيبا وعملا متقبلا", after the Fajr salam only
+  (Ibn Majah 925, graded sahih by Al-Albani), shown only after Fajr like the ten tahlils are only after Maghrib.
+- **Added to the Hisn chapters** (`manual` in `tool/hisn_config.json`, each cut from its hadith and graded by the build):
+  in the prayer, "سبحان ربي العظيم" and "سبحان ربي الأعلى" (Tirmidhi 262, Abu Dawud 871; the chapters had the longer
+  tasbihs but not these), "ربنا لك الحمد ملء السماوات…" (Muslim 477), "رب اغفر لي" and "اللهم اغفر لي وارحمني…" between
+  the sujuds, the whole prayer on the Prophet (Bukhari 3370), the four things to seek refuge from before the salam
+  (Muslim 588), "اللهم إني أسألك بأن لك الحمد…" (Abu Dawud 1495); "الله أكبر كبيرا…" (Muslim 601); "سبحان الملك
+  القدوس" after the witr (Nasa'i 1732, Abu Dawud 1430); the light dua on the way to the prayer (Muslim 763); "اللهم افتح لي
+  أبواب رحمتك" on entering the mosque (Muslim 713); the wind (Muslim 899) and "صيبا نافعا" (Bukhari 1032).
+  `107` duas in `62` chapters (was 93 in 57). A manual dua may name the index `item` it stands for, so it sits where the
+  book puts it.
+- **Not added, and why:** the ten tahlils after Fajr (Tirmidhi 3474 is graded weak in the data, so the build stops on
+  it; only the Maghrib one stays); "اللهم أجرني من النار" seven times (weak); the dua at the closing of the dead man's eyes
+  (it names Abu Salama and the app cannot put another name in); the 128 entries the matcher left out are still left out
+  (`tool/build_hisn.py` lists them), most of them duas whose hadith is in Ahmad or Ibn Hibban.
+- **Count of the tasbih in ruku' and sujud:** three is kept; the hadith that gives it (Tirmidhi 261) is weak, so the
+  line under the dua says that the scholars hold three to be the least, as Tirmidhi reports, and does not cite that hadith.

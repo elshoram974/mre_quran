@@ -317,19 +317,20 @@ void main() {
     });
 
     test(
-      'the after-prayer list marks what is said after Maghrib only',
+      'the after-prayer list marks what is said after one prayer only',
       () async {
         final catalog = await AdhkarSource(bundle: _DiskBundle()).load();
         final only = [
           for (final entry in catalog.byId('after_prayer')!.entries)
             if (entry.onlyAfter.isNotEmpty) entry,
         ];
-        expect(only, isNotEmpty);
-        expect(
-          only.every((entry) => entry.onlyAfter.contains('maghrib')),
-          isTrue,
-        );
+        expect(only, hasLength(2));
+        // The ten tahlils are after Maghrib (Tirmidhi 3534), the dua for
+        // beneficial knowledge after the Fajr salam (Ibn Majah 925).
+        expect(only.first.onlyAfter, {'maghrib'});
         expect(only.first.repeat, 10);
+        expect(only.last.onlyAfter, {'fajr'});
+        expect(only.last.repeat, 1);
       },
     );
 
