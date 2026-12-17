@@ -84,7 +84,7 @@ void main() {
       repository: _MemoryTeaching(const TeachingProgress(memorised: {1})),
       locale: const Locale('en'),
     );
-    expect(find.text('Memorised 1 of 38 surahs'), findsOneWidget);
+    expect(find.text('Memorised 1 of 114 surahs'), findsOneWidget);
     expect(find.text('Al-Faatiha'), findsOneWidget);
     expect(find.byIcon(Icons.star_rounded), findsOneWidget);
   });
@@ -170,6 +170,15 @@ void main() {
       repository: repository,
     );
     expect(find.text('الآية ٣ من ٤'), findsOneWidget);
+    // How far in the surah, as a bar too.
+    expect(
+      tester
+          .widget<LinearProgressIndicator>(
+            find.byKey(const ValueKey('lesson-progress')),
+          )
+          .value,
+      0.75,
+    );
 
     await tester.tap(find.text('اسمع وردّد'));
     await settle(tester);
@@ -178,6 +187,66 @@ void main() {
     await tester.tap(find.byTooltip('الآية التالية'));
     await settle(tester);
     expect(repository.progress.place, (surah: 112, ayah: 4));
+  });
+
+  testWidgets('the first surahs come first, then the rest, each counted', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      const TeachingPage(),
+      repository: _MemoryTeaching(
+        const TeachingProgress(memorised: {1, 112, 67}),
+      ),
+    );
+    expect(find.text('ابدأ من هنا'), findsOneWidget);
+    expect(
+      find.text('الفاتحة وجزء عمّ، من الناس إلى النبأ · محفوظ ٢ من ٣٨'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey(114)), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('بقية السور'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(
+      find.text('من المرسلات رجوعًا إلى البقرة · محفوظ ١ من ٧٦'),
+      findsOneWidget,
+    );
+    // Al-Baqara is there, at the very end.
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey(2)),
+      500,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byKey(const ValueKey(2)), findsOneWidget);
+  });
+
+  testWidgets('before the first lesson one button starts with Al-Fatiha', (
+    tester,
+  ) async {
+    await _pump(tester, const TeachingPage());
+    expect(find.text('ابدأ بسورة الفاتحة'), findsOneWidget);
+    expect(find.textContaining('تابع:'), findsNothing);
+  });
+
+  testWidgets('a search finds any surah of the Quran, or says there is '
+      'none', (tester) async {
+    await _pump(tester, const TeachingPage());
+    await tester.enterText(find.byType(TextField), 'الفلق');
+    await settle(tester);
+    expect(find.byKey(const ValueKey(113)), findsOneWidget);
+    expect(find.byKey(const ValueKey(112)), findsNothing);
+    expect(find.text('ابدأ من هنا'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), 'ؤؤؤؤؤ');
+    await settle(tester);
+    expect(find.text('لا توجد سورة بهذا الاسم.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), '');
+    await settle(tester);
+    expect(find.text('ابدأ من هنا'), findsOneWidget);
   });
 
   testWidgets('the list offers to go on from there', (tester) async {
@@ -306,6 +375,7 @@ void main() {
           TeachingPage(),
           TeachingSurahPage(surah: 1),
           TeachingSurahPage(surah: 80),
+          TeachingSurahPage(surah: 9),
         ]) {
           await _pump(
             tester,

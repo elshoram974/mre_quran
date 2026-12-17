@@ -4879,11 +4879,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get teachingTitle => 'تحفيظ الصغار';
 
   @override
-  String get teachingTileSubtitle => 'الفاتحة وجزء عمّ بالترديد وراء المعلّم';
+  String get teachingTileSubtitle =>
+      'كل سور القرآن بالترديد وراء المعلّم، نبدأ بالفاتحة وجزء عمّ';
 
   @override
   String get teachingKeywords =>
-      'طفل, أطفال, اطفال, صغار, تعليم, تحفيظ, حفظ, جزء عم, المعلم, ترديد';
+      'طفل, أطفال, اطفال, صغار, تعليم, تحفيظ, حفظ, جزء عم, المعلم, ترديد, سور';
 
   @override
   String get teachingIntro =>
@@ -4962,6 +4963,32 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String teachingDoneNext(String surah) {
     return 'السورة التالية: $surah';
+  }
+
+  @override
+  String get teachingSearchHint => 'ابحث عن سورة';
+
+  @override
+  String get teachingNoMatch => 'لا توجد سورة بهذا الاسم.';
+
+  @override
+  String get teachingStart => 'ابدأ بسورة الفاتحة';
+
+  @override
+  String get teachingGroupFirst => 'ابدأ من هنا';
+
+  @override
+  String get teachingGroupFirstNote => 'الفاتحة وجزء عمّ، من الناس إلى النبأ';
+
+  @override
+  String get teachingGroupRest => 'بقية السور';
+
+  @override
+  String get teachingGroupRestNote => 'من المرسلات رجوعًا إلى البقرة';
+
+  @override
+  String teachingGroupProgress(String note, String done, String total) {
+    return '$note · محفوظ $done من $total';
   }
 
   @override

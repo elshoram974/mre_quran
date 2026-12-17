@@ -239,6 +239,15 @@ class _TeachingSurahPageState extends ConsumerState<TeachingSurahPage> {
                                 textAlign: TextAlign.center,
                                 style: theme.textTheme.titleMedium,
                               ),
+                              const SizedBox(height: AppTokens.spaceSmall),
+                              // How far into the surah, at a glance; the line
+                              // above says it in words.
+                              ExcludeSemantics(
+                                child: LinearProgressIndicator(
+                                  key: const ValueKey('lesson-progress'),
+                                  value: basmala ? 0 : _ayah / surah.ayahCount,
+                                ),
+                              ),
                               TextButton.icon(
                                 onPressed: _ayah > 1
                                     ? () => goTo(surah, 1)

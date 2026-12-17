@@ -2340,3 +2340,18 @@ the same cache.
 - **Cost:** the clip's length and the position shown still count the stretch, a little over 5 seconds for that ayah. The
   step is made by the player's position, reported about every 200 ms, so it is not tested without a device: the stretches
   and the choice of where to go on are tested, the player's seek is not.
+
+## D-166: The children's lessons cover every surah, the first ones first
+
+- **Asked:** the memorising page had only Al-Fatiha and Juz Amma; wanted all of the Quran, and a design that is easy for
+  anyone to use (2026-12-17).
+- **Was:** `teachingSurahs` was 38 surahs, in a grid with nothing to find one by.
+- **Decision:** `teachingSurahs` is all 114, in the order a child is taught: `teachingFirstSurahs` (Al-Fatiha, then
+  An-Nas back to An-Naba) and `teachingRestSurahs` (Al-Mursalat back to Al-Baqara). The page opens with one button that
+  starts with Al-Fatiha, or goes on from where the last lesson was; a search finds any surah; the two groups are headed
+  and each counts what is memorised in it. A lesson shows how far in the surah it is as a bar as well as in words. The
+  teachers, the repeat, the basmala as a step of its own and the marks are as they were.
+- **Checked:** both teacher recordings (`Minshawy_Teacher_128kbps`, `Husary_Muallim_128kbps`) have all 6,236 files on
+  EveryAyah (2026-12-17). Whether each ayah of them is as clean as 2:255 is not known (`docs/RECITERS.md`).
+- **Store text:** the memorising line of the descriptions says every surah; it still says nothing about children
+  (`docs/STORE_METADATA.md`). The release notes are rewritten at the release.

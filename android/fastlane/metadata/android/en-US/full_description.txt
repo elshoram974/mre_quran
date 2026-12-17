@@ -18,7 +18,7 @@ Listening
 - Playback continues with the screen off, and recitations can be downloaded for offline listening.
 
 Memorising
-- Al-Fatiha and Juz Amma, ayah by ayah, repeating after a teacher, with each ayah repeated as often as you choose and a mark on what is memorised.
+- Every surah, ayah by ayah, repeating after a teacher, starting with Al-Fatiha and Juz Amma, with each ayah repeated as often as you choose, a mark on what is memorised, and a search for any surah.
 
 Prayer
 - Prayer times calculated on your phone for your location or a place you choose, with a choice of method, minute adjustments and a table for the whole Hijri month.

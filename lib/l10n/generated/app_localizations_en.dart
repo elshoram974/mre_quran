@@ -4899,11 +4899,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get teachingTileSubtitle =>
-      'Al-Fatiha and Juz Amma, repeated after a teacher';
+      'Every surah, repeated after a teacher, starting with Al-Fatiha and Juz Amma';
 
   @override
   String get teachingKeywords =>
-      'child, children, kids, teach, teaching, learn, memorise, memorize, hifz, juz amma, repeat';
+      'child, children, kids, teach, teaching, learn, memorise, memorize, hifz, juz amma, repeat, surahs';
 
   @override
   String get teachingIntro =>
@@ -4983,6 +4983,33 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String teachingDoneNext(String surah) {
     return 'Next surah: $surah';
+  }
+
+  @override
+  String get teachingSearchHint => 'Search for a surah';
+
+  @override
+  String get teachingNoMatch => 'No surah has this name.';
+
+  @override
+  String get teachingStart => 'Start with Al-Fatiha';
+
+  @override
+  String get teachingGroupFirst => 'Start here';
+
+  @override
+  String get teachingGroupFirstNote =>
+      'Al-Fatiha and Juz Amma, from An-Nas to An-Naba';
+
+  @override
+  String get teachingGroupRest => 'The other surahs';
+
+  @override
+  String get teachingGroupRestNote => 'From Al-Mursalat back to Al-Baqara';
+
+  @override
+  String teachingGroupProgress(String note, String done, String total) {
+    return '$note · $done of $total memorised';
   }
 
   @override

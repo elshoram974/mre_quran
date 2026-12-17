@@ -1,11 +1,24 @@
 import 'package:flutter/foundation.dart' show setEquals;
 import 'package:meta/meta.dart';
 
-/// The surahs a child is taught, in the order they are usually memorised:
-/// Al-Fatiha, then Juz Amma from An-Nas back to An-Naba.
-final List<int> teachingSurahs = List<int>.unmodifiable(<int>[
+/// The surahs a child is taught first, in the order they are usually
+/// memorised: Al-Fatiha, then Juz Amma from An-Nas back to An-Naba.
+final List<int> teachingFirstSurahs = List<int>.unmodifiable(<int>[
   1,
   for (var surah = 114; surah >= 78; surah--) surah,
+]);
+
+/// The rest of the Quran, after those: from Al-Mursalat, the end of the juz
+/// of Tabarak, back to Al-Baqara, so the shorter surahs come first.
+final List<int> teachingRestSurahs = List<int>.unmodifiable(<int>[
+  for (var surah = 77; surah >= 2; surah--) surah,
+]);
+
+/// Every surah, in the order a child is taught them: [teachingFirstSurahs],
+/// then [teachingRestSurahs].
+final List<int> teachingSurahs = List<int>.unmodifiable(<int>[
+  ...teachingFirstSurahs,
+  ...teachingRestSurahs,
 ]);
 
 /// A teacher's recitation a lesson is heard in. Each leaves the child their

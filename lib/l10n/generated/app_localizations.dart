@@ -8050,13 +8050,13 @@ abstract class AppLocalizations {
   /// No description provided for @teachingTileSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Al-Fatiha and Juz Amma, repeated after a teacher'**
+  /// **'Every surah, repeated after a teacher, starting with Al-Fatiha and Juz Amma'**
   String get teachingTileSubtitle;
 
   /// No description provided for @teachingKeywords.
   ///
   /// In en, this message translates to:
-  /// **'child, children, kids, teach, teaching, learn, memorise, memorize, hifz, juz amma, repeat'**
+  /// **'child, children, kids, teach, teaching, learn, memorise, memorize, hifz, juz amma, repeat, surahs'**
   String get teachingKeywords;
 
   /// No description provided for @teachingIntro.
@@ -8190,6 +8190,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Next surah: {surah}'**
   String teachingDoneNext(String surah);
+
+  /// No description provided for @teachingSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for a surah'**
+  String get teachingSearchHint;
+
+  /// No description provided for @teachingNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No surah has this name.'**
+  String get teachingNoMatch;
+
+  /// No description provided for @teachingStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with Al-Fatiha'**
+  String get teachingStart;
+
+  /// No description provided for @teachingGroupFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Start here'**
+  String get teachingGroupFirst;
+
+  /// No description provided for @teachingGroupFirstNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Al-Fatiha and Juz Amma, from An-Nas to An-Naba'**
+  String get teachingGroupFirstNote;
+
+  /// No description provided for @teachingGroupRest.
+  ///
+  /// In en, this message translates to:
+  /// **'The other surahs'**
+  String get teachingGroupRest;
+
+  /// No description provided for @teachingGroupRestNote.
+  ///
+  /// In en, this message translates to:
+  /// **'From Al-Mursalat back to Al-Baqara'**
+  String get teachingGroupRestNote;
+
+  /// No description provided for @teachingGroupProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{note} · {done} of {total} memorised'**
+  String teachingGroupProgress(String note, String done, String total);
 
   /// No description provided for @offlineHubTitle.
   ///
