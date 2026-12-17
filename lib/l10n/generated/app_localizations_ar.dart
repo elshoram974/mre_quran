@@ -5058,4 +5058,92 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get textFallbackStillOffline =>
       'الإنترنت ما زال مقطوعًا، وهذه الصفحة غير محفوظة على هاتفك.';
+
+  @override
+  String get arbaeenTitle => 'الأربعون النووية';
+
+  @override
+  String get arbaeenTileSubtitle =>
+      'أحاديث هي أصول الدين: اقرأها واحفظها واختبر نفسك';
+
+  @override
+  String get arbaeenKeywords =>
+      'الأربعين النووية، أربعين، النووي، نووية، حديث، أحاديث، سنة، حفظ، تحفيظ، النبي';
+
+  @override
+  String get arbaeenIntro =>
+      'اثنان وأربعون حديثًا جمعها الإمام النووي، وكلٌّ منها أصل من أصول الدين. اقرأ الحديث، ثم احفظه، ثم اختبر حفظك.';
+
+  @override
+  String get arbaeenSearchHint => 'ابحث في الأحاديث';
+
+  @override
+  String get arbaeenNoMatch => 'لا حديث فيه هذه الكلمات';
+
+  @override
+  String get arbaeenStart => 'ابدأ بالحديث الأول';
+
+  @override
+  String arbaeenContinue(String number) {
+    return 'أكمل من الحديث $number';
+  }
+
+  @override
+  String arbaeenMemorisedCount(String done, String total) {
+    return 'المحفوظ $done من $total حديثًا';
+  }
+
+  @override
+  String get arbaeenTodayTitle => 'حديث اليوم';
+
+  @override
+  String get arbaeenListTitle => 'الأحاديث كلها';
+
+  @override
+  String arbaeenHadithTitle(String number) {
+    return 'الحديث $number';
+  }
+
+  @override
+  String get arbaeenLearnt => 'محفوظ';
+
+  @override
+  String get arbaeenTakhrij => 'تخريج الحديث';
+
+  @override
+  String get arbaeenCopied => 'نُسخ الحديث';
+
+  @override
+  String get arbaeenMarkLearnt => 'حفظته';
+
+  @override
+  String get arbaeenTest => 'اختبر حفظك';
+
+  @override
+  String get arbaeenTestEnd => 'إنهاء الاختبار';
+
+  @override
+  String get arbaeenTestHint => 'قل كل جزء من حفظك، ثم المسه لترى أصبتَ أم لا.';
+
+  @override
+  String get arbaeenRevealAll => 'أظهر الكل';
+
+  @override
+  String get arbaeenHideAll => 'أخفِ الكل';
+
+  @override
+  String get arbaeenHiddenPart => 'جزء تقوله، المسه ليظهر';
+
+  @override
+  String get arbaeenPrevious => 'الحديث السابق';
+
+  @override
+  String get arbaeenNext => 'الحديث التالي';
+
+  @override
+  String get arbaeenLoadError => 'تعذّر فتح الأحاديث';
+
+  @override
+  String get creditsArbaeen =>
+      'الأربعون النووية للإمام النووي: النص العربي من نسخة hadith-api (المصدر مفتوح، The Unlicense)، https://github.com/fawazahmed0/hadith-api، كما هو، مقسومًا إلى من رواه والكلام ومن أخرجه. مضمَّن ويُتحقق منه بالبصمة.';
 }

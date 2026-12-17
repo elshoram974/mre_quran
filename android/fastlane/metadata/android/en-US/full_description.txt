@@ -30,6 +30,7 @@ Prayer
 
 Adhkar and duas (Arabic texts)
 - Morning, evening, sleep and after-prayer adhkar and more, plus duas from Hisn al-Muslim and other sources.
+- The forty hadith of an-Nawawi (Arabic text): read and search them, learn them and test your memory, with a hadith for each day.
 - A counter for each dhikr, favourites, search, and a suggestion for the time of day.
 
 Reminders

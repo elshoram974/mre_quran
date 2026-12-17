@@ -18,6 +18,7 @@ extension ToolsFeatureView on ToolsFeature {
     ToolsFeature.prayerAlarms => Icons.alarm_outlined,
     ToolsFeature.prayerCalendar => Icons.calendar_month_outlined,
     ToolsFeature.teaching => Icons.school_outlined,
+    ToolsFeature.arbaeen => Icons.menu_book_outlined,
     ToolsFeature.listen => Icons.headphones_outlined,
   };
 
@@ -28,6 +29,7 @@ extension ToolsFeatureView on ToolsFeature {
     ToolsFeature.prayerAlarms => l10n.alarmsTileSubtitle,
     ToolsFeature.prayerCalendar => l10n.prayerCalendarTileSubtitle,
     ToolsFeature.teaching => l10n.teachingTileSubtitle,
+    ToolsFeature.arbaeen => l10n.arbaeenTileSubtitle,
     ToolsFeature.listen => l10n.listenToolsTileSubtitle,
   };
 
@@ -38,6 +40,7 @@ extension ToolsFeatureView on ToolsFeature {
     ToolsFeature.prayerAlarms => AppRoute.prayerAlarms,
     ToolsFeature.prayerCalendar => AppRoute.prayerCalendar,
     ToolsFeature.teaching => AppRoute.teaching,
+    ToolsFeature.arbaeen => AppRoute.arbaeen,
     ToolsFeature.listen => AppRoute.listen,
   };
 

@@ -19,15 +19,21 @@ enum ToolsFeature {
   /// The children's lessons: Al-Fatiha and Juz Amma after a teacher.
   teaching(AppFeature.teaching),
 
+  /// The forty hadith of an-Nawawi.
+  arbaeen(AppFeature.arbaeen),
+
   /// The Listen tab: the Quran recited, by surah, ayah or passage.
   listen(AppFeature.listen);
 
   const ToolsFeature(this.appFeature);
 
-  /// Those listed under the tab's fold; the lessons have a tile in the grid
-  /// above it.
+  /// Those that have a tile in the grid above the tab's fold: the lessons and
+  /// the forty hadith.
+  static const List<ToolsFeature> tiled = [teaching, arbaeen];
+
+  /// Those listed under the tab's fold, which are all the others.
   static final List<ToolsFeature> folded = List<ToolsFeature>.unmodifiable(
-    values.where((feature) => feature != teaching),
+    values.where((feature) => !tiled.contains(feature)),
   );
 
   /// What turns it on or off.

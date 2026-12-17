@@ -106,6 +106,7 @@ flutter:
     - assets/adhkar/hisn.ar.json
     - assets/adhkar/hisn_manifest.json
     - assets/prayer_guide/guide.ar.json
+    - assets/arbaeen/nawawi.ar.json
     - assets/adhan/voices.json
     - assets/reminders/weekly.json
     # The privacy policy as hosted, for a first launch offline (D-132).

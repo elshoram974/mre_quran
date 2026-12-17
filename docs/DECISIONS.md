@@ -2401,3 +2401,21 @@ the same cache.
   (`tool/build_hisn.py` lists them), most of them duas whose hadith is in Ahmad or Ibn Hibban.
 - **Count of the tasbih in ruku' and sujud:** three is kept; the hadith that gives it (Tirmidhi 261) is weak, so the
   line under the dua says that the scholars hold three to be the least, as Tirmidhi reports, and does not cite that hadith.
+
+## D-170: The forty hadith of an-Nawawi get a page of their own
+
+- **Asked:** the owner said the app should have a section for the forty hadith, with good things in it (2026-12-17).
+- **Decision:** `arbaeen` is a feature (Remote Config `arbaeen`), a tile beside the lessons in the Tools tab. It reads
+  the 42 hadith of the `ara-nawawi` edition of hadith-api, cut into who narrated it, the saying and the takhrij
+  (`tool/build_nawawi.py`, checksum-checked, `docs/ARBAEEN_SOURCES.md`). It has the hadith of the day, a button that
+  goes on from where the person stopped, a search, a page for each hadith with a swipe to the next, copy, share, a mark
+  for what is learnt, and a test that hides the parts of the saying until touched.
+- **Not done, on purpose:** no explanation, translation or grading, as none has a source and licence recorded; the
+  page says the text only.
+- **Needs the owner:** Remote Config's `enabled_features` published in the console lists the features that are on, so
+  `arbaeen` must be added there for people to see it. The template in `firebase/` has it (do not `firebase deploy` it,
+  `docs/CI_KEYS.md`).
+- **Not known:** whether each saying begins at the right place for every hadith is checked by the build only as far as
+  the anchor being in the text; the titles on the list are the first words of the saying, so a long story (2, 24, 29)
+  begins with its first words, not a name.
+

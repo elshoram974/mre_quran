@@ -25,8 +25,8 @@ import 'tools_section_view.dart';
 
 /// The Tools tab: a search through every section, what the adhkar offer now
 /// (first, as it is what people come for), the sections as tiles (the prayer
-/// guide, the adhkar, the duas, and the children's lessons beside them, so no
-/// one has to look for them), the features under them (the nearest
+/// guide, the adhkar, the duas, and the children's lessons and the forty hadith
+/// beside them, so no one has to look for them), the features under them (the nearest
 /// mosques, the Qibla, the prayer alarms, the prayer calendar), which fold
 /// away, and the reminders.
 class ToolsPage extends ConsumerWidget {
@@ -49,13 +49,14 @@ class ToolsPage extends ConsumerWidget {
             label: section.label(l10n),
             onTap: () => context.push(section.route.path),
           ),
-      if (features.has(AppFeature.teaching))
-        _GridTile(
-          key: const ValueKey(ToolsFeature.teaching),
-          icon: ToolsFeature.teaching.icon,
-          label: ToolsFeature.teaching.title(l10n),
-          onTap: () => ToolsFeature.teaching.open(context),
-        ),
+      for (final feature in ToolsFeature.tiled)
+        if (features.has(feature.appFeature))
+          _GridTile(
+            key: ValueKey(feature),
+            icon: feature.icon,
+            label: feature.title(l10n),
+            onTap: () => feature.open(context),
+          ),
     ];
     return ContentContainer(
       child: ListView(

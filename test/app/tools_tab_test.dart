@@ -125,7 +125,16 @@ void main() {
   testWidgets('the Listen feature opens the Listen tab', (tester) async {
     await _pump(tester, AppRoute.tools.path);
     final tile = find.byKey(const ValueKey(ToolsFeature.listen));
-    await tester.ensureVisible(tile);
+    await tester.scrollUntilVisible(
+      tile,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(ToolsPage),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     await tester.pumpAndSettle();
     expect(find.text('الاستماع للقرآن'), findsOneWidget);
     await tester.tap(tile);

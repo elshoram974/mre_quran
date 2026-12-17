@@ -12,6 +12,9 @@ import '../features/about/presentation/licences_page.dart';
 import '../features/home_widgets/presentation/home_widgets_page.dart';
 import '../features/adhkar/presentation/adhkar_group_page.dart';
 import '../features/adhkar/domain/adhkar_collection.dart';
+import '../features/arbaeen/domain/arbaeen.dart';
+import '../features/arbaeen/presentation/arbaeen_hadith_page.dart';
+import '../features/arbaeen/presentation/arbaeen_page.dart';
 import '../features/teaching/domain/teaching.dart';
 import '../features/teaching/presentation/teaching_page.dart';
 import '../features/teaching/presentation/teaching_surah_page.dart';
@@ -396,6 +399,7 @@ bool isLocationAllowed(Features features, String path) {
       AppFeature.readerListening,
     ],
     _ when under(AppRoute.teaching) => [AppFeature.teaching],
+    _ when under(AppRoute.arbaeen) => [AppFeature.arbaeen],
     _ when under(AppRoute.prayerGuide) => [AppFeature.prayerGuide],
     _ when under(AppRoute.toolsAdhkar) => [AppFeature.adhkar],
     _ when under(AppRoute.toolsDuas) => [AppFeature.duas],
@@ -473,6 +477,23 @@ List<RouteBase> toolsRoutes([GlobalKey<NavigatorState>? root]) {
             player: false,
           );
         },
+      ),
+    ]),
+    route(AppRoute.arbaeen, const ArbaeenPage(), [
+      GoRoute(
+        path: AppRoute.arbaeenHadith.segment,
+        parentNavigatorKey: root,
+        redirect: (context, state) {
+          final number = int.tryParse(state.pathParameters['number'] ?? '');
+          return number != null && number >= 1 && number <= ArbaeenBook.count
+              ? null
+              : AppRoute.arbaeen.path;
+        },
+        pageBuilder: (context, state) => _page(
+          context,
+          state,
+          ArbaeenHadithPage(number: int.parse(state.pathParameters['number']!)),
+        ),
       ),
     ]),
     route(AppRoute.prayerGuide, const PrayerGuidePage(), [
@@ -624,6 +645,8 @@ enum AppRoute {
   tools('/tools'),
   teaching('/tools/teaching'),
   teachingSurah('/tools/teaching/:surah'),
+  arbaeen('/tools/arbaeen'),
+  arbaeenHadith('/tools/arbaeen/:number'),
   prayerGuide('/tools/prayer'),
   toolsPrayerSearch('/tools/prayer/search'),
   prayerGuideCompare('/tools/prayer/compare'),
@@ -692,6 +715,10 @@ enum AppRoute {
   /// Path of the lesson of [surah].
   static String teachingSurahPath(int surah) =>
       teachingSurah.path.replaceFirst(':surah', '$surah');
+
+  /// Path of the hadith numbered [number] of the forty.
+  static String arbaeenHadithPath(int number) =>
+      arbaeenHadith.path.replaceFirst(':number', '$number');
 
   /// Path of the prayer guide's topic [id].
   static String prayerGuideTopicPath(String id) =>

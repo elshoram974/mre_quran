@@ -5079,4 +5079,93 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get textFallbackStillOffline =>
       'Still no internet, and this page is not saved on your phone.';
+
+  @override
+  String get arbaeenTitle => 'Forty Hadith of an-Nawawi';
+
+  @override
+  String get arbaeenTileSubtitle =>
+      'The great hadith of the religion: read them, learn them, test yourself';
+
+  @override
+  String get arbaeenKeywords =>
+      'arbaeen, forty hadith, forty, nawawi, hadith, sunnah, memorise, memorize, learn, prophet';
+
+  @override
+  String get arbaeenIntro =>
+      'Forty-two hadith that an-Nawawi gathered, each a foundation of the religion. Read one, learn it, then test yourself.';
+
+  @override
+  String get arbaeenSearchHint => 'Search the hadith';
+
+  @override
+  String get arbaeenNoMatch => 'No hadith has these words';
+
+  @override
+  String get arbaeenStart => 'Start with the first hadith';
+
+  @override
+  String arbaeenContinue(String number) {
+    return 'Continue: hadith $number';
+  }
+
+  @override
+  String arbaeenMemorisedCount(String done, String total) {
+    return 'Learnt $done of $total hadith';
+  }
+
+  @override
+  String get arbaeenTodayTitle => 'Hadith of the day';
+
+  @override
+  String get arbaeenListTitle => 'All the hadith';
+
+  @override
+  String arbaeenHadithTitle(String number) {
+    return 'Hadith $number';
+  }
+
+  @override
+  String get arbaeenLearnt => 'Learnt';
+
+  @override
+  String get arbaeenTakhrij => 'Where it is from';
+
+  @override
+  String get arbaeenCopied => 'Hadith copied';
+
+  @override
+  String get arbaeenMarkLearnt => 'I learnt it';
+
+  @override
+  String get arbaeenTest => 'Test myself';
+
+  @override
+  String get arbaeenTestEnd => 'End the test';
+
+  @override
+  String get arbaeenTestHint =>
+      'Say each part from memory, then touch it to see if you were right.';
+
+  @override
+  String get arbaeenRevealAll => 'Show all';
+
+  @override
+  String get arbaeenHideAll => 'Hide all';
+
+  @override
+  String get arbaeenHiddenPart => 'A part to say, touch to show';
+
+  @override
+  String get arbaeenPrevious => 'Previous hadith';
+
+  @override
+  String get arbaeenNext => 'Next hadith';
+
+  @override
+  String get arbaeenLoadError => 'The hadith could not be opened';
+
+  @override
+  String get creditsArbaeen =>
+      'Forty Hadith of an-Nawawi: the Arabic text of the edition in hadith-api (The Unlicense), https://github.com/fawazahmed0/hadith-api, as it is, cut into who narrated it, the words and who collected it. Bundled and checked by checksum.';
 }

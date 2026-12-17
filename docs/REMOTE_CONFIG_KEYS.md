@@ -386,6 +386,7 @@
 | `recitation_downloads` | تحميل التلاوات | `listen` |
 | `car_mode` | وضع السيارة | `listen` |
 | `quran_teaching` | تحفيظ الصغار | `listen` |
+| `arbaeen` | الأربعون النووية | |
 | `sleep_timer` | مؤقت النوم | |
 | `quran_search` | البحث في القرآن | |
 | `bookmarks` | العلامات | |

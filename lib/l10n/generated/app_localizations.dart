@@ -8352,6 +8352,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Still no internet, and this page is not saved on your phone.'**
   String get textFallbackStillOffline;
+
+  /// No description provided for @arbaeenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Forty Hadith of an-Nawawi'**
+  String get arbaeenTitle;
+
+  /// No description provided for @arbaeenTileSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The great hadith of the religion: read them, learn them, test yourself'**
+  String get arbaeenTileSubtitle;
+
+  /// No description provided for @arbaeenKeywords.
+  ///
+  /// In en, this message translates to:
+  /// **'arbaeen, forty hadith, forty, nawawi, hadith, sunnah, memorise, memorize, learn, prophet'**
+  String get arbaeenKeywords;
+
+  /// No description provided for @arbaeenIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Forty-two hadith that an-Nawawi gathered, each a foundation of the religion. Read one, learn it, then test yourself.'**
+  String get arbaeenIntro;
+
+  /// No description provided for @arbaeenSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search the hadith'**
+  String get arbaeenSearchHint;
+
+  /// No description provided for @arbaeenNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No hadith has these words'**
+  String get arbaeenNoMatch;
+
+  /// No description provided for @arbaeenStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with the first hadith'**
+  String get arbaeenStart;
+
+  /// No description provided for @arbaeenContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue: hadith {number}'**
+  String arbaeenContinue(String number);
+
+  /// No description provided for @arbaeenMemorisedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Learnt {done} of {total} hadith'**
+  String arbaeenMemorisedCount(String done, String total);
+
+  /// No description provided for @arbaeenTodayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hadith of the day'**
+  String get arbaeenTodayTitle;
+
+  /// No description provided for @arbaeenListTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'All the hadith'**
+  String get arbaeenListTitle;
+
+  /// No description provided for @arbaeenHadithTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hadith {number}'**
+  String arbaeenHadithTitle(String number);
+
+  /// No description provided for @arbaeenLearnt.
+  ///
+  /// In en, this message translates to:
+  /// **'Learnt'**
+  String get arbaeenLearnt;
+
+  /// No description provided for @arbaeenTakhrij.
+  ///
+  /// In en, this message translates to:
+  /// **'Where it is from'**
+  String get arbaeenTakhrij;
+
+  /// No description provided for @arbaeenCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Hadith copied'**
+  String get arbaeenCopied;
+
+  /// No description provided for @arbaeenMarkLearnt.
+  ///
+  /// In en, this message translates to:
+  /// **'I learnt it'**
+  String get arbaeenMarkLearnt;
+
+  /// No description provided for @arbaeenTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Test myself'**
+  String get arbaeenTest;
+
+  /// No description provided for @arbaeenTestEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End the test'**
+  String get arbaeenTestEnd;
+
+  /// No description provided for @arbaeenTestHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Say each part from memory, then touch it to see if you were right.'**
+  String get arbaeenTestHint;
+
+  /// No description provided for @arbaeenRevealAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get arbaeenRevealAll;
+
+  /// No description provided for @arbaeenHideAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide all'**
+  String get arbaeenHideAll;
+
+  /// No description provided for @arbaeenHiddenPart.
+  ///
+  /// In en, this message translates to:
+  /// **'A part to say, touch to show'**
+  String get arbaeenHiddenPart;
+
+  /// No description provided for @arbaeenPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous hadith'**
+  String get arbaeenPrevious;
+
+  /// No description provided for @arbaeenNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next hadith'**
+  String get arbaeenNext;
+
+  /// No description provided for @arbaeenLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'The hadith could not be opened'**
+  String get arbaeenLoadError;
+
+  /// No description provided for @creditsArbaeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Forty Hadith of an-Nawawi: the Arabic text of the edition in hadith-api (The Unlicense), https://github.com/fawazahmed0/hadith-api, as it is, cut into who narrated it, the words and who collected it. Bundled and checked by checksum.'**
+  String get creditsArbaeen;
 }
 
 class _AppLocalizationsDelegate

@@ -57,7 +57,7 @@
         },
         "enabled_features": {
           "defaultValue": {
-            "value": "[\"listen\",\"reader_listening\",\"playlists\",\"recitation_downloads\",\"car_mode\",\"quran_teaching\",\"sleep_timer\",\"quran_search\",\"bookmarks\",\"ayah_sharing\",\"tafsir\",\"asbab\",\"offline_mushaf\",\"prayer_guide\",\"adhkar\",\"duas\",\"mosques\",\"mosque_reports\",\"qibla\",\"prayer_times\",\"adhan\",\"prayer_alarms\",\"reminders\",\"fasting_reminders\",\"home_widgets\",\"app_shortcuts\",\"share_app\",\"licences\"]"
+            "value": "[\"listen\",\"reader_listening\",\"playlists\",\"recitation_downloads\",\"car_mode\",\"quran_teaching\",\"arbaeen\",\"sleep_timer\",\"quran_search\",\"bookmarks\",\"ayah_sharing\",\"tafsir\",\"asbab\",\"offline_mushaf\",\"prayer_guide\",\"adhkar\",\"duas\",\"mosques\",\"mosque_reports\",\"qibla\",\"prayer_times\",\"adhan\",\"prayer_alarms\",\"reminders\",\"fasting_reminders\",\"home_widgets\",\"app_shortcuts\",\"share_app\",\"licences\"]"
           },
           "description": "قائمة الميزات العاملة. احذف اسمًا لإيقافه عند الجميع. قائمة فارغة أو غير مقروءة = كل شيء يعمل. المصحف والإعدادات لا يُوقفان. أضف اسم كل ميزة جديدة هنا. الأسماء ومعانيها في docs/REMOTE_CONFIG_KEYS.md.",
           "valueType": "JSON"
