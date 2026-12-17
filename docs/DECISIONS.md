@@ -2324,3 +2324,19 @@ the same cache.
   ranking.
 - **Not done:** removing `Mustafa_Ismail_48kbps` (2,016 of 6,236 files) and the incomplete Warsh Abdul Basit, which
   need the owner's word; reciters that exist only as a file per surah.
+
+## D-165: A stretch of a recording that belongs to another ayah is stepped over
+
+- **Asked:** with the teacher recording of Al-Minshawi, the children begin before Ayat al-Kursi (2026-12-17).
+- **Found:** `Minshawy_Teacher_128kbps/002255.mp3` has the sheikh's first phrase, then the children saying the end of
+  2:254 («والكافرون هم الظالمون», 10.05 to 14.99 s), then the children repeating the sheikh's phrase. The end of 2:254 is
+  not in 2:254's own file. The recording is as EveryAyah has it. No other ayah of this reciter was found with the same
+  fault, but only the Fatiha and Juz Amma were looked at, by a method too noisy to trust (`docs/RECITERS.md`), so others
+  may have it.
+- **Decision:** a `RecitationSource` may carry `skips` (`ClipSkip`: from, to), taken from `ClipSkips` for the file being
+  played (never for a basmala). `JustAudioRecitationEngine` watches the position and seeks to the end of a stretch it is
+  in. A stretch starts and ends inside the silence of the recording, so the step is not heard. For now only 9.6 to
+  15.4 s of that one file.
+- **Cost:** the clip's length and the position shown still count the stretch, a little over 5 seconds for that ayah. The
+  step is made by the player's position, reported about every 200 ms, so it is not tested without a device: the stretches
+  and the choice of where to go on are tested, the player's seek is not.

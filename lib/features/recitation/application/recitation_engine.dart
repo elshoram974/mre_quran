@@ -1,40 +1,56 @@
+import 'dart:async';
+
 import 'package:just_audio/just_audio.dart';
+
+import '../domain/clip_skip.dart';
 
 /// Something the engine can play: a saved file or a network address.
 sealed class RecitationSource {
-  const RecitationSource();
+  /// Creates a source whose [skips] are stepped over while it plays.
+  const RecitationSource({this.skips = const <ClipSkip>[]});
+
+  /// The stretches of this recording that are not played.
+  final List<ClipSkip> skips;
+
+  bool _sameSkips(RecitationSource other) {
+    if (other.skips.length != skips.length) return false;
+    for (var i = 0; i < skips.length; i++) {
+      if (other.skips[i] != skips[i]) return false;
+    }
+    return true;
+  }
 }
 
 /// A recording kept on the phone.
 final class FileRecitationSource extends RecitationSource {
   /// Creates a source for the file at [path].
-  const FileRecitationSource(this.path);
+  const FileRecitationSource(this.path, {super.skips});
 
   /// Absolute path of the file.
   final String path;
 
   @override
   bool operator ==(Object other) =>
-      other is FileRecitationSource && other.path == path;
+      other is FileRecitationSource && other.path == path && _sameSkips(other);
 
   @override
-  int get hashCode => path.hashCode;
+  int get hashCode => Object.hash(path, skips.length);
 }
 
 /// A recording streamed from the network.
 final class NetworkRecitationSource extends RecitationSource {
   /// Creates a source for [uri].
-  const NetworkRecitationSource(this.uri);
+  const NetworkRecitationSource(this.uri, {super.skips});
 
   /// Where to stream it from.
   final Uri uri;
 
   @override
   bool operator ==(Object other) =>
-      other is NetworkRecitationSource && other.uri == uri;
+      other is NetworkRecitationSource && other.uri == uri && _sameSkips(other);
 
   @override
-  int get hashCode => uri.hashCode;
+  int get hashCode => Object.hash(uri, skips.length);
 }
 
 /// Where the engine is in loading and playing its sources.
@@ -141,9 +157,27 @@ abstract interface class RecitationEngine {
 class JustAudioRecitationEngine implements RecitationEngine {
   /// Creates the engine. [player] is for tests that bring their own.
   JustAudioRecitationEngine({AudioPlayer? player})
-    : _player = player ?? AudioPlayer();
+    : _player = player ?? AudioPlayer() {
+    _stepOver = _player.positionStream.listen(_skipFrom);
+  }
 
   final AudioPlayer _player;
+
+  /// The stretches to step over, one list for each source of the playlist.
+  final List<List<ClipSkip>> _skips = <List<ClipSkip>>[];
+  late final StreamSubscription<Duration> _stepOver;
+
+  /// Goes on from the end of the stretch the player is in, if it is in one.
+  /// The player reports the position about every 200 ms, so a stretch starts
+  /// in silence, not at a word. The position and the source are read together
+  /// from the player, not taken from the event that woke this, which may be
+  /// of the source before when one follows another.
+  void _skipFrom(Duration reported) {
+    final index = _player.currentIndex;
+    if (index == null || index >= _skips.length) return;
+    final target = skipTarget(_skips[index], _player.position);
+    if (target != null) unawaited(_player.seek(target));
+  }
 
   static AudioSource _toAudio(RecitationSource source) => switch (source) {
     FileRecitationSource(:final path) => AudioSource.file(path),
@@ -153,6 +187,9 @@ class JustAudioRecitationEngine implements RecitationEngine {
   @override
   Future<void> setSource(RecitationSource source) async {
     try {
+      _skips
+        ..clear()
+        ..add(source.skips);
       await _player.setAudioSources(<AudioSource>[_toAudio(source)]);
     } on PlayerInterruptedException {
       throw const RecitationLoadSuperseded();
@@ -161,6 +198,7 @@ class JustAudioRecitationEngine implements RecitationEngine {
 
   @override
   Future<void> append(RecitationSource source) async {
+    _skips.add(source.skips);
     await _player.addAudioSource(_toAudio(source));
   }
 
@@ -170,6 +208,7 @@ class JustAudioRecitationEngine implements RecitationEngine {
     if (index + 1 < length) {
       await _player.removeAudioSourceRange(index + 1, length);
     }
+    if (index + 1 < _skips.length) _skips.length = index + 1;
   }
 
   @override
@@ -221,5 +260,8 @@ class JustAudioRecitationEngine implements RecitationEngine {
   );
 
   @override
-  Future<void> dispose() => _player.dispose();
+  Future<void> dispose() async {
+    await _stepOver.cancel();
+    await _player.dispose();
+  }
 }

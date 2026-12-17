@@ -3,7 +3,10 @@ import 'package:mre_quran/features/recitation/application/recitation_engine.dart
 import 'package:mre_quran/features/recitation/application/recitation_source_resolver.dart';
 import 'package:mre_quran/features/recitation/data/ayah_audio_fetcher.dart';
 import 'package:mre_quran/features/recitation/data/reciters_catalogue.dart';
+import 'package:mre_quran/features/recitation/data/clip_skips.dart';
+import 'package:mre_quran/features/recitation/domain/clip_skip.dart';
 import 'package:mre_quran/features/recitation/domain/recitation_item.dart';
+import 'package:mre_quran/features/recitation/domain/reciter.dart';
 
 import '../../../helpers/fake_ayah_audio_store.dart';
 
@@ -49,6 +52,62 @@ void main() {
     expect(await resolver.resolve(ayah(1)), isA<NetworkRecitationSource>());
     await Future<void>.delayed(Duration.zero);
     expect(store.saved, isEmpty);
+  });
+
+  group('what is stepped over', () {
+    final teacher = RecitersCatalogue.byId('minshawi-teacher')!;
+    RecitationItem kursi(Reciter reciter) =>
+        RecitationItem(reciter: reciter, surah: 2, ayah: 255);
+
+    test('a streamed clip of the teacher carries its stretch', () async {
+      final source = await resolver.resolve(kursi(teacher));
+      expect(source, isA<NetworkRecitationSource>());
+      expect(source.skips, ClipSkips.of('minshawi-teacher', 2, 255));
+      expect(source.skips, isNotEmpty);
+    });
+
+    test('so does the saved file', () async {
+      store.saved.add('minshawi-teacher/2/255');
+      final source = await resolver.resolve(kursi(teacher));
+      expect(source, isA<FileRecitationSource>());
+      expect(source.skips, ClipSkips.of('minshawi-teacher', 2, 255));
+    });
+
+    test('other ayat and other voices carry none', () async {
+      expect(
+        (await resolver.resolve(
+          RecitationItem(reciter: teacher, surah: 2, ayah: 254),
+        )).skips,
+        isEmpty,
+      );
+      expect((await resolver.resolve(kursi(reciter))).skips, isEmpty);
+    });
+
+    test('a basmala never does', () async {
+      final own = RecitationItem(reciter: teacher, surah: 2, ayah: 1);
+      expect((await resolver.resolve(own, basmala: true)).skips, isEmpty);
+    });
+
+    test('sources with other stretches are not equal', () {
+      const uri = 'https://example.test/a.mp3';
+      const stretch = ClipSkip(Duration(seconds: 1), Duration(seconds: 2));
+      expect(
+        NetworkRecitationSource(Uri.parse(uri), skips: const [stretch]),
+        isNot(NetworkRecitationSource(Uri.parse(uri))),
+      );
+      expect(
+        NetworkRecitationSource(Uri.parse(uri), skips: const [stretch]),
+        NetworkRecitationSource(Uri.parse(uri), skips: const [stretch]),
+      );
+      expect(
+        const FileRecitationSource('/a', skips: [stretch]),
+        isNot(const FileRecitationSource('/a')),
+      );
+      expect(
+        const FileRecitationSource('/a', skips: [stretch]),
+        const FileRecitationSource('/a', skips: [stretch]),
+      );
+    });
   });
 
   test('prefetch saves the next three that are not saved', () async {

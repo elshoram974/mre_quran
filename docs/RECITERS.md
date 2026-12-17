@@ -78,7 +78,10 @@ Not fixed; removing a reciter is the owner's call.
 - `002255.mp3` is the known problem: the sheikh says «الله لا إله إلا هو الحي القيوم» (0.5 to 9.2 s), then
   **children repeat the end of 2:254** («والكافرون هم الظالمون», about 10.1 to 15.0 s), then repeat phrase of 255
   (15.9 to 24.4 s). `002254.mp3` ends on the sheikh's last phrase, without the children's repeat, so the repeat
-  of 254 sits at the start of 255. The fault is in the recording, not the app.
+  of 254 sits at the start of 255. The fault is in the recording, not the app. D-165 steps over it: the player
+  skips 9.6 to 15.4 s of this one file (`ClipSkips`, measured with `silencedetect`: silences 9.35 to 10.05 s and
+  14.99 to 15.85 s). The clip's length and the position shown still count those 5.8 s; the bar is that much off
+  for this ayah. A skip is added only for a stretch that was measured, in `lib/features/recitation/data/clip_skips.dart`.
 - A pass over the Fatiha and Juz Amma (571 files) by the same method was too noisy to trust: many false
   «leading speech» flags. The only pair that looked like a tail and a lead was 98:6 and 98:7, unverified. **No
   other ayah of this recording has been checked.**
