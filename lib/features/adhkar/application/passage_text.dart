@@ -50,21 +50,17 @@ final class PassageAyahs extends PassagePart {
 /// The recitation of [passage], read from the verified Quran text in the
 /// script the reader shows ([QuranText.mushaf]).
 ///
-/// Nothing is typed here. In order: the isti'adha when the passage starts one
-/// (always when it begins inside a surah, as an ayah is recited; and when the
-/// data asks for it before a surah); then for each span, its surah's name when
-/// the passage recites more than one surah, the basmala when the span opens a
-/// surah that has one (not Al-Fatiha, whose basmala is its first ayah, and not
-/// At-Tawba), and its ayahs, each ending in its number ([ayahMark]).
+/// Nothing is typed here. A passage that is [QuranPassage.recited] starts with
+/// the isti'adha, once, wherever in a surah it starts; a passage said as a
+/// supplication has no formula. Then for each span, its surah's name when the
+/// passage recites more than one surah, the basmala when it is recited and the
+/// span opens a surah that has one (not Al-Fatiha, whose basmala is its first
+/// ayah, and not At-Tawba), and its ayahs, each ending in its number
+/// ([ayahMark]).
 List<PassagePart> passageParts(QuranPassage passage, QuranText text) {
-  // An ayah from inside a surah is recited after the isti'adha; a surah from
-  // its beginning after its basmala.
-  final insideSurah =
-      passage.spans.isNotEmpty && !passage.spans.first.opensSurah;
   final surahs = {for (final span in passage.spans) span.surah};
   final parts = <PassagePart>[
-    if (passage.istiadha || insideSurah)
-      const PassageFormula(Recitation.istiadha),
+    if (passage.recited) const PassageFormula(Recitation.istiadha),
   ];
   int? lastSurah;
   for (final span in passage.spans) {
@@ -77,7 +73,7 @@ List<PassagePart> passageParts(QuranPassage passage, QuranText text) {
       );
     }
     lastSurah = span.surah;
-    if (span.opensSurah && text.hasBasmala(span.surah)) {
+    if (passage.recited && span.opensSurah && text.hasBasmala(span.surah)) {
       parts.add(PassageFormula(text.mushafBasmala));
     }
     parts.add(

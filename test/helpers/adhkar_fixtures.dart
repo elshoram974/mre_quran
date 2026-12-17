@@ -362,7 +362,7 @@ AdhkarCatalog fixtureCatalogWithQuran() => AdhkarCatalog(
           source: 'رواه النسائي',
           variant: 0,
           quran: QuranPassage(
-            istiadha: true,
+            recited: true,
             spans: [AyahSpan(surah: 2, from: 255, to: 255)],
           ),
         ),

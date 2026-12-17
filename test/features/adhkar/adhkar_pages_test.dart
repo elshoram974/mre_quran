@@ -812,7 +812,7 @@ void main() {
                   source: 'رواه أبو داود',
                   variant: 0,
                   quran: QuranPassage(
-                    istiadha: false,
+                    recited: false,
                     spans: [
                       AyahSpan(surah: 112, from: 1, to: 4),
                       AyahSpan(surah: 113, from: 1, to: 5),

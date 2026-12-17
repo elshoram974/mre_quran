@@ -320,7 +320,11 @@ abstract final class AdhkarParser {
       }
       spans.add(AyahSpan(surah: surah, from: from, to: to));
     }
-    return QuranPassage(spans: spans, istiadha: json['istiadha'] == true);
+    final recited = json['recited'];
+    if (recited is! bool) {
+      throw AdhkarDataException('Entry $order does not say if it is recited');
+    }
+    return QuranPassage(spans: spans, recited: recited);
   }
 
   static Map<String, Object?> _map(Object? value, String what) {

@@ -10,9 +10,9 @@ import 'package:mre_quran/features/quran_text/domain/quran_text.dart';
 import '../../helpers/fake_quran_metadata_source.dart';
 import '../../helpers/fake_quran_text_source.dart';
 
-QuranPassage _passage(List<(int, int, int)> spans, {bool istiadha = false}) =>
+QuranPassage _passage(List<(int, int, int)> spans, {bool recited = true}) =>
     QuranPassage(
-      istiadha: istiadha,
+      recited: recited,
       spans: [
         for (final (surah, from, to) in spans)
           AyahSpan(surah: surah, from: from, to: to),
@@ -52,47 +52,69 @@ void main() {
     expect(result, contains(text.mushaf(const AyahRef(2, 255))));
   });
 
-  test('an ayah from inside a surah always gets the isti\'adha, once', () {
-    for (final asked in [true, false]) {
-      final result = composePassage(
-        _passage([(2, 255, 255)], istiadha: asked),
-        text,
-      );
-      expect(result.startsWith(Recitation.istiadha), isTrue);
-      expect(Recitation.istiadha.allMatches(result), hasLength(1));
-    }
-  });
+  test(
+    'a recited passage starts with the isti\'adha, once, wherever it is',
+    () {
+      for (final spans in [
+        [(2, 255, 255)],
+        [(112, 1, 4), (113, 1, 5), (114, 1, 6)],
+        [(1, 1, 7)],
+      ]) {
+        final result = composePassage(_passage(spans), text);
+        expect(
+          result.startsWith(Recitation.istiadha),
+          isTrue,
+          reason: '$spans',
+        );
+        expect(Recitation.istiadha.allMatches(result), hasLength(1));
+      }
+    },
+  );
 
-  test('a surah from its beginning gets the basmala, not the isti\'adha, '
-      'unless asked', () {
-    final plain = composePassage(_passage([(112, 1, 4)]), text);
-    expect(plain.startsWith(text.mushafBasmala), isTrue);
-    expect(plain, isNot(contains(Recitation.istiadha)));
-    final asked = composePassage(_passage([(112, 1, 4)], istiadha: true), text);
-    expect(asked.startsWith(Recitation.istiadha), isTrue);
-    expect(asked, contains(text.mushafBasmala));
-  });
-
-  test('the end of a surah is an ayah: it gets the isti\'adha', () {
-    final result = composePassage(_passage([(18, 1, 10)]), text);
-    // Al-Kahf 1 opens its surah: basmala.
-    expect(result.startsWith(text.mushafBasmala), isTrue);
-    final ayat = composePassage(_passage([(18, 101, 110)]), text);
-    expect(ayat.startsWith(Recitation.istiadha), isTrue);
-    expect(ayat, isNot(contains(text.mushafBasmala)));
-  });
-
-  test('a surah opening gets its basmala, each time', () {
-    final result = composePassage(
-      _passage([(112, 1, 4), (113, 1, 5), (114, 1, 6)], istiadha: true),
-      text,
-    );
-    expect(text.mushafBasmala.allMatches(result), hasLength(3));
+  test('a surah from its beginning has the basmala after the isti\'adha', () {
+    final result = composePassage(_passage([(112, 1, 4)]), text);
     expect(result.startsWith(Recitation.istiadha), isTrue);
     expect(
       result.indexOf(text.mushafBasmala),
       greaterThan(Recitation.istiadha.length),
     );
+    // The ayah that ends a surah opens nothing: no basmala.
+    final ayat = composePassage(_passage([(18, 101, 110)]), text);
+    expect(ayat.startsWith(Recitation.istiadha), isTrue);
+    expect(ayat, isNot(contains(text.mushafBasmala)));
+    // Al-Kahf 1 opens its surah: basmala.
+    expect(
+      composePassage(_passage([(18, 1, 10)]), text),
+      contains(text.mushafBasmala),
+    );
+  });
+
+  test('an ayah said as a supplication has neither formula', () {
+    for (final spans in [
+      [(2, 201, 201)],
+      [(2, 127, 128)],
+      [(112, 1, 4)],
+    ]) {
+      final result = composePassage(_passage(spans, recited: false), text);
+      expect(result, isNot(contains(Recitation.istiadha)), reason: '$spans');
+      expect(result, isNot(contains(text.mushafBasmala)), reason: '$spans');
+      expect(
+        passageParts(
+          _passage(spans, recited: false),
+          text,
+        ).whereType<PassageFormula>(),
+        isEmpty,
+      );
+    }
+  });
+
+  test('a surah opening gets its basmala, each time', () {
+    final result = composePassage(
+      _passage([(112, 1, 4), (113, 1, 5), (114, 1, 6)]),
+      text,
+    );
+    expect(text.mushafBasmala.allMatches(result), hasLength(3));
+    expect(result.startsWith(Recitation.istiadha), isTrue);
   });
 
   test('a range of ayahs is one run, each ayah numbered', () {
@@ -121,6 +143,7 @@ void main() {
           },
       ],
       [
+        'formula',
         'title 112',
         'formula',
         'ayahs 4',

@@ -27,9 +27,10 @@ fails when a dhikr has no source, a repeat count below one, or an ayah that does
   (The Unlicense), pinned to commit `df57907` with a SHA-256 per edition (in the spec).
   - A dhikr taken from a hadith is cut out of **that hadith's own text**, with its tashkeel,
     between two anchor phrases. Nothing religious is typed in the tool.
-  - A Quran dhikr stores only surah and ayah numbers. The app draws the words from the
-    verified Tanzil text, adds the isti'adha once at the start of a list (An-Nahl 16:98) and the
-    basmala before each surah opening, except Al-Fatiha and At-Tawba.
+  - A Quran dhikr stores only surah and ayah numbers, and whether it is `recited` or said as a supplication.
+    The app draws the words from the verified Tanzil text. A recited one gets the isti'adha (An-Nahl 16:98),
+    once, and the basmala before each surah opening, except Al-Fatiha and At-Tawba; one said as a supplication
+    ("ربنا آتنا في الدنيا حسنة") gets neither (`docs/DECISIONS.md` D-163).
   - The evidence line (collection, number, Albani grading) is built from the edition's data.
     A missing hadith number, a missing phrase, or a weak grading stops the build.
   - Muslim is cited by its printed number (`arabicnumber`); the other books by `hadithnumber`.

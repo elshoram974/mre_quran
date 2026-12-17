@@ -295,19 +295,24 @@ void main() {
       expect(passages, greaterThan(0));
     });
 
-    test('the isti\'adha opens a list once, not every surah', () async {
+    test('the Quran is recited in the lists of recitation and said as a '
+        'supplication in the lists of duas', () async {
       final catalog = await AdhkarSource(bundle: _DiskBundle()).load();
-      for (final id in ['sleep', 'after_prayer', 'wake']) {
-        final withIstiadha = [
+      for (final id in ['sleep', 'wake', 'after_prayer', 'ruqya']) {
+        final passages = [
           for (final entry in catalog.byId(id)!.entries)
-            if (entry.quran?.istiadha ?? false) entry,
+            if (entry.quran != null) entry.quran!,
         ];
-        expect(withIstiadha, hasLength(1), reason: id);
-        final firstQuran = catalog
-            .byId(id)!
-            .entries
-            .firstWhere((entry) => entry.quran != null);
-        expect(firstQuran.quran!.istiadha, isTrue, reason: id);
+        expect(passages, isNotEmpty, reason: id);
+        expect(passages.every((p) => p.recited), isTrue, reason: id);
+      }
+      for (final id in ['quran_duas', 'deceased_believers_duas']) {
+        final passages = [
+          for (final entry in catalog.byId(id)!.entries)
+            if (entry.quran != null) entry.quran!,
+        ];
+        expect(passages, isNotEmpty, reason: id);
+        expect(passages.any((p) => p.recited), isFalse, reason: id);
       }
     });
 
@@ -532,26 +537,34 @@ void main() {
       final parsed = AdhkarParser.parseEntries(
         jsonEncode([
           entry({
-            'istiadha': true,
+            'recited': true,
             'ranges': [
               {'surah': 2, 'from': 255, 'to': 255},
             ],
           }),
         ]),
       );
-      expect(parsed.single.quran!.istiadha, isTrue);
+      expect(parsed.single.quran!.recited, isTrue);
       expect(parsed.single.quran!.spans.single.surah, 2);
       expect(parsed.single.text, isEmpty);
       for (final bad in [
-        <String, Object?>{'ranges': <Object?>[]},
+        <String, Object?>{'recited': true, 'ranges': <Object?>[]},
         {
+          'recited': true,
           'ranges': [
             {'surah': 0, 'from': 1, 'to': 1},
           ],
         },
         {
+          'recited': true,
           'ranges': [
             {'surah': 2, 'from': 5, 'to': 4},
+          ],
+        },
+        // It must say whether it is recited.
+        {
+          'ranges': [
+            {'surah': 2, 'from': 255, 'to': 255},
           ],
         },
       ]) {

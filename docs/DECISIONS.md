@@ -2280,3 +2280,29 @@ the same cache.
   sent through the Publishing API, one call a set so a set replaces the console's.
 - **So:** a Google Play `draft` still takes only its notes; an AppGallery page that fails warns on the run and the
   release goes on; an empty picture folder never clears a store's pictures.
+
+## D-163: The isti'adha and the basmala: where they are said, and where they are not
+
+- **Asked:** put the isti'adha and the basmala each in its place in the adhkar and the recitation, and say what was
+  done (2026-12-16).
+- **Ruling followed** (islamqa 300726, the Permanent Committee quoted on islamweb 198245, islamweb 15871, 94701 and
+  4514, Ibn Baz 18938): the isti'adha is a sunna before reciting the Quran, from the start of a surah or from the
+  middle, once for one recitation. The basmala is said at the start of a surah, never at At-Tawba; in Al-Fatiha it is
+  the first ayah (Hafs numbering), so it is not said twice. An ayah quoted as proof, or said as a supplication or a
+  phrase of dhikr, is not recited as Quran, so neither is put before it. Isti'adha on the middle of a surah with no
+  basmala is the Permanent Committee's answer; whether the basmala may be said in the middle is disputed (Ibn al-Jazari,
+  Dar al-Ifta: allowed; Ibn Uthaymin, the Committee: not said) and the app says it nowhere there.
+- **Was:** any passage that began inside a surah always got the isti'adha, so every Quranic supplication (the 29 duas
+  of "أدعية القرآن" and the two for the deceased) showed it; a surah recited from its start got the basmala only, and
+  the isti'adha only where one flag said so.
+- **Decision:** each Quran entry says `recited` (`QuranPassage.recited`, in `tool/adhkar_spec.json`, the manifest and the
+  built file; the parser stops on one that does not say). A recited passage (after prayer, sleep, waking, ruqya, morning
+  and evening: Al-Kursi, the Muawwidhat, the end of Al-Baqara, the end of Al-Imran, Al-Fatiha) starts with the
+  isti'adha, once, and has the basmala before each surah it opens. A passage said as a supplication ("أدعية القرآن",
+  "أدعية للمتوفى والوالدين والمؤمنين") has neither.
+- **Not decided by the book:** Hisn al-Muslim prints the isti'adha only before Al-Kursi in the morning and evening
+  adhkar. The other recited passages get it by the general ruling above, which goes beyond what that book prints.
+  Each card has its own, since a card may be opened alone; reading the cards in a row, the isti'adha need not be said
+  again.
+- **Recitation (audio):** the basmala of a surah is a recording of its own: repeated by itself, then its ayah; next and
+  previous step over it. At-Tawba and Al-Fatiha have none to play.

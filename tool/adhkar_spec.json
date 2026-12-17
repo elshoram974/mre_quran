@@ -231,7 +231,7 @@
       "order": 9,
       "count": 1,
       "quran": {
-        "istiadha": true,
+        "recited": true,
         "ranges": [
           {
             "surah": 2,
@@ -249,7 +249,7 @@
       "order": 10,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": true,
         "ranges": [
           {
             "surah": 112,
@@ -294,7 +294,7 @@
       "order": 1,
       "count": 3,
       "quran": {
-        "istiadha": true,
+        "recited": true,
         "ranges": [
           {
             "surah": 112,
@@ -335,7 +335,7 @@
       "order": 2,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": true,
         "ranges": [
           {
             "surah": 2,
@@ -374,7 +374,7 @@
       "order": 3,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": true,
         "ranges": [
           {
             "surah": 2,
@@ -707,7 +707,7 @@
       "order": 4,
       "count": 1,
       "quran": {
-        "istiadha": true,
+        "recited": true,
         "ranges": [
           {
             "surah": 3,
@@ -782,7 +782,7 @@
       "order": 1,
       "count": 1,
       "quran": {
-        "istiadha": true,
+        "recited": false,
         "ranges": [
           {
             "surah": 2,
@@ -801,7 +801,7 @@
       "order": 2,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": false,
         "ranges": [
           {
             "surah": 2,
@@ -820,7 +820,7 @@
       "order": 3,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": false,
         "ranges": [
           {
             "surah": 2,
@@ -839,7 +839,7 @@
       "order": 4,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": false,
         "ranges": [
           {
             "surah": 2,
@@ -858,7 +858,7 @@
       "order": 5,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": false,
         "ranges": [
           {
             "surah": 3,
@@ -877,7 +877,7 @@
       "order": 6,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": false,
         "ranges": [
           {
             "surah": 3,
@@ -896,7 +896,7 @@
       "order": 7,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": false,
         "ranges": [
           {
             "surah": 3,
@@ -915,7 +915,7 @@
       "order": 8,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": false,
         "ranges": [
           {
             "surah": 3,
@@ -934,7 +934,7 @@
       "order": 9,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": false,
         "ranges": [
           {
             "surah": 7,
@@ -953,7 +953,7 @@
       "order": 10,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": false,
         "ranges": [
           {
             "surah": 7,
@@ -972,7 +972,7 @@
       "order": 11,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": false,
         "ranges": [
           {
             "surah": 10,
@@ -991,7 +991,7 @@
       "order": 12,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": false,
         "ranges": [
           {
             "surah": 12,
@@ -1010,7 +1010,7 @@
       "order": 13,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": false,
         "ranges": [
           {
             "surah": 14,
@@ -1029,7 +1029,7 @@
       "order": 14,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": false,
         "ranges": [
           {
             "surah": 17,
@@ -1048,7 +1048,7 @@
       "order": 15,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": false,
         "ranges": [
           {
             "surah": 18,
@@ -1067,7 +1067,7 @@
       "order": 16,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": false,
         "ranges": [
           {
             "surah": 20,
@@ -1086,7 +1086,7 @@
       "order": 17,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": false,
         "ranges": [
           {
             "surah": 20,
@@ -1105,7 +1105,7 @@
       "order": 18,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": false,
         "ranges": [
           {
             "surah": 21,
@@ -1124,7 +1124,7 @@
       "order": 19,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": false,
         "ranges": [
           {
             "surah": 21,
@@ -1143,7 +1143,7 @@
       "order": 20,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": false,
         "ranges": [
           {
             "surah": 21,
@@ -1162,7 +1162,7 @@
       "order": 21,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": false,
         "ranges": [
           {
             "surah": 23,
@@ -1181,7 +1181,7 @@
       "order": 22,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": false,
         "ranges": [
           {
             "surah": 23,
@@ -1200,7 +1200,7 @@
       "order": 23,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": false,
         "ranges": [
           {
             "surah": 25,
@@ -1219,7 +1219,7 @@
       "order": 24,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": false,
         "ranges": [
           {
             "surah": 28,
@@ -1238,7 +1238,7 @@
       "order": 25,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": false,
         "ranges": [
           {
             "surah": 28,
@@ -1257,7 +1257,7 @@
       "order": 26,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": false,
         "ranges": [
           {
             "surah": 46,
@@ -1276,7 +1276,7 @@
       "order": 27,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": false,
         "ranges": [
           {
             "surah": 59,
@@ -1295,7 +1295,7 @@
       "order": 28,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": false,
         "ranges": [
           {
             "surah": 66,
@@ -1314,7 +1314,7 @@
       "order": 29,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": false,
         "ranges": [
           {
             "surah": 71,
@@ -1434,7 +1434,7 @@
       "order": 1,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": true,
         "ranges": [
           {
             "surah": 1,
@@ -1465,7 +1465,7 @@
       "order": 6,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": true,
         "ranges": [
           {
             "surah": 2,
@@ -1496,7 +1496,7 @@
       "order": 7,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": true,
         "ranges": [
           {
             "surah": 2,
@@ -1531,7 +1531,7 @@
       "order": 2,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": true,
         "ranges": [
           {
             "surah": 112,
@@ -2942,7 +2942,7 @@
       "order": 3,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": false,
         "ranges": [
           {
             "surah": 14,
@@ -2961,7 +2961,7 @@
       "order": 4,
       "count": 1,
       "quran": {
-        "istiadha": false,
+        "recited": false,
         "ranges": [
           {
             "surah": 59,

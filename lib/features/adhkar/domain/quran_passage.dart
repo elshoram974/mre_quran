@@ -34,15 +34,20 @@ class AyahSpan {
 @immutable
 class QuranPassage {
   /// Creates a passage of [spans], read in order.
-  const QuranPassage({required this.spans, required this.istiadha});
+  const QuranPassage({required this.spans, required this.recited});
 
   /// The ayahs, in reading order.
   final List<AyahSpan> spans;
 
-  /// Whether the recitation starts with the isti'adha. Only the first Quran
-  /// dhikr of a list does: it is said once when recitation begins (An-Nahl
-  /// 16:98), not again for every surah.
-  final bool istiadha;
+  /// Whether the ayahs are recited as the Quran is, or said in their words as
+  /// a supplication or a phrase of dhikr.
+  ///
+  /// A recitation begins with the isti'adha, once (An-Nahl 16:98), and at the
+  /// start of each surah that has one, with the basmala. Said as a
+  /// supplication ("ربنا آتنا في الدنيا حسنة") neither is said: the words
+  /// are not read as Quran, so they are not put there (`docs/DECISIONS.md`,
+  /// D-163).
+  final bool recited;
 }
 
 /// Recitation formulas that are not ayahs of any surah's text.

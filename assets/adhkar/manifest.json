@@ -5,7 +5,7 @@
       "file": "morning_evening.ar.json",
       "order": 2,
       "quran": {
-        "istiadha": true,
+        "recited": true,
         "ranges": [
           {
             "surah": 2,
@@ -19,7 +19,7 @@
       "file": "morning_evening.ar.json",
       "order": 3,
       "quran": {
-        "istiadha": true,
+        "recited": true,
         "ranges": [
           {
             "surah": 2,
@@ -33,7 +33,7 @@
       "file": "morning_evening.ar.json",
       "order": 4,
       "quran": {
-        "istiadha": false,
+        "recited": true,
         "ranges": [
           {
             "surah": 112,
@@ -47,7 +47,7 @@
       "file": "morning_evening.ar.json",
       "order": 5,
       "quran": {
-        "istiadha": false,
+        "recited": true,
         "ranges": [
           {
             "surah": 113,
@@ -61,7 +61,7 @@
       "file": "morning_evening.ar.json",
       "order": 6,
       "quran": {
-        "istiadha": false,
+        "recited": true,
         "ranges": [
           {
             "surah": 114,
@@ -220,7 +220,7 @@
       "group": "daily",
       "icon": "sleep",
       "file": "curated.ar.json",
-      "sha256": "20296029ffedbdb888179b5e70ffcc8f4252e0ba7433e8efeeeb236f231e8912",
+      "sha256": "bf26cf92e083987f3ed124a470104524931d1d845cdaef8f0fd888781bc20c23",
       "variants": [
         20
       ],
@@ -235,7 +235,7 @@
       "group": "daily",
       "icon": "wake",
       "file": "curated.ar.json",
-      "sha256": "20296029ffedbdb888179b5e70ffcc8f4252e0ba7433e8efeeeb236f231e8912",
+      "sha256": "bf26cf92e083987f3ed124a470104524931d1d845cdaef8f0fd888781bc20c23",
       "variants": [
         30
       ]
@@ -249,7 +249,7 @@
       "group": "prayer",
       "icon": "prayer",
       "file": "curated.ar.json",
-      "sha256": "20296029ffedbdb888179b5e70ffcc8f4252e0ba7433e8efeeeb236f231e8912",
+      "sha256": "bf26cf92e083987f3ed124a470104524931d1d845cdaef8f0fd888781bc20c23",
       "variants": [
         10
       ],
@@ -264,7 +264,7 @@
       "group": "quran",
       "icon": "virtue",
       "file": "curated.ar.json",
-      "sha256": "20296029ffedbdb888179b5e70ffcc8f4252e0ba7433e8efeeeb236f231e8912",
+      "sha256": "bf26cf92e083987f3ed124a470104524931d1d845cdaef8f0fd888781bc20c23",
       "variants": [
         40
       ]
@@ -278,7 +278,7 @@
       "group": "duas",
       "icon": "generic",
       "file": "curated.ar.json",
-      "sha256": "20296029ffedbdb888179b5e70ffcc8f4252e0ba7433e8efeeeb236f231e8912",
+      "sha256": "bf26cf92e083987f3ed124a470104524931d1d845cdaef8f0fd888781bc20c23",
       "variants": [
         60
       ]
@@ -292,7 +292,7 @@
       "group": "ruqya",
       "icon": "worry",
       "file": "curated.ar.json",
-      "sha256": "20296029ffedbdb888179b5e70ffcc8f4252e0ba7433e8efeeeb236f231e8912",
+      "sha256": "bf26cf92e083987f3ed124a470104524931d1d845cdaef8f0fd888781bc20c23",
       "variants": [
         70
       ]
@@ -306,7 +306,7 @@
       "group": "home",
       "icon": "home",
       "file": "curated.ar.json",
-      "sha256": "20296029ffedbdb888179b5e70ffcc8f4252e0ba7433e8efeeeb236f231e8912",
+      "sha256": "bf26cf92e083987f3ed124a470104524931d1d845cdaef8f0fd888781bc20c23",
       "variants": [
         80
       ]
@@ -320,7 +320,7 @@
       "group": "weather",
       "icon": "weather",
       "file": "curated.ar.json",
-      "sha256": "20296029ffedbdb888179b5e70ffcc8f4252e0ba7433e8efeeeb236f231e8912",
+      "sha256": "bf26cf92e083987f3ed124a470104524931d1d845cdaef8f0fd888781bc20c23",
       "variants": [
         90
       ]
@@ -334,7 +334,7 @@
       "group": "home",
       "icon": "home",
       "file": "curated.ar.json",
-      "sha256": "20296029ffedbdb888179b5e70ffcc8f4252e0ba7433e8efeeeb236f231e8912",
+      "sha256": "bf26cf92e083987f3ed124a470104524931d1d845cdaef8f0fd888781bc20c23",
       "variants": [
         100
       ]
@@ -348,7 +348,7 @@
       "group": "travel",
       "icon": "travel",
       "file": "curated.ar.json",
-      "sha256": "20296029ffedbdb888179b5e70ffcc8f4252e0ba7433e8efeeeb236f231e8912",
+      "sha256": "bf26cf92e083987f3ed124a470104524931d1d845cdaef8f0fd888781bc20c23",
       "variants": [
         110
       ]
@@ -362,7 +362,7 @@
       "group": "worry",
       "icon": "worry",
       "file": "curated.ar.json",
-      "sha256": "20296029ffedbdb888179b5e70ffcc8f4252e0ba7433e8efeeeb236f231e8912",
+      "sha256": "bf26cf92e083987f3ed124a470104524931d1d845cdaef8f0fd888781bc20c23",
       "variants": [
         120
       ]
@@ -376,7 +376,7 @@
       "group": "prayer",
       "icon": "prayer",
       "file": "curated.ar.json",
-      "sha256": "20296029ffedbdb888179b5e70ffcc8f4252e0ba7433e8efeeeb236f231e8912",
+      "sha256": "bf26cf92e083987f3ed124a470104524931d1d845cdaef8f0fd888781bc20c23",
       "variants": [
         130
       ]
@@ -390,7 +390,7 @@
       "group": "social",
       "icon": "social",
       "file": "curated.ar.json",
-      "sha256": "20296029ffedbdb888179b5e70ffcc8f4252e0ba7433e8efeeeb236f231e8912",
+      "sha256": "bf26cf92e083987f3ed124a470104524931d1d845cdaef8f0fd888781bc20c23",
       "variants": [
         140
       ]
@@ -404,7 +404,7 @@
       "group": "virtue",
       "icon": "virtue",
       "file": "curated.ar.json",
-      "sha256": "20296029ffedbdb888179b5e70ffcc8f4252e0ba7433e8efeeeb236f231e8912",
+      "sha256": "bf26cf92e083987f3ed124a470104524931d1d845cdaef8f0fd888781bc20c23",
       "variants": [
         150
       ]
@@ -421,7 +421,7 @@
       "variants": [
         170
       ],
-      "sha256": "20296029ffedbdb888179b5e70ffcc8f4252e0ba7433e8efeeeb236f231e8912"
+      "sha256": "bf26cf92e083987f3ed124a470104524931d1d845cdaef8f0fd888781bc20c23"
     },
     {
       "id": "deceased_believers_duas",
@@ -435,7 +435,7 @@
       "variants": [
         160
       ],
-      "sha256": "20296029ffedbdb888179b5e70ffcc8f4252e0ba7433e8efeeeb236f231e8912"
+      "sha256": "bf26cf92e083987f3ed124a470104524931d1d845cdaef8f0fd888781bc20c23"
     }
   ],
   "includes": [
