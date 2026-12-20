@@ -104,6 +104,9 @@ class MushafEdition {
   /// Bundled asset holding its manifest.
   String get manifestAsset => AppAssets.svgManifest(id);
 
+  /// Bundled asset listing the files inside its archives.
+  String get indexAsset => AppAssets.svgIndex(id);
+
   /// Its name in [languageCode], or in Arabic.
   String name(String languageCode) => names[languageCode] ?? names['ar']!;
 

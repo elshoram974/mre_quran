@@ -14,6 +14,9 @@ import 'app_sheet.dart';
 /// the person took the action. With [once] the hint never comes again,
 /// whatever they choose, and the box is not offered.
 ///
+/// [emphasis] is set in bold under [body]. With [again] the hint may come
+/// more than once a run: only "don't remind me again" stops it.
+///
 /// A second way out can be offered beside the main one: [secondaryAction] is
 /// its label and [onSecondary] runs when it is chosen. [dismissLabel] words
 /// the button that just closes the hint ("Later" unless given).
@@ -25,19 +28,24 @@ Future<bool> showAppHint(
   required String title,
   required String body,
   required String action,
+  String? emphasis,
+  bool again = false,
   bool once = false,
   String? secondaryAction,
   VoidCallback? onSecondary,
   String? dismissLabel,
 }) async {
   final notifier = ref.read(hintsProvider.notifier);
-  if (!await notifier.take(hint) || !context.mounted) return false;
+  if (!await notifier.take(hint, again: again) || !context.mounted) {
+    return false;
+  }
   final answer = await AppSheet.show<_HintAnswer>(
     context: context,
     builder: (_) => _HintBody(
       icon: icon,
       title: title,
       body: body,
+      emphasis: emphasis,
       action: action,
       offerNever: !once,
       secondaryAction: secondaryAction,
@@ -58,6 +66,7 @@ class _HintBody extends StatefulWidget {
     required this.body,
     required this.action,
     required this.offerNever,
+    this.emphasis,
     this.secondaryAction,
     this.dismissLabel,
   });
@@ -65,6 +74,7 @@ class _HintBody extends StatefulWidget {
   final IconData icon;
   final String title;
   final String body;
+  final String? emphasis;
   final String action;
   final bool offerNever;
   final String? secondaryAction;
@@ -107,6 +117,15 @@ class _HintBodyState extends State<_HintBody> {
           Text(widget.title, style: theme.textTheme.titleLarge),
           const SizedBox(height: AppTokens.spaceSmall),
           Text(widget.body, style: theme.textTheme.bodyLarge),
+          if (widget.emphasis case final emphasis?) ...[
+            const SizedBox(height: AppTokens.spaceSmall),
+            Text(
+              emphasis,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
           if (widget.offerNever) ...[
             const SizedBox(height: AppTokens.spaceSmall),
             CheckboxListTile(

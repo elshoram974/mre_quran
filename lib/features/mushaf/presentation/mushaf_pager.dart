@@ -519,8 +519,13 @@ class _PagerBodyState extends ConsumerState<_PagerBody> {
     }
     final edition = ref.watch(printedEditionProvider);
     // A Mushaf the system finished downloading while the app was closed is
-    // unpacked once the first page is drawn, so it reads offline at once.
-    if (settled) ref.listen(waitingPackProvider(edition), (_, _) {});
+    // unpacked once the first page is drawn, so it reads offline at once; a
+    // download asked for and since dropped is asked for again.
+    if (settled) {
+      for (final each in ref.watch(availableEditionsProvider)) {
+        ref.listen(waitingPackProvider(each), (_, _) {});
+      }
+    }
     ref.listen(
       printedFallbackProvider,
       (_, event) => unawaited(_announce(event)),

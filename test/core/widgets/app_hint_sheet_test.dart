@@ -44,7 +44,7 @@ void main() {
                 onPressed: () async => acted = await showAppHint(
                   context,
                   ref,
-                  hint: AppHint.offlineMushaf,
+                  hint: AppHint.printedMushaf,
                   icon: Icons.wifi_off_rounded,
                   title: 'العنوان',
                   body: 'الكلام',

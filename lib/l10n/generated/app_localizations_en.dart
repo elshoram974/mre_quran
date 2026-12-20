@@ -367,21 +367,50 @@ class AppLocalizationsEn extends AppLocalizations {
       'A suggested adhkar list and your progress; tap to open it.';
 
   @override
-  String get hintOfflineTitle =>
-      'The Mushaf needs the internet, just the first time';
+  String get printedReminderTitle => 'The printed Mushaf is saved page by page';
 
   @override
-  String hintOfflineBody(String size) {
-    return 'Every page you open is saved on your phone, and opens later without the internet. You can also download the whole Mushaf once ($size MB), or read it as text, which never needs the internet.';
+  String printedReminderBody(String name, String size) {
+    return 'Every page you open while online is saved on your phone, and opens later without the internet. A page not saved cannot show printed offline: the typeset text takes its place. Download the whole $name reading ($size MB) to keep it printed always.';
   }
 
   @override
-  String get hintGotIt => 'OK, got it';
+  String printedReminderBodyOther(String name, String size) {
+    return 'Every page you open while online is saved on your phone, and opens later without the internet. A page not saved does not show offline. Download the whole $name reading ($size MB) to open all of it at any time.';
+  }
 
   @override
-  String hintOfflineAction(String name) {
-    return 'Download the whole $name Mushaf';
-  }
+  String get printedReminderNoInternet =>
+      'There is no internet now: tap «Download the reading» and it starts by itself once it is back.';
+
+  @override
+  String get packQueued =>
+      'No internet now. Your request is kept, and the download starts by itself when the internet is back.';
+
+  @override
+  String get packWaitingState => 'Waiting for the internet';
+
+  @override
+  String get printedVsTyped =>
+      'The printed Mushaf looks like the real Mushaf. The typeset text does not: its lines break differently, and the end of each page does not reach the full width of the page.';
+
+  @override
+  String get printedDownload => 'Download the reading';
+
+  @override
+  String get printedWarningTitle =>
+      'Without the download, not all of it works offline';
+
+  @override
+  String get printedWarningBody =>
+      'Offline, only the pages you opened while online will show printed. At any other the Mushaf turns to the typeset text, unless you download the reading.';
+
+  @override
+  String get printedWarningBodyOther =>
+      'Offline, only the pages you opened while online will show. The others do not show until the internet is back, unless you download the reading.';
+
+  @override
+  String get printedWarningContinue => 'Continue without it';
 
   @override
   String get licencesTitle => 'Licences and sources';

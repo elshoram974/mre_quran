@@ -93,11 +93,8 @@ flutter:
     - assets/quran/kfgqpc/tafseerMouaser_v03.txt
     - assets/quran/asbab/wahidi.json.gz
     - assets/quran/tafsir/books.json
-    - assets/quran/svg/hafs_kfqc_manifest.json
-    - assets/quran/svg/shubah_kfqc_manifest.json
-    - assets/quran/svg/warsh_kfqc_manifest.json
-    - assets/quran/svg/qalon_kfqc_manifest.json
-    - assets/quran/svg/douri_kfqc_manifest.json
+    # Each printed reading's manifest and file list.
+    - assets/quran/svg/
     - assets/quran/riwayat/
     - assets/fonts/amiri_quran/OFL.txt
     - assets/adhkar/manifest.json

@@ -56,6 +56,12 @@ class _DisplayOptions extends ConsumerWidget {
             l10n.readerModeDescription,
             style: Theme.of(context).textTheme.bodySmall,
           ),
+          const SizedBox(height: 4),
+          Text(
+            l10n.printedVsTyped,
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
           if (settings.textUntilOnline &&
               settings.readerMode == ReaderMode.text) ...[
             const SizedBox(height: 8),

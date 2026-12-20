@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
+import 'package:mre_quran/features/mushaf/data/zip_ranges.dart';
 import 'package:mre_quran/features/mushaf/application/svg_page_providers.dart';
 import 'package:mre_quran/features/mushaf/data/svg_page_compiler.dart';
 import 'package:mre_quran/features/mushaf/data/svg_page_parser.dart';
@@ -77,6 +78,20 @@ SvgManifest fixtureManifest({int pages = 3}) => SvgManifest(
       ),
   ],
 );
+
+/// The bundled file lists of the fixture archives, as the app's assets hold
+/// them: by each archive's SHA-256.
+Future<String> fixtureIndex() async => jsonEncode({
+  for (final extension in ['svg', 'json'])
+    sha256.convert(fixtureArchive(extension)).toString(): jsonDecode(
+      ZipRanges.encode(
+        ZipRanges.entries(
+          fixtureArchive(extension),
+          fixtureArchive(extension).length,
+        ),
+      ),
+    ),
+});
 
 /// Page [page] built from the fixture files.
 SvgPage fixturePage(int page) =>

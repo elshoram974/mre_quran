@@ -162,6 +162,18 @@ class PrintedFallback extends Notifier<PrintedFallbackEvent?> {
     return true;
   }
 
+  /// The person asked for the printed Mushaf while it cannot be had: the
+  /// typeset text stands in until it can, then the printed pages show.
+  Future<void> printedWhenOnline() async {
+    final settings = ref.read(settingsProvider).value;
+    if (settings == null) return;
+    await ref
+        .read(settingsProvider.notifier)
+        .save(
+          settings.copyWith(readerMode: ReaderMode.text, textUntilOnline: true),
+        );
+  }
+
   /// Shows the printed Mushaf in [edition], which has the page the reader is
   /// on saved on the device, as the person asked from a page that could not
   /// be had offline.

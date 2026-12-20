@@ -146,8 +146,12 @@ abstract final class ZipRanges {
   ]);
 
   /// [entries] back from [encode].
-  static List<ZipEntry> decode(String json) => [
-    for (final row in jsonDecode(json) as List<dynamic>)
+  static List<ZipEntry> decode(String json) =>
+      fromRows(jsonDecode(json) as List<dynamic>);
+
+  /// [entries] from the rows of [encode], once read as JSON.
+  static List<ZipEntry> fromRows(List<dynamic> rows) => [
+    for (final row in rows)
       if (row case [
         final String name,
         final int start,

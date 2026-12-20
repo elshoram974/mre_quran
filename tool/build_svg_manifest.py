@@ -18,7 +18,8 @@ records the names of the release.
 
 It prints the entry to add to MushafEditions in
 lib/features/mushaf/domain/mushaf_edition.dart, with the manifest's
-content hash filled in.
+content hash filled in. Then run tool/build_svg_index.py on the same
+edition, so its download can be asked for with no connection.
 """
 import gzip
 import hashlib

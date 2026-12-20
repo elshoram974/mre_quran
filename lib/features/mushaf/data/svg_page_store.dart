@@ -74,11 +74,15 @@ bool isUnreachable(Object error) => switch (error) {
 /// a set of whole page files that are kept as soon as it arrives, while the
 /// next parts are still coming down. [install] takes every page file out of
 /// the parts that have arrived, checks it against the manifest, and
-/// compresses it like any other page.
+/// compresses it like any other page. The archives' file lists are bundled
+/// with the app too, so the parts are planned, and handed to the system to
+/// fetch when it can, with no connection.
 class SvgPageStore {
   /// Creates a store under [root] for the pages of [manifest], downloading
   /// with [fetch]. `ordered` says the edition draws its script line by
-  /// line (the edition's `linesInDrawingOrder`).
+  /// line (the edition's `linesInDrawingOrder`). `index` reads the bundled
+  /// file lists of its archives (`tool/build_svg_index.py`), for planning a
+  /// download without a connection.
   SvgPageStore({
     required this._root,
     required this._manifest,
@@ -86,6 +90,7 @@ class SvgPageStore {
     FetchRange? fetchRange,
     this._ordered = true,
     this._downloadLimit = const Duration(minutes: 2),
+    this._index,
   }) : _fetch = fetch ?? download,
        _fetchRange = fetchRange ?? downloadRange;
 
@@ -94,6 +99,11 @@ class SvgPageStore {
   final Future<SvgManifest> Function() _manifest;
   final Fetch _fetch;
   final FetchRange _fetchRange;
+  final Future<String> Function()? _index;
+
+  /// The longest an archive's file list is waited for when a bundled one can
+  /// be used instead, so a connection that leads nowhere holds no download.
+  static const Duration _listWait = Duration(seconds: 8);
 
   /// The longest a page's files may take to come down. A download that has
   /// not finished by then fails as unreachable, so it never holds the page
@@ -283,8 +293,10 @@ class SvgPageStore {
   /// the system downloader should fetch them: only the runs of page files
   /// neither on the device nor already downloaded and waiting. Empty when
   /// every page is on the device. The first time, each archive's file list
-  /// is read from its end (one small download) and kept; an archive whose
-  /// host will not send parts is asked for whole.
+  /// is read from its end (one small download) and kept, or taken from the
+  /// app without a connection. An archive whose host will not send parts, or
+  /// cannot be reached and has no bundled list, is asked for whole. So this
+  /// never needs the internet.
   Future<List<PackFile>> missing() async {
     if (await filesOnDevice() >= await packFileCount()) return const [];
     final manifest = await _manifest();
@@ -298,10 +310,10 @@ class SvgPageStore {
       final List<ZipEntry> entries;
       try {
         entries = await _entriesOf(archive);
-      } on PageDownloadException catch (error) {
-        if (error.unreachable) rethrow;
-        // The host answered but would not send a part: the archive comes
-        // whole, as before parts, and is installed once it has all arrived.
+      } on Object catch (error) {
+        if (error is! PageDownloadException && !isUnreachable(error)) rethrow;
+        // No part can be asked for: the archive comes whole, as before
+        // parts, and is installed once it has all arrived.
         files.add((
           url: archive.url,
           path: 'svg/${manifest.edition}/$_archives/${archive.name}',
@@ -357,7 +369,7 @@ class SvgPageStore {
   }
 
   /// The file list of [archive]: kept on the device once read from the
-  /// archive's end.
+  /// archive's end, or, when that cannot be reached, from the app.
   Future<List<ZipEntry>> _entriesOf(SvgArchive archive) async {
     final kept = File(await _indexOf(archive.sha256));
     if (await kept.exists()) {
@@ -371,8 +383,17 @@ class SvgPageStore {
     final start = archive.bytes > ZipRanges.tailBytes
         ? archive.bytes - ZipRanges.tailBytes
         : 0;
-    final tail = await _fetchRange(archive.url, start, archive.bytes - 1);
-    final entries = ZipRanges.entries(tail, archive.bytes);
+    List<ZipEntry> entries;
+    try {
+      final asked = _fetchRange(archive.url, start, archive.bytes - 1);
+      final tail = await (_index == null ? asked : asked.timeout(_listWait));
+      entries = ZipRanges.entries(tail, archive.bytes);
+    } on Object catch (error) {
+      if (!isUnreachable(error)) rethrow;
+      final bundled = await _bundled(archive);
+      if (bundled == null) rethrow;
+      entries = bundled;
+    }
     await kept.parent.create(recursive: true);
     await kept.writeAsString(ZipRanges.encode(entries), flush: true);
     return entries;
@@ -380,6 +401,52 @@ class SvgPageStore {
 
   Future<String> _indexOf(String sha) async =>
       '${await _folder()}/$_indexes/$sha.json';
+
+  /// The bundled file list of [archive]; null when the app holds none for
+  /// those bytes (an archive another host serves).
+  Future<List<ZipEntry>?> _bundled(SvgArchive archive) async {
+    final read = _index;
+    if (read == null) return null;
+    final lists = jsonDecode(await read()) as Map<String, dynamic>;
+    final rows = lists[archive.sha256];
+    if (rows is! List<dynamic>) return null;
+    final entries = ZipRanges.fromRows(rows);
+    return entries.isEmpty ? null : entries;
+  }
+
+  Future<File> _asked() async => File('${await _folder()}/wanted.json');
+
+  /// Keeps that the whole reading was asked for, with the words of its
+  /// download's notification ([text]), until it is stopped or every page is
+  /// on the device (null). The system can drop a download it holds (iOS does
+  /// when the app is swiped away); this is what it is asked again from.
+  Future<void> setWanted(PackNotificationText? text) async {
+    final file = await _asked();
+    if (text == null) {
+      try {
+        await file.delete();
+      } on PathNotFoundException {
+        // Never asked for, or forgotten already by another part of the app.
+      }
+      return;
+    }
+    await file.parent.create(recursive: true);
+    await file.writeAsString(jsonEncode(text.toJson()), flush: true);
+  }
+
+  /// The notification's words of a download asked for and not stopped; null
+  /// when none was.
+  Future<PackNotificationText?> wanted() async {
+    final file = await _asked();
+    if (!await file.exists()) return null;
+    try {
+      return PackNotificationText.fromJson(
+        jsonDecode(await file.readAsString()),
+      );
+    } on FormatException {
+      return null;
+    }
+  }
 
   /// The archive, start and end of the part named [name]; null for a whole
   /// archive.

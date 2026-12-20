@@ -426,6 +426,44 @@ void main() {
   });
 
   group('the offline pack', () {
+    SvgPageStore bundled() => SvgPageStore(
+      root: () async => root,
+      manifest: () async => fixtureManifest(),
+      fetch: server.fetch,
+      fetchRange: server.fetchRange,
+      index: fixtureIndex,
+    );
+
+    test(
+      'without the internet the bundled lists plan the same parts',
+      () async {
+        final online = [for (final file in await store.missing()) file.path];
+        root.deleteSync(recursive: true);
+        root.createSync();
+        server.offline = true;
+        final offline = await bundled().missing();
+        expect([for (final file in offline) file.path], online);
+        expect(offline.every((file) => file.range != null), isTrue);
+      },
+    );
+
+    test('keeps that a download was asked for until it is stopped', () async {
+      const text = PackNotificationText(
+        runningTitle: 'r',
+        runningBody: 'b',
+        completeTitle: 'c',
+        completeBody: 'd',
+        errorTitle: 'e',
+        errorBody: 'f',
+      );
+      expect(await store.wanted(), isNull);
+      await store.setWanted(text);
+      expect((await store.wanted())?.completeBody, 'd');
+      expect(await store.filesOnDevice(), 0);
+      await store.setWanted(null);
+      expect(await store.wanted(), isNull);
+    });
+
     /// Puts an archive where an earlier version's downloader wrote it whole.
     File arrived(String extension, {List<int>? bytes}) =>
         stored('pack/hafs-kfqc-$extension.zip')
@@ -539,9 +577,16 @@ void main() {
       },
     );
 
-    test('no connection when the lists are read fails the planning', () async {
+    test('without the internet or a list, the archives come whole', () async {
       server.offline = true;
-      await expectLater(store.missing(), throwsA(isA<SocketException>()));
+      final files = await store.missing();
+      expect(
+        [for (final file in files) (file.path, file.range)],
+        [
+          for (final kind in ['svg', 'json'])
+            ('svg/hafs-kfqc/pack/hafs-kfqc-$kind.zip', null),
+        ],
+      );
     });
 
     test('installing checks, unpacks, and compresses every page', () async {

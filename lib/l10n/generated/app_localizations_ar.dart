@@ -363,20 +363,49 @@ class AppLocalizationsAr extends AppLocalizations {
       'قائمة أذكار مقترحة وتقدمك فيها؛ اضغط لفتحها.';
 
   @override
-  String get hintOfflineTitle => 'المصحف يحتاج الإنترنت أول مرة فقط';
+  String get printedReminderTitle => 'المصحف المطبوع يُحفظ صفحة بصفحة';
 
   @override
-  String hintOfflineBody(String size) {
-    return 'كل صفحة تفتحها تُحفظ على هاتفك، وتفتح بعد ذلك دون إنترنت. يمكنك أيضًا تنزيل المصحف كله مرة واحدة ($size م.ب)، أو قراءته كنص لا يحتاج إنترنت أبدًا.';
+  String printedReminderBody(String name, String size) {
+    return 'كل صفحة تفتحها والإنترنت متصل تُحفظ على هاتفك، وتفتح بعد ذلك دون إنترنت. أما الصفحة التي لم تُحفظ فلا تظهر مطبوعة دون إنترنت، ويحلّ محلها المصحف المكتوب. نزّل رواية $name كاملة ($size م.ب) لتبقى مطبوعة دائمًا.';
   }
 
   @override
-  String get hintGotIt => 'حسنًا، فهمت';
+  String printedReminderBodyOther(String name, String size) {
+    return 'كل صفحة تفتحها والإنترنت متصل تُحفظ على هاتفك، وتفتح بعد ذلك دون إنترنت. أما الصفحة التي لم تُحفظ فلا تظهر دون إنترنت. نزّل رواية $name كاملة ($size م.ب) لتفتح كلها في أي وقت.';
+  }
 
   @override
-  String hintOfflineAction(String name) {
-    return 'نزّل مصحف $name كاملًا';
-  }
+  String get printedReminderNoInternet =>
+      'لا يوجد إنترنت الآن: اضغط «تنزيل الرواية» ويبدأ التنزيل وحده عند عودته.';
+
+  @override
+  String get packQueued =>
+      'لا يوجد إنترنت الآن. طلبك محفوظ، ويبدأ التنزيل وحده عند عودة الإنترنت.';
+
+  @override
+  String get packWaitingState => 'في انتظار الإنترنت';
+
+  @override
+  String get printedVsTyped =>
+      'المصحف المطبوع مثل المصحف الحقيقي. أما المكتوب فسطوره ليست كسطور المصحف، ونهاية كل صفحة فيه لا تصل إلى آخر عرض الصفحة.';
+
+  @override
+  String get printedDownload => 'تنزيل الرواية';
+
+  @override
+  String get printedWarningTitle => 'دون التنزيل لن يعمل المصحف كله';
+
+  @override
+  String get printedWarningBody =>
+      'لن تظهر مطبوعة دون إنترنت إلا الصفحات التي فتحتها والإنترنت متصل، وعند غيرها ينقلب المصحف إلى المكتوب ما لم تنزّل الرواية.';
+
+  @override
+  String get printedWarningBodyOther =>
+      'لن تظهر دون إنترنت إلا الصفحات التي فتحتها والإنترنت متصل، وغيرها لا يظهر حتى يعود الإنترنت ما لم تنزّل الرواية.';
+
+  @override
+  String get printedWarningContinue => 'المتابعة دون تنزيل';
 
   @override
   String get licencesTitle => 'التراخيص والمصادر';

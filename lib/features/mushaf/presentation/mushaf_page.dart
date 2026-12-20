@@ -31,7 +31,7 @@ import 'ayah_selection_bar.dart';
 import 'display_options_sheet.dart';
 import 'mushaf_pager.dart';
 import 'text_fallback_bar.dart';
-import 'offline_hint.dart';
+import 'printed_mushaf_reminder.dart';
 import 'reader_bar.dart';
 import 'reader_controls.dart';
 import 'reader_navigation.dart';
@@ -51,8 +51,26 @@ import 'reader_prayer_pill.dart';
 /// bars and the choosing of ayahs follow their own state in widgets of
 /// their own, so showing or hiding the bars, which every turn does, or
 /// choosing one more ayah, never builds the pager and its pages again.
-class MushafPage extends ConsumerWidget {
+class MushafPage extends StatelessWidget {
   const MushafPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Stack(
+    fit: StackFit.expand,
+    children: [
+      _Reader(),
+      // Offers the printed Mushaf's download at its moments; draws nothing.
+      // Beside the reader's states, not in one, so an offer on screen lives on
+      // while turning to text shows the placeholder. Positioned, so it never
+      // sizes the stack.
+      PositionedDirectional(start: 0, top: 0, child: PrintedMushafReminder()),
+    ],
+  );
+}
+
+/// The reader in its states: loading, failed, and the pages with their bars.
+class _Reader extends ConsumerWidget {
+  const _Reader();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -216,14 +234,6 @@ class MushafPage extends ConsumerWidget {
                         bottom: bottom,
                       ),
                     ),
-                  ),
-                  // Says the Mushaf needs the internet when a page is not on
-                  // the device; draws nothing. Positioned, so it never sizes
-                  // the stack.
-                  const PositionedDirectional(
-                    start: 0,
-                    top: 0,
-                    child: OfflineMushafHint(),
                   ),
                 ],
               ),

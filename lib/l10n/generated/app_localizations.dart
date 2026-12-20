@@ -749,29 +749,77 @@ abstract class AppLocalizations {
   /// **'A suggested adhkar list and your progress; tap to open it.'**
   String get widgetDhikrDescription;
 
-  /// No description provided for @hintOfflineTitle.
+  /// No description provided for @printedReminderTitle.
   ///
   /// In en, this message translates to:
-  /// **'The Mushaf needs the internet, just the first time'**
-  String get hintOfflineTitle;
+  /// **'The printed Mushaf is saved page by page'**
+  String get printedReminderTitle;
 
-  /// No description provided for @hintOfflineBody.
+  /// No description provided for @printedReminderBody.
   ///
   /// In en, this message translates to:
-  /// **'Every page you open is saved on your phone, and opens later without the internet. You can also download the whole Mushaf once ({size} MB), or read it as text, which never needs the internet.'**
-  String hintOfflineBody(String size);
+  /// **'Every page you open while online is saved on your phone, and opens later without the internet. A page not saved cannot show printed offline: the typeset text takes its place. Download the whole {name} reading ({size} MB) to keep it printed always.'**
+  String printedReminderBody(String name, String size);
 
-  /// No description provided for @hintGotIt.
+  /// No description provided for @printedReminderBodyOther.
   ///
   /// In en, this message translates to:
-  /// **'OK, got it'**
-  String get hintGotIt;
+  /// **'Every page you open while online is saved on your phone, and opens later without the internet. A page not saved does not show offline. Download the whole {name} reading ({size} MB) to open all of it at any time.'**
+  String printedReminderBodyOther(String name, String size);
 
-  /// No description provided for @hintOfflineAction.
+  /// No description provided for @printedReminderNoInternet.
   ///
   /// In en, this message translates to:
-  /// **'Download the whole {name} Mushaf'**
-  String hintOfflineAction(String name);
+  /// **'There is no internet now: tap «Download the reading» and it starts by itself once it is back.'**
+  String get printedReminderNoInternet;
+
+  /// No description provided for @packQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet now. Your request is kept, and the download starts by itself when the internet is back.'**
+  String get packQueued;
+
+  /// No description provided for @packWaitingState.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the internet'**
+  String get packWaitingState;
+
+  /// No description provided for @printedVsTyped.
+  ///
+  /// In en, this message translates to:
+  /// **'The printed Mushaf looks like the real Mushaf. The typeset text does not: its lines break differently, and the end of each page does not reach the full width of the page.'**
+  String get printedVsTyped;
+
+  /// No description provided for @printedDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download the reading'**
+  String get printedDownload;
+
+  /// No description provided for @printedWarningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Without the download, not all of it works offline'**
+  String get printedWarningTitle;
+
+  /// No description provided for @printedWarningBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline, only the pages you opened while online will show printed. At any other the Mushaf turns to the typeset text, unless you download the reading.'**
+  String get printedWarningBody;
+
+  /// No description provided for @printedWarningBodyOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline, only the pages you opened while online will show. The others do not show until the internet is back, unless you download the reading.'**
+  String get printedWarningBodyOther;
+
+  /// No description provided for @printedWarningContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue without it'**
+  String get printedWarningContinue;
 
   /// No description provided for @licencesTitle.
   ///

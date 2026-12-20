@@ -30,6 +30,11 @@ abstract final class AppAssets {
   static String svgManifest(String id) =>
       '$svgManifestFolder/${id.replaceAll('-', '_')}_manifest.json';
 
+  /// Where each file lies inside the archives of the Mushaf with edition id
+  /// [id] (`tool/build_svg_index.py`).
+  static String svgIndex(String id) =>
+      '$svgManifestFolder/${id.replaceAll('-', '_')}_index.json';
+
   /// The privacy policy as hosted at `AppConfig.privacyPolicy`, bundled so it
   /// can be read, and agreed to, with no network.
   static const String privacyPolicy = 'assets/legal/privacy.html';

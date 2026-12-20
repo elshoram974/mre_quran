@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mre_quran/core/network/network_status.dart';
 import 'package:mre_quran/features/mushaf/application/mushaf_packs.dart';
 import 'package:mre_quran/features/settings/domain/app_settings.dart';
 import 'package:mre_quran/features/mushaf/application/svg_page_providers.dart';
@@ -34,12 +35,16 @@ void main() {
   ProviderContainer open() => ProviderContainer(
     overrides: [
       packDownloaderProvider.overrideWithValue(downloader),
+      networkKindProvider.overrideWithValue(
+        () async => server.offline ? NetworkKind.offline : NetworkKind.wifi,
+      ),
       svgPageStoreProvider.overrideWith(
         (ref, edition) => SvgPageStore(
           root: () async => root,
           manifest: () async => fixtureManifest(),
           fetch: (_) async => throw StateError('no network in this test'),
           fetchRange: server.fetchRange,
+          index: fixtureIndex,
         ),
       ),
     ],
@@ -100,6 +105,26 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 50));
     }
   }
+
+  test('the request is forgotten once every page is here', () async {
+    await progress();
+    await container
+        .read(mushafPackProvider(MushafEditions.hafs).notifier)
+        .start(_text);
+    final store = container.read(svgPageStoreProvider(MushafEditions.hafs));
+    expect(await store.wanted(), isNotNull);
+    for (final part in parts()) {
+      arrivedPart(part);
+      downloader.finish(group, part.path);
+    }
+    await settled();
+    // Forgotten a moment after the pages are counted.
+    for (var i = 0; i < 200 && await store.wanted() != null; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect((await progress()).complete, isTrue);
+    expect(await store.wanted(), isNull);
+  });
 
   test('starts empty: no page on the device, nothing running', () async {
     final state = await progress();
@@ -542,4 +567,61 @@ void main() {
   }
 
   controls();
+
+  MushafPack pack([ProviderContainer? on]) =>
+      (on ?? container).read(mushafPackProvider(MushafEditions.hafs).notifier);
+
+  /// Waits for [done], which takes real file work.
+  Future<void> until(bool Function() done) async {
+    for (var waited = 0; waited < 200 && !done(); waited++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+  }
+
+  test(
+    'asked for without the internet, it goes to the system to wait',
+    () async {
+      server.offline = true;
+      await progress();
+      await pack().start(_text);
+      expect(parts(), hasLength(2));
+      var state = await progress();
+      expect((state.active, state.waiting), (true, true));
+      // The internet is back: the system starts it.
+      server.offline = false;
+      downloader.move(group, parts().first.path, 0.5);
+      await Future<void>.delayed(Duration.zero);
+      state = await progress();
+      expect((state.active, state.waiting), (true, false));
+    },
+  );
+
+  test('a download the system dropped is asked for again, without asking '
+      'the person', () async {
+    await progress();
+    await pack().start(_text);
+    // As iOS does when the app is swiped away.
+    downloader.running.clear();
+    downloader.enqueued.clear();
+    container.dispose();
+    container = open();
+    await progress();
+    await until(() => downloader.enqueued.isNotEmpty);
+    expect(parts(), hasLength(2));
+    expect(downloader.notificationRequests, 1);
+  });
+
+  for (final stop in ['pause', 'cancel']) {
+    test('after $stop nothing is asked for again', () async {
+      await progress();
+      await pack().start(_text);
+      stop == 'pause' ? await pack().pause() : await pack().cancel();
+      downloader.enqueued.clear();
+      container.dispose();
+      container = open();
+      await progress();
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(downloader.enqueued, isEmpty);
+    });
+  }
 }

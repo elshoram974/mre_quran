@@ -1360,6 +1360,8 @@
   failed; and no page could be used until the whole archive had arrived. The owner asked for the pages to
   be kept as they come, while the rest downloads (2026-12-03).
 
+- **Since D-173** the file lists come with the app too, so a download can be asked for with no connection.
+
 ## D-111: Narrow rows of words around a Mushaf page; birdsong at sunrise
 
 - **Decision:** the words around a Mushaf page (the surah, the hizb and the juz above it, the page number and its
@@ -2432,3 +2434,43 @@ the same cache.
   `tool/validate_store_metadata.py` refuses a "Sources" heading, a non-affiliation line and a "contact us from
   Settings" line. The credits stay on the app's licences page. The non-affiliation sentence is now nowhere in the
   app or the stores.
+
+## D-172: The printed Mushaf is offered for download, and leaving the offer is warned of
+
+- **Asked:** people should know why the typeset text shows up without the internet, that the printed Mushaf is saved
+  page by page, and how the two differ (2026-12-20). It replaces the offline hint of D-041, which never reached a
+  Hafs reader.
+- **When** (`PrintedReminder`, `PrintedReminderMemory`), with the reader on screen, each at most once a run:
+  - on the first opening, and on an opening after the internet was missed, until it is offered with the internet there;
+  - when a page cannot be had offline (Hafs turning to text, or another reading's page failing);
+  - when the internet comes back and the printed pages with it;
+  - on the third opening in a row on the typeset text, the person's own choice of it included.
+- **Not** while the reading is whole on the phone or downloading, nor after "don't remind me again". The hint has a new
+  name (`printedMushaf`), so turning the old offline hint off does not silence this one.
+- **The sheet** offers the download of the reading being read with its size, and says offline that the download
+  starts by itself once the internet is back (D-173). Put away in any way, it is followed by a warning dialog
+  (`AppWarningDialog`, the app's first dialog, asked for by name; the system's alert on iOS): offline, only the pages
+  opened online will show.
+  Choosing the download from text also shows the printed Mushaf, when the page can be had.
+- **In bold,** wherever the two are explained (the sheet, the warning, the display options, the offline Mushaf page):
+  the printed Mushaf looks like the real one; the typeset text breaks its lines differently and its pages end short of
+  the full width (`printedVsTyped`).
+
+## D-173: A reading asked for without the internet waits for it, with the system
+
+- **Asked:** tapping *Download* offline must not fail; it should be a background job that downloads once there is a
+  network (2026-12-20).
+- **The system waits, not the app.** WorkManager (Android) and a background `URLSession` (iOS) already hold a download
+  until there is a network, with the app closed. Only planning the parts (D-110) needed the server: each archive's
+  file list is read from its end. Those lists are now bundled (`<edition>_index.json`, `tool/build_svg_index.py`,
+  keyed by the archive's SHA-256, `docs/QURAN_SOURCES.md` section 14). The server is still asked first; the bundled
+  list serves when it cannot be reached; with neither (another host's archives), the archive is asked for whole.
+- **iOS** gave such a download up after the plugin's four hours; it now holds it for seven days.
+- **Dropped downloads** (iOS does it when the app is swiped away) are asked for again when the Mushaf next opens: the
+  request is kept beside the pages (`wanted.json`) until every page is on the device or the person pauses, stops or
+  deletes it. No permission is asked then.
+- **Said:** a snack bar when it is queued, and *Waiting for the internet* on its tile. Choosing it from the typeset
+  text brings the printed pages back once they can be had.
+- **Not covered:** a mirror host (Remote Config `mushaf_media_hosts`) that serves the same bytes but no HTTP ranges,
+  asked offline, would be asked for parts; the mirrors must serve ranges.
+

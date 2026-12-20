@@ -50,6 +50,37 @@ class PackNotificationText {
 
   /// See [errorTitle].
   final String errorBody;
+
+  /// The texts as a map, to keep with a download that was asked for.
+  Map<String, String> toJson() => {
+    'runningTitle': runningTitle,
+    'runningBody': runningBody,
+    'completeTitle': completeTitle,
+    'completeBody': completeBody,
+    'errorTitle': errorTitle,
+    'errorBody': errorBody,
+  };
+
+  /// The texts back from [toJson]; null when [json] is not that.
+  static PackNotificationText? fromJson(Object? json) => switch (json) {
+    {
+      'runningTitle': final String runningTitle,
+      'runningBody': final String runningBody,
+      'completeTitle': final String completeTitle,
+      'completeBody': final String completeBody,
+      'errorTitle': final String errorTitle,
+      'errorBody': final String errorBody,
+    } =>
+      PackNotificationText(
+        runningTitle: runningTitle,
+        runningBody: runningBody,
+        completeTitle: completeTitle,
+        completeBody: completeBody,
+        errorTitle: errorTitle,
+        errorBody: errorBody,
+      ),
+    _ => null,
+  };
 }
 
 /// Downloads sets of files that keep going when the app is closed.
@@ -114,8 +145,13 @@ class BackgroundPackDownloader implements PackDownloader {
   /// Files above this size, in megabytes, download as a foreground service.
   static const int _foregroundAboveMb = 5;
 
+  /// How long iOS may hold a download that has no network before it gives it
+  /// up. The plugin's four hours would fail one asked for offline overnight.
+  static const Duration _waitForNetwork = Duration(days: 7);
+
   Future<void> _configure() => _configured ??= () async {
     await _downloader.configure(
+      iOSConfig: [(Config.resourceTimeout, _waitForNetwork)],
       globalConfig: [
         (Config.runInForegroundIfFileLargerThan, _foregroundAboveMb),
         // The pages can be downloaded again, so they stay out of the iCloud

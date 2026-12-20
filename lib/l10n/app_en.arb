@@ -118,24 +118,38 @@
   "widgetTasbihDescription": "Tap the number to add one, or reset to start again.",
   "widgetDhikr": "Suggested dhikr",
   "widgetDhikrDescription": "A suggested adhkar list and your progress; tap to open it.",
-  "hintOfflineTitle": "The Mushaf needs the internet, just the first time",
-  "hintOfflineBody": "Every page you open is saved on your phone, and opens later without the internet. You can also download the whole Mushaf once ({size} MB), or read it as text, which never needs the internet.",
-  "@hintOfflineBody": {
+  "printedReminderTitle": "The printed Mushaf is saved page by page",
+  "printedReminderBody": "Every page you open while online is saved on your phone, and opens later without the internet. A page not saved cannot show printed offline: the typeset text takes its place. Download the whole {name} reading ({size} MB) to keep it printed always.",
+  "@printedReminderBody": {
     "placeholders": {
+      "name": {
+        "type": "String"
+      },
       "size": {
         "type": "String"
       }
     }
   },
-  "hintGotIt": "OK, got it",
-  "hintOfflineAction": "Download the whole {name} Mushaf",
-  "@hintOfflineAction": {
+  "printedReminderBodyOther": "Every page you open while online is saved on your phone, and opens later without the internet. A page not saved does not show offline. Download the whole {name} reading ({size} MB) to open all of it at any time.",
+  "@printedReminderBodyOther": {
     "placeholders": {
       "name": {
+        "type": "String"
+      },
+      "size": {
         "type": "String"
       }
     }
   },
+  "printedReminderNoInternet": "There is no internet now: tap «Download the reading» and it starts by itself once it is back.",
+  "packQueued": "No internet now. Your request is kept, and the download starts by itself when the internet is back.",
+  "packWaitingState": "Waiting for the internet",
+  "printedVsTyped": "The printed Mushaf looks like the real Mushaf. The typeset text does not: its lines break differently, and the end of each page does not reach the full width of the page.",
+  "printedDownload": "Download the reading",
+  "printedWarningTitle": "Without the download, not all of it works offline",
+  "printedWarningBody": "Offline, only the pages you opened while online will show printed. At any other the Mushaf turns to the typeset text, unless you download the reading.",
+  "printedWarningBodyOther": "Offline, only the pages you opened while online will show. The others do not show until the internet is back, unless you download the reading.",
+  "printedWarningContinue": "Continue without it",
   "licencesTitle": "Licences and sources",
   "licencesTileHint": "Where every text, page, sound and font comes from, and under what licence",
   "licencesLegend": "A tag names a source's open licence, or «Publisher's terms» for what its publisher allows in digital use with credit.",

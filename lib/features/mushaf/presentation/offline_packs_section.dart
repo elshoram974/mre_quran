@@ -43,6 +43,13 @@ class OfflinePacksSection extends ConsumerWidget {
         ),
         const SizedBox(height: 8),
         Text(
+          l10n.printedVsTyped,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
           l10n.packStorageInfo,
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
@@ -96,16 +103,8 @@ class PackTile extends ConsumerWidget {
 
   /// Carries on a paused or failed download from the pages that arrived,
   /// without asking again: the person already agreed to it.
-  Future<void> _carryOn(BuildContext context, WidgetRef ref) async {
-    final l10n = context.l10n;
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    final text = packNotificationText(edition, l10n);
-    try {
-      await ref.read(mushafPackProvider(edition).notifier).start(text);
-    } on Object {
-      messenger?.showSnackBar(AppSnackBar(l10n.packStartError));
-    }
-  }
+  Future<void> _carryOn(BuildContext context, WidgetRef ref) =>
+      startPack(context, edition);
 
   /// Asks before stopping a running download, saying what is kept.
   Future<void> _stop(BuildContext context, WidgetRef ref) async {
@@ -162,6 +161,7 @@ class PackTile extends ConsumerWidget {
     // until its last part has ended, so the words do not flick between the two.
     final subtitle = switch (progress) {
       null => failed ? l10n.packStateError : l10n.packChecking,
+      PackProgress(waiting: true) => l10n.packWaitingState,
       PackProgress(active: true) =>
         packed > 0
             ? l10n.packDownloadingSize(percent, digits(megabytesOf(packed)))
@@ -327,9 +327,32 @@ final ButtonStyle _roundTarget = IconButton.styleFrom(
   minimumSize: const Size.square(AppTokens.minTarget),
 );
 
+/// Hands the download of the whole of [edition] to the system, and says in a
+/// snack bar when it waits for the internet, or could not start.
+Future<void> startPack(BuildContext context, MushafEdition edition) async {
+  final l10n = context.l10n;
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final text = packNotificationText(edition, l10n);
+  final waiting = l10n.packQueued;
+  final failed = l10n.packStartError;
+  // Held before the waits: the widget that asked may be gone by the answer.
+  final container = ProviderScope.containerOf(context, listen: false);
+  final pack = mushafPackProvider(edition);
+  try {
+    // The pack's state must be read before it can start.
+    await container.read(pack.future);
+    await container.read(pack.notifier).start(text);
+    if (container.read(pack).value?.waiting ?? false) {
+      messenger?.showSnackBar(AppSnackBar(waiting));
+    }
+  } on Object {
+    messenger?.showSnackBar(AppSnackBar(failed));
+  }
+}
+
 /// Asks before downloading the whole of [edition], saying what it costs,
-/// and starts the download in the background when the person agrees. A
-/// download that cannot start says so in a snack bar.
+/// and starts the download in the background when the person agrees
+/// ([startPack]).
 Future<void> downloadReading(
   BuildContext context,
   WidgetRef ref,
@@ -337,10 +360,6 @@ Future<void> downloadReading(
 ) async {
   final l10n = context.l10n;
   final digits = ref.read(digitsFormatterProvider);
-  final messenger = ScaffoldMessenger.maybeOf(context);
-  final text = packNotificationText(edition, l10n);
-  final failed = l10n.packStartError;
-  // Held before the waits: the widget that asked may be gone by the answer.
   final container = ProviderScope.containerOf(context, listen: false);
   final megabytes = megabytesOf(
     (await container.read(svgManifestProvider(edition).future)).downloadBytes,
@@ -352,14 +371,8 @@ Future<void> downloadReading(
     body: l10n.packDownloadBody(digits(megabytes)),
     action: l10n.packDownload,
   );
-  if (confirmed != true) return;
-  try {
-    // The pack's state must be read before it can start.
-    await container.read(mushafPackProvider(edition).future);
-    await container.read(mushafPackProvider(edition).notifier).start(text);
-  } on Object {
-    messenger?.showSnackBar(AppSnackBar(failed));
-  }
+  if (confirmed != true || !context.mounted) return;
+  await startPack(context, edition);
 }
 
 /// Asks to [action] before a long or lasting change; true when confirmed.

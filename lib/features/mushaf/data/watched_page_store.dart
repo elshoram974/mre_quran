@@ -46,6 +46,7 @@ class WatchedPageStore extends SvgPageStore {
     super.fetch,
     super.fetchRange,
     super.ordered,
+    super.index,
   });
 
   final StreamController<PageStoreChange> _changes =

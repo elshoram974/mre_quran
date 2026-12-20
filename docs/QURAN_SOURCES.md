@@ -450,6 +450,22 @@ before the artwork, and a few Qalun pages (141, 381, 589) carry an ornament
 whose number group is empty and self-closed. The parser reads both; the page
 is drawn as shipped.
 
+### File lists for planning a download offline (D-173)
+
+So a download can be planned, and handed to the system, with no connection, `assets/quran/svg/<edition>_index.json`
+holds each archive's file list: the name, start, end, packed size and compression of every file, keyed by the
+archive's SHA-256. It holds positions only, no Quran text or artwork. `tool/build_svg_index.py` builds it from the
+release archives, and only from bytes whose size and SHA-256 are the manifest's (built 2026-12-20 from the ten
+`v1.1.1` assets). SHA-256 of each list's content, compactly re-encoded, checked by a test:
+
+| Edition | SHA-256 |
+|---|---|
+| `hafs-kfqc` | `ee1010dead4f56d9fe602f5371902f17dbf23c2e2e9faf8a184e89178d5e214b` |
+| `shubah-kfqc` | `a041aace9ea8f167eb873cfb17fbb890138d5316ed371ad51b8cc2796c607159` |
+| `warsh-kfqc` | `85adc2b6a05e19209e18e36a2f246023a2b5b50bddffbd29079905d0d88e9679` |
+| `qalon-kfqc` | `b632ebe80ec1fed90aef6085a988739e4392d35d22e6da0c2099b75744e0b3cd` |
+| `douri-kfqc` | `19f85542cb3261d4ace55a198449da332ca4cb70ccfb67f809362f4db15e9b73` |
+
 ### Adding a Mushaf
 
 Every printed Mushaf is one entry in `MushafEditions`
@@ -465,10 +481,14 @@ the list; nothing else changes.
 
    ```
    python3 tool/build_svg_manifest.py <edition> <svg zip> <json zip>
+   python3 tool/build_svg_index.py --archives <their folder> <edition>
    ```
 
+   Add the list's SHA-256 to the table above and to the test. `pubspec.yaml` bundles the whole
+   `assets/quran/svg/` folder, so keep nothing else in it.
+
 3. Add the printed entry to `MushafEditions` and to `MushafEditions.all`,
-   with its names. Add the manifest to the assets in `pubspec.yaml`.
+   with its names.
 4. Decide its two switches, never by default:
    - `matchesAppText`: only when its words and ayah numbers are exactly the
      app's text (Hafs). Otherwise its pages show without ayah actions.

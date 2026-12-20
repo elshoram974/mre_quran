@@ -19,10 +19,9 @@ enum AppHint {
   /// After the adhan was tried: put the prayer times on the home screen.
   tryWidgets,
 
-  /// When a page of the printed Mushaf is not on the device yet and cannot
-  /// be downloaded for want of a network: the Mushaf needs the internet,
-  /// except for the pages already opened.
-  offlineMushaf,
+  /// Download the printed Mushaf: it is saved page by page as it is read, and
+  /// without the rest the typeset text stands in offline.
+  printedMushaf,
 }
 
 /// Remembers the hints the person asked never to see again.
@@ -100,10 +99,14 @@ class HintsNotifier extends AsyncNotifier<HintsState> {
   }
 
   /// Takes [hint] for showing now: true when it may be shown, and from then
-  /// on it is not shown again this run.
-  Future<bool> take(AppHint hint) async {
+  /// on it is not shown again this run. With [again] having been shown this
+  /// run does not stop it.
+  Future<bool> take(AppHint hint, {bool again = false}) async {
     final current = await future;
-    if (!current.allows(hint)) return false;
+    if (current.dismissed.contains(hint) ||
+        (!again && current.shown.contains(hint))) {
+      return false;
+    }
     state = AsyncData(
       HintsState(dismissed: current.dismissed, shown: {...current.shown, hint}),
     );

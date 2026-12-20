@@ -69,6 +69,7 @@ final svgPageStoreProvider = Provider.family<SvgPageStore, MushafEdition>((
     root: getApplicationSupportDirectory,
     manifest: () => ref.read(svgManifestProvider(edition).future),
     ordered: edition.linesInDrawingOrder,
+    index: () => rootBundle.loadString(edition.indexAsset),
   );
   ref.onDispose(store.close);
   return store;
