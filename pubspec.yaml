@@ -87,52 +87,29 @@ flutter:
   generate: true
   uses-material-design: true
   assets:
-    - assets/quran/quran-data.xml
-    - assets/quran/quran-uthmani.txt
-    - assets/quran/quran-simple-clean.txt
+    # Folders, so a new file in one is shipped with no line of its own. A folder
+    # ships what lies directly in it, not what is in folders inside it.
+    - assets/quran/
+    # By name: the read.me beside it is kept for provenance, not shipped.
     - assets/quran/kfgqpc/tafseerMouaser_v03.txt
-    - assets/quran/asbab/wahidi.json.gz
-    - assets/quran/tafsir/books.json
+    - assets/quran/asbab/
+    - assets/quran/tafsir/
     # Each printed reading's manifest and file list.
     - assets/quran/svg/
     - assets/quran/riwayat/
+    # By name: the font beside it is declared under `fonts`.
     - assets/fonts/amiri_quran/OFL.txt
-    - assets/adhkar/manifest.json
-    - assets/adhkar/morning_evening.ar.json
-    - assets/adhkar/curated.ar.json
-    - assets/adhkar/hisn.ar.json
-    - assets/adhkar/hisn_manifest.json
-    - assets/prayer_guide/guide.ar.json
-    - assets/arbaeen/nawawi.ar.json
-    - assets/adhan/voices.json
-    - assets/reminders/weekly.json
+    - assets/adhkar/
+    - assets/prayer_guide/
+    - assets/arbaeen/
+    - assets/adhan/
+    - assets/reminders/
     # The privacy policy as hosted, for a first launch offline (D-132).
-    - assets/legal/privacy.html
+    - assets/legal/
     # The adhan's opening, the iqama phrase and the voices of the reminders
     # before the prayers as iOS notification sounds; iOS only.
-    - path: assets/adhan/ios/adhan_regular.caf
+    - path: assets/adhan/ios/
       platforms: [ios]
-    - path: assets/adhan/ios/adhan_fajr.caf
-      platforms: [ios]
-    - path: assets/adhan/ios/iqama_phrase.caf
-      platforms: [ios]
-    - path: assets/adhan/ios/prayer_near_fajr.caf
-      platforms: [ios]
-    - path: assets/adhan/ios/prayer_near_dhuhr.caf
-      platforms: [ios]
-    - path: assets/adhan/ios/prayer_near_jumuah.caf
-      platforms: [ios]
-    - path: assets/adhan/ios/prayer_near_asr.caf
-      platforms: [ios]
-    - path: assets/adhan/ios/prayer_near_maghrib.caf
-      platforms: [ios]
-    - path: assets/adhan/ios/prayer_near_isha.caf
-      platforms: [ios]
-    - path: assets/adhan/ios/prayer_alarm_takbir.caf
-      platforms: [ios]
-    - path: assets/adhan/ios/sunrise_birds.caf
-      platforms: [ios]
-    - assets/adhkar/LICENSE.seen-arabic.txt
     # The app's id on Shorebird, which its updater reads; no secret in it.
     - shorebird.yaml
   fonts:

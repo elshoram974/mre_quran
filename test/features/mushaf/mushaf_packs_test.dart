@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/core/network/network_status.dart';
 import 'package:mre_quran/features/mushaf/application/mushaf_packs.dart';
+import 'package:mre_quran/features/mushaf/data/download_job.dart';
 import 'package:mre_quran/features/settings/domain/app_settings.dart';
 import 'package:mre_quran/features/mushaf/application/svg_page_providers.dart';
 import 'package:mre_quran/features/mushaf/data/pack_downloader.dart';
@@ -30,17 +31,28 @@ void main() {
   late ProviderContainer container;
   late FakePageServer server;
 
+  /// The phone is on Wi-Fi with no internet behind it.
+  late bool deadEnd;
+  late _CountingJob job;
+
   /// A container over the same device and system downloader, as the app has
   /// when it opens again.
   ProviderContainer open() => ProviderContainer(
     overrides: [
       packDownloaderProvider.overrideWithValue(downloader),
+      downloadJobProvider.overrideWithValue(job),
       networkKindProvider.overrideWithValue(
         () async => server.offline ? NetworkKind.offline : NetworkKind.wifi,
       ),
+      serverAnswersProvider.overrideWithValue(
+        (_) async => !deadEnd && !server.offline,
+      ),
       svgPageStoreProvider.overrideWith(
         (ref, edition) => SvgPageStore(
-          root: () async => root,
+          // Each reading in a folder of its own, as on a phone.
+          root: () async => edition == MushafEditions.hafs
+              ? root
+              : Directory('${root.path}/${edition.id}'),
           manifest: () async => fixtureManifest(),
           fetch: (_) async => throw StateError('no network in this test'),
           fetchRange: server.fetchRange,
@@ -52,6 +64,8 @@ void main() {
 
   setUp(() {
     server = FakePageServer();
+    deadEnd = false;
+    job = _CountingJob();
     MushafPack.settleDelay = const Duration(milliseconds: 10);
     root = Directory.systemTemp.createTempSync('mushaf_pack');
     downloader = FakePackDownloader();
@@ -105,6 +119,171 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 50));
     }
   }
+
+  test('a new run gives the download its notification words again', () async {
+    await progress();
+    await container
+        .read(mushafPackProvider(MushafEditions.hafs).notifier)
+        .start(_text);
+    downloader.texts.clear();
+    container.dispose();
+    container = open();
+    await progress();
+    expect(downloader.texts[group], isNotNull);
+    expect(downloader.texts[group]!.runningTitle, _text.runningTitle);
+  });
+
+  test('a part the connection failed is told as that, once', () async {
+    await progress();
+    final told = <PackFailure>[];
+    container.listen(packFailureProvider, (_, next) {
+      if (next != null) told.add(next);
+    });
+    await container
+        .read(mushafPackProvider(MushafEditions.hafs).notifier)
+        .start(_text);
+    for (final part in parts()) {
+      downloader.finish(group, part.path, ok: false, noInternet: true);
+    }
+    await settled();
+    final state = await progress();
+    expect((state.failed, state.noInternet, state.active), (true, true, false));
+    expect(told.map((each) => (each.edition, each.noInternet)), [
+      (MushafEditions.hafs, true),
+    ]);
+    // Tried again, the failure is forgotten.
+    await container
+        .read(mushafPackProvider(MushafEditions.hafs).notifier)
+        .start(_text);
+    final again = await progress();
+    expect((again.failed, again.noInternet), (false, false));
+  });
+
+  test('a part held for want of a connection shows as waiting', () async {
+    await progress();
+    await container
+        .read(mushafPackProvider(MushafEditions.hafs).notifier)
+        .start(_text);
+    downloader.move(group, parts().first.path, 0.5);
+    await Future<void>.delayed(Duration.zero);
+    server.offline = true;
+    downloader.hold(group, parts().first.path);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect((await progress()).waiting, isTrue);
+    // It moves again: no longer waiting.
+    server.offline = false;
+    downloader.move(group, parts().first.path, 0.7);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect((await progress()).waiting, isFalse);
+  });
+
+  test('offline, the request is kept and said while the parts are still being '
+      'handed over', () async {
+    await progress();
+    server.offline = true;
+    final handOver = downloader.handOver = Completer<void>();
+    var told = 0;
+    final started = container
+        .read(mushafPackProvider(MushafEditions.hafs).notifier)
+        .start(_text, onWaiting: () => told++);
+    for (var i = 0; i < 500 && told == 0; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(told, 1);
+    expect(downloader.enqueued, isEmpty);
+    final store = container.read(svgPageStoreProvider(MushafEditions.hafs));
+    expect(await store.wanted(), isNotNull);
+    expect((await progress()).waiting, isTrue);
+    handOver.complete();
+    await started;
+    expect(parts(), isNotEmpty);
+    expect((await progress()).waiting, isTrue);
+  });
+
+  test('on a Wi-Fi that leads nowhere the download is kept and said to wait, '
+      'with no wait for the server', () async {
+    await progress();
+    deadEnd = true;
+    var told = 0;
+    await container
+        .read(mushafPackProvider(MushafEditions.hafs).notifier)
+        .start(_text, onWaiting: () => told++);
+    expect(told, 1);
+    expect((await progress()).waiting, isTrue);
+    // The app's own file list served: the server was not asked for one.
+    expect(server.ranges, isEmpty);
+    // Opened again while the system still holds it, it says the same.
+    container.dispose();
+    container = open();
+    await progress();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect((await progress()).waiting, isTrue);
+    // A part moves: the internet is there.
+    downloader.move(group, parts().first.path, 0.5);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect((await progress()).waiting, isFalse);
+  });
+
+  test('a download handed over is kept for the background', () async {
+    await progress();
+    await container
+        .read(mushafPackProvider(MushafEditions.hafs).notifier)
+        .start(_text);
+    expect(job.kept, 1);
+  });
+
+  test('a download that stopped is taken up on coming back', () async {
+    await progress();
+    final pack = container.read(
+      mushafPackProvider(MushafEditions.hafs).notifier,
+    );
+    await pack.start(_text);
+    for (final part in parts()) {
+      downloader.finish(group, part.path, ok: false, noInternet: true);
+    }
+    await settled();
+    expect((await progress()).failed, isTrue);
+    downloader.enqueued.clear();
+    await pack.refresh();
+    expect(parts(), isNotEmpty);
+    final again = await progress();
+    expect((again.active, again.failed), (true, false));
+  });
+
+  SvgPageStore wantedStore() =>
+      container.read(svgPageStoreProvider(MushafEditions.hafs));
+
+  test('in the background, what the system no longer holds is asked for '
+      'again', () async {
+    await wantedStore().setWanted(_text);
+    expect(await carryOnDownloads(container), isTrue);
+    expect(parts(), isNotEmpty);
+    expect(downloader.texts[group]?.runningTitle, _text.runningTitle);
+  });
+
+  test(
+    'in the background, what the system still holds is left to it',
+    () async {
+      await wantedStore().setWanted(_text);
+      downloader.running[group] = [svgPath];
+      expect(await carryOnDownloads(container), isTrue);
+      expect(downloader.enqueued, isEmpty);
+    },
+  );
+
+  test('in the background, a reading that is all here is forgotten', () async {
+    await wantedStore().setWanted(_text);
+    arrived('svg');
+    arrived('json');
+    expect(await carryOnDownloads(container), isFalse);
+    expect(downloader.enqueued, isEmpty);
+    expect(await wantedStore().wanted(), isNull);
+  });
+
+  test('in the background, with nothing asked for, nothing is done', () async {
+    expect(await carryOnDownloads(container), isFalse);
+    expect(downloader.enqueued, isEmpty);
+  });
 
   test('the request is forgotten once every page is here', () async {
     await progress();
@@ -624,4 +803,12 @@ void main() {
       expect(downloader.enqueued, isEmpty);
     });
   }
+}
+
+/// Counts how often the background job was asked to keep a download.
+class _CountingJob implements DownloadJob {
+  int kept = 0;
+
+  @override
+  Future<void> keep() async => kept++;
 }

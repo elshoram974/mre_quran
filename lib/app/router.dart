@@ -64,6 +64,10 @@ import 'reminder_opener.dart';
 import '../core/notifications/reminder_scheduler_provider.dart';
 import '../core/features/app_feature.dart';
 import '../core/features/features_provider.dart';
+import '../core/widgets/snack_bars_over_modals.dart';
+
+/// What lies over the pages, for the snack bar to be drawn above it.
+final modalRoutesProvider = Provider<ModalRoutes>((ref) => ModalRoutes());
 
 /// App-wide declarative routes and persistent navigation branches.
 final routerProvider = Provider<GoRouter>((ref) {
@@ -76,6 +80,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(features.dispose);
   final router = GoRouter(
     navigatorKey: root,
+    observers: [ref.watch(modalRoutesProvider)],
     refreshListenable: features,
     // A page of a feature that is off (a notification, a widget or an old
     // link may name one) opens the Mushaf.

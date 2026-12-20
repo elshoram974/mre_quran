@@ -2761,6 +2761,21 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String packNoInternetState(String size) {
+    return 'مشكلة في الإنترنت · $size م.ب محفوظة على الجهاز';
+  }
+
+  @override
+  String packNoInternetMessage(String name) {
+    return 'توقف تحميل $name: في مشكلة في الإنترنت. حاول مرة أخرى.';
+  }
+
+  @override
+  String packStoppedMessage(String name) {
+    return 'توقف تحميل $name. حاول مرة أخرى.';
+  }
+
+  @override
   String packDownloadingSize(String percent, String size) {
     return 'جارٍ التحميل · $percent٪ من $size م.ب';
   }
@@ -2826,7 +2841,8 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get packNotifyErrorBody => 'افتح الإعدادات لمتابعة التحميل.';
+  String get packNotifyErrorBody =>
+      'تأكد من الإنترنت، ثم افتح التطبيق ليكمل من حيث توقف.';
 
   @override
   String packInstallingProgress(String percent) {

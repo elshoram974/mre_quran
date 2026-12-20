@@ -1883,6 +1883,30 @@
       }
     }
   },
+  "packNoInternetState": "Internet problem · {size} MB kept on this device",
+  "@packNoInternetState": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "packNoInternetMessage": "{name} stopped downloading: there is a problem with the internet. Try again.",
+  "@packNoInternetMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "packStoppedMessage": "{name} stopped downloading. Try again.",
+  "@packStoppedMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "packDownloadingSize": "Downloading · {percent}% of {size} MB",
   "@packDownloadingSize": {
     "placeholders": {
@@ -1970,7 +1994,7 @@
       }
     }
   },
-  "packNotifyErrorBody": "Open settings to continue the download.",
+  "packNotifyErrorBody": "Check the internet, then open the app to carry on where it stopped.",
   "packInstallingProgress": "Checking and preparing the pages · {percent}%",
   "@packInstallingProgress": {
     "placeholders": {

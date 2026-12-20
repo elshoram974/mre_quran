@@ -540,6 +540,17 @@ void main() {
       expect(server.requests, isEmpty);
     });
 
+    test('unpacking beside the app leaves a part it has no list for', () async {
+      final missing = await store.missing();
+      arrivedPart(missing.first);
+      // The lists are gone, as for parts of another host's archives.
+      Directory('${root.path}/mushaf/svg/hafs-kfqc/index')
+          .deleteSync(recursive: true);
+      await store.install(keepUnlisted: true);
+      expect(await store.hasArchives(), isTrue);
+      expect(await store.filesOnDevice(), 0);
+    });
+
     test(
       'a damaged part keeps nothing of it, and is asked for again',
       () async {

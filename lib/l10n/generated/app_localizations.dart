@@ -4707,6 +4707,24 @@ abstract class AppLocalizations {
   /// **'The download stopped · {size} MB kept on this device'**
   String packFailedState(String size);
 
+  /// No description provided for @packNoInternetState.
+  ///
+  /// In en, this message translates to:
+  /// **'Internet problem · {size} MB kept on this device'**
+  String packNoInternetState(String size);
+
+  /// No description provided for @packNoInternetMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} stopped downloading: there is a problem with the internet. Try again.'**
+  String packNoInternetMessage(String name);
+
+  /// No description provided for @packStoppedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} stopped downloading. Try again.'**
+  String packStoppedMessage(String name);
+
   /// No description provided for @packDownloadingSize.
   ///
   /// In en, this message translates to:
@@ -4800,7 +4818,7 @@ abstract class AppLocalizations {
   /// No description provided for @packNotifyErrorBody.
   ///
   /// In en, this message translates to:
-  /// **'Open settings to continue the download.'**
+  /// **'Check the internet, then open the app to carry on where it stopped.'**
   String get packNotifyErrorBody;
 
   /// No description provided for @packInstallingProgress.

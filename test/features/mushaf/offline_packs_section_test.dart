@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
+import 'package:mre_quran/core/network/network_status.dart';
 import 'package:mre_quran/core/widgets/app_progress_ring.dart';
 import 'package:mre_quran/features/mushaf/application/mushaf_packs.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
@@ -69,6 +70,7 @@ void main() {
           svgManifestProvider.overrideWith(
             (ref, edition) async => fixtureManifest(),
           ),
+          serverAnswersProvider.overrideWithValue((_) async => true),
           svgPageStoreProvider.overrideWith(
             // Each reading has its own folder; only Hafs has files in these
             // tests.

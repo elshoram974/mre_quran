@@ -1482,6 +1482,30 @@
       }
     }
   },
+  "packNoInternetState": "مشكلة في الإنترنت · {size} م.ب محفوظة على الجهاز",
+  "@packNoInternetState": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "packNoInternetMessage": "توقف تحميل {name}: في مشكلة في الإنترنت. حاول مرة أخرى.",
+  "@packNoInternetMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "packStoppedMessage": "توقف تحميل {name}. حاول مرة أخرى.",
+  "@packStoppedMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "packDownloadingSize": "جارٍ التحميل · {percent}٪ من {size} م.ب",
   "@packDownloadingSize": {
     "placeholders": {
@@ -1569,7 +1593,7 @@
       }
     }
   },
-  "packNotifyErrorBody": "افتح الإعدادات لمتابعة التحميل.",
+  "packNotifyErrorBody": "تأكد من الإنترنت، ثم افتح التطبيق ليكمل من حيث توقف.",
   "packInstallingProgress": "جارٍ تجهيز الصفحات والتحقق منها · {percent}٪",
   "@packInstallingProgress": {
     "placeholders": {

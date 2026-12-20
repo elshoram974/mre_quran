@@ -9,9 +9,13 @@ import '../core/features/features_provider.dart';
 import '../core/l10n/l10n.dart';
 import '../core/layout/adaptive_layout.dart';
 import '../core/theme/app_platform.dart';
+import '../core/theme/app_tokens.dart';
 import '../core/widgets/app_confirm_sheet.dart';
+import '../core/widgets/app_snack_bar.dart';
 import '../core/widgets/keep_screen_awake.dart';
+import '../features/mushaf/application/mushaf_packs.dart';
 import '../features/mushaf/application/reader_immersive_provider.dart';
+import '../features/mushaf/presentation/offline_packs_section.dart';
 import '../features/prayer/application/prayer_provider.dart';
 import '../features/recitation/presentation/listen_head_card.dart';
 import '../features/startup/application/startup_providers.dart';
@@ -27,7 +31,15 @@ class AppShell extends ConsumerWidget {
   final StatefulNavigationShell navigationShell;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => LayoutBuilder(
+  Widget build(BuildContext context, WidgetRef ref) {
+    // A download that stopped is said wherever the person is.
+    ref.listen(packFailureProvider, (_, failure) {
+      if (failure != null) _sayPackStopped(context, failure);
+    });
+    return _layout(ref);
+  }
+
+  Widget _layout(WidgetRef ref) => LayoutBuilder(
     builder: (context, constraints) {
       final bottomBar = ShellNavigation.bottomBarIn(constraints.biggest);
       final features = ref.watch(featuresProvider);
@@ -113,6 +125,25 @@ class AppShell extends ConsumerWidget {
       );
     },
   );
+
+  void _sayPackStopped(BuildContext context, PackFailure failure) {
+    final l10n = context.l10n;
+    final name = failure.edition.name(l10n.localeName);
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      AppSnackBar(
+        failure.noInternet
+            ? l10n.packNoInternetMessage(name)
+            : l10n.packStoppedMessage(name),
+        duration: AppTokens.snackBarLong,
+        action: SnackBarAction(
+          label: l10n.retry,
+          onPressed: () {
+            if (context.mounted) unawaited(startPack(context, failure.edition));
+          },
+        ),
+      ),
+    );
+  }
 
   Future<void> _confirmExit(BuildContext context) async {
     final l10n = context.l10n;

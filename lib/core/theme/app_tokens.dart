@@ -171,6 +171,10 @@ abstract final class AppTokens {
   /// A floating snack bar's room at its sides.
   static const double snackBarGutter = 15;
 
+  /// How long a snack bar stays that has more to take in, two lines or a
+  /// button: long enough to read it and reach it.
+  static const Duration snackBarLong = Duration(seconds: 6);
+
   /// The mini player's words follow the text size up to here: at the largest
   /// sizes it would take a third of the page. The full player follows it all.
   static const double miniPlayerMaxScale = 1.3;

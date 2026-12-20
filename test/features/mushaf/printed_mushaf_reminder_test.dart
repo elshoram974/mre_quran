@@ -104,6 +104,7 @@ void main() {
         svgManifestProvider.overrideWith(
           (ref, edition) async => fixtureManifest(),
         ),
+        serverAnswersProvider.overrideWithValue((_) async => !server.offline),
         svgPageStoreProvider.overrideWith(
           (ref, edition) => SvgPageStore(
             root: () async => root,

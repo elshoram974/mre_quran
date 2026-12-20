@@ -120,6 +120,12 @@
             android:name=".ReplanJobService"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- Carries a printed Mushaf's download on without the app open; see
+             DownloadsJobService.kt. -->
+        <service
+            android:name=".DownloadsJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <receiver
             android:name=".ReminderBootReceiver"
             android:exported="false">

@@ -78,9 +78,9 @@ class WatchedPageStore extends SvgPageStore {
   }
 
   @override
-  Future<void> install() async {
+  Future<void> install({bool keepUnlisted = false}) async {
     try {
-      await super.install();
+      await super.install(keepUnlisted: keepUnlisted);
     } finally {
       _tell(const PagesChanged());
     }

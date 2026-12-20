@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:archive/archive_io.dart';
@@ -296,8 +297,9 @@ class SvgPageStore {
   /// is read from its end (one small download) and kept, or taken from the
   /// app without a connection. An archive whose host will not send parts, or
   /// cannot be reached and has no bundled list, is asked for whole. So this
-  /// never needs the internet.
-  Future<List<PackFile>> missing() async {
+  /// never needs the internet; with [askServer] false, the server being known
+  /// not to answer, the app's list is taken without waiting for it.
+  Future<List<PackFile>> missing({bool askServer = true}) async {
     if (await filesOnDevice() >= await packFileCount()) return const [];
     final manifest = await _manifest();
     final folder = await _folder();
@@ -309,7 +311,7 @@ class SvgPageStore {
       if (waiting.contains(archive.name)) continue;
       final List<ZipEntry> entries;
       try {
-        entries = await _entriesOf(archive);
+        entries = await _entriesOf(archive, askServer: askServer);
       } on Object catch (error) {
         if (error is! PageDownloadException && !isUnreachable(error)) rethrow;
         // No part can be asked for: the archive comes whole, as before
@@ -370,7 +372,10 @@ class SvgPageStore {
 
   /// The file list of [archive]: kept on the device once read from the
   /// archive's end, or, when that cannot be reached, from the app.
-  Future<List<ZipEntry>> _entriesOf(SvgArchive archive) async {
+  Future<List<ZipEntry>> _entriesOf(
+    SvgArchive archive, {
+    required bool askServer,
+  }) async {
     final kept = File(await _indexOf(archive.sha256));
     if (await kept.exists()) {
       try {
@@ -380,19 +385,20 @@ class SvgPageStore {
         // Read again below.
       }
     }
-    final start = archive.bytes > ZipRanges.tailBytes
-        ? archive.bytes - ZipRanges.tailBytes
-        : 0;
-    List<ZipEntry> entries;
-    try {
-      final asked = _fetchRange(archive.url, start, archive.bytes - 1);
-      final tail = await (_index == null ? asked : asked.timeout(_listWait));
-      entries = ZipRanges.entries(tail, archive.bytes);
-    } on Object catch (error) {
-      if (!isUnreachable(error)) rethrow;
-      final bundled = await _bundled(archive);
-      if (bundled == null) rethrow;
-      entries = bundled;
+    var entries = askServer ? null : await _bundled(archive);
+    if (entries == null) {
+      final start = archive.bytes > ZipRanges.tailBytes
+          ? archive.bytes - ZipRanges.tailBytes
+          : 0;
+      try {
+        final asked = _fetchRange(archive.url, start, archive.bytes - 1);
+        final tail = await (_index == null ? asked : asked.timeout(_listWait));
+        entries = ZipRanges.entries(tail, archive.bytes);
+      } on Object catch (error) {
+        if (!isUnreachable(error)) rethrow;
+        entries = await _bundled(archive);
+        if (entries == null) rethrow;
+      }
     }
     await kept.parent.create(recursive: true);
     await kept.writeAsString(ZipRanges.encode(entries), flush: true);
@@ -485,14 +491,19 @@ class SvgPageStore {
   /// again with the next download.
   ///
   /// Safe to interrupt: pages already installed are skipped the next time.
-  /// Calls made while one is running share it, so two never take the same
-  /// archive apart at once.
-  Future<void> install() =>
-      _installing ??= _install().whenComplete(() => _installing = null);
+  /// Calls made while one is running share it, so one store never takes an
+  /// archive apart twice at once. The system downloader's own unpacking
+  /// (`unpackArrivedPart`) may run beside it: each page is written whole or
+  /// not at all, and a file the other took first is passed over. With
+  /// [keepUnlisted], a part that cannot be read with this manifest is left
+  /// for a store that can (another host's archives).
+  Future<void> install({bool keepUnlisted = false}) =>
+      _installing ??= _install(keepUnlisted: keepUnlisted)
+          .whenComplete(() => _installing = null);
 
   Future<void>? _installing;
 
-  Future<void> _install() async {
+  Future<void> _install({required bool keepUnlisted}) async {
     final manifest = await _manifest();
     final folder = await _folder();
     final archives = await _archiveFolder();
@@ -506,6 +517,12 @@ class SvgPageStore {
         SvgArchive? known;
         for (final archive in manifest.archives) {
           if (archive.name == (part?.archive ?? name)) known = archive;
+        }
+        if (keepUnlisted &&
+            (known == null ||
+                part != null &&
+                    !await File('$indexes/${known.sha256}.json').exists())) {
+          continue;
         }
         try {
           if (part != null) {
@@ -528,7 +545,11 @@ class SvgPageStore {
           // or removed it, or another unpacking took it first. What was
           // unpacked stays; the rest is downloaded again.
         }
-        if (await file.exists()) await file.delete();
+        try {
+          await file.delete();
+        } on PathNotFoundException {
+          // Taken by another unpacking.
+        }
       }
     });
   }
@@ -654,13 +675,13 @@ class SvgPageStore {
     // its own), so two writes of one file never mix.
     final temp = File(
       '${packed.path}.${DateTime.now().microsecondsSinceEpoch}-'
-      '${_sideFiles++}.part',
+      '${_random.nextInt(1 << 32)}.part',
     );
     await temp.writeAsBytes(compressed, flush: true);
     await temp.rename(packed.path);
   }
 
-  static int _sideFiles = 0;
+  static final Random _random = Random();
 
   /// Runs [work] when a place is free: at most [_preparing] pages are
   /// prepared at once, so they do not fight over the processor. The page

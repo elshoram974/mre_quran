@@ -41,8 +41,9 @@ import 'core/remote_config/firebase_remote_config_source.dart';
 import 'core/remote_config/remote_values_provider.dart';
 import 'l10n/generated/app_localizations.dart';
 
-// Android's background re-plan starts here; only code reached from `main`
-// is built into the app.
+// Android's background jobs start here; only code reached from `main` is
+// built into the app.
+export 'background_downloads.dart' show backgroundDownloads;
 export 'background_replan.dart' show backgroundReplan;
 
 /// Each launch's steps, kept natively, so one that stays on the launch

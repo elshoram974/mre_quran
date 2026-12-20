@@ -30,10 +30,16 @@ class FakePackDownloader implements PackDownloader {
   /// Cancelled groups.
   final List<String> cancelled = [];
 
-  /// Reports that [path] of [group] ended.
-  void finish(String group, String path, {bool ok = true}) {
+  /// Reports that [path] of [group] ended; [noInternet] when the connection
+  /// failed it.
+  void finish(
+    String group,
+    String path, {
+    bool ok = true,
+    bool noInternet = false,
+  }) {
     running[group]?.remove(path);
-    _results.add((group: group, path: path, ok: ok));
+    _results.add((group: group, path: path, ok: ok, noInternet: noInternet));
   }
 
   @override
@@ -43,8 +49,16 @@ class FakePackDownloader implements PackDownloader {
       StreamController.broadcast();
 
   /// Reports that [path] of [group] has come [fraction] of the way.
-  void move(String group, String path, double fraction) =>
-      _transfers.add((group: group, path: path, fraction: fraction));
+  void move(String group, String path, double fraction) => _transfers.add((
+    group: group,
+    path: path,
+    fraction: fraction,
+    held: false,
+  ));
+
+  /// Reports that [path] of [group] waits to be tried again.
+  void hold(String group, String path) =>
+      _transfers.add((group: group, path: path, fraction: -4, held: true));
 
   @override
   Stream<PackTransfer> get transfers => _transfers.stream;
@@ -52,16 +66,24 @@ class FakePackDownloader implements PackDownloader {
   @override
   Future<void> requestNotifications() async => notificationRequests++;
 
+  /// When set, [enqueue] does not finish until it completes: a phone takes
+  /// seconds to take a whole reading's parts.
+  Completer<void>? handOver;
+
   @override
   Future<void> enqueue(
     String group,
     Iterable<PackFile> files,
     PackNotificationText text,
   ) async {
+    await handOver?.future;
     enqueued[group] = files.toList();
     texts[group] = text;
     running[group] = [for (final file in enqueued[group]!) file.path];
   }
+
+  @override
+  void describe(String group, PackNotificationText text) => texts[group] = text;
 
   /// How often the app was told to collect what finished meanwhile.
   int resumes = 0;

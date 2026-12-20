@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:background_downloader/background_downloader.dart';
 import 'package:meta/meta.dart';
+import 'package:path_provider/path_provider.dart';
+
+import 'pack_unpacker.dart';
 
 /// One file to download: where from, where it goes under the Mushaf folder
 /// of the app support directory, how many bytes it is, and the bytes of the
@@ -13,11 +16,23 @@ typedef PackFile = ({
   ({int start, int end})? range,
 });
 
-/// How far one file of a download has come, 0–1.
-typedef PackTransfer = ({String group, String path, double fraction});
+/// How far one file of a download has come, 0–1; [held] while it waits to be
+/// tried again, as when the connection dropped under it.
+typedef PackTransfer = ({
+  String group,
+  String path,
+  double fraction,
+  bool held,
+});
 
-/// How one file of a download ended.
-typedef PackFileResult = ({String group, String path, bool ok});
+/// How one file of a download ended; [noInternet] when it could not be had
+/// for want of a connection.
+typedef PackFileResult = ({
+  String group,
+  String path,
+  bool ok,
+  bool noInternet,
+});
 
 /// The words of a download's one notification.
 @immutable
@@ -111,6 +126,11 @@ abstract interface class PackDownloader {
     PackNotificationText text,
   );
 
+  /// Gives [group]'s notification its words. [enqueue] does it; a new run of
+  /// the app must too, before a part it held is tried again, or that try is
+  /// shown nowhere and the old notification stays.
+  void describe(String group, PackNotificationText text);
+
   /// Collects what finished while the app was away. Called whenever the app
   /// comes back to the front.
   Future<void> resume();
@@ -192,20 +212,37 @@ class BackgroundPackDownloader implements PackDownloader {
           group: update.task.group,
           path: _path(update.task),
           ok: update.status == TaskStatus.complete,
+          noInternet:
+              update.status == TaskStatus.failed &&
+              _isConnectionError(update.exception),
         ),
       );
+
+  /// Whether [error] is the connection's, told as the plugin tells it: a
+  /// server that answers, with an error too, is not.
+  static bool _isConnectionError(TaskException? error) =>
+      error is TaskConnectionException ||
+      RegExp(
+        'socket|timeout|network|unable to resolve|connect',
+        caseSensitive: false,
+      ).hasMatch(error?.description ?? '');
 
   @override
   Stream<PackTransfer> get transfers => _updates
       .where((update) => update is TaskProgressUpdate)
       .cast<TaskProgressUpdate>()
-      // Negative values are the downloader's codes for failed or paused.
-      .where((update) => update.progress >= 0)
+      // Other negative values are the downloader's codes for failed or
+      // paused, told by the results.
+      .where(
+        (update) =>
+            update.progress >= 0 || update.progress == progressWaitingToRetry,
+      )
       .map(
         (update) => (
           group: update.task.group,
           path: _path(update.task),
           fraction: update.progress,
+          held: update.progress == progressWaitingToRetry,
         ),
       );
 
@@ -246,16 +283,9 @@ class BackgroundPackDownloader implements PackDownloader {
     // What is still on the books is dropped, so the same file is never
     // fetched twice at once.
     await _downloader.cancelAll(group: group);
-    // One notification for the whole download: a notification per file
-    // said "complete" as soon as its first, small file arrived.
-    _downloader.configureNotificationForGroup(
-      group,
-      running: TaskNotification(text.runningTitle, text.runningBody),
-      complete: TaskNotification(text.completeTitle, text.completeBody),
-      error: TaskNotification(text.errorTitle, text.errorBody),
-      progressBar: true,
-      groupNotificationId: group,
-    );
+    describe(group, text);
+    // Where the parts go, for unpacking them where no plugin can say.
+    final support = (await getApplicationSupportDirectory()).path;
     await _downloader.enqueueAll([
       for (final file in files)
         DownloadTask(
@@ -271,8 +301,24 @@ class BackgroundPackDownloader implements PackDownloader {
           },
           updates: Updates.statusAndProgress,
           retries: 3,
+          metaData: support,
+          options: TaskOptions(onTaskFinished: unpackArrivedPart),
         ),
     ]);
+  }
+
+  @override
+  void describe(String group, PackNotificationText text) {
+    // One notification for the whole download: a notification per file
+    // said "complete" as soon as its first, small file arrived.
+    _downloader.configureNotificationForGroup(
+      group,
+      running: TaskNotification(text.runningTitle, text.runningBody),
+      complete: TaskNotification(text.completeTitle, text.completeBody),
+      error: TaskNotification(text.errorTitle, text.errorBody),
+      progressBar: true,
+      groupNotificationId: group,
+    );
   }
 
   @override

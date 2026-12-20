@@ -2776,6 +2776,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String packNoInternetState(String size) {
+    return 'Internet problem · $size MB kept on this device';
+  }
+
+  @override
+  String packNoInternetMessage(String name) {
+    return '$name stopped downloading: there is a problem with the internet. Try again.';
+  }
+
+  @override
+  String packStoppedMessage(String name) {
+    return '$name stopped downloading. Try again.';
+  }
+
+  @override
   String packDownloadingSize(String percent, String size) {
     return 'Downloading · $percent% of $size MB';
   }
@@ -2841,7 +2856,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get packNotifyErrorBody => 'Open settings to continue the download.';
+  String get packNotifyErrorBody =>
+      'Check the internet, then open the app to carry on where it stopped.';
 
   @override
   String packInstallingProgress(String percent) {

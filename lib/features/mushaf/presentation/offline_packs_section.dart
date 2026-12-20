@@ -171,6 +171,9 @@ class PackTile extends ConsumerWidget {
         percent,
         digits(megabytesOf(progress.bytes)),
       ),
+      PackProgress(failed: true, noInternet: true) => l10n.packNoInternetState(
+        digits(megabytesOf(progress.bytes)),
+      ),
       PackProgress(failed: true) => l10n.packFailedState(
         digits(megabytesOf(progress.bytes)),
       ),
@@ -341,10 +344,15 @@ Future<void> startPack(BuildContext context, MushafEdition edition) async {
   try {
     // The pack's state must be read before it can start.
     await container.read(pack.future);
-    await container.read(pack.notifier).start(text);
-    if (container.read(pack).value?.waiting ?? false) {
-      messenger?.showSnackBar(AppSnackBar(waiting));
-    }
+    await container
+        .read(pack.notifier)
+        .start(
+          text,
+          // Two lines, said while a sheet may be coming up: left longer.
+          onWaiting: () => messenger?.showSnackBar(
+            AppSnackBar(waiting, duration: AppTokens.snackBarLong),
+          ),
+        );
   } on Object {
     messenger?.showSnackBar(AppSnackBar(failed));
   }

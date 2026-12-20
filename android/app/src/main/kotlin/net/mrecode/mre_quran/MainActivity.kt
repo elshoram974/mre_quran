@@ -78,6 +78,8 @@ class MainActivity : AudioServiceActivity() {
             }
         SchedulingChannels.register(this, flutterEngine.dartExecutor.binaryMessenger)
         MapServices.register(this, flutterEngine.dartExecutor.binaryMessenger)
+        NetworkState.register(this, flutterEngine.dartExecutor.binaryMessenger)
+        DownloadsJobService.register(this, flutterEngine.dartExecutor.binaryMessenger)
         ScreenTurns(this, flutterEngine.dartExecutor.binaryMessenger)
         StartupTrace.mark(this, "engine")
         adhan = AdhanChannel(this, flutterEngine.dartExecutor.binaryMessenger)

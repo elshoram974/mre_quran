@@ -2469,8 +2469,32 @@ the same cache.
 - **Dropped downloads** (iOS does it when the app is swiped away) are asked for again when the Mushaf next opens: the
   request is kept beside the pages (`wanted.json`) until every page is on the device or the person pauses, stops or
   deletes it. No permission is asked then.
-- **Said:** a snack bar when it is queued, and *Waiting for the internet* on its tile. Choosing it from the typeset
-  text brings the printed pages back once they can be had.
+- **Said:** a snack bar as soon as it is queued, and *Waiting for the internet* on its tile. The request is kept and
+  said before the parts are handed over, which takes seconds: closing the app meanwhile does not lose it. Choosing
+  it from the typeset text brings the printed pages back once they can be had.
+- **Wi-Fi with no internet behind it** (a quota used up): Android counts the phone connected but holds the job until
+  the network works, so nothing moves and nothing fails. When the phone says it is connected, the archives' server
+  is asked with a `HEAD` (`serverAnswersProvider`, 5 s at most); no answer is said as waiting, as with no connection,
+  and the app's file lists are taken without waiting for the server.
 - **Not covered:** a mirror host (Remote Config `mushaf_media_hosts`) that serves the same bytes but no HTTP ranges,
   asked offline, would be asked for parts; the mirrors must serve ranges.
+
+## D-174: A reading is unpacked as it arrives, says why it stopped, and its words are above the sheets
+
+- **Asked** (2026-12-20): opening the app after a background download must not wait for the unpacking; a broken
+  download carries on from where it stopped; a failure of the internet is said as one; no message hides behind a
+  bottom sheet; assets are listed by folder.
+- **Unpacked part by part:** each task's `onTaskFinished` unpacks what arrived (`pack_unpacker.dart`), with the app
+  closed too. Android runs it in an engine with no plugins, so the task carries the files folder with it. A part with
+  no kept file list is left for the app, which unpacks too; each tolerates the other having been there first.
+- **Carried on:** what arrived stays. Only the missing parts are asked for again: when the app opens or comes back,
+  or by *Retry* on the message.
+- **Said:** a part that waits for a connection shows as waiting. A download that ends failed says so on its tile and
+  in a snack bar with *Retry*, naming the internet when the connection was the cause.
+- **Not covered:** retries are the app's side of the downloader, so a part that fails with the app closed is tried
+  again only when the app is opened.
+- **Snack bars over sheets and dialogs:** a `Scaffold` draws them below any modal route. While one is open,
+  `SnackBarsOverModals` gives them another above the navigator, which takes touches only on the snack bar.
+- **Assets:** `pubspec.yaml` names folders; a file is named only where its folder holds others that stay out of the
+  app.
 

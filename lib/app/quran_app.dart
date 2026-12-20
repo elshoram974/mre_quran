@@ -8,6 +8,7 @@ import '../core/haptics/haptics.dart';
 import '../core/l10n/l10n.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets/app_system_bars.dart';
+import '../core/widgets/snack_bars_over_modals.dart';
 import '../features/app_update/presentation/update_gate.dart';
 import '../features/adhan/application/adhan_providers.dart';
 import '../features/adhan/presentation/adhan_suggestion_scope.dart';
@@ -142,13 +143,16 @@ class QuranApp extends ConsumerWidget {
       builder: (context, child) => _ReduceMotion(
         reduce: look.reduceMotion,
         child: AppSystemBars(
-          child: LaunchGate(
-            child: UpdateGate(
-              child: PolicyUpdateGate(
-                child: AdhanSuggestionScope(
-                  child: AppShortcutsScope(
-                    child: AdhkarWidgetSyncScope(
-                      child: PrayerWidgetSyncScope(child: child!),
+          child: SnackBarsOverModals(
+            modals: ref.watch(modalRoutesProvider),
+            child: LaunchGate(
+              child: UpdateGate(
+                child: PolicyUpdateGate(
+                  child: AdhanSuggestionScope(
+                    child: AppShortcutsScope(
+                      child: AdhkarWidgetSyncScope(
+                        child: PrayerWidgetSyncScope(child: child!),
+                      ),
                     ),
                   ),
                 ),

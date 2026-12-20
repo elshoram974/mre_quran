@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/diagnostics/app_logger.dart';
 import '../../../core/network/network_status.dart';
 import '../../settings/domain/app_settings.dart';
+import '../data/download_job.dart';
 import '../data/pack_downloader.dart';
 import '../data/svg_page_store.dart';
 import 'svg_page_providers.dart';
@@ -28,6 +29,7 @@ class PackProgress {
     this.paused = false,
     this.failed = false,
     this.waiting = false,
+    this.noInternet = false,
   });
 
   /// Bytes the files take on the device.
@@ -65,6 +67,9 @@ class PackProgress {
   /// starts there by itself.
   final bool waiting;
 
+  /// Whether what [failed] did so for want of a working connection.
+  final bool noInternet;
+
   /// Share of the pages on the device, 0–1.
   double get fraction => total == 0 ? 0 : done / total;
 
@@ -100,6 +105,7 @@ class PackProgress {
     bool? paused,
     bool? failed,
     bool? waiting,
+    bool? noInternet,
   }) => PackProgress(
     done: done ?? this.done,
     total: total,
@@ -111,6 +117,7 @@ class PackProgress {
     paused: paused ?? this.paused,
     failed: failed ?? this.failed,
     waiting: waiting ?? this.waiting,
+    noInternet: noInternet ?? this.noInternet,
   );
 
   @override
@@ -125,7 +132,8 @@ class PackProgress {
       other.installing == installing &&
       other.paused == paused &&
       other.failed == failed &&
-      other.waiting == waiting;
+      other.waiting == waiting &&
+      other.noInternet == noInternet;
 
   @override
   int get hashCode => Object.hash(
@@ -139,6 +147,7 @@ class PackProgress {
     paused,
     failed,
     waiting,
+    noInternet,
   );
 }
 
@@ -179,6 +188,60 @@ final waitingPackProvider = FutureProvider.family<bool, MushafEdition>((
   await ref.read(mushafPackProvider(edition).future);
   return true;
 });
+
+/// Asks the system again, with no screen, for what it no longer holds of every
+/// reading the person asked for: a part whose download failed while the app was
+/// closed is asked for by no one else. Says whether any reading is still on its
+/// way.
+Future<bool> carryOnDownloads(ProviderContainer container) async {
+  final downloader = container.read(packDownloaderProvider);
+  var waiting = false;
+  for (final edition in MushafEditions.all) {
+    try {
+      final store = container.read(svgPageStoreProvider(edition));
+      final asked = await store.wanted();
+      if (asked == null) continue;
+      final group = MushafPack.groupOf(edition);
+      // What the system still holds goes on by itself.
+      if ((await downloader.pending(group)).isEmpty) {
+        await store.install(keepUnlisted: true);
+        if (await store.filesOnDevice() >= await store.packFileCount()) {
+          await store.setWanted(null);
+          continue;
+        }
+        final missing = await store.missing();
+        if (missing.isNotEmpty) {
+          await downloader.enqueue(group, missing, asked);
+        }
+      }
+      waiting = true;
+    } on Object catch (error) {
+      AppLogger.debug('Pack carry-on failed: ${error.runtimeType}');
+      waiting = true;
+    }
+  }
+  return waiting;
+}
+
+/// A download that just stopped; [serial] tells one stop from the next.
+typedef PackFailure = ({MushafEdition edition, bool noInternet, int serial});
+
+/// The last download that stopped, for the app to say so wherever the person
+/// is.
+final packFailureProvider = NotifierProvider<PackFailures, PackFailure?>(
+  PackFailures.new,
+);
+
+/// Keeps the last [PackFailure].
+class PackFailures extends Notifier<PackFailure?> {
+  int _serial = 0;
+
+  @override
+  PackFailure? build() => null;
+
+  void _tell(MushafEdition edition, {required bool noInternet}) =>
+      state = (edition: edition, noInternet: noInternet, serial: ++_serial);
+}
 
 /// Downloads the whole printed Mushaf so it works offline, keeps count of
 /// what is on the device, and deletes it.
@@ -227,6 +290,7 @@ class MushafPack extends AsyncNotifier<PackProgress> {
 
   /// Set when a part ended without arriving; kept until the next start.
   bool _failed = false;
+  bool _noInternet = false;
 
   /// How far each part of the running download has come, by its path.
   final Map<String, double> _transfers = {};
@@ -261,6 +325,7 @@ class MushafPack extends AsyncNotifier<PackProgress> {
     // The notifier object outlives a refresh; what it knew of a past run does not.
     _paused = false;
     _failed = false;
+    _noInternet = false;
     final results = _downloader.results.listen(_onResult);
     final transfers = _downloader.transfers.listen(_onTransfer);
     // The system goes on downloading while the app is away. Whatever screen
@@ -275,6 +340,11 @@ class MushafPack extends AsyncNotifier<PackProgress> {
       lifecycle.dispose();
       _timer?.cancel();
     });
+    // Before the downloader is first asked anything, which has it try again
+    // what failed while the app was closed.
+    if (await _store.wanted() case final asked?) {
+      _downloader.describe(group, asked);
+    }
     final progress = await _read();
     // Archives that arrived while the app was closed are unpacked now, and
     // the pack says so from its first state: it is not missing, only being
@@ -298,7 +368,13 @@ class MushafPack extends AsyncNotifier<PackProgress> {
       final current = state.value;
       if (asked == null || current == null) return;
       if (current.complete) return await _forgetWhenWhole();
-      if (current.active || current.installing || current.paused) return;
+      if (current.active) {
+        // Held since the app was closed: the pack says what it waits for.
+        await _askServer();
+        if (ref.mounted && _unanswered) _showWaiting();
+        return;
+      }
+      if (current.installing || current.paused) return;
       // Already agreed to: nothing is asked at launch.
       await start(asked, ask: false);
     } on Object catch (error) {
@@ -308,6 +384,24 @@ class MushafPack extends AsyncNotifier<PackProgress> {
 
   Future<bool> _offline() async =>
       await ref.read(networkKindProvider)() == NetworkKind.offline;
+
+  /// The server did not answer although the phone says it is connected. The
+  /// system holds the download all the same, so it is said to wait; cleared
+  /// once a part moves.
+  bool _unanswered = false;
+
+  /// Whether the download cannot start: no connection, or one that leads
+  /// nowhere.
+  Future<bool> _cutOff() async => _unanswered || await _offline();
+
+  /// Asks the archives' server, when the phone says it is connected.
+  Future<void> _askServer() async {
+    if (await _offline()) return;
+    final manifest = await ref.read(svgManifestProvider(edition).future);
+    if (!ref.mounted) return;
+    final answers = ref.read(serverAnswersProvider);
+    _unanswered = !await answers(manifest.archives.first.url);
+  }
 
   Future<PackProgress> _read() async {
     final run = _run;
@@ -343,7 +437,8 @@ class MushafPack extends AsyncNotifier<PackProgress> {
       start: _start,
       paused: _paused && !active,
       failed: _failed && !active,
-      waiting: active && _transfer == 0 && await _offline(),
+      noInternet: _noInternet && !active,
+      waiting: active && await _cutOff(),
     );
   }
 
@@ -372,8 +467,14 @@ class MushafPack extends AsyncNotifier<PackProgress> {
   }
 
   void _set(PackProgress progress) {
-    if (!ref.mounted || state.value == null) return;
+    final before = state.value;
+    if (!ref.mounted || before == null) return;
     state = AsyncData(progress);
+    if (progress.failed && !progress.active && !before.failed) {
+      ref
+          .read(packFailureProvider.notifier)
+          ._tell(edition, noInternet: progress.noInternet);
+    }
   }
 
   /// Reads the state afresh and shows it. When a download started or
@@ -392,14 +493,27 @@ class MushafPack extends AsyncNotifier<PackProgress> {
   }
 
   void _onTransfer(PackTransfer transfer) {
-    if (transfer.group != group || !_sizes.containsKey(transfer.path)) return;
+    if (transfer.group != group) return;
+    if (transfer.held) return unawaited(_showHeld());
+    if (!_sizes.containsKey(transfer.path)) return;
     // A part tried again starts from nothing; the progress does not go back
     // with it.
     if (transfer.fraction <= (_transfers[transfer.path] ?? 0)) return;
     _transfers[transfer.path] = transfer.fraction;
+    _unanswered = false;
     final current = state.value;
     if (current != null && current.active) {
       _set(current.copyWith(transfer: _transfer, waiting: false));
+    }
+  }
+
+  /// A part waits to be tried again: without a connection, the download says
+  /// it is waiting for one.
+  Future<void> _showHeld() async {
+    if (!await _cutOff()) return;
+    final current = state.value;
+    if (current != null && current.active) {
+      _set(current.copyWith(waiting: true));
     }
   }
 
@@ -408,8 +522,10 @@ class MushafPack extends AsyncNotifier<PackProgress> {
     if (result.group != group) return;
     if (result.ok) {
       _transfers[result.path] = 1;
+      _unanswered = false;
     } else {
       _failed = true;
+      _noInternet |= result.noInternet;
     }
     _ended[result.path] = result.ok;
     final current = state.value;
@@ -425,6 +541,7 @@ class MushafPack extends AsyncNotifier<PackProgress> {
           transfer: _transfer,
           installing: current.installing || _ended.containsValue(true),
           failed: _failed,
+          noInternet: _noInternet,
           waiting: false,
         ),
       );
@@ -495,23 +612,33 @@ class MushafPack extends AsyncNotifier<PackProgress> {
     if (state.value == null) return;
     try {
       await _downloader.resume();
+      // The connection that led nowhere may lead somewhere now.
+      if (_unanswered) await _askServer();
     } on Object catch (error) {
       AppLogger.debug('Pack downloader resume failed: ${error.runtimeType}');
     }
     await _install();
+    // A download that stopped is taken up again: it was said it would be.
+    if (ref.mounted && (state.value?.failed ?? false)) await _takeUp();
   }
 
   /// Downloads what is still missing, with notifications described by
   /// [text]. Safe to call again for a partial download: it carries on. Needs
   /// no connection: the system holds the download until there is one, and the
   /// progress says it is waiting. With [ask] false the permission for
-  /// notifications is not asked for.
-  Future<void> start(PackNotificationText text, {bool ask = true}) async {
+  /// notifications is not asked for. [onWaiting] is told as soon as the
+  /// request is kept and there is no network to start on.
+  Future<void> start(
+    PackNotificationText text, {
+    bool ask = true,
+    void Function()? onWaiting,
+  }) async {
     final current = state.value;
     if (current == null || current.active || current.installing) return;
     _run++;
     _paused = false;
     _failed = false;
+    _noInternet = false;
     _transfers.clear();
     _sizes.clear();
     _ended.clear();
@@ -523,24 +650,27 @@ class MushafPack extends AsyncNotifier<PackProgress> {
         start: _start,
         paused: false,
         failed: false,
+        noInternet: false,
         waiting: false,
       ),
     );
     final List<PackFile> missing;
     try {
-      missing = await _handOver(text, ask: ask);
-      await _store.setWanted(text);
+      missing = await _handOver(text, ask: ask, onWaiting: onWaiting);
     } on Object {
       await _show();
       rethrow;
     }
     // Every page file is on the device, or waits in an archive.
     if (missing.isEmpty) return _install();
-    if (await _offline()) {
-      final handed = state.value;
-      if (handed != null && handed.active && handed.transfer == 0) {
-        _set(handed.copyWith(waiting: true));
-      }
+    if (await _cutOff()) _showWaiting();
+  }
+
+  /// Says the download waits for the internet, while nothing of it has moved.
+  void _showWaiting() {
+    final current = state.value;
+    if (current != null && current.active && current.transfer == 0) {
+      _set(current.copyWith(waiting: true));
     }
   }
 
@@ -549,15 +679,27 @@ class MushafPack extends AsyncNotifier<PackProgress> {
   Future<List<PackFile>> _handOver(
     PackNotificationText text, {
     required bool ask,
+    void Function()? onWaiting,
   }) async {
     final handed = Completer<void>();
     _handing = handed.future;
     try {
       if (ask) await _downloader.requestNotifications();
-      final missing = await _store.missing();
+      await _askServer();
+      final cutOff = await _cutOff();
+      final missing = await _store.missing(askServer: !cutOff);
+      // Kept before the hand-over, which takes seconds for a whole reading:
+      // closing the app meanwhile does not lose the request.
+      await _store.setWanted(text);
       if (missing.isNotEmpty) {
+        if (cutOff) {
+          _showWaiting();
+          onWaiting?.call();
+        }
         _sizes.addAll({for (final file in missing) file.path: file.bytes});
         await _downloader.enqueue(group, missing, text);
+        // A part that fails with the app closed is asked for again.
+        unawaited(ref.read(downloadJobProvider).keep());
       }
       return missing;
     } finally {
@@ -601,6 +743,7 @@ class MushafPack extends AsyncNotifier<PackProgress> {
     _run++;
     _paused = false;
     _failed = false;
+    _noInternet = false;
     await _store.setWanted(null);
     await _downloader.cancel(group);
     _run++;
@@ -612,6 +755,7 @@ class MushafPack extends AsyncNotifier<PackProgress> {
     _run++;
     _paused = false;
     _failed = false;
+    _noInternet = false;
     await _downloader.cancel(group);
     await _store.deleteAll();
     _run++;
