@@ -24,6 +24,14 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                     intent.getStringExtra(PrayerAlarmScheduler.EXTRA_KEY).orEmpty(),
                     intent.getLongExtra(PrayerAlarmScheduler.EXTRA_AT, 0),
                 )
+            // The notice hidden by its button, or swiped away: gone for good, its ring untouched.
+            PrayerAlarmScheduler.DISMISS_ACTION, PrayerAlarmScheduler.DELETED_ACTION ->
+                PrayerAlarmScheduler.dismissNotice(
+                    context,
+                    intent.getIntExtra(PrayerAlarmScheduler.EXTRA_ID, -1),
+                    intent.getStringExtra(PrayerAlarmScheduler.EXTRA_NOTICE_KEY).orEmpty(),
+                    intent.getLongExtra(PrayerAlarmScheduler.EXTRA_AT, 0),
+                )
             // Its snooze ended, or the person asked for it now.
             PrayerAlarmScheduler.SNOOZE_ACTION, PrayerAlarmScheduler.RING_NOW_ACTION ->
                 PrayerAlarmScheduler.takeSnooze(context)?.let { (alarm, config) ->

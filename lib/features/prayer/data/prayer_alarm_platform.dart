@@ -77,6 +77,7 @@ class PrayerAlarmConfig {
     this.vibrate = true,
     this.noticeTitle = '',
     this.skipLabel = '',
+    this.dismissLabel = '',
   });
 
   /// The button that stops it.
@@ -126,6 +127,9 @@ class PrayerAlarmConfig {
   /// That notice's button that skips the one ring.
   final String skipLabel;
 
+  /// That notice's button that only hides it (Android): the ring stays.
+  final String dismissLabel;
+
   /// The form the platform reads.
   Map<String, Object> toMap() => {
     'stopLabel': stopLabel,
@@ -143,6 +147,7 @@ class PrayerAlarmConfig {
     'vibrate': vibrate,
     'noticeTitle': noticeTitle,
     'skipLabel': skipLabel,
+    'dismissLabel': dismissLabel,
   };
 }
 

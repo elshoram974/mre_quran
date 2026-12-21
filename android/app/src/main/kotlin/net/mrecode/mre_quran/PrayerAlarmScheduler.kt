@@ -34,6 +34,11 @@ internal object PrayerAlarmScheduler {
     private const val SHOW_ID = 7_009_995
     const val NOTICE_ACTION = "net.mrecode.mre_quran.PRAYER_ALARM_NOTICE"
     const val SKIP_ACTION = "net.mrecode.mre_quran.PRAYER_ALARM_SKIP"
+
+    /** The notice's «hide» button, and the notice swiped away: it goes and stays gone; the ring is not touched. */
+    const val DISMISS_ACTION = "net.mrecode.mre_quran.PRAYER_ALARM_NOTICE_DISMISS"
+    const val DELETED_ACTION = "net.mrecode.mre_quran.PRAYER_ALARM_NOTICE_DELETED"
+    const val EXTRA_NOTICE_KEY = "noticeKey"
     const val RING_NOW_ACTION = "net.mrecode.mre_quran.PRAYER_ALARM_RING_NOW"
     const val SNOOZE_STOP_ACTION = "net.mrecode.mre_quran.PRAYER_ALARM_SNOOZE_STOP"
 
@@ -60,6 +65,7 @@ internal object PrayerAlarmScheduler {
     private const val SNOOZED_AT = "at"
 
     private const val SKIPPED = "skipped"
+    private const val DISMISSED = "dismissed"
 
     /** How early the system may hand an alarm over. */
     private const val EARLY_MILLIS = 60_000L
@@ -93,7 +99,7 @@ internal object PrayerAlarmScheduler {
      * Replaces every alarm with [alarms] (a JSON array) sharing [config]. A
      * ring the person skipped stays skipped. A ring that carries a `noticeAt`
      * (and a `noticeBody`) also gets a quiet notice at that moment, which goes
-     * when the ring comes, is skipped, switched off or deleted; one already
+     * when the ring comes, is skipped, hidden, switched off or deleted; one already
      * inside its window is shown now.
      */
     fun schedule(context: Context, alarms: JSONArray, config: JSONObject) {
@@ -161,6 +167,16 @@ internal object PrayerAlarmScheduler {
     }
 
     /**
+     * The person hid the notice [noticeKey] of the ring due at [ringAt] (button or swipe, posted as
+     * [id]): it goes and is remembered, so a re-plan, a restart or a twin of its alarm does not show
+     * it again. The ring itself is not touched.
+     */
+    fun dismissNotice(context: Context, id: Int, noticeKey: String, ringAt: Long) {
+        if (noticeKey.isNotEmpty()) saveDismissed(context, dismissed(context).put(noticeKey, ringAt))
+        cancelNotice(context, id)
+    }
+
+    /**
      * The person dismissed the ring [key] (due at [at], posted as [id]) from
      * its notice: that one ring is taken away, remembered so a re-plan does
      * not bring it back, and its notice goes. The next one is not touched.
@@ -196,6 +212,10 @@ internal object PrayerAlarmScheduler {
         skippedPreferences(context).edit().putString(SKIPPED, all.toString()).apply()
     }
 
+    private fun saveDismissed(context: Context, all: JSONObject) {
+        skippedPreferences(context).edit().putString(DISMISSED, all.toString()).apply()
+    }
+
     private fun noticeEntry(alarm: JSONObject, noticeAt: Long): JSONObject = JSONObject()
         .put("id", alarm.getInt("id"))
         .put("at", noticeAt)
@@ -205,8 +225,13 @@ internal object PrayerAlarmScheduler {
         .put("body", alarm.optString("noticeBody"))
 
     /** The skipped rings, `{key: moment}`, without those long past. */
-    private fun skipped(context: Context): JSONObject {
-        val raw = skippedPreferences(context).getString(SKIPPED, null)
+    private fun skipped(context: Context): JSONObject = remembered(context, SKIPPED)
+
+    /** The notices hidden, `{notice key: moment of its ring}`, without those long past. */
+    private fun dismissed(context: Context): JSONObject = remembered(context, DISMISSED)
+
+    private fun remembered(context: Context, name: String): JSONObject {
+        val raw = skippedPreferences(context).getString(name, null)
         val all = if (raw == null) JSONObject() else JSONObject(raw)
         val limit = System.currentTimeMillis() - SKIPPED_KEPT_MILLIS
         val kept = JSONObject()
@@ -217,14 +242,19 @@ internal object PrayerAlarmScheduler {
     private fun skippedPreferences(context: Context) = BootSafeStorage.preferences(context, SKIPPED_PREFERENCES)
 
     /**
-     * Shows the quiet notice «upcoming alarm» of [entry] with a Skip button;
+     * Shows the quiet notice «upcoming alarm» of [entry] with a Skip button and a Hide button;
      * it times out at the ring. Returns whether it is shown (not when the ring
-     * has come, or the phone allows no notifications).
+     * has come, the person hid this notice, or the phone allows no notifications).
+     *
+     * Its time is when the notice came, not when the ring is (its text names the ring's): the shade
+     * writes it beside the title, where the ring's own time was taken for the moment the notice came.
+     * It is kept while the notice is shown, so a re-plan does not make it new.
      */
     @SuppressLint("MissingPermission")
     private fun postNotice(context: Context, entry: JSONObject, config: JSONObject): Boolean {
         val left = entry.getLong("ringAt") - System.currentTimeMillis()
         if (left <= 0 || !NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
+        if (dismissed(context).has(entry.getString("key"))) return false
         val manager = context.getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.deleteNotificationChannel(OLD_NOTICE_CHANNEL)
@@ -237,7 +267,10 @@ internal object PrayerAlarmScheduler {
             )
         }
         val id = entry.getInt("id")
-        val key = entry.getString("key").removePrefix("notice:").substringBeforeLast('@')
+        val noticeKey = entry.getString("key")
+        val came = manager.activeNotifications.firstOrNull { it.tag == NOTICE_TAG && it.id == id }
+            ?.notification?.`when` ?: System.currentTimeMillis()
+        val key = noticeKey.removePrefix("notice:").substringBeforeLast('@')
         manager.notify(
             NOTICE_TAG,
             id,
@@ -248,12 +281,13 @@ internal object PrayerAlarmScheduler {
                 .setCategory(NotificationCompat.CATEGORY_EVENT)
                 .setPriority(NotificationCompat.PRIORITY_MIN)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                .setWhen(entry.getLong("ringAt"))
+                .setWhen(came)
                 .setShowWhen(true)
                 .setSilent(true)
                 .setOnlyAlertOnce(true)
                 .setTimeoutAfter(left)
                 .setContentIntent(show(context))
+                .setDeleteIntent(noticeIntent(context, DELETED_ACTION, "deleted", id, noticeKey, entry.getLong("ringAt")))
                 .addAction(
                     0,
                     config.optString("skipLabel", "Stop today's alarm"),
@@ -269,10 +303,29 @@ internal object PrayerAlarmScheduler {
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                     ),
                 )
+                .addAction(
+                    0,
+                    config.optString("dismissLabel", "Hide notice"),
+                    noticeIntent(context, DISMISS_ACTION, "dismiss", id, noticeKey, entry.getLong("ringAt")),
+                )
                 .build(),
         )
         return true
     }
+
+    /** What hides the notice [noticeKey] of the ring due at [ringAt]: its button, or [DELETED_ACTION] when it is swiped away. */
+    private fun noticeIntent(context: Context, action: String, host: String, id: Int, noticeKey: String, ringAt: Long): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            id,
+            Intent(context, PrayerAlarmReceiver::class.java)
+                .setAction(action)
+                .setData(Uri.parse("prayeralarm://$host/$id"))
+                .putExtra(EXTRA_ID, id)
+                .putExtra(EXTRA_NOTICE_KEY, noticeKey)
+                .putExtra(EXTRA_AT, ringAt),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
 
     /** Takes away the notices posted that [matching] says to. */
     private fun cancelNotices(context: Context, matching: (Int) -> Boolean) {

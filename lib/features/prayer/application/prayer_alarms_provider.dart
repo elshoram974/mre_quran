@@ -519,6 +519,15 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
       final place = prayer.place;
       final platform = ref.read(prayerAlarmPlatformProvider);
       final alarmClock = await platform.isSupported();
+      // Android always rings its alarms itself, so its "no" is an engine
+      // without the platform's channel: the one `audio_service` starts for
+      // the media service, which runs `main` with no activity. It cannot plan,
+      // and what it handed to the notifications plugin instead would show
+      // beside the notices the real plan holds, each ring twice.
+      if (!alarmClock && defaultTargetPlatform == TargetPlatform.android) {
+        AppLogger.debug('Prayer alarm platform out of reach: not planned');
+        return false;
+      }
       final now = ref.read(clockProvider)();
       final dismissed = await _repository.loadSkipped();
       final rings = place == null
@@ -608,6 +617,7 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
             vibrate: options.vibrate,
             noticeTitle: l10n.alarmUpcomingTitle,
             skipLabel: l10n.alarmUpcomingSkip,
+            dismissLabel: l10n.alarmUpcomingDismiss,
           ),
         );
         if (taken && defaultTargetPlatform == TargetPlatform.android) {

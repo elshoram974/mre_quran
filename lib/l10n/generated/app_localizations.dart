@@ -2215,7 +2215,7 @@ abstract class AppLocalizations {
   /// No description provided for @alarmUpcomingHint.
   ///
   /// In en, this message translates to:
-  /// **'A quiet notice that the next alarm is coming, with no status-bar icon. It has a button to stop today\'s alarm only, and a tap opens the alarms page.'**
+  /// **'A quiet notice that the next alarm is coming, with no status-bar icon. It has a button to stop today\'s alarm only. Swipe it away, or on Android use its hide button, to remove the notice and keep the alarm. A tap opens the alarms page.'**
   String get alarmUpcomingHint;
 
   /// No description provided for @alarmUpcomingOff.
@@ -2235,6 +2235,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stop today\'s alarm'**
   String get alarmUpcomingSkip;
+
+  /// No description provided for @alarmUpcomingDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide notice'**
+  String get alarmUpcomingDismiss;
 
   /// No description provided for @alarmUpcomingBody.
   ///

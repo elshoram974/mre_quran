@@ -211,6 +211,27 @@ void main() {
     expect(config.toMap()['snoozedText'], contains('{time}'));
   });
 
+  testWidgets('on Android an engine with no alarm platform (the media '
+      'service\'s) plans nothing, and gives the plugin no copy of the '
+      'rings', (tester) async {
+    final h = await pumpPrayerPage(
+      tester,
+      home: const PrayerAlarmsPage(),
+      now: DateTime(2026, 10, 8, 3),
+      alarms: const [PrayerAlarm(id: 'a', anchor: AlarmAnchor.fajr)],
+      alarmClock: false,
+    );
+    await tester.pumpAndSettle();
+    expect(h.alarms.alarms, hasLength(1));
+    expect(h.alarmClock.rings, isEmpty);
+    expect(
+      h.scheduler.once.values.where(
+        (notice) => notice.channel == ReminderChannel.alarm,
+      ),
+      isEmpty,
+    );
+  });
+
   group('what a real alarm clock needs from the phone', () {
     const alarm = [PrayerAlarm(id: 'a', anchor: AlarmAnchor.fajr)];
 
@@ -332,6 +353,7 @@ void main() {
       expect(ring.noticeBody, startsWith('منبه الفجر الساعة '));
       expect(h.alarmClock.config?.noticeTitle, 'منبه قادم');
       expect(h.alarmClock.config?.skipLabel, 'إيقاف المنبه اليوم');
+      expect(h.alarmClock.config?.dismissLabel, 'إخفاء الإشعار');
     });
 
     testWidgets('an alarm that rings sooner than the lead is told at once '

@@ -2545,3 +2545,33 @@ the same cache.
   (77.2 s) and seeks by it, iOS reads the true time. Where Android's seek lands, measured for the 40 splits, is at
   most 0.12 s from the written point (Ibrahim; Yassin 0.03 s), inside the pauses, so no correction per platform. A
   cut by `end` alone starts at the file's start and is exact.
+
+## D-176: The upcoming-alarm notice can be hidden for good, and says when it came
+
+- **Asked** (2026-12-21): the notice that an alarm is near (an hour before) should go away with a delete or stop
+  button, and the time on it should not be the alarm's own. Amends D-119 and D-131.
+- **Read as:** the shade's header time was the ring's moment (`setWhen(ringAt)`), so a notice that came an hour ago read
+  as coming "at" the alarm. It is now the moment the notice came, kept while it is shown (a re-plan does not make it new).
+  Its text still names the alarm's time.
+- **Two ways to take it away, both on Android:** «إيقاف المنبه اليوم» still takes that one ring out (D-119); the new
+  «إخفاء الإشعار» (`alarmUpcomingDismiss`) hides the notice only and the ring stays. Swiping the notice away is the
+  second one. A hidden notice is remembered by its own key (the ring's moment is in it) in `prayer_alarm_skipped`
+  (`dismissed`, kept a day past the ring), and `postNotice` checks it, so a re-plan, a restart, a clock change or a twin
+  alarm does not show it again. An alarm moved to another time gets its notice anew. Before this, a swiped notice came
+  back at the next plan.
+- **iOS:** unchanged. The system's own Clear and swipe remove a delivered notification and a pending one is delivered
+  once, so a hide button would only repeat them; its time is the delivery time.
+- **Not verified:** iOS, Huawei, a launcher or shade that does not send the delete intent on a swipe (the button is the
+  sure way).
+- **Alarms planner out of reach (Android):** the media service's engine (`audio_service`) runs `main()` without the
+  activity's native channels. `isSupported` then failed like "no alarm clock", and the planner gave the rings and their
+  upcoming notices to the plugin under the native chain's ids. On Android, a platform that cannot be reached now plans
+  nothing and is not noted (the prayer notices follow the same rule, decided apart from this one); the next plan with
+  the activity does it.
+- **Android 12 and 12L, native splash from a notice:** a notice opens the app from the app itself, and Android 12 then
+  shows an empty splash (the window background, no icon): `ActivityRecord.shouldUseEmptySplashScreen` takes the icon only
+  for a launch from the launcher, the system or SystemUI. Tried on an API 31 emulator: a launch from the icon shows the
+  star and brand; from the notice, paper only. Putting the splash style in the PendingIntent options changed nothing, and
+  `windowSplashScreenBehavior` is Android 13 and later. Nothing in the app can change this, so nothing was changed.
+  Android 13 and later: not confirmed (one capture of a cold start from a notice on API 37 showed paper without the
+  star, not compared against the icon launch).
