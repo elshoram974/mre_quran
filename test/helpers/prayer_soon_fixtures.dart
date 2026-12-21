@@ -14,8 +14,9 @@ class FakePrayerSoonPlatform implements PrayerSoonPlatform {
   /// How many times they were all removed.
   int cancels = 0;
 
-  /// Whether the fake platform takes the notices (false: as if it failed).
-  bool works = true;
+  /// What the fake platform does with the notices: [PrayerSoonResult.taken],
+  /// or as if the call failed, or as if no channel answered.
+  PrayerSoonResult result = PrayerSoonResult.taken;
 
   /// The countdown reminders as last scheduled.
   List<PrayerSoonAlarm> get countdowns =>
@@ -26,14 +27,14 @@ class FakePrayerSoonPlatform implements PrayerSoonPlatform {
       alarms.where((alarm) => !alarm.countdown).toList();
 
   @override
-  Future<bool> schedule(
+  Future<PrayerSoonResult> schedule(
     List<PrayerSoonAlarm> alarms,
     PrayerSoonConfig config,
   ) async {
-    if (!works) return false;
+    if (result != PrayerSoonResult.taken) return result;
     this.alarms = alarms;
     this.config = config;
-    return true;
+    return PrayerSoonResult.taken;
   }
 
   @override

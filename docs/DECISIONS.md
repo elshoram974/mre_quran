@@ -2575,3 +2575,25 @@ the same cache.
   `windowSplashScreenBehavior` is Android 13 and later. Nothing in the app can change this, so nothing was changed.
   Android 13 and later: not confirmed (one capture of a cold start from a notice on API 37 showed paper without the
   star, not compared against the icon launch).
+
+## D-177: An engine without Android's scheduler plans nothing for the prayers
+
+- **Asked:** the owner, on the store build (2026-12-21): the iqama sounded a second time a little after the first, once,
+  at Fajr; and the "Friday prayer is near" reminder came again after its 15 minutes, without counting down.
+- **Cause:** `audio_service` starts a second Flutter engine without a screen when the system resumes the media session
+  (after a restart, an unlock, an update, a Bluetooth media button). It runs the app's `main`, so the prayers are planned
+  in it, but the channels to Android's own scheduler (`SchedulingChannels`) are made only by `MainActivity` and the
+  background re-plan job, so every call to them ends in `MissingPluginException`. `_replaceSchedule` read that as "the
+  platform did not take the notices" and handed all of them (iqama, before-prayer, at-time, sunrise, adhkar) to the
+  notifications plugin, under the same ids Android's chain uses, while the chain stayed armed. The plan was noted as
+  made, so opening the app afterwards did not undo it until the next day's first plan or a changed choice. Two
+  notices of one id: the iqama rang twice, and the plain reminder (no countdown, no check of the adhan's time) replaced
+  the countdown. Shown on an emulator: after the headless start the plugin held 299 prayer notices beside the 321 of
+  Android's chain; with the change it holds none.
+- **Decision:** `PrayerSoonPlatform.schedule` says `taken`, `failed` or `absent` (no handler on the channel). On
+  `absent` on Android the plan hands nothing to the plugin and is not noted as made, so the next start that has the
+  channels plans it (a fresh start of the app, the daily background re-plan, or a change made in the app). Opening the
+  screen over the engine that was already running plans nothing again; the stored month still covers the days ahead. `failed` (the call went through and went wrong) still leaves the notices to the plugin, as
+  before. A plan the plugin holds from an older build goes at the first plan made in the app.
+- **Not done:** the prayer alarms' "upcoming alarm" notice (`prayer_alarms_provider.dart`) has the same shape (the
+  plugin gets it when its channel is absent) and is left as it is.

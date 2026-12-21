@@ -165,15 +165,34 @@ class PrayerSoonConfig {
   };
 }
 
+/// What the platform did with the notices it was handed.
+enum PrayerSoonResult {
+  /// It took them and keeps them itself.
+  taken,
+
+  /// It could not take them (the call failed, or this platform keeps none):
+  /// the notifications plugin may show them instead.
+  failed,
+
+  /// There is nobody to ask in this engine: the channel has no handler, as in
+  /// the engine the audio service starts without a screen. Android's own
+  /// scheduler is not reached and still holds what it held, so the plugin
+  /// must not be given copies of the notices under the same ids.
+  absent,
+}
+
 /// The prayer notices Android keeps itself: the reminder before a prayer, a
 /// notification with a large countdown that the system itself redraws every
 /// second, so the app does not run while it counts; and the other prayer
 /// notices, handed over in one call (the notifications plugin takes them one
 /// by one, rewriting its whole list each time). Elsewhere a call does nothing.
 abstract interface class PrayerSoonPlatform {
-  /// Replaces every scheduled notice with [alarms]. Returns whether the
-  /// platform took them.
-  Future<bool> schedule(List<PrayerSoonAlarm> alarms, PrayerSoonConfig config);
+  /// Replaces every scheduled notice with [alarms], and says what became of
+  /// them.
+  Future<PrayerSoonResult> schedule(
+    List<PrayerSoonAlarm> alarms,
+    PrayerSoonConfig config,
+  );
 
   /// Removes every scheduled reminder.
   Future<void> cancelAll();
@@ -187,22 +206,22 @@ class ChannelPrayerSoonPlatform implements PrayerSoonPlatform {
 
   static const _channel = MethodChannel('net.mrecode.mre_quran/prayer_soon');
 
-  /// Calls the platform, saying whether it worked. A failure never reaches
-  /// the caller: the prayer's own alerts must go on without the reminder.
-  Future<bool> _call(String method, [Object? arguments]) async {
+  /// Calls the platform, saying how it went. A failure never reaches the
+  /// caller: the prayer's own alerts must go on without the reminder.
+  Future<PrayerSoonResult> _call(String method, [Object? arguments]) async {
     try {
       await _channel.invokeMethod<void>(method, arguments);
-      return true;
+      return PrayerSoonResult.taken;
     } on MissingPluginException {
-      return false;
+      return PrayerSoonResult.absent;
     } on Object catch (error) {
       AppLogger.debug('Prayer reminder $method failed: ${error.runtimeType}');
-      return false;
+      return PrayerSoonResult.failed;
     }
   }
 
   @override
-  Future<bool> schedule(
+  Future<PrayerSoonResult> schedule(
     List<PrayerSoonAlarm> alarms,
     PrayerSoonConfig config,
   ) => _call('schedule', {

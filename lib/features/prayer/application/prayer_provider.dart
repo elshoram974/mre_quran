@@ -48,10 +48,10 @@ class _NoopPrayerSoonPlatform implements PrayerSoonPlatform {
 
   /// Takes nothing, so the notifications plugin gets the notices.
   @override
-  Future<bool> schedule(
+  Future<PrayerSoonResult> schedule(
     List<PrayerSoonAlarm> alarms,
     PrayerSoonConfig config,
-  ) async => false;
+  ) async => PrayerSoonResult.failed;
 
   @override
   Future<void> cancelAll() async {}
@@ -688,8 +688,8 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
   }
 
   /// Hands the notices Android keeps itself to the platform, replacing those
-  /// it had. With none, it removes them. Returns whether it took them.
-  Future<bool> _scheduleSoon(
+  /// it had. With none, it removes them. Says what became of them.
+  Future<PrayerSoonResult> _scheduleSoon(
     AppLocalizations l10n, {
     required bool rtl,
     required bool sound,
@@ -698,7 +698,7 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
     final platform = ref.read(prayerSoonPlatformProvider);
     if (alarms.isEmpty) {
       await platform.cancelAll();
-      return true;
+      return PrayerSoonResult.taken;
     }
     // The adhan's ways of stopping silence the notices' voices too.
     final adhan =
@@ -1046,7 +1046,15 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
                 _plainAlarm(alert, plainOf(alert)),
           ],
         );
-        if (taken) return true;
+        if (taken == PrayerSoonResult.taken) return true;
+        // An engine with no way to reach Android's scheduler (the one the
+        // audio service starts without a screen, when the system resumes
+        // the media session) has not changed the notices it keeps: the
+        // plugin is not given a second copy under the same ids, which rang
+        // the iqama twice and showed the plain reminder over the
+        // countdown. The plan is not noted as made, so the next start that
+        // has the channels makes it.
+        if (taken == PrayerSoonResult.absent) return false;
         // The plugin takes them instead: an older plan Android still holds
         // goes, so they do not ring twice.
         await ref.read(prayerSoonPlatformProvider).cancelAll();
