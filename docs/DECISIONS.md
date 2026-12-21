@@ -2473,9 +2473,10 @@ the same cache.
   said before the parts are handed over, which takes seconds: closing the app meanwhile does not lose it. Choosing
   it from the typeset text brings the printed pages back once they can be had.
 - **Wi-Fi with no internet behind it** (a quota used up): Android counts the phone connected but holds the job until
-  the network works, so nothing moves and nothing fails. When the phone says it is connected, the archives' server
-  is asked with a `HEAD` (`serverAnswersProvider`, 5 s at most); no answer is said as waiting, as with no connection,
-  and the app's file lists are taken without waiting for the server.
+  the network works, so nothing moves and nothing fails. When the phone says it is connected, the app asks whether
+  the network leads anywhere (`serverAnswersProvider`: on Android the system's own judgement, `NetworkState.kt`,
+  answered at once; elsewhere a `HEAD` to the archives' server, 5 s at most). If not, the download is said to wait,
+  as with no connection, and the app's file lists are taken without waiting for the server.
 - **Not covered:** a mirror host (Remote Config `mushaf_media_hosts`) that serves the same bytes but no HTTP ranges,
   asked offline, would be asked for parts; the mirrors must serve ranges.
 
@@ -2491,10 +2492,15 @@ the same cache.
   or by *Retry* on the message.
 - **Said:** a part that waits for a connection shows as waiting. A download that ends failed says so on its tile and
   in a snack bar with *Retry*, naming the internet when the connection was the cause.
-- **Not covered:** retries are the app's side of the downloader, so a part that fails with the app closed is tried
-  again only when the app is opened.
+- **Tried again with the app closed (Android):** the downloader gives up a part the connection failed and retries only
+  inside the app. While a reading is asked for and not all here, a `JobScheduler` job runs about every 15 minutes,
+  only with a network that works and kept through restarts (`DownloadsJobService.kt`): it starts Dart with no screen
+  (`lib/background_downloads.dart`), which asks again for what the system no longer holds, and cancels itself once
+  nothing is wanted, or after 7 days. iOS needs none: its download session waits and tries again itself. A stopped
+  download is also taken up when the app comes back to the front.
+- **The words:** every message about a stopped or waiting download says the request is kept and will be tried again
+  once there is internet (the owner's wording).
 - **Snack bars over sheets and dialogs:** a `Scaffold` draws them below any modal route. While one is open,
   `SnackBarsOverModals` gives them another above the navigator, which takes touches only on the snack bar.
 - **Assets:** `pubspec.yaml` names folders; a file is named only where its folder holds others that stay out of the
   app.
-

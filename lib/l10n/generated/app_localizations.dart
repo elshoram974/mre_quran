@@ -770,19 +770,19 @@ abstract class AppLocalizations {
   /// No description provided for @printedReminderNoInternet.
   ///
   /// In en, this message translates to:
-  /// **'There is no internet now: tap «Download the reading» and it starts by itself once it is back.'**
+  /// **'There is no internet now: tap «Download the reading»; your request is kept and tried again once there is internet.'**
   String get printedReminderNoInternet;
 
   /// No description provided for @packQueued.
   ///
   /// In en, this message translates to:
-  /// **'No internet now. Your request is kept, and the download starts by itself when the internet is back.'**
+  /// **'There is no internet now. Your request is saved and will be tried again once there is internet.'**
   String get packQueued;
 
   /// No description provided for @packWaitingState.
   ///
   /// In en, this message translates to:
-  /// **'Waiting for the internet'**
+  /// **'Request saved · waiting for the internet'**
   String get packWaitingState;
 
   /// No description provided for @printedVsTyped.
@@ -4704,25 +4704,25 @@ abstract class AppLocalizations {
   /// No description provided for @packFailedState.
   ///
   /// In en, this message translates to:
-  /// **'The download stopped · {size} MB kept on this device'**
+  /// **'Download stopped · request saved · {size} MB on this device'**
   String packFailedState(String size);
 
   /// No description provided for @packNoInternetState.
   ///
   /// In en, this message translates to:
-  /// **'Internet problem · {size} MB kept on this device'**
+  /// **'No internet · request saved · {size} MB on this device'**
   String packNoInternetState(String size);
 
   /// No description provided for @packNoInternetMessage.
   ///
   /// In en, this message translates to:
-  /// **'{name} stopped downloading: there is a problem with the internet. Try again.'**
+  /// **'{name} stopped: there is a problem with the internet. Your request is saved and will be tried again once there is internet.'**
   String packNoInternetMessage(String name);
 
   /// No description provided for @packStoppedMessage.
   ///
   /// In en, this message translates to:
-  /// **'{name} stopped downloading. Try again.'**
+  /// **'{name} stopped. Your request is saved and will be tried again.'**
   String packStoppedMessage(String name);
 
   /// No description provided for @packDownloadingSize.
@@ -4818,7 +4818,7 @@ abstract class AppLocalizations {
   /// No description provided for @packNotifyErrorBody.
   ///
   /// In en, this message translates to:
-  /// **'Check the internet, then open the app to carry on where it stopped.'**
+  /// **'Your request is saved and will be tried again once there is internet.'**
   String get packNotifyErrorBody;
 
   /// No description provided for @packInstallingProgress.

@@ -9,6 +9,9 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.PersistableBundle
+import com.bbflight.background_downloader.BDPlugin
+import com.github.dart_lang.jni.JniPlugin
+import com.github.dart_lang.jni_flutter.JniFlutterPlugin
 import io.flutter.FlutterInjector
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.dart.DartExecutor
@@ -71,8 +74,13 @@ class DownloadsJobService : JobService() {
     }
 
     private fun run(loader: FlutterLoader) {
-        // The app's plug-ins (the downloader, files) register themselves.
-        val engine = FlutterEngine(applicationContext)
+        // Only the downloader and what finds the app's folders (path_provider
+        // reaches them through jni): with every plug-in registered, the media
+        // service's starts the whole app beside this.
+        val engine = FlutterEngine(applicationContext, null, false)
+        engine.plugins.add(BDPlugin())
+        engine.plugins.add(JniPlugin())
+        engine.plugins.add(JniFlutterPlugin())
         this.engine = engine
         MethodChannel(engine.dartExecutor.binaryMessenger, BACKGROUND_CHANNEL)
             .setMethodCallHandler { call, result ->

@@ -381,14 +381,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get printedReminderNoInternet =>
-      'There is no internet now: tap «Download the reading» and it starts by itself once it is back.';
+      'There is no internet now: tap «Download the reading»; your request is kept and tried again once there is internet.';
 
   @override
   String get packQueued =>
-      'No internet now. Your request is kept, and the download starts by itself when the internet is back.';
+      'There is no internet now. Your request is saved and will be tried again once there is internet.';
 
   @override
-  String get packWaitingState => 'Waiting for the internet';
+  String get packWaitingState => 'Request saved · waiting for the internet';
 
   @override
   String get printedVsTyped =>
@@ -2772,22 +2772,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String packFailedState(String size) {
-    return 'The download stopped · $size MB kept on this device';
+    return 'Download stopped · request saved · $size MB on this device';
   }
 
   @override
   String packNoInternetState(String size) {
-    return 'Internet problem · $size MB kept on this device';
+    return 'No internet · request saved · $size MB on this device';
   }
 
   @override
   String packNoInternetMessage(String name) {
-    return '$name stopped downloading: there is a problem with the internet. Try again.';
+    return '$name stopped: there is a problem with the internet. Your request is saved and will be tried again once there is internet.';
   }
 
   @override
   String packStoppedMessage(String name) {
-    return '$name stopped downloading. Try again.';
+    return '$name stopped. Your request is saved and will be tried again.';
   }
 
   @override
@@ -2857,7 +2857,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get packNotifyErrorBody =>
-      'Check the internet, then open the app to carry on where it stopped.';
+      'Your request is saved and will be tried again once there is internet.';
 
   @override
   String packInstallingProgress(String percent) {

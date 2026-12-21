@@ -141,9 +141,9 @@
       }
     }
   },
-  "printedReminderNoInternet": "There is no internet now: tap «Download the reading» and it starts by itself once it is back.",
-  "packQueued": "No internet now. Your request is kept, and the download starts by itself when the internet is back.",
-  "packWaitingState": "Waiting for the internet",
+  "printedReminderNoInternet": "There is no internet now: tap «Download the reading»; your request is kept and tried again once there is internet.",
+  "packQueued": "There is no internet now. Your request is saved and will be tried again once there is internet.",
+  "packWaitingState": "Request saved · waiting for the internet",
   "printedVsTyped": "The printed Mushaf looks like the real Mushaf. The typeset text does not: its lines break differently, and the end of each page does not reach the full width of the page.",
   "printedDownload": "Download the reading",
   "printedWarningTitle": "Without the download, not all of it works offline",
@@ -1875,7 +1875,7 @@
       }
     }
   },
-  "packFailedState": "The download stopped · {size} MB kept on this device",
+  "packFailedState": "Download stopped · request saved · {size} MB on this device",
   "@packFailedState": {
     "placeholders": {
       "size": {
@@ -1883,7 +1883,7 @@
       }
     }
   },
-  "packNoInternetState": "Internet problem · {size} MB kept on this device",
+  "packNoInternetState": "No internet · request saved · {size} MB on this device",
   "@packNoInternetState": {
     "placeholders": {
       "size": {
@@ -1891,7 +1891,7 @@
       }
     }
   },
-  "packNoInternetMessage": "{name} stopped downloading: there is a problem with the internet. Try again.",
+  "packNoInternetMessage": "{name} stopped: there is a problem with the internet. Your request is saved and will be tried again once there is internet.",
   "@packNoInternetMessage": {
     "placeholders": {
       "name": {
@@ -1899,7 +1899,7 @@
       }
     }
   },
-  "packStoppedMessage": "{name} stopped downloading. Try again.",
+  "packStoppedMessage": "{name} stopped. Your request is saved and will be tried again.",
   "@packStoppedMessage": {
     "placeholders": {
       "name": {
@@ -1994,7 +1994,7 @@
       }
     }
   },
-  "packNotifyErrorBody": "Check the internet, then open the app to carry on where it stopped.",
+  "packNotifyErrorBody": "Your request is saved and will be tried again once there is internet.",
   "packInstallingProgress": "Checking and preparing the pages · {percent}%",
   "@packInstallingProgress": {
     "placeholders": {

@@ -377,14 +377,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get printedReminderNoInternet =>
-      'لا يوجد إنترنت الآن: اضغط «تنزيل الرواية» ويبدأ التنزيل وحده عند عودته.';
+      'لا يوجد إنترنت الآن: اضغط «تنزيل الرواية»، وسيُحفظ طلبك وتتم إعادة المحاولة عند توفر الإنترنت.';
 
   @override
   String get packQueued =>
-      'لا يوجد إنترنت الآن. طلبك محفوظ، ويبدأ التنزيل وحده عند عودة الإنترنت.';
+      'لا يوجد إنترنت الآن. طلبك محفوظ، وستتم إعادة المحاولة عند توفر الإنترنت.';
 
   @override
-  String get packWaitingState => 'في انتظار الإنترنت';
+  String get packWaitingState => 'طلبك محفوظ · في انتظار الإنترنت';
 
   @override
   String get printedVsTyped =>
@@ -2757,22 +2757,22 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String packFailedState(String size) {
-    return 'توقف التحميل · $size م.ب محفوظة على الجهاز';
+    return 'توقف التحميل · طلبك محفوظ · $size م.ب على الجهاز';
   }
 
   @override
   String packNoInternetState(String size) {
-    return 'مشكلة في الإنترنت · $size م.ب محفوظة على الجهاز';
+    return 'لا يوجد إنترنت · طلبك محفوظ · $size م.ب على الجهاز';
   }
 
   @override
   String packNoInternetMessage(String name) {
-    return 'توقف تحميل $name: في مشكلة في الإنترنت. حاول مرة أخرى.';
+    return 'توقف تحميل $name بسبب الإنترنت. طلبك محفوظ، وستتم إعادة المحاولة عند توفر الإنترنت.';
   }
 
   @override
   String packStoppedMessage(String name) {
-    return 'توقف تحميل $name. حاول مرة أخرى.';
+    return 'توقف تحميل $name. طلبك محفوظ، وستتم إعادة المحاولة.';
   }
 
   @override
@@ -2842,7 +2842,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get packNotifyErrorBody =>
-      'تأكد من الإنترنت، ثم افتح التطبيق ليكمل من حيث توقف.';
+      'طلبك محفوظ، وستتم إعادة المحاولة عند توفر الإنترنت.';
 
   @override
   String packInstallingProgress(String percent) {

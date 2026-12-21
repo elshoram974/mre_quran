@@ -20,6 +20,7 @@ Future<void> backgroundDownloads() async {
   final container = ProviderContainer();
   try {
     waiting = await carryOnDownloads(container);
+    AppLogger.debug('Background download check: waiting $waiting');
   } on Object catch (error) {
     AppLogger.debug('Background download failed: ${error.runtimeType}');
   } finally {

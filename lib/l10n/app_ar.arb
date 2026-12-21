@@ -131,9 +131,9 @@
       }
     }
   },
-  "printedReminderNoInternet": "لا يوجد إنترنت الآن: اضغط «تنزيل الرواية» ويبدأ التنزيل وحده عند عودته.",
-  "packQueued": "لا يوجد إنترنت الآن. طلبك محفوظ، ويبدأ التنزيل وحده عند عودة الإنترنت.",
-  "packWaitingState": "في انتظار الإنترنت",
+  "printedReminderNoInternet": "لا يوجد إنترنت الآن: اضغط «تنزيل الرواية»، وسيُحفظ طلبك وتتم إعادة المحاولة عند توفر الإنترنت.",
+  "packQueued": "لا يوجد إنترنت الآن. طلبك محفوظ، وستتم إعادة المحاولة عند توفر الإنترنت.",
+  "packWaitingState": "طلبك محفوظ · في انتظار الإنترنت",
   "printedVsTyped": "المصحف المطبوع مثل المصحف الحقيقي. أما المكتوب فسطوره ليست كسطور المصحف، ونهاية كل صفحة فيه لا تصل إلى آخر عرض الصفحة.",
   "printedDownload": "تنزيل الرواية",
   "printedWarningTitle": "دون التنزيل لن يعمل المصحف كله",
@@ -1474,7 +1474,7 @@
       }
     }
   },
-  "packFailedState": "توقف التحميل · {size} م.ب محفوظة على الجهاز",
+  "packFailedState": "توقف التحميل · طلبك محفوظ · {size} م.ب على الجهاز",
   "@packFailedState": {
     "placeholders": {
       "size": {
@@ -1482,7 +1482,7 @@
       }
     }
   },
-  "packNoInternetState": "مشكلة في الإنترنت · {size} م.ب محفوظة على الجهاز",
+  "packNoInternetState": "لا يوجد إنترنت · طلبك محفوظ · {size} م.ب على الجهاز",
   "@packNoInternetState": {
     "placeholders": {
       "size": {
@@ -1490,7 +1490,7 @@
       }
     }
   },
-  "packNoInternetMessage": "توقف تحميل {name}: في مشكلة في الإنترنت. حاول مرة أخرى.",
+  "packNoInternetMessage": "توقف تحميل {name} بسبب الإنترنت. طلبك محفوظ، وستتم إعادة المحاولة عند توفر الإنترنت.",
   "@packNoInternetMessage": {
     "placeholders": {
       "name": {
@@ -1498,7 +1498,7 @@
       }
     }
   },
-  "packStoppedMessage": "توقف تحميل {name}. حاول مرة أخرى.",
+  "packStoppedMessage": "توقف تحميل {name}. طلبك محفوظ، وستتم إعادة المحاولة.",
   "@packStoppedMessage": {
     "placeholders": {
       "name": {
@@ -1593,7 +1593,7 @@
       }
     }
   },
-  "packNotifyErrorBody": "تأكد من الإنترنت، ثم افتح التطبيق ليكمل من حيث توقف.",
+  "packNotifyErrorBody": "طلبك محفوظ، وستتم إعادة المحاولة عند توفر الإنترنت.",
   "packInstallingProgress": "جارٍ تجهيز الصفحات والتحقق منها · {percent}٪",
   "@packInstallingProgress": {
     "placeholders": {
