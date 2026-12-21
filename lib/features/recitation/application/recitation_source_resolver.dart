@@ -5,6 +5,7 @@ import '../../../core/diagnostics/app_logger.dart';
 import '../data/ayah_audio_fetcher.dart';
 import '../data/ayah_audio_store.dart';
 import '../data/ayah_clip_url.dart';
+import '../data/clip_cuts.dart';
 import '../data/clip_skips.dart';
 import '../domain/audio_download.dart';
 import '../domain/clip_skip.dart';
@@ -62,10 +63,14 @@ class RecitationSourceResolver {
     bool basmala = false,
   }) async {
     final (surah, ayah) = storeKey(item, basmala: basmala);
-    // What is stepped over belongs to the ayah's file, never to a basmala.
+    // What is cut or stepped over belongs to the ayah's file, never to a
+    // basmala.
     final skips = basmala
         ? const <ClipSkip>[]
         : ClipSkips.of(item.reciterId, surah, ayah);
+    final (:start, :end) = basmala
+        ? (start: null, end: null)
+        : ClipCuts.of(item);
     final file = await _store.fileOf(item.reciterId, surah, ayah);
     if (file != null) {
       unawaited(
@@ -77,11 +82,16 @@ class RecitationSourceResolver {
               ),
             ),
       );
-      return FileRecitationSource(file.path, skips: skips);
+      return FileRecitationSource(
+        file.path,
+        skips: skips,
+        start: start,
+        end: end,
+      );
     }
     final uri = recitationItemUri(item, basmala: basmala);
     unawaited(_saveQuietly(item, uri, basmala));
-    return NetworkRecitationSource(uri, skips: skips);
+    return NetworkRecitationSource(uri, skips: skips, start: start, end: end);
   }
 
   /// Saves [item] and returns its file, or throws an [AyahAudioException]:

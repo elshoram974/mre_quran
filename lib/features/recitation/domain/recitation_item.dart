@@ -8,6 +8,16 @@ import 'reciter.dart';
 /// Number of ayahs of a surah, in Hafs numbering (the numbering of the clips).
 typedef HafsAyahCount = int Function(int surah);
 
+/// Which part of a recorded ayah an item plays, where the reading being read
+/// counts that Hafs ayah as two.
+enum AyahHalf {
+  /// The reading's first ayah of the two.
+  first,
+
+  /// The reading's second.
+  second,
+}
+
 /// One ayah to play. At the start of a surah it opens with the basmala
 /// ([hasBasmala]): the basmala is heard as part of ayah 1, the way it is
 /// recited, so it is one item, not two.
@@ -21,6 +31,7 @@ class RecitationItem {
     required this.ayah,
     this.hasBasmala = false,
     this.entryId,
+    this.half,
     bool? basmalaWanted,
   }) : basmalaWanted = basmalaWanted ?? hasBasmala;
 
@@ -45,6 +56,20 @@ class RecitationItem {
   /// belongs to; null for any other queue.
   final String? entryId;
 
+  /// The part of the recording that is played; null for all of it.
+  final AyahHalf? half;
+
+  /// This item playing only [part] of its recording.
+  RecitationItem only(AyahHalf? part) => RecitationItem(
+    reciter: reciter,
+    surah: surah,
+    ayah: ayah,
+    hasBasmala: hasBasmala,
+    basmalaWanted: basmalaWanted,
+    entryId: entryId,
+    half: part,
+  );
+
   /// The same item said by [other]: it opens with the basmala when the item
   /// is meant to and [other] has a recording of it.
   RecitationItem recitedBy(Reciter other) => RecitationItem(
@@ -54,6 +79,7 @@ class RecitationItem {
     hasBasmala: basmalaWanted && other.basmalaFile != null,
     basmalaWanted: basmalaWanted,
     entryId: entryId,
+    half: half,
   );
 
   /// The reciter's id.
@@ -73,14 +99,17 @@ class RecitationItem {
       other.surah == surah &&
       other.ayah == ayah &&
       other.hasBasmala == hasBasmala &&
-      other.entryId == entryId;
+      other.entryId == entryId &&
+      other.half == half;
 
   @override
-  int get hashCode => Object.hash(reciter, surah, ayah, hasBasmala, entryId);
+  int get hashCode =>
+      Object.hash(reciter, surah, ayah, hasBasmala, entryId, half);
 
   @override
   String toString() =>
-      'RecitationItem(${reciter.id} $surah:$ayah${hasBasmala ? '+basmala' : ''})';
+      'RecitationItem(${reciter.id} $surah:$ayah${hasBasmala ? '+basmala' : ''}'
+      '${half == null ? '' : ' ${half!.name} half'})';
 }
 
 /// An ordered list of [RecitationItem]s with the name it is shown under.

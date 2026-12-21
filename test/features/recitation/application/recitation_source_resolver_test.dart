@@ -54,6 +54,29 @@ void main() {
     expect(store.saved, isEmpty);
   });
 
+  test('a file that runs into the next ayah stops before it', () async {
+    final jazaery = RecitersCatalogue.byId('warsh-jazaery')!;
+    RecitationItem kahf(int a) =>
+        RecitationItem(reciter: jazaery, surah: 18, ayah: a);
+    const end = Duration(milliseconds: 8660);
+    expect((await resolver.resolve(kahf(23))).end, end);
+    store.saved.add('warsh-jazaery/18/23');
+    expect((await resolver.resolve(kahf(23))).end, end);
+    expect((await resolver.resolve(kahf(24))).end, isNull);
+  });
+
+  test('half an ayah is played from, or up to, where it divides', () async {
+    final dosary = RecitersCatalogue.byId('warsh-dosary')!;
+    RecitationItem kursi(AyahHalf half) =>
+        RecitationItem(reciter: dosary, surah: 2, ayah: 255, half: half);
+    final first = await resolver.resolve(kursi(AyahHalf.first));
+    final second = await resolver.resolve(kursi(AyahHalf.second));
+    expect(first.start, isNull);
+    expect(first.end, const Duration(milliseconds: 11610));
+    expect(second.start, first.end);
+    expect(second.end, isNull);
+  });
+
   group('what is stepped over', () {
     final teacher = RecitersCatalogue.byId('minshawi-teacher')!;
     RecitationItem kursi(Reciter reciter) =>

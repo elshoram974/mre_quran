@@ -55,6 +55,40 @@ void main() {
     );
   });
 
+  test('a saved file that stops early is no longer than where it stops', () {
+    final kahf = RecitationItem(
+      reciter: RecitersCatalogue.byId('warsh-jazaery')!,
+      surah: 18,
+      ayah: 23,
+    );
+    // 64 kbps is 8,000 bytes a second: 17.5 seconds of file.
+    lengths.fromBytes(kahf, basmala: false, bytes: 140000);
+    expect(lengths.sized(kahf), const Duration(milliseconds: 8660));
+  });
+
+  test('a half of a saved file is as long as its part', () {
+    final dosary = RecitersCatalogue.byId('warsh-dosary')!;
+    RecitationItem kursi([AyahHalf? half]) =>
+        RecitationItem(reciter: dosary, surah: 2, ayah: 255, half: half);
+    // 128 kbps is 16,000 bytes a second: 60 seconds of file.
+    for (final item in [
+      kursi(),
+      kursi(AyahHalf.first),
+      kursi(AyahHalf.second),
+    ]) {
+      lengths.fromBytes(item, basmala: false, bytes: 960000);
+    }
+    expect(lengths.sized(kursi()), const Duration(seconds: 60));
+    expect(
+      lengths.sized(kursi(AyahHalf.first)),
+      const Duration(milliseconds: 11610),
+    );
+    expect(
+      lengths.sized(kursi(AyahHalf.second)),
+      const Duration(milliseconds: 60000 - 11610),
+    );
+  });
+
   test('one clip moves the rate only part of the way', () {
     lengths.measured(
       item(2),

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
 import 'package:mre_quran/features/quran_text/application/tafsir_provider.dart';
 import 'package:mre_quran/features/recitation/domain/clip_map.dart';
+import 'package:mre_quran/features/recitation/domain/recitation_item.dart';
 
 void main() {
   final ClipMap map = ClipMap({
@@ -44,6 +45,24 @@ void main() {
     );
   });
 
+  test('an ayah counted as two gives each its half', () {
+    const hafs = AyahRef(2, 255);
+    final ClipMap m = ClipMap({
+      const AyahRef(2, 253): [hafs],
+      const AyahRef(2, 254): [hafs],
+    });
+    expect(m.halfOf(const AyahRef(2, 253), hafs), AyahHalf.first);
+    expect(m.halfOf(const AyahRef(2, 254), hafs), AyahHalf.second);
+    expect(m.editionOf(hafs), const AyahRef(2, 253));
+    expect(m.editionOf(hafs, half: AyahHalf.first), const AyahRef(2, 253));
+    expect(m.editionOf(hafs, half: AyahHalf.second), const AyahRef(2, 254));
+  });
+
+  test('an ayah that is whole in the edition has no half', () {
+    expect(map.halfOf(const AyahRef(2, 1), const AyahRef(2, 2)), isNull);
+    expect(map.halfOf(const AyahRef(3, 4), const AyahRef(3, 4)), isNull);
+  });
+
   test('the Basmala of Al-Fatiha has no ayah in a reading that skips it', () {
     expect(map.editionOf(const AyahRef(1, 1)), isNull);
   });
@@ -58,6 +77,11 @@ void main() {
         final real = ClipMap(raw);
         for (final entry in raw.entries) {
           for (final hafs in entry.value) {
+            expect(
+              real.editionOf(hafs, half: real.halfOf(entry.key, hafs)),
+              entry.key,
+              reason: '$name ${entry.key} -> $hafs and back',
+            );
             final back = real.editionOf(hafs);
             expect(back, isNotNull, reason: '$name $hafs');
             expect(

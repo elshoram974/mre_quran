@@ -160,9 +160,13 @@ class _IdlePanel extends ConsumerWidget {
         // The recordings are numbered as Hafs: an edition's ayah may be two
         // of Hafs's.
         final map = await ref.read(clipMapProvider.future);
+        final from = map.hafsOf(ayah).first;
+        final to = map.hafsOf(last).last;
         await controller.playSpan(
-          from: map.hafsOf(ayah).first,
-          to: map.hafsOf(last).last,
+          from: from,
+          to: to,
+          fromHalf: map.halfOf(ayah, from),
+          toHalf: map.halfOf(last, to),
         );
       } else if (toEnd) {
         await controller.playFromAyah(ayah);

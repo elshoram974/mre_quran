@@ -1,4 +1,5 @@
 import '../../quran_index/domain/quran_metadata.dart';
+import '../data/clip_cuts.dart';
 import '../domain/recitation_item.dart';
 
 /// How long the recordings are: ones the player measured (exact), ones worked
@@ -33,7 +34,7 @@ class ClipLengths {
 
   static String _key(RecitationItem item, bool basmala) => basmala
       ? '${item.reciterId}|basmala'
-      : '${item.reciterId}|${item.surah}|${item.ayah}';
+      : '${item.reciterId}|${item.surah}|${item.ayah}|${item.half?.index}';
 
   /// Remembers that the recording (the basmala's when [basmala]) of [item]
   /// is [length] long, as the player measured it.
@@ -49,7 +50,8 @@ class ClipLengths {
   }
 
   void _sample(RecitationItem item, bool basmala, Duration length) {
-    if (!basmala) {
+    // Half an ayah says nothing about how long its letters take.
+    if (!basmala && item.half == null) {
       (_ayahsByReciter[item.reciterId] ??=
               <AyahRef, Duration>{})[item.ayahRef] =
           length;
@@ -68,9 +70,12 @@ class ClipLengths {
     final key = _key(item, basmala);
     if (_exact.containsKey(key)) return;
     final bytesPerSecond = item.reciter.kbps * 1000 / 8;
-    final length = Duration(
-      microseconds: (bytes / bytesPerSecond * 1e6).round(),
-    );
+    var length = Duration(microseconds: (bytes / bytesPerSecond * 1e6).round());
+    if (!basmala) {
+      final (:start, :end) = ClipCuts.of(item);
+      if (end != null && end < length) length = end;
+      if (start != null) length -= start;
+    }
     if (length <= Duration.zero) return;
     _sized[key] = length;
     _sample(item, basmala, length);

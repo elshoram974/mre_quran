@@ -25,6 +25,7 @@ import '../domain/qiraa.dart';
 import '../domain/reciter.dart';
 import '../domain/sleep_timer.dart';
 import '../domain/surah_bar.dart';
+import '../data/clip_cuts.dart';
 import '../data/reciters_catalogue.dart';
 import 'clip_lengths.dart';
 import 'last_played_provider.dart';
@@ -318,11 +319,13 @@ final recitationControllerProvider =
 /// nothing plays. While a surah's basmala plays it is its first ayah: the
 /// basmala itself is told by [RecitationState.basmalaSurah].
 final currentAyahProvider = Provider<AyahRef?>((ref) {
-  final hafs = ref.watch(
-    recitationControllerProvider.select((state) => state.item?.ayahRef),
+  final (hafs, half) = ref.watch(
+    recitationControllerProvider.select(
+      (state) => (state.item?.ayahRef, state.item?.half),
+    ),
   );
   if (hafs == null) return null;
-  return ref.watch(clipMapProvider).value?.editionOf(hafs);
+  return ref.watch(clipMapProvider).value?.editionOf(hafs, half: half);
 });
 
 /// One place in the engine's playlist: a recording of an item, in which
@@ -527,31 +530,46 @@ class RecitationController extends Notifier<RecitationState>
   }
 
   /// Plays one ayah of the Mushaf edition (two clips when the reading's ayah
-  /// holds two Hafs ayahs).
+  /// holds two Hafs ayahs, half a clip when it is half of one).
   Future<void> playAyah(AyahRef editionAyah) => _playBuilt(() async {
     final reciter = ref.read(currentReciterProvider);
     final map = await ref.read(clipMapProvider.future);
     return RecitationQueue(<RecitationItem>[
       for (final hafs in map.hafsOf(editionAyah))
-        RecitationItem(reciter: reciter, surah: hafs.surah, ayah: hafs.ayah),
+        RecitationItem(
+          reciter: reciter,
+          surah: hafs.surah,
+          ayah: hafs.ayah,
+          half: map.halfOf(editionAyah, hafs),
+        ),
     ]);
   });
 
   /// Plays from [editionAyah] to the end of its surah, then on to the next
   /// surahs when the person allows it.
-  Future<void> playFromAyah(AyahRef editionAyah, {String? title}) =>
-      _playBuilt(() async {
-        final reciter = ref.read(currentReciterProvider);
-        final map = await ref.read(clipMapProvider.future);
-        final metadata = await ref.read(quranMetadataProvider.future);
-        return RecitationQueue.fromAyah(
-          reciter,
-          map.hafsOf(editionAyah).first,
-          (surah) => metadata.surahs[surah - 1].ayahCount,
-          continueIntoNext: true,
-          title: title,
-        );
-      });
+  Future<void> playFromAyah(AyahRef editionAyah, {String? title}) => _playBuilt(
+    () async {
+      final reciter = ref.read(currentReciterProvider);
+      final map = await ref.read(clipMapProvider.future);
+      final metadata = await ref.read(quranMetadataProvider.future);
+      final first = map.hafsOf(editionAyah).first;
+      final queue = RecitationQueue.fromAyah(
+        reciter,
+        first,
+        (surah) => metadata.surahs[surah - 1].ayahCount,
+        continueIntoNext: true,
+        title: title,
+      );
+      // Starting at the second ayah of a split one leaves the first out.
+      final half = map.halfOf(editionAyah, first);
+      if (half != AyahHalf.second || queue.isEmpty) return queue;
+      return RecitationQueue(
+        <RecitationItem>[queue.items.first.only(half), ...queue.items.skip(1)],
+        title: title,
+        continuesToNextSurah: true,
+      );
+    },
+  );
 
   /// Plays one ayah given in Hafs numbering, the numbering of the recordings,
   /// whatever Mushaf edition is open. For an ayah of the open edition use
@@ -603,7 +621,9 @@ class RecitationController extends Notifier<RecitationState>
   /// 99, 0 without end). [reciterId] null is the current reciter.
   /// [repeatEach] plays each ayah that many times in this queue alone, without
   /// touching the saved choice. A [lesson] leaves the person's own listening
-  /// as it was (see [RecitationQueue.lesson]).
+  /// as it was (see [RecitationQueue.lesson]). A span of the Mushaf edition
+  /// that opens on the second half of [from] ([fromHalf]) or closes on the
+  /// first half of [to] ([toHalf]) leaves the other half out.
   Future<void> playSpan({
     required AyahRef from,
     required AyahRef to,
@@ -612,14 +632,21 @@ class RecitationController extends Notifier<RecitationState>
     String? reciterId,
     int? repeatEach,
     bool lesson = false,
+    AyahHalf? fromHalf,
+    AyahHalf? toHalf,
   }) => _playBuilt(
     () async {
       final metadata = await ref.read(quranMetadataProvider.future);
-      return RecitationQueue(
-        _spanItems(metadata, _reciterFor(reciterId), from, to),
-        title: title,
-        lesson: lesson,
-      );
+      final items = _spanItems(metadata, _reciterFor(reciterId), from, to);
+      if (items.isNotEmpty) {
+        if (fromHalf == AyahHalf.second && items.first.ayahRef == from) {
+          items.first = items.first.only(fromHalf);
+        }
+        if (toHalf == AyahHalf.first && items.last.ayahRef == to) {
+          items.last = items.last.only(toHalf);
+        }
+      }
+      return RecitationQueue(items, title: title, lesson: lesson);
     },
     repeat: repeat,
     repeatEach: repeatEach,
@@ -2299,7 +2326,12 @@ class RecitationController extends Notifier<RecitationState>
         now.difference(last).abs() < lastPlayedSaveEvery) {
       return;
     }
-    final record = LastPlayed.ofQueue(state.queue, item, state.position);
+    // Kept as a place in the whole file, which is what a resume plays.
+    final record = LastPlayed.ofQueue(
+      state.queue,
+      item,
+      state.position + (ClipCuts.of(item).start ?? Duration.zero),
+    );
     if (record == null) return;
     _lastSaved = now;
     unawaited(

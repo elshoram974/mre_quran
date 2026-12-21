@@ -2504,3 +2504,44 @@ the same cache.
   `SnackBarsOverModals` gives them another above the navigator, which takes touches only on the snack bar.
 - **Assets:** `pubspec.yaml` names folders; a file is named only where its folder holds others that stay out of the
   app.
+
+
+## D-175: A recording that runs into its neighbour is cut, and half an ayah plays from where it divides
+
+- **Asked** (2026-12-20): in some ayahs of the other readings the beginning is heard again, as if the timings were
+  wrong.
+- **Found:** the app has no timings: every ayah is its own EveryAyah file, cut by them from a recording of the whole
+  surah and numbered as Hafs counts. The same words come twice for two reasons.
+  1. A cut made late. The end of every file was compared, sample by sample, with the start of the next
+     (12,472 files of the two Warsh reciters, a smoothed signal so that a cut between two samples hides nothing):
+     eleven files of Yassin Al-Jazaery end with the very sound the next begins with (19:30 for 10.3 s, 18:23 8.8 s,
+     42:32 7.4 s, 47:20 4.9 s, 48:18 1.8 s, 79:23 1.2 s, 37:141 1.1 s, 37:126, 37:105, 21:69, 30:4), none worth a cut
+     in Ibrahim Al-Dosary. Copies of 0.34 s or less scoring under 0.95 (21:93, 24:56, 23:97, 107:4) and the
+     weaker matches were left alone: they are not proved.
+  2. A reading that counts one Hafs ayah as two (20 in Warsh and Qalun, 20 in Duri, `riwayat/*_hafs.txt`). Each of
+     the two ayahs played the whole file, so the second began again from the first words (Warsh 2:254 played 2:255
+     from «الله لا إله إلا هو»).
+- **Decision:** `ClipCuts` (`data/clip_cuts.dart`) says where a reciter's file stops (`_ends`) and where the second
+  ayah of a split one begins (`_splits`). `RecitationSource` carries `start` and `end` and the engine plays a
+  `ClippingAudioSource`; the file is not changed. A `RecitationItem` has a `half`; `ClipMap.halfOf` and
+  `editionOf(half:)` turn the Mushaf ayah into the half and back; `playAyah`, `playFromAyah` and `playSpan`
+  (`fromHalf`, `toHalf`) use them, so the highlight follows the half. The place kept for a resume is a place in the
+  whole file, which is what a resume plays; `ClipLengths` counts the part, not the file.
+- **How the splits were found** (40: 20 ayahs, 2 reciters): the word times of a transcription (Whisper
+  large-v3-turbo, on the maker's machine, nothing of it ships) placed the cut in the pause after the first ayah's
+  last word, or the quietest moment near it; both halves were then transcribed again and each ends and begins on the
+  right words. Ibrahim's are in pauses of 0.8 to 1.2 s; thirteen of Yassin's in pauses of 0.1 to 1 s, seven where he
+  goes on without one.
+- **Not covered:** the Hafs reciters were not scanned for copies, and a Qalun or Duri Mushaf hears them, so there a
+  split ayah still plays whole. Duri's own twenty differ from Warsh's, so the Warsh reciters' splits serve it only
+  where they agree. A file that lost its end to the next one, with no copy, is found only by transcribing every
+  file. mp3quran has whole-surah recordings with ayah times, in the reading's own count, for both Warsh reciters
+  (every surah's count and order checked; Ibrahim's end times overlap in 43 surahs, up to 58 s, so only the
+  start times could be used): not used here.
+- **Checked** (Android arm64 emulator, iOS simulator; a throwaway probe, not kept): `end` and `start` are honoured on
+  both: 18:23 plays to 8.66 s, 30:4 from 2.12 s lasts 8.85 s, 2:255 of Ibrahim in two parts is 11.61 s + the rest
+  (Android: 65.59 s, no gap, total equal to the whole file's; iOS: 67.99 s = 79.60 s - 11.61 s). Ibrahim's files are
+  variable-frame MP3 labelled 128 kbps (2:255: 79.43 s true): Android reads the length as a constant bitrate
+  (77.2 s) and seeks by it, iOS reads the true time. Where Android's seek lands, measured for the 40 splits, is at
+  most 0.12 s from the written point (Ibrahim; Yassin 0.03 s), inside the pauses, so no correction per platform. A
+  cut by `end` alone starts at the file's start and is exact.

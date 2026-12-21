@@ -1503,6 +1503,90 @@ void main() {
     );
   });
 
+  group('an ayah Warsh counts as two', () {
+    // Hafs 2:255 is Warsh 2:253 and 2:254.
+    final warsh = ClipMap({
+      const AyahRef(2, 253): [const AyahRef(2, 255)],
+      const AyahRef(2, 254): [const AyahRef(2, 255)],
+      const AyahRef(2, 255): [const AyahRef(2, 256)],
+    });
+    const divide = Duration(milliseconds: 11610);
+
+    Future<void> open() async {
+      build(edition: MushafEditions.warsh, map: warsh);
+      await container.read(clipMapProvider.future);
+    }
+
+    test('the second one alone starts where it begins', () async {
+      await open();
+      await controller().playAyah(const AyahRef(2, 254));
+      await _pump();
+      expect(path(engine.setCalls.single), endsWith('002255.mp3'));
+      expect(engine.setCalls.single.start, divide);
+      expect(engine.setCalls.single.end, isNull);
+      expect(container.read(currentAyahProvider), const AyahRef(2, 254));
+    });
+
+    test('the first one alone stops there', () async {
+      await open();
+      await controller().playAyah(const AyahRef(2, 253));
+      await _pump();
+      expect(engine.setCalls.single.start, isNull);
+      expect(engine.setCalls.single.end, divide);
+      expect(container.read(currentAyahProvider), const AyahRef(2, 253));
+    });
+
+    test('playing on from the second leaves the first out', () async {
+      await open();
+      await controller().playFromAyah(const AyahRef(2, 254));
+      await _pump();
+      expect(engine.setCalls.single.start, divide);
+      expect(current().queue.items.first.half, AyahHalf.second);
+      expect(current().queue.items[1].half, isNull);
+      expect(container.read(currentAyahProvider), const AyahRef(2, 254));
+    });
+
+    test('playing on from the first plays the file whole', () async {
+      await open();
+      await controller().playFromAyah(const AyahRef(2, 253));
+      await _pump();
+      expect(engine.setCalls.single.start, isNull);
+      expect(engine.setCalls.single.end, isNull);
+    });
+
+    test('a span opens and closes on the halves chosen', () async {
+      await open();
+      await controller().playSpan(
+        from: const AyahRef(2, 255),
+        to: const AyahRef(2, 256),
+        fromHalf: AyahHalf.second,
+      );
+      await _pump();
+      expect(current().queue.items.map((i) => i.half), [AyahHalf.second, null]);
+
+      await controller().playSpan(
+        from: const AyahRef(2, 254),
+        to: const AyahRef(2, 255),
+        toHalf: AyahHalf.first,
+      );
+      await _pump();
+      expect(current().queue.items.map((i) => i.half), [null, AyahHalf.first]);
+    });
+
+    test('its place is kept as a place in the whole file', () async {
+      await open();
+      await controller().playAyah(const AyahRef(2, 254));
+      await _pump();
+      engine.tick(const Duration(seconds: 3));
+      await controller().pause();
+      await _pump();
+      expect(
+        lastPlayedRepo.value!.positionMs,
+        (divide + const Duration(seconds: 3)).inMilliseconds,
+      );
+    });
+  });
+
   group('repeat', () {
     test('the queue repeats N times and then ends', () async {
       build();
