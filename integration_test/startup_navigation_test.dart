@@ -25,6 +25,8 @@ import 'package:mre_quran/features/settings/application/settings_provider.dart';
 import 'package:mre_quran/features/settings/domain/app_settings.dart';
 import 'package:mre_quran/main.dart' as app;
 
+import 'support/put_off_download.dart';
+
 /// Exercises the real application across startup, reader, shortcuts and
 /// reminder destinations. Native launcher taps need a separate Android test.
 /// Run with `flutter drive --no-dds --profile
@@ -76,6 +78,7 @@ void main() {
       await container.read(readingPositionProvider.notifier).setPage(1);
       router.go(AppRoute.reader.path);
       await run(const Duration(seconds: 3));
+      await putOffDownload(tester, run);
       if (find.byTooltip('الفهرس').hitTestable().evaluate().isEmpty) {
         await tester.tapAt(tester.getCenter(find.byType(Scaffold).first));
         await run();
@@ -156,9 +159,10 @@ void main() {
       expect(find.textContaining('الخطوة'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await run();
+      // Tools, the third tab, where the adhkar live.
       expect(
         tester.widget<ExpandingNavBar>(find.byType(ExpandingNavBar)).index,
-        1,
+        2,
       );
 
       unawaited(

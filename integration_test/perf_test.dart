@@ -17,6 +17,8 @@ import 'package:mre_quran/features/quran_index/presentation/quran_index_page.dar
 import 'package:mre_quran/features/quran_text/application/quran_text_providers.dart';
 import 'package:mre_quran/main.dart' as app;
 
+import 'support/put_off_download.dart';
+
 /// Frame-timing scenarios, one report per phase. Run with:
 /// `flutter drive --no-dds --profile
 ///  --driver=test_driver/perf_driver.dart
@@ -41,17 +43,7 @@ void main() {
         .read(hintsProvider.notifier)
         .take(AppHint.configureAdhan);
     await tester.pumpAndSettle();
-    // The printed Mushaf's download is offered over the reader at no fixed
-    // moment, and covers the tab bar: it is put off wherever it is met.
-    Future<void> putOffDownload() async {
-      final later = find.text('المتابعة دون تنزيل');
-      if (later.evaluate().isNotEmpty) {
-        await tester.tap(later);
-        await tester.pumpAndSettle();
-      }
-    }
-
-    await putOffDownload();
+    await putOffDownload(tester, tester.pumpAndSettle);
     WidgetController.hitTestWarningShouldBeFatal = true;
     addTearDown(() => WidgetController.hitTestWarningShouldBeFatal = false);
 
@@ -65,7 +57,7 @@ void main() {
           tester.widget<ExpandingNavBar>(find.byType(ExpandingNavBar)).index;
       // The offer may come between the tap and the bar: one more try.
       for (var attempt = 0; attempt < 2; attempt++) {
-        await putOffDownload();
+        await putOffDownload(tester, tester.pumpAndSettle);
         final tabs = find.descendant(
           of: find.byType(ExpandingNavBar),
           matching: find.byType(InkWell),
