@@ -114,26 +114,23 @@ settled: CC0, credited on the licences screen anyway (`creditsAudioSunrise`).
   about 40 dB above it, and has decayed by 22.25 s, so the cut ends in quiet. The result: mean -20.1 dB, peak
   -1.4 dB. **Listen once before a release.**
 
-## The app's own sounds: counting and notifications
+## The app's own sounds: counting
 
 Made for this app by `tool/audio/build_app_sounds.py`, which computes them from a few decaying sine waves: nothing is
 recorded or sampled, so no third party has a right in them and they need no licence or permission; they are the app's,
-like its code (`docs/DECISIONS.md` D-186). No sound has more than one pitch, so none is a tune. 16-bit PCM throughout
-(no codec), mono, 44.1 kHz for the counting sounds and 22.05 kHz for the notifications, starting and ending at exact
-zero. The counting sounds play on Android through a `SoundPool` as system sonification and on iOS as system sounds
-(the iOS bundle lists the same WAV files, `pubspec.yaml`). Rebuild with `python3 tool/audio/build_app_sounds.py` and
-never edit the outputs by hand. **Listen to each once before a release.**
+like its code (`docs/DECISIONS.md` D-186). No sound has more than one pitch, so none is a tune. 16-bit PCM, mono,
+44.1 kHz, starting and ending at exact zero. They play on Android through a `SoundPool` as system sonification and on
+iOS as system sounds (the iOS bundle lists the same WAV files, `pubspec.yaml`). Rebuild with
+`python3 tool/audio/build_app_sounds.py` and never edit the outputs by hand. **Listen to each once before a release.**
+
+No notification plays a synthesised sound: the bells and tones made for them were taken out (D-198), and the adhkar,
+fasting, personal and prayer-time (without an adhan) notices play the phone's own notification sound.
 
 | id | Files | What it is | Used for | Loudest 400 ms (LUFS) | True peak (dBTP) |
 |---|---|---|---|---|---|
 | `count_tick` | `res/raw/count_tick.wav` (6,218 B, SHA-256 `c0a31969…09e8ae`) | a soft tap on wood; 0.07 s | one repeat counted (adhkar, duas, tasbih) | -23 (a tap) | -1.1 |
 | `count_step` | `res/raw/count_step.wav` (30,032 B, SHA-256 `2705a8ed…aa4e4d`) | one wooden chime; 0.34 s | a dhikr or a lap is done | -16 | -1.1 |
 | `count_done` | `res/raw/count_done.wav` (68,840 B, SHA-256 `ca60a400…8a8cce`) | the chime twice; 0.78 s | the list or the day's goal is done | -12 | -1.1 |
-| `notify_adhkar` | `res/raw/notify_adhkar.wav` (88,244 B, SHA-256 `9d18839c…09fee9`); iOS `assets/adhan/ios/notify_adhkar.caf` (88,292 B, SHA-256 `8f0304af…e07edb`) | one long warm bell (659 Hz); 2.0 s | adhkar reminders, and the adhkar after a prayer | -10 | -1.0 |
-| `notify_fasting` | `res/raw/notify_fasting.wav` (57,374 B, SHA-256 `723edbaa…ba078f`); iOS `assets/adhan/ios/notify_fasting.caf` (57,422 B, SHA-256 `0b1e01ee…4d7ff2`) | two quick high chimes (1046 Hz); 1.3 s | fasting reminders | -10 | -0.9 |
-| `notify_custom` | `res/raw/notify_custom.wav` (52,964 B, SHA-256 `5fe3eed1…239915`); iOS `assets/adhan/ios/notify_custom.caf` (53,012 B, SHA-256 `1fb6250b…c0f4ac`) | three knocks on wood (740 Hz); 1.2 s | the person's own reminders | -12 | -1.1 |
-| `notify_prayer` | `res/raw/notify_prayer.wav` (141,164 B, SHA-256 `500c5822…902304`); iOS `assets/adhan/ios/notify_prayer.caf` (141,212 B, SHA-256 `9b3aede2…1432d7`) | two slow strokes of a deep bell (523 Hz); 3.2 s | the notice at a prayer time when the adhan does not play | -10 | -1.1 |
-| `notify_hadith` | `res/raw/notify_hadith.wav` (105,884 B, SHA-256 `a20da9f3…df58c0`); iOS `assets/adhan/ios/notify_hadith.caf` (105,932 B, SHA-256 `41ef68ef…314f3d`) | one low tone swelling in with no stroke (440 Hz); 2.4 s | the hadith about the prayer | -13 | -8.0 |
 
 ## Where the downloads are served from
 

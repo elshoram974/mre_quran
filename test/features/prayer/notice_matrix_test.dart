@@ -10,6 +10,7 @@ import 'package:mre_quran/features/prayer/domain/prayer_alerts.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
 
 import '../../helpers/notice_phone.dart';
+import '../../helpers/prayer_hadith_fixtures.dart';
 
 /// Every setting that changes a prayer notice, turned on, off and moved, on an
 /// Android phone and an iPhone: what the phone holds afterwards must be what
@@ -24,9 +25,8 @@ const Set<String> _whatTheNoticesDoNotShow = {
 };
 
 /// The kinds of notice a change may touch; any other kind is left as it was,
-/// with the same id and the same words and time. The hadith notice keeps its
-/// distance from the others, so it may move whenever they do.
-const Set<Kind> _alwaysMoving = {Kind.hadith, Kind.renew};
+/// with the same id and the same words and time.
+const Set<Kind> _alwaysMoving = {Kind.renew};
 
 final Map<String, Set<Kind>> _mayChange = {
   'fajr alert off': {Kind.atTime, Kind.before, Kind.sunrise, ..._alwaysMoving},
@@ -48,7 +48,8 @@ final Map<String, Set<Kind>> _mayChange = {
   'iqama without sound': {Kind.iqama, ..._alwaysMoving},
   'adhkar after off': {Kind.after, ..._alwaysMoving},
   'adhkar after in 20 minutes': {Kind.after, ..._alwaysMoving},
-  'hadith off': _alwaysMoving,
+  // The hadith is in the words of the notice at a prayer's time.
+  'hadith off': {Kind.atTime, ..._alwaysMoving},
   'birdsong off': {Kind.sunrise, ..._alwaysMoving},
   'adhan off': {Kind.atTime, ..._alwaysMoving},
   'adhan voice': _alwaysMoving,
@@ -56,6 +57,8 @@ final Map<String, Set<Kind>> _mayChange = {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  final hadithBook = DiskPrayerHadithSource.book();
 
   final everything = PrayerSettings(
     alerts: DailyPrayer.values.toSet(),
@@ -107,6 +110,16 @@ void main() {
         case Kind.atTime:
           expect(s.alerts, contains(h.prayer), reason: reason);
           expect(h.countdown, isFalse, reason: reason);
+          // It carries the day's hadith about its prayer, and opens it; with
+          // the hadith off it says nothing of one.
+          final said = hadithBook.forPrayer(h.prayer, h.at)!;
+          final carries =
+              s.hadithReminder && features.has(AppFeature.prayerHadith);
+          expect(
+            h.body,
+            carries ? contains(said.text) : isNot(contains(said.text)),
+            reason: reason,
+          );
         case Kind.before:
           expect(s.alerts, contains(h.prayer), reason: reason);
           expect(s.beforeReminder, isTrue, reason: reason);
@@ -141,10 +154,6 @@ void main() {
         case Kind.sunrise:
           expect(s.alerts, contains(DailyPrayer.fajr), reason: reason);
           expect(a.sunriseBirds, isTrue, reason: reason);
-        case Kind.hadith:
-          expect(s.alerts, contains(h.prayer), reason: reason);
-          expect(s.hadithReminder, isTrue, reason: reason);
-          expect(features.has(AppFeature.prayerHadith), isTrue, reason: reason);
       }
     }
     // Where each is held.
@@ -332,7 +341,7 @@ void main() {
         var moved = 0;
         for (final MapEntry(:key, :value) in before.entries) {
           final now = after[key];
-          if (value.kind == Kind.hadith || value.kind == Kind.renew) continue;
+          if (value.kind == Kind.renew) continue;
           if (value.kind == Kind.sunrise) {
             expect(now?.look, value.look, reason: 'sunrise #$key');
             continue;
@@ -489,7 +498,7 @@ void main() {
           PrayerAlertPlan.firstBeforeId,
           PrayerAlertPlan.firstIqamaId,
           PrayerAlertPlan.firstSunriseId,
-          PrayerAlertPlan.firstHadithId,
+          PrayerAlertPlan.retiredHadithId,
         ]) {
           for (final day in [0, 3, 30, 31]) {
             final id = first + day * 5;

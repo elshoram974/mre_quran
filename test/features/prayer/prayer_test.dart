@@ -330,9 +330,6 @@ void main() {
         now: _now,
         days: PrayerAlertPlan.maxDays,
         sunrise: true,
-        hadith: (prayer, day) => day.day.isEven
-            ? PrayerAlertKind.hadithBefore
-            : PrayerAlertKind.hadithAfter,
       );
       expect(alerts.map((a) => a.id).toSet(), hasLength(alerts.length));
       for (final kind in PrayerAlertKind.values) {
@@ -343,8 +340,6 @@ void main() {
           PrayerAlertKind.beforePrayer => PrayerAlertPlan.firstBeforeId,
           PrayerAlertKind.iqama => PrayerAlertPlan.firstIqamaId,
           PrayerAlertKind.sunrise => PrayerAlertPlan.firstSunriseId,
-          PrayerAlertKind.hadithBefore ||
-          PrayerAlertKind.hadithAfter => PrayerAlertPlan.firstHadithId,
         };
         expect(
           alerts

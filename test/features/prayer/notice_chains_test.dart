@@ -151,7 +151,7 @@ void main() {
           }
           // The prayers' kinds have each their own range.
           final kinds = {for (final h in p.held()) h.kind};
-          expect(kinds.length, greaterThanOrEqualTo(android ? 6 : 4));
+          expect(kinds.length, greaterThanOrEqualTo(android ? 5 : 4));
         },
       );
 
@@ -356,73 +356,29 @@ void main() {
       }
     });
 
-    test('turning the hadith on gives them their share and no more: what '
-        'gives way is the furthest of the reminders, never a prayer time, '
-        'the sunrise, the notice to open the app or another chain', () async {
+    test('turning the hadith on adds no notice: the same ones are held at '
+        'the same times, with the words at a prayer\'s time', () async {
       final p = everything(TargetPlatform.iOS);
       p.prayers.settings = p.prayers.settings.copyWith(hadithReminder: false);
       await p.start(every: true);
       final before = {for (final h in p.held()) h.id: h};
-      expect(before.values.where((h) => h.kind == Kind.hadith), isEmpty);
       await p.notifier.setHadithReminder(true);
       await p.settle();
       final after = {for (final h in p.held()) h.id: h};
       expect(p.everyDuplicate(), isEmpty);
-      expect(after.length, lessThanOrEqualTo(64));
-
-      final added = after.values.where((h) => h.kind == Kind.hadith).toList();
-      expect(added, isNotEmpty, reason: 'the hadith must reach the phone');
-      expect(
-        added.length,
-        lessThanOrEqualTo(PrayerAlertPlan.hadithShare(47)),
-        reason: 'more than their share',
-      );
-      final gone = [
-        for (final h in before.values)
-          if (!after.containsKey(h.id)) h,
-      ];
-      expect(gone, isNotEmpty, reason: 'the full plan had no room for them');
-      expect(
-        gone.length,
-        lessThanOrEqualTo(added.length),
-        reason: 'the hadith took more than the room they came in',
-      );
-      for (final h in gone) {
-        expect(
-          const {Kind.before, Kind.after, Kind.iqama},
-          contains(h.kind),
-          reason: '${h.kind.name} #${h.id} gave way',
-        );
-        expect(
-          PrayerAlertPlan.owns(h.id),
-          isTrue,
-          reason: '#${h.id} is of another chain',
-        );
-      }
-      // What gives way is the furthest: every reminder that stays is nearer
-      // than every one that went.
-      final kept = [
-        for (final h in after.values)
-          if (before.containsKey(h.id) &&
-              const {Kind.before, Kind.after, Kind.iqama}.contains(h.kind))
-            h,
-      ];
-      for (final h in gone) {
-        for (final stays in kept) {
-          expect(
-            stays.at.isAfter(h.at),
-            isFalse,
-            reason:
-                '${stays.kind.name} #${stays.id} stays, '
-                '${h.kind.name} #${h.id} nearer went',
-          );
+      expect(after.keys, unorderedEquals(before.keys));
+      var carried = 0;
+      for (final h in after.values) {
+        final was = before[h.id]!;
+        expect(h.at, was.at, reason: '#${h.id}');
+        if (h.kind != Kind.atTime) {
+          expect(h.look, was.look, reason: '#${h.id}');
+          continue;
         }
+        expect(h.body.length, greaterThan(was.body.length), reason: '#${h.id}');
+        carried++;
       }
-      // Everything else is as it was.
-      for (final h in before.values) {
-        if (gone.contains(h)) continue;
-        expect(after[h.id]?.look, h.look, reason: '${h.kind.name} #${h.id}');
-      }
+      expect(carried, greaterThan(0));
     });
   });
 

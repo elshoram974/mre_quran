@@ -79,9 +79,7 @@ internal object PrayerSoonNotice {
         val notifications = NotificationManagerCompat.from(context)
         if (!notifications.areNotificationsEnabled()) return
         val channel = alarm.getString("channel")
-        // A calm notice (the hadith) shows no banner.
-        val calm = alarm.optBoolean("calm")
-        ensureChannel(context, channel, alarm.optString("channelName", "Prayer"), alarm.optSound(), calm)
+        ensureChannel(context, channel, alarm.optString("channelName", "Prayer"), alarm.optSound())
         val body = alarm.optString("body")
         val builder = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_mre)
@@ -89,8 +87,8 @@ internal object PrayerSoonNotice {
             .setContentText(body)
             // A long body reads whole when the notice is opened.
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-            // A banner for every notice but a calm one: the app open or not.
-            .setPriority(if (calm) NotificationCompat.PRIORITY_DEFAULT else NotificationCompat.PRIORITY_HIGH)
+            // A banner on top of the screen, the app open or not.
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setWhen(alarm.getLong("at"))
             .setAutoCancel(true)
             .setSilent(quiet || silent(alarm, config))
@@ -140,17 +138,15 @@ internal object PrayerSoonNotice {
 
     /**
      * Makes the channel as the plugin makes the same channel: at high
-     * importance, so every notice shows as a banner, the app open or not (a
-     * [calm] one at default importance, with no banner), with [sound] (a raw
-     * resource) or the phone's notification sound. A channel
+     * importance, so every notice shows as a banner, the app open or not, with
+     * [sound] (a raw resource) or the phone's notification sound. A channel
      * that exists keeps its sound and importance and only takes the new
      * [name], so it follows the app's language.
      */
-    private fun ensureChannel(context: Context, id: String, name: String, sound: String?, calm: Boolean = false) {
+    private fun ensureChannel(context: Context, id: String, name: String, sound: String?) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = context.getSystemService(NotificationManager::class.java)
-        val importance = if (calm) NotificationManager.IMPORTANCE_DEFAULT else NotificationManager.IMPORTANCE_HIGH
-        val channel = NotificationChannel(id, name, importance).apply {
+        val channel = NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH).apply {
             if (sound != null) {
                 setSound(
                     Uri.parse("android.resource://${context.packageName}/raw/$sound"),

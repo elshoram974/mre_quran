@@ -265,7 +265,7 @@ void main() {
       expect(find.text('Prayer alarms'), findsOneWidget);
     });
 
-    test('every notification but the alarm has a sound of its own, bundled '
+    test('a notification with a sound of its own has one no other has, bundled '
         'for Android and iOS', () {
       final soon = ReminderChannel.values
           .where((channel) => channel.isPrayerSoon)
@@ -282,9 +282,17 @@ void main() {
       // An alarm set before or after a prayer rings as before.
       expect(ReminderChannel.alarm.sound, isNull);
 
+      // These ring as the phone's own notifications do.
+      expect(ReminderChannel.values.where((channel) => channel.sound == null), [
+        ReminderChannel.adhkar,
+        ReminderChannel.prayer,
+        ReminderChannel.fasting,
+        ReminderChannel.custom,
+        ReminderChannel.alarm,
+      ]);
       // Told apart by ear: no two kinds share a sound.
       final sounding = ReminderChannel.values
-          .where((channel) => channel != ReminderChannel.alarm)
+          .where((channel) => channel.sound != null)
           .toList();
       expect({
         for (final channel in sounding) channel.sound!,
@@ -313,17 +321,14 @@ void main() {
         expect(rules, isNotEmpty, reason: '${channel.name} in keep.xml');
       }
 
-      // The channels replaced are removed, and no live id is one of them: a
-      // channel keeps its sound and importance.
+      // No channel in use is one of those removed, and none is listed twice.
       final live = {for (final channel in ReminderChannel.values) channel.id};
       expect(live, hasLength(ReminderChannel.values.length));
       expect(live.intersection(ReminderChannel.legacyIds.toSet()), isEmpty);
-      for (final channel in ReminderChannel.values) {
-        final replaces = channel.replaces;
-        if (replaces != null) {
-          expect(ReminderChannel.legacyIds, contains(replaces));
-        }
-      }
+      expect(
+        ReminderChannel.legacyIds.toSet(),
+        hasLength(ReminderChannel.legacyIds.length),
+      );
     });
 
     test('leads where each kind of notification is set', () {
@@ -399,18 +404,35 @@ void main() {
       expect(find.text('Reader'), findsOneWidget);
     });
 
-    test('has its settings with the prayer times, where its switch is', () {
-      expect(
-        ReminderChannel.prayerHadith.settings,
-        ReminderPayload.prayerSettings,
-      );
-      expect(ReminderChannel.prayerHadith.id, 'prayer_hadith_v2');
-      // A calm one: no banner.
-      expect(ReminderChannel.prayerHadith.calm, isTrue);
-      expect(
-        ReminderChannel.values.map((channel) => channel.id).toSet(),
-        hasLength(ReminderChannel.values.length),
-      );
+    testWidgets('is what the adhan\'s notice that carries it opens, and the '
+        'prayer times with the feature off', (tester) async {
+      for (final (features, shown) in [
+        (Features.all, 'Hadith wudu-sins-leave'),
+        (
+          Features({
+            for (final feature in AppFeature.values)
+              if (feature != AppFeature.prayerHadith) feature,
+          }),
+          'Prayer times',
+        ),
+      ]) {
+        final router = hadithRouter();
+        addTearDown(router.dispose);
+        await tester.pumpWidget(
+          MaterialApp.router(key: UniqueKey(), routerConfig: router),
+        );
+        await openReminder(
+          router,
+          ReminderPayload.adhanNotice(
+            DateTime(2026, 12, 21, 18, 5),
+            fajr: false,
+            hadith: 'wudu-sins-leave',
+          ),
+          features: features,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(shown), findsOneWidget);
+      }
     });
   });
 }

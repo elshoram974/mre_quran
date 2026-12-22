@@ -2709,6 +2709,9 @@ the same cache.
 
 ## D-183: A hadith about the prayer comes in a calm notice of its own, with the prayers that alert
 
+**Replaced in part by D-198:** there is no notice of its own any more; the list, its sources and the choice of one a day
+for each prayer stand.
+
 - **Asked:** the owner, on the store build (2026-12-21): with the prayer notices, bring the hadith that suit the prayer
   (whoever prays Isha in congregation…, whoever makes wudu and does it well…) even in a notice of their own, so the
   person is reminded: «فذكّر فإن الذكرى تنفع المؤمنين».
@@ -3076,6 +3079,8 @@ the same cache.
 
 ## D-186: One sound identity for counting and for each notification
 
+**Replaced in part by D-198:** the notification sounds it made are gone; the counting sounds stand.
+
 - **Asked:** the owner (2026-12-22): touch sounds, and notification sounds that belong to the app, clean, not quiet,
   none that sounds cut off; then, that a person know by ear which of the app's things has arrived.
 - **The sounds:** made by `tool/audio/build_app_sounds.py` from plain tones (no sample, no recording, no service, so
@@ -3257,3 +3262,29 @@ the same cache.
   adds to what it already names.
 - **A Codemagic build without the iOS Maps key** would have shipped an app that crashes at its first map. The build
   now stops.
+
+## D-198: The hadith is in the notice at the prayer's time, and no notice rings a bell (2026-12-22)
+
+- **Asked:** the owner (2026-12-22): a bell has no place in a Quran app, none of the made-up tones suits it, and the
+  hadith tone startled. The hadith was meant to be part of the notice that says a prayer's time has come, with a tap on
+  it opening the hadith's page, and the same for other notices, so as not to multiply notifications for nothing.
+- **One notice:** the kinds `hadithBefore` and `hadithAfter`, their channel, their times, their room on the iPhone and
+  their priority are gone. The notice at a prayer's time (the adhan's own, Android's plain one, the iPhone's) carries the
+  day's hadith of that prayer after what it already says, and its tap opens `/prayer-hadith/<id>`. On the iPhone the
+  adhan notice's payload names the hadith too: the tap opens its page and still starts the adhan in the app. The switch
+  and the feature flag are the same ones. One hadith a day for each prayer, as before. A list's `moment` (before or
+  after) is no longer read by the app; it stays in the data.
+- **A hadith that suits being read before the prayer** now comes at its time, not half an hour earlier: the price of not
+  sending a second notice.
+- **Sounds:** every synthesised notification tone is removed, and no new one is made: the adhkar, fasting and personal
+  reminders, and the notice at a prayer's time without an adhan, play the phone's own notification sound (the owner's
+  choice, over a short takbeer offered for the last). The adhan, the voices before a prayer, the iqama, the sunrise
+  birds, the alarms and the counting sounds are unchanged.
+- **Channels:** those of the released builds are used again (`adhkar_reminders_v2`, `prayer_time`,
+  `fasting_reminders_v2`, `custom_reminders_v2`), and Android gives a channel that is made again the choices the person
+  had made on it. The ids made for the tones are removed from the phone's settings, and with them the moving of choices
+  between channels (`channel_migration.dart`).
+- **Old notices:** the ids `7007000` and up stay owned by the prayer plan, so a notice an earlier build left is removed.
+- **Not done:** no other notices were merged (the reminder before a prayer, the iqama and the adhkar after are each
+  their own, at their own time); the owner is to say which, if any.
+

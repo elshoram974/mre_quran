@@ -1004,17 +1004,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get prayerHadithHint =>
-      'A hadith from al-Bukhari or Muslim, in a calm notice of its own, before or after each prayer that alerts: one a day for each.';
-
-  @override
-  String prayerHadithBeforeTitle(String prayer) {
-    return 'A hadith before $prayer';
-  }
-
-  @override
-  String prayerHadithAfterTitle(String prayer) {
-    return 'A hadith after $prayer';
-  }
+      'A hadith from al-Bukhari or Muslim inside the notice at each prayer time, and a tap on the notice opens it: one a day for each prayer.';
 
   @override
   String prayerHadithNarrator(String name) {
@@ -1040,9 +1030,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String prayerHadithTwoBooks(String first, String second) {
     return '$first and $second';
   }
-
-  @override
-  String get prayerHadithChannelName => 'Hadith about the prayer';
 
   @override
   String get prayerHadithPageTitle => 'A hadith about the prayer';
@@ -3879,7 +3866,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get creditsAudioAppSounds =>
-      'The counting sounds and the tones of the adhkar, fasting, hadith, prayer-time and personal reminders were made for this app, built by its own script from plain tones. There is no recording and no one else\'s sample in them.';
+      'The counting sounds were made for this app, built by its own script from plain tones. There is no recording and no one else\'s sample in them.';
 
   @override
   String get iqamaCardLabel => 'The iqama';

@@ -992,17 +992,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get prayerHadithHint =>
-      'حديث من البخاري أو مسلم، في إشعار هادئ مستقل، قبل كل صلاة تنبّه أو بعدها: حديث واحد في اليوم لكل صلاة.';
-
-  @override
-  String prayerHadithBeforeTitle(String prayer) {
-    return 'حديث قبل صلاة $prayer';
-  }
-
-  @override
-  String prayerHadithAfterTitle(String prayer) {
-    return 'حديث بعد صلاة $prayer';
-  }
+      'حديث من البخاري أو مسلم داخل إشعار دخول وقت الصلاة، واضغط على الإشعار لتقرأه: حديث واحد في اليوم لكل صلاة.';
 
   @override
   String prayerHadithNarrator(String name) {
@@ -1028,9 +1018,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String prayerHadithTwoBooks(String first, String second) {
     return '$first و$second';
   }
-
-  @override
-  String get prayerHadithChannelName => 'حديث عن الصلاة';
 
   @override
   String get prayerHadithPageTitle => 'حديث عن الصلاة';
@@ -3862,7 +3849,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get creditsAudioAppSounds =>
-      'أصوات العدّ ونغمات تنبيهات الأذكار والصيام والحديث ودخول الوقت وتذكيراتك صُنعت خصيصًا لهذا التطبيق، مولَّدة ببرنامج من نغمات صافية، ليس فيها تسجيل ولا عيّنة من أحد.';
+      'أصوات العدّ صُنعت خصيصًا لهذا التطبيق، مولَّدة ببرنامج من نغمات صافية، ليس فيها تسجيل ولا عيّنة من أحد.';
 
   @override
   String get iqamaCardLabel => 'الإقامة';

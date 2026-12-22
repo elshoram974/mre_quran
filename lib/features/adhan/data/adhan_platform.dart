@@ -15,6 +15,7 @@ class AdhanAlarm {
     this.key,
     this.fajr = false,
     this.announce,
+    this.payload,
   });
 
   /// Identifies the alarm.
@@ -41,6 +42,10 @@ class AdhanAlarm {
   /// a prayer's name, or `jumuah` for the Friday prayer. Null for none.
   final String? announce;
 
+  /// What tapping this notice opens (see the reminder payloads); null for the
+  /// config's.
+  final String? payload;
+
   Map<String, Object> toMap() => {
     'id': id,
     'key': ?key,
@@ -49,6 +54,7 @@ class AdhanAlarm {
     'body': body,
     'fajr': fajr,
     'announce': ?announce,
+    'payload': ?payload,
   };
 }
 

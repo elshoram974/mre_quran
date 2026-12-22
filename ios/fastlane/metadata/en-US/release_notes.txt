@@ -2,7 +2,7 @@ New:
 • The forty hadith of an-Nawawi: read, memorise and test yourself.
 • Recitation voices in Qalun, Al-Duri and Shu'bah, and new ones in Warsh.
 • A tasbih counter with targets and daily totals.
-• A hadith about the prayer with its alerts, and a sound for each kind of notification.
+• A hadith about the prayer inside the notice at its time; tap it to read.
 • Nearest mosques around you or any place on the map, without moving your adhan place.
 • Go to any Hijri or Gregorian date in the prayer calendar.
 • Easier maps, and steadier downloads, recitation and alarms.

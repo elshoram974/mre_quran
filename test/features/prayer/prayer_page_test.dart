@@ -10,6 +10,7 @@ import 'package:mre_quran/core/features/features_provider.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/core/maps/google_storage.dart';
 import 'package:mre_quran/app/router.dart';
+import 'package:mre_quran/core/notifications/reminder_payload.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler_provider.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
@@ -610,12 +611,11 @@ void main() {
       // Every prayer of the planned days, today's Fajr (gone by nine) aside,
       // each with its reminder before it (which the platform keeps): within
       // what the system is given at once. And birdsong at each sunrise but
-      // today's, and a hadith with the prayers that alert, counted apart.
-      final prayers = handedOver(harness.scheduler, harness.soon).values.where(
-        (notice) =>
-            notice.channel != ReminderChannel.sunrise &&
-            notice.channel != ReminderChannel.prayerHadith,
-      );
+      // today's.
+      final prayers = handedOver(
+        harness.scheduler,
+        harness.soon,
+      ).values.where((notice) => notice.channel != ReminderChannel.sunrise);
       expect(
         prayers.length + harness.soon.countdowns.length,
         PrayerNotifier.planDays * DailyPrayer.values.length * 2 - 2,
@@ -630,19 +630,6 @@ void main() {
           harness.soon,
         ).values.where((notice) => notice.channel == ReminderChannel.sunrise),
         hasLength(PrayerNotifier.planDays - 1),
-      );
-      // A hadith for each prayer and day, the notices of today's passed
-      // prayers aside, none under another's id.
-      final hadith = handedOver(
-        harness.scheduler,
-        harness.soon,
-      ).entries.where((e) => e.value.channel == ReminderChannel.prayerHadith);
-      expect(
-        hadith.length,
-        inInclusiveRange(
-          PrayerNotifier.planDays * DailyPrayer.values.length - 5,
-          PrayerNotifier.planDays * DailyPrayer.values.length,
-        ),
       );
       // The reminder before them can be moved.
       await _reveal(tester, find.text('تذكير قبل الصلاة'));
@@ -742,11 +729,12 @@ void main() {
   group('the hadith switch', () {
     const alerting = PrayerSettings(alerts: {DailyPrayer.fajr});
 
-    /// The hadith notices handed over: Android's own scheduler holds them.
+    /// The notices at a prayer's time that carry a hadith: a tap on them opens
+    /// it. Android's own scheduler holds them.
     Iterable<PrayerSoonAlarm> hadithNotices(_Harness harness) => harness
         .soon
         .plain
-        .where((alarm) => alarm.channel == ReminderChannel.prayerHadith.id);
+        .where((alarm) => ReminderPayload.hadithId(alarm.payload!) != null);
 
     testWidgets('is on with the prayers that alert, and saves its change', (
       tester,
@@ -766,7 +754,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(harness.repository.settings.hadithReminder, isFalse);
       expect(hadithNotices(harness), isEmpty);
-      // The prayer's own notices stay.
+      // The notices stay, without it.
       expect(harness.soon.plain, isNotEmpty);
 
       await tester.tap(find.text('حديث عن الصلاة'));

@@ -6,15 +6,6 @@ import '../domain/prayer_hadith.dart';
 /// app's language. Its words are Arabic in every language; what is said around
 /// them (who narrated it, where it is collected) is the person's.
 abstract final class PrayerHadithText {
-  /// The title of the notice of [hadith] for the prayer named [prayerName].
-  static String title(
-    AppLocalizations l10n,
-    PrayerHadith hadith,
-    String prayerName,
-  ) => hadith.moment == HadithMoment.before
-      ? l10n.prayerHadithBeforeTitle(prayerName)
-      : l10n.prayerHadithAfterTitle(prayerName);
-
   /// «Narrated by Abu Hurayra».
   static String narrator(AppLocalizations l10n, PrayerHadith hadith) =>
       l10n.prayerHadithNarrator(
@@ -54,7 +45,7 @@ abstract final class PrayerHadithText {
     String Function(int number) number,
   ) => '${narrator(l10n, hadith)} · ${source(l10n, hadith, number)}';
 
-  /// The body of the notice: the words, then their credit.
+  /// What a notice carries of it: the words, then their credit.
   static String body(
     AppLocalizations l10n,
     PrayerHadith hadith,

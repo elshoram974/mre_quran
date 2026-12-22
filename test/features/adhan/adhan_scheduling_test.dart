@@ -14,12 +14,14 @@ import 'package:mre_quran/features/adhan/domain/adhan_settings.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_alerts.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
+import 'package:mre_quran/features/prayer_hadith/application/prayer_hadith_providers.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
 import 'package:mre_quran/features/settings/domain/app_settings.dart';
 
 import '../../helpers/adhan_fixtures.dart';
 import '../../helpers/adhkar_fixtures.dart';
 import '../../helpers/memory_settings_repository.dart';
+import '../../helpers/prayer_hadith_fixtures.dart';
 import '../../helpers/prayer_soon_fixtures.dart';
 
 final _cairo = PrayerPlace(30.0444, 31.2357);
@@ -79,6 +81,7 @@ _Harness _harness({
       prayerSoonPlatformProvider.overrideWithValue(soon),
       adhanRepositoryProvider.overrideWithValue(adhan),
       adhanCatalogSourceProvider.overrideWithValue(FakeAdhanCatalog()),
+      prayerHadithSourceProvider.overrideWithValue(DiskPrayerHadithSource()),
       voiceStoreProvider.overrideWithValue(store),
       iosAdhanSoundsProvider.overrideWithValue(_Sounds(iosSounds)),
     ],
@@ -496,6 +499,8 @@ void main() {
           (id - PrayerAlertPlan.firstAtTimeId) % 5 == 0,
           reason: '$id',
         );
+        // The notice names the day's hadith too: a tap opens it.
+        expect(named.hadith, isNotNull, reason: '$id');
       }
       expect(
         h.scheduler.once[PrayerAlertPlan.firstBeforeId]!.payload,
@@ -503,8 +508,8 @@ void main() {
       );
     });
 
-    test('with the adhan off, the alert at prayer time only opens the prayer '
-        'times', () async {
+    test('with the adhan off, the alert at prayer time starts no adhan: a tap '
+        'opens its hadith', () async {
       final h = _harness(
         supported: false,
         iosSounds: true,
@@ -512,11 +517,9 @@ void main() {
       );
       await h.turnAllOn();
       for (final id in _atTimeNotifications(h)) {
-        expect(
-          h.scheduler.once[id]!.payload,
-          ReminderPayload.prayerTimes,
-          reason: '$id',
-        );
+        final payload = h.scheduler.once[id]!.payload;
+        expect(ReminderPayload.adhanNoticeOf(payload), isNull, reason: '$id');
+        expect(ReminderPayload.hadithId(payload), isNotNull, reason: '$id');
       }
     });
 

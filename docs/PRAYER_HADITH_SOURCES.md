@@ -111,20 +111,12 @@ the clock or summer time moves nothing. The same day gives the same hadith on ev
 | jumuah | `friday-silence-during-the-sermon` | before | Bukhari 934, Muslim 851 |
 | jumuah | `friday-purity-perfume-and-quiet` | before | Bukhari 883 |
 
-## Where the notices are
+## Where they are read
 
-Notices are kept to the prayers whose alert is on, and only when the person has the switch on (prayer settings,
-default on) and the Remote Config feature `prayer_hadith` is on. A notice before the prayer is 30 minutes before
-the adhan (25, 35, 40, 20 or 45 when another notice is within 8 minutes of that time); a notice after the prayer
-is 8 minutes after the time the adhkar reminder takes (16, 24 or 32 when another is near), and no later than 25
-minutes before the next adhan. A notice that finds no time that keeps 8 minutes from every other notice is not
-made. Ids are `7007000 + day * 5 + prayer` (160 ids). On an iPhone, where 64 notifications are held, at most
-5 of the 47 left after the notice to open the app are hadith (`PrayerAlertPlan.within`); the prayer times keep
-their place first.
-
-The notice uses its own channel (`prayer_hadith_v2`: a soft tone of its own, no banner on Android, and not
-time-sensitive on iOS), so a Focus mode or Do Not Disturb silences it. The app has no quiet-hours setting of its
-own (D-186).
+In the notice at a prayer's time, under what it already says, when the prayer's alert is on, the person has the switch
+on (prayer settings, default on) and the Remote Config feature `prayer_hadith` is on; a tap on the notice opens that
+hadith's page. There is no notice of a hadith's own (`docs/DECISIONS.md` D-198, which replaces D-183's). Where the
+adhan plays, the words are in the adhan's own notice.
 
 ## How to change the list
 

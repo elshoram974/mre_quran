@@ -7,32 +7,25 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../diagnostics/app_logger.dart';
-import 'channel_migration.dart';
 import 'reminder_payload.dart';
 
 /// Where a notification is grouped in the system settings. Each channel has its
 /// own sound and importance, which the person can change there.
 ///
-/// Every channel but a [ReminderChannel.calm] one is made at high importance,
-/// so each notice shows as a banner on top of the screen, the app open or not.
-/// A channel keeps the importance and sound it was made with, so the ids change
-/// when either does: the old ones are in [ReminderChannel.legacyIds] and are
-/// removed, after the person's own choices are moved to the channel that
-/// [ReminderChannel.replaces] one (`retireOldChannels`).
+/// Every channel is made at high importance, so each notice shows as a banner
+/// on top of the screen, the app open or not. A channel keeps the importance
+/// and sound it was made with, so the ids change when either does: the old ones
+/// are in [ReminderChannel.legacyIds] and are removed.
 ///
-/// Each kind has a sound of its own, so it is known by ear
-/// (`tool/audio/build_app_sounds.py`, `docs/AUDIO_SOURCES.md`).
+/// A channel with a sound of its own plays a voice or birdsong
+/// (`docs/AUDIO_SOURCES.md`); the others the phone's notification sound. No
+/// bells or instruments.
 enum ReminderChannel {
-  /// Adhkar reminders: one long soft bell.
-  adhkar(
-    'adhkar_reminders_v3',
-    sound: 'notify_adhkar',
-    replaces: 'adhkar_reminders_v2',
-  ),
+  /// Adhkar reminders.
+  adhkar('adhkar_reminders_v2'),
 
-  /// The alert at a prayer time, when the adhan does not play: two slow
-  /// strokes of a deep bell.
-  prayer('prayer_time_v2', sound: 'notify_prayer', replaces: 'prayer_time'),
+  /// The alert at a prayer time, when the adhan does not play.
+  prayer('prayer_time'),
 
   /// The reminder a while before a prayer time, in a channel for each prayer
   /// (and the Friday prayer), because its voice says that prayer's name:
@@ -55,20 +48,11 @@ enum ReminderChannel {
   /// The reminder before Isha.
   prayerSoonIsha('prayer_soon_isha_v2', sound: 'prayer_near_isha'),
 
-  /// The reminder, the evening before, of a day it is sunnah to fast: two
-  /// quick high chimes.
-  fasting(
-    'fasting_reminders_v3',
-    sound: 'notify_fasting',
-    replaces: 'fasting_reminders_v2',
-  ),
+  /// The reminder, the evening before, of a day it is sunnah to fast.
+  fasting('fasting_reminders_v2'),
 
-  /// The reminders the person made for themselves: three knocks on wood.
-  custom(
-    'custom_reminders_v3',
-    sound: 'notify_custom',
-    replaces: 'custom_reminders_v2',
-  ),
+  /// The reminders the person made for themselves.
+  custom('custom_reminders_v2'),
 
   /// The notice at the iqama, a set time after the adhan, with its phrase.
   iqama('prayer_iqama', sound: 'iqama_phrase'),
@@ -79,24 +63,9 @@ enum ReminderChannel {
   alarm('prayer_alarm'),
 
   /// The notice at sunrise, when Fajr's time ends, with birdsong.
-  sunrise('sunrise_birds', sound: 'sunrise_birds'),
+  sunrise('sunrise_birds', sound: 'sunrise_birds');
 
-  /// A hadith about the prayer, a while before it or after it: a calm reminder
-  /// in one soft swelling tone, with no banner on Android, that does not cut
-  /// through Focus or Do Not Disturb.
-  prayerHadith(
-    'prayer_hadith_v2',
-    sound: 'notify_hadith',
-    replaces: 'prayer_hadith_v1',
-    calm: true,
-  );
-
-  const ReminderChannel(
-    this.id, {
-    this.sound,
-    this.replaces,
-    this.calm = false,
-  });
+  const ReminderChannel(this.id, {this.sound});
 
   /// Channel id on Android.
   final String id;
@@ -105,12 +74,6 @@ enum ReminderChannel {
   /// notification sound: the raw resource of that name on Android, the file
   /// `<name>.caf` in `Library/Sounds` on iOS.
   final String? sound;
-
-  /// The id of the channel this one took over from to get its sound, or null.
-  final String? replaces;
-
-  /// Whether it shows no banner: made at default importance on Android.
-  final bool calm;
 
   /// The name of [sound] as an iOS notification plays it, or null for the
   /// phone's own.
@@ -121,9 +84,10 @@ enum ReminderChannel {
   static const String legacyPrayerSoonId = 'prayer_soon';
 
   /// The ids of channels no longer used: [legacyPrayerSoonId], the channels
-  /// made at default importance, which showed no banner, and those with the
-  /// phone's sound that another [replaces]. They are removed, so the phone's
-  /// settings show the channels in use only.
+  /// made at default importance, which showed no banner, and those of the
+  /// builds that gave the notices made-up tones and the hadith a notice of its
+  /// own. They are removed, so the phone's settings show the channels in use
+  /// only.
   static const List<String> legacyIds = [
     legacyPrayerSoonId,
     'adhkar_reminders',
@@ -135,11 +99,12 @@ enum ReminderChannel {
     'prayer_soon_isha',
     'fasting_reminders',
     'custom_reminders',
-    'adhkar_reminders_v2',
-    'prayer_time',
-    'fasting_reminders_v2',
-    'custom_reminders_v2',
+    'prayer_time_v2',
+    'adhkar_reminders_v3',
+    'fasting_reminders_v3',
+    'custom_reminders_v3',
     'prayer_hadith_v1',
+    'prayer_hadith_v2',
   ];
 
   /// Whether this is one of the reminders before a prayer.
@@ -353,8 +318,8 @@ class LocalReminderScheduler implements ReminderScheduler {
   }
 
   /// The channels no longer used ([ReminderChannel.legacyIds]) cannot be
-  /// given a sound or a banner. The person's choices go to their successors
-  /// and they are removed ([retireOldChannels]).
+  /// given a sound or a banner: they are removed, and the channels in use are
+  /// made when first notified on.
   static Future<void> _removeOldChannels(
     FlutterLocalNotificationsPlugin plugin,
   ) async {
@@ -363,11 +328,13 @@ class LocalReminderScheduler implements ReminderScheduler {
           AndroidFlutterLocalNotificationsPlugin
         >();
     if (android == null) return;
-    await retireOldChannels(
-      list: android.getNotificationChannels,
-      create: android.createNotificationChannel,
-      delete: (id) => android.deleteNotificationChannel(channelId: id),
-    );
+    for (final id in ReminderChannel.legacyIds) {
+      try {
+        await android.deleteNotificationChannel(channelId: id);
+      } on Object catch (error) {
+        AppLogger.debug('Old channel not removed: ${error.runtimeType}');
+      }
+    }
   }
 
   final Future<bool> Function()? _installSounds;
@@ -380,13 +347,6 @@ class LocalReminderScheduler implements ReminderScheduler {
     if (install == null || defaultTargetPlatform != TargetPlatform.iOS) return;
     if (!await (_soundsInstalled ??= install())) _soundsInstalled = null;
   }
-
-  /// How loudly Android shows a notice of [channel]: a banner, but for a calm
-  /// one.
-  static (Importance, Priority) _showing(ReminderChannel channel) =>
-      channel.calm
-      ? (Importance.defaultImportance, Priority.defaultPriority)
-      : (Importance.high, Priority.high);
 
   /// What a tap opens: the settings, for the settings button; else what
   /// the notification points at.
@@ -562,7 +522,6 @@ class LocalReminderScheduler implements ReminderScheduler {
     if (await _refusedByIos()) return;
     await _ensureZone();
     await _ensureSounds();
-    final (importance, priority) = _showing(channel);
     final sound = channel.sound;
     final first = firstFiring(
       tz.TZDateTime.now(tz.local),
@@ -579,9 +538,9 @@ class LocalReminderScheduler implements ReminderScheduler {
         android: AndroidNotificationDetails(
           channel.id,
           channelName,
-          // A banner for every notice but a calm one: the app open or not.
-          importance: importance,
-          priority: priority,
+          // A banner on top of the screen, the app open or not.
+          importance: Importance.high,
+          priority: Priority.high,
           sound: sound == null
               ? null
               : RawResourceAndroidNotificationSound(sound),
@@ -657,7 +616,6 @@ class LocalReminderScheduler implements ReminderScheduler {
   }) async {
     if (await _refusedByIos()) return;
     await _ensureSounds();
-    final (importance, priority) = _showing(channel);
     final urgent =
         channel == ReminderChannel.prayer ||
         channel == ReminderChannel.iqama ||
@@ -672,9 +630,9 @@ class LocalReminderScheduler implements ReminderScheduler {
         android: AndroidNotificationDetails(
           channel.id,
           channelName,
-          // A banner for every notice but a calm one: the app open or not.
-          importance: importance,
-          priority: priority,
+          // A banner on top of the screen, the app open or not.
+          importance: Importance.high,
+          priority: Priority.high,
           silent: silent,
           sound: channel.sound == null
               ? null

@@ -275,7 +275,11 @@ class AdhanService : Service() {
                 context,
                 id,
                 Intent(context, MainActivity::class.java)
-                    .putExtra(EXTRA_PAYLOAD, config.optString("payload"))
+                    // The alarm's own target (its hadith), else the config's.
+                    .putExtra(
+                        EXTRA_PAYLOAD,
+                        alarm.optString("payload").ifEmpty { config.optString("payload") },
+                    )
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )

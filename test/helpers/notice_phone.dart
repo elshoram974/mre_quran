@@ -42,7 +42,7 @@ import 'prayer_hadith_fixtures.dart';
 import 'prayer_soon_fixtures.dart';
 
 /// The kinds of notice the prayer plan makes, read back from an id.
-enum Kind { after, atTime, before, iqama, sunrise, hadith, renew }
+enum Kind { after, atTime, before, iqama, sunrise, renew }
 
 /// A notice the phone holds, wherever it holds it.
 class Held {
@@ -56,6 +56,7 @@ class Held {
     required this.channel,
     this.countdown = false,
     this.silent,
+    this.payload,
   });
 
   /// `plugin`: the notifications plugin; `native`: Android's own scheduler;
@@ -83,6 +84,9 @@ class Held {
   /// Whether it is silent, when the notice says so.
   final bool? silent;
 
+  /// What a tap on it opens, when the notice says.
+  final String? payload;
+
   /// What the id says it is: the prayer plan's ids are `first + day * 5 +
   /// prayer`.
   Kind get kind {
@@ -91,7 +95,6 @@ class Held {
     if (within(PrayerAlertPlan.firstAtTimeId)) return Kind.atTime;
     if (within(PrayerAlertPlan.firstBeforeId)) return Kind.before;
     if (within(PrayerAlertPlan.firstIqamaId)) return Kind.iqama;
-    if (within(PrayerAlertPlan.firstHadithId)) return Kind.hadith;
     if (id == PrayerAlertPlan.renewId) return Kind.renew;
     return Kind.sunrise;
   }
@@ -103,7 +106,6 @@ class Held {
     Kind.atTime => id - PrayerAlertPlan.firstAtTimeId,
     Kind.before => id - PrayerAlertPlan.firstBeforeId,
     Kind.iqama => id - PrayerAlertPlan.firstIqamaId,
-    Kind.hadith => id - PrayerAlertPlan.firstHadithId,
     Kind.sunrise => id - PrayerAlertPlan.firstSunriseId,
     Kind.renew => 0,
   };
@@ -115,7 +117,8 @@ class Held {
 
   /// Everything about it but where it is held, as a line.
   String get look =>
-      '${at.toIso8601String()}|$channel|$title|$body|$countdown|$silent';
+      '${at.toIso8601String()}|$channel|$title|$body|$countdown|$silent|'
+      '$payload';
 }
 
 /// What `PrayerSoonPlatform.schedule` was asked, counted.
@@ -493,6 +496,7 @@ class NoticePhone {
           body: value.body,
           channel: value.channel.id,
           silent: value.silent,
+          payload: value.payload,
         ),
     for (final alarm in soon.alarms)
       Held(
@@ -504,6 +508,7 @@ class NoticePhone {
         channel: alarm.channel,
         countdown: alarm.countdown,
         silent: alarm.silent,
+        payload: alarm.payload,
       ),
     for (final alarm in adhan.alarms)
       Held(
@@ -513,6 +518,7 @@ class NoticePhone {
         title: alarm.title,
         body: alarm.body,
         channel: 'adhan',
+        payload: alarm.payload,
       ),
   ];
 

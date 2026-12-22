@@ -87,12 +87,18 @@ void main() {
     test('keeps the time and whether it is Fajr', () {
       final payload = ReminderPayload.adhanNotice(_at, fajr: true);
       expect(payload, startsWith('adhan-notice:'));
-      expect(ReminderPayload.adhanNoticeOf(payload), (at: _at, fajr: true));
+      expect(ReminderPayload.adhanNoticeOf(payload), (
+        at: _at,
+        fajr: true,
+        hadith: null,
+      ));
+      final said = ReminderPayload.adhanNotice(_at, fajr: true, hadith: 'wudu');
+      expect(ReminderPayload.adhanNoticeOf(said)?.hadith, 'wudu');
       expect(
         ReminderPayload.adhanNoticeOf(
           ReminderPayload.adhanNotice(_at, fajr: false),
         ),
-        (at: _at, fajr: false),
+        (at: _at, fajr: false, hadith: null),
       );
     });
 
@@ -103,7 +109,7 @@ void main() {
         'adhan-notice:',
         'adhan-notice:x:fajr',
         'adhan-notice:1:other',
-        'adhan-notice:1:fajr:more',
+        'adhan-notice:1:fajr:wudu:more',
       ]) {
         expect(ReminderPayload.adhanNoticeOf(other), isNull, reason: other);
       }

@@ -1813,20 +1813,8 @@ abstract class AppLocalizations {
   /// No description provided for @prayerHadithHint.
   ///
   /// In en, this message translates to:
-  /// **'A hadith from al-Bukhari or Muslim, in a calm notice of its own, before or after each prayer that alerts: one a day for each.'**
+  /// **'A hadith from al-Bukhari or Muslim inside the notice at each prayer time, and a tap on the notice opens it: one a day for each prayer.'**
   String get prayerHadithHint;
-
-  /// No description provided for @prayerHadithBeforeTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'A hadith before {prayer}'**
-  String prayerHadithBeforeTitle(String prayer);
-
-  /// No description provided for @prayerHadithAfterTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'A hadith after {prayer}'**
-  String prayerHadithAfterTitle(String prayer);
 
   /// No description provided for @prayerHadithNarrator.
   ///
@@ -1857,12 +1845,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{first} and {second}'**
   String prayerHadithTwoBooks(String first, String second);
-
-  /// No description provided for @prayerHadithChannelName.
-  ///
-  /// In en, this message translates to:
-  /// **'Hadith about the prayer'**
-  String get prayerHadithChannelName;
 
   /// No description provided for @prayerHadithPageTitle.
   ///
@@ -6420,7 +6402,7 @@ abstract class AppLocalizations {
   /// No description provided for @creditsAudioAppSounds.
   ///
   /// In en, this message translates to:
-  /// **'The counting sounds and the tones of the adhkar, fasting, hadith, prayer-time and personal reminders were made for this app, built by its own script from plain tones. There is no recording and no one else\'s sample in them.'**
+  /// **'The counting sounds were made for this app, built by its own script from plain tones. There is no recording and no one else\'s sample in them.'**
   String get creditsAudioAppSounds;
 
   /// No description provided for @iqamaCardLabel.

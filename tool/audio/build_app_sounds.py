@@ -1,31 +1,20 @@
 #!/usr/bin/env python3
-"""Synthesises the app's own sounds: counting, and notifications.
+"""Synthesises the app's counting sounds (adhkar, duas, tasbih).
 
 Nothing is recorded or sampled: every sound is a few decaying sine waves
-(soft bell and wood tones) computed here. No sound has more than one pitch,
-so none is a tune. Each starts at zero and rises over a few milliseconds,
-dies away by itself, and is faded to exact zero, so none clicks or is cut off.
+computed here. No sound has more than one pitch, so none is a tune. Each
+starts at zero and rises over a few milliseconds, dies away by itself, and is
+faded to exact zero, so none clicks or is cut off. Everything is uncompressed
+16-bit PCM, so what plays is exactly what was computed.
 
-Everything is uncompressed 16-bit PCM, so what plays is exactly what was
-computed: no codec, no added noise or peaks.
-
-Counting (adhkar, duas, tasbih), WAV in android/app/src/main/res/raw, which
-iOS bundles too (pubspec.yaml):
+WAV in android/app/src/main/res/raw, which iOS bundles too (pubspec.yaml):
 
   count_tick  one repeat: a soft tap on wood
   count_step  a dhikr or a lap is done: one wooden chime
   count_done  the list or the day's goal is done: the chime twice
 
-Notifications, WAV in android/app/src/main/res/raw and the same samples in a
-CAF in assets/adhan/ios (put in Library/Sounds by the app). Each kind has its
-own rhythm, pitch and material, so it is known by ear without looking:
-
-  notify_adhkar   one long warm bell
-  notify_fasting  two quick light chimes, high
-  notify_custom   three knocks on wood
-  notify_prayer   two slow strokes of a deep bell, the fullest
-  notify_hadith   one low tone that swells in with no stroke, the calmest,
-                  and the only one kept below the full level
+The notifications have no synthesised sounds: they are voices and the
+birdsong (tool/audio/build_adhan_audio.py), or the phone's own.
 
 Needs numpy and ffmpeg. Run from the repository root:
 
@@ -42,35 +31,14 @@ import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 RAW = ROOT / "android/app/src/main/res/raw"
-IOS = ROOT / "assets/adhan/ios"
 
-# Sample rates: the short counting sounds, and the longer notification ones,
-# whose highest partial is under 6 kHz.
 RATE = 44100
-NOTICE_RATE = 22050
 
 # The loudest sample, in dBFS: the true peak stays at about -1.
 PEAK = -1.1
 
-# The hadith's: a tone that holds sounds much louder than a stroke at the same
-# peak, so it is kept lower to stay the calmest.
-CALM_PEAK = -8.0
-
 # The partials of a sound: (ratio to the pitch, strength, share of the
-# sound's decay time). A bell's are not whole multiples, and two close ones
-# beat slowly, which makes it warm; wood dies quickly.
-BELL = [
-    (1.0, 1.0, 1.0),
-    (1.003, 0.30, 0.90),
-    (2.0, 0.30, 0.55),
-    (2.76, 0.14, 0.35),
-    (5.40, 0.03, 0.10),
-]
-WOOD = [
-    (1.0, 1.0, 1.0),
-    (2.57, 0.28, 0.35),
-    (4.20, 0.09, 0.18),
-]
+# sound's decay time). Wood dies quickly.
 TAP = [
     (1.0, 1.0, 1.0),
     (2.42, 0.45, 0.60),
@@ -81,11 +49,6 @@ CHIME = [
     (2.0, 0.22, 0.65),
     (2.76, 0.22, 0.45),
     (5.40, 0.05, 0.15),
-]
-SOFT = [
-    (1.0, 1.0, 1.0),
-    (2.0, 0.35, 0.60),
-    (3.0, 0.08, 0.35),
 ]
 
 
@@ -137,34 +100,6 @@ COUNTING = {
     ]),
 }
 
-def notice(seconds: float, taper: float, strokes: list,
-           peak: float = PEAK) -> np.ndarray:
-    return compose(seconds, taper, strokes, NOTICE_RATE, peak)
-
-
-NOTIFICATIONS = {
-    "notify_adhkar": notice(2.0, 0.8, [
-        (0.0, 1.0, 659.3, BELL, 0.60, 0.008),
-    ]),
-    "notify_fasting": notice(1.3, 0.5, [
-        (0.00, 0.85, 1046.5, CHIME, 0.16, 0.004),
-        (0.17, 1.00, 1046.5, CHIME, 0.34, 0.004),
-    ]),
-    "notify_custom": notice(1.2, 0.4, [
-        (0.00, 0.85, 740.0, WOOD, 0.09, 0.003),
-        (0.20, 0.85, 740.0, WOOD, 0.09, 0.003),
-        (0.40, 1.00, 740.0, WOOD, 0.22, 0.003),
-    ]),
-    "notify_prayer": notice(3.2, 1.0, [
-        (0.00, 0.85, 523.3, BELL, 0.70, 0.008),
-        (1.00, 1.00, 523.3, BELL, 0.85, 0.008),
-    ]),
-    "notify_hadith": notice(2.4, 1.1, [
-        (0.0, 1.0, 440.0, SOFT, 1.20, 0.350),
-    ], CALM_PEAK),
-}
-
-
 def write_wav(path: pathlib.Path, sound: np.ndarray, rate: int) -> None:
     with wave.open(str(path), "wb") as file:
         file.setnchannels(1)
@@ -192,8 +127,7 @@ def report(path: pathlib.Path) -> None:
         capture_output=True, check=True).stdout
     samples = np.frombuffer(raw, dtype="<i2")
     momentary, peak = measure(path)
-    rate = NOTICE_RATE if path.stem.startswith("notify_") else RATE
-    print(f"{path.relative_to(ROOT)!s:48} {len(samples) / rate:5.2f} s "
+    print(f"{path.relative_to(ROOT)!s:48} {len(samples) / RATE:5.2f} s "
           f"{momentary:6.1f} LUFS-M {peak:5.1f} dBTP "
           f"first {samples[0]} last {samples[-1]} "
           f"{path.stat().st_size:>7,} B "
@@ -204,21 +138,9 @@ def report(path: pathlib.Path) -> None:
 
 def main() -> None:
     RAW.mkdir(parents=True, exist_ok=True)
-    IOS.mkdir(parents=True, exist_ok=True)
     for name, sound in COUNTING.items():
         write_wav(RAW / f"{name}.wav", sound, RATE)
         report(RAW / f"{name}.wav")
-    for name, sound in NOTIFICATIONS.items():
-        android = RAW / f"{name}.wav"
-        write_wav(android, sound, NOTICE_RATE)
-        report(android)
-        apple = IOS / f"{name}.caf"
-        # The same samples, in the container iOS names its sounds by.
-        subprocess.run(
-            ["ffmpeg", "-y", "-v", "error", "-i", str(android), "-c:a",
-             "pcm_s16le", "-map_metadata", "-1", "-fflags", "+bitexact",
-             str(apple)], check=True)
-        report(apple)
 
 
 if __name__ == "__main__":

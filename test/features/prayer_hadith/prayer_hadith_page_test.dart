@@ -10,7 +10,6 @@ import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/features/prayer_hadith/application/prayer_hadith_providers.dart';
 import 'package:mre_quran/features/prayer_hadith/application/prayer_hadith_text.dart';
 import 'package:mre_quran/features/prayer_hadith/data/prayer_hadith_source.dart';
-import 'package:mre_quran/features/prayer_hadith/domain/prayer_hadith.dart';
 import 'package:mre_quran/features/prayer_hadith/presentation/prayer_hadith_page.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
 import 'package:mre_quran/features/settings/domain/app_settings.dart';
@@ -177,39 +176,11 @@ void main() {
   });
 
   group('the notice', () {
-    testWidgets('has the words and their credit as its body, a title that '
-        'names the prayer, and a payload that opens the page', (tester) async {
-      late AppLocalizations ar;
-      late AppLocalizations en;
-      await tester.pumpWidget(
-        Localizations(
-          locale: const Locale('ar'),
-          delegates: appLocalizationsDelegates,
-          child: Builder(
-            builder: (context) {
-              ar = context.l10n;
-              en = lookupAppLocalizations(const Locale('en'));
-              return const SizedBox.shrink();
-            },
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      String number(int n) => '$n';
+    test('carries the words and their credit, and a payload that opens the '
+        'page', () {
+      final en = lookupAppLocalizations(const Locale('en'));
       expect(
-        PrayerHadithText.title(ar, wudu, 'العشاء'),
-        wudu.moment == HadithMoment.before
-            ? 'حديث قبل صلاة العشاء'
-            : 'حديث بعد صلاة العشاء',
-      );
-      expect(
-        PrayerHadithText.title(en, wudu, 'Isha'),
-        wudu.moment == HadithMoment.before
-            ? 'A hadith before Isha'
-            : 'A hadith after Isha',
-      );
-      expect(
-        PrayerHadithText.body(en, wudu, number),
+        PrayerHadithText.body(en, wudu, (n) => '$n'),
         '${wudu.text}\n'
         'Narrated by Uthman ibn Affan · '
         'Recorded by al-Bukhari (160) and Muslim (227)',

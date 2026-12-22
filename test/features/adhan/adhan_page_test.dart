@@ -493,6 +493,7 @@ void main() {
     expect(ReminderPayload.adhanNoticeOf(notice.payload), (
       at: DateTime.fromMillisecondsSinceEpoch(notice.at.millisecondsSinceEpoch),
       fajr: false,
+      hadith: null,
     ));
     expect(find.textContaining('فلا يمكن تجربة التنبيه'), findsNothing);
   });

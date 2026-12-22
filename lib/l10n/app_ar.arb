@@ -439,23 +439,7 @@
   "prayerAlertTitle": "حان وقت صلاة {prayer}",
   "prayerAlertBody": "اضغط لعرض مواقيت الصلاة.",
   "prayerHadithSwitch": "حديث عن الصلاة",
-  "prayerHadithHint": "حديث من البخاري أو مسلم، في إشعار هادئ مستقل، قبل كل صلاة تنبّه أو بعدها: حديث واحد في اليوم لكل صلاة.",
-  "prayerHadithBeforeTitle": "حديث قبل صلاة {prayer}",
-  "@prayerHadithBeforeTitle": {
-    "placeholders": {
-      "prayer": {
-        "type": "String"
-      }
-    }
-  },
-  "prayerHadithAfterTitle": "حديث بعد صلاة {prayer}",
-  "@prayerHadithAfterTitle": {
-    "placeholders": {
-      "prayer": {
-        "type": "String"
-      }
-    }
-  },
+  "prayerHadithHint": "حديث من البخاري أو مسلم داخل إشعار دخول وقت الصلاة، واضغط على الإشعار لتقرأه: حديث واحد في اليوم لكل صلاة.",
   "prayerHadithNarrator": "الراوي: {name}",
   "@prayerHadithNarrator": {
     "placeholders": {
@@ -499,7 +483,6 @@
       }
     }
   },
-  "prayerHadithChannelName": "حديث عن الصلاة",
   "prayerHadithPageTitle": "حديث عن الصلاة",
   "prayerHadithCopy": "نسخ الحديث",
   "prayerHadithMissing": "هذا الحديث ليس في القائمة.",
@@ -2366,7 +2349,7 @@
   "creditsAudioIqama": "صوت تنبيه الإقامة، عبارة «قد قامت الصلاة» مرتين: من إقامة صلاة العشاء بصوت الشيخ ماجد عباس في الحرم المكي، من تسجيل على archive.org (https://archive.org/details/IqamaMakkahIsha3111434SheikhMajedAbbas). قُصّ المقطع وضُبط صوته دون تغيير القراءة.",
   "creditsAudioNear": "صوت تذكير «اقتربت صلاة …»: مقاطع من نسخة على archive.org (https://archive.org/details/20260909_20260909_2244، «تنبيه قبل الصلاة») لا يُعرف صاحبها. قُصّت وضُبط صوتها.",
   "creditsAudioSunrise": "تغريد العصافير عند الشروق: تغريد بلبل (عندليب)، «Nachtigall.ogg» من تسجيل Membeth، برخصة CC0 (https://creativecommons.org/publicdomain/zero/1.0/)، من ويكيميديا كومنز (https://commons.wikimedia.org/wiki/File:Nachtigall.ogg). أُخذت منه جملة واحدة ونُقّيت وضُبط صوتها.",
-  "creditsAudioAppSounds": "أصوات العدّ ونغمات تنبيهات الأذكار والصيام والحديث ودخول الوقت وتذكيراتك صُنعت خصيصًا لهذا التطبيق، مولَّدة ببرنامج من نغمات صافية، ليس فيها تسجيل ولا عيّنة من أحد.",
+  "creditsAudioAppSounds": "أصوات العدّ صُنعت خصيصًا لهذا التطبيق، مولَّدة ببرنامج من نغمات صافية، ليس فيها تسجيل ولا عيّنة من أحد.",
   "iqamaCardLabel": "الإقامة",
   "iqamaIn": "بعد {time}",
   "@iqamaIn": {

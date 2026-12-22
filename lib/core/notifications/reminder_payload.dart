@@ -62,23 +62,31 @@ abstract final class ReminderPayload {
   /// Payload of the notification (iOS) that rings at [at] with the first 30
   /// seconds of the adhan, the Fajr adhan when [fajr]. Its arrival with the
   /// app open, and a tap on it, start the whole adhan in the app
-  /// (`InAppAdhan`); it opens the prayer times as any prayer alert does.
-  /// The ios folder's `AppDelegate.swift` reads the same prefix.
-  static String adhanNotice(DateTime at, {required bool fajr}) =>
-      '$adhanNoticePrefix${at.millisecondsSinceEpoch}:${fajr ? 'fajr' : 'regular'}';
+  /// (`InAppAdhan`); a tap also opens the [hadith] it carries, or the prayer
+  /// times. The ios folder's `AppDelegate.swift` reads the same prefix.
+  static String adhanNotice(DateTime at, {required bool fajr, String? hadith}) {
+    final notice =
+        '$adhanNoticePrefix${at.millisecondsSinceEpoch}:${fajr ? 'fajr' : 'regular'}';
+    return hadith == null ? notice : '$notice:$hadith';
+  }
 
   /// The time and kind of the [adhanNotice] that [payload] is, or null for
   /// any other payload.
-  static ({DateTime at, bool fajr})? adhanNoticeOf(String payload) {
+  static ({DateTime at, bool fajr, String? hadith})? adhanNoticeOf(
+    String payload,
+  ) {
     if (!payload.startsWith(adhanNoticePrefix)) return null;
     final parts = payload.substring(adhanNoticePrefix.length).split(':');
-    final millis = parts.length == 2 ? int.tryParse(parts[0]) : null;
+    final millis = parts.length == 2 || parts.length == 3
+        ? int.tryParse(parts[0])
+        : null;
     if (millis == null || (parts[1] != 'fajr' && parts[1] != 'regular')) {
       return null;
     }
     return (
       at: DateTime.fromMillisecondsSinceEpoch(millis),
       fajr: parts[1] == 'fajr',
+      hadith: parts.length == 3 && parts[2].isNotEmpty ? parts[2] : null,
     );
   }
 

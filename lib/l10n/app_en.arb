@@ -554,23 +554,7 @@
   },
   "prayerAlertBody": "Tap to see the prayer times.",
   "prayerHadithSwitch": "A hadith about the prayer",
-  "prayerHadithHint": "A hadith from al-Bukhari or Muslim, in a calm notice of its own, before or after each prayer that alerts: one a day for each.",
-  "prayerHadithBeforeTitle": "A hadith before {prayer}",
-  "@prayerHadithBeforeTitle": {
-    "placeholders": {
-      "prayer": {
-        "type": "String"
-      }
-    }
-  },
-  "prayerHadithAfterTitle": "A hadith after {prayer}",
-  "@prayerHadithAfterTitle": {
-    "placeholders": {
-      "prayer": {
-        "type": "String"
-      }
-    }
-  },
+  "prayerHadithHint": "A hadith from al-Bukhari or Muslim inside the notice at each prayer time, and a tap on the notice opens it: one a day for each prayer.",
   "prayerHadithNarrator": "Narrated by {name}",
   "@prayerHadithNarrator": {
     "placeholders": {
@@ -614,7 +598,6 @@
       }
     }
   },
-  "prayerHadithChannelName": "Hadith about the prayer",
   "prayerHadithPageTitle": "A hadith about the prayer",
   "prayerHadithCopy": "Copy the hadith",
   "prayerHadithMissing": "This hadith is not in the list.",
@@ -2756,7 +2739,7 @@
   "creditsAudioIqama": "The sound of the iqama notice, the phrase «قد قامت الصلاة» twice: from the iqama of the Isha prayer by Sheikh Majed Abbas at the Grand Mosque in Makkah, from a recording on archive.org (https://archive.org/details/IqamaMakkahIsha3111434SheikhMajedAbbas). The clip was trimmed and its volume set; the recitation is unchanged.",
   "creditsAudioNear": "The sound of the reminder «اقتربت صلاة …» (the prayer is near): clips from a copy on archive.org (https://archive.org/details/20260909_20260909_2244, «تنبيه قبل الصلاة») whose author is not known. They were trimmed and their volume set.",
   "creditsAudioSunrise": "The birdsong at sunrise: a nightingale singing, «Nachtigall.ogg» by Membeth, CC0 (https://creativecommons.org/publicdomain/zero/1.0/), via Wikimedia Commons (https://commons.wikimedia.org/wiki/File:Nachtigall.ogg). One phrase of it, filtered, faded and its volume set.",
-  "creditsAudioAppSounds": "The counting sounds and the tones of the adhkar, fasting, hadith, prayer-time and personal reminders were made for this app, built by its own script from plain tones. There is no recording and no one else's sample in them.",
+  "creditsAudioAppSounds": "The counting sounds were made for this app, built by its own script from plain tones. There is no recording and no one else's sample in them.",
   "iqamaCardLabel": "The iqama",
   "iqamaIn": "in {time}",
   "@iqamaIn": {
