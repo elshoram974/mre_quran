@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoAlertDialog;
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +8,7 @@ import 'package:mre_quran/core/hints/hints.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/core/network/network_status.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
+import 'package:mre_quran/core/widgets/app_dialog.dart';
 import 'package:mre_quran/features/mushaf/application/mushaf_packs.dart';
 import 'package:mre_quran/features/mushaf/application/printed_fallback.dart';
 import 'package:mre_quran/features/mushaf/application/printed_reminder_provider.dart';
@@ -408,7 +409,7 @@ void main() {
     expect(find.text(title), findsNothing);
   });
 
-  testWidgets('on iOS the warning is the system\'s alert, and downloads', (
+  testWidgets('on iOS the warning is the app\'s glass dialog, and downloads', (
     tester,
   ) async {
     await pump(
@@ -417,7 +418,13 @@ void main() {
     );
     await settle(tester, shown);
     await tap(tester, 'لاحقًا');
-    expect(find.byType(CupertinoAlertDialog), findsOneWidget);
+    expect(
+      find.ancestor(
+        of: find.byType(AppDialogPanel),
+        matching: find.byType(GlassContainer),
+      ),
+      findsOneWidget,
+    );
     await tap(tester, 'تنزيل الرواية');
     await settle(tester, () => downloader.enqueued.isNotEmpty);
     expect(downloader.enqueued.keys, [hafsGroup]);

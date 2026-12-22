@@ -5,6 +5,7 @@ import 'package:mre_fields/mre_fields.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/app_sheet_title.dart';
 import '../../quran_index/application/quran_metadata_provider.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../settings/application/digits_provider.dart';
@@ -67,7 +68,6 @@ class _SurahPickerSheetState extends ConsumerState<_SurahPickerSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
     final language = Localizations.localeOf(context).languageCode;
     final digits = ref.watch(digitsFormatterProvider);
     final surahs =
@@ -84,10 +84,7 @@ class _SurahPickerSheetState extends ConsumerState<_SurahPickerSheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Semantics(
-                  header: true,
-                  child: Text(widget.title, style: theme.textTheme.titleLarge),
-                ),
+                AppSheetTitle(widget.title, icon: Icons.menu_book_outlined),
                 if (widget.chooseReciter) ...[
                   const SizedBox(height: AppTokens.spaceSmall),
                   PlaylistReciterChip(

@@ -12,6 +12,7 @@ import '../../../core/links/map_links.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/app_sheet_title.dart';
 import '../../../core/widgets/app_tag.dart';
 import '../application/mosque_providers.dart';
 import '../../settings/application/digits_provider.dart';
@@ -75,7 +76,7 @@ class MosqueSheet extends ConsumerWidget {
             _Photos(mosque: mosque),
             const SizedBox(height: AppTokens.spaceMedium),
           ],
-          Text(name, style: theme.textTheme.titleLarge),
+          AppSheetTitle(name, icon: Icons.mosque_outlined),
           const SizedBox(height: AppTokens.spaceSmall),
           Align(
             alignment: AlignmentDirectional.centerStart,

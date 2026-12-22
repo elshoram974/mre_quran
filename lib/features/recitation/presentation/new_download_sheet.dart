@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/app_sheet_title.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../quran_index/application/quran_metadata_provider.dart';
 import '../../quran_index/domain/quran_metadata.dart';
@@ -108,10 +109,7 @@ class _NewDownloadSheetState extends ConsumerState<_NewDownloadSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Semantics(
-            header: true,
-            child: Text(l10n.dlNew, style: theme.textTheme.titleLarge),
-          ),
+          AppSheetTitle(l10n.dlNew, icon: Icons.download_rounded),
           const SizedBox(height: AppTokens.spaceSmall),
           Align(
             alignment: AlignmentDirectional.centerStart,

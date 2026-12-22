@@ -8,6 +8,7 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_reading_blocks.dart';
 import '../../../core/widgets/app_reading_text.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/app_sheet_title.dart';
 import '../../quran_text/application/quran_text_providers.dart';
 import '../../settings/application/digits_provider.dart';
 import '../../settings/application/reading_font_scale_provider.dart';
@@ -132,7 +133,7 @@ class _EvidenceBody extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(l10n.adhkarEvidence, style: theme.textTheme.titleLarge),
+          AppSheetTitle(l10n.adhkarEvidence, icon: Icons.menu_book_outlined),
           for (final (label, content) in sections) ...[
             const SizedBox(height: AppTokens.spaceLarge),
             Semantics(

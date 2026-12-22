@@ -6,6 +6,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_segmented_control.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/app_sheet_title.dart';
 
 /// Draws the pages saved on the phone to choose from; `go` takes the page
 /// chosen and closes the sheet with it.
@@ -77,7 +78,6 @@ class _GoToPageState extends State<_GoToPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
     final savedPages = widget.savedPages;
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(
@@ -90,7 +90,7 @@ class _GoToPageState extends State<_GoToPage> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(l10n.goToPage, style: theme.textTheme.titleLarge),
+          AppSheetTitle(l10n.goToPage, icon: Icons.find_in_page_outlined),
           const SizedBox(height: 16),
           if (savedPages != null) ...[
             AppSegmentedControl<_Tab>(

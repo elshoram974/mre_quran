@@ -9,6 +9,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_directional_icon.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/app_sheet_title.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/keep_screen_awake.dart';
 import '../../../core/widgets/loading_sign.dart';
@@ -243,7 +244,7 @@ class _StepsBodyState extends ConsumerState<_StepsBody> {
                   alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text(title, style: theme.textTheme.titleLarge),
+                    AppSheetTitle(title, icon: Icons.auto_stories_outlined),
                     TextButton(
                       onPressed: () {
                         final root = Navigator.of(context, rootNavigator: true);

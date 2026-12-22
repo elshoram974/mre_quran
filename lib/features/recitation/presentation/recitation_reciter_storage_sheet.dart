@@ -6,6 +6,7 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/time/ticking_clock.dart';
 import '../../../core/widgets/app_confirm_sheet.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/app_sheet_title.dart';
 import '../../../core/widgets/app_snack_bar.dart';
 import '../../../core/widgets/app_tag.dart';
 import '../../../core/widgets/app_tile_card.dart';
@@ -135,9 +136,9 @@ class ReciterStorageSheet extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                AppSheetTitle(
                   reciterNameOf(context, reciterId),
-                  style: theme.textTheme.titleLarge,
+                  icon: Icons.record_voice_over_outlined,
                 ),
                 const SizedBox(height: AppTokens.spaceTiny),
                 Wrap(
@@ -272,6 +273,8 @@ class ReciterStorageSheet extends ConsumerWidget {
       ),
       confirmLabel: l10n.recStorageDeleteConfirm,
       cancelLabel: l10n.recStorageCancel,
+      icon: Icons.delete_outline_rounded,
+      destructive: true,
     );
     if (!confirmed || !context.mounted) return;
     await _run(
@@ -300,6 +303,8 @@ class ReciterStorageSheet extends ConsumerWidget {
       ),
       confirmLabel: l10n.recStorageDeleteConfirm,
       cancelLabel: l10n.recStorageCancel,
+      icon: Icons.delete_outline_rounded,
+      destructive: true,
     );
     if (!confirmed) return;
     try {

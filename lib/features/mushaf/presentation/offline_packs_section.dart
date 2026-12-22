@@ -8,7 +8,9 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_confirm_sheet.dart';
 import '../../../core/widgets/app_section_header.dart';
+import '../../../core/widgets/app_prompt.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/app_star.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../settings/application/digits_provider.dart';
 import '../../settings/application/settings_provider.dart';
@@ -122,6 +124,8 @@ class PackTile extends ConsumerWidget {
       ),
       confirmLabel: l10n.packStopConfirm,
       cancelLabel: l10n.packStopKeep,
+      icon: Icons.stop_circle_outlined,
+      destructive: true,
     );
     if (confirmed) await notifier.cancel();
   }
@@ -392,36 +396,29 @@ Future<bool?> _confirm(
   bool destructive = false,
 }) => AppSheet.show<bool>(
   context: context,
-  builder: (sheet) {
-    final theme = Theme.of(sheet);
-    return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(24, 4, 24, 20),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(title, style: theme.textTheme.titleLarge),
-          const SizedBox(height: 8),
-          Text(body, style: theme.textTheme.bodyMedium),
-          const SizedBox(height: 20),
-          FilledButton(
-            onPressed: () => Navigator.of(sheet).pop(true),
-            style: destructive
-                ? FilledButton.styleFrom(
-                    backgroundColor: theme.colorScheme.error,
-                    foregroundColor: theme.colorScheme.onError,
-                  )
-                : null,
-            child: Text(action),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(sheet).pop(false),
-            child: Text(sheet.l10n.packCancel),
-          ),
-        ],
+  builder: (sheet) => Padding(
+    padding: const EdgeInsetsDirectional.fromSTEB(
+      AppTokens.gutterWide,
+      AppTokens.spaceTiny,
+      AppTokens.gutterWide,
+      AppTokens.sheetEndPadding,
+    ),
+    child: AppPrompt(
+      icon: destructive ? Icons.delete_outline_rounded : Icons.download_rounded,
+      tone: destructive ? AppTone.caution : AppTone.accent,
+      title: title,
+      message: body,
+      primary: AppPromptAction(
+        action,
+        () => Navigator.of(sheet).pop(true),
+        destructive: destructive,
       ),
-    );
-  },
+      tertiary: AppPromptAction(
+        sheet.l10n.packCancel,
+        () => Navigator.of(sheet).pop(false),
+      ),
+    ),
+  ),
 );
 
 /// The last warning before downloaded files are deleted: what goes, what it
@@ -442,52 +439,35 @@ class _DeleteWarningState extends State<_DeleteWarning> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(24, 4, 24, 20),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Icon(Icons.warning_amber_rounded, size: 36, color: scheme.error),
-          const SizedBox(height: 8),
-          Text(
-            widget.title,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.titleLarge,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            widget.body,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium,
-          ),
-          const SizedBox(height: 8),
-          CheckboxListTile(
-            value: _understood,
-            onChanged: (value) => setState(() => _understood = value ?? false),
-            controlAffinity: ListTileControlAffinity.leading,
-            contentPadding: EdgeInsets.zero,
-            title: Text(l10n.packDeleteAck),
-          ),
-          const SizedBox(height: 8),
-          FilledButton(
-            // Nothing is deleted until the box is ticked.
-            onPressed: _understood
-                ? () => Navigator.of(context).pop(true)
-                : null,
-            style: FilledButton.styleFrom(
-              backgroundColor: scheme.error,
-              foregroundColor: scheme.onError,
-            ),
-            child: Text(l10n.packDeletePermanently),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.packCancel),
-          ),
-        ],
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppTokens.gutterWide,
+        AppTokens.spaceTiny,
+        AppTokens.gutterWide,
+        AppTokens.sheetEndPadding,
+      ),
+      child: AppPrompt(
+        icon: Icons.warning_amber_rounded,
+        tone: AppTone.caution,
+        title: widget.title,
+        message: widget.body,
+        primary: AppPromptAction(
+          l10n.packDeletePermanently,
+          // Nothing is deleted until the box is ticked.
+          _understood ? () => Navigator.of(context).pop(true) : null,
+          destructive: true,
+        ),
+        tertiary: AppPromptAction(
+          l10n.packCancel,
+          () => Navigator.of(context).pop(false),
+        ),
+        child: CheckboxListTile(
+          value: _understood,
+          onChanged: (value) => setState(() => _understood = value ?? false),
+          controlAffinity: ListTileControlAffinity.leading,
+          contentPadding: EdgeInsetsDirectional.zero,
+          title: Text(l10n.packDeleteAck),
+        ),
       ),
     );
   }

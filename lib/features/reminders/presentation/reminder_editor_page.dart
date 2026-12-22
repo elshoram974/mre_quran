@@ -186,6 +186,8 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
       message: l10n.reminderDeleteConfirm(widget.initial!.title),
       confirmLabel: l10n.reminderDeleteYes,
       cancelLabel: l10n.reminderKeep,
+      icon: Icons.delete_outline_rounded,
+      destructive: true,
     );
     if (!sure || !mounted) return;
     await ref.read(customRemindersProvider.notifier).remove(_id);

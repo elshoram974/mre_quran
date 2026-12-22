@@ -224,6 +224,8 @@ class _Controls extends ConsumerWidget {
       message: l10n.tasbihResetMessage,
       confirmLabel: l10n.tasbihReset,
       cancelLabel: l10n.tasbihResetKeep,
+      icon: Icons.restart_alt_rounded,
+      destructive: true,
     );
     if (again && context.mounted) ref.read(tasbihProvider.notifier).reset();
   }

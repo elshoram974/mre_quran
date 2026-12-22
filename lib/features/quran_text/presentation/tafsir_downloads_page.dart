@@ -64,6 +64,8 @@ class _TafsirTile extends ConsumerWidget {
       message: l10n.tafsirDeleteBody(digits(megabytesOf(bytes))),
       confirmLabel: l10n.packDelete,
       cancelLabel: l10n.packCancel,
+      icon: Icons.delete_outline_rounded,
+      destructive: true,
     );
     if (confirmed) await notifier.delete();
   }

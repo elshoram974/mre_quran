@@ -79,6 +79,7 @@ class _UpdateGateState extends ConsumerState<UpdateGate> {
       message: l10n.updateAvailableBody,
       confirmLabel: l10n.updateNow,
       cancelLabel: l10n.updateLater,
+      icon: Icons.system_update_rounded,
     );
     if (update && mounted) await openStore(ref);
   }

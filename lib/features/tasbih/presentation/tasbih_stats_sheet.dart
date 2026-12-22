@@ -8,6 +8,7 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/app_sheet_title.dart';
 import '../../../core/widgets/app_stepper.dart';
 import '../../../core/widgets/app_switch_tile.dart';
 import '../../settings/application/digits_provider.dart';
@@ -54,7 +55,7 @@ class _StatsSheet extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(l10n.tasbihStats, style: theme.textTheme.titleLarge),
+          AppSheetTitle(l10n.tasbihStats, icon: Icons.insights_outlined),
           const SizedBox(height: AppTokens.spaceLarge),
           IntrinsicHeight(
             child: Row(

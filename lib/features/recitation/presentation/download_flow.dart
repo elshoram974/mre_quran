@@ -6,6 +6,7 @@ import '../../../core/network/network_status.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_confirm_sheet.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/app_sheet_title.dart';
 import '../../../core/widgets/app_snack_bar.dart';
 import '../../quran_index/application/quran_metadata_provider.dart';
 import '../../quran_index/domain/quran_metadata.dart';
@@ -149,6 +150,7 @@ Future<void> startDownload(
         ].join('\n'),
         confirmLabel: l10n.dlDownload,
         cancelLabel: l10n.dlCancel,
+        icon: Icons.download_rounded,
       );
       if (!sure) return;
     }
@@ -267,7 +269,7 @@ class _VoiceSheet extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(title, style: theme.textTheme.titleLarge),
+          AppSheetTitle(title, icon: Icons.download_rounded),
           const SizedBox(height: AppTokens.spaceSmall),
           Text(message, style: theme.textTheme.bodyMedium),
           const SizedBox(height: AppTokens.spaceLarge),

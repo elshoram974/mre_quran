@@ -11,6 +11,7 @@ import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/app_sheet_title.dart';
 import '../../../core/widgets/app_snack_bar.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../settings/application/digits_provider.dart';
@@ -146,7 +147,6 @@ class SleepTimerSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
     final digits = ref.watch(displayDigitsFormatterProvider);
     final sleep = ref.watch(
       recitationControllerProvider.select((s) => s.sleep),
@@ -224,10 +224,7 @@ class SleepTimerSheet extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Semantics(
-            header: true,
-            child: Text(l10n.playerSleep, style: theme.textTheme.titleLarge),
-          ),
+          AppSheetTitle(l10n.playerSleep, icon: Icons.bedtime_outlined),
           const SizedBox(height: AppTokens.spaceMedium),
           if (sleep != null) ...[
             _Running(

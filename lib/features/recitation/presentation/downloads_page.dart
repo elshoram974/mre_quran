@@ -269,6 +269,8 @@ class _DownloadCard extends ConsumerWidget {
           message: l10n.dlDeleteMessage,
           confirmLabel: l10n.dlDelete,
           cancelLabel: l10n.dlCancel,
+          icon: Icons.delete_outline_rounded,
+          destructive: true,
         );
         if (sure) await notifier.remove(entry.id);
     }

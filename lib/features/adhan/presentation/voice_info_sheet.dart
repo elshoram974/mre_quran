@@ -4,6 +4,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_reading_text.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/app_sheet_title.dart';
 import '../domain/adhan_voice.dart';
 
 /// Shows where a recording comes from, and the licence it is shared under
@@ -44,7 +45,10 @@ class _Body extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(voice.title(language), style: theme.textTheme.titleLarge),
+          AppSheetTitle(
+            voice.title(language),
+            icon: Icons.record_voice_over_outlined,
+          ),
           const SizedBox(height: AppTokens.spaceMedium),
           AppReadingText(
             l10n.adhanCreditLine(voice.credit),

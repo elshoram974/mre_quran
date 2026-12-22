@@ -4,6 +4,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import '../theme/app_glass.dart';
 import '../theme/app_platform.dart';
 import '../theme/app_tokens.dart';
+import 'app_star.dart';
 
 /// Shared bottom sheet.
 ///
@@ -19,7 +20,8 @@ import '../theme/app_tokens.dart';
 /// the finger, and letting go far enough down, or with a flick, closes it.
 ///
 /// iOS draws a floating liquid glass panel. Android draws the Material 3
-/// container. The body is a plain, non-scrolling widget.
+/// container. Both carry the app's crown ([AppCrowned]). The body is a plain,
+/// non-scrolling widget that heads itself with an `AppSheetTitle`.
 ///
 /// The sheet always sits above the on-screen keyboard: it is lifted by the
 /// keyboard height and shrinks to the room left, and its body scrolls when
@@ -396,13 +398,15 @@ class _SheetSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final column = Column(
-      mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const AppSheetDragArea(child: _Handle()),
-        Flexible(fit: fill ? FlexFit.tight : FlexFit.loose, child: child),
-      ],
+    final column = AppCrowned(
+      child: Column(
+        mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const AppSheetDragArea(child: _Handle()),
+          Flexible(fit: fill ? FlexFit.tight : FlexFit.loose, child: child),
+        ],
+      ),
     );
     if (!context.isCupertino) {
       // The surface runs to the screen's bottom edge, behind the system bar,
@@ -435,6 +439,7 @@ class _SheetSurface extends StatelessWidget {
         useOwnLayer: true,
         quality: GlassQuality.premium,
         settings: sheetGlass(scheme),
+        clipBehavior: Clip.antiAlias,
         shape: const LiquidRoundedSuperellipse(
           borderRadius: AppTokens.radiusSheetFloating,
         ),

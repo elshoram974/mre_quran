@@ -7,6 +7,7 @@ import '../../../core/features/features_provider.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/app_sheet_title.dart';
 import '../../../core/widgets/app_stepper.dart';
 import '../../mushaf/application/svg_page_providers.dart';
 import '../../mushaf/domain/mushaf_edition.dart';
@@ -201,12 +202,9 @@ class _ListenRangeSheetState extends ConsumerState<ListenRangeSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Semantics(
-            header: true,
-            child: Text(
-              l10n.listenSpanTitle,
-              style: theme.textTheme.titleLarge,
-            ),
+          AppSheetTitle(
+            l10n.listenSpanTitle,
+            icon: Icons.format_list_numbered_rounded,
           ),
           const SizedBox(height: AppTokens.spaceMedium),
           _EndPicker(
@@ -500,7 +498,6 @@ class _SurahPickerState extends ConsumerState<_SurahPicker> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
     final language = Localizations.localeOf(context).languageCode;
     final digits = ref.watch(digitsFormatterProvider);
     final searcher = ref.watch(indexSearcherProvider).value;
@@ -517,12 +514,9 @@ class _SurahPickerState extends ConsumerState<_SurahPicker> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Semantics(
-              header: true,
-              child: Text(
-                l10n.listenSpanPickSurah,
-                style: theme.textTheme.titleLarge,
-              ),
+            AppSheetTitle(
+              l10n.listenSpanPickSurah,
+              icon: Icons.menu_book_outlined,
             ),
             const SizedBox(height: AppTokens.spaceMedium),
             MRETextField(

@@ -5,6 +5,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_segmented_control.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/app_sheet_title.dart';
 import '../../../core/widgets/text_size_slider.dart';
 import '../../settings/application/settings_provider.dart';
 import '../../settings/domain/app_settings.dart';
@@ -36,10 +37,7 @@ class _DisplayOptions extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            l10n.displayOptions,
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
+          AppSheetTitle(l10n.displayOptions, icon: Icons.tune_rounded),
           const SizedBox(height: 16),
           Text(l10n.readerMode, style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 8),

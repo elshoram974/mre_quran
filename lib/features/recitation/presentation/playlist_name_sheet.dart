@@ -5,6 +5,7 @@ import 'package:mre_fields/mre_fields.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/app_sheet_title.dart';
 import '../domain/playlist.dart';
 
 /// Asks for a playlist's name in a sheet, with [initial] filled in and
@@ -69,13 +70,7 @@ class _NameSheetState extends State<_NameSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Semantics(
-            header: true,
-            child: Text(
-              widget.title,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-          ),
+          AppSheetTitle(widget.title, icon: Icons.queue_music_rounded),
           const SizedBox(height: AppTokens.spaceMedium),
           MRETextField(
             controller: _name,

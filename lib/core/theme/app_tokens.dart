@@ -464,6 +464,30 @@ abstract final class AppTokens {
   /// one line.
   static const double calendarDayWidth = 200;
 
+  /// The inner star of a medallion, and its glyph, as shares of its side.
+  static const double starInnerShare = 0.76;
+  static const double starIconShare = 0.38;
+
+  /// How strong the edge of a medallion's outer star is.
+  static const double starEdgeOpacity = 0.45;
+
+  /// A star marking a point in a dialog's list.
+  static const double starBullet = 10;
+
+  /// The accent wash at the top of a sheet or a dialog: its height and
+  /// strength, and the size and strength of the faint star in the corner.
+  static const double crownHeight = 112;
+  static const double crownWash = 0.07;
+  static const double crownStar = 168;
+  static const double crownStarOpacity = 0.12;
+
+  /// Widest a dialog grows: Material's, and the iOS glass panel.
+  static const double dialogMaxWidth = 420;
+  static const double dialogMaxWidthCupertino = 360;
+
+  /// Room between a dialog and the screen's edges.
+  static const double dialogInset = 24;
+
   /// The corner radius of the app's icon, as a share of its side.
   static const double appIconRounding = 0.22;
 

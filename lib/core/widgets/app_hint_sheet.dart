@@ -4,13 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../hints/hints.dart';
 import '../l10n/l10n.dart';
 import '../theme/app_tokens.dart';
-import 'app_icon_badge.dart';
-import 'app_brand.dart';
+import 'app_prompt.dart';
 import 'app_sheet.dart';
 
-/// Shows [hint] in a sheet, when it may be shown (not turned off for good,
-/// not shown yet this run): its icon, title and words, a main [action] and
-/// "later", and a "don't remind me again" box, left clear. Returns whether
+/// Shows [hint] in a sheet, an [AppPrompt], when it may be shown (not turned
+/// off for good, not shown yet this run): its icon, title and words, a main
+/// [action] and "later", and a "don't remind me again" box, left clear. Returns whether
 /// the person took the action. With [once] the hint never comes again,
 /// whatever they choose, and the box is not offered.
 ///
@@ -90,69 +89,42 @@ class _HintBodyState extends State<_HintBody> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
     void close(bool acted, {bool secondary = false}) =>
         Navigator.of(context)
             .pop((acted: acted, never: _never, secondary: secondary));
     return Padding(
       padding: EdgeInsetsDirectional.fromSTEB(
-        AppTokens.gutterCompact + 4,
+        AppTokens.gutterCompact + AppTokens.spaceTiny,
         0,
-        AppTokens.gutterCompact + 4,
+        AppTokens.gutterCompact + AppTokens.spaceTiny,
         MediaQuery.paddingOf(context).bottom + AppTokens.gutterCompact,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              AppIconBadge(widget.icon, emphasized: true),
-              const Spacer(),
-              // Who is speaking.
-              const AppBrand(),
-            ],
+      child: AppPrompt(
+        icon: widget.icon,
+        title: widget.title,
+        message: widget.body,
+        emphasis: widget.emphasis,
+        primary: AppPromptAction(widget.action, () => close(true)),
+        secondary: switch (widget.secondaryAction) {
+          final secondary? => AppPromptAction(
+            secondary,
+            () => close(false, secondary: true),
           ),
-          const SizedBox(height: AppTokens.spaceMedium),
-          Text(widget.title, style: theme.textTheme.titleLarge),
-          const SizedBox(height: AppTokens.spaceSmall),
-          Text(widget.body, style: theme.textTheme.bodyLarge),
-          if (widget.emphasis case final emphasis?) ...[
-            const SizedBox(height: AppTokens.spaceSmall),
-            Text(
-              emphasis,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-          if (widget.offerNever) ...[
-            const SizedBox(height: AppTokens.spaceSmall),
-            CheckboxListTile(
-              contentPadding: EdgeInsetsDirectional.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              value: _never,
-              onChanged: (value) => setState(() => _never = value ?? false),
-              title: Text(l10n.hintNever),
-            ),
-          ],
-          const SizedBox(height: AppTokens.spaceSmall),
-          FilledButton(
-            onPressed: () => close(true),
-            child: Text(widget.action),
-          ),
-          if (widget.secondaryAction case final secondary?) ...[
-            const SizedBox(height: AppTokens.spaceSmall),
-            OutlinedButton(
-              onPressed: () => close(false, secondary: true),
-              child: Text(secondary),
-            ),
-          ],
-          TextButton(
-            onPressed: () => close(false),
-            child: Text(widget.dismissLabel ?? l10n.hintLater),
-          ),
-        ],
+          null => null,
+        },
+        tertiary: AppPromptAction(
+          widget.dismissLabel ?? l10n.hintLater,
+          () => close(false),
+        ),
+        child: widget.offerNever
+            ? CheckboxListTile(
+                contentPadding: EdgeInsetsDirectional.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: _never,
+                onChanged: (value) => setState(() => _never = value ?? false),
+                title: Text(l10n.hintNever),
+              )
+            : null,
       ),
     );
   }

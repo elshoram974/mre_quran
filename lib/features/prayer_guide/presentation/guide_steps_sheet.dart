@@ -6,6 +6,7 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_icon_badge.dart';
 import '../../../core/widgets/app_reading_text.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/app_sheet_title.dart';
 import '../../settings/application/digits_provider.dart';
 import '../../settings/presentation/reading_text_pinch.dart';
 import '../application/guide_reading.dart';
@@ -103,7 +104,10 @@ class _StepsBodyState extends ConsumerState<_StepsBody> {
                 // The guide is Arabic whatever the interface language is.
                 Directionality(
                   textDirection: TextDirection.rtl,
-                  child: Text(widget.title, style: theme.textTheme.titleLarge),
+                  child: AppSheetTitle(
+                    widget.title,
+                    icon: Icons.mosque_outlined,
+                  ),
                 ),
                 const SizedBox(height: AppTokens.spaceSmall),
                 Semantics(

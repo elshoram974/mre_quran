@@ -1,14 +1,12 @@
-import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/app_platform.dart';
-import '../theme/app_tokens.dart';
-import 'app_brand.dart';
+import 'app_dialog.dart';
+import 'app_prompt.dart';
+import 'app_star.dart';
 
-/// A warning the person must answer before going on, as a dialog signed with
-/// the app's name: the system's alert on iOS, a Material dialog on the theme's
-/// paper elsewhere. For what is about to be lost by walking away; a plain yes
-/// or no question uses `AppConfirmSheet`.
+/// A warning the person must answer before going on, as an [AppDialog] signed
+/// with the app's name. For what is about to be lost by walking away; a plain
+/// yes or no question uses `AppConfirmSheet`.
 abstract final class AppWarningDialog {
   /// Says [title] and [message], then [emphasis] in bold. True when the person
   /// picks [actionLabel]; false for [dismissLabel], back, or (on Android) a
@@ -20,63 +18,26 @@ abstract final class AppWarningDialog {
     required String actionLabel,
     required String dismissLabel,
     String? emphasis,
+    IconData icon = Icons.warning_amber_rounded,
   }) async {
-    void close(BuildContext context, bool acted) =>
-        Navigator.of(context).pop(acted);
-    Widget content() => Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(message),
-        if (emphasis != null) ...[
-          const SizedBox(height: AppTokens.spaceSmall),
-          Text(emphasis, style: const TextStyle(fontWeight: FontWeight.w700)),
-        ],
-        const SizedBox(height: AppTokens.spaceMedium),
-        const Center(child: AppBrand()),
-      ],
+    final result = await AppDialog.show<bool>(
+      context: context,
+      builder: (context) => AppPrompt(
+        icon: icon,
+        tone: AppTone.caution,
+        title: title,
+        message: message,
+        emphasis: emphasis,
+        primary: AppPromptAction(
+          actionLabel,
+          () => Navigator.of(context).pop(true),
+        ),
+        tertiary: AppPromptAction(
+          dismissLabel,
+          () => Navigator.of(context).pop(false),
+        ),
+      ),
     );
-    final result = context.isCupertino
-        ? await showCupertinoDialog<bool>(
-            context: context,
-            builder: (context) => CupertinoAlertDialog(
-              title: Text(title),
-              content: content(),
-              actions: [
-                CupertinoDialogAction(
-                  onPressed: () => close(context, false),
-                  child: Text(dismissLabel),
-                ),
-                CupertinoDialogAction(
-                  isDefaultAction: true,
-                  onPressed: () => close(context, true),
-                  child: Text(actionLabel),
-                ),
-              ],
-            ),
-          )
-        : await showDialog<bool>(
-            context: context,
-            animationStyle: MediaQuery.disableAnimationsOf(context)
-                ? AnimationStyle.noAnimation
-                : null,
-            builder: (context) => AlertDialog(
-              scrollable: true,
-              icon: const Icon(Icons.warning_amber_rounded),
-              title: Text(title),
-              content: content(),
-              actions: [
-                TextButton(
-                  onPressed: () => close(context, false),
-                  child: Text(dismissLabel),
-                ),
-                FilledButton(
-                  onPressed: () => close(context, true),
-                  child: Text(actionLabel),
-                ),
-              ],
-            ),
-          );
     return result ?? false;
   }
 }

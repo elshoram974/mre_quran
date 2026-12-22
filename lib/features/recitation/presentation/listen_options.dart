@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/app_sheet_title.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/recitation_controller.dart';
 import '../application/recitation_providers.dart';
@@ -166,10 +167,7 @@ class _SheetFrame extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Semantics(
-          header: true,
-          child: Text(title, style: Theme.of(context).textTheme.titleLarge),
-        ),
+        AppSheetTitle(title, icon: Icons.headphones_outlined),
         const SizedBox(height: AppTokens.spaceMedium),
         child,
       ],

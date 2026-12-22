@@ -153,6 +153,7 @@ class AppShell extends ConsumerWidget {
       message: l10n.exitBody,
       confirmLabel: l10n.exitClose,
       cancelLabel: l10n.exitStay,
+      icon: Icons.exit_to_app_rounded,
     );
     if (close) await SystemNavigator.pop();
   }

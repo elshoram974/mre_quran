@@ -151,6 +151,8 @@ class RecitationStorageDeleteAll extends ConsumerWidget {
           ),
           confirmLabel: l10n.recStorageDeleteConfirm,
           cancelLabel: l10n.recStorageCancel,
+          icon: Icons.delete_sweep_outlined,
+          destructive: true,
         );
         if (!confirmed) return;
         try {

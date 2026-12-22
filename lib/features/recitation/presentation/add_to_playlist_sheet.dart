@@ -6,6 +6,7 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_icon_badge.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/app_notice.dart';
+import '../../../core/widgets/app_sheet_title.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../application/playlists_providers.dart';
 import '../application/recitation_providers.dart';
@@ -151,7 +152,6 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
     final words = PlaylistWords.watch(context, ref);
     final playlists = ref.watch(playlistsByRecentProvider);
     return Padding(
@@ -165,12 +165,9 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Semantics(
-            header: true,
-            child: Text(
-              l10n.playlistAddTitle,
-              style: theme.textTheme.titleLarge,
-            ),
+          AppSheetTitle(
+            l10n.playlistAddTitle,
+            icon: Icons.playlist_add_rounded,
           ),
           const SizedBox(height: AppTokens.spaceSmall),
           Align(

@@ -763,6 +763,8 @@ class _AlarmFormState extends ConsumerState<_AlarmForm> {
       message: l10n.alarmDeleteConfirm,
       confirmLabel: l10n.alarmDeleteYes,
       cancelLabel: l10n.alarmKeep,
+      icon: Icons.alarm_off_rounded,
+      destructive: true,
     );
     if (!sure || !mounted) return;
     await ref.read(prayerAlarmsProvider.notifier).remove(_draft.id);

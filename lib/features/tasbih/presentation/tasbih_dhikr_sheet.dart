@@ -10,6 +10,7 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/app_sheet_title.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../adhkar/application/adhkar_providers.dart';
 import '../../adhkar/domain/adhkar_collection.dart';
@@ -110,7 +111,11 @@ class _DhikrSheetState extends ConsumerState<_DhikrSheet> {
           ),
           sliver: SliverList.list(
             children: [
-              AppSectionHeader(title: l10n.tasbihChooseDhikr),
+              AppSheetTitle(
+                l10n.tasbihChooseDhikr,
+                icon: Icons.touch_app_outlined,
+              ),
+              const SizedBox(height: AppTokens.spaceMedium),
               _OptionCard(
                 text: l10n.tasbihFreeName,
                 selected: state?.subject.isFree ?? true,

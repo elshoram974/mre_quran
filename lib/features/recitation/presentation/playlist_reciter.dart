@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/app_sheet_title.dart';
 import '../application/recitation_providers.dart';
 import '../data/reciters_catalogue.dart';
 import 'reciter_chooser.dart';
@@ -87,7 +88,6 @@ class _ReciterSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
     void answer(String? id) =>
         Navigator.of(context).pop<PlaylistReciterChoice>((id: id));
     return Column(
@@ -98,12 +98,9 @@ class _ReciterSheet extends StatelessWidget {
             padding: const EdgeInsetsDirectional.symmetric(
               horizontal: AppTokens.gutterCompact,
             ),
-            child: Semantics(
-              header: true,
-              child: Text(
-                l10n.playlistReciterTitle,
-                style: theme.textTheme.titleLarge,
-              ),
+            child: AppSheetTitle(
+              l10n.playlistReciterTitle,
+              icon: Icons.record_voice_over_outlined,
             ),
           ),
         ),

@@ -7,6 +7,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_icon_badge.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/app_sheet_title.dart';
 import '../../quran_index/application/quran_metadata_provider.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../settings/application/digits_provider.dart';
@@ -110,12 +111,9 @@ Future<void> showAddPlayingSheet(BuildContext context, WidgetRef ref) async {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Semantics(
-            header: true,
-            child: Text(
-              l10n.playlistAddCurrentTitle,
-              style: Theme.of(sheet).textTheme.titleLarge,
-            ),
+          AppSheetTitle(
+            l10n.playlistAddCurrentTitle,
+            icon: Icons.playlist_add_rounded,
           ),
           const SizedBox(height: AppTokens.spaceSmall),
           for (final choice in choices)

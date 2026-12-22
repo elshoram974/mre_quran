@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import '../../../core/assets/app_assets.dart';
+import '../../../core/widgets/app_sheet_title.dart';
 import '../../../core/widgets/app_snack_bar.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -212,7 +213,10 @@ class _AyahShareSheetState extends ConsumerState<AyahShareSheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(l10n.shareAyahsTitle, style: theme.textTheme.titleLarge),
+                AppSheetTitle(
+                  l10n.shareAyahsTitle,
+                  icon: Icons.ios_share_outlined,
+                ),
                 const SizedBox(height: AppTokens.spaceSmall),
                 _RangeEnd(
                   label: l10n.shareFrom,

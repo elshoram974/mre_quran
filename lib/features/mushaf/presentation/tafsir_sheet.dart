@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../../../core/widgets/app_sheet_title.dart';
 import '../../../core/widgets/app_snack_bar.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -160,7 +161,6 @@ class _TafsirSheetState extends ConsumerState<TafsirSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
     final digits = ref.watch(digitsFormatterProvider);
     final books = ref.watch(tafsirBooksProvider).value ?? const [];
     final chosen =
@@ -189,36 +189,26 @@ class _TafsirSheetState extends ConsumerState<TafsirSheet> {
                 AppTokens.spaceSmall,
                 AppTokens.spaceSmall,
               ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.tafsirAction,
-                          style: theme.textTheme.titleLarge,
-                        ),
-                        Text(
-                          place,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
+              child: AppSheetTitle(
+                l10n.tafsirAction,
+                subtitle: place,
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: l10n.previousAyah,
+                      onPressed: index > 0 ? () => _step(-1) : null,
+                      icon: const Icon(Icons.chevron_left_rounded),
                     ),
-                  ),
-                  IconButton(
-                    tooltip: l10n.previousAyah,
-                    onPressed: index > 0 ? () => _step(-1) : null,
-                    icon: const Icon(Icons.chevron_left_rounded),
-                  ),
-                  IconButton(
-                    tooltip: l10n.nextAyah,
-                    onPressed: index < _order.total - 1 ? () => _step(1) : null,
-                    icon: const Icon(Icons.chevron_right_rounded),
-                  ),
-                ],
+                    IconButton(
+                      tooltip: l10n.nextAyah,
+                      onPressed: index < _order.total - 1
+                          ? () => _step(1)
+                          : null,
+                      icon: const Icon(Icons.chevron_right_rounded),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

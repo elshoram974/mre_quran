@@ -129,6 +129,8 @@ Future<bool> deletePlaylist(
     message: l10n.playlistDeleteMessage,
     confirmLabel: l10n.playlistDelete,
     cancelLabel: l10n.playlistCancel,
+    icon: Icons.delete_outline_rounded,
+    destructive: true,
   );
   if (!sure) return false;
   onConfirmed?.call();

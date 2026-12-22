@@ -5,6 +5,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_late.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/app_sheet_title.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../settings/application/reading_font_scale_provider.dart';
 import '../../settings/presentation/reading_text_pinch.dart';
@@ -78,17 +79,10 @@ class AsbabSheet extends ConsumerWidget {
                 AppTokens.gutterCompact,
                 AppTokens.spaceSmall,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(l10n.asbabTitle, style: theme.textTheme.titleLarge),
-                  Text(
-                    place,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
+              child: AppSheetTitle(
+                l10n.asbabTitle,
+                subtitle: place,
+                icon: Icons.history_edu_outlined,
               ),
             ),
           ),
@@ -245,36 +239,26 @@ class _AyahAsbabSheetState extends ConsumerState<AyahAsbabSheet> {
                 AppTokens.spaceSmall,
                 AppTokens.spaceSmall,
               ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.asbabTitle,
-                          style: theme.textTheme.titleLarge,
-                        ),
-                        Text(
-                          place,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
+              child: AppSheetTitle(
+                l10n.asbabTitle,
+                subtitle: place,
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: l10n.previousAyah,
+                      onPressed: index > 0 ? () => _step(-1) : null,
+                      icon: const Icon(Icons.chevron_left_rounded),
                     ),
-                  ),
-                  IconButton(
-                    tooltip: l10n.previousAyah,
-                    onPressed: index > 0 ? () => _step(-1) : null,
-                    icon: const Icon(Icons.chevron_left_rounded),
-                  ),
-                  IconButton(
-                    tooltip: l10n.nextAyah,
-                    onPressed: index < _order.total - 1 ? () => _step(1) : null,
-                    icon: const Icon(Icons.chevron_right_rounded),
-                  ),
-                ],
+                    IconButton(
+                      tooltip: l10n.nextAyah,
+                      onPressed: index < _order.total - 1
+                          ? () => _step(1)
+                          : null,
+                      icon: const Icon(Icons.chevron_right_rounded),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

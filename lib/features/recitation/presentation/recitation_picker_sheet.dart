@@ -5,6 +5,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_segmented_control.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/app_sheet_title.dart';
 import '../../mushaf/application/svg_page_providers.dart';
 import '../application/recitation_providers.dart';
 import '../data/reciters_catalogue.dart';
@@ -67,12 +68,9 @@ class ReciterPickerSheet extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Semantics(
-                  header: true,
-                  child: Text(
-                    l10n.recPickerTitle,
-                    style: theme.textTheme.titleLarge,
-                  ),
+                AppSheetTitle(
+                  l10n.recPickerTitle,
+                  icon: Icons.record_voice_over_outlined,
                 ),
                 const SizedBox(height: AppTokens.spaceMedium),
                 if (readings.length > 1)
