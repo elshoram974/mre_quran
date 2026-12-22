@@ -214,9 +214,7 @@ void main() {
       'X-Android-Package': 'test.package',
       'X-Android-Cert': 'AB12',
     });
-    for (final none in ['', r'$(GOOGLE_MAPS_API_KEY)']) {
-      answer = {'key': none, 'bundle': 'test.bundle'};
-      expect(await readPlacesAccess(), isNull);
-    }
+    answer = {'key': '', 'bundle': 'test.bundle'};
+    expect(await readPlacesAccess(), isNull);
   });
 }

@@ -13,7 +13,7 @@ const MethodChannel _channel = MethodChannel('net.mrecode.mre_quran/maps');
 typedef PlacesAccess = ({String key, Map<String, String> headers});
 
 /// Reads [PlacesAccess] from the platform, which holds the key the maps are
-/// drawn with (`GoogleMaps.xcconfig`, `local.properties`); null when the
+/// drawn with (`assets/config/google_maps.local.json`); null when the
 /// build has none.
 Future<PlacesAccess?> readPlacesAccess() async {
   try {
@@ -21,8 +21,7 @@ Future<PlacesAccess?> readPlacesAccess() async {
       'placesAccess',
     );
     final key = values?['key'] ?? '';
-    // An xcconfig that sets no key leaves the plist's variable as it is.
-    if (values == null || key.isEmpty || key.startsWith(r'$(')) return null;
+    if (values == null || key.isEmpty) return null;
     return (
       key: key,
       headers: {

@@ -79,7 +79,7 @@ jobs:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          MAPS_API_KEY: ${{ secrets.MAPS_API_KEY }}
+          ANDROID_MAPS_API_KEY: ${{ secrets.ANDROID_MAPS_API_KEY }}
         run: |
           set -e
           echo "$KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
@@ -89,7 +89,7 @@ jobs:
             echo "keyAlias=$KEY_ALIAS"
             echo "storeFile=upload-keystore.jks"
           } > android/key.properties
-          echo "MAPS_API_KEY=$MAPS_API_KEY" >> android/local.properties
+          tool/write_maps_config.sh
 
       - name: Shorebird patch
         env:
@@ -134,8 +134,8 @@ jobs:
 
       - name: Maps key
         env:
-          MAPS_API_KEY: ${{ secrets.IOS_MAPS_API_KEY }}
-        run: echo "GOOGLE_MAPS_API_KEY=$MAPS_API_KEY" > ios/Flutter/GoogleMaps.xcconfig
+          IOS_MAPS_API_KEY: ${{ secrets.IOS_MAPS_API_KEY }}
+        run: tool/write_maps_config.sh
 
       # The signing files live on Codemagic; a patch needs only the compiled
       # Dart, so it is built without signing.

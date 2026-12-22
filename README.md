@@ -44,8 +44,7 @@ flutter run -d <الجهاز>
 |---|---|---|
 | `keystore/mushafi-keystore.jks` | مفتاح توقيع Android | من صاحب المشروع. **لازم نفس المفتاح** اللي اترفع بيه قبل كده. خليه منه نسخة احتياطية |
 | `android/key.properties` | كلمات سر المفتاح (الشكل تحت) | من صاحب المشروع |
-| `android/local.properties` | سطر `MAPS_API_KEY=…` | Google Cloud، مفتاح Android |
-| `ios/Flutter/GoogleMaps.xcconfig` | سطر `GOOGLE_MAPS_API_KEY=…` | انسخ `GoogleMaps.xcconfig.example`. Google Cloud، مفتاح iOS |
+| `assets/config/google_maps.local.json` | `androidApiKey` و`iosApiKey` | انسخ `app_assets/config/google_maps.local.json`، وحط المفتاحين من Google Cloud |
 | `shorebird.yaml` | رقم التطبيق على Shorebird | **موجود**. متشغّلش `shorebird init` تاني، عشان بيعمل تطبيق جديد |
 | `android/app/google-services.json`، `ios/Runner/GoogleService-Info.plist`، `lib/firebase_options.dart` | إعداد Firebase | **موجودين** |
 
@@ -103,7 +102,7 @@ github.com/elshoram974/mre_quran ← Settings ← Secrets and variables ← Acti
 | `SHOREBIRD_TOKEN` | console.shorebird.dev ← المنظمة ← Service accounts. بيبدأ بـ `sb_api_` | أي بناء أو patch |
 | `KEYSTORE_BASE64` | `base64 -i keystore/mushafi-keystore.jks \| pbcopy` | Android |
 | `STORE_PASSWORD`، `KEY_PASSWORD`، `KEY_ALIAS` | من `android/key.properties` | Android |
-| `MAPS_API_KEY` | مفتاح خرائط Android | Android |
+| `ANDROID_MAPS_API_KEY` | مفتاح خرائط Android | Android |
 | `PLAY_JSON_BASE64` | `base64` لملف حساب خدمة Google، وله صلاحية الإصدار على التطبيق في Play Console | Google Play |
 | `HUAWEI_CLIENT_ID`، `HUAWEI_CLIENT_SECRET` | AppGallery Connect ← Users and permissions ← API key ← Connect API ← تبويب **API client** (الـ Project لازم `N/A`). عمود **ID** هو الـ client id، وعمود **Key** هو الـ secret | Huawei |
 | `HUAWEI_APP_ID` | AppGallery Connect ← التطبيق ← **App information** ← APP ID | Huawei |
@@ -132,7 +131,7 @@ github.com/elshoram974/mre_quran ← Settings ← Secrets and variables ← Acti
    |---|---|---|
    | `shorebird_credentials` | `SHOREBIRD_TOKEN` | نفس بتاع GitHub |
    | `shorebird_credentials` | `CERTIFICATE_PRIVATE_KEY` | محتوى المفتاح الخاص لشهادة التوزيع كله |
-   | `mushafi_keys` | `GOOGLE_MAPS_API_KEY` | مفتاح خرائط iOS |
+   | `mushafi_keys` | `IOS_MAPS_API_KEY` | مفتاح خرائط iOS |
 
    علّمهم كلهم **Secret**. `CERTIFICATE_PRIVATE_KEY`: استعمل مفتاح تطبيقك السابق لنفس فريق Apple (Apple بتحدد عدد
    الشهادات)، ولو مفيش: `ssh-keygen -t rsa -b 2048 -m PEM -f ~/ios_distribution_private_key -q -N ""`.

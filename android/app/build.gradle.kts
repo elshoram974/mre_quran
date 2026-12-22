@@ -1,3 +1,4 @@
+import groovy.json.JsonSlurper
 import java.util.Properties
 
 plugins {
@@ -12,12 +13,15 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-val mapsProperties = Properties().apply {
-    val propertiesFile = rootProject.file("local.properties")
-    if (propertiesFile.exists()) {
-        propertiesFile.inputStream().use(::load)
+// The Maps keys of this machine or of CI (docs/GOOGLE_MAPS_SETUP.md). The file
+// is not in git; a build without it draws no Google map.
+val mapsConfigFile = rootProject.file("../assets/config/google_maps.local.json")
+val mapsApiKey: String =
+    if (mapsConfigFile.exists()) {
+        (JsonSlurper().parse(mapsConfigFile) as Map<*, *>)["androidApiKey"] as? String ?: ""
+    } else {
+        ""
     }
-}
 
 // The upload key, kept outside git: android/key.properties names the keystore
 // and its passwords. Without the file a release build is signed with the debug
@@ -54,7 +58,7 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        manifestPlaceholders["MAPS_API_KEY"] = mapsProperties.getProperty("MAPS_API_KEY", "")
+        manifestPlaceholders["ANDROID_MAPS_API_KEY"] = mapsApiKey
     }
 
     signingConfigs {

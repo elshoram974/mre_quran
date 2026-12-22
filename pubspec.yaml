@@ -111,6 +111,9 @@ flutter:
     - assets/reminders/
     # The privacy policy as hosted, for a first launch offline (D-132).
     - assets/legal/
+    # The Maps keys (`google_maps.local.json`, not in git), which iOS reads as it
+    # starts (docs/GOOGLE_MAPS_SETUP.md).
+    - assets/config/
     # The adhan's opening, the iqama phrase, the voices of the reminders before
     # the prayers and the app's own notification tones, as iOS notification
     # sounds; iOS only.

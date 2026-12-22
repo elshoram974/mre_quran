@@ -144,11 +144,11 @@ jobs:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          MAPS_API_KEY: ${{ secrets.MAPS_API_KEY }}
+          ANDROID_MAPS_API_KEY: ${{ secrets.ANDROID_MAPS_API_KEY }}
         run: |
           set -e
           test -f shorebird.yaml || { echo "::error::No shorebird.yaml: run 'shorebird init' and commit it (docs/RELEASE.md)."; exit 1; }
-          for name in KEYSTORE_BASE64 STORE_PASSWORD KEY_PASSWORD KEY_ALIAS MAPS_API_KEY; do
+          for name in KEYSTORE_BASE64 STORE_PASSWORD KEY_PASSWORD KEY_ALIAS ANDROID_MAPS_API_KEY; do
             [ -n "${!name}" ] || { echo "::error::The secret $name is not set (docs/RELEASE.md)."; exit 1; }
           done
           echo "$KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
@@ -158,7 +158,7 @@ jobs:
             echo "keyAlias=$KEY_ALIAS"
             echo "storeFile=upload-keystore.jks"
           } > android/key.properties
-          echo "MAPS_API_KEY=$MAPS_API_KEY" >> android/local.properties
+          tool/write_maps_config.sh
 
       - name: Shorebird release
         if: env.REUSE == ''

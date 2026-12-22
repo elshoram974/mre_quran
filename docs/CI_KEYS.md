@@ -48,7 +48,7 @@ GitHub وCodemagic بيبنوا من اللي مرفوع، مش من جهازك.
 | `STORE_PASSWORD` | قيمة `storePassword` من `android/key.properties` |
 | `KEY_PASSWORD` | قيمة `keyPassword` من نفس الملف |
 | `KEY_ALIAS` | قيمة `keyAlias` من نفس الملف |
-| `MAPS_API_KEY` | قيمة `MAPS_API_KEY` من `android/local.properties` |
+| `ANDROID_MAPS_API_KEY` | قيمة `androidApiKey` من `assets/config/google_maps.local.json` |
 
 لازم يكون نفس الـ keystore اللي رفعت بيه على Google Play قبل كده، وإلا هيترفض.
 
@@ -76,7 +76,7 @@ GitHub وCodemagic بيبنوا من اللي مرفوع، مش من جهازك.
 |---|---|---|
 | `CODEMAGIC_API_TOKEN` | Codemagic ← الإعدادات ← **Codemagic API** ← التوكن | الرفع |
 | `CODEMAGIC_APP_ID` | من رابط التطبيق: `codemagic.io/app/<APP_ID>` | الرفع |
-| `IOS_MAPS_API_KEY` | قيمة `GOOGLE_MAPS_API_KEY` من `ios/Flutter/GoogleMaps.xcconfig` | الـ patch بس |
+| `IOS_MAPS_API_KEY` | قيمة `iosApiKey` من `assets/config/google_maps.local.json` | الـ patch بس |
 | `ASC_KEY_ID` | App Store Connect ← **Users and Access** ← **Integrations** ← **App Store Connect API** (صلاحية App Manager) | «Store listing» بس (اختياري) |
 | `ASC_ISSUER_ID` | نفس الصفحة، فوق | «Store listing» بس (اختياري) |
 | `ASC_KEY_BASE64` | `base64 -i AuthKey_XXXX.p8 \| pbcopy` | «Store listing» بس (اختياري) |
@@ -104,7 +104,7 @@ GitHub وCodemagic بيبنوا من اللي مرفوع، مش من جهازك.
    |---|---|---|
    | `shorebird_credentials` | `SHOREBIRD_TOKEN` | نفس بتاع GitHub |
    | `shorebird_credentials` | `CERTIFICATE_PRIVATE_KEY` | محتوى المفتاح الخاص لشهادة التوزيع كله |
-   | `mushafi_keys` | `GOOGLE_MAPS_API_KEY` | مفتاح خرائط iOS |
+   | `mushafi_keys` | `IOS_MAPS_API_KEY` | مفتاح خرائط iOS |
 
    علّمهم كلهم **Secret**. `CERTIFICATE_PRIVATE_KEY`: استعمل مفتاح تطبيقك السابق لنفس فريق Apple (Apple بتحدد عدد
    الشهادات)، ولو مفيش: `ssh-keygen -t rsa -b 2048 -m PEM -f ~/ios_distribution_private_key -q -N ""`.

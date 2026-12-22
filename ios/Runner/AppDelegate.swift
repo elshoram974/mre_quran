@@ -32,13 +32,16 @@ import os
     return result
   }
 
-  /// The Maps key of the build (`GoogleMaps.xcconfig`); nil when it sets none.
-  private static var mapsKey: String? {
-    guard let key = Bundle.main.object(forInfoDictionaryKey: "GMSApiKey") as? String,
-          !key.isEmpty,
-          !key.hasPrefix("$(") else { return nil }
+  /// The Maps key of the build (`assets/config/google_maps.local.json`, bundled
+  /// with the app); nil when the file or the key is missing.
+  private static let mapsKey: String? = {
+    let asset = FlutterDartProject.lookupKey(forAsset: "assets/config/google_maps.local.json")
+    guard let path = Bundle.main.path(forResource: asset, ofType: nil),
+          let data = FileManager.default.contents(atPath: path),
+          let config = try? JSONSerialization.jsonObject(with: data) as? [String: String],
+          let key = config["iosApiKey"], !key.isEmpty else { return nil }
     return key
-  }
+  }()
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)

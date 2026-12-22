@@ -1,0 +1,5 @@
+{
+  "androidApiKey": "",
+  "iosApiKey": "",
+  "instructions": "Copy to assets/config/google_maps.local.json and paste the keys there. Never put a real key here: this file is in git."
+}

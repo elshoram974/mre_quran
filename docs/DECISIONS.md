@@ -3160,3 +3160,16 @@ the same cache.
   deletes of the page and recitation stores now take a file that went meanwhile.
 - **Already fixed since 1.0.0:** the widgets' missing `MaterialLocalizations`, the closed subscription of the printed
   page, the old packing of pages, the sheet's snap sizes, the volume buttons registering from a receiver.
+
+## D-190: One file for the Maps keys; surah names follow the app's language (2026-12-22)
+
+- **Asked:** the owner: keep the Maps keys in a file under `assets`, as his other app does, with a copy without keys
+  under `app_assets`, working with CI/CD; and a surah's name is in the language the app is in.
+- **Keys:** `assets/config/google_maps.local.json` (`androidApiKey`, `iosApiKey`), ignored by git. Android's build
+  reads it; iOS reads it from the bundle. CI writes it with `tool/write_maps_config.sh` from the secrets
+  `ANDROID_MAPS_API_KEY` and `IOS_MAPS_API_KEY`, the only two names there are (the owner: no other spellings). It replaces `android/local.properties`' line and `ios/Flutter/GoogleMaps.xcconfig`. A local build carries
+  both keys in the bundle; a CI build carries its platform's only.
+- **Surah names:** `Surah.nameIn` in every label, the typeset Mushaf's banner, the share picture and text, and the
+  evidence reference. The Quran's words, and the headings inside a dhikr's Arabic recitation, stay Arabic. In English
+  the surah's sheet now titles with the Latin name and shows its meaning under it.
+- **The name in the recent apps list** follows the phone's language, as the launcher's does (already so).

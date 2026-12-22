@@ -78,21 +78,22 @@ See D-184 for the quotations. In short: the saved place's name from the Geocodin
 Specific Terms 6.3.2) and shown with «Google Maps» beside it; the text of Places suggestions is shown and never kept
 (`GoogleStorage.keepPlacesText`, one constant); an OpenStreetMap name is kept with no limit.
 
-## Android
+## The keys file
 
-Add the key to the already-local `android/local.properties` file:
+Both keys live in one file, `assets/config/google_maps.local.json`, which git ignores:
 
-```properties
-MAPS_API_KEY=your-android-restricted-key
+```json
+{
+  "androidApiKey": "your-android-restricted-key",
+  "iosApiKey": "your-ios-restricted-key"
+}
 ```
 
-## iOS
+On a new machine, copy `app_assets/config/google_maps.local.json` there and paste the keys. Android reads its key
+when it builds (`android/app/build.gradle.kts`); iOS reads the file, bundled with the app, as it starts
+(`AppDelegate.swift`). A missing file or key still builds: Google's map cannot be drawn, and places are asked of
+OpenStreetMap.
 
-Copy `ios/Flutter/GoogleMaps.xcconfig.example` to `ios/Flutter/GoogleMaps.xcconfig`, then set the iOS key:
-
-```xcconfig
-GOOGLE_MAPS_API_KEY=your-ios-restricted-key
-```
-
-Both local files are ignored by Git. A missing key never appears in source control, but the map cannot render until the
-matching platform key is added.
+CI writes the file from its secrets with `tool/write_maps_config.sh`: `ANDROID_MAPS_API_KEY` and `IOS_MAPS_API_KEY`, under these
+names everywhere (GitHub's secrets and Codemagic's `mushafi_keys` group, where only `IOS_MAPS_API_KEY` is used: the
+iOS build never carries Android's key). A changed key goes there as well as in the file.

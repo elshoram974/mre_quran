@@ -61,6 +61,7 @@ app.*.map.json
 **/keystore/
 android/local.properties
 ios/Flutter/GoogleMaps.xcconfig
+/assets/config/*.local.json
 
 # Local tooling and native build caches.
 android/.gradle/

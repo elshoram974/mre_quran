@@ -24,7 +24,7 @@
 | `SHOREBIRD_TOKEN` | مفتاح API من Shorebird |
 | `KEYSTORE_BASE64` | `base64 -i keystore/mushafi-keystore.jks` |
 | `STORE_PASSWORD`، `KEY_PASSWORD`، `KEY_ALIAS` | من `android/key.properties` |
-| `MAPS_API_KEY` | من `android/local.properties` |
+| `ANDROID_MAPS_API_KEY` | `androidApiKey` من `assets/config/google_maps.local.json` |
 | `PLAY_JSON_BASE64` | `base64` لملف حساب الخدمة، بعد منحه صلاحية الإصدار لتطبيق «مصحفي» في Play Console |
 | `HUAWEI_CLIENT_ID`، `HUAWEI_CLIENT_SECRET`، `HUAWEI_APP_ID` | لـ AppGallery فقط |
 | `CODEMAGIC_API_TOKEN`، `CODEMAGIC_APP_ID` | لـ iOS فقط |
@@ -56,7 +56,7 @@
    |---|---|---|
    | `shorebird_credentials` | `SHOREBIRD_TOKEN` | نفس بتاع GitHub |
    | `shorebird_credentials` | `CERTIFICATE_PRIVATE_KEY` | محتوى المفتاح الخاص لشهادة التوزيع كله |
-   | `mushafi_keys` | `GOOGLE_MAPS_API_KEY` | مفتاح خرائط iOS |
+   | `mushafi_keys` | `IOS_MAPS_API_KEY` | مفتاح خرائط iOS |
 
    علّمهم كلهم **Secret**. `CERTIFICATE_PRIVATE_KEY`: استعمل مفتاح تطبيقك السابق لنفس فريق Apple (Apple بتحدد عدد
    الشهادات)، ولو مفيش: `ssh-keygen -t rsa -b 2048 -m PEM -f ~/ios_distribution_private_key -q -N ""`.

@@ -14,7 +14,7 @@ workflows:
       xcode: latest
       groups:
         - shorebird_credentials # SHOREBIRD_TOKEN
-        - mushafi_keys # GOOGLE_MAPS_API_KEY
+        - mushafi_keys # IOS_MAPS_API_KEY
         # CERTIFICATE_PRIVATE_KEY, needed to sign, lives in either group.
       vars:
         # An App Store release takes its store page with it.
@@ -40,7 +40,9 @@ workflows:
         # Before anything is built: Shorebird releases a version once only.
         script: python3 tool/validate_store_metadata.py --live
       - name: Maps key
-        script: echo "GOOGLE_MAPS_API_KEY=$GOOGLE_MAPS_API_KEY" > ios/Flutter/GoogleMaps.xcconfig
+        # The iOS key alone, as patch.yml writes it for iOS: a patch whose
+        # assets differ from its release is refused.
+        script: ANDROID_MAPS_API_KEY= tool/write_maps_config.sh
       - name: Packages
         script: |
           set -e
