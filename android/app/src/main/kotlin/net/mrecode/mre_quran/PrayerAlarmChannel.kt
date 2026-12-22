@@ -24,6 +24,7 @@ internal class PrayerAlarmChannel(private val activity: Activity, messenger: Bin
     private val channel = MethodChannel(messenger, SchedulingChannels.PRAYER_ALARM)
     private var pendingPick: MethodChannel.Result? = null
     private var preview: MediaPlayer? = null
+    private var loading: PlayerLoader? = null
 
     init {
         channel.setMethodCallHandler { call, result ->
@@ -107,7 +108,8 @@ internal class PrayerAlarmChannel(private val activity: Activity, messenger: Bin
     /** Plays [tone] once, on the alarm's volume, as it will ring. */
     private fun play(tone: Map<*, *>?) {
         stopPreview()
-        preview = PrayerAlarmTone.player(activity, tone?.let { JSONObject(it) }, looping = false)?.also {
+        loading = PrayerAlarmTone.load(activity, tone?.let { JSONObject(it) }, looping = false) {
+            preview = it
             it.setOnCompletionListener { stopPreview() }
             try {
                 it.start()
@@ -118,6 +120,8 @@ internal class PrayerAlarmChannel(private val activity: Activity, messenger: Bin
     }
 
     private fun stopPreview() {
+        loading?.cancel()
+        loading = null
         preview?.let {
             try {
                 it.stop()

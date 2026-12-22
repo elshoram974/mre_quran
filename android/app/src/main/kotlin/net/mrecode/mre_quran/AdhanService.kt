@@ -53,7 +53,8 @@ class AdhanService : Service() {
      * time and what sunnah comes before the prayer.
      */
     private var calling: Pair<JSONObject, JSONObject>? = null
-    private val steps = ArrayDeque<() -> MediaPlayer?>()
+    private val steps = ArrayDeque<() -> List<AudioSource>>()
+    private var loader: PlayerLoader? = null
     private val main = Handler(Looper.getMainLooper())
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -126,7 +127,7 @@ class AdhanService : Service() {
         return answer != AudioManager.AUDIOFOCUS_REQUEST_FAILED
     }
 
-    private fun play(sequence: List<() -> MediaPlayer?>) {
+    private fun play(sequence: List<() -> List<AudioSource>>) {
         steps.clear()
         steps.addAll(sequence)
         playNext()
@@ -134,30 +135,38 @@ class AdhanService : Service() {
 
     /** Plays the next step that has a recording, or ends when none is left. */
     private fun playNext() {
-        while (steps.isNotEmpty()) {
-            val next = steps.removeFirst().invoke() ?: continue
-            next.setOnCompletionListener { done ->
-                done.release()
-                if (player === done) player = null
-                // A breath between the parts, as a muezzin takes.
-                main.postDelayed({ playNext() }, GAP_MILLIS)
-            }
-            next.setOnErrorListener { failed, _, _ ->
-                failed.release()
-                if (player === failed) player = null
-                main.post { playNext() }
-                true
-            }
-            next.start()
-            player = next
+        if (steps.isEmpty()) {
+            finish()
             return
         }
-        finish()
+        val sources = steps.removeFirst().invoke()
+        val next = PlayerLoader(this, AdhanAudio.alarmAttributes(), sources, ::begin, ::playNext)
+        loader = next
+        next.load()
+    }
+
+    private fun begin(next: MediaPlayer) {
+        next.setOnCompletionListener { done ->
+            done.release()
+            if (player === done) player = null
+            // A breath between the parts, as a muezzin takes.
+            main.postDelayed({ playNext() }, GAP_MILLIS)
+        }
+        next.setOnErrorListener { failed, _, _ ->
+            failed.release()
+            if (player === failed) player = null
+            main.post { playNext() }
+            true
+        }
+        next.start()
+        player = next
     }
 
     private fun release() {
         main.removeCallbacksAndMessages(null)
         steps.clear()
+        loader?.cancel()
+        loader = null
         flip?.stop()
         flip = null
         volumeKeys?.stop()

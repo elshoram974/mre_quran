@@ -34,6 +34,7 @@ import java.lang.ref.WeakReference
  */
 class PrayerAlarmService : Service() {
     private var player: MediaPlayer? = null
+    private var loader: PlayerLoader? = null
     private var vibrator: Vibrator? = null
     private var volumeKeys: VolumeKeyStopper? = null
     private var ringing: Pair<JSONObject, JSONObject>? = null
@@ -104,7 +105,8 @@ class PrayerAlarmService : Service() {
     private fun ring(alarm: JSONObject, config: JSONObject) {
         // With no sound at all the vibration and the screen still wake the
         // person.
-        player = PrayerAlarmTone.player(this, alarm.optJSONObject("tone"), looping = true)?.also {
+        loader = PrayerAlarmTone.load(this, alarm.optJSONObject("tone"), looping = true) {
+            player = it
             try {
                 it.start()
             } catch (_: IllegalStateException) {
@@ -134,6 +136,8 @@ class PrayerAlarmService : Service() {
 
     private fun release() {
         main.removeCallbacksAndMessages(null)
+        loader?.cancel()
+        loader = null
         player?.let {
             try {
                 it.stop()

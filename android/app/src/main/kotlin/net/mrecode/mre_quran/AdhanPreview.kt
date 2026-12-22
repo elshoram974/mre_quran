@@ -12,6 +12,7 @@ internal class AdhanPreview(
     private val onFailed: () -> Unit,
 ) {
     private var player: MediaPlayer? = null
+    private var loader: PlayerLoader? = null
 
     /** Starts [source] (kind: bundled, raw, file or stream), replacing any preview. */
     fun start(source: JSONObject) {
@@ -19,9 +20,9 @@ internal class AdhanPreview(
         val attributes = AdhanAudio.attributesForPreview()
         try {
             when (source.getString("kind")) {
-                "bundled" -> begin(AdhanAudio.bundled(context, attributes, source.optBoolean("fajr", false)))
-                "file" -> begin(AdhanAudio.savedFile(context, source.getString("path"), attributes))
-                "raw" -> begin(AdhanAudio.raw(context, source.getString("name"), attributes))
+                "bundled" -> load(attributes, AdhanAudio.bundled(context, source.optBoolean("fajr", false)))
+                "file" -> load(attributes, listOfNotNull(AdhanAudio.savedFile(context, source.getString("path"))))
+                "raw" -> load(attributes, listOfNotNull(AdhanAudio.raw(context, source.getString("name"))))
                 else -> stream(source, attributes)
             }
         } catch (_: Exception) {
@@ -30,11 +31,13 @@ internal class AdhanPreview(
         }
     }
 
-    private fun begin(prepared: MediaPlayer?) {
-        if (prepared == null) {
-            onFailed()
-            return
-        }
+    private fun load(attributes: android.media.AudioAttributes, sources: List<AudioSource>) {
+        val next = PlayerLoader(context, attributes, sources, ::begin, onFailed)
+        loader = next
+        next.load()
+    }
+
+    private fun begin(prepared: MediaPlayer) {
         prepared.setOnCompletionListener { stop(); onEnded() }
         prepared.start()
         player = prepared
@@ -58,6 +61,8 @@ internal class AdhanPreview(
     }
 
     fun stop() {
+        loader?.cancel()
+        loader = null
         player?.let {
             try {
                 it.stop()
