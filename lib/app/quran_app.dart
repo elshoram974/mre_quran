@@ -25,6 +25,7 @@ import '../features/reminders/application/reminder_clock_watcher.dart';
 import '../features/adhkar/application/reminders_provider.dart';
 import '../features/adhkar/application/weekly_reminders_provider.dart';
 import '../features/mushaf/application/mushaf_packs.dart';
+import '../features/rating/application/rating_providers.dart';
 import '../features/settings/application/settings_provider.dart';
 import '../features/settings/domain/app_settings.dart';
 import '../l10n/generated/app_localizations.dart';
@@ -72,6 +73,8 @@ class QuranApp extends ConsumerWidget {
       ..listen(customRemindersProvider, (_, _) {})
       ..listen(prayerAlarmsProvider, (_, _) {})
       ..listen(reminderClockWatcherProvider, (_, _) {})
+      // Counts this open of the app towards asking for a rating.
+      ..listen(ratingProvider, (_, _) {})
       ..listen(reminderTapsProvider, (_, next) {
         final tap = next.value;
         if (tap != null) {

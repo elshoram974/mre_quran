@@ -210,6 +210,22 @@ abstract final class AppTokens {
   /// Height of the big tap-to-count button on an adhkar card.
   static const double counterButtonHeight = 56;
 
+  /// Largest the tasbih's counting ring grows.
+  static const double tasbihRingMax = 320;
+
+  /// Smallest the tasbih's counting ring shrinks to before its page scrolls.
+  static const double tasbihRingMin = 180;
+
+  /// Width of the tasbih's side panel on a wide window, beside the ring.
+  static const double tasbihPanelWidth = 360;
+
+  /// About the height of the lap and the day under the tasbih's ring, before
+  /// the text size scales it: two lines.
+  static const double tasbihLabelsHeight = 72;
+
+  /// Height of the tallest bar of the tasbih's last seven days.
+  static const double tasbihBarMax = 72;
+
   /// Page gutter on compact widths.
   static const double gutterCompact = 16;
 

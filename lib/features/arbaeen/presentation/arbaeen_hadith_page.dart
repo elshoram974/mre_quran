@@ -95,16 +95,13 @@ class _ArbaeenHadithPageState extends ConsumerState<ArbaeenHadithPage> {
   Future<void> _share(Hadith hadith) async {
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.maybeOf(context);
-    final footer = appShareFooter(l10n, ref.read(storeLinksProvider));
-    final text = _text(hadith);
+    final message = appShareMessage(
+      l10n,
+      ref.read(storeLinksProvider),
+      _text(hadith),
+    );
     try {
-      await ref
-          .read(sharerProvider)
-          .shareText(
-            footer == null
-                ? text
-                : '$text\n${AyahShareText.rightToLeft('\n$footer')}',
-          );
+      await ref.read(sharerProvider).shareText(message);
     } on Object catch (error) {
       AppLogger.debug('Hadith share failed: ${error.runtimeType}');
       messenger?.showSnackBar(AppSnackBar(l10n.shareFailed));

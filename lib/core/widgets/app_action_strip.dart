@@ -21,8 +21,9 @@ class AppStripAction {
   /// What the action does, under the glyph.
   final String label;
 
-  /// Runs the action.
-  final VoidCallback onTap;
+  /// Runs the action; null when it cannot be done now (nothing to undo): it
+  /// is then dimmed, and screen readers hear it as unavailable.
+  final VoidCallback? onTap;
 
   /// Whether what it toggles is on (a bookmark that is set): its badge is
   /// then the solid accent, and screen readers hear it as selected.
@@ -70,32 +71,39 @@ class _Action extends StatelessWidget {
     final radius = BorderRadius.circular(AppTokens.radiusField);
     return Semantics(
       button: true,
+      // Said only when it cannot be done: the others are as they were.
+      enabled: action.onTap == null ? false : null,
       selected: action.selected,
-      child: PressScale(
-        child: Material(
-          type: MaterialType.transparency,
-          borderRadius: radius,
-          child: InkWell(
+      child: Opacity(
+        opacity: action.onTap == null ? AppTokens.inertOpacity : 1,
+        child: PressScale(
+          child: Material(
+            type: MaterialType.transparency,
             borderRadius: radius,
-            onTap: action.onTap,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: AppTokens.minTarget),
-              child: Padding(
-                padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: AppTokens.spaceHairline,
-                  vertical: AppTokens.spaceSnug,
+            child: InkWell(
+              borderRadius: radius,
+              onTap: action.onTap,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: AppTokens.minTarget,
                 ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    AppIconBadge(action.icon, emphasized: action.selected),
-                    const SizedBox(height: AppTokens.spaceSmall),
-                    Text(
-                      action.label,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.labelLarge,
-                    ),
-                  ],
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.symmetric(
+                    horizontal: AppTokens.spaceHairline,
+                    vertical: AppTokens.spaceSnug,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      AppIconBadge(action.icon, emphasized: action.selected),
+                      const SizedBox(height: AppTokens.spaceSmall),
+                      Text(
+                        action.label,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.labelLarge,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

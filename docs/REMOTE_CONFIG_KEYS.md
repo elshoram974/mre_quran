@@ -18,6 +18,7 @@
 | `Content` | [`disabled_mushaf_editions`](#disabled_mushaf_editions) | JSON |
 | `Content` | [`enabled_features`](#enabled_features) | JSON |
 | `Content` | [`use_recitation_mirrors`](#use_recitation_mirrors) | Boolean |
+| `Rating` | [`rating_prompt`](#rating_prompt) | JSON |
 | `Legal` | [`privacy_policy_url`](#privacy_policy_url) | String |
 | `Legal` | [`privacy_policy_version`](#privacy_policy_version) | Number |
 | `Support` | [`contact_email`](#وسائل-التواصل) | String |
@@ -387,6 +388,7 @@
 | `car_mode` | وضع السيارة | `listen` |
 | `quran_teaching` | تحفيظ الصغار | `listen` |
 | `arbaeen` | الأربعون النووية | |
+| `tasbih` | المسبحة في تبويب الأدوات (صفحتها وبطاقتها وبحثها ورابطها) | |
 | `sleep_timer` | مؤقت النوم | |
 | `quran_search` | البحث في القرآن | |
 | `bookmarks` | العلامات | |
@@ -435,6 +437,29 @@ Firebase، أو أول فتح بلا إنترنت) لا يُستعمل إلا `e
 | أي شيء آخر | كأنه `false` |
 
 القرّاء بلا مرآة وشروط المصدرين: `docs/DECISIONS.md` (D-135). راجعها قبل تشغيل المفتاح.
+
+---
+
+## `rating_prompt`
+
+**ماذا يفعل:** يقرر متى يعرض التطبيق بطاقة «قيّم التطبيق» (D-181). البطاقة في أعلى تبويب الأدوات فقط، لا في المصحف ولا
+في الاستماع، ولا تظهر والتلاوة شغّالة، وليست نافذة تقطع شيئًا. فيها «قيّم» و«لاحقًا» و«لا تسأل مجددًا». صف «قيّم التطبيق» في
+الإعدادات يعمل دائمًا ولا يتأثر بهذا المفتاح. الفتح يُحسب مرة لكل تشغيل للتطبيق.
+
+**النوع:** JSON. **الافتراضي داخل التطبيق:** `{"enabled":true,"after_opens":10,"snooze_days":14,"max_prompts":3}`.
+
+| الحقل | النوع | معناه | المدى |
+|---|---|---|---|
+| `enabled` | `true` / `false` | `false` يخفي البطاقة عند الجميع | غير ذلك = `true` |
+| `after_opens` | رقم صحيح | عدد مرات فتح التطبيق قبل أول ظهور | 1 إلى 1000، وإلا 10 |
+| `snooze_days` | رقم صحيح | أيام التقويم التي تمر بعد «لاحقًا» أو بعد ظهور البطاقة قبل أن تظهر ثانية | 1 إلى 365، وإلا 14 |
+| `max_prompts` | رقم صحيح | أكثر عدد مرات تظهر فيه البطاقة، ثم تتوقف | 1 إلى 20، وإلا 3 |
+
+**الأمان:** مفتاح ناقص أو JSON مكسور أو حقل خارج مداه = قيمته الافتراضية، فلا تظهر البطاقة عند كل فتح أبدًا. من ضغط
+«قيّم» أو «لا تسأل مجددًا» لا تعود له البطاقة مهما كانت القيم. يذهب «قيّم» إلى المتجر الذي ثبّت منه التطبيق (Google Play أو
+AppGallery أو App Store) بروابط `play_store_link` و`app_gallery_link` و`app_store_link`.
+
+مثال لإيقاف البطاقة: `{"enabled":false}`. مثال لتبكيرها: `{"after_opens":5,"snooze_days":30,"max_prompts":2}`.
 
 ---
 

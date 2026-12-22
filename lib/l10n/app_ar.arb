@@ -1367,6 +1367,118 @@
   },
   "shareApp": "شارك التطبيق",
   "shareAppHint": "أرسل رابط التطبيق لمن تحب",
+  "rateApp": "قيّم التطبيق",
+  "rateAppHint": "شاركنا رأيك في صفحة التطبيق بالمتجر",
+  "ratePageFailed": "تعذّر فتح صفحة المتجر",
+  "ratePromptTitle": "هل أعجبك {app}؟",
+  "@ratePromptTitle": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "ratePromptBody": "تقييمك في المتجر يساعد غيرك على الوصول إلى التطبيق.",
+  "ratePromptRate": "قيّم",
+  "ratePromptLater": "ليس الآن",
+  "ratePromptNever": "لا تسأل مجددًا",
+  "tasbihTitle": "المسبحة",
+  "tasbihTileSubtitle": "عدّ أذكارك بأهداف ودورات وإجمالي اليوم",
+  "tasbihKeywords": "تسبيح, مسبحة, سبحة, عداد, عد, ذكر, أذكار, استغفار, تسبيحات, تسابيح, عدّاد",
+  "tasbihFreeName": "عدّ حر",
+  "tasbihChooseDhikr": "اختر ذكرًا",
+  "tasbihChooseHint": "المس لاختيار ذكر، أو لكتابة ذكرك",
+  "tasbihCountLabel": "العدد {count}. المس لتزيد واحدًا.",
+  "@tasbihCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "tasbihOutOf": "من {target}",
+  "@tasbihOutOf": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "tasbihLapsDone": "{count, plural, =0{لا دورة كاملة بعد} =1{دورة كاملة} =2{دورتان كاملتان} few{{number} دورات كاملة} other{{number} دورة كاملة}}",
+  "@tasbihLapsDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "tasbihTodayLabel": "اليوم",
+  "tasbihToday": "اليوم: {count}",
+  "@tasbihToday": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "tasbihTargetFree": "حر",
+  "tasbihTargetLabel": "الهدف",
+  "tasbihUndo": "تراجع عن آخر عدّة",
+  "tasbihReset": "ابدأ من جديد",
+  "tasbihResetTitle": "تبدأ هذا العدّ من جديد؟",
+  "tasbihResetMessage": "يرجع عدّ هذا الذكر إلى الصفر، ويبقى إجمال اليوم.",
+  "tasbihResetKeep": "أبقِ العدّ",
+  "tasbihShare": "شارك العدّ",
+  "tasbihShareMessage": "{dhikr}\nعددتُه {count} مرة.",
+  "@tasbihShareMessage": {
+    "placeholders": {
+      "dhikr": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "tasbihStats": "الإحصاءات والخيارات",
+  "tasbihStreak": "أيام متتالية",
+  "tasbihStreakDays": "{count, plural, =0{لا شيء بعد} =1{يوم} =2{يومان} few{{number} أيام} other{{number} يومًا}}",
+  "@tasbihStreakDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "tasbihGoal": "الهدف اليومي",
+  "tasbihGoalOff": "بلا هدف",
+  "tasbihGoalValue": "{count} في اليوم",
+  "@tasbihGoalValue": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "tasbihGoalMore": "ارفع الهدف",
+  "tasbihGoalLess": "اخفض الهدف",
+  "tasbihGoalReached": "بلغتَ هدف اليوم",
+  "tasbihLastWeek": "آخر سبعة أيام",
+  "tasbihEachDhikr": "عدّ كل ذكر",
+  "tasbihKeepAwake": "أبقِ الشاشة مضاءة",
+  "tasbihKeepAwakeHint": "ما دامت المسبحة مفتوحة",
+  "tasbihOnThisPhone": "العدّ محفوظ على هذا الهاتف وحده.",
+  "tasbihFromAdhkar": "من الأذكار",
+  "tasbihOwnHint": "اكتب ذكرًا",
+  "tasbihUseOwn": "استعمله",
+  "tasbihSearchHint": "ابحث في الأذكار",
+  "tasbihNothingFound": "لا نتيجة",
   "shareLimit": "حتى {count} آية في المرة الواحدة",
   "@shareLimit": {
     "placeholders": {

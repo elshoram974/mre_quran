@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:mre_quran/core/features/app_feature.dart';
+import 'package:mre_quran/core/features/features_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/core/maps/map_services.dart';
@@ -72,6 +75,8 @@ Future<FakeReminderScheduler> pumpAdhkarApp(
   bool searchPrayerGuide = true,
   MemorySettingsRepository? settings,
   Future<void>? hold,
+  Features? features,
+  List<Override> overrides = const [],
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -187,6 +192,9 @@ Future<FakeReminderScheduler> pumpAdhkarApp(
                 )),
         ),
         clockProvider.overrideWithValue(() => now ?? DateTime(2026, 10, 8, 9)),
+        if (features != null)
+          initialFeaturesProvider.overrideWithValue(features),
+        ...overrides,
         if (!searchPrayerGuide)
           toolsSearchSourcesProvider.overrideWith(
             (ref) => [

@@ -4329,6 +4329,288 @@ abstract class AppLocalizations {
   /// **'Send the app\'s link to someone you love'**
   String get shareAppHint;
 
+  /// No description provided for @rateApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate the app'**
+  String get rateApp;
+
+  /// No description provided for @rateAppHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell others what you think, on the app\'s page in the store'**
+  String get rateAppHint;
+
+  /// No description provided for @ratePageFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the store page'**
+  String get ratePageFailed;
+
+  /// No description provided for @ratePromptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enjoying {app}?'**
+  String ratePromptTitle(String app);
+
+  /// No description provided for @ratePromptBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A rating in the store helps others find the app.'**
+  String get ratePromptBody;
+
+  /// No description provided for @ratePromptRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate'**
+  String get ratePromptRate;
+
+  /// No description provided for @ratePromptLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get ratePromptLater;
+
+  /// No description provided for @ratePromptNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Never'**
+  String get ratePromptNever;
+
+  /// No description provided for @tasbihTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasbih'**
+  String get tasbihTitle;
+
+  /// No description provided for @tasbihTileSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Count your dhikr with targets, laps and the day\'s total'**
+  String get tasbihTileSubtitle;
+
+  /// No description provided for @tasbihKeywords.
+  ///
+  /// In en, this message translates to:
+  /// **'tasbih, tasbeeh, tasbeh, counter, count, dhikr, zikr, rosary, subha, misbaha, istighfar'**
+  String get tasbihKeywords;
+
+  /// No description provided for @tasbihFreeName.
+  ///
+  /// In en, this message translates to:
+  /// **'Free count'**
+  String get tasbihFreeName;
+
+  /// No description provided for @tasbihChooseDhikr.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a dhikr'**
+  String get tasbihChooseDhikr;
+
+  /// No description provided for @tasbihChooseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch to choose a dhikr, or to write your own'**
+  String get tasbihChooseHint;
+
+  /// No description provided for @tasbihCountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Count {count}. Touch to add one.'**
+  String tasbihCountLabel(String count);
+
+  /// No description provided for @tasbihOutOf.
+  ///
+  /// In en, this message translates to:
+  /// **'of {target}'**
+  String tasbihOutOf(String target);
+
+  /// No description provided for @tasbihLapsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No full lap yet} =1{1 full lap} other{{number} full laps}}'**
+  String tasbihLapsDone(int count, String number);
+
+  /// No description provided for @tasbihTodayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get tasbihTodayLabel;
+
+  /// No description provided for @tasbihToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today: {count}'**
+  String tasbihToday(String count);
+
+  /// No description provided for @tasbihTargetFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get tasbihTargetFree;
+
+  /// No description provided for @tasbihTargetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Target'**
+  String get tasbihTargetLabel;
+
+  /// No description provided for @tasbihUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo the last count'**
+  String get tasbihUndo;
+
+  /// No description provided for @tasbihReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Start again'**
+  String get tasbihReset;
+
+  /// No description provided for @tasbihResetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start this count again?'**
+  String get tasbihResetTitle;
+
+  /// No description provided for @tasbihResetMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This dhikr\'s count goes back to zero. The day\'s total is kept.'**
+  String get tasbihResetMessage;
+
+  /// No description provided for @tasbihResetKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the count'**
+  String get tasbihResetKeep;
+
+  /// No description provided for @tasbihShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share the count'**
+  String get tasbihShare;
+
+  /// No description provided for @tasbihShareMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{dhikr}\nCounted {count} times.'**
+  String tasbihShareMessage(String dhikr, String count);
+
+  /// No description provided for @tasbihStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Statistics and options'**
+  String get tasbihStats;
+
+  /// No description provided for @tasbihStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Days in a row'**
+  String get tasbihStreak;
+
+  /// No description provided for @tasbihStreakDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{None yet} =1{1 day} other{{number} days}}'**
+  String tasbihStreakDays(int count, String number);
+
+  /// No description provided for @tasbihGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily goal'**
+  String get tasbihGoal;
+
+  /// No description provided for @tasbihGoalOff.
+  ///
+  /// In en, this message translates to:
+  /// **'No goal'**
+  String get tasbihGoalOff;
+
+  /// No description provided for @tasbihGoalValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} a day'**
+  String tasbihGoalValue(String count);
+
+  /// No description provided for @tasbihGoalMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Raise the goal'**
+  String get tasbihGoalMore;
+
+  /// No description provided for @tasbihGoalLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower the goal'**
+  String get tasbihGoalLess;
+
+  /// No description provided for @tasbihGoalReached.
+  ///
+  /// In en, this message translates to:
+  /// **'You reached today\'s goal'**
+  String get tasbihGoalReached;
+
+  /// No description provided for @tasbihLastWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'The last seven days'**
+  String get tasbihLastWeek;
+
+  /// No description provided for @tasbihEachDhikr.
+  ///
+  /// In en, this message translates to:
+  /// **'Each dhikr\'s count'**
+  String get tasbihEachDhikr;
+
+  /// No description provided for @tasbihKeepAwake.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the screen on'**
+  String get tasbihKeepAwake;
+
+  /// No description provided for @tasbihKeepAwakeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'While the tasbih is open'**
+  String get tasbihKeepAwakeHint;
+
+  /// No description provided for @tasbihOnThisPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts are kept on this phone only.'**
+  String get tasbihOnThisPhone;
+
+  /// No description provided for @tasbihFromAdhkar.
+  ///
+  /// In en, this message translates to:
+  /// **'From the adhkar'**
+  String get tasbihFromAdhkar;
+
+  /// No description provided for @tasbihOwnHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a dhikr'**
+  String get tasbihOwnHint;
+
+  /// No description provided for @tasbihUseOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Use it'**
+  String get tasbihUseOwn;
+
+  /// No description provided for @tasbihSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search the adhkar'**
+  String get tasbihSearchHint;
+
+  /// No description provided for @tasbihNothingFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found'**
+  String get tasbihNothingFound;
+
   /// No description provided for @shareLimit.
   ///
   /// In en, this message translates to:

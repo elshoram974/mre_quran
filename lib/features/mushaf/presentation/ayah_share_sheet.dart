@@ -98,13 +98,8 @@ class _AyahShareSheetState extends ConsumerState<AyahShareSheet> {
   /// What goes out when the ayahs are shared: the text, and under it the
   /// app's name and where to get it, from each store that has it. Copying
   /// takes the ayahs alone.
-  String _shared() {
-    final footer = appShareFooter(context.l10n, ref.read(storeLinksProvider));
-    final text = _text();
-    return footer == null
-        ? text
-        : '$text\n${AyahShareText.rightToLeft('\n$footer')}';
-  }
+  String _shared() =>
+      appShareMessage(context.l10n, ref.read(storeLinksProvider), _text());
 
   Future<void> _copy() async {
     final l10n = context.l10n;

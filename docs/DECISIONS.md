@@ -2875,3 +2875,43 @@ the same cache.
   holds «Nasr City») is therefore unconfirmed, and so is whether an Android/iOS-restricted key is accepted by the
   Geocoding and Places web services (Google's security page lists them under IP restrictions). A real run with the 403
   key gave OpenStreetMap's answers in the same call and exactly one breaker line per API.
+
+## D-181: Every tool has a switch, a tasbih, a rating row and card, and one footer for everything shared
+
+- **Asked:** the owner (2026-12-20): every feature of the Tools tab switchable from Remote Config, and the Tools page
+  must hold for any number of tiles; a tasbih; a "rate the app" row in Settings and a card that asks after some opens;
+  the app's name and store links under anything shared, made in one function.
+- **Switches:** no new key. `enabled_features` (D-133) already lists the features that are on, and a tool is a
+  feature: the tasbih is `AppFeature.tasbih` (`tasbih` in the list, `AppRoute.tasbih`, guarded in `isLocationAllowed`).
+  A tool that is off has no tile, is not found by the Tools search (`FeaturesToolsSearchSource` filters by feature;
+  there are no recent searches or suggestions) and its page redirects to the reader. `isTabAllowed(tools)` now
+  counts every feature with a page in the tab, so the tab goes when none is on. The grid's columns come from
+  `AppTileGrid.forCount(tiles.length)`: the most columns that fill every row, or the size's own when nothing does,
+  with the short row first; with no tile there is no grid and no gap.
+- **Rating:** `rating_prompt`, one JSON key, `{"enabled": true, "after_opens": 10, "snooze_days": 14, "max_prompts": 3}`
+  (`RatingPromptConfig`: a missing or bad field is its default, a number outside its range too). The app counts
+  one open per run (`QuranApp` reads `ratingProvider`). The card is at the top of the Tools tab (never in the reader,
+  never while something is recited, not a dialog) when the open count is reached, fewer than `max_prompts` were shown,
+  and `snooze_days` have passed on the calendar (D-159: a clock set back does not lock it). "Rate" opens the page of
+  the store the app came from (`appStoreProvider`, `AppStore`, not `Platform`): Google Play's own app at
+  `market://details?id=` then its page, the App Store's review sheet (`action=write-review`), AppGallery's page.
+  "Not now" waits `snooze_days`; "Never" and having rated stop it for good. The Settings row opens the same page and is
+  there only when the store has one. The ledger app has a settings row but no rating prompt (its prompt after N opens is
+  for cloud sync, `cloud_sync_prompt_open_count` and `_days_interval`): the card follows that one's shape.
+- **Sharing:** `appShareMessage` (`lib/core/sharing/app_share_text.dart`) puts the app's name and one line per store
+  under the text; the ayah share (text and beside images), the basmala share, the hadith share and the tasbih share all
+  go through it. Copying to the clipboard stays without the footer. Wording: the ARB entry `shareGetApp`.
+- **Tasbih:** counts with a touch anywhere, a tick for each count, a firmer pulse at the end of a lap, a long one at the
+  goal; targets 33, 99, 100 or free; laps; the day's total; each dhikr counted on its own (from the adhkar, or written);
+  undo (the last 100), reset after asking; a daily goal, the days in a row and the last seven days; keeping the screen
+  on; sharing the count. All of it is in `SharedPreferencesAsync` on the phone and nowhere else.
+- **Not done, and why:** the count from the home-screen widget and counting with the volume buttons. The widget is
+  written by native code while the app is closed, with no dhikr and no day, so two writers would lose or double counts;
+  it also means editing `MainActivity.kt` and `AppDelegate.swift`, where the adhan channels are. iOS has no public way
+  to read the volume buttons, and Android needs a plugin or a foreground service. The tasbih says nothing about them.
+- **Not settled:** `docs/PLAN.md` 4 (the share message names Google Play and AppGallery on an iPhone, which Apple may
+  refuse, 2.3.10) is the owner's. The footer still lists every store; if the answer is "the store of the phone only",
+  that is a change in `appShareMessage` and nowhere else.
+- **Needs the owner:** Remote Config's `enabled_features` published in the console lists the features that are on, so
+  `tasbih` must be added there, or the tile stays off after the first fetch. The template in `firebase/` has it and
+  the new `rating_prompt` (do not `firebase deploy` it, `docs/CI_KEYS.md`).

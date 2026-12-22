@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../../../core/text/right_to_left.dart' as right_to_left;
 import '../../quran_index/domain/quran_metadata.dart';
 import 'ayah_range.dart';
 import 'ayah_texts.dart';
@@ -26,10 +27,7 @@ abstract final class AyahShareText {
   /// starts with a right-to-left mark, so an app that takes a line's
   /// direction from its first letter (or from its own language) still lays
   /// the Quran and its reference out from the right.
-  static String rightToLeft(String text) =>
-      text.split('\n').map((line) => '$_rlm$line').join('\n');
-
-  static const String _rlm = '‏';
+  static String rightToLeft(String text) => right_to_left.rightToLeft(text);
 
   /// The pages [run] lies on: its first ayah's page and its last ayah's.
   static ({int first, int last}) pages(AyahTexts text, SurahRun run) => (

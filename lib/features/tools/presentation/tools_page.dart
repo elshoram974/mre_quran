@@ -16,6 +16,7 @@ import '../../../core/widgets/app_tile_card.dart';
 import '../../../core/widgets/app_tile_grid.dart';
 import '../../adhkar/presentation/adhkar_now.dart';
 import '../../adhkar/presentation/reminders_tile.dart';
+import '../../rating/presentation/rating_prompt_card.dart';
 import '../../settings/application/settings_provider.dart';
 import '../application/tools_feature_search.dart';
 import '../domain/tools_feature.dart';
@@ -32,9 +33,6 @@ import 'tools_section_view.dart';
 class ToolsPage extends ConsumerWidget {
   /// Creates the tab.
   const ToolsPage({super.key});
-
-  /// Four tiles make a square on a phone and a tablet.
-  static int _square(WindowSize size) => size == WindowSize.expanded ? 4 : 2;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -62,6 +60,9 @@ class ToolsPage extends ConsumerWidget {
       child: ListView(
         padding: pagePadding(context),
         children: [
+          // Asks to be rated now and then, here where it is calm; nothing
+          // while it is not due.
+          const RatingPromptCard(),
           AppSearchButton(
             hint: l10n.toolsSearchHint,
             onTap: () => context.push(AppRoute.toolsSearch.path),
@@ -72,14 +73,18 @@ class ToolsPage extends ConsumerWidget {
             const AdhkarNow(),
             const SizedBox(height: AppTokens.spaceSection),
           ],
-          // Two across on a phone, an odd one first and across the row.
-          AppTileGrid(
-            columns: tiles.length == 4 ? _square : AppTileGrid.tiles,
-            spreadShortRow: true,
-            equalHeights: true,
-            children: tiles,
-          ),
-          const SizedBox(height: AppTokens.spaceLarge),
+          // Two across on a phone, an odd one first and across the row. However
+          // many features are on, the tiles make a block, and with none there
+          // is no grid and no gap where it was.
+          if (tiles.isNotEmpty) ...[
+            AppTileGrid(
+              columns: AppTileGrid.forCount(tiles.length),
+              spreadShortRow: true,
+              equalHeights: true,
+              children: tiles,
+            ),
+            const SizedBox(height: AppTokens.spaceLarge),
+          ],
           if (ToolsFeature.folded.any((f) => features.has(f.appFeature)))
             const _Features(),
           if (features.has(AppFeature.reminders)) ...[

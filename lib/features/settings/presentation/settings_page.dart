@@ -17,6 +17,9 @@ import '../../../core/config/store_links.dart';
 import '../../../core/links/link_opener.dart';
 import '../../../core/sharing/app_share_text.dart';
 import '../../../core/sharing/sharer.dart';
+import '../../../core/widgets/app_snack_bar.dart';
+import '../../rating/application/rating_providers.dart';
+import '../../rating/application/store_rating.dart';
 import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_tile_card.dart';
 
@@ -150,6 +153,17 @@ class SettingsPage extends ConsumerWidget {
             ),
         ],
         const SizedBox(height: AppTokens.spaceMedium),
+        // To the page of the store this install came from; hidden when that
+        // store has no page for the app yet.
+        if (ref.watch(canRateProvider)) ...[
+          AppTileCard(
+            icon: Icons.star_outline,
+            title: l10n.rateApp,
+            subtitle: l10n.rateAppHint,
+            onTap: () => unawaited(_rate(context, ref)),
+          ),
+          const SizedBox(height: AppTokens.spaceMedium),
+        ],
         // Only when a store has the app: otherwise there is nothing to send.
         if (appShareText(l10n, ref.watch(storeLinksProvider)) case final text?
             when features.has(AppFeature.shareApp)) ...[
@@ -176,5 +190,20 @@ class SettingsPage extends ConsumerWidget {
           ),
       ],
     );
+  }
+}
+
+/// Opens the rating page of the store this install came from, and says so in
+/// a snack bar when nothing on the phone could. A rating given marks the card
+/// as answered for good.
+Future<void> _rate(BuildContext context, WidgetRef ref) async {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final failed = context.l10n.ratePageFailed;
+  final opened = await ref.read(ratingOpenerProvider)();
+  if (!context.mounted) return;
+  if (opened) {
+    unawaited(ref.read(ratingProvider.notifier).rated());
+  } else {
+    messenger?.showSnackBar(AppSnackBar(failed));
   }
 }

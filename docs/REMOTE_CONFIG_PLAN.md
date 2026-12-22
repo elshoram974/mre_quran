@@ -125,6 +125,7 @@ Play لا تُرفعان معًا دائمًا.
 | `disabled_mushaf_editions` | الطبعة تختفي من الاختيار ومن الحزم، ومن اختارها يقرأ حفصًا حتى تعود، واختياره محفوظ. `hafs-kfqc` لا يُخفى |
 | `enabled_features` | الميزات العاملة (D-133)؛ ما ليس فيها يختفي |
 | `use_recitation_mirrors` | `true`: مرآة للتلاوة حين يفشل everyayah.com في الطلب نفسه (D-135). الافتراضي `false` |
+| `rating_prompt` | بطاقة التقييم في تبويب الأدوات: `enabled` و`after_opens` و`snooze_days` و`max_prompts` (D-181) |
 | `contact_email`، `contact_whatsapp` | سطرا التواصل في الإعدادات؛ الفارغ يخفي سطره |
 | `privacy_policy_url` | رابط سياسة الخصوصية في الإعدادات؛ فارغ = رابط `AppConfig` |
 | `privacy_policy_version` | أكبر من المُوافَق عليه: شاشة «حُدِّثت السياسة» (D-132) |

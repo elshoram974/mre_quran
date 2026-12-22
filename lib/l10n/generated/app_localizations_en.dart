@@ -2560,6 +2560,183 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shareAppHint => 'Send the app\'s link to someone you love';
 
   @override
+  String get rateApp => 'Rate the app';
+
+  @override
+  String get rateAppHint =>
+      'Tell others what you think, on the app\'s page in the store';
+
+  @override
+  String get ratePageFailed => 'Could not open the store page';
+
+  @override
+  String ratePromptTitle(String app) {
+    return 'Enjoying $app?';
+  }
+
+  @override
+  String get ratePromptBody =>
+      'A rating in the store helps others find the app.';
+
+  @override
+  String get ratePromptRate => 'Rate';
+
+  @override
+  String get ratePromptLater => 'Not now';
+
+  @override
+  String get ratePromptNever => 'Never';
+
+  @override
+  String get tasbihTitle => 'Tasbih';
+
+  @override
+  String get tasbihTileSubtitle =>
+      'Count your dhikr with targets, laps and the day\'s total';
+
+  @override
+  String get tasbihKeywords =>
+      'tasbih, tasbeeh, tasbeh, counter, count, dhikr, zikr, rosary, subha, misbaha, istighfar';
+
+  @override
+  String get tasbihFreeName => 'Free count';
+
+  @override
+  String get tasbihChooseDhikr => 'Choose a dhikr';
+
+  @override
+  String get tasbihChooseHint =>
+      'Touch to choose a dhikr, or to write your own';
+
+  @override
+  String tasbihCountLabel(String count) {
+    return 'Count $count. Touch to add one.';
+  }
+
+  @override
+  String tasbihOutOf(String target) {
+    return 'of $target';
+  }
+
+  @override
+  String tasbihLapsDone(int count, String number) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$number full laps',
+      one: '1 full lap',
+      zero: 'No full lap yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tasbihTodayLabel => 'Today';
+
+  @override
+  String tasbihToday(String count) {
+    return 'Today: $count';
+  }
+
+  @override
+  String get tasbihTargetFree => 'Free';
+
+  @override
+  String get tasbihTargetLabel => 'Target';
+
+  @override
+  String get tasbihUndo => 'Undo the last count';
+
+  @override
+  String get tasbihReset => 'Start again';
+
+  @override
+  String get tasbihResetTitle => 'Start this count again?';
+
+  @override
+  String get tasbihResetMessage =>
+      'This dhikr\'s count goes back to zero. The day\'s total is kept.';
+
+  @override
+  String get tasbihResetKeep => 'Keep the count';
+
+  @override
+  String get tasbihShare => 'Share the count';
+
+  @override
+  String tasbihShareMessage(String dhikr, String count) {
+    return '$dhikr\nCounted $count times.';
+  }
+
+  @override
+  String get tasbihStats => 'Statistics and options';
+
+  @override
+  String get tasbihStreak => 'Days in a row';
+
+  @override
+  String tasbihStreakDays(int count, String number) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$number days',
+      one: '1 day',
+      zero: 'None yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tasbihGoal => 'Daily goal';
+
+  @override
+  String get tasbihGoalOff => 'No goal';
+
+  @override
+  String tasbihGoalValue(String count) {
+    return '$count a day';
+  }
+
+  @override
+  String get tasbihGoalMore => 'Raise the goal';
+
+  @override
+  String get tasbihGoalLess => 'Lower the goal';
+
+  @override
+  String get tasbihGoalReached => 'You reached today\'s goal';
+
+  @override
+  String get tasbihLastWeek => 'The last seven days';
+
+  @override
+  String get tasbihEachDhikr => 'Each dhikr\'s count';
+
+  @override
+  String get tasbihKeepAwake => 'Keep the screen on';
+
+  @override
+  String get tasbihKeepAwakeHint => 'While the tasbih is open';
+
+  @override
+  String get tasbihOnThisPhone => 'Counts are kept on this phone only.';
+
+  @override
+  String get tasbihFromAdhkar => 'From the adhkar';
+
+  @override
+  String get tasbihOwnHint => 'Write a dhikr';
+
+  @override
+  String get tasbihUseOwn => 'Use it';
+
+  @override
+  String get tasbihSearchHint => 'Search the adhkar';
+
+  @override
+  String get tasbihNothingFound => 'Nothing found';
+
+  @override
   String shareLimit(String count) {
     return 'Up to $count ayahs at a time';
   }

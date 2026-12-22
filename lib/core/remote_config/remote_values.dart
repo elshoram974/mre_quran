@@ -4,6 +4,7 @@ import 'package:meta/meta.dart';
 
 import '../config/app_config.dart';
 import '../features/app_feature.dart';
+import 'rating_prompt_config.dart';
 
 /// The store an install came from, and so where its updates come from. Its
 /// [key] names its rules in `app_update_config`.
@@ -139,6 +140,7 @@ class RemoteValues {
     this.privacyPolicyUrl = '',
     this.privacyPolicyVersion = 0,
     this.recitationMirrors = false,
+    this.ratingPrompt = const RatingPromptConfig(),
   });
 
   /// Reads the values through [value], which gives a key's text, empty when
@@ -185,6 +187,7 @@ class RemoteValues {
       privacyPolicyVersion: int.tryParse(value(privacyPolicyVersionKey)) ?? 0,
       recitationMirrors:
           value(recitationMirrorsKey).trim().toLowerCase() == 'true',
+      ratingPrompt: RatingPromptConfig.fromJson(json(ratingPromptKey)),
     );
   }
 
@@ -224,6 +227,9 @@ class RemoteValues {
   /// (`use_recitation_mirrors`, D-135).
   static const String recitationMirrorsKey = 'use_recitation_mirrors';
 
+  /// When the app asks to be rated (`rating_prompt`, D-181).
+  static const String ratingPromptKey = 'rating_prompt';
+
   /// The values the app holds before any arrive, and keeps for a key that
   /// arrives unreadable: no update asked for, nothing hidden, nothing moved.
   /// Empty texts mean "the app's own" ([AppConfig]).
@@ -242,6 +248,7 @@ class RemoteValues {
     privacyPolicyUrlKey: '',
     privacyPolicyVersionKey: AppConfig.privacyPolicyVersion,
     recitationMirrorsKey: false,
+    ratingPromptKey: jsonEncode(const RatingPromptConfig().toJson()),
   };
 
   /// The update rules sent, by store; a store not here has none.
@@ -279,6 +286,9 @@ class RemoteValues {
   /// Whether the recitation's mirrors may be asked; off until sent.
   final bool recitationMirrors;
 
+  /// When the rating card is shown; the app's own until sent.
+  final RatingPromptConfig ratingPrompt;
+
   /// The rule of [store]; none when it was sent none.
   UpdateRule ruleOf(AppStore store) => updateRules[store] ?? UpdateRule.none;
 
@@ -295,7 +305,8 @@ class RemoteValues {
       other.received == received &&
       other.privacyPolicyUrl == privacyPolicyUrl &&
       other.privacyPolicyVersion == privacyPolicyVersion &&
-      other.recitationMirrors == recitationMirrors;
+      other.recitationMirrors == recitationMirrors &&
+      other.ratingPrompt == ratingPrompt;
 
   @override
   int get hashCode => Object.hash(
@@ -310,6 +321,7 @@ class RemoteValues {
     privacyPolicyUrl,
     privacyPolicyVersion,
     recitationMirrors,
+    ratingPrompt,
   );
 
   static bool _mapEquals<K, V>(Map<K, V> a, Map<K, V> b) =>

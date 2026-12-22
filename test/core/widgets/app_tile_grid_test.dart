@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mre_quran/core/layout/adaptive_layout.dart';
 import 'package:mre_quran/core/widgets/app_search_button.dart';
 import 'package:mre_quran/core/widgets/app_tile_grid.dart';
 
@@ -25,6 +26,49 @@ List<Widget> _tiles(int count) => [
 ];
 
 void main() {
+  group('AppTileGrid.forCount', () {
+    int across(int count, WindowSize size) => AppTileGrid.forCount(count)(size);
+
+    test('makes a block of every count it can, up to the size\'s columns', () {
+      // A phone: two across whatever the count; an odd one cannot be filled.
+      for (var n = 0; n <= 7; n++) {
+        expect(across(n, WindowSize.compact), 2, reason: '$n');
+      }
+      // A tablet: three across when that fills the rows, else two.
+      expect(across(6, WindowSize.medium), 3);
+      expect(across(4, WindowSize.medium), 2);
+      expect(across(9, WindowSize.medium), 3);
+      // A wide window: four across, six is two rows of three.
+      expect(across(4, WindowSize.expanded), 4);
+      expect(across(8, WindowSize.expanded), 4);
+      expect(across(6, WindowSize.expanded), 3);
+      expect(across(3, WindowSize.expanded), 3);
+    });
+
+    test('a count nothing fills keeps the size\'s columns', () {
+      expect(
+        across(5, WindowSize.expanded),
+        AppTileGrid.tiles(WindowSize.expanded),
+      );
+      expect(
+        across(7, WindowSize.medium),
+        AppTileGrid.tiles(WindowSize.medium),
+      );
+      expect(
+        across(1, WindowSize.medium),
+        AppTileGrid.tiles(WindowSize.medium),
+      );
+    });
+
+    test('never fewer than one column, whatever the count', () {
+      for (var n = 0; n <= 12; n++) {
+        for (final size in WindowSize.values) {
+          expect(across(n, size), greaterThanOrEqualTo(1), reason: '$n $size');
+        }
+      }
+    });
+  });
+
   group('AppTileGrid', () {
     testWidgets('tiles two across on a phone, the first at the start', (
       tester,

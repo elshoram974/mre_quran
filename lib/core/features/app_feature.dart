@@ -25,6 +25,9 @@ enum AppFeature {
   /// The forty hadith of an-Nawawi: reading, learning, a hadith each day.
   arbaeen('arbaeen'),
 
+  /// The tasbih: a counter with targets, laps and the day's totals.
+  tasbih('tasbih'),
+
   /// The recitation's sleep timer.
   sleepTimer('sleep_timer'),
 

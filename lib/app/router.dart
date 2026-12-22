@@ -15,6 +15,7 @@ import '../features/adhkar/domain/adhkar_collection.dart';
 import '../features/arbaeen/domain/arbaeen.dart';
 import '../features/arbaeen/presentation/arbaeen_hadith_page.dart';
 import '../features/arbaeen/presentation/arbaeen_page.dart';
+import '../features/tasbih/presentation/tasbih_page.dart';
 import '../features/teaching/domain/teaching.dart';
 import '../features/teaching/presentation/teaching_page.dart';
 import '../features/teaching/presentation/teaching_surah_page.dart';
@@ -414,6 +415,7 @@ bool isLocationAllowed(Features features, String path) {
     ],
     _ when under(AppRoute.teaching) => [AppFeature.teaching],
     _ when under(AppRoute.arbaeen) => [AppFeature.arbaeen],
+    _ when under(AppRoute.tasbih) => [AppFeature.tasbih],
     _ when under(AppRoute.prayerGuide) => [AppFeature.prayerGuide],
     _ when under(AppRoute.toolsAdhkar) => [AppFeature.adhkar],
     _ when under(AppRoute.toolsDuas) => [AppFeature.duas],
@@ -449,9 +451,13 @@ bool isTabAllowed(Features features, AppRoute tab) => switch (tab) {
     AppFeature.prayerGuide,
     AppFeature.adhkar,
     AppFeature.duas,
+    AppFeature.tasbih,
+    AppFeature.teaching,
+    AppFeature.arbaeen,
     AppFeature.mosques,
     AppFeature.qibla,
     AppFeature.prayerAlarms,
+    AppFeature.prayerTimes,
     AppFeature.reminders,
   ]),
   _ => isLocationAllowed(features, tab.path),
@@ -494,6 +500,7 @@ List<RouteBase> toolsRoutes([GlobalKey<NavigatorState>? root]) {
         },
       ),
     ]),
+    route(AppRoute.tasbih, const TasbihPage()),
     route(AppRoute.arbaeen, const ArbaeenPage(), [
       GoRoute(
         path: AppRoute.arbaeenHadith.segment,
@@ -662,6 +669,7 @@ enum AppRoute {
   teachingSurah('/tools/teaching/:surah'),
   arbaeen('/tools/arbaeen'),
   arbaeenHadith('/tools/arbaeen/:number'),
+  tasbih('/tools/tasbih'),
   prayerGuide('/tools/prayer'),
   toolsPrayerSearch('/tools/prayer/search'),
   prayerGuideCompare('/tools/prayer/compare'),

@@ -72,8 +72,6 @@ void main() {
         expect(find.text(section), findsOneWidget, reason: section);
       }
       expect(find.text('الأذكار اليومية'), findsNothing);
-      // Friday's Al-Kahf is on from the start, and the tile counts it.
-      expect(find.text('١ مفعّل'), findsOneWidget);
       // The morning list is the featured one at 09:00; the evening list is
       // one tap away as a quick-access chip and has no card of its own.
       expect(find.widgetWithText(ActionChip, 'أذكار المساء'), findsOneWidget);
@@ -84,6 +82,10 @@ void main() {
         ),
         findsNothing,
       );
+      // Friday's Al-Kahf is on from the start, and the tile counts it. It is
+      // under the grid, so the page is scrolled to it.
+      await scrollToFind(tester, find.text('١ مفعّل'));
+      expect(find.text('١ مفعّل'), findsOneWidget);
     });
 
     testWidgets('groups are tiles, two across on a phone', (tester) async {

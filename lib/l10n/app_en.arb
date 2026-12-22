@@ -1747,6 +1747,118 @@
   },
   "shareApp": "Share the app",
   "shareAppHint": "Send the app's link to someone you love",
+  "rateApp": "Rate the app",
+  "rateAppHint": "Tell others what you think, on the app's page in the store",
+  "ratePageFailed": "Could not open the store page",
+  "ratePromptTitle": "Enjoying {app}?",
+  "@ratePromptTitle": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "ratePromptBody": "A rating in the store helps others find the app.",
+  "ratePromptRate": "Rate",
+  "ratePromptLater": "Not now",
+  "ratePromptNever": "Never",
+  "tasbihTitle": "Tasbih",
+  "tasbihTileSubtitle": "Count your dhikr with targets, laps and the day's total",
+  "tasbihKeywords": "tasbih, tasbeeh, tasbeh, counter, count, dhikr, zikr, rosary, subha, misbaha, istighfar",
+  "tasbihFreeName": "Free count",
+  "tasbihChooseDhikr": "Choose a dhikr",
+  "tasbihChooseHint": "Touch to choose a dhikr, or to write your own",
+  "tasbihCountLabel": "Count {count}. Touch to add one.",
+  "@tasbihCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "tasbihOutOf": "of {target}",
+  "@tasbihOutOf": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "tasbihLapsDone": "{count, plural, =0{No full lap yet} =1{1 full lap} other{{number} full laps}}",
+  "@tasbihLapsDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "tasbihTodayLabel": "Today",
+  "tasbihToday": "Today: {count}",
+  "@tasbihToday": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "tasbihTargetFree": "Free",
+  "tasbihTargetLabel": "Target",
+  "tasbihUndo": "Undo the last count",
+  "tasbihReset": "Start again",
+  "tasbihResetTitle": "Start this count again?",
+  "tasbihResetMessage": "This dhikr's count goes back to zero. The day's total is kept.",
+  "tasbihResetKeep": "Keep the count",
+  "tasbihShare": "Share the count",
+  "tasbihShareMessage": "{dhikr}\nCounted {count} times.",
+  "@tasbihShareMessage": {
+    "placeholders": {
+      "dhikr": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "tasbihStats": "Statistics and options",
+  "tasbihStreak": "Days in a row",
+  "tasbihStreakDays": "{count, plural, =0{None yet} =1{1 day} other{{number} days}}",
+  "@tasbihStreakDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "tasbihGoal": "Daily goal",
+  "tasbihGoalOff": "No goal",
+  "tasbihGoalValue": "{count} a day",
+  "@tasbihGoalValue": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "tasbihGoalMore": "Raise the goal",
+  "tasbihGoalLess": "Lower the goal",
+  "tasbihGoalReached": "You reached today's goal",
+  "tasbihLastWeek": "The last seven days",
+  "tasbihEachDhikr": "Each dhikr's count",
+  "tasbihKeepAwake": "Keep the screen on",
+  "tasbihKeepAwakeHint": "While the tasbih is open",
+  "tasbihOnThisPhone": "Counts are kept on this phone only.",
+  "tasbihFromAdhkar": "From the adhkar",
+  "tasbihOwnHint": "Write a dhikr",
+  "tasbihUseOwn": "Use it",
+  "tasbihSearchHint": "Search the adhkar",
+  "tasbihNothingFound": "Nothing found",
   "shareLimit": "Up to {count} ayahs at a time",
   "@shareLimit": {
     "placeholders": {

@@ -16,6 +16,9 @@ enum ToolsFeature {
   /// The prayer times of each day of a Hijri month.
   prayerCalendar(AppFeature.prayerTimes),
 
+  /// The tasbih: a counter with targets, laps and the day's totals.
+  tasbih(AppFeature.tasbih),
+
   /// The children's lessons: Al-Fatiha and Juz Amma after a teacher.
   teaching(AppFeature.teaching),
 
@@ -27,9 +30,9 @@ enum ToolsFeature {
 
   const ToolsFeature(this.appFeature);
 
-  /// Those that have a tile in the grid above the tab's fold: the lessons and
-  /// the forty hadith.
-  static const List<ToolsFeature> tiled = [teaching, arbaeen];
+  /// Those that have a tile in the grid above the tab's fold: the tasbih, the
+  /// lessons and the forty hadith.
+  static const List<ToolsFeature> tiled = [tasbih, teaching, arbaeen];
 
   /// Those listed under the tab's fold, which are all the others.
   static final List<ToolsFeature> folded = List<ToolsFeature>.unmodifiable(

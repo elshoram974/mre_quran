@@ -2544,6 +2544,184 @@ class AppLocalizationsAr extends AppLocalizations {
   String get shareAppHint => 'أرسل رابط التطبيق لمن تحب';
 
   @override
+  String get rateApp => 'قيّم التطبيق';
+
+  @override
+  String get rateAppHint => 'شاركنا رأيك في صفحة التطبيق بالمتجر';
+
+  @override
+  String get ratePageFailed => 'تعذّر فتح صفحة المتجر';
+
+  @override
+  String ratePromptTitle(String app) {
+    return 'هل أعجبك $app؟';
+  }
+
+  @override
+  String get ratePromptBody =>
+      'تقييمك في المتجر يساعد غيرك على الوصول إلى التطبيق.';
+
+  @override
+  String get ratePromptRate => 'قيّم';
+
+  @override
+  String get ratePromptLater => 'ليس الآن';
+
+  @override
+  String get ratePromptNever => 'لا تسأل مجددًا';
+
+  @override
+  String get tasbihTitle => 'المسبحة';
+
+  @override
+  String get tasbihTileSubtitle => 'عدّ أذكارك بأهداف ودورات وإجمالي اليوم';
+
+  @override
+  String get tasbihKeywords =>
+      'تسبيح, مسبحة, سبحة, عداد, عد, ذكر, أذكار, استغفار, تسبيحات, تسابيح, عدّاد';
+
+  @override
+  String get tasbihFreeName => 'عدّ حر';
+
+  @override
+  String get tasbihChooseDhikr => 'اختر ذكرًا';
+
+  @override
+  String get tasbihChooseHint => 'المس لاختيار ذكر، أو لكتابة ذكرك';
+
+  @override
+  String tasbihCountLabel(String count) {
+    return 'العدد $count. المس لتزيد واحدًا.';
+  }
+
+  @override
+  String tasbihOutOf(String target) {
+    return 'من $target';
+  }
+
+  @override
+  String tasbihLapsDone(int count, String number) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$number دورة كاملة',
+      few: '$number دورات كاملة',
+      two: 'دورتان كاملتان',
+      one: 'دورة كاملة',
+      zero: 'لا دورة كاملة بعد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tasbihTodayLabel => 'اليوم';
+
+  @override
+  String tasbihToday(String count) {
+    return 'اليوم: $count';
+  }
+
+  @override
+  String get tasbihTargetFree => 'حر';
+
+  @override
+  String get tasbihTargetLabel => 'الهدف';
+
+  @override
+  String get tasbihUndo => 'تراجع عن آخر عدّة';
+
+  @override
+  String get tasbihReset => 'ابدأ من جديد';
+
+  @override
+  String get tasbihResetTitle => 'تبدأ هذا العدّ من جديد؟';
+
+  @override
+  String get tasbihResetMessage =>
+      'يرجع عدّ هذا الذكر إلى الصفر، ويبقى إجمال اليوم.';
+
+  @override
+  String get tasbihResetKeep => 'أبقِ العدّ';
+
+  @override
+  String get tasbihShare => 'شارك العدّ';
+
+  @override
+  String tasbihShareMessage(String dhikr, String count) {
+    return '$dhikr\nعددتُه $count مرة.';
+  }
+
+  @override
+  String get tasbihStats => 'الإحصاءات والخيارات';
+
+  @override
+  String get tasbihStreak => 'أيام متتالية';
+
+  @override
+  String tasbihStreakDays(int count, String number) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$number يومًا',
+      few: '$number أيام',
+      two: 'يومان',
+      one: 'يوم',
+      zero: 'لا شيء بعد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tasbihGoal => 'الهدف اليومي';
+
+  @override
+  String get tasbihGoalOff => 'بلا هدف';
+
+  @override
+  String tasbihGoalValue(String count) {
+    return '$count في اليوم';
+  }
+
+  @override
+  String get tasbihGoalMore => 'ارفع الهدف';
+
+  @override
+  String get tasbihGoalLess => 'اخفض الهدف';
+
+  @override
+  String get tasbihGoalReached => 'بلغتَ هدف اليوم';
+
+  @override
+  String get tasbihLastWeek => 'آخر سبعة أيام';
+
+  @override
+  String get tasbihEachDhikr => 'عدّ كل ذكر';
+
+  @override
+  String get tasbihKeepAwake => 'أبقِ الشاشة مضاءة';
+
+  @override
+  String get tasbihKeepAwakeHint => 'ما دامت المسبحة مفتوحة';
+
+  @override
+  String get tasbihOnThisPhone => 'العدّ محفوظ على هذا الهاتف وحده.';
+
+  @override
+  String get tasbihFromAdhkar => 'من الأذكار';
+
+  @override
+  String get tasbihOwnHint => 'اكتب ذكرًا';
+
+  @override
+  String get tasbihUseOwn => 'استعمله';
+
+  @override
+  String get tasbihSearchHint => 'ابحث في الأذكار';
+
+  @override
+  String get tasbihNothingFound => 'لا نتيجة';
+
+  @override
   String shareLimit(String count) {
     return 'حتى $count آية في المرة الواحدة';
   }

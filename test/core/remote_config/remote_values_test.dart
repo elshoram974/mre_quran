@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/core/config/store_links.dart';
 import 'package:mre_quran/core/features/app_feature.dart';
+import 'package:mre_quran/core/remote_config/rating_prompt_config.dart';
 import 'package:mre_quran/core/remote_config/remote_values.dart';
 
 void main() {
@@ -92,6 +93,69 @@ void main() {
         reason: text,
       );
     }
+  });
+
+  group('the rating prompt', () {
+    RatingPromptConfig prompt(String json) =>
+        read({RemoteValues.ratingPromptKey: json}).ratingPrompt;
+
+    test('is on, after ten opens, when Remote Config says nothing', () {
+      for (final values in [read({}).ratingPrompt, prompt('')]) {
+        expect(values, const RatingPromptConfig());
+      }
+      const config = RatingPromptConfig();
+      expect(config.enabled, isTrue);
+      expect(config.afterOpens, 10);
+      expect(config.snoozeDays, 14);
+      expect(config.maxPrompts, 3);
+    });
+
+    test('reads what was sent, and keeps each number in its range', () {
+      expect(
+        prompt(
+          '{"enabled": false, "after_opens": 25, "snooze_days": 30, '
+          '"max_prompts": 5}',
+        ),
+        const RatingPromptConfig(
+          enabled: false,
+          afterOpens: 25,
+          snoozeDays: 30,
+          maxPrompts: 5,
+        ),
+      );
+      expect(
+        prompt('{"after_opens": 0, "snooze_days": 9999, "max_prompts": -1}'),
+        const RatingPromptConfig(),
+      );
+      expect(prompt('{"after_opens": 3}').afterOpens, 3);
+    });
+
+    test('a value that is not JSON, or has the wrong shape, changes '
+        'nothing', () {
+      for (final text in ['{oops', '[1, 2]', '"on"', '7', '{"enabled": 1}']) {
+        expect(prompt(text), const RatingPromptConfig(), reason: text);
+      }
+    });
+
+    test('is part of the values: a new one is a different one', () {
+      expect(
+        const RemoteValues(),
+        isNot(
+          const RemoteValues(ratingPrompt: RatingPromptConfig(enabled: false)),
+        ),
+      );
+    });
+  });
+
+  test('a new feature is on until the console list says otherwise, and the '
+      'tasbih is one of them', () {
+    expect(AppFeature.values.map((f) => f.id), contains('tasbih'));
+    expect(read({}).features.has(AppFeature.tasbih), isTrue);
+    expect(
+      read({RemoteValues.enabledFeaturesKey: '["tafsir"]'}).features
+          .has(AppFeature.tasbih),
+      isFalse,
+    );
   });
 
   test('the defaults, and an empty source, change nothing', () {

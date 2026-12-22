@@ -57,7 +57,7 @@
         },
         "enabled_features": {
           "defaultValue": {
-            "value": "[\"listen\",\"reader_listening\",\"playlists\",\"recitation_downloads\",\"car_mode\",\"quran_teaching\",\"arbaeen\",\"sleep_timer\",\"quran_search\",\"bookmarks\",\"ayah_sharing\",\"tafsir\",\"asbab\",\"offline_mushaf\",\"prayer_guide\",\"adhkar\",\"duas\",\"mosques\",\"mosque_reports\",\"qibla\",\"prayer_times\",\"adhan\",\"prayer_alarms\",\"prayer_hadith\",\"reminders\",\"fasting_reminders\",\"home_widgets\",\"app_shortcuts\",\"share_app\",\"licences\"]"
+            "value": "[\"listen\",\"reader_listening\",\"playlists\",\"recitation_downloads\",\"car_mode\",\"quran_teaching\",\"arbaeen\",\"tasbih\",\"sleep_timer\",\"quran_search\",\"bookmarks\",\"ayah_sharing\",\"tafsir\",\"asbab\",\"offline_mushaf\",\"prayer_guide\",\"adhkar\",\"duas\",\"mosques\",\"mosque_reports\",\"qibla\",\"prayer_times\",\"adhan\",\"prayer_alarms\",\"prayer_hadith\",\"reminders\",\"fasting_reminders\",\"home_widgets\",\"app_shortcuts\",\"share_app\",\"licences\"]"
           },
           "description": "قائمة الميزات العاملة. احذف اسمًا لإيقافه عند الجميع. قائمة فارغة أو غير مقروءة = كل شيء يعمل. المصحف والإعدادات لا يُوقفان. أضف اسم كل ميزة جديدة هنا. الأسماء ومعانيها في docs/REMOTE_CONFIG_KEYS.md.",
           "valueType": "JSON"
@@ -68,6 +68,18 @@
           },
           "description": "true: إذا تعطل everyayah.com (404 أو 5xx أو لا يُوصل إليه والجهاز متصل) تُجلب التلاوة من مرآة للقارئ نفسه. false (الافتراضي): everyayah.com وحده.",
           "valueType": "BOOLEAN"
+        }
+      }
+    },
+    "Rating": {
+      "description": "متى يطلب التطبيق تقييمه: بطاقة هادئة في تبويب الأدوات بعد عدد من مرات الفتح، بلا نافذة تقطع القراءة.",
+      "parameters": {
+        "rating_prompt": {
+          "defaultValue": {
+            "value": "{\"enabled\":true,\"after_opens\":10,\"snooze_days\":14,\"max_prompts\":3}"
+          },
+          "description": "enabled: true/false لإظهار البطاقة. after_opens: عدد مرات الفتح قبل أول ظهور. snooze_days: أيام الانتظار بعد «لاحقًا». max_prompts: أكثر عدد مرات الظهور. قيمة خارج المدى = الافتراضي.",
+          "valueType": "JSON"
         }
       }
     },

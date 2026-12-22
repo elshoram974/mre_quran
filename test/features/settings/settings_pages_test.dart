@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +10,8 @@ import 'package:mre_quran/core/features/app_feature.dart';
 import 'package:mre_quran/core/links/link_opener.dart';
 import 'package:mre_quran/core/remote_config/remote_values.dart';
 import 'package:mre_quran/core/remote_config/remote_values_provider.dart';
+import 'package:mre_quran/features/rating/application/rating_providers.dart';
+import 'package:mre_quran/features/rating/domain/rating_state.dart';
 import 'package:mre_quran/core/sharing/sharer.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/core/theme/app_tokens.dart';
@@ -23,7 +26,9 @@ import 'package:mre_quran/features/settings/presentation/view_settings_page.dart
 import 'package:mre_quran/l10n/generated/app_localizations.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../../helpers/memory_rating_repository.dart';
 import '../../helpers/memory_settings_repository.dart';
+import '../../helpers/rating_app.dart' show RecordingLinks;
 
 Future<MemorySettingsRepository> _pump(
   WidgetTester tester,
@@ -36,6 +41,7 @@ Future<MemorySettingsRepository> _pump(
   List<String>? visited,
   List<StoreLink> stores = const [],
   Sharer? sharer,
+  List<Override> overrides = const [],
   AppSettings? settings,
   RemoteValues remote = const RemoteValues(
     contactEmail: 'help@example.org',
@@ -88,6 +94,7 @@ Future<MemorySettingsRepository> _pump(
         remoteConfigSourceProvider.overrideWithValue(_Remote(remote)),
         storeLinksProvider.overrideWithValue(stores),
         if (sharer != null) sharerProvider.overrideWithValue(sharer),
+        ...overrides,
       ],
       child: MaterialApp.router(
         routerConfig: router,
@@ -311,6 +318,153 @@ void main() {
       await _pump(tester, const SettingsPage());
       await _reveal(tester, find.textContaining('الإصدار'));
       expect(find.text('شارك التطبيق'), findsNothing);
+    });
+
+    group('rating the app', () {
+      const page = 'https://play.google.com/store/apps/details?id=net.x.app';
+
+      Future<(RecordingLinks, MemoryRatingRepository)> pump(
+        WidgetTester tester, {
+        String locale = 'ar',
+        AppStore store = AppStore.google,
+        String url = page,
+        bool opens = true,
+        ThemeData? theme,
+        double textScale = 1,
+        Size size = const Size(390, 844),
+      }) async {
+        final links = RecordingLinks(result: opens);
+        final rating = MemoryRatingRepository();
+        await _pump(
+          tester,
+          const SettingsPage(),
+          locale: locale,
+          theme: theme,
+          textScale: textScale,
+          size: size,
+          overrides: [
+            appStoreProvider.overrideWith((ref) async => store),
+            storeUrlProvider.overrideWith((ref, _) => url),
+            linkOpenerProvider.overrideWithValue(links),
+            ratingRepositoryProvider.overrideWithValue(rating),
+          ],
+        );
+        return (links, rating);
+      }
+
+      testWidgets('Arabic: a row that opens the store\'s own app at the '
+          'page, and is not asked for again', (tester) async {
+        final (links, rating) = await pump(tester);
+        await _reveal(tester, find.text('قيّم التطبيق'));
+        expect(
+          find.text('شاركنا رأيك في صفحة التطبيق بالمتجر'),
+          findsOneWidget,
+        );
+        await tester.tap(find.text('قيّم التطبيق'));
+        await tester.pumpAndSettle();
+        expect(links.opened, [Uri.parse('market://details?id=net.x.app')]);
+        expect(rating.state.rated, isTrue);
+      });
+
+      testWidgets('English; when the store\'s own app does not open it the '
+          'page does', (tester) async {
+        final links = RecordingLinks(result: false);
+        await _pump(
+          tester,
+          const SettingsPage(),
+          locale: 'en',
+          overrides: [
+            appStoreProvider.overrideWith((ref) async => AppStore.google),
+            storeUrlProvider.overrideWith((ref, _) => page),
+            linkOpenerProvider.overrideWithValue(links),
+            ratingRepositoryProvider.overrideWithValue(
+              MemoryRatingRepository(),
+            ),
+          ],
+        );
+        await _reveal(tester, find.text('Rate the app'));
+        await tester.tap(find.text('Rate the app'));
+        await tester.pumpAndSettle();
+        expect(links.opened, [
+          Uri.parse('market://details?id=net.x.app'),
+          Uri.parse(page),
+        ]);
+        expect(find.text('Could not open the store page'), findsOneWidget);
+      });
+
+      testWidgets('on the App Store it asks for the review sheet', (
+        tester,
+      ) async {
+        final (links, _) = await pump(
+          tester,
+          locale: 'en',
+          store: AppStore.apple,
+          url: 'https://apps.apple.com/app/id123',
+        );
+        await _reveal(tester, find.text('Rate the app'));
+        await tester.tap(find.text('Rate the app'));
+        await tester.pumpAndSettle();
+        expect(links.opened, [
+          Uri.parse('https://apps.apple.com/app/id123?action=write-review'),
+        ]);
+      });
+
+      testWidgets('on AppGallery it opens its page', (tester) async {
+        final (links, _) = await pump(
+          tester,
+          locale: 'en',
+          store: AppStore.huawei,
+          url: 'https://appgallery.huawei.com/app/C123',
+        );
+        await _reveal(tester, find.text('Rate the app'));
+        await tester.tap(find.text('Rate the app'));
+        await tester.pumpAndSettle();
+        expect(links.opened, [
+          Uri.parse('https://appgallery.huawei.com/app/C123'),
+        ]);
+      });
+
+      testWidgets('with no page in the store there is no row', (tester) async {
+        await pump(tester, url: '');
+        await _reveal(tester, find.textContaining('الإصدار'));
+        expect(find.text('قيّم التطبيق'), findsNothing);
+      });
+
+      for (final (name, size, scale, theme) in [
+        ('compact, large text, dark', const Size(320, 640), 2.0, AppTheme.dark),
+        ('medium', const Size(700, 900), 1.0, AppTheme.light),
+        ('expanded, dark', const Size(1100, 800), 1.0, AppTheme.dark),
+      ]) {
+        testWidgets('fits when $name', (tester) async {
+          await pump(tester, size: size, textScale: scale, theme: theme);
+          await _reveal(tester, find.text('قيّم التطبيق'));
+          expect(tester.takeException(), isNull);
+          expect(
+            tester.getSize(find.byType(AppTileCard).first).height,
+            greaterThanOrEqualTo(AppTokens.minTarget),
+          );
+        });
+      }
+
+      testWidgets('what the person rated is kept', (tester) async {
+        final rating = MemoryRatingRepository(const RatingState(opens: 4));
+        await _pump(
+          tester,
+          const SettingsPage(),
+          overrides: [
+            appStoreProvider.overrideWith((ref) async => AppStore.google),
+            storeUrlProvider.overrideWith((ref, _) => page),
+            linkOpenerProvider.overrideWithValue(RecordingLinks()),
+            ratingRepositoryProvider.overrideWithValue(rating),
+          ],
+        );
+        // This open was counted when the page asked for the rating state.
+        await _reveal(tester, find.text('قيّم التطبيق'));
+        await tester.tap(find.text('قيّم التطبيق'));
+        await tester.pumpAndSettle();
+        expect(rating.state.opens, 5);
+        expect(rating.state.rated, isTrue);
+      });
     });
 
     for (final (name, size, scale) in [

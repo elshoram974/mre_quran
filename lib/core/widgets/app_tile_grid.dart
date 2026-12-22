@@ -47,6 +47,19 @@ class AppTileGrid extends StatelessWidget {
     WindowSize.expanded => 4,
   };
 
+  /// The columns for exactly [count] tiles, so that however many are shown
+  /// (a feature switched off takes its tile away) they make a block: as many
+  /// as [tiles] gives, or the most below that which fill every row (four are
+  /// a square, six are two rows of three). A count nothing fills (five, seven)
+  /// keeps [tiles]'s columns, and [spreadShortRow] puts the odd row first.
+  static int Function(WindowSize size) forCount(int count) => (size) {
+    final most = tiles(size);
+    for (var across = most; across >= 2; across--) {
+      if (count % across == 0) return across;
+    }
+    return most;
+  };
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {

@@ -112,15 +112,15 @@ class _BasmalaActions extends ConsumerWidget {
     }
 
     Future<void> share() async {
-      final footer = appShareFooter(l10n, ref.read(storeLinksProvider));
+      final message = appShareMessage(
+        l10n,
+        ref.read(storeLinksProvider),
+        copied,
+      );
       final sharer = ref.read(sharerProvider);
       Navigator.of(context).pop();
       try {
-        await sharer.shareText(
-          footer == null
-              ? copied
-              : '$copied\n${AyahShareText.rightToLeft('\n$footer')}',
-        );
+        await sharer.shareText(message);
       } on Object catch (error) {
         AppLogger.debug('Basmala share failed: ${error.runtimeType}');
         messenger?.showSnackBar(AppSnackBar(l10n.shareFailed));
