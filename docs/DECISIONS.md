@@ -3032,7 +3032,7 @@ the same cache.
 - **The sounds:** made by `tool/audio/build_app_sounds.py` from plain tones (no sample, no recording, no service, so
   no licence to hold): soft bell and wood strikes, no melody. Each fades in over a few milliseconds and dies away to
   silence, peaks at about -1 dBTP, and is lossless PCM: the AAC encoder made spikes on such pure tones, some past
-  full scale. About 0.45 MB a platform. The table of files, hashes and loudness is in `docs/AUDIO_SOURCES.md`.
+  full scale. About 0.55 MB a platform. The table of files, hashes and loudness is in `docs/AUDIO_SOURCES.md`.
 - **Told apart by rhythm and pitch:** adhkar one long warm bell; fasting two quick high chimes; the person's own
   reminders three knocks on wood; the prayer alert without an adhan two slow strokes of a deep bell; the hadith one
   soft swell with no strike, on purpose the quietest (peak -8 dBTP). The adhan, the voices before a prayer, the iqama,
