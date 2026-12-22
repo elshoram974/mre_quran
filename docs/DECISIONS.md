@@ -3024,6 +3024,46 @@ the same cache.
   a real device. A tap on the notification banner (app in the background or closed) could not be driven on a simulator
   without a pointer: the window rules and the payload are covered by unit tests only.
 
+## D-185: Every permission is said and asked at its feature, with a guide per phone; no alarm is lost in silence; dialogs and sheets have one shape
+
+- **Asked:** the owner (2026-12-22): each permission explained at the feature that needs it, with a warning dialog when
+  the feature is on without it, a button to the setting and «I don't know how» with the steps for each phone; dialogs
+  and sheets redesigned in the app's own look, from shared widgets; the app's real icon and translated name wherever
+  the app stands for itself; and an answer to "can a prayer alarm fail to ring?".
+- **Shapes:** `AppPrompt` (brand, star medallion, title, why, points, primary, secondary, tertiary) is the one shape of a
+  dialog (`AppDialog`), a question (`AppConfirmSheet`) and a hint (`showAppHint`); every other sheet heads itself with
+  `AppSheetTitle`; both surfaces carry `AppCrowned`. `AppIcon` is the launcher icon itself: `assets/brand/app_icon.webp`,
+  192 px made from `app_assets/icon/mushafi-icon-1024.png`, SHA-256
+  `fa61f5c0d92caafe58e49a66da54c20670b9864131e70af4ddac3296a564dc8c`. Names the system shows follow the device's
+  language; iOS already had `ar`/`en` `InfoPlist.strings`. The notification's small icon stays monochrome, as Android
+  requires.
+- **Permissions** (`lib/features/permissions`): `PermissionFeature` lists what each feature needs. A dialog comes when
+  the person turns a feature on and something is missing (each time), and when a page is opened with it on (once a
+  session, per feature). The battery is said only on turning on, once a session: most phones restrict every app, and the
+  red notice already stays on the page. The red notices stay. Nothing is asked at launch, and the system's own prompt
+  still comes from the person's tap. Location is said where the place is read and refused.
+- **The guide** shows the steps of this phone's maker first and every other maker's under it. The maker comes from
+  `Build.BRAND`/`MANUFACTURER` through `net.mrecode.mre_quran/phone`. It only orders the words: nothing the app does
+  depends on it (D-113 stands). Steps were checked against dontkillmyapp.com and the makers' help pages on
+  2026-12-22; menus differ between versions, and the sheet says so. They name the app in the phone's language, as its
+  settings list it.
+- **Can an alarm set before or after a prayer fail to ring? Yes, and now it says so (Android).** Without «Alarms &
+  reminders» (off by default on new installs of Android 14) an alarm is armed inexactly, and one that came more than
+  10 minutes late was dropped without a word. Now a late one, or one that passed while the phone was off or the app was
+  stopped, is named in a «missed alarm» notice (`MissedAlarms`); one late by 10 minutes or less still rings. Each ring
+  is settled once by its key, so a restart, a twin or a re-plan never says or rings it again (D-159, D-177 stand).
+  - **The clock set forward by hand says nothing:** the person moved the clock past the ring; its prayer's time did
+    not pass. After a restart this cannot be told apart, and the phone having been off is assumed.
+- **What no code can prevent**, said on the alarms page and the adhan page: a force stop, a battery saver or a maker's
+  auto-start switch removes every alarm until the app is opened again.
+- **A zero alarm volume** makes a ringing alarm silent: said on the alarms page and in the dialog after saving, with a
+  button to the sound settings (Android).
+- **iOS before 26** has no alarm clock for apps: alarms are notifications planned two days ahead (`noticeDays`), and
+  the page says to open the app every day or two.
+- **Permissions audit:** `ACCESS_BACKGROUND_LOCATION` is removed by the manifest (`tools:node="remove"`) and never
+  asked; the iOS "Always" usage string is there only because `geolocator` references the API. Nothing was added to
+  either manifest.
+
 ## D-186: One sound identity for counting and for each notification
 
 - **Asked:** the owner (2026-12-22): touch sounds, and notification sounds that belong to the app, clean, not quiet,
