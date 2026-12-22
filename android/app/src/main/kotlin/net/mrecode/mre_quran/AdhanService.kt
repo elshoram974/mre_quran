@@ -68,10 +68,10 @@ class AdhanService : Service() {
         val config = JSONObject(intent.getStringExtra(EXTRA_CONFIG) ?: "{}")
         // A second adhan replaces the first.
         release()
-        showNotice(alarm, config)
-        if (!takeFocus()) {
-            // A call is going on: the adhan does not sound over it, and the
-            // prayer's notice says it is time, without sound.
+        if (!showNotice(alarm, config) || !takeFocus()) {
+            // A call is going on, or the system will not let a sound service
+            // start (Android 15, just after a restart): the adhan does not
+            // sound, and the prayer's notice says it is time, without sound.
             val id = alarm.optInt("id", NOTICE_ID)
             finish()
             getSystemService(NotificationManager::class.java)
@@ -90,12 +90,18 @@ class AdhanService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun showNotice(alarm: JSONObject, config: JSONObject) {
+    /** Takes the adhan's notice as the service's own. False when the system will not allow it. */
+    private fun showNotice(alarm: JSONObject, config: JSONObject): Boolean {
         val notice = notice(this, alarm, config, ongoing = true)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(NOTICE_ID, notice, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
-        } else {
-            startForeground(NOTICE_ID, notice)
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(NOTICE_ID, notice, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+            } else {
+                startForeground(NOTICE_ID, notice)
+            }
+            true
+        } catch (_: IllegalStateException) {
+            false
         }
     }
 

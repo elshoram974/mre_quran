@@ -54,19 +54,34 @@ class PrayerAlarmService : Service() {
                 val config = JSONObject(intent?.getStringExtra(EXTRA_CONFIG) ?: "{}")
                 // A second alarm replaces the first.
                 release()
-                ringing = alarm to config
-                val notice = notice(this, alarm, config, ringing = true)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    startForeground(NOTICE_ID, notice, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
-                } else {
-                    startForeground(NOTICE_ID, notice)
+                if (!foreground(notice(this, alarm, config, ringing = true))) {
+                    postFallback(this, alarm, config)
+                    stopSelf()
+                    return START_NOT_STICKY
                 }
+                ringing = alarm to config
                 playing = WeakReference(this)
                 ring(alarm, config)
                 main.postDelayed({ finish(missed = true) }, RING_MILLIS)
             }
         }
         return START_NOT_STICKY
+    }
+
+    /**
+     * Takes [notice] as the ringing service's own. False when the system will
+     * not let a sound service start, as Android 15 does in the first moments
+     * after a restart: the alarm then comes as the fallback notice.
+     */
+    private fun foreground(notice: Notification): Boolean = try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(NOTICE_ID, notice, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+        } else {
+            startForeground(NOTICE_ID, notice)
+        }
+        true
+    } catch (_: IllegalStateException) {
+        false
     }
 
     /**

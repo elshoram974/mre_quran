@@ -3056,6 +3056,10 @@ the same cache.
     not pass. After a restart this cannot be told apart, and the phone having been off is assumed.
 - **What no code can prevent**, said on the alarms page and the adhan page: a force stop, a battery saver or a maker's
   auto-start switch removes every alarm until the app is opened again.
+- **A sound service may not start just after a restart:** Android 15 and later refuse a `mediaPlayback` service in the
+  first seconds after `BOOT_COMPLETED`, so an alarm or an adhan due then crashed the app and nothing was heard (seen on
+  the Android 17 emulator). Both services now take the refusal: the alarm comes as the loud fallback notice with Stop
+  and Snooze, the adhan's prayer as its silent notice.
 - **A zero alarm volume** makes a ringing alarm silent: said on the alarms page and in the dialog after saving, with a
   button to the sound settings (Android).
 - **iOS before 26** has no alarm clock for apps: alarms are notifications planned two days ahead (`noticeDays`), and
@@ -3063,6 +3067,10 @@ the same cache.
 - **Permissions audit:** `ACCESS_BACKGROUND_LOCATION` is removed by the manifest (`tools:node="remove"`) and never
   asked; the iOS "Always" usage string is there only because `geolocator` references the API. Nothing was added to
   either manifest.
+- **Checked** on the Android 17 emulator (2026-12-22), without «Alarms & reminders»: an alarm whose app was force
+  stopped across its time is named once in the missed notice, and not again after another stop and open; an alarm due
+  seconds after a restart comes as the fallback notice. That system keeps the alarm volume at 1 or more, so the zero
+  volume warning shows only on phones that allow zero.
 
 ## D-186: One sound identity for counting and for each notification
 
