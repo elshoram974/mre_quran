@@ -68,6 +68,10 @@ class SurahBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final family = fontFamily ?? AppTokens.quranFontFamily;
+    // The name follows the app's language. The Quran fonts and their lift are
+    // the Arabic name's; Latin letters take the app's own font.
+    final l10n = context.l10n;
+    final arabic = l10n.localeName == 'ar';
     final scheme = Theme.of(context).colorScheme;
     final writing = ink ?? scheme.onSurface;
     final lines = stroke ?? scheme.primary.withValues(alpha: 0.8);
@@ -94,14 +98,17 @@ class SurahBanner extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       // Moved after layout, so the fit is unchanged.
                       child: Transform.translate(
-                        offset: Offset(0, -_lift(family) * _nameSize),
+                        offset: Offset(
+                          0,
+                          arabic ? -_lift(family) * _nameSize : 0,
+                        ),
                         child: Text(
-                          context.l10n.surahTitle(surah.arabicName),
+                          l10n.surahTitle(surah.nameIn(l10n.localeName)),
                           textScaler: TextScaler.noScaling,
                           // Line height leaves room for the Quran font's
                           // deep descenders.
                           style: TextStyle(
-                            fontFamily: family,
+                            fontFamily: arabic ? family : null,
                             fontSize: _nameSize,
                             height: 1.6,
                             color: writing,

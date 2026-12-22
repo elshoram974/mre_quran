@@ -219,12 +219,26 @@ void main() {
     String digits(int n) => '$n';
     final name2 = text.metadata.surah(2).arabicName;
     expect(
-      describePassage(_passage([(2, 255, 255)]), text, digits),
+      describePassage(_passage([(2, 255, 255)]), text, digits, 'ar'),
       '$name2 255',
     );
     expect(
-      describePassage(_passage([(2, 285, 286)]), text, digits),
+      describePassage(_passage([(2, 285, 286)]), text, digits, 'ar'),
       '$name2 285–286',
+    );
+  });
+
+  test('names the surah in the app\'s language', () {
+    String digits(int n) => '$n';
+    final surah = text.metadata.surah(2);
+    expect(
+      describePassage(
+        _passage([(2, 255, 255), (2, 285, 286)]),
+        text,
+        digits,
+        'en',
+      ),
+      '${surah.transliteration} 255, ${surah.transliteration} 285–286',
     );
   });
 }

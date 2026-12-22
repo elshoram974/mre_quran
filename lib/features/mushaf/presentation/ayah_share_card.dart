@@ -71,7 +71,7 @@ class AyahShareCard extends StatelessWidget {
     final first = runs.first;
     final last = runs.last;
     final place = runs.length == 1
-        ? '${l10n.surahTitle(text.metadata.surah(first.surah).arabicName)} · '
+        ? '${l10n.surahTitle(text.metadata.surah(first.surah).nameIn(l10n.localeName))} · '
               '${l10n.ayahNumber(runAyahs(context, first, digits))}'
         : rangePlace(context, text, AyahRange(refs.first, refs.last), digits);
     final pages = (

@@ -33,7 +33,7 @@ Future<void> showBasmalaActions(
     above: _BasmalaPreview(
       display: display,
       fontFamily: text.fontFamily,
-      surahName: text.metadata.surah(surah).arabicName,
+      surahName: text.metadata.surah(surah).nameIn(context.l10n.localeName),
     ),
     builder: (_) => _BasmalaActions(basmala: copy),
   );

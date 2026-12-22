@@ -125,14 +125,14 @@ class _ReaderControlsState extends ConsumerState<ReaderControls>
 
   /// The page pill's line: the surah and the juz. The pill is narrow.
   String _place(int page) => context.l10n.scrubberPlace(
-    widget.metadata.surahAtPage(page).arabicName,
+    widget.metadata.surahAtPage(page).nameIn(context.l10n.localeName),
     _juz(page),
   );
 
   /// The scrubber's line: its card is as wide as the screen, so it names
   /// the hizb too, as the page's own labels do.
   String _placeWithHizb(int page) => context.l10n.scrubberPlaceHizb(
-    widget.metadata.surahAtPage(page).arabicName,
+    widget.metadata.surahAtPage(page).nameIn(context.l10n.localeName),
     _juz(page),
     hizbQuarterLabel(
       context.l10n,
@@ -173,7 +173,9 @@ class _ReaderControlsState extends ConsumerState<ReaderControls>
                     onPressed: widget.onSurah,
                     icon: const Icon(Icons.menu_book_outlined),
                     label: Text(
-                      widget.metadata.surahAtPage(widget.page).arabicName,
+                      widget.metadata
+                          .surahAtPage(widget.page)
+                          .nameIn(l10n.localeName),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),

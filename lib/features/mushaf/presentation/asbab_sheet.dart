@@ -224,7 +224,7 @@ class _AyahAsbabSheetState extends ConsumerState<AyahAsbabSheet> {
     final theme = Theme.of(context);
     final digits = ref.watch(digitsFormatterProvider);
     final place =
-        '${widget.text.metadata.surah(_ayah.surah).arabicName} · '
+        '${widget.text.metadata.surah(_ayah.surah).nameIn(l10n.localeName)} · '
         '${l10n.ayahNumber(digits(_ayah.ayah))}';
     final index = _order.indexOf(_ayah);
     return ReadingTextPinch(

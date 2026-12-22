@@ -626,7 +626,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(PageScrubber),
-        matching: find.text('الإخلاص · Juz 30 · ¾ Hizb 60'),
+        matching: find.text('Al-Ikhlaas · Juz 30 · ¾ Hizb 60'),
       ),
       findsOneWidget,
     );

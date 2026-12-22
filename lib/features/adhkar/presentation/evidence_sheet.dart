@@ -44,7 +44,10 @@ class _EvidenceBody extends ConsumerWidget {
         ? null
         : ref
               .watch(quranTextProvider)
-              .whenData((text) => describePassage(passage, text, digits))
+              .whenData(
+                (text) =>
+                    describePassage(passage, text, digits, l10n.localeName),
+              )
               .value;
     final theme = Theme.of(context);
     final size = ref.watch(readingFontScaleProvider);

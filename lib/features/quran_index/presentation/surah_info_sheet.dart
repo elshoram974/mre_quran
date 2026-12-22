@@ -91,18 +91,18 @@ class SurahInfo extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            l10n.surahTitle(surah.arabicName),
+            l10n.surahTitle(surah.nameIn(l10n.localeName)),
             textAlign: TextAlign.center,
             style: theme.textTheme.headlineSmall?.copyWith(
-              fontFamily: AppTokens.quranFontFamily,
+              fontFamily: english ? null : AppTokens.quranFontFamily,
               color: scheme.primary,
               height: 1.8,
             ),
           ),
+          // Under it, what the title does not say: the name's meaning in
+          // English, its Latin spelling in Arabic.
           Text(
-            english
-                ? '${surah.transliteration} · ${surah.englishName}'
-                : surah.transliteration,
+            english ? surah.englishName : surah.transliteration,
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: scheme.onSurfaceVariant,
@@ -154,11 +154,17 @@ class SurahInfo extends ConsumerWidget {
               if (before == null)
                 ListTile(title: Text(l10n.surahInfoFirst))
               else
-                _Fact(l10n.surahInfoAfter, l10n.surahTitle(before.arabicName)),
+                _Fact(
+                  l10n.surahInfoAfter,
+                  l10n.surahTitle(before.nameIn(l10n.localeName)),
+                ),
               if (after == null)
                 ListTile(title: Text(l10n.surahInfoLast))
               else
-                _Fact(l10n.surahInfoBefore, l10n.surahTitle(after.arabicName)),
+                _Fact(
+                  l10n.surahInfoBefore,
+                  l10n.surahTitle(after.nameIn(l10n.localeName)),
+                ),
             ],
           ),
           const SizedBox(height: AppTokens.spaceSmall),
@@ -187,7 +193,7 @@ class SurahInfo extends ConsumerWidget {
                   onTap: () => showAsbab(
                     context,
                     ayahs: withOccasions,
-                    place: l10n.surahTitle(surah.arabicName),
+                    place: l10n.surahTitle(surah.nameIn(l10n.localeName)),
                   ),
                 ),
               ],

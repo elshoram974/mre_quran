@@ -116,16 +116,18 @@ String ayahMark(QuranText text, AyahRef ref) =>
     text.mark(ref) ??
     '\u06DD${String.fromCharCodes([for (final digit in '${ref.ayah}'.codeUnits) digit - 0x30 + 0x0660])}';
 
-/// "البقرة ٢٥٥" or "آل عمران ١٩٠–٢٠٠" for each span, joined by Arabic commas.
+/// "البقرة ٢٥٥" or "آل عمران ١٩٠–٢٠٠" for each span, with the surah's name
+/// and the comma between them in [languageCode].
 String describePassage(
   QuranPassage passage,
   QuranText text,
   String Function(int) digits,
+  String languageCode,
 ) => [
   for (final span in passage.spans)
-    '${text.metadata.surah(span.surah).arabicName} '
+    '${text.metadata.surah(span.surah).nameIn(languageCode)} '
         '${digits(span.from)}${span.to == span.from ? '' : '–${digits(span.to)}'}',
-].join('، ');
+].join(languageCode == 'ar' ? '، ' : ', ');
 
 /// The words of a dhikr and the font that draws them; for a Quran dhikr, the
 /// [PassagePart]s the card lays out (null for any other dhikr).

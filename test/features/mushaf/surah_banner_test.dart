@@ -93,4 +93,32 @@ void main() {
       }
     }
   });
+
+  testWidgets('the name follows the app\'s language', (tester) async {
+    final metadata = QuranMetadataParser.parse(
+      File('assets/quran/quran-data.xml').readAsStringSync(),
+    );
+    final surah = metadata.surah(2);
+    for (final (language, title) in [
+      ('ar', 'سورة ${surah.arabicName}'),
+      ('en', 'Surah ${surah.transliteration}'),
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: Locale(language),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: appLocalizationsDelegates,
+          home: Center(
+            child: SizedBox(
+              width: 360,
+              height: 56,
+              child: SurahBanner(surah: surah),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(title), findsOneWidget, reason: language);
+    }
+  });
 }

@@ -114,7 +114,7 @@ class AyahPreview extends ConsumerWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                '${text.metadata.surah(ayah.surah).arabicName} · '
+                '${text.metadata.surah(ayah.surah).nameIn(context.l10n.localeName)} · '
                 '${context.l10n.ayahNumber(digits(ayah.ayah))}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

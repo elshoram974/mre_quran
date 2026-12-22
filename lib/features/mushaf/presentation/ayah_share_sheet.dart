@@ -195,7 +195,7 @@ class _AyahShareSheetState extends ConsumerState<AyahShareSheet> {
         if (_order.ayahCount(surah.number) > 0)
           AppSelectOption<int>(
             value: surah.number,
-            label: '${digits(surah.number)}. ${surah.arabicName}',
+            label: '${digits(surah.number)}. ${surah.nameIn(l10n.localeName)}',
           ),
     ];
     const gutter = EdgeInsetsDirectional.symmetric(

@@ -31,7 +31,7 @@ String ayahShareText(
         if (run.first == 1) ?text.basmalaCopy(run.surah),
         AyahShareText.body(text, run, digits),
         l10n.ayahShareReference(
-          text.metadata.surah(run.surah).arabicName,
+          text.metadata.surah(run.surah).nameIn(l10n.localeName),
           runAyahs(context, run, digits),
           runPages(context, text, run, digits),
         ),
@@ -66,7 +66,7 @@ String ayahPlace(
   AyahRef ref,
   String Function(int) d,
 ) => context.l10n.surahAyah(
-  text.metadata.surah(ref.surah).arabicName,
+  text.metadata.surah(ref.surah).nameIn(context.l10n.localeName),
   d(ref.ayah),
 );
 
@@ -81,7 +81,7 @@ String rangePlace(
   if (range.isSingle) return ayahPlace(context, text, range.start, d);
   if (range.isOneSurah) {
     return context.l10n.surahAyah(
-      text.metadata.surah(range.start.surah).arabicName,
+      text.metadata.surah(range.start.surah).nameIn(context.l10n.localeName),
       context.l10n.ayahRange(d(range.start.ayah), d(range.end.ayah)),
     );
   }

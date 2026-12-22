@@ -170,7 +170,7 @@ class _TafsirSheetState extends ConsumerState<TafsirSheet> {
         );
     final book = books.where((book) => book.id == chosen).firstOrNull;
     final place =
-        '${widget.text.metadata.surah(_ayah.surah).arabicName} · '
+        '${widget.text.metadata.surah(_ayah.surah).nameIn(l10n.localeName)} · '
         '${l10n.ayahNumber(digits(_ayah.ayah))}';
     final index = _order.indexOf(_ayah);
     final messenger = ScaffoldMessenger.maybeOf(context);
