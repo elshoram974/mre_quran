@@ -373,7 +373,7 @@
 - **Decision:** Four hints, each in a sheet, each at most once a run, with "don't remind me again" left
   clear: what permissions are asked for and why (before the first, once ever); try the adhan (once alerts are
   on); add the prayer card to the home screen (after the adhan was tried; Android asks the launcher, iOS says
-  how); and, firmly, that the printed Mushaf needs the internet except for pages already opened (when a page
+  how; since D-202 it rests a week between showings); and, firmly, that the printed Mushaf needs the internet except for pages already opened (when a page
   is not on the device and the whole Mushaf is not downloaded), with a button to download the reading.
 
 ## D-042: The `global` branch
@@ -3335,3 +3335,12 @@ for each prayer stand.
 - **Verified:** on an Android 17 emulator: the morning and evening adhkar and a fasting notice, tapped with the app
   closed and with its screen closed, showed the star and opened the list; the settings button opened the reminders.
 - **Not covered:** Android 12 and 12L, which have no such option.
+
+## D-202: The widgets hint rests a week (2026-12-22)
+
+- **Asked:** the owner: fix the widgets sheet, which came back each time the app was opened.
+- **Cause:** a hint comes at most once a run (D-041), and a run ends whenever Android drops the app.
+- **Decision:** `AppHint.tryWidgets` is not shown again for seven calendar days after it was last shown, whatever was
+  answered. «Don't remind me again» still ends it, and it is not offered while a widget is on the home screen. A clock
+  set back does not hold it away. The other hints are as they were.
+

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/core/hints/hints.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
+import 'package:mre_quran/core/time/ticking_clock.dart';
 import 'package:mre_quran/core/widgets/app_hint_sheet.dart';
 import 'package:mre_quran/l10n/generated/app_localizations.dart';
 
@@ -15,6 +16,14 @@ class MemoryHintsRepository implements HintsRepository {
 
   @override
   Future<void> dismiss(AppHint hint) async => off.add(hint);
+
+  final Map<AppHint, DateTime> shown = {};
+
+  @override
+  Future<DateTime?> shownAt(AppHint hint) async => shown[hint];
+
+  @override
+  Future<void> markShown(AppHint hint, DateTime at) async => shown[hint] = at;
 }
 
 void main() {
@@ -96,5 +105,49 @@ void main() {
     await tester.tap(find.text('جرّب الآن'));
     await tester.pumpAndSettle();
     expect(repository.off, {AppHint.tryAdhan});
+  });
+
+  group('a hint that rests', () {
+    late MemoryHintsRepository repository;
+
+    setUp(() => repository = MemoryHintsRepository());
+
+    /// A run of the app whose clock reads [now].
+    Future<bool> takenAt(DateTime now, AppHint hint) {
+      final container = ProviderContainer.test(
+        overrides: [
+          hintsRepositoryProvider.overrideWithValue(repository),
+          clockProvider.overrideWithValue(() => now),
+        ],
+      );
+      return container.read(hintsProvider.notifier).take(hint);
+    }
+
+    test('stays away a week, then comes back', () async {
+      final first = DateTime(2026, 4, 20, 23, 50);
+      expect(await takenAt(first, AppHint.tryWidgets), isTrue);
+      // Six days on the calendar later, across the night Egypt moves its
+      // clocks.
+      expect(
+        await takenAt(DateTime(2026, 4, 26, 1), AppHint.tryWidgets),
+        isFalse,
+      );
+      expect(
+        await takenAt(DateTime(2026, 4, 27, 0, 5), AppHint.tryWidgets),
+        isTrue,
+      );
+    });
+
+    test('is not held by a clock set back', () async {
+      expect(await takenAt(DateTime(2027, 1, 1), AppHint.tryWidgets), isTrue);
+      expect(await takenAt(DateTime(2026, 12, 22), AppHint.tryWidgets), isTrue);
+    });
+
+    test('the other hints come again the next run', () async {
+      final now = DateTime(2026, 12, 22);
+      expect(await takenAt(now, AppHint.tryAdhan), isTrue);
+      expect(await takenAt(now, AppHint.tryAdhan), isTrue);
+      expect(repository.shown, isEmpty);
+    });
   });
 }

@@ -39,6 +39,12 @@ class _Hints implements HintsRepository {
 
   @override
   Future<void> dismiss(AppHint hint) async {}
+
+  @override
+  Future<DateTime?> shownAt(AppHint hint) async => null;
+
+  @override
+  Future<void> markShown(AppHint hint, DateTime at) async {}
 }
 
 class _Painted extends ReaderPainted {

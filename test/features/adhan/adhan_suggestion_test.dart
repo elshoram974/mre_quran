@@ -20,6 +20,12 @@ class _Hints implements HintsRepository {
   Future<Set<AppHint>> dismissed() async => {};
   @override
   Future<void> dismiss(AppHint hint) async {}
+
+  @override
+  Future<DateTime?> shownAt(AppHint hint) async => null;
+
+  @override
+  Future<void> markShown(AppHint hint, DateTime at) async {}
 }
 
 class _Store implements AdhanSuggestionStore {
