@@ -95,7 +95,7 @@
         },
         "privacy_policy_version": {
           "defaultValue": {
-            "value": "1"
+            "value": "2"
           },
           "description": "رقم نسخة سياسة الخصوصية، مثل 2. حين يزيد على النسخة التي وافق عليها الشخص يعرض التطبيق النص الجديد ويطلب موافقته. انشر الصفحة أولًا وفيها meta policy-version بالرقم نفسه.",
           "valueType": "NUMBER"

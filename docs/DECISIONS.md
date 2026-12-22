@@ -2686,8 +2686,10 @@ the same cache.
   on the page, can be one off. No text is given for that surah, as before.
 - **Credit:** the licences page has a «Recitations» section crediting EveryAyah and mp3quran.net; `docs/RECITERS.md`,
   `docs/STORE_COMPLIANCE.md` and `docs/STORE_SUBMISSION.md` name the new host. The privacy policy's list of hosts
-  (`assets/legal/privacy.html` and its hosted copy) does not name `cdn.mp3quran.net` yet: it needs the hosted copy
-  changed and `privacyPolicyVersion` raised first (D-132).
+  now names `cdn.mp3quran.net` (and Google's Places and Geocoding, D-184): `policy-version` and
+  `AppConfig.privacyPolicyVersion` are 2, so everyone is shown the new text once. The hosted copy
+  (`mre_quran_global/privacy/index.html`) is the same file in the working tree and must be published, and
+  `privacy_policy_version` raised to 2 in Remote Config, with the release.
 - **Warsh (added after the first five):** three more recordings pass the same check and give the Warsh list voices
   that cut by the reading's own count: `warsh-husary` (read 120, 64 kbps; 98.6 % of the ayah boundaries fall in a
   real pause of 250 ms or more), `warsh-dosary-surah` (read 178, 40 kbps, CBR; 89.1 %) and `warsh-abdulbasit-surah`
