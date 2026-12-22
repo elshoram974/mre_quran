@@ -12,6 +12,9 @@ import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_stepper.dart';
 import '../../../core/widgets/app_switch_tile.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../permissions/domain/app_permission.dart';
+import '../../permissions/presentation/permission_warning.dart';
+import '../../permissions/presentation/permission_watch.dart';
 import '../../settings/application/digits_provider.dart';
 import '../../reminders/presentation/notifications_off_notice.dart';
 import '../application/prayer_provider.dart';
@@ -35,7 +38,19 @@ class _IqamaPageState extends ConsumerState<IqamaPage> {
 
   Future<void> _toggle(bool on) async {
     final result = await ref.read(prayerProvider.notifier).setIqamaReminder(on);
-    if (mounted) setState(() => _result = result);
+    if (!mounted) return;
+    setState(() => _result = result);
+    if (!on) return;
+    if (result == PrayerResult.locationDenied) {
+      await warnLocation(context, ref, retry: () => _toggle(on));
+    } else {
+      await warnIfMissing(
+        context,
+        ref,
+        PermissionFeature.iqama,
+        turnedOn: true,
+      );
+    }
   }
 
   @override
@@ -48,7 +63,7 @@ class _IqamaPageState extends ConsumerState<IqamaPage> {
     final inert = data == null;
     final settings = data?.settings ?? const PrayerSettings();
     final notifier = ref.read(prayerProvider.notifier);
-    return AppPageScaffold(
+    final page = AppPageScaffold(
       title: l10n.iqamaPageTitle,
       loading: inert && !state.hasError,
       body: Builder(
@@ -128,6 +143,11 @@ class _IqamaPageState extends ConsumerState<IqamaPage> {
           );
         },
       ),
+    );
+    return PermissionWatch(
+      feature: PermissionFeature.iqama,
+      active: data == null ? null : settings.iqamaReminder,
+      child: page,
     );
   }
 }

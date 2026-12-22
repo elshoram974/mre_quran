@@ -1951,7 +1951,7 @@ abstract class AppLocalizations {
   /// No description provided for @alarmsIosNote.
   ///
   /// In en, this message translates to:
-  /// **'On this iPhone (before iOS 26) the alarm comes as a notice with sound that gets through Focus; it does not ring like an alarm clock.'**
+  /// **'On this iPhone (before iOS 26) the alarm does not ring like an alarm clock: it comes as a notification with sound that gets through Focus, planned only two days ahead. Open the app every day or two so it keeps coming.'**
   String get alarmsIosNote;
 
   /// No description provided for @alarmsEmpty.
@@ -9030,6 +9030,390 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Prayer reminder hadith: the words of hadith in Sahih al-Bukhari and Sahih Muslim, cut from the Arabic editions in hadith-api (The Unlicense), https://github.com/fawazahmed0/hadith-api, with their narrators and numbers. Bundled and checked by checksum.'**
   String get creditsPrayerHadith;
+
+  /// No description provided for @permNotificationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are off'**
+  String get permNotificationsTitle;
+
+  /// No description provided for @permNotificationsPrayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Without notifications, the prayer time alerts and «prayer is near» will not reach you.'**
+  String get permNotificationsPrayer;
+
+  /// No description provided for @permNotificationsAdhan.
+  ///
+  /// In en, this message translates to:
+  /// **'Without notifications, the adhan will not play when the prayer time comes in.'**
+  String get permNotificationsAdhan;
+
+  /// No description provided for @permNotificationsIqama.
+  ///
+  /// In en, this message translates to:
+  /// **'Without notifications, the iqama reminder will not reach you.'**
+  String get permNotificationsIqama;
+
+  /// No description provided for @permNotificationsAlarms.
+  ///
+  /// In en, this message translates to:
+  /// **'Without notifications the alarm does not work: no screen, no Stop or Snooze.'**
+  String get permNotificationsAlarms;
+
+  /// No description provided for @permNotificationsReminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Without notifications the reminders you turned on will not arrive: adhkar, reading, fasting and your own.'**
+  String get permNotificationsReminders;
+
+  /// No description provided for @permNotificationsHadith.
+  ///
+  /// In en, this message translates to:
+  /// **'Without notifications the hadith reminder will not reach you.'**
+  String get permNotificationsHadith;
+
+  /// No description provided for @permPrivacyPoint.
+  ///
+  /// In en, this message translates to:
+  /// **'The app sends only what you turn on, and no ads.'**
+  String get permPrivacyPoint;
+
+  /// No description provided for @permChangePoint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can turn it off again in Settings whenever you like.'**
+  String get permChangePoint;
+
+  /// No description provided for @permExactTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact timing is not allowed'**
+  String get permExactTitle;
+
+  /// No description provided for @permExactBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Android needs the «Alarms & reminders» permission for alerts to come on the minute. Without it they can come late, most of all while the phone sleeps.'**
+  String get permExactBody;
+
+  /// No description provided for @permExactAlarmsPoint.
+  ///
+  /// In en, this message translates to:
+  /// **'An alarm that comes more than ten minutes late does not ring: you get a notice that you missed it.'**
+  String get permExactAlarmsPoint;
+
+  /// No description provided for @permFullScreenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The alarm cannot fill the screen'**
+  String get permFullScreenTitle;
+
+  /// No description provided for @permBatteryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery saving can stop it'**
+  String get permBatteryTitle;
+
+  /// No description provided for @permBatteryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone may stop the app to save battery, and the alert never comes. Set the app\'s battery use to Unrestricted.'**
+  String get permBatteryBody;
+
+  /// No description provided for @permVolumeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The alarm volume is off'**
+  String get permVolumeTitle;
+
+  /// No description provided for @permVolumeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The alarm volume on your phone is at zero, so the alarm would vibrate or fill the screen in silence.'**
+  String get permVolumeBody;
+
+  /// No description provided for @permLocationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The place could not be read'**
+  String get permLocationTitle;
+
+  /// No description provided for @permLocationPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Your place is used for prayer times, the qibla and nearby mosques.'**
+  String get permLocationPrivacy;
+
+  /// No description provided for @permLocationRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get permLocationRetry;
+
+  /// No description provided for @permAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get permAllow;
+
+  /// No description provided for @permOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get permOpenSettings;
+
+  /// No description provided for @permSoundSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open sound settings'**
+  String get permSoundSettings;
+
+  /// No description provided for @permHowTo.
+  ///
+  /// In en, this message translates to:
+  /// **'I don\'t know how to turn it on'**
+  String get permHowTo;
+
+  /// No description provided for @guideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How to turn it on'**
+  String get guideTitle;
+
+  /// No description provided for @guideVersionNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu names can differ a little between versions. If you cannot find an option, search for its name in Settings.'**
+  String get guideVersionNote;
+
+  /// No description provided for @guideThisPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone'**
+  String get guideThisPhone;
+
+  /// No description provided for @guideAndroidGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'Android (general)'**
+  String get guideAndroidGeneral;
+
+  /// No description provided for @guideTopicNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowing notifications'**
+  String get guideTopicNotifications;
+
+  /// No description provided for @guideTopicExact.
+  ///
+  /// In en, this message translates to:
+  /// **'Alarms & reminders'**
+  String get guideTopicExact;
+
+  /// No description provided for @guideTopicFullScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Full screen alarm'**
+  String get guideTopicFullScreen;
+
+  /// No description provided for @guideTopicBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Running in the background'**
+  String get guideTopicBackground;
+
+  /// No description provided for @guideTopicLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowing your place'**
+  String get guideTopicLocation;
+
+  /// No description provided for @guideTopicVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Raising the alarm volume'**
+  String get guideTopicVolume;
+
+  /// No description provided for @guideNotificationsAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings, then Apps, then {app}.\nTap Notifications and turn on Allow notifications.\nCheck that none of its notification categories is off.'**
+  String guideNotificationsAndroid(String app);
+
+  /// No description provided for @guideNotificationsXiaomi.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings, then Apps, then Manage apps, then {app}, then Notifications.\nTurn on Show notifications.\nIn Other permissions, turn on Show on Lock screen and Display pop-up windows while running in the background.'**
+  String guideNotificationsXiaomi(String app);
+
+  /// No description provided for @guideNotificationsIphone.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings, then Notifications, then {app}.\nTurn on Allow Notifications, and keep Sounds and Banners on.'**
+  String guideNotificationsIphone(String app);
+
+  /// No description provided for @guideExactAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings, then Apps, then Special app access.\nTap Alarms & reminders.\nTurn on {app}.'**
+  String guideExactAndroid(String app);
+
+  /// No description provided for @guideExactSamsung.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings, then Apps.\nTap the menu (⋮), then Special access, then Alarms and reminders.\nTurn on {app}.'**
+  String guideExactSamsung(String app);
+
+  /// No description provided for @guideFullScreenAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings, then Apps, then Special app access.\nTap Full screen notifications.\nTurn on {app}.'**
+  String guideFullScreenAndroid(String app);
+
+  /// No description provided for @guideFullScreenXiaomi.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings, then Apps, then Manage apps, then {app}.\nTap Other permissions.\nTurn on Show on Lock screen.'**
+  String guideFullScreenXiaomi(String app);
+
+  /// No description provided for @guideFullScreenIphone.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings, then Apps, then {app}.\nTurn on Alarms.'**
+  String guideFullScreenIphone(String app);
+
+  /// No description provided for @guideBackgroundSamsung.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings, then Apps, then {app}, then Battery, and choose Unrestricted.\nGo back to Settings, then Battery, then Background usage limits.\nCheck {app} is not in Sleeping apps or Deep sleeping apps, and add it to Never sleeping apps.'**
+  String guideBackgroundSamsung(String app);
+
+  /// No description provided for @guideBackgroundXiaomi.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings, then Apps, then Manage apps, then {app}.\nTurn on Autostart.\nTap Battery saver and choose No restrictions.\nOpen recent apps, press and hold {app} and tap the lock, so it is not closed.'**
+  String guideBackgroundXiaomi(String app);
+
+  /// No description provided for @guideBackgroundHuawei.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings, then Battery, then App launch.\nFind {app} and turn off Manage automatically.\nIn the window that opens, turn on Auto-launch, Secondary launch and Run in background, then confirm.'**
+  String guideBackgroundHuawei(String app);
+
+  /// No description provided for @guideBackgroundHonor.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings and search for App launch.\nTurn off the switch of {app}.\nIn the window that opens, choose Manage manually and turn on Auto-launch and Run in background.'**
+  String guideBackgroundHonor(String app);
+
+  /// No description provided for @guideBackgroundOppo.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings, then Apps, then App management, then {app}.\nTap Battery usage and turn on Allow background activity and Allow auto launch.\nOn Realme phones you may find them under Battery, then App battery management.'**
+  String guideBackgroundOppo(String app);
+
+  /// No description provided for @guideBackgroundOneplus.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings, then Apps, then App management, then {app}, then Battery usage, and turn on Allow background activity.\nThen Battery, then Battery optimization: choose {app}, then Don\'t optimize.\nIf you see Auto-launch, turn it on.'**
+  String guideBackgroundOneplus(String app);
+
+  /// No description provided for @guideBackgroundVivo.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings, then Apps, then Special app access, then Autostart, and turn it on for {app}.\nThen Battery, then Background power consumption management, and allow {app}.\nOn some versions these are in the i Manager app.'**
+  String guideBackgroundVivo(String app);
+
+  /// No description provided for @guideBackgroundPixel.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings, then Apps, then {app}.\nTap App battery usage.\nTurn on Allow background usage and choose Unrestricted.'**
+  String guideBackgroundPixel(String app);
+
+  /// No description provided for @guideBackgroundAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings, then Apps, then {app}, then Battery, and choose Unrestricted or No restrictions.\nIf you see Autostart or Battery optimization, allow {app} there.'**
+  String guideBackgroundAndroid(String app);
+
+  /// No description provided for @guideBackgroundIphone.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings, then General, then Background App Refresh, and turn it on for {app}.\nDo not swipe {app} away from the app switcher, and open it every day or two.'**
+  String guideBackgroundIphone(String app);
+
+  /// No description provided for @guideLocationAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings, then Apps, then {app}, then Permissions, then Location.\nChoose Allow only while using the app.\nCheck that Location is on for the phone.'**
+  String guideLocationAndroid(String app);
+
+  /// No description provided for @guideLocationIphone.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings, then Privacy & Security, then Location Services, and check it is on.\nChoose {app}, then While Using the App.'**
+  String guideLocationIphone(String app);
+
+  /// No description provided for @guideVolumeAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Press the volume up button, open the sound sliders and raise Alarm.\nOr in Settings, then Sound, raise Alarm volume.'**
+  String get guideVolumeAndroid;
+
+  /// No description provided for @guideVolumeIphone.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings, then Sounds & Haptics.\nRaise Ringtone and Alert Volume.'**
+  String get guideVolumeIphone;
+
+  /// No description provided for @alarmVolumeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'The alarm volume on your phone is at zero: you will not hear the alarm.'**
+  String get alarmVolumeOff;
+
+  /// No description provided for @alarmsStopNote.
+  ///
+  /// In en, this message translates to:
+  /// **'If the app is force stopped, closed by a battery saver, or not let start by itself, every alarm is removed until you open the app again.'**
+  String get alarmsStopNote;
+
+  /// No description provided for @adhanStopNote.
+  ///
+  /// In en, this message translates to:
+  /// **'If the app is force stopped, closed by a battery saver, or not let start by itself, the adhan and prayer alerts stop until you open the app again.'**
+  String get adhanStopNote;
+
+  /// No description provided for @alarmMissedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You missed an alarm'**
+  String get alarmMissedTitle;
+
+  /// No description provided for @alarmsMissedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You missed alarms'**
+  String get alarmsMissedTitle;
+
+  /// No description provided for @alarmMissedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It did not ring on time: the phone was off, the app was stopped, or exact timing was not allowed. Open the app to check the permissions.'**
+  String get alarmMissedHint;
+
+  /// No description provided for @alarmMissedChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed alarms'**
+  String get alarmMissedChannel;
+
+  /// No description provided for @permAlarmKitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Alarms are not allowed'**
+  String get permAlarmKitTitle;
 }
 
 class _AppLocalizationsDelegate

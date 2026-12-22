@@ -27,6 +27,11 @@ import '../../../core/widgets/app_stepper.dart';
 import '../../../core/widgets/app_switch_tile.dart';
 import '../../../core/notifications/reminder_scheduler_provider.dart';
 import '../../adhan/presentation/adhan_battery_notice.dart';
+import '../../permissions/application/permission_providers.dart';
+import '../../permissions/domain/app_permission.dart';
+import '../../permissions/presentation/permission_how_button.dart';
+import '../../permissions/presentation/permission_warning.dart';
+import '../../permissions/presentation/permission_watch.dart';
 import '../../reminders/presentation/reminder_labels.dart';
 import '../../settings/application/digits_provider.dart';
 import '../../reminders/presentation/notifications_off_notice.dart';
@@ -54,18 +59,39 @@ class PrayerAlarmsPage extends ConsumerWidget {
     final now = await ref
         .read(prayerAlarmsProvider.notifier)
         .setEnabled(alarm.id, on);
-    if (on && !now) {
+    if (!on || !context.mounted) return;
+    final warned = await warnIfMissing(
+      context,
+      ref,
+      PermissionFeature.prayerAlarms,
+      turnedOn: true,
+      note: now ? null : l10n.alarmPermissionDenied,
+    );
+    if (!warned && !now) {
       messenger.showSnackBar(AppSnackBar(l10n.alarmPermissionDenied));
     }
   }
 
-  Future<void> _open(BuildContext context, String? id) async {
+  Future<void> _open(BuildContext context, WidgetRef ref, String? id) async {
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
     final result = await context.push<AlarmSaveResult>(
       AppRoute.prayerAlarmEditPath(id),
     );
-    if (result == AlarmSaveResult.permissionDenied) {
+    if (result == null || !context.mounted) return;
+    final denied = result == AlarmSaveResult.permissionDenied;
+    final on =
+        ref.read(prayerAlarmsProvider).value?.any((alarm) => alarm.enabled) ??
+        false;
+    if (!denied && !on) return;
+    final warned = await warnIfMissing(
+      context,
+      ref,
+      PermissionFeature.prayerAlarms,
+      turnedOn: true,
+      note: denied ? l10n.alarmPermissionDenied : null,
+    );
+    if (!warned && denied) {
       messenger.showSnackBar(AppSnackBar(l10n.alarmPermissionDenied));
     }
   }
@@ -85,7 +111,8 @@ class PrayerAlarmsPage extends ConsumerWidget {
     final full = list.length >= PrayerAlarm.maxAlarms;
     final abilities = ref.watch(prayerAlarmAbilitiesProvider).value;
     final ringsAsAlarm = abilities?.ringsAsAlarm ?? false;
-    return AppPageScaffold(
+    final anyOn = list.any((alarm) => alarm.enabled);
+    final page = AppPageScaffold(
       title: l10n.alarmsTitle,
       // Drawn at once: the page is in place while the alarms are read.
       loading: alarms == null,
@@ -104,18 +131,15 @@ class PrayerAlarmsPage extends ConsumerWidget {
                 const SizedBox(height: AppTokens.spaceSmall),
                 AppNotice(l10n.alarmNoPlace, important: true),
               ],
-              if (ringsAsAlarm && list.any((alarm) => alarm.enabled))
-                ..._permissionCards(context, ref),
+              if (ringsAsAlarm && anyOn) ..._permissionCards(context, ref),
               // Where the phone has no alarm clock for the app, the alarms
               // are notices: said when those are off.
-              if (abilities != null &&
-                  !ringsAsAlarm &&
-                  list.any((alarm) => alarm.enabled)) ...[
+              if (abilities != null && !ringsAsAlarm && anyOn) ...[
                 const SizedBox(height: AppTokens.spaceSmall),
                 const NotificationsOffNotice(),
               ],
               if (ringsAsAlarm &&
-                  list.any((alarm) => alarm.enabled) &&
+                  anyOn &&
                   ref.watch(alarmFillsScreenProvider).value == false) ...[
                 const SizedBox(height: AppTokens.spaceSmall),
                 AppNotice(
@@ -125,11 +149,41 @@ class PrayerAlarmsPage extends ConsumerWidget {
                       : l10n.alarmFillScreenOff,
                   important: true,
                   icon: Icons.fullscreen,
-                  action: TextButton(
-                    onPressed: () => ref
-                        .read(prayerAlarmPlatformProvider)
-                        .openFillScreenSettings(),
-                    child: Text(l10n.alarmFillScreenAllow),
+                  action: Wrap(
+                    spacing: AppTokens.spaceSmall,
+                    children: [
+                      TextButton(
+                        onPressed: () => ref
+                            .read(prayerAlarmPlatformProvider)
+                            .openFillScreenSettings(),
+                        child: Text(l10n.alarmFillScreenAllow),
+                      ),
+                      const PermissionHowButton(AppPermission.fullScreen),
+                    ],
+                  ),
+                ),
+              ],
+              // A real alarm clock rings at the alarm volume.
+              if (ringsAsAlarm &&
+                  anyOn &&
+                  ref.watch(alarmVolumeZeroProvider).value == true) ...[
+                const SizedBox(height: AppTokens.spaceSmall),
+                AppNotice(
+                  l10n.alarmVolumeOff,
+                  important: true,
+                  icon: Icons.volume_off_outlined,
+                  action: Wrap(
+                    spacing: AppTokens.spaceSmall,
+                    runSpacing: AppTokens.spaceSmall,
+                    children: [
+                      FilledButton(
+                        onPressed: () => ref
+                            .read(permissionCheckerProvider)
+                            .fix(AppPermission.alarmVolume),
+                        child: Text(l10n.permSoundSettings),
+                      ),
+                      const PermissionHowButton(AppPermission.alarmVolume),
+                    ],
                   ),
                 ),
               ],
@@ -178,7 +232,7 @@ class PrayerAlarmsPage extends ConsumerWidget {
                         onTurnBackOn: () => ref
                             .read(prayerAlarmsProvider.notifier)
                             .turnBackOn(dismissed[alarm.id]!.key),
-                        onTap: () => _open(context, alarm.id),
+                        onTap: () => _open(context, ref, alarm.id),
                         onChanged: (on) => _toggle(context, ref, alarm, on),
                       ),
                   ],
@@ -191,10 +245,23 @@ class PrayerAlarmsPage extends ConsumerWidget {
                 )
               else
                 FilledButton.icon(
-                  onPressed: alarms == null ? null : () => _open(context, null),
+                  onPressed: alarms == null
+                      ? null
+                      : () => _open(context, ref, null),
                   icon: const Icon(Icons.add_alarm),
                   label: Text(l10n.alarmAdd),
                 ),
+              // What no app can prevent, said where the alarms are.
+              if (ringsAsAlarm &&
+                  list.isNotEmpty &&
+                  defaultTargetPlatform == TargetPlatform.android) ...[
+                const SizedBox(height: AppTokens.spaceMedium),
+                AppNotice(l10n.alarmsStopNote, icon: Icons.info_outline),
+                const Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: PermissionHowButton(AppPermission.battery),
+                ),
+              ],
               // The snooze, volume buttons and vibration only where the phone
               // rings them as an alarm clock: a notice has none of its own.
               if (abilities != null && list.isNotEmpty) ...[
@@ -205,6 +272,12 @@ class PrayerAlarmsPage extends ConsumerWidget {
           ),
         ),
       ),
+    );
+    return PermissionWatch(
+      feature: PermissionFeature.prayerAlarms,
+      // Unknown until both are read.
+      active: alarms == null || abilities == null ? null : anyOn,
+      child: page,
     );
   }
 
@@ -223,6 +296,7 @@ class PrayerAlarmsPage extends ConsumerWidget {
           message: l10n.alarmNotificationsOff,
           icon: Icons.notifications_off_outlined,
           action: l10n.alarmNotificationsAllow,
+          permission: AppPermission.notifications,
           onAllow: ref.read(alarmNotificationsAllowedProvider.notifier).allow,
         ),
       if (exact)
@@ -230,6 +304,7 @@ class PrayerAlarmsPage extends ConsumerWidget {
           message: l10n.alarmExactOff,
           icon: Icons.alarm_off_outlined,
           action: l10n.alarmExactAllow,
+          permission: AppPermission.exactAlarms,
           onAllow: () async {
             await ref.read(reminderSchedulerProvider).requestExact();
             ref.invalidate(exactAlarmsAllowedProvider);
@@ -311,12 +386,14 @@ class _PermissionCard extends StatelessWidget {
     required this.message,
     required this.icon,
     required this.action,
+    required this.permission,
     required this.onAllow,
   });
 
   final String message;
   final IconData icon;
   final String action;
+  final AppPermission permission;
   final Future<void> Function() onAllow;
 
   @override
@@ -327,7 +404,14 @@ class _PermissionCard extends StatelessWidget {
         message,
         important: true,
         icon: icon,
-        action: FilledButton(onPressed: onAllow, child: Text(action)),
+        action: Wrap(
+          spacing: AppTokens.spaceSmall,
+          runSpacing: AppTokens.spaceSmall,
+          children: [
+            FilledButton(onPressed: onAllow, child: Text(action)),
+            PermissionHowButton(permission),
+          ],
+        ),
       ),
     );
   }

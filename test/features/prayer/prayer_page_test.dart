@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mre_quran/core/widgets/app_prompt.dart';
 import 'package:mre_quran/core/features/app_feature.dart';
 import 'package:mre_quran/core/features/features_provider.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
@@ -269,6 +270,10 @@ void main() {
         await _pump(tester, location: location);
         await tester.tap(find.text('استخدم موقعي'));
         await tester.pumpAndSettle();
+        // Said in a dialog too, with the way to put it right.
+        expect(find.byType(AppPrompt), findsOneWidget);
+        await tester.tap(find.text('لاحقًا'));
+        await tester.pumpAndSettle();
         expect(find.textContaining('الموقع مقفول على هاتفك'), findsOneWidget);
         await tester.tap(find.text('تشغيل الموقع'));
         await tester.pumpAndSettle();
@@ -283,6 +288,10 @@ void main() {
       await _pump(tester, location: location);
       await tester.tap(find.text('استخدم موقعي'));
       await tester.pumpAndSettle();
+      // Said in a dialog too, with the way to put it right.
+      expect(find.byType(AppPrompt), findsOneWidget);
+      await tester.tap(find.text('لاحقًا'));
+      await tester.pumpAndSettle();
       expect(find.textContaining('إذن الموقع مقفول'), findsOneWidget);
       await tester.tap(find.text('فتح الإعدادات'));
       await tester.pumpAndSettle();
@@ -296,6 +305,10 @@ void main() {
           ..blocking = LocationProblem.denied;
         await _pump(tester, location: location);
         await tester.tap(find.text('استخدم موقعي'));
+        await tester.pumpAndSettle();
+        // Said in a dialog too, with the way to put it right.
+        expect(find.byType(AppPrompt), findsOneWidget);
+        await tester.tap(find.text('لاحقًا'));
         await tester.pumpAndSettle();
         expect(find.textContaining('اضغط الزر مرة أخرى'), findsOneWidget);
         expect(find.text('فتح الإعدادات'), findsNothing);

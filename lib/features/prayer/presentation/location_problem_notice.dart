@@ -5,6 +5,8 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../permissions/domain/app_permission.dart';
+import '../../permissions/presentation/permission_how_button.dart';
 import '../application/prayer_provider.dart';
 import '../data/location_source.dart';
 
@@ -76,6 +78,11 @@ class LocationProblemNotice extends ConsumerWidget {
             label: Text(action),
           ),
         ],
+        if (action != null || problem == LocationProblem.denied)
+          const Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: PermissionHowButton(AppPermission.location),
+          ),
       ],
     );
   }

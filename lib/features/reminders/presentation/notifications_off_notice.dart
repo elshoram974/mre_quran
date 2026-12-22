@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_notice.dart';
+import '../../permissions/domain/app_permission.dart';
+import '../../permissions/presentation/permission_how_button.dart';
 import '../application/notification_access_provider.dart';
 
 /// Red and boxed while the phone keeps the app's notifications off, for a page
@@ -42,11 +44,20 @@ class _NotificationsOffNoticeState
       child: AppNotice(
         l10n.notificationsOffNote,
         important: true,
-        action: FilledButton(
-          onPressed: _allow,
-          child: Text(
-            _refused ? l10n.notificationsOpenSettings : l10n.notificationsAllow,
-          ),
+        action: Wrap(
+          spacing: AppTokens.spaceSmall,
+          runSpacing: AppTokens.spaceSmall,
+          children: [
+            FilledButton(
+              onPressed: _allow,
+              child: Text(
+                _refused
+                    ? l10n.notificationsOpenSettings
+                    : l10n.notificationsAllow,
+              ),
+            ),
+            const PermissionHowButton(AppPermission.notifications),
+          ],
         ),
       ),
     );

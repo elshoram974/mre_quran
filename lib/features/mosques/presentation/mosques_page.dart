@@ -35,6 +35,7 @@ import '../domain/mosque.dart';
 import 'mosque_attribution.dart';
 import 'mosque_labels.dart';
 import 'mosque_sheet.dart';
+import '../../permissions/presentation/permission_warning.dart';
 
 /// The mosques nearest the person, nearest first: from OpenStreetMap's map,
 /// and where the app draws Google's map from Google Maps too (D-142).
@@ -55,7 +56,11 @@ class _MosquesPageState extends ConsumerState<MosquesPage> {
 
   Future<void> _locate() async {
     final result = await ref.read(prayerProvider.notifier).locate();
-    if (mounted) setState(() => _result = result);
+    if (!mounted) return;
+    setState(() => _result = result);
+    if (result == PrayerResult.locationDenied) {
+      await warnLocation(context, ref, retry: _locate);
+    }
   }
 
   @override

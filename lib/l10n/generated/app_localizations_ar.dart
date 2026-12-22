@@ -1089,7 +1089,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get alarmsIosNote =>
-      'في هذا الآيفون (قبل iOS 26) يأتي المنبه تنبيهًا بصوت يتخطى وضع التركيز، ولا يرن كمنبه الساعة.';
+      'في هذا الآيفون (قبل iOS 26) لا يرن المنبه كمنبه الساعة، بل يأتي إشعارًا بصوت يتخطى وضع التركيز، ويُجهَّز ليومين فقط. افتح التطبيق كل يوم أو يومين ليستمر.';
 
   @override
   String get alarmsEmpty => 'لا منبهات بعد';
@@ -5489,4 +5489,255 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get creditsPrayerHadith =>
       'أحاديث تذكير الصلاة: نصوص أحاديث من صحيح البخاري وصحيح مسلم، مقتطعة من النسخ العربية في hadith-api (المصدر مفتوح، The Unlicense)، https://github.com/fawazahmed0/hadith-api، مع رواتها وأرقامها. مضمَّنة ويُتحقق منها بالبصمة.';
+
+  @override
+  String get permNotificationsTitle => 'الإشعارات مغلقة';
+
+  @override
+  String get permNotificationsPrayer =>
+      'بدون إذن الإشعارات لن تصلك تنبيهات مواقيت الصلاة ولا «اقتربت الصلاة».';
+
+  @override
+  String get permNotificationsAdhan =>
+      'بدون إذن الإشعارات لن يُرفع الأذان عند دخول وقت الصلاة.';
+
+  @override
+  String get permNotificationsIqama =>
+      'بدون إذن الإشعارات لن يصلك تنبيه الإقامة.';
+
+  @override
+  String get permNotificationsAlarms =>
+      'بدون إذن الإشعارات لا يعمل المنبه: لا شاشة ولا زرّا إيقاف وغفوة.';
+
+  @override
+  String get permNotificationsReminders =>
+      'بدون إذن الإشعارات لن تصلك التذكيرات التي فعّلتها: الأذكار والورد والصيام وتذكيراتك.';
+
+  @override
+  String get permNotificationsHadith =>
+      'بدون إذن الإشعارات لن يصلك تذكير الأحاديث.';
+
+  @override
+  String get permPrivacyPoint =>
+      'لا يُرسل التطبيق إلا ما تفعّله أنت، ولا إعلانات.';
+
+  @override
+  String get permChangePoint => 'يمكنك إيقافه متى شئت من الإعدادات.';
+
+  @override
+  String get permExactTitle => 'التوقيت الدقيق غير مسموح';
+
+  @override
+  String get permExactBody =>
+      'يحتاج أندرويد إلى إذن «المنبهات والتذكيرات» لتأتي التنبيهات في دقيقتها. بدونه قد تتأخر، خاصة والهاتف نائم.';
+
+  @override
+  String get permExactAlarmsPoint =>
+      'المنبه الذي يتأخر أكثر من عشر دقائق لا يرنّ، بل يصلك إشعار بأنه فاتك.';
+
+  @override
+  String get permFullScreenTitle => 'المنبه لا يملأ الشاشة';
+
+  @override
+  String get permBatteryTitle => 'توفير البطارية قد يوقفه';
+
+  @override
+  String get permBatteryBody =>
+      'قد يوقف هاتفك التطبيق ليوفّر البطارية، فلا يصلك التنبيه. اجعل استخدام التطبيق للبطارية «غير مقيَّد».';
+
+  @override
+  String get permVolumeTitle => 'صوت المنبه مكتوم';
+
+  @override
+  String get permVolumeBody =>
+      'مستوى صوت المنبه في هاتفك صفر، فسيهتز المنبه أو يملأ الشاشة دون أن تسمعه.';
+
+  @override
+  String get permLocationTitle => 'تعذّر الوصول إلى الموقع';
+
+  @override
+  String get permLocationPrivacy =>
+      'يُستخدم مكانك لحساب المواقيت والقبلة والمساجد القريبة.';
+
+  @override
+  String get permLocationRetry => 'حاول مرة أخرى';
+
+  @override
+  String get permAllow => 'السماح';
+
+  @override
+  String get permOpenSettings => 'فتح الإعدادات';
+
+  @override
+  String get permSoundSettings => 'فتح إعدادات الصوت';
+
+  @override
+  String get permHowTo => 'لا أعرف كيف أفعّله';
+
+  @override
+  String get guideTitle => 'كيف أفعّله؟';
+
+  @override
+  String get guideVersionNote =>
+      'قد تختلف أسماء القوائم قليلًا من إصدار لآخر. إن لم تجد الخيار فابحث عن اسمه في بحث الإعدادات.';
+
+  @override
+  String get guideThisPhone => 'هاتفك';
+
+  @override
+  String get guideAndroidGeneral => 'أندرويد (عام)';
+
+  @override
+  String get guideTopicNotifications => 'تفعيل الإشعارات';
+
+  @override
+  String get guideTopicExact => 'المنبهات والتذكيرات';
+
+  @override
+  String get guideTopicFullScreen => 'ملء الشاشة بالمنبه';
+
+  @override
+  String get guideTopicBackground => 'العمل في الخلفية';
+
+  @override
+  String get guideTopicLocation => 'السماح بالموقع';
+
+  @override
+  String get guideTopicVolume => 'رفع صوت المنبه';
+
+  @override
+  String guideNotificationsAndroid(String app) {
+    return 'افتح الإعدادات ثم «التطبيقات» ثم $app.\nاضغط «الإشعارات» وفعّل «السماح بالإشعارات».\nتأكد أن فئات الإشعارات داخلها غير متوقفة.';
+  }
+
+  @override
+  String guideNotificationsXiaomi(String app) {
+    return 'افتح الإعدادات ثم «التطبيقات» ثم «إدارة التطبيقات» ثم $app ثم «الإشعارات».\nفعّل «إظهار الإشعارات».\nفي «أذونات أخرى» (Other permissions) فعّل «الظهور على شاشة القفل» و«النوافذ المنبثقة أثناء العمل في الخلفية».';
+  }
+
+  @override
+  String guideNotificationsIphone(String app) {
+    return 'افتح الإعدادات ثم «الإشعارات» ثم $app.\nفعّل «السماح بالإشعارات»، وأبقِ «الأصوات» و«اللافتات» مفعّلة.';
+  }
+
+  @override
+  String guideExactAndroid(String app) {
+    return 'افتح الإعدادات ثم «التطبيقات» ثم «الوصول الخاص للتطبيقات» (Special app access).\nاضغط «المنبهات والتذكيرات» (Alarms & reminders).\nفعّل $app.';
+  }
+
+  @override
+  String guideExactSamsung(String app) {
+    return 'افتح الإعدادات ثم «التطبيقات».\nاضغط القائمة (⋮) ثم «وصول خاص» (Special access) ثم «المنبهات والتذكيرات».\nفعّل $app.';
+  }
+
+  @override
+  String guideFullScreenAndroid(String app) {
+    return 'افتح الإعدادات ثم «التطبيقات» ثم «الوصول الخاص للتطبيقات» (Special app access).\nاضغط «إشعارات ملء الشاشة» (Full screen notifications).\nفعّل $app.';
+  }
+
+  @override
+  String guideFullScreenXiaomi(String app) {
+    return 'افتح الإعدادات ثم «التطبيقات» ثم «إدارة التطبيقات» ثم $app.\nاضغط «أذونات أخرى» (Other permissions).\nفعّل «الظهور على شاشة القفل» (Show on Lock screen).';
+  }
+
+  @override
+  String guideFullScreenIphone(String app) {
+    return 'افتح الإعدادات ثم «التطبيقات» ثم $app.\nفعّل «المنبهات» (Alarms).';
+  }
+
+  @override
+  String guideBackgroundSamsung(String app) {
+    return 'افتح الإعدادات ثم «التطبيقات» ثم $app ثم «البطارية»، واختر «غير مقيَّد» (Unrestricted).\nارجع إلى الإعدادات ثم «البطارية» ثم «حدود الاستخدام في الخلفية» (Background usage limits).\nتأكد أن $app ليس في «التطبيقات النائمة» ولا «في سبات عميق»، وأضفه إلى «التطبيقات التي لا تنام أبدًا» (Never sleeping apps).';
+  }
+
+  @override
+  String guideBackgroundXiaomi(String app) {
+    return 'افتح الإعدادات ثم «التطبيقات» ثم «إدارة التطبيقات» ثم $app.\nفعّل «التشغيل التلقائي» (Autostart).\nاضغط «توفير البطارية» (Battery saver) واختر «بلا قيود» (No restrictions).\nافتح التطبيقات الأخيرة، واضغط مطولًا على $app ثم على رمز القفل حتى لا يُغلق.';
+  }
+
+  @override
+  String guideBackgroundHuawei(String app) {
+    return 'افتح الإعدادات ثم «البطارية» ثم «تشغيل التطبيقات» (App launch).\nابحث عن $app وأوقف «الإدارة التلقائية» (Manage automatically).\nفي النافذة التي تظهر فعّل «التشغيل التلقائي» و«التشغيل الثانوي» و«التشغيل في الخلفية»، ثم وافق.';
+  }
+
+  @override
+  String guideBackgroundHonor(String app) {
+    return 'افتح الإعدادات وابحث عن «تشغيل التطبيقات» (App launch).\nأوقف مفتاح $app.\nفي النافذة التي تظهر اختر «الإدارة يدويًا» وفعّل «التشغيل التلقائي» و«التشغيل في الخلفية».';
+  }
+
+  @override
+  String guideBackgroundOppo(String app) {
+    return 'افتح الإعدادات ثم «التطبيقات» ثم «إدارة التطبيقات» ثم $app.\nاضغط «استخدام البطارية» وفعّل «السماح بالنشاط في الخلفية» (Allow background activity) و«السماح بالتشغيل التلقائي» (Allow auto launch).\nفي هواتف Realme قد تجدها في «البطارية» ثم «إدارة بطارية التطبيقات» (App battery management).';
+  }
+
+  @override
+  String guideBackgroundOneplus(String app) {
+    return 'افتح الإعدادات ثم «التطبيقات» ثم «إدارة التطبيقات» ثم $app ثم «استخدام البطارية»، وفعّل «السماح بالنشاط في الخلفية».\nثم «البطارية» ثم «تحسين البطارية» (Battery optimization): اختر $app ثم «عدم التحسين» (Don\'t optimize).\nإن وجدت «التشغيل التلقائي» (Auto-launch) ففعّله.';
+  }
+
+  @override
+  String guideBackgroundVivo(String app) {
+    return 'افتح الإعدادات ثم «التطبيقات» ثم «الوصول الخاص للتطبيقات» ثم «التشغيل التلقائي» (Autostart)، وفعّله لـ $app.\nثم «البطارية» ثم «إدارة استهلاك الطاقة في الخلفية» (Background power consumption management) واسمح لـ $app.\nفي بعض الإصدارات تجدها في تطبيق i Manager.';
+  }
+
+  @override
+  String guideBackgroundPixel(String app) {
+    return 'افتح الإعدادات ثم «التطبيقات» ثم $app.\nاضغط «استخدام التطبيق للبطارية» (App battery usage).\nفعّل «السماح بالاستخدام في الخلفية» واختر «غير مقيَّد» (Unrestricted).';
+  }
+
+  @override
+  String guideBackgroundAndroid(String app) {
+    return 'افتح الإعدادات ثم «التطبيقات» ثم $app ثم «البطارية»، واختر «غير مقيَّد» أو «بلا قيود».\nإن وجدت «التشغيل التلقائي» أو «تحسين البطارية» فاسمح لـ $app.';
+  }
+
+  @override
+  String guideBackgroundIphone(String app) {
+    return 'افتح الإعدادات ثم «عام» ثم «تحديث التطبيقات في الخلفية» (Background App Refresh)، وفعّله لـ $app.\nلا تُغلق $app بسحبه من قائمة التطبيقات، وافتحه كل يوم أو يومين.';
+  }
+
+  @override
+  String guideLocationAndroid(String app) {
+    return 'افتح الإعدادات ثم «التطبيقات» ثم $app ثم «الأذونات» ثم «الموقع».\nاختر «السماح أثناء استخدام التطبيق».\nوتأكد أن «الموقع» مفعّل في الهاتف.';
+  }
+
+  @override
+  String guideLocationIphone(String app) {
+    return 'افتح الإعدادات ثم «الخصوصية والأمن» ثم «خدمات الموقع» وتأكد أنها مفعّلة.\nاختر $app ثم «أثناء استخدام التطبيق».';
+  }
+
+  @override
+  String get guideVolumeAndroid =>
+      'اضغط زر رفع الصوت، ثم وسّع أشرطة الصوت وارفع «المنبه».\nأو من الإعدادات ثم «الصوت» ثم «صوت المنبه» (Alarm volume).';
+
+  @override
+  String get guideVolumeIphone =>
+      'افتح الإعدادات ثم «الصوت والحس اللمسي» (Sounds & Haptics).\nارفع «مستوى صوت الرنين والتنبيهات».';
+
+  @override
+  String get alarmVolumeOff =>
+      'صوت المنبه في هاتفك صفر، فلن تسمع المنبه حين يرن.';
+
+  @override
+  String get alarmsStopNote =>
+      'إن أوقفت التطبيق إيقافًا إجباريًا، أو أغلقه موفّر البطارية، أو لم يُسمح له بالتشغيل التلقائي، تُلغى كل المنبهات حتى تفتحه مرة أخرى.';
+
+  @override
+  String get adhanStopNote =>
+      'إن أوقفت التطبيق إيقافًا إجباريًا، أو أغلقه موفّر البطارية، أو لم يُسمح له بالتشغيل التلقائي، يتوقف الأذان وتنبيهات الصلاة حتى تفتحه مرة أخرى.';
+
+  @override
+  String get alarmMissedTitle => 'منبه فاتك';
+
+  @override
+  String get alarmsMissedTitle => 'منبهات فاتتك';
+
+  @override
+  String get alarmMissedHint =>
+      'لم يرنّ في موعده: كان الهاتف مطفأ، أو التطبيق متوقفًا، أو التوقيت الدقيق غير مسموح. افتح التطبيق لمراجعة الأذونات.';
+
+  @override
+  String get alarmMissedChannel => 'منبهات فائتة';
+
+  @override
+  String get permAlarmKitTitle => 'المنبهات غير مسموحة';
 }

@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -20,6 +22,10 @@ import '../data/voice_store.dart';
 import '../domain/adhan_settings.dart';
 import '../domain/adhan_voice.dart';
 import '../../home_widgets/presentation/widget_hint.dart';
+import '../../permissions/domain/app_permission.dart';
+import '../../permissions/presentation/permission_how_button.dart';
+import '../../permissions/presentation/permission_warning.dart';
+import '../../permissions/presentation/permission_watch.dart';
 import '../../reminders/presentation/notifications_off_notice.dart';
 import '../../prayer/application/exact_alarms_provider.dart';
 import '../../prayer/application/prayer_provider.dart';
@@ -59,7 +65,11 @@ class AdhanPage extends ConsumerWidget {
     final inert = settings.value == null || voices.voices == null;
     final current = settings.value ?? const AdhanSettings();
     final list = voices.voices ?? const <AdhanVoice>[];
-    return AppPageScaffold(
+    // The adhan plays at the prayers that alert.
+    final alerting = ref.watch(
+      prayerProvider.select((state) => state.value?.settings.alerts.isNotEmpty),
+    );
+    final page = AppPageScaffold(
       title: l10n.adhanTitle,
       loading: inert && !error && supported.value != false,
       body: Builder(
@@ -162,6 +172,14 @@ class AdhanPage extends ConsumerWidget {
         },
       ),
     );
+    return PermissionWatch(
+      feature: PermissionFeature.adhan,
+      active:
+          supported.value == null || settings.value == null || alerting == null
+          ? null
+          : supported.value! && current.playAdhan && alerting,
+      child: page,
+    );
   }
 }
 
@@ -201,18 +219,27 @@ class _AlertSection extends ConsumerWidget {
           AppNotice(
             l10n.adhanExactNote,
             important: true,
-            action: FilledButton(
-              onPressed: () async {
-                final allowed = await ref
-                    .read(reminderSchedulerProvider)
-                    .requestExact();
-                if (!context.mounted) return;
-                if (allowed) {
-                  await ref.read(prayerProvider.notifier).reschedule();
-                }
-                if (context.mounted) ref.invalidate(exactAlarmsAllowedProvider);
-              },
-              child: Text(l10n.prayerExactAllow),
+            action: Wrap(
+              spacing: AppTokens.spaceSmall,
+              runSpacing: AppTokens.spaceSmall,
+              children: [
+                FilledButton(
+                  onPressed: () async {
+                    final allowed = await ref
+                        .read(reminderSchedulerProvider)
+                        .requestExact();
+                    if (!context.mounted) return;
+                    if (allowed) {
+                      await ref.read(prayerProvider.notifier).reschedule();
+                    }
+                    if (context.mounted) {
+                      ref.invalidate(exactAlarmsAllowedProvider);
+                    }
+                  },
+                  child: Text(l10n.prayerExactAllow),
+                ),
+                const PermissionHowButton(AppPermission.exactAlarms),
+              ],
             ),
           ),
           const SizedBox(height: AppTokens.spaceMedium),
@@ -221,8 +248,17 @@ class _AlertSection extends ConsumerWidget {
           children: [
             AppSwitchTile(
               value: settings.playAdhan,
-              onChanged: (on) =>
-                  notifier.change((value) => value.copyWith(playAdhan: on)),
+              onChanged: (on) async {
+                await notifier.change((value) => value.copyWith(playAdhan: on));
+                if (on && context.mounted) {
+                  await warnIfMissing(
+                    context,
+                    ref,
+                    PermissionFeature.adhan,
+                    turnedOn: true,
+                  );
+                }
+              },
               title: l10n.adhanPlaySwitch,
               subtitle: l10n.adhanPlayHint,
               icon: Icons.call_outlined,
@@ -287,6 +323,16 @@ class _AlertSection extends ConsumerWidget {
         ),
         // Red and boxed too: battery saving can hold the adhan back.
         const AdhanBatteryNotice(autostartTip: true),
+        // What no app can prevent, said where the adhan is set.
+        if (settings.playAdhan &&
+            defaultTargetPlatform == TargetPlatform.android) ...[
+          const SizedBox(height: AppTokens.spaceMedium),
+          AppNotice(l10n.adhanStopNote, icon: Icons.info_outline),
+          const Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: PermissionHowButton(AppPermission.battery),
+          ),
+        ],
         const SizedBox(height: 12),
         AppTileCard(
           icon: Icons.notifications_active_outlined,
@@ -308,7 +354,17 @@ Future<void> _tryAdhan(BuildContext context, WidgetRef ref) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
   final started = await ref.read(adhanTesterProvider)(l10n);
   if (!started) {
-    messenger?.showSnackBar(AppSnackBar(l10n.adhanTestDenied));
+    if (!context.mounted) return;
+    final warned = await warnIfMissing(
+      context,
+      ref,
+      PermissionFeature.adhan,
+      turnedOn: true,
+      note: l10n.adhanTestDenied,
+    );
+    if (!warned) {
+      messenger?.showSnackBar(AppSnackBar(l10n.adhanTestDenied));
+    }
     return;
   }
   await Future<void>.delayed(const Duration(seconds: 6));

@@ -24,6 +24,7 @@ import '../domain/prayer_times.dart';
 import 'prayer_calendar_day.dart';
 import 'prayer_labels.dart';
 import 'prayer_no_place.dart';
+import '../../permissions/presentation/permission_warning.dart';
 
 /// The prayer times of a whole Hijri month, a day to a card, one month at a
 /// time: the arrows or a swipe move between months, and «today» comes back.
@@ -57,7 +58,11 @@ class _PrayerCalendarPageState extends ConsumerState<PrayerCalendarPage> {
 
   Future<void> _locate() async {
     final result = await ref.read(prayerProvider.notifier).locate();
-    if (mounted) setState(() => _result = result);
+    if (!mounted) return;
+    setState(() => _result = result);
+    if (result == PrayerResult.locationDenied) {
+      await warnLocation(context, ref, retry: _locate);
+    }
   }
 
   /// Moves to [month]: sliding to the one next to this, at once to one further

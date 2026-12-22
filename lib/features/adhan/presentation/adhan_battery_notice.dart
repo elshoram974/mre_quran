@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_notice.dart';
+import '../../permissions/domain/app_permission.dart';
+import '../../permissions/presentation/permission_how_button.dart';
 import '../../prayer/application/prayer_provider.dart';
 import '../application/adhan_providers.dart';
 
@@ -108,6 +110,7 @@ class _AdhanBatteryNoticeState extends ConsumerState<AdhanBatteryNotice> {
               child: Text(l10n.adhanBatteryAction),
             ),
             if (autostart) autostartButton,
+            const PermissionHowButton(AppPermission.battery),
           ],
         ),
       ),

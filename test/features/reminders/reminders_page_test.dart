@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mre_quran/core/widgets/app_prompt.dart';
 import 'package:mre_quran/app/router.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/core/theme/app_tokens.dart';
@@ -334,6 +335,10 @@ void main() {
       await _save(tester);
       expect(repository.reminders.single.enabled, isFalse);
       expect(scheduler.scheduled, isEmpty);
+      // Said in a dialog too, with the way to put it right.
+      expect(find.byType(AppPrompt), findsOneWidget);
+      await tester.tap(find.text('لاحقًا'));
+      await tester.pumpAndSettle();
       expect(find.textContaining('الإشعارات مغلقة'), findsOneWidget);
       expect(find.textContaining('متوقف · '), findsOneWidget);
     });

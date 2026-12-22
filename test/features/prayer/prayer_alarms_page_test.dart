@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mre_quran/core/widgets/app_prompt.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mre_quran/core/notifications/reminder_payload.dart';
@@ -654,6 +655,10 @@ void main() {
         alarms: const [PrayerAlarm(id: 'a', anchor: AlarmAnchor.fajr)],
         fillsScreen: false,
       );
+      await tester.pumpAndSettle();
+      // Said in a dialog too, with the way to put it right.
+      expect(find.byType(AppPrompt), findsOneWidget);
+      await tester.tap(find.text('لاحقًا'));
       await tester.pumpAndSettle();
       expect(find.textContaining('لا يُسمح للتطبيق بضبط المنبهات'), findsOne);
       await tester.tap(find.text('السماح'));

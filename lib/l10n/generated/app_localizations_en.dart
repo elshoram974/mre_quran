@@ -1105,7 +1105,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alarmsIosNote =>
-      'On this iPhone (before iOS 26) the alarm comes as a notice with sound that gets through Focus; it does not ring like an alarm clock.';
+      'On this iPhone (before iOS 26) the alarm does not ring like an alarm clock: it comes as a notification with sound that gets through Focus, planned only two days ahead. Open the app every day or two so it keeps coming.';
 
   @override
   String get alarmsEmpty => 'No alarms yet';
@@ -5509,4 +5509,256 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get creditsPrayerHadith =>
       'Prayer reminder hadith: the words of hadith in Sahih al-Bukhari and Sahih Muslim, cut from the Arabic editions in hadith-api (The Unlicense), https://github.com/fawazahmed0/hadith-api, with their narrators and numbers. Bundled and checked by checksum.';
+
+  @override
+  String get permNotificationsTitle => 'Notifications are off';
+
+  @override
+  String get permNotificationsPrayer =>
+      'Without notifications, the prayer time alerts and «prayer is near» will not reach you.';
+
+  @override
+  String get permNotificationsAdhan =>
+      'Without notifications, the adhan will not play when the prayer time comes in.';
+
+  @override
+  String get permNotificationsIqama =>
+      'Without notifications, the iqama reminder will not reach you.';
+
+  @override
+  String get permNotificationsAlarms =>
+      'Without notifications the alarm does not work: no screen, no Stop or Snooze.';
+
+  @override
+  String get permNotificationsReminders =>
+      'Without notifications the reminders you turned on will not arrive: adhkar, reading, fasting and your own.';
+
+  @override
+  String get permNotificationsHadith =>
+      'Without notifications the hadith reminder will not reach you.';
+
+  @override
+  String get permPrivacyPoint =>
+      'The app sends only what you turn on, and no ads.';
+
+  @override
+  String get permChangePoint =>
+      'You can turn it off again in Settings whenever you like.';
+
+  @override
+  String get permExactTitle => 'Exact timing is not allowed';
+
+  @override
+  String get permExactBody =>
+      'Android needs the «Alarms & reminders» permission for alerts to come on the minute. Without it they can come late, most of all while the phone sleeps.';
+
+  @override
+  String get permExactAlarmsPoint =>
+      'An alarm that comes more than ten minutes late does not ring: you get a notice that you missed it.';
+
+  @override
+  String get permFullScreenTitle => 'The alarm cannot fill the screen';
+
+  @override
+  String get permBatteryTitle => 'Battery saving can stop it';
+
+  @override
+  String get permBatteryBody =>
+      'Your phone may stop the app to save battery, and the alert never comes. Set the app\'s battery use to Unrestricted.';
+
+  @override
+  String get permVolumeTitle => 'The alarm volume is off';
+
+  @override
+  String get permVolumeBody =>
+      'The alarm volume on your phone is at zero, so the alarm would vibrate or fill the screen in silence.';
+
+  @override
+  String get permLocationTitle => 'The place could not be read';
+
+  @override
+  String get permLocationPrivacy =>
+      'Your place is used for prayer times, the qibla and nearby mosques.';
+
+  @override
+  String get permLocationRetry => 'Try again';
+
+  @override
+  String get permAllow => 'Allow';
+
+  @override
+  String get permOpenSettings => 'Open settings';
+
+  @override
+  String get permSoundSettings => 'Open sound settings';
+
+  @override
+  String get permHowTo => 'I don\'t know how to turn it on';
+
+  @override
+  String get guideTitle => 'How to turn it on';
+
+  @override
+  String get guideVersionNote =>
+      'Menu names can differ a little between versions. If you cannot find an option, search for its name in Settings.';
+
+  @override
+  String get guideThisPhone => 'Your phone';
+
+  @override
+  String get guideAndroidGeneral => 'Android (general)';
+
+  @override
+  String get guideTopicNotifications => 'Allowing notifications';
+
+  @override
+  String get guideTopicExact => 'Alarms & reminders';
+
+  @override
+  String get guideTopicFullScreen => 'Full screen alarm';
+
+  @override
+  String get guideTopicBackground => 'Running in the background';
+
+  @override
+  String get guideTopicLocation => 'Allowing your place';
+
+  @override
+  String get guideTopicVolume => 'Raising the alarm volume';
+
+  @override
+  String guideNotificationsAndroid(String app) {
+    return 'Open Settings, then Apps, then $app.\nTap Notifications and turn on Allow notifications.\nCheck that none of its notification categories is off.';
+  }
+
+  @override
+  String guideNotificationsXiaomi(String app) {
+    return 'Open Settings, then Apps, then Manage apps, then $app, then Notifications.\nTurn on Show notifications.\nIn Other permissions, turn on Show on Lock screen and Display pop-up windows while running in the background.';
+  }
+
+  @override
+  String guideNotificationsIphone(String app) {
+    return 'Open Settings, then Notifications, then $app.\nTurn on Allow Notifications, and keep Sounds and Banners on.';
+  }
+
+  @override
+  String guideExactAndroid(String app) {
+    return 'Open Settings, then Apps, then Special app access.\nTap Alarms & reminders.\nTurn on $app.';
+  }
+
+  @override
+  String guideExactSamsung(String app) {
+    return 'Open Settings, then Apps.\nTap the menu (⋮), then Special access, then Alarms and reminders.\nTurn on $app.';
+  }
+
+  @override
+  String guideFullScreenAndroid(String app) {
+    return 'Open Settings, then Apps, then Special app access.\nTap Full screen notifications.\nTurn on $app.';
+  }
+
+  @override
+  String guideFullScreenXiaomi(String app) {
+    return 'Open Settings, then Apps, then Manage apps, then $app.\nTap Other permissions.\nTurn on Show on Lock screen.';
+  }
+
+  @override
+  String guideFullScreenIphone(String app) {
+    return 'Open Settings, then Apps, then $app.\nTurn on Alarms.';
+  }
+
+  @override
+  String guideBackgroundSamsung(String app) {
+    return 'Open Settings, then Apps, then $app, then Battery, and choose Unrestricted.\nGo back to Settings, then Battery, then Background usage limits.\nCheck $app is not in Sleeping apps or Deep sleeping apps, and add it to Never sleeping apps.';
+  }
+
+  @override
+  String guideBackgroundXiaomi(String app) {
+    return 'Open Settings, then Apps, then Manage apps, then $app.\nTurn on Autostart.\nTap Battery saver and choose No restrictions.\nOpen recent apps, press and hold $app and tap the lock, so it is not closed.';
+  }
+
+  @override
+  String guideBackgroundHuawei(String app) {
+    return 'Open Settings, then Battery, then App launch.\nFind $app and turn off Manage automatically.\nIn the window that opens, turn on Auto-launch, Secondary launch and Run in background, then confirm.';
+  }
+
+  @override
+  String guideBackgroundHonor(String app) {
+    return 'Open Settings and search for App launch.\nTurn off the switch of $app.\nIn the window that opens, choose Manage manually and turn on Auto-launch and Run in background.';
+  }
+
+  @override
+  String guideBackgroundOppo(String app) {
+    return 'Open Settings, then Apps, then App management, then $app.\nTap Battery usage and turn on Allow background activity and Allow auto launch.\nOn Realme phones you may find them under Battery, then App battery management.';
+  }
+
+  @override
+  String guideBackgroundOneplus(String app) {
+    return 'Open Settings, then Apps, then App management, then $app, then Battery usage, and turn on Allow background activity.\nThen Battery, then Battery optimization: choose $app, then Don\'t optimize.\nIf you see Auto-launch, turn it on.';
+  }
+
+  @override
+  String guideBackgroundVivo(String app) {
+    return 'Open Settings, then Apps, then Special app access, then Autostart, and turn it on for $app.\nThen Battery, then Background power consumption management, and allow $app.\nOn some versions these are in the i Manager app.';
+  }
+
+  @override
+  String guideBackgroundPixel(String app) {
+    return 'Open Settings, then Apps, then $app.\nTap App battery usage.\nTurn on Allow background usage and choose Unrestricted.';
+  }
+
+  @override
+  String guideBackgroundAndroid(String app) {
+    return 'Open Settings, then Apps, then $app, then Battery, and choose Unrestricted or No restrictions.\nIf you see Autostart or Battery optimization, allow $app there.';
+  }
+
+  @override
+  String guideBackgroundIphone(String app) {
+    return 'Open Settings, then General, then Background App Refresh, and turn it on for $app.\nDo not swipe $app away from the app switcher, and open it every day or two.';
+  }
+
+  @override
+  String guideLocationAndroid(String app) {
+    return 'Open Settings, then Apps, then $app, then Permissions, then Location.\nChoose Allow only while using the app.\nCheck that Location is on for the phone.';
+  }
+
+  @override
+  String guideLocationIphone(String app) {
+    return 'Open Settings, then Privacy & Security, then Location Services, and check it is on.\nChoose $app, then While Using the App.';
+  }
+
+  @override
+  String get guideVolumeAndroid =>
+      'Press the volume up button, open the sound sliders and raise Alarm.\nOr in Settings, then Sound, raise Alarm volume.';
+
+  @override
+  String get guideVolumeIphone =>
+      'Open Settings, then Sounds & Haptics.\nRaise Ringtone and Alert Volume.';
+
+  @override
+  String get alarmVolumeOff =>
+      'The alarm volume on your phone is at zero: you will not hear the alarm.';
+
+  @override
+  String get alarmsStopNote =>
+      'If the app is force stopped, closed by a battery saver, or not let start by itself, every alarm is removed until you open the app again.';
+
+  @override
+  String get adhanStopNote =>
+      'If the app is force stopped, closed by a battery saver, or not let start by itself, the adhan and prayer alerts stop until you open the app again.';
+
+  @override
+  String get alarmMissedTitle => 'You missed an alarm';
+
+  @override
+  String get alarmsMissedTitle => 'You missed alarms';
+
+  @override
+  String get alarmMissedHint =>
+      'It did not ring on time: the phone was off, the app was stopped, or exact timing was not allowed. Open the app to check the permissions.';
+
+  @override
+  String get alarmMissedChannel => 'Missed alarms';
+
+  @override
+  String get permAlarmKitTitle => 'Alarms are not allowed';
 }

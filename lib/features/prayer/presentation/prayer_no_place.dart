@@ -5,6 +5,9 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../permissions/domain/app_permission.dart';
+import '../../permissions/presentation/permission_how_button.dart';
+import '../data/location_source.dart';
 import '../application/prayer_provider.dart';
 import 'location_problem_notice.dart';
 
@@ -70,6 +73,8 @@ class PrayerNoPlace extends ConsumerWidget {
                 icon: const Icon(Icons.settings_outlined),
                 label: Text(action),
               ),
+            if (denied && (action != null || problem == LocationProblem.denied))
+              const PermissionHowButton(AppPermission.location),
             // A button with a border, not a bare word: it is the other way to
             // the same answer.
             const SizedBox(height: AppTokens.spaceSmall),

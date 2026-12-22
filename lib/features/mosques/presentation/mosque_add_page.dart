@@ -66,7 +66,7 @@ class _MosqueAddPageState extends ConsumerState<MosqueAddPage> {
   Future<void> _locate() async {
     if (_locating) return;
     setState(() => _locating = true);
-    final point = await readPlaceForMap(context, ref);
+    final point = await readPlaceForMap(context, ref, retry: _locate);
     if (!mounted) return;
     setState(() => _locating = false);
     if (point != null) await _moveTo(point);

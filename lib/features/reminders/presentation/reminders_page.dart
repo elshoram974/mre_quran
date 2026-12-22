@@ -26,6 +26,9 @@ import '../../adhkar/domain/adhkar_reminder_plan.dart';
 import '../../adhkar/domain/reminder_setting.dart';
 import '../../adhkar/domain/weekly_reminder.dart';
 import '../../fasting/presentation/fasting_reminders_section.dart';
+import '../../permissions/domain/app_permission.dart';
+import '../../permissions/presentation/permission_warning.dart';
+import '../../permissions/presentation/permission_watch.dart';
 import '../../prayer/application/prayer_provider.dart';
 import '../../prayer/domain/prayer_alerts.dart';
 import '../../prayer/domain/prayer_times.dart';
@@ -55,18 +58,22 @@ class RemindersPage extends ConsumerStatefulWidget {
 class _RemindersPageState extends ConsumerState<RemindersPage> {
   _Notice? _notice;
 
-  void _denied() => setState(() => _notice = _Notice.notifications);
+  /// A switch stayed off for want of notifications: said under the title,
+  /// and in a dialog with the way to allow them.
+  void _denied() {
+    setState(() => _notice = _Notice.notifications);
+    unawaited(
+      warnIfMissing(context, ref, PermissionFeature.reminders, turnedOn: true),
+    );
+  }
 
   Future<void> _toggle(AdhkarCollection collection, bool enabled) async {
     final result = await ref
         .read(remindersProvider.notifier)
         .setEnabled(collection, enabled);
     if (!mounted) return;
-    setState(
-      () => _notice = result == ReminderToggleResult.permissionDenied
-          ? _Notice.notifications
-          : null,
-    );
+    if (result == ReminderToggleResult.permissionDenied) return _denied();
+    setState(() => _notice = null);
   }
 
   Future<void> _togglePrayer(bool enabled) async {
@@ -74,13 +81,12 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
         .read(prayerProvider.notifier)
         .setAdhkarReminder(enabled);
     if (!mounted) return;
-    setState(
-      () => _notice = switch (result) {
-        PrayerResult.notificationsDenied => _Notice.notifications,
-        PrayerResult.locationDenied => _Notice.location,
-        PrayerResult.ok => null,
-      },
-    );
+    if (result == PrayerResult.notificationsDenied) return _denied();
+    final location = result == PrayerResult.locationDenied;
+    setState(() => _notice = location ? _Notice.location : null);
+    if (location) {
+      await warnLocation(context, ref, retry: () => _togglePrayer(enabled));
+    }
   }
 
   Future<void> _toggleWeekly(WeeklyReminder reminder, bool enabled) async {
@@ -88,11 +94,8 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
         .read(weeklyRemindersProvider.notifier)
         .setEnabled(reminder, enabled);
     if (!mounted) return;
-    setState(
-      () => _notice = result == ReminderToggleResult.permissionDenied
-          ? _Notice.notifications
-          : null,
-    );
+    if (result == ReminderToggleResult.permissionDenied) return _denied();
+    setState(() => _notice = null);
   }
 
   Future<void> _pickTime(int current, Future<void> Function(int) save) async {
@@ -157,7 +160,7 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
           onTap: () => _pickTime(minutes, save),
         );
 
-    return AppPageScaffold(
+    final page = AppPageScaffold(
       title: l10n.adhkarReminders,
       loading: waiting,
       body: ContentContainer(
@@ -315,6 +318,11 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
           ),
         ),
       ),
+    );
+    return PermissionWatch(
+      feature: PermissionFeature.reminders,
+      active: waiting ? null : someOn,
+      child: page,
     );
   }
 }

@@ -22,6 +22,7 @@ import '../domain/qibla.dart';
 import 'prayer_labels.dart';
 import 'prayer_no_place.dart';
 import 'qibla_compass.dart';
+import '../../permissions/presentation/permission_warning.dart';
 
 /// A compass that points to the Qibla from the person's approximate place.
 /// Everything is worked out on the phone: the place stays on the device and
@@ -57,9 +58,13 @@ class _QiblaPageState extends ConsumerState<QiblaPage> {
     setState(() => _locating = true);
     try {
       final result = await ref.read(prayerProvider.notifier).locate();
-      if (mounted) setState(() => _result = result);
+      if (!mounted) return;
+      setState(() => _result = result);
     } finally {
       if (mounted) setState(() => _locating = false);
+    }
+    if (_result == PrayerResult.locationDenied && mounted) {
+      await warnLocation(context, ref, retry: _locate);
     }
   }
 

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mre_quran/core/widgets/app_prompt.dart';
 import 'package:mre_quran/app/router.dart';
 import 'package:mre_quran/core/config/app_config.dart';
 import 'package:mre_quran/core/links/link_opener.dart';
@@ -649,9 +650,10 @@ void main() {
       await tester.tap(find.byTooltip('موقعي'));
       await tester.pumpAndSettle();
       expect(location.requests, 1);
+      // Said in a dialog, with the way to put it right.
+      expect(find.byType(AppPrompt), findsOneWidget);
       expect(find.textContaining('لازم تسمح للتطبيق'), findsOneWidget);
-      // The snack bar goes by itself.
-      await tester.pump(const Duration(seconds: 8));
+      await tester.tap(find.text('لاحقًا'));
       await tester.pumpAndSettle();
       await sendNamed(tester);
       final report = source.reported.single;

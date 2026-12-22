@@ -37,6 +37,10 @@ import 'prayer_labels.dart';
 import 'prayer_no_place.dart';
 import 'second_clock.dart';
 import '../../adhan/presentation/adhan_battery_notice.dart';
+import '../../permissions/domain/app_permission.dart';
+import '../../permissions/presentation/permission_guide_sheet.dart';
+import '../../permissions/presentation/permission_how_button.dart';
+import '../../permissions/presentation/permission_warning.dart';
 import '../../home_widgets/presentation/widget_hint.dart';
 import '../../reminders/presentation/notifications_off_notice.dart';
 
@@ -82,6 +86,12 @@ class _PrayerTimesPageState extends ConsumerState<PrayerTimesPage> {
       return;
     }
     if (state.place == null || !mounted) return;
+    // Alerts on and the phone not allowing them: said first, once.
+    if (state.settings.alerts.isNotEmpty &&
+        await warnIfMissing(context, ref, PermissionFeature.prayerAlerts)) {
+      return;
+    }
+    if (!mounted) return;
     if (state.settings.alerts.isEmpty && hints.allows(AppHint.permissions)) {
       final l10n = context.l10n;
       final wanted = await showAppHint(
@@ -120,10 +130,12 @@ class _PrayerTimesPageState extends ConsumerState<PrayerTimesPage> {
   }
 
   /// Runs [action]. When it turns the first alert on ([enabling]), the
-  /// permissions it asks for are said first.
+  /// permissions it asks for are said first. What the phone still does not
+  /// allow of [feature] is said after.
   Future<void> _run(
     Future<PrayerResult> Function() action, {
     bool enabling = false,
+    PermissionFeature feature = PermissionFeature.prayerAlerts,
   }) async {
     final first = enabling && _noAlerts;
     if (first) await _explainPermissions();
@@ -131,7 +143,18 @@ class _PrayerTimesPageState extends ConsumerState<PrayerTimesPage> {
     final result = await action();
     if (!mounted) return;
     setState(() => _result = result);
-    if (first && result == PrayerResult.ok) await _followUp();
+    switch (result) {
+      case PrayerResult.locationDenied:
+        await warnLocation(context, ref, retry: () => _run(action));
+      case PrayerResult.notificationsDenied:
+        await warnIfMissing(context, ref, feature, turnedOn: true);
+      case PrayerResult.ok when first:
+        await _followUp();
+      case PrayerResult.ok when enabling:
+        // One more prayer: said once a session, not at every switch.
+        await warnIfMissing(context, ref, feature);
+      case PrayerResult.ok:
+    }
   }
 
   /// Reads the phone's location for the first place, with which the alerts
@@ -142,6 +165,9 @@ class _PrayerTimesPageState extends ConsumerState<PrayerTimesPage> {
     final result = await ref.read(prayerProvider.notifier).locate();
     if (!mounted) return;
     setState(() => _result = result);
+    if (result == PrayerResult.locationDenied) {
+      await warnLocation(context, ref, retry: _locate);
+    }
     if (result == PrayerResult.ok && _noAlerts) await _turnAlertsOn();
   }
 
@@ -152,6 +178,14 @@ class _PrayerTimesPageState extends ConsumerState<PrayerTimesPage> {
     if (!mounted) return;
     setState(() => _result = result);
     if (result == PrayerResult.ok) await _followUp();
+    if (result == PrayerResult.notificationsDenied && mounted) {
+      await warnIfMissing(
+        context,
+        ref,
+        PermissionFeature.prayerAlerts,
+        turnedOn: true,
+      );
+    }
   }
 
   /// Once the alerts are on: exact alarms where the phone needs them allowed,
@@ -162,6 +196,7 @@ class _PrayerTimesPageState extends ConsumerState<PrayerTimesPage> {
     final exact = await ref.read(reminderSchedulerProvider).canScheduleExact();
     if (!mounted) return;
     if (!exact) {
+      var how = false;
       final allow = await showAppHint(
         context,
         ref,
@@ -170,6 +205,8 @@ class _PrayerTimesPageState extends ConsumerState<PrayerTimesPage> {
         title: l10n.prayerChannelName,
         body: l10n.prayerExactNote,
         action: l10n.prayerExactAllow,
+        secondaryAction: l10n.permHowTo,
+        onSecondary: () => how = true,
       );
       if (!mounted) return;
       if (allow) {
@@ -177,6 +214,22 @@ class _PrayerTimesPageState extends ConsumerState<PrayerTimesPage> {
         if (!mounted) return;
         ref.invalidate(exactAlarmsAllowedProvider);
       }
+      if (how) {
+        await showPermissionGuide(
+          context,
+          permission: AppPermission.exactAlarms,
+        );
+        if (!mounted) return;
+      }
+    } else {
+      // Exact alarms are allowed: what is left is the battery.
+      await warnIfMissing(
+        context,
+        ref,
+        PermissionFeature.prayerAlerts,
+        turnedOn: true,
+      );
+      if (!mounted) return;
     }
     final tried = await showAppHint(
       context,
@@ -256,7 +309,11 @@ class _Content extends ConsumerWidget {
   /// drawn with no times and nothing said of the place.
   final PrayerState? state;
   final PrayerResult result;
-  final Future<void> Function(Future<PrayerResult> Function(), {bool enabling})
+  final Future<void> Function(
+    Future<PrayerResult> Function(), {
+    bool enabling,
+    PermissionFeature feature,
+  })
   onRun;
 
   @override
@@ -393,12 +450,19 @@ class _Content extends ConsumerWidget {
             AppNotice(
               adhanOn ? l10n.adhanExactNote : l10n.prayerExactNote,
               important: true,
-              action: FilledButton(
-                onPressed: () async {
-                  await notifier.allowExactAlarms();
-                  ref.invalidate(exactAlarmsAllowedProvider);
-                },
-                child: Text(l10n.prayerExactAllow),
+              action: Wrap(
+                spacing: AppTokens.spaceSmall,
+                runSpacing: AppTokens.spaceSmall,
+                children: [
+                  FilledButton(
+                    onPressed: () async {
+                      await notifier.allowExactAlarms();
+                      ref.invalidate(exactAlarmsAllowedProvider);
+                    },
+                    child: Text(l10n.prayerExactAllow),
+                  ),
+                  const PermissionHowButton(AppPermission.exactAlarms),
+                ],
               ),
             ),
             const SizedBox(height: 12),
@@ -522,15 +586,27 @@ class _Content extends ConsumerWidget {
                     ref.watch(featuresProvider).has(AppFeature.prayerHadith))
                   AppSwitchTile(
                     value: settings.hadithReminder,
-                    onChanged: notifier.setHadithReminder,
+                    onChanged: (on) async {
+                      await notifier.setHadithReminder(on);
+                      if (on && context.mounted) {
+                        await warnIfMissing(
+                          context,
+                          ref,
+                          PermissionFeature.hadith,
+                          turnedOn: true,
+                        );
+                      }
+                    },
                     title: l10n.prayerHadithSwitch,
                     subtitle: l10n.prayerHadithHint,
                     icon: Icons.menu_book_outlined,
                   ),
                 AppSwitchTile(
                   value: settings.adhkarReminder,
-                  onChanged: (on) =>
-                      onRun(() => notifier.setAdhkarReminder(on)),
+                  onChanged: (on) => onRun(
+                    () => notifier.setAdhkarReminder(on),
+                    feature: PermissionFeature.reminders,
+                  ),
                   title: l10n.adhkarPrayerSwitch,
                   icon: Icons.mosque_outlined,
                 ),
