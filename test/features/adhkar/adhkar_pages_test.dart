@@ -5,6 +5,7 @@ import 'package:mre_quran/core/theme/app_tokens.dart';
 import 'package:mre_quran/core/search/search_query.dart';
 import 'package:mre_quran/core/widgets/app_search_button.dart';
 import 'package:mre_quran/core/widgets/app_fold_header.dart';
+import 'package:mre_quran/core/widgets/app_prompt.dart';
 import 'package:mre_quran/core/widgets/app_tag.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mre_quran/core/haptics/haptics.dart';
@@ -602,8 +603,11 @@ void main() {
       );
       await tapVisible(tester, find.text('التذكيرات'));
       await tester.pumpAndSettle();
-      // Opening the page asks for nothing.
+      // Opening the page asks for nothing: it only says why, in a dialog.
       expect(scheduler.permissionRequests, 0);
+      expect(find.byType(AppPrompt), findsOneWidget);
+      await tester.tap(find.text('لاحقًا'));
+      await tester.pumpAndSettle();
       final notice = find.textContaining('الإشعارات مغلقة');
       expect(notice, findsOneWidget);
       expect(
@@ -1082,6 +1086,10 @@ void main() {
       await tapVisible(tester, find.text('التذكيرات'));
       await tester.pumpAndSettle();
       await tester.tap(find.byType(Switch).first);
+      await tester.pumpAndSettle();
+      // Said in a dialog too, with the way to allow them.
+      expect(find.byType(AppPrompt), findsOneWidget);
+      await tester.tap(find.text('لاحقًا'));
       await tester.pumpAndSettle();
       expect(scheduler.scheduled, isEmpty);
       expect(find.textContaining('الإشعارات مغلقة'), findsOneWidget);
