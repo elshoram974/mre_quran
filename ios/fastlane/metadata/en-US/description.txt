@@ -21,22 +21,22 @@ Memorising
 - Every surah, ayah by ayah, repeating after a teacher, starting with Al-Fatiha and Juz Amma, with each ayah repeated as often as you choose, a mark on what is memorised, and a search for any surah.
 
 Prayer
-- Prayer times calculated on your phone for your location or a place you choose, with a choice of method, minute adjustments and a table for the whole Hijri month.
+- Prayer times calculated on your phone for your location or a place you choose, with a choice of method, minute adjustments and a table for each Hijri month, with a way to any Hijri or Gregorian date.
 - An alert for each prayer with an adhan voice you choose. On iPhone the notification plays the first 30 seconds of the adhan; with the app open, or when you tap the notification in time, the whole adhan plays with the supplication.
 - A reminder before prayer, an iqama alert, and alarms before or after any prayer (they ring like a clock alarm from iOS 26, and arrive as alerts on earlier versions).
 - A hadith about the prayer in a quiet notification of its own with the alerts, which you can turn off.
 - Qibla compass.
-- Nearest mosques on a map, with the way there (needs an internet connection).
+- Nearest mosques around you or any place you choose on the map, with the way there (needs an internet connection).
 - A step-by-step prayer guide (in Arabic) with evidence from the Quran and Sunnah, and where the schools of thought differ.
 
 Adhkar and duas (Arabic texts)
 - Morning, evening, sleep and after-prayer adhkar and more, plus duas from Hisn al-Muslim and other sources.
 - The forty hadith of an-Nawawi (Arabic text): read and search them, learn them and test your memory, with a hadith for each day.
 - Tasbih: a counter with targets, laps and the total of the day.
-- A counter for each dhikr, favourites, search, and a suggestion for the time of day.
+- A counter for each dhikr, favourites, search, a suggestion for the time of day, and soft counting sounds if you like.
 
 Reminders
-- Adhkar reminders, your own reminders, and sunnah fasting reminders.
+- Adhkar reminders, your own reminders, and sunnah fasting reminders, each kind of notification with a sound of its own.
 
 Quick access
 - Home screen widgets: next prayer, today's times, a prayer card, a tasbih counter and a suggested dhikr.
