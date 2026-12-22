@@ -2547,6 +2547,14 @@ the same cache.
   (77.2 s) and seeks by it, iOS reads the true time. Where Android's seek lands, measured for the 40 splits, is at
   most 0.12 s from the written point (Ibrahim; Yassin 0.03 s), inside the pauses, so no correction per platform. A
   cut by `end` alone starts at the file's start and is exact.
+- **Later, the other Hafs reciters** (2026-12-22): every file of the 28 EveryAyah Hafs voices of the list was compared with
+  the next one (the scan of this decision, run again with a speech-level floor so a hum does not count). Maher Al-Muaiqly
+  has seven files that carry the next ayah's first words (7:199 by 12.7 s, 22:46 by 13.1 s, 23:107, 25:51, 34:24,
+  35:18, 44:50): each is cut at the middle of the pause before them (`_ends`, `muaiqly/…`). Not cut: Husary's
+  mujawwad 2:177, 11:102, 40:62 and 83:31 (0.4 to 0.7 s, inside the silence at the end of the file, nothing to hear),
+  Minshawi's teacher (the children's repeat is the lesson, `ClipSkips`), and hits of 0.3 to 0.4 s that Matroud, Ajmi,
+  Shuraym and others show in almost every file (a breath, not words). **Fares Abbad 7:7 and 7:8 are the same file**
+  on EveryAyah (same bytes, 11.13 s): one of the two plays the other's words, and nothing here can cut that (PLAN.md).
 
 ## D-176: The upcoming-alarm notice can be hidden for good, and says when it came
 

@@ -30,6 +30,27 @@ void main() {
     }
   });
 
+  test(
+    'Muaiqly\'s files that carry the next ayah\'s words stop before them',
+    () {
+      for (final (surah, ayah, end) in [
+        (7, 199, 4860),
+        (22, 46, 25800),
+        (23, 107, 6820),
+        (25, 51, 4840),
+        (34, 24, 12920),
+        (35, 18, 39020),
+        (44, 50, 5400),
+      ]) {
+        expect(ClipCuts.of(item('muaiqly', surah, ayah)), (
+          start: null,
+          end: Duration(milliseconds: end),
+        ), reason: '$surah:$ayah');
+      }
+      expect(ClipCuts.of(item('muaiqly', 7, 198)), (start: null, end: null));
+    },
+  );
+
   test('the next file and another voice play whole', () {
     for (final other in [
       item('warsh-jazaery', 18, 24),
