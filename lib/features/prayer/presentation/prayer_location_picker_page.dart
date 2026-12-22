@@ -210,7 +210,17 @@ class _PrayerLocationPickerPageState
             direction: beside ? Axis.horizontal : Axis.vertical,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(child: map),
+              // Beside the panel the map would run to the screen's foot, where
+              // its buttons and credit would lie under the mini player or the
+              // system's bar: it ends above them.
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsetsDirectional.only(
+                    bottom: beside ? insets.bottom : 0,
+                  ),
+                  child: map,
+                ),
+              ),
               if (beside)
                 SizedBox(
                   width: AppTokens.mapPanelWidth + edge,
