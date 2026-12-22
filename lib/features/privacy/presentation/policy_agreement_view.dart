@@ -56,7 +56,7 @@ class _PolicyAgreementViewState extends State<PolicyAgreementView> {
     final header = <Widget>[
       const Center(child: AppIcon(size: AppTokens.appIconHero)),
       const SizedBox(height: AppTokens.spaceSmall),
-      const Center(child: AppBrand()),
+      const Center(child: AppBrand(withIcon: false)),
       const SizedBox(height: AppTokens.spaceMedium),
       Semantics(
         header: true,

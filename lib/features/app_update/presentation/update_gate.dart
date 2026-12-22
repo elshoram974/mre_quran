@@ -140,7 +140,7 @@ class _UpdateRequired extends ConsumerWidget {
                 children: [
                   const AppIcon(size: AppTokens.appIconHero),
                   const SizedBox(height: AppTokens.spaceSmall),
-                  const AppBrand(),
+                  const AppBrand(withIcon: false),
                   const SizedBox(height: AppTokens.spaceMedium),
                   Text(
                     l10n.updateRequiredTitle,

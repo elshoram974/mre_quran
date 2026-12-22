@@ -45,8 +45,12 @@ class AppIcon extends StatelessWidget {
 /// so what speaks is known to be the app. The name is the app's own, from the
 /// strings of the chosen language.
 class AppBrand extends StatelessWidget {
-  /// Creates the signature.
-  const AppBrand({super.key});
+  /// Creates the signature; without [withIcon] the name alone, under a
+  /// large [AppIcon] that already shows the image.
+  const AppBrand({super.key, this.withIcon = true});
+
+  /// Whether the small icon leads the name.
+  final bool withIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -55,8 +59,10 @@ class AppBrand extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const AppIcon(size: AppTokens.iconInButton),
-          const SizedBox(width: AppTokens.tagGap),
+          if (withIcon) ...const [
+            AppIcon(size: AppTokens.iconInButton),
+            SizedBox(width: AppTokens.tagGap),
+          ],
           Flexible(
             child: Text(
               context.l10n.appTitle,

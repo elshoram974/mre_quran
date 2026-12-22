@@ -68,6 +68,17 @@ void main() {
         expect(find.byType(AppIcon), findsOneWidget);
       });
     }
+
+    testWidgets('under a large icon the signature is the name alone', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        (_) => const Center(child: AppBrand(withIcon: false)),
+      );
+      expect(find.text('مصحفي'), findsOneWidget);
+      expect(find.byType(AppIcon), findsNothing);
+    });
   });
 
   group('the snack bar', () {
