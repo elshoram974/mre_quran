@@ -109,9 +109,18 @@ flutter:
     - assets/reminders/
     # The privacy policy as hosted, for a first launch offline (D-132).
     - assets/legal/
-    # The adhan's opening, the iqama phrase and the voices of the reminders
-    # before the prayers as iOS notification sounds; iOS only.
+    # The adhan's opening, the iqama phrase, the voices of the reminders before
+    # the prayers and the app's own notification tones, as iOS notification
+    # sounds; iOS only.
     - path: assets/adhan/ios/
+      platforms: [ios]
+    # The counting sounds, which iOS plays as system sounds: the files Android
+    # carries in res/raw; iOS only.
+    - path: android/app/src/main/res/raw/count_tick.wav
+      platforms: [ios]
+    - path: android/app/src/main/res/raw/count_step.wav
+      platforms: [ios]
+    - path: android/app/src/main/res/raw/count_done.wav
       platforms: [ios]
     # The whole adhan and the dua after it, which iOS plays in the app: its
     # notification plays 30 seconds at most (D-182). The files Android carries
