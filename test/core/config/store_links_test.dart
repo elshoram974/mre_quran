@@ -1,6 +1,11 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/core/config/app_config.dart';
 import 'package:mre_quran/core/config/store_links.dart';
+import 'package:mre_quran/core/remote_config/remote_values.dart';
+import 'package:mre_quran/core/remote_config/remote_values_provider.dart';
+
+import '../../helpers/rating_app.dart';
 
 void main() {
   test('only a store that has the app is a link', () {
@@ -32,6 +37,30 @@ void main() {
       (store: 'First', url: 'https://a.test/'),
     ]);
     expect(links.map((link) => link.store), ['Second', 'First']);
+  });
+
+  Future<List<String>> shared(AppStore store) async {
+    final container = ProviderContainer(
+      overrides: [
+        remoteConfigSourceProvider.overrideWithValue(
+          const FakeRemote(RemoteValues()),
+        ),
+        appStoreProvider.overrideWith((ref) async => store),
+      ],
+    );
+    addTearDown(container.dispose);
+    await container.read(appStoreProvider.future);
+    return [for (final link in container.read(storeLinksProvider)) link.store];
+  }
+
+  test('an Apple install shares the App Store alone (2.3.10)', () async {
+    expect(await shared(AppStore.apple), ['App Store']);
+  });
+
+  test('a Google or Huawei install shares all the stores', () async {
+    for (final store in [AppStore.google, AppStore.huawei]) {
+      expect(await shared(store), ['Google Play', 'App Store', 'AppGallery']);
+    }
   });
 
   test('the config names the three stores, whatever their addresses', () {

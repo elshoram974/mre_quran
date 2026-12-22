@@ -8,7 +8,7 @@ import '../text/right_to_left.dart' as text;
 ///
 /// The wording is the ARB entry `shareGetApp`; the stores and their addresses
 /// are [links] (`storeLinksProvider`: `AppConfig.stores` with the addresses
-/// Remote Config sent over them). Every share goes through [appShareMessage],
+/// Remote Config sent over them, the App Store alone on an Apple install). Every share goes through [appShareMessage],
 /// so this is the one place the footer is made.
 String? appShareFooter(AppLocalizations l10n, List<StoreLink> links) {
   if (links.isEmpty) return null;

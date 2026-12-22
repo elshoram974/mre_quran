@@ -58,13 +58,16 @@ final storeUrlProvider = Provider.family<String, AppStore>(
 );
 
 /// The stores the app can be shared with, in [AppConfig.stores]'s order,
-/// with the addresses Remote Config sent over the app's own. Tests override
-/// it.
+/// with the addresses Remote Config sent over the app's own. An install from
+/// the App Store names that one alone: Apple rejects an app that names other
+/// stores (guideline 2.3.10). Tests override it.
 final storeLinksProvider = Provider<List<StoreLink>>((ref) {
   final values = ref.watch(remoteValuesProvider);
+  final apple = ref.watch(appStoreProvider).value == AppStore.apple;
   const stores = [AppStore.google, AppStore.apple, AppStore.huawei];
   return StoreLink.available([
     for (final (index, (:store, url: _)) in AppConfig.stores.indexed)
-      (store: store, url: storeUrlOf(stores[index], values)),
+      if (!apple || stores[index] == AppStore.apple)
+        (store: store, url: storeUrlOf(stores[index], values)),
   ]);
 });

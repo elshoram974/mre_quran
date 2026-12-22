@@ -3033,3 +3033,6 @@ the same cache.
   the Mushaf counts as two, and a voice with no measured cut played its whole file twice. The two are now one item.
 - **Resume keeps the half:** the saved place now notes the second part of an ayah a surah recording says as two, so
   going on does not return to the first part.
+- **An iPhone shares the App Store alone:** the footer of anything shared named Google Play and AppGallery on iOS too,
+  which Apple's guideline 2.3.10 refuses. `storeLinksProvider` keeps only the App Store link on an Apple install
+  (`appStoreProvider`); Android installs name all three as before.
