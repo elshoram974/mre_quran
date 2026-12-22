@@ -127,11 +127,16 @@ class _MosqueAddPageState extends ConsumerState<MosqueAddPage> {
     final scheme = theme.colorScheme;
     final place = ref.watch(prayerProvider.select((s) => s.value?.place));
     final existing = widget.existing;
+    // A new mosque is most likely where the person said they are, on the page
+    // this one was opened from.
+    final from = existing == null
+        ? ref.watch(mosqueHereProvider) ?? place
+        : null;
     final MapPoint? start = existing != null
         ? (latitude: existing.latitude, longitude: existing.longitude)
-        : place == null
+        : from == null
         ? null
-        : (latitude: place.latitude, longitude: place.longitude);
+        : (latitude: from.latitude, longitude: from.longitude);
     final at = _target ?? start;
     final canSend = at != null && !_sending && _name.text.trim().isNotEmpty;
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;

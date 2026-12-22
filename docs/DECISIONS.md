@@ -1964,7 +1964,7 @@ the same cache.
   button lies over another or over the attribution in either direction. A short map puts them in two columns, and
   drops the actions that still do not fit; a map too short for the strip shows none. The hint is shown only on a
   map tall enough for it.
-- **Nearest mosques:** the page opens on the saved place and never reads the phone's place by itself. Its card
+- **Nearest mosques** (what the button keeps is changed by D-192): the page opens on the saved place and never reads the phone's place by itself. Its card
   offers two labelled buttons, «use my current location» and «choose a place on the map», in place of a bare
   refresh icon, so the person always sees why the place is asked for. This follows Google Play's April 2026 rule
   that precise location be asked for a visible, one-time action (the Android location button for apps that target
@@ -3185,3 +3185,16 @@ the same cache.
   no faith is given, or `building=mosque`) are kept: 31 of 40 there. Where that answer is full and mostly other
   faiths' (East London: 3 of 40), `amenity=mosque` is asked as well and filtered the same way (9 more).
 - A full answer is told by the source (`MosquesFound.full`), since what is left after filtering no longer shows it.
+
+
+## D-192: Where the person is now is searched around, and not saved (2026-12-22)
+
+- **Asked (the owner):** the one looking for the nearest mosque may be away from their area. «Use my current
+  location» must find the mosques there and name the place, without changing the saved one.
+- **Before:** the button saved what it read as the prayer place, and moved the prayer times and their alerts with it.
+- **Now:** the page still opens on the saved place. The button reads the phone's place, searches around it and names
+  it; nothing is saved, and leaving the page forgets it. A place chosen on the map still becomes the saved one, and
+  is searched around from then on. A new mosque's form starts where the person said they are.
+- **The map over these pages** is made once its page has come in, so the slide does not stutter, and the header
+  draws no fade over it.
+\n

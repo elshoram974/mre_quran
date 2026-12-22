@@ -9,6 +9,7 @@ import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/links/link_opener.dart';
 import '../../../core/layout/adaptive_layout.dart';
+import '../../../core/maps/google_storage.dart';
 import '../../../core/maps/map_services.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_card.dart';
@@ -23,6 +24,7 @@ import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/app_tag.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/place_name_credit.dart';
 import '../../prayer/application/prayer_provider.dart';
 import '../../settings/application/digits_provider.dart';
 import '../../settings/application/settings_provider.dart';
@@ -40,9 +42,10 @@ import '../../permissions/presentation/permission_warning.dart';
 /// The mosques nearest the person, nearest first: from OpenStreetMap's map,
 /// and where the app draws Google's map from Google Maps too (D-142).
 ///
-/// The place is the one the prayer times use; the person can read it again
-/// here. A tap on a mosque shows where it is and opens the way to it in
-/// Google Maps. A mosque the map lacks can be reported (D-112).
+/// The search is around the prayer place. The person can look around where
+/// they are now instead, which is named and not saved (D-192), or choose a
+/// place on the map. A tap on a mosque shows where it is and opens the way to
+/// it in Google Maps. A mosque the map lacks can be reported (D-112).
 class MosquesPage extends ConsumerStatefulWidget {
   /// Creates the page.
   const MosquesPage({super.key});
@@ -55,19 +58,25 @@ class _MosquesPageState extends ConsumerState<MosquesPage> {
   PrayerResult _result = PrayerResult.ok;
 
   Future<void> _locate() async {
-    final result = await ref.read(prayerProvider.notifier).locate();
+    final read = await ref.read(mosqueHereProvider.notifier).read();
     if (!mounted) return;
-    setState(() => _result = result);
-    if (result == PrayerResult.locationDenied) {
-      await warnLocation(context, ref, retry: _locate);
-    }
+    setState(
+      () => _result = read ? PrayerResult.ok : PrayerResult.locationDenied,
+    );
+    if (!read) await warnLocation(context, ref, retry: _locate);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final prayer = ref.watch(prayerProvider);
-    final place = prayer.value?.place;
+    final here = ref.watch(mosqueHereProvider);
+    // A place chosen on the map moves the prayer place under the page, and is
+    // searched around rather than where the phone was.
+    ref.listen(prayerProvider.select((s) => s.value?.place), (before, after) {
+      if (before != after) ref.read(mosqueHereProvider.notifier).clear();
+    });
+    final place = here ?? prayer.value?.place;
     final locating = ref.watch(prayerLocatingProvider);
     final radius = ref.watch(mosqueRadiusProvider);
     final search = place == null
@@ -291,9 +300,18 @@ class _PlaceCard extends ConsumerWidget {
               const AppIconBadge(Icons.my_location, emphasized: true),
               const SizedBox(width: AppTokens.spaceMedium),
               Expanded(
-                child: Text(
-                  name == null ? l10n.mosquesNearYou : l10n.mosquesNear(name),
-                  style: theme.textTheme.titleMedium,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name == null
+                          ? l10n.mosquesNearYou
+                          : l10n.mosquesNear(name),
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    if (name != null && place.nameSource == PlaceSource.google)
+                      const PlaceNameCredit(),
+                  ],
                 ),
               ),
             ],
@@ -301,6 +319,7 @@ class _PlaceCard extends ConsumerWidget {
           const SizedBox(height: AppTokens.spaceMedium),
           // The phone's place is read only when the person asks, with a
           // button that says so; opening the page never reads it (D-137).
+          // What it reads is searched around, never saved (D-192).
           Wrap(
             spacing: AppTokens.spaceSmall,
             runSpacing: AppTokens.spaceSmall,

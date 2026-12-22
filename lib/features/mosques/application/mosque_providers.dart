@@ -1,8 +1,14 @@
+import 'dart:async';
+import 'dart:ui' show Locale;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/diagnostics/app_logger.dart';
 import '../../../core/maps/google_maps_api.dart';
 import '../../../core/maps/map_services.dart';
+import '../../prayer/application/place_search_provider.dart';
+import '../../prayer/application/prayer_provider.dart';
+import '../../prayer/domain/prayer_times.dart';
 import '../../settings/application/settings_provider.dart';
 import '../data/google_mosque_source.dart';
 import '../data/mosque_source.dart';
@@ -27,6 +33,49 @@ final mosqueRadiusProvider = Provider<int>(
     settingsProvider.select((settings) => settings.value?.mosqueRadius ?? 0),
   ),
 );
+
+/// Where the person is now, read by the mosques page's own button: the
+/// mosques are looked for around it and it is never saved as the prayer place
+/// (D-192). Null until the button is pressed; gone with the page.
+final mosqueHereProvider =
+    NotifierProvider.autoDispose<MosqueHere, PrayerPlace?>(MosqueHere.new);
+
+/// Holds [mosqueHereProvider].
+class MosqueHere extends Notifier<PrayerPlace?> {
+  @override
+  PrayerPlace? build() => null;
+
+  // A place is equal with or without its name, and the name is shown too.
+  @override
+  bool updateShouldNotify(PrayerPlace? previous, PrayerPlace? next) =>
+      !identical(previous, next);
+
+  /// Reads the phone's place, asking for the permission if it has to, then
+  /// names it; false when it cannot be read. Call it from the person's tap.
+  Future<bool> read() async {
+    final place = await ref
+        .read(prayerProvider.notifier)
+        .previewDeviceLocation();
+    if (place == null) return false;
+    if (!ref.mounted) return true;
+    state = place;
+    unawaited(_name(place));
+    return true;
+  }
+
+  /// Forgets it, for a place the person chose on the map since.
+  void clear() => state = null;
+
+  Future<void> _name(PrayerPlace place) async {
+    final code = ref.read(settingsProvider).value?.localeCode ?? 'ar';
+    final name = await ref
+        .read(placeNameSourceProvider)
+        .nameOf(place, Locale(code));
+    // Still the place asked about.
+    if (name == null || !ref.mounted || !identical(state, place)) return;
+    state = place.withName(name.text, language: code, source: name.source);
+  }
+}
 
 /// A search for mosques: around `(latitude, longitude)`, within [radius]
 /// metres, or widening by itself when [radius] is 0.

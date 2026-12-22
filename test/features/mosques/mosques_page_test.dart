@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
@@ -18,6 +19,7 @@ import 'package:mre_quran/core/widgets/app_pin_map.dart';
 import 'package:mre_quran/features/mosques/presentation/mosque_add_page.dart';
 import 'package:mre_quran/features/mosques/presentation/mosque_map_page.dart';
 import 'package:mre_quran/features/prayer/data/location_source.dart';
+import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
 import 'package:mre_quran/features/mosques/presentation/mosques_page.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -76,6 +78,7 @@ void main() {
     double textScale = 1,
     ThemeData? theme,
     FakeLocationSource? location,
+    FakePlaceNameSource? names,
     Future<void>? hold,
     bool googleMaps = true,
   }) => pumpPrayerPage(
@@ -87,6 +90,7 @@ void main() {
     theme: theme,
     hold: hold,
     location: location,
+    names: names,
     googleMaps: googleMaps,
     overrides: [
       mosqueSourceProvider.overrideWithValue(source),
@@ -115,7 +119,11 @@ void main() {
     tester,
   ) async {
     final location = FakeLocationSource(requestResult: PrayerPlace(30.1, 31.3));
-    await pump(tester, location: location);
+    final harness = await pump(
+      tester,
+      location: location,
+      names: FakePlaceNameSource('المعادي'),
+    );
     // Opening the page searches around the saved place, and asks nothing.
     expect(location.requests, 0);
     expect(source.asked.first, (30.04, 31.24, 500));
@@ -123,6 +131,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(location.requests, 1);
     expect(source.asked.last.$1, 30.1);
+    // Where the person is now is named, and the prayer place stays.
+    expect(find.textContaining('المعادي'), findsOneWidget);
+    expect(harness.repository.place, PrayerPlace(30.04, 31.24));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a place chosen since comes before where the phone was', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      location: FakeLocationSource(requestResult: PrayerPlace(30.1, 31.3)),
+    );
+    await tester.tap(find.text('استخدم موقعي الحالي'));
+    await tester.pumpAndSettle();
+    await ProviderScope.containerOf(tester.element(find.byType(MosquesPage)))
+        .read(prayerProvider.notifier)
+        .setPlace(PrayerPlace(31.2, 29.9));
+    await tester.pumpAndSettle();
+    expect(source.asked.last.$1, 31.2);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a refused location is said, around the saved place still', (
+    tester,
+  ) async {
+    final location = FakeLocationSource()..blocking = LocationProblem.denied;
+    await pump(tester, location: location);
+    final asked = source.asked.length;
+    await tester.tap(find.text('استخدم موقعي الحالي'));
+    await tester.pumpAndSettle();
+    expect(location.requests, 1);
+    expect(find.byType(Dialog), findsOneWidget);
+    expect(source.asked.length, asked);
     expect(tester.takeException(), isNull);
   });
 

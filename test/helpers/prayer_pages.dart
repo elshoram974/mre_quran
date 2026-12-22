@@ -92,6 +92,7 @@ Future<PrayerPageHarness> pumpPrayerPage(
   bool fillsScreen = true,
   bool alarmClock = true,
   FakeLocationSource? location,
+  FakePlaceNameSource? names,
   List<Override> overrides = const [],
   List<RouteBase> routes = const [],
   bool googleMaps = true,
@@ -153,7 +154,9 @@ Future<PrayerPageHarness> pumpPrayerPage(
         locationSourceProvider.overrideWithValue(
           location ?? FakeLocationSource(),
         ),
-        placeNameSourceProvider.overrideWithValue(FakePlaceNameSource()),
+        placeNameSourceProvider.overrideWithValue(
+          names ?? FakePlaceNameSource(),
+        ),
         prayerRepositoryProvider.overrideWithValue(harness.repository),
         prayerAlarmsRepositoryProvider.overrideWithValue(harness.alarms),
         prayerAlarmPlatformProvider.overrideWithValue(harness.alarmClock),
