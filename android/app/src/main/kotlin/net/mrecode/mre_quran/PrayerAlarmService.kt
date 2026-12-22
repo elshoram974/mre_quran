@@ -288,6 +288,7 @@ class PrayerAlarmService : Service() {
                     .putExtra(AdhanService.EXTRA_PAYLOAD, config.optString("payload"))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                launchWithEmblem(),
             )
             val builder = NotificationCompat.Builder(context, channel)
                 .setSmallIcon(R.drawable.ic_stat_mre)

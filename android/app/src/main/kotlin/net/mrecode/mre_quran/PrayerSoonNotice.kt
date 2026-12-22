@@ -168,6 +168,7 @@ internal object PrayerSoonNotice {
             .putExtra(AdhanService.EXTRA_PAYLOAD, payload)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        launchWithEmblem(),
     )
 
     private fun dismiss(context: Context, id: Int): PendingIntent = PendingIntent.getBroadcast(

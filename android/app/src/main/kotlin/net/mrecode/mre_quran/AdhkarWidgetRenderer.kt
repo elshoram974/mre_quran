@@ -87,5 +87,6 @@ internal object AdhkarWidgetRenderer {
             if (payload.isNotEmpty()) putExtra(AdhanService.EXTRA_PAYLOAD, payload)
         },
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        launchWithEmblem(),
     )
 }

@@ -2016,6 +2016,7 @@ the same cache.
   (every loader and placeholder is a `LoadingSign`; `AppBarLoading` and `AppLate` are ones already), within the same
   4 s limit. Nothing animates under it, so the first frame seen is that screen, whole. The Mushaf is not shown before
   Android has said whether a notice started the app. Android's theme asks for the icon on every start.
+  (**Not enough for a notice or a widget:** D-199.)
 
 ## D-141: The iPhone widgets fit their size and Larger Text
 
@@ -3287,4 +3288,19 @@ for each prayer stand.
 - **Old notices:** the ids `7007000` and up stay owned by the prayer plan, so a notice an earlier build left is removed.
 - **Not done:** no other notices were merged (the reminder before a prayer, the iqama and the adhkar after are each
   their own, at their own time); the owner is to say which, if any.
+
+## D-199: A tap on a notice asks for the launch screen's star (2026-12-22)
+
+- **Asked:** the owner: the app opened from one of its notifications shows no splash.
+- **Cause:** from Android 12 the launch screen depends on who opens the app. The shade, and a launcher for a widget,
+  ask for the background alone, and the theme's `windowSplashScreenBehavior=icon_preferred` does not override that
+  (read in AOSP 13 to 16). iOS shows its launch screen on every cold start. An app still in memory shows none, as it
+  should.
+- **Decision:** on Android 13 and later, the notices and widgets of the app's own code that open `MainActivity` carry
+  `SPLASH_SCREEN_STYLE_ICON` in their PendingIntent (`LaunchOptions.kt`). Older versions are as they were.
+- **Not covered:** Android 12 and 12L (D-176); the notices the notifications plugin shows (adhkar, fasting, the
+  person's own, and the prayers' when Android's own scheduler fails), as the plugin makes its PendingIntent with no
+  options.
+- **Not verified:** on a phone. It rests on how Android merges the maker's options with the shade's. A PendingIntent
+  made before the update keeps its old options until Android lets go of it, at the latest at a restart.
 

@@ -16,9 +16,12 @@
         <item name="windowSplashScreenAnimationDuration">4500</item>
         <!-- The maker's name under the star (Android 12 and later only). -->
         <item name="android:windowSplashScreenBrandingImage">@drawable/splash_brand</item>
-        <!-- The star and the name show for a start from a notification, a
-             widget or another app too: Android 13 and later otherwise show
-             the paper alone for those. Older versions ignore it. -->
+        <!-- Android 13 and later: the star and the name show for a start that
+             asks for no style of its own (another app, a start from the app
+             itself) instead of the paper alone. It does not cover a tap on a
+             notification, or on a widget that opens the app directly: Android's
+             shade and launcher ask for the paper alone, which this cannot
+             override. Older versions ignore it. -->
         <item name="android:windowSplashScreenBehavior" tools:targetApi="33">icon_preferred</item>
         <item name="postSplashScreenTheme">@style/NormalTheme</item>
     </style>

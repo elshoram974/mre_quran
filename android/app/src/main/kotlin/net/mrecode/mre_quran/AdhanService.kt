@@ -282,6 +282,7 @@ class AdhanService : Service() {
                     )
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                launchWithEmblem(),
             )
             // Opens the adhan's settings in the app; the adhan plays on. The
             // same for every notice, so one request code does.
@@ -292,6 +293,7 @@ class AdhanService : Service() {
                     .putExtra(EXTRA_PAYLOAD, SETTINGS_PAYLOAD)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                launchWithEmblem(),
             )
             val builder = NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_mre)
