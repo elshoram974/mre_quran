@@ -2046,8 +2046,10 @@ the same cache.
   no note to OpenStreetMap carries anything of Google's (a mosque only Google has offers no «أضِف تفاصيل»). Pending
   OpenStreetMap notes are listed as before.
 - **Cost:** 5,000 requests a month free, then US$32 per 1,000 (checked 2026-12-16).
-- **Not verified:** the project's key answered 403 `ACCESS_DENIED` to Places (2026-12-16), so no real answer has been
-  seen; see `docs/GOOGLE_MAPS_SETUP.md`. No device run.
+- **Verified (2026-12-22):** the key answers now (it answered 403 `ACCESS_DENIED` on 2026-12-16). On the Android
+  emulator, around Tahrir Square the list merged Google's and OpenStreetMap's mosques (14 within 500 m, 38 within
+  2 km, none twice by name). Google itself holds entries with different names at one point; they stay apart. The key
+  tried has no application restriction; with one, see `docs/GOOGLE_MAPS_SETUP.md`.
 
 ## D-143: A prayer calendar, a Hijri month at a time
 

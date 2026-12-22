@@ -22,10 +22,11 @@ Restrict the Android key to package `net.mrecode.mre_quran` and the SHA-1 of eac
 installed with: debug, upload, Play App Signing, and AppGallery's if it signs the app. Restrict the iOS key to bundle
 identifier `net.mrecode.mreQuran`.
 
-**Not verified (the key was refused when this was written):** Google's own security page lists the Places (New) and
-Geocoding web services under IP-address restrictions, and says Android and iOS application restrictions "may not be
-fully supported" by older services. The app sends the identity headers (`X-Android-Package`, `X-Android-Cert`,
-`X-Ios-Bundle-Identifier`) as D-142 did for Places; no real answer has been seen from any of these services yet. After enabling the APIs, run the app once and read the log: a `Google Geocoding paused for 30 min: HTTP 403 …`
+**Verified (2026-12-22), with a key that has no application restriction:** Nearby Search, Autocomplete, Place
+Details and Geocoding v4 all answer. **Not verified with a restricted key.** Google's security page says to send the
+identity headers (`X-Android-Package`, `X-Android-Cert`, `X-Ios-Bundle-Identifier`, which the app sends), that
+restrictions "may not be fully supported" by older services, and to check that a request without them is refused.
+After restricting the keys, run the app once and read the log: a `Google Geocoding paused for 30 min: HTTP 403 …`
 line with the API enabled and in the key's list means the application restriction is refused for that API; the app then
 keeps answering from OpenStreetMap, and the choices are a key restricted by API only for that service (copyable from the
 app, so keep its quota low) or leaving Geocoding to OpenStreetMap.
