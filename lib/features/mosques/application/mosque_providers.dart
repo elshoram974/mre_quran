@@ -38,10 +38,9 @@ typedef MosqueSearch = ({double latitude, double longitude, int radius});
 /// With no radius chosen, the search starts close and widens
 /// ([NearbyMosques.radii]) until [NearbyMosques.enough] mosques are found or
 /// the widest has been searched. With one chosen, every mosque within it is
-/// listed; a search that gives as many as the source gives at once
-/// ([MosqueSource.limit]) may have left nearer ones out, so the smaller
-/// circles are searched too. The place is rounded to about 100 m first, so
-/// the same street asks once.
+/// listed; a search whose answer is full ([MosquesFound]) may have left
+/// nearer ones out, so the smaller circles are searched too. The place is
+/// rounded to about 100 m first, so the same street asks once.
 ///
 /// Google is asked once, for the widest circle the search may reach: it
 /// gives the nearest first. When it fails, for any reason, the list is
@@ -84,15 +83,16 @@ final nearbyMosquesProvider = FutureProvider.autoDispose
 
       final fromGoogle = askGoogle();
       var osmFailed = false;
-      Future<List<Mosque>> fromOsm(int radius) async {
-        if (osmFailed) return const [];
+      Future<MosquesFound> fromOsm(int radius) async {
+        const MosquesFound none = (mosques: [], full: false);
+        if (osmFailed) return none;
         try {
           return await source.around(latitude, longitude, radius);
         } on MosqueSourceException catch (error) {
           if ((await fromGoogle).isEmpty) rethrow;
           osmFailed = true;
           AppLogger.debug('OpenStreetMap mosque search failed: $error');
-          return const [];
+          return none;
         }
       }
 
@@ -104,15 +104,15 @@ final nearbyMosquesProvider = FutureProvider.autoDispose
           MosqueMerge.merge(await fromGoogle, osm).where(near);
       if (radius == 0) {
         for (radius in NearbyMosques.radii) {
-          osm.addAll(await fromOsm(radius));
+          osm.addAll((await fromOsm(radius)).mosques);
           if ((await within()).length >= NearbyMosques.enough) break;
         }
       } else {
         final wide = await fromOsm(radius);
-        osm.addAll(wide);
-        if (wide.length >= source.limit) {
+        osm.addAll(wide.mosques);
+        if (wide.full) {
           for (final smaller in NearbyMosques.radii.where((r) => r < radius)) {
-            osm.addAll(await fromOsm(smaller));
+            osm.addAll((await fromOsm(smaller)).mosques);
           }
         }
       }

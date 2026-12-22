@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/core/config/app_config.dart';
+import 'package:mre_quran/core/maps/osm_http.dart';
 import 'package:mre_quran/features/mosques/application/mosque_providers.dart';
 import 'package:mre_quran/features/mosques/data/mosque_source.dart';
 import 'package:mre_quran/features/mosques/domain/mosque.dart';
@@ -12,7 +14,82 @@ import 'package:mre_quran/features/tools/domain/tools_search.dart';
 
 import '../../helpers/mosque_fixtures.dart';
 
+Map<String, Object?> _place(
+  int id,
+  String name,
+  String category,
+  String type, [
+  String? religion,
+]) => {
+  'osm_type': 'node',
+  'osm_id': id,
+  'lat': '30',
+  'lon': '31',
+  'name': name,
+  'category': category,
+  'type': type,
+  'extratags': {'religion': ?religion},
+};
+
+/// Nominatim answering by what is asked for; anything else is refused.
+class _Http extends OsmHttp {
+  _Http(this.answers);
+
+  final Map<String, String> answers;
+
+  final List<String> asked = [];
+
+  @override
+  Future<(int, String)> send(
+    String method,
+    Uri uri, {
+    String? body,
+    ContentType? type,
+    Future<void>? abort,
+  }) async {
+    final amenity = uri.queryParameters['amenity']!;
+    asked.add(amenity);
+    final answer = answers[amenity];
+    return answer == null ? (503, '') : (200, answer);
+  }
+}
+
 void main() {
+  group('A Nominatim search', () {
+    String answer(int mosques, int churches) => jsonEncode([
+      for (var i = 0; i < mosques; i++)
+        _place(i, 'مسجد', 'amenity', 'place_of_worship', 'muslim'),
+      for (var i = 0; i < churches; i++)
+        _place(100 + i, 'كنيسة', 'amenity', 'place_of_worship', 'christian'),
+    ]);
+
+    test('asks once where the answer is mostly mosques', () async {
+      final http = _Http({'place_of_worship': answer(30, 10)});
+      final found = await OsmMosqueSource(http: http).around(30, 31, 1000);
+      expect(http.asked, ['place_of_worship']);
+      expect(found.mosques, hasLength(30));
+      expect(found.full, isTrue);
+    });
+
+    test('asks by name too where other faiths fill the answer', () async {
+      final http = _Http({
+        'place_of_worship': answer(3, 37),
+        'mosque': answer(9, 0),
+      });
+      final found = await OsmMosqueSource(http: http).around(51.5, 0, 1000);
+      expect(http.asked, ['place_of_worship', 'mosque']);
+      // The three of the first answer are among the nine: each once.
+      expect(found.mosques, hasLength(9));
+      expect(found.full, isTrue);
+    });
+
+    test('keeps the first answer when the second fails', () async {
+      final http = _Http({'place_of_worship': answer(3, 37)});
+      final found = await OsmMosqueSource(http: http).around(51.5, 0, 1000);
+      expect(found.mosques, hasLength(3));
+    });
+  });
+
   group('Geo', () {
     test('measures along the earth', () {
       // Tahrir Square to the Giza Zoo: about 4.3 km.
@@ -102,6 +179,9 @@ void main() {
             'lat': '30.0431859',
             'lon': '31.2340165',
             'name': 'مسجد عمر مكرم',
+            'category': 'amenity',
+            'type': 'place_of_worship',
+            'extratags': {'religion': 'muslim'},
             'address': {
               'road': 'شارع عمر مكرم',
               'neighbourhood': 'قصر الدوباره',
@@ -124,10 +204,26 @@ void main() {
       expect(() => OsmMosqueSource.parseNominatim('{}'), throwsFormatException);
     });
 
-    test('asks Nominatim for mosques in a box around the place', () {
+    test('lists no street and no other faith among the mosques', () {
+      final mosques = OsmMosqueSource.parseNominatim(
+        jsonEncode([
+          _place(1, 'حارة الجامع الأحمر', 'highway', 'residential'),
+          _place(2, 'شارع مسجد الرحمة', 'highway', 'secondary'),
+          _place(3, 'كنيسة', 'amenity', 'place_of_worship', 'christian'),
+          _place(4, 'Synagogue', 'amenity', 'place_of_worship'),
+          _place(5, 'مسجد بلا دين', 'amenity', 'place_of_worship'),
+          _place(6, 'الفتح', 'amenity', 'place_of_worship', 'muslim'),
+          _place(7, 'الأقمر', 'building', 'mosque'),
+          _place(8, 'East London Mosque', 'highway', 'bus_stop'),
+        ]),
+      );
+      expect(mosques.map((m) => m.id), ['node/5', 'node/6', 'node/7']);
+    });
+
+    test('asks Nominatim for places of worship in a box around the place', () {
       final uri = OsmMosqueSource.nominatimQuery(30.04449, 31.23571, 1000);
       expect(uri.host, 'nominatim.openstreetmap.org');
-      expect(uri.queryParameters['amenity'], 'mosque');
+      expect(uri.queryParameters['amenity'], 'place_of_worship');
       expect(uri.queryParameters['bounded'], '1');
       final box = uri.queryParameters['viewbox']!
           .split(',')

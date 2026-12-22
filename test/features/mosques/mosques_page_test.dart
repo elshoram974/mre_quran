@@ -774,7 +774,7 @@ class _SlowSource extends FakeMosqueSource {
   final Future<void> _gate;
 
   @override
-  Future<List<Mosque>> around(
+  Future<MosquesFound> around(
     double latitude,
     double longitude,
     int radius,

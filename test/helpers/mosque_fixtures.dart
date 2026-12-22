@@ -83,18 +83,19 @@ class FakeMosqueSource implements MosqueSource {
   /// The notes searches asked for: latitude, longitude, radius.
   final List<(double, double, int)> notesAsked = [];
 
-  @override
+  /// An answer of this many is a full one.
   int limit = 40;
 
   @override
-  Future<List<Mosque>> around(
+  Future<MosquesFound> around(
     double latitude,
     double longitude,
     int radius,
   ) async {
     asked.add((latitude, longitude, radius));
     if (failure case final failure?) throw failure;
-    return byRadius[radius] ?? const [];
+    final found = byRadius[radius] ?? const <Mosque>[];
+    return (mosques: found, full: found.length >= limit);
   }
 
   @override

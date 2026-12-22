@@ -3173,3 +3173,13 @@ the same cache.
   evidence reference. The Quran's words, and the headings inside a dhikr's Arabic recitation, stay Arabic. In English
   the surah's sheet now titles with the Latin name and shows its meaning under it.
 - **The name in the recent apps list** follows the phone's language, as the launcher's does (already so).
+
+## D-191: OpenStreetMap's mosques are places of worship, not streets (2026-12-22)
+
+- **Found (real answers, around Tahrir Square):** asked for `amenity=mosque`, Nominatim matches the word in names:
+  30 of 35 results were streets («حارة الجامع», «شارع مسجد الرحمة»), listed as mosques, and on a phone without
+  Google's map they were most of the list. Overpass, the fallback, was down on both servers that day.
+- **Now:** Nominatim is asked for `amenity=place_of_worship`, and only Muslims' places (or a mosque by its name where
+  no faith is given, or `building=mosque`) are kept: 31 of 40 there. Where that answer is full and mostly other
+  faiths' (East London: 3 of 40), `amenity=mosque` is asked as well and filtered the same way (9 more).
+- A full answer is told by the source (`MosquesFound.full`), since what is left after filtering no longer shows it.
