@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_alerts.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
+import 'package:mre_quran/features/prayer/domain/prayer_tuning.dart';
 
 /// Tromso, Norway: the sun does not set in midsummer or rise in midwinter.
 final _tromso = PrayerPlace(69.6492, 18.9553);
@@ -9,6 +10,85 @@ final _midwinter = DateTime(2026, 12, 21, 12);
 const _method = PrayerMethod.muslimWorldLeague;
 
 void main() {
+  group('the day and the order of the times, all year', () {
+    void eachDay(
+      PrayerPlace place,
+      void Function(DateTime date, PrayerDay day) check, {
+      PrayerTuning tuning = PrayerTuning.none,
+    }) {
+      for (var i = 1; i <= 365; i++) {
+        final date = DateTime(2026, 1, i, 12);
+        check(
+          date,
+          PrayerDay.compute(
+            place,
+            PrayerMethod.forPlace(place),
+            date,
+            tuning: tuning,
+          ),
+        );
+      }
+    }
+
+    List<DateTime> order(PrayerDay day) => [
+      day.fajr,
+      day.sunrise,
+      day.dhuhr,
+      day.asr,
+      day.maghrib,
+      day.isha,
+    ];
+
+    for (final (name, place) in [
+      // Beside the date line, where the library's noon wraps to the next day.
+      ('Fiji', PrayerPlace(-18.1333, 178.4167)),
+      ('Midway', PrayerPlace(28.2167, -177.3667)),
+      // Far from the phone's zone, noon falls after midnight there.
+      ('Apia', PrayerPlace(-13.8333, -171.7333)),
+      // Near the pole, the afternoon can fall after sunset.
+      ('Resolute', PrayerPlace(74.6956, -94.8292)),
+      ('Inuvik', PrayerPlace(68.3497, -133.7167)),
+    ]) {
+      test('$name: Dhuhr on the day asked and the times in order', () {
+        eachDay(place, (date, day) {
+          expect(
+            (day.dhuhr.month, day.dhuhr.day),
+            (date.month, date.day),
+            reason: '$date',
+          );
+          final times = order(day);
+          for (var i = 1; i < times.length; i++) {
+            expect(
+              times[i].isAfter(times[i - 1]),
+              isTrue,
+              reason: '$date $times',
+            );
+          }
+        });
+      });
+    }
+
+    test('beside the date line the times are the place’s own', () {
+      eachDay(PrayerPlace(-18.1333, 178.4167), (date, day) {
+        expect(day.estimated, isFalse, reason: '$date');
+      });
+    });
+
+    test('the person’s own minutes never make a day estimated', () {
+      eachDay(
+        PrayerPlace(30.0444, 31.2357),
+        (date, day) => expect(day.estimated, isFalse, reason: '$date'),
+        tuning: const PrayerTuning(
+          offsets: {
+            DailyPrayer.fajr: PrayerTuning.maxOffset,
+            DailyPrayer.maghrib: -PrayerTuning.maxOffset,
+            DailyPrayer.isha: -PrayerTuning.maxOffset,
+          },
+        ),
+      );
+    });
+  });
+
   group('where the sun neither rises nor sets', () {
     for (final (name, day) in [
       ('midnight sun', _midsummer),

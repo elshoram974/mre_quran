@@ -258,6 +258,16 @@ const List<_Region> _regions = [
   _Region(15.0, 72.0, -168.0, -52.0, PrayerMethod.northAmerica),
 ];
 
+/// The instants the library worked out for one day.
+typedef _Times = ({
+  DateTime fajr,
+  DateTime sunrise,
+  DateTime dhuhr,
+  DateTime asr,
+  DateTime maghrib,
+  DateTime isha,
+});
+
 /// The times of one day.
 @immutable
 class PrayerDay {
@@ -285,8 +295,13 @@ class PrayerDay {
   /// [tuning] says: the minutes added to each prayer, the height above sea
   /// level (which brings sunrise earlier and Maghrib later), and summer time.
   ///
-  /// Where the sun does not rise or set on [date] the times are those of
-  /// [polarFallbackLatitude] and [estimated] is true.
+  /// The day is the one whose Dhuhr falls on [date] by the phone's clock:
+  /// beside the date line, or for a place far from the phone's zone, that is
+  /// not the day of the same number where the place is.
+  ///
+  /// Where the sun does not rise or set on [date], or the times would not
+  /// follow each other, they are those of [polarFallbackLatitude] and
+  /// [estimated] is true.
   factory PrayerDay.compute(
     PrayerPlace place,
     PrayerMethod method,
@@ -302,38 +317,98 @@ class PrayerDay {
       ..asr = tuning.offsetOf(DailyPrayer.asr)
       ..maghrib = tuning.offsetOf(DailyPrayer.maghrib) + horizon.sunset
       ..isha = tuning.offsetOf(DailyPrayer.isha);
-    final day = DateComponents.from(date);
-    var estimated = false;
-    PrayerTimes times;
-    try {
-      times = PrayerTimes(
-        Coordinates(place.latitude, place.longitude),
-        day,
+    // Within a few degrees of the date line the library puts noon a day late
+    // on some days of the year and breaks the night with it, so the times are
+    // worked out an hour of longitude away from it and moved back.
+    final nudge = place.longitude.abs() <= _dateLineReach
+        ? 0
+        : place.longitude.sign.toInt();
+    final longitude = place.longitude - 15.0 * nudge;
+    _Times at(double latitude, DateTime day) {
+      final times = PrayerTimes(
+        Coordinates(latitude, longitude),
+        DateComponents.from(day),
         parameters,
       );
-    } on ArgumentError {
-      // No sunrise or sunset today (or tomorrow, which the night's length
-      // needs): the library throws on the missing time.
-      estimated = true;
-      times = PrayerTimes(
-        Coordinates(
-          place.latitude < 0 ? -polarFallbackLatitude : polarFallbackLatitude,
-          place.longitude,
-        ),
-        day,
-        parameters,
+      final back = Duration(hours: -nudge);
+      return (
+        fajr: times.fajr.add(back),
+        sunrise: times.sunrise.add(back),
+        dhuhr: times.dhuhr.add(back),
+        asr: times.asr.add(back),
+        maghrib: times.maghrib.add(back),
+        isha: times.isha.add(back),
       );
     }
-    final summer = Duration(minutes: tuning.daylight.shiftOn(date));
+
+    (_Times, bool) timesOf(DateTime day) {
+      try {
+        final times = at(place.latitude, day);
+        if (_follow(times, tuning)) return (times, false);
+      } on ArgumentError {
+        // No sunrise or sunset on the day (or the next, which the night's
+        // length needs): the library throws on the missing time.
+      }
+      final latitude = place.latitude < 0
+          ? -polarFallbackLatitude
+          : polarFallbackLatitude;
+      return (at(latitude, day), true);
+    }
+
+    // How many days after [date] the Dhuhr of [times] falls on this phone.
+    int daysOff(_Times times) {
+      final noon = times.dhuhr.toLocal();
+      return DateTime.utc(
+        noon.year,
+        noon.month,
+        noon.day,
+      ).difference(DateTime.utc(date.year, date.month, date.day)).inDays;
+    }
+
+    var (times, estimated) = timesOf(date);
+    var off = daysOff(times);
+    if (off != 0) {
+      (times, estimated) = timesOf(
+        DateTime(date.year, date.month, date.day - off),
+      );
+      off = daysOff(times);
+    }
+    // A noon next to midnight can step over a day of the calendar: the other
+    // day's times are moved onto it.
+    final shift = Duration(days: -off, minutes: tuning.daylight.shiftOn(date));
+    DateTime local(DateTime time) => time.add(shift).toLocal();
     return PrayerDay(
-      fajr: times.fajr.toLocal().add(summer),
-      sunrise: times.sunrise.toLocal().add(summer),
-      dhuhr: times.dhuhr.toLocal().add(summer),
-      asr: times.asr.toLocal().add(summer),
-      maghrib: times.maghrib.toLocal().add(summer),
-      isha: times.isha.toLocal().add(summer),
+      fajr: local(times.fajr),
+      sunrise: local(times.sunrise),
+      dhuhr: local(times.dhuhr),
+      asr: local(times.asr),
+      maghrib: local(times.maghrib),
+      isha: local(times.isha),
       estimated: estimated,
     );
+  }
+
+  /// The longitude past which the date line is close enough to upset the
+  /// library (its noon wraps within about four degrees of it).
+  static const double _dateLineReach = 170;
+
+  /// Whether [times], without the person's own minutes, come one after the
+  /// other; near the poles the afternoon can fall after sunset.
+  static bool _follow(_Times times, PrayerTuning tuning) {
+    DateTime plain(DateTime time, DailyPrayer prayer) =>
+        time.subtract(Duration(minutes: tuning.offsetOf(prayer)));
+    final order = <DateTime>[
+      plain(times.fajr, DailyPrayer.fajr),
+      times.sunrise,
+      plain(times.dhuhr, DailyPrayer.dhuhr),
+      plain(times.asr, DailyPrayer.asr),
+      plain(times.maghrib, DailyPrayer.maghrib),
+      plain(times.isha, DailyPrayer.isha),
+    ];
+    for (var i = 1; i < order.length; i++) {
+      if (!order[i].isAfter(order[i - 1])) return false;
+    }
+    return true;
   }
 
   /// Dawn.

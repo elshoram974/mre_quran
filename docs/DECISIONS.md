@@ -3036,3 +3036,13 @@ the same cache.
 - **An iPhone shares the App Store alone:** the footer of anything shared named Google Play and AppGallery on iOS too,
   which Apple's guideline 2.3.10 refuses. `storeLinksProvider` keeps only the App Store link on an Apple install
   (`appStoreProvider`); Android installs name all three as before.
+- **The day's times are the day whose Dhuhr falls on it:** beside the date line, and for a place picked far from the
+  phone's zone, the times were those of the day before or after. `PrayerDay.compute` now reads where Dhuhr falls and
+  asks for the day that puts it on the one wanted. Within ten degrees of the date line the library's noon also wraps a
+  day late on some dates and broke that night's Fajr and Isha; the times there are worked out 15 degrees away and moved
+  back an hour.
+- **Times that would not follow each other are estimated:** near the poles Asr could fall after Maghrib. Such a day now
+  takes the times of 48.5 degrees and says so, as a day with no sunrise does. The person's own minutes are left out of
+  that check. All 418 zones of `zone.tab` were scanned for 2026 with the phone in each zone: no day off and none out of
+  order. With the phone in Cairo and the place in Alaska or Tahiti one date a year (the night Egypt moves its clocks)
+  still shows the next day's Dhuhr.
