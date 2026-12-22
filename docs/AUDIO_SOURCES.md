@@ -27,7 +27,8 @@ copy in the repository.
 which part of it is used. `tool/audio/build_adhan_audio.py` downloads each once, refuses one whose SHA-256
 differs, and then cuts and cleans every one the same way: rumble below 80 Hz removed, silence at both ends
 removed (the adhan starts at once), loudness set to -16 LUFS with a true peak of -1.5 dBTP (measured, then
-applied linearly), a short fade at each end, mono AAC without the source's tags. It writes the bundled
+applied linearly; a recording whose peaks would clip at that loudness gives a `limit` instead, and is gained and
+peak limited), a short fade at each end, mono AAC without the source's tags. It writes the bundled
 files to `android/app/src/main/res/raw` and the others to the media repository (`--media`), then
 `assets/adhan/voices.json` with each file's size and SHA-256. Never edit those outputs by hand.
 
@@ -63,18 +64,20 @@ earlier set by another author (Egyptian pronunciation) was dropped.
 
 | id | Bundled as | File in the zip | Its SHA-256 | Cut |
 |---|---|---|---|---|
-| `near_fajr` (Fajr) | `res/raw/prayer_near_fajr.m4a` (17,860 B, SHA-256 `6f1e9df5…c210da7`) | `fajrsoon.wav` | `4363b709…deced5d` | 1.17 to 4.65 s |
-| `near_dhuhr` (Dhuhr) | `res/raw/prayer_near_dhuhr.m4a` (19,259 B, SHA-256 `9f734593…02567bc`) | `zohrsoon.wav` | `3cfcf25f…dbf4e5c` | 0.93 to 4.7 s |
-| `near_jumuah` (Friday prayer) | `res/raw/prayer_near_jumuah.m4a` (18,253 B, SHA-256 `a6516aaa…77addbb`) | `gom3asoon.wav` | `5dfa7e62…4046a5f` | 0.0 to 3.55 s |
-| `near_asr` (Asr) | `res/raw/prayer_near_asr.m4a` (18,495 B, SHA-256 `e18d1c7b…8f677d7`) | `asrsoon.wav` | `db6472ee…1ac866a` | 0.78 to 4.45 s |
-| `near_maghrib` (Maghrib) | `res/raw/prayer_near_maghrib.m4a` (19,377 B, SHA-256 `50658bc5…a786d23`) | `maghribsoon.wav` | `f02f21dc…49c478b` | 0.77 to 4.5 s |
-| `near_isha` (Isha) | `res/raw/prayer_near_isha.m4a` (18,599 B, SHA-256 `b212eddc…63108fd`) | `eshasoon.wav` | `a0ce9ede…8e63b56` | 0.67 to 4.15 s |
+| `near_fajr` (Fajr) | `res/raw/prayer_near_fajr.m4a` (18,037 B, SHA-256 `3ffbeb9b…89dcfbc`) | `fajrsoon.wav` | `4363b709…deced5d` | 1.17 to 4.65 s |
+| `near_dhuhr` (Dhuhr) | `res/raw/prayer_near_dhuhr.m4a` (19,138 B, SHA-256 `513d2450…27ee1299`) | `zohrsoon.wav` | `3cfcf25f…dbf4e5c` | 0.93 to 4.7 s |
+| `near_jumuah` (Friday prayer) | `res/raw/prayer_near_jumuah.m4a` (18,194 B, SHA-256 `a1b192b5…9e63c54e`) | `gom3asoon.wav` | `5dfa7e62…4046a5f` | 0.0 to 3.55 s |
+| `near_asr` (Asr) | `res/raw/prayer_near_asr.m4a` (17,980 B, SHA-256 `50a98db7…9e0a0483`) | `asrsoon.wav` | `db6472ee…1ac866a` | 0.78 to 4.45 s |
+| `near_maghrib` (Maghrib) | `res/raw/prayer_near_maghrib.m4a` (19,231 B, SHA-256 `1b4d4466…cc3f21a2`) | `maghribsoon.wav` | `f02f21dc…49c478b` | 0.77 to 4.5 s |
+| `near_isha` (Isha) | `res/raw/prayer_near_isha.m4a` (18,255 B, SHA-256 `ea0f3faa…24ec5377`) | `eshasoon.wav` | `a0ce9ede…8e63b56` | 0.67 to 4.15 s |
 
 - **Checked by machine.** Whisper heard «اقتربت صلاة الفجر / العصر / المغرب / العشاء» exactly, Dhuhr's first word
   as «اختربت» in some runs, and the Friday prayer's only after loudness normalisation. **Listen to each once before a
   release.** No page says who the voice is: ask the uploader (W6 in `docs/AUDIO_PENDING_LICENCES.md`).
 - **Size.** About 18 KB each at 40 kb/s mono AAC (3.3 to 3.5 s), 28 to 30 KB as an iOS sound at 16 kHz; with the
-  iqama, about 160 KB on Android. All six are evened out to -21 LUFS. **Android.** Each notification channel plays its
+  iqama, about 160 KB on Android. All six are at about -16 LUFS like the adhan and the iqama, with a peak limiter
+  (`limit` in the sources file) because the voice's peaks would clip it otherwise; until D-186 they were at -21 LUFS,
+  5 dB quieter than everything else. True peaks -1.6 to -2.8 dBTP. **Android.** Each notification channel plays its
   own sound (`ReminderChannel.sound`): the iqama's, and one for each of the six prayers; a channel keeps the sound it
   was made with, so the old `prayer_soon` channel is removed at start-up. **iOS.** The sounds are installed in
   `Library/Sounds` with the adhan's.
@@ -127,7 +130,7 @@ repository (branch `global`); every new media file goes there; see its `README.m
 |---|---|---|---|---|
 | `default` (bundled, `adhan_default.m4a`) | Adhan | Nasser Al-Qatami, [abodehq/Athan-MP3](https://github.com/abodehq/Athan-MP3/tree/cf1a9dd4f1e5e10009439099c5af74479ad332c0/Sounds); original `b30f4e2c…6b92fbe` | `d275029f…74cad298` | 1,080,038 |
 | `default_fajr` (bundled, `adhan_fajr.m4a`) | Fajr | Mishary Rashid Alafasy, Maqam Hijaz, [archive.org](https://archive.org/details/adhan-call-to-prayer-mishary-rashid-alafasy-fajr-maqam-hijaz-hd-320-kbps-1) | `12dc0334…50ffea2` | 1,818,143 |
-| `dua_after_adhan_shaarawy` (bundled, `dua_after_adhan_shaarawy.m4a`; the media repository keeps it too, for versions of the app before D-182 that download it) | Dua | Sheikh Al-Shaarawy, the whole first file of [his duas on archive.org](https://archive.org/details/AD3YA---SHEKH---METOLLYAL---SHA3RAWY---MP3---Qass--nabwy--MP3) (68 s, kept at 64 kb/s) | `d03e57bf…e268bc2` (562,360 B, cleaned); original `e23caaf9…bbaefb49` | 1,092,127 |
+| `dua_after_adhan_shaarawy` (bundled, `dua_after_adhan_shaarawy.m4a`; the media repository keeps it too, for versions of the app before D-182 that download it) | Dua | Sheikh Al-Shaarawy, the whole first file of [his duas on archive.org](https://archive.org/details/AD3YA---SHEKH---METOLLYAL---SHA3RAWY---MP3---Qass--nabwy--MP3) (68 s, kept at 64 kb/s) | `549790d5…7bfd05` (562,134 B, cleaned, peak limited since D-186: the earlier file `d03e57bf…e268bc2` clipped at +0.6 dBTP, and the media repository still holds it); original `e23caaf9…bbaefb49` | 1,092,127 |
 | `dua_after_adhan_mishary` (downloaded) | Dua | The same Mishary recording as `mishary_alafasy`, from 3:55 (17 s, kept at 64 kb/s; a cut, so no original to fall back to) | `9fada8bd…f89647f4` | 143,511 |
 | `egypt_harak` | Adhan | Abdulnasser Harak, Egypt, [archive.org](https://archive.org/details/adhan-from-egypt-abdulnasser-harak) | `8183c49c…c14590b` (2,616,292 B, cleaned); original `38a60f60…0d4c648` | 4,323,885 |
 | `mishary_alafasy` | Adhan | Mishary Rashid Alafasy, [archive.org](https://archive.org/details/VeryBeautifulAdhaanByMisharyAlAfasy), up to 3:51 | `fbacac1c…c889ca6` (2,828,271 B, cleaned); original `abba1e6a…b086a627` | 4,124,871 |

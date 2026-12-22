@@ -12,6 +12,10 @@ Then it is cut, cleaned, and evened out the same way:
      measured first, then applied linearly so the voice keeps its dynamics),
   5. a 30 ms fade in and a 400 ms fade out (a recording may give its own
      "fadeIn" and "fadeOut"), so nothing clicks,
+     A recording that cannot reach that loudness without clipping (a noisy old
+     one, or a short voice with tall peaks) gives "limit", a ceiling in dBFS:
+     the loudness is then reached by gain and a peak limiter instead, and the
+     result still has to stay under 0 dBTP,
   6. mono AAC in an .m4a, without the source's tags or cover art.
 
 Besides the adhan voices, the file lists the short sounds of the reminders:
@@ -102,6 +106,14 @@ def duration(path: pathlib.Path) -> float:
     return float(out.strip())
 
 
+def measure(path: pathlib.Path) -> tuple[float, float]:
+    """The integrated loudness in LUFS and the true peak in dBTP of [path]."""
+    report = run("ffmpeg", "-v", "info", "-i", str(path), "-af",
+                 "loudnorm=print_format=json", "-f", "null", "-")
+    found = json.loads(report[report.rindex("{"):report.rindex("}") + 1])
+    return float(found["input_i"]), float(found["input_tp"])
+
+
 def build(source: pathlib.Path, recording: dict, loudness: dict,
           target: pathlib.Path, bitrate: str, work: pathlib.Path) -> None:
     cut = work / f"{recording['id']}.cut.wav"
@@ -128,19 +140,43 @@ def build(source: pathlib.Path, recording: dict, loudness: dict,
     # A short phrase keeps the end of its last word: its own "fadeOut".
     fade = recording.get("fadeOut", 0.4)
     fade_out = max(0.0, length - fade)
-    run("ffmpeg", "-y", "-v", "error", "-i", str(cut), "-af",
-        f"loudnorm={level}:linear=true"
-        f":measured_I={measured['input_i']}"
-        f":measured_TP={measured['input_tp']}"
-        f":measured_LRA={measured['input_lra']}"
-        f":measured_thresh={measured['input_thresh']}"
-        f":offset={measured['target_offset']},"
-        f"afade=t=in:d={recording.get('fadeIn', 0.03)},"
-        f"afade=t=out:st={fade_out:.3f}:d={fade},"
-        "aresample=44100",
-        "-ac", "1", "-c:a", "aac", "-b:a", bitrate,
-        "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact",
-        "-movflags", "+faststart", str(target))
+    fades = (f"afade=t=in:d={recording.get('fadeIn', 0.03)},"
+             f"afade=t=out:st={fade_out:.3f}:d={fade}")
+
+    def encode(filters: str) -> None:
+        run("ffmpeg", "-y", "-v", "error", "-i", str(cut), "-af", filters,
+            "-ac", "1", "-c:a", "aac", "-b:a", bitrate,
+            "-map_metadata", "-1", "-fflags", "+bitexact",
+            "-flags:a", "+bitexact", "-movflags", "+faststart", str(target))
+
+    ceiling = recording.get("limit")
+    if ceiling is None:
+        encode(f"loudnorm={level}:linear=true"
+               f":measured_I={measured['input_i']}"
+               f":measured_TP={measured['input_tp']}"
+               f":measured_LRA={measured['input_lra']}"
+               f":measured_thresh={measured['input_thresh']}"
+               f":offset={measured['target_offset']},"
+               f"{fades},aresample=44100")
+    else:
+        # The limiter takes some of the loudness with it, so the gain is
+        # raised until the result has the loudness asked for. It works four
+        # times over the sample rate, so it sees the peaks between samples.
+        gain = loudness["integrated"] - float(measured["input_i"])
+        for _ in range(6):
+            encode(f"volume={gain:.2f}dB,aresample=176400,"
+                   f"alimiter=limit={10 ** (ceiling / 20):.3f}:attack=5"
+                   f":release=60:level=false,aresample=44100,{fades}")
+            missed = loudness["integrated"] - measure(target)[0]
+            if abs(missed) <= 0.25:
+                break
+            gain += missed
+    integrated, peak = measure(target)
+    print(f"  {recording['id']}: {integrated:.1f} LUFS, true peak "
+          f"{peak:.1f} dBTP")
+    if ceiling is not None and peak >= 0:
+        sys.exit(f"{recording['id']}: clips at {peak:.1f} dBTP; "
+                 "lower its limit or raise its bitrate")
 
 
 def main() -> None:

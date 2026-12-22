@@ -63,6 +63,7 @@
       "url": "https://archive.org/download/AD3YA---SHEKH---METOLLYAL---SHA3RAWY---MP3---Qass--nabwy--MP3/1.MP3",
       "sha256": "e23caaf95d88e0db22541bb1e8c2e05c0943377c6597ee4f7f31ef62bbaefb49",
       "checked": "Whisper transcript: «اللهم رب هذه الدعوة التامة والصلاة القائمة آت سيدنا محمدًا الوسيلة والفضيلة والدرجة الرفيعة وابعثه اللهم المقام المحمود الذي وعدته», then his own praise and salat on the Prophet. «والدرجة الرفيعة» is not in the narration of Bukhari 614.",
+      "limit": -3,
       "bitrate": "64k"
     },
     {
@@ -207,10 +208,7 @@
       "bitrate": "40k",
       "iosRate": 16000,
       "iosClip": "prayer_near_fajr",
-      "loudness": {
-        "integrated": -21,
-        "truePeak": -3
-      },
+      "limit": -3,
       "zipEntry": "fajrsoon.wav",
       "entrySha256": "4363b709d445f2cdac28d00010a66a23de69f5978e98e947ada37483fdeced5d"
     },
@@ -233,10 +231,7 @@
       "bitrate": "40k",
       "iosRate": 16000,
       "iosClip": "prayer_near_dhuhr",
-      "loudness": {
-        "integrated": -21,
-        "truePeak": -3
-      },
+      "limit": -3,
       "zipEntry": "zohrsoon.wav",
       "entrySha256": "3cfcf25fee0a1df0d5231bb7a42f65a9f4470d32aee73a52c4298bc89dbf4e5c"
     },
@@ -261,10 +256,7 @@
       "iosClip": "prayer_near_jumuah",
       "zipEntry": "gom3asoon.wav",
       "entrySha256": "5dfa7e62e6da0731e5c202836e388b18407fd9110adc9248b6f483f724046a5f",
-      "loudness": {
-        "integrated": -21,
-        "truePeak": -3
-      }
+      "limit": -3
     },
     {
       "id": "near_asr",
@@ -285,10 +277,7 @@
       "bitrate": "40k",
       "iosRate": 16000,
       "iosClip": "prayer_near_asr",
-      "loudness": {
-        "integrated": -21,
-        "truePeak": -3
-      },
+      "limit": -3.5,
       "zipEntry": "asrsoon.wav",
       "entrySha256": "db6472ee98dee810da8e6cb07aa9bef16408c5e6207606aa009bdcd591ac866a"
     },
@@ -311,10 +300,7 @@
       "bitrate": "40k",
       "iosRate": 16000,
       "iosClip": "prayer_near_maghrib",
-      "loudness": {
-        "integrated": -21,
-        "truePeak": -3
-      },
+      "limit": -3,
       "zipEntry": "maghribsoon.wav",
       "entrySha256": "f02f21dc88eedd574a96818a47a403b712d40720eb45c7bc7c2a7864249c478b"
     },
@@ -337,10 +323,7 @@
       "bitrate": "40k",
       "iosRate": 16000,
       "iosClip": "prayer_near_isha",
-      "loudness": {
-        "integrated": -21,
-        "truePeak": -3
-      },
+      "limit": -3,
       "zipEntry": "eshasoon.wav",
       "entrySha256": "a0ce9edeed870c1882f2517ced5e877accd54f79931e3b65fd87476dd8e63b56"
     },
