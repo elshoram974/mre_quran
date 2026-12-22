@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_map/flutter_map.dart' as osm;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart' as google;
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
@@ -216,6 +218,42 @@ void main() {
     );
     expect(find.byTooltip(expand), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Google\'s map is made once its page has come in', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [googleMapsAvailableProvider.overrideWith((ref) => true)],
+        child: MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.light,
+          home: const Scaffold(),
+        ),
+      ),
+    );
+    unawaited(
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .push(
+            MaterialPageRoute<void>(
+              builder: (context) => const Scaffold(
+                body: AppPinMap(
+                  initial: (latitude: 30.04, longitude: 31.24),
+                  zoom: 16,
+                ),
+              ),
+            ),
+          ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(AppPinMap), findsOneWidget);
+    expect(find.byType(google.GoogleMap), findsNothing);
+    await tester.pumpAndSettle();
+    expect(find.byType(google.GoogleMap), findsOneWidget);
   });
 
   testWidgets('on Google the zoom buttons zoom one step', (tester) async {

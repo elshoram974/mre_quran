@@ -27,10 +27,16 @@ class AppPageScaffold extends StatelessWidget {
     required this.title,
     required this.body,
     this.loading = false,
+    this.scrollEdge = true,
   });
 
   /// Bar title.
   final String title;
+
+  /// Whether iOS fades what scrolls under the bar. Off where a map starts
+  /// right under it: nothing scrolls there, and the fade only washes the map
+  /// and lays one more layer over the phone's own view.
+  final bool scrollEdge;
 
   /// Page content.
   final Widget body;
@@ -81,6 +87,7 @@ class AppPageScaffold extends StatelessWidget {
         topEdgeFade: false,
         appBar: AppGlassBar(
           title: title,
+          scrollEdge: scrollEdge,
           leading: GlassButton(
             icon: const BackButtonIcon(),
             label: context.l10n.back,

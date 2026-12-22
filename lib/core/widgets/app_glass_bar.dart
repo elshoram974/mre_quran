@@ -18,6 +18,7 @@ class AppGlassBar extends StatelessWidget implements PreferredSizeWidget {
     required this.title,
     this.leading,
     this.actions,
+    this.scrollEdge = true,
   });
 
   /// Bar title.
@@ -29,6 +30,9 @@ class AppGlassBar extends StatelessWidget implements PreferredSizeWidget {
   /// The buttons after the title.
   final List<Widget>? actions;
 
+  /// Whether the fade under the bar is drawn.
+  final bool scrollEdge;
+
   @override
   Size get preferredSize => const Size.fromHeight(AppTokens.appBarHeight);
 
@@ -38,13 +42,14 @@ class AppGlassBar extends StatelessWidget implements PreferredSizeWidget {
     // first line (`pagePadding`), so a page at rest is never washed.
     clipBehavior: Clip.none,
     children: [
-      const PositionedDirectional(
-        top: 0,
-        start: 0,
-        end: 0,
-        bottom: -AppTokens.pageEdge,
-        child: IgnorePointer(child: _ScrollEdge()),
-      ),
+      if (scrollEdge)
+        const PositionedDirectional(
+          top: 0,
+          start: 0,
+          end: 0,
+          bottom: -AppTokens.pageEdge,
+          child: IgnorePointer(child: _ScrollEdge()),
+        ),
       GlassAppBar(title: Text(title), leading: leading, actions: actions),
     ],
   );

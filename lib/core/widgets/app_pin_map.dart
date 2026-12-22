@@ -108,6 +108,46 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
   final osm.MapController _osm = osm.MapController();
   bool? _usesGoogle;
 
+  /// Whether the page has come in. Google's map is a view of the phone's own,
+  /// and one made while its page is still sliding in makes the slide stutter.
+  bool _shown = false;
+  bool _asked = false;
+  ModalRoute<Object?>? _route;
+  Animation<double>? _transition;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_asked) return;
+    _asked = true;
+    _route = ModalRoute.of(context);
+    _showWhenIn();
+  }
+
+  void _showWhenIn() {
+    if (!mounted) return;
+    final route = _route;
+    // A route is first built offstage, and its animation then reads as
+    // complete: wait until it is on screen.
+    if (route != null && route.offstage) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _showWhenIn());
+      return;
+    }
+    final transition = route?.animation;
+    if (transition == null || transition.isCompleted) {
+      if (!_shown) setState(() => _shown = true);
+      return;
+    }
+    _transition = transition..addStatusListener(_onTransition);
+  }
+
+  void _onTransition(AnimationStatus status) {
+    if (!status.isCompleted) return;
+    _transition?.removeStatusListener(_onTransition);
+    _transition = null;
+    if (mounted) setState(() => _shown = true);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -126,6 +166,7 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
   @override
   void dispose() {
     if (widget.controller?._map == this) widget.controller?._map = null;
+    _transition?.removeStatusListener(_onTransition);
     _osm.dispose();
     super.dispose();
   }
@@ -183,11 +224,12 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
     return Stack(
       children: [
         RepaintBoundary(
-          // No map for the moment the phone is asked which it can draw.
+          // No map for the moment the phone is asked which it can draw, and
+          // none of Google's while the page is still coming in.
           child: switch (available) {
-            null => const SizedBox.expand(),
-            true => _googleMap(),
+            true when _shown => _googleMap(),
             false => _osmMap(context),
+            _ => const SizedBox.expand(),
           },
         ),
         const IgnorePointer(child: Center(child: AppMapPin())),

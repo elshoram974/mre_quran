@@ -138,6 +138,7 @@ class _MosqueAddPageState extends ConsumerState<MosqueAddPage> {
     return AppPageScaffold(
       title: existing == null ? l10n.mosqueAddTitle : l10n.mosqueDetailsAdd,
       loading: _sending || _locating,
+      scrollEdge: false,
       // Below the floating iOS bar: the map never lies under it.
       body: SafeArea(
         bottom: false,

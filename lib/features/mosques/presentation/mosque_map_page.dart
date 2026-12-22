@@ -43,6 +43,7 @@ class _MosqueMapPageState extends ConsumerState<MosqueMapPage> {
     return AppPageScaffold(
       title: l10n.mosqueMapTitle,
       loading: _locating,
+      scrollEdge: false,
       // Below the floating iOS bar: nothing here scrolls under it.
       body: SafeArea(
         bottom: false,
