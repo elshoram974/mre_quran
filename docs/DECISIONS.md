@@ -2699,8 +2699,7 @@ the same cache.
   list twice, the EveryAyah file of each ayah (`warsh-dosary`) and the recording of each surah
   (`warsh-dosary-surah`, named so); the owner may drop either. Reads 27, 134, 16, 80 and 14 failed the check
   (27 to 67 % of boundaries in a pause) and are not offered.
-- **Not covered:** (1) read 270 surah 39 (above): replace the file with a constant-bitrate copy hosted in
-  `mre_quran_global` (the timings would need measuring again against it), or drop read 270. (2) Resuming in the second
+- **Not covered:** (1) read 270 surah 39 (above), since done: D-188. (2) Resuming in the second
   half of one of the split ayahs resumes at its first half (`LastPlayed` has no half). (3) A Hafs reciter heard on a
   Qalun, Ad-Douri or Warsh Mushaf still plays a split ayah's whole file for each half: `ClipCuts` has the 20 cuts
   of D-175 for two Warsh reciters only, and 37 (Qalun), 33 (Ad-Douri) and 37 (Warsh) more splits now show as halves
@@ -3079,13 +3078,25 @@ the same cache.
   that check. All 418 zones of `zone.tab` were scanned for 2026 with the phone in each zone: no day off and none out of
   order. With the phone in Cairo and the place in Alaska or Tahiti one date a year (the night Egypt moves its clocks)
   still shows the next day's Dhuhr.
-- **Exact seeking in the one variable bit rate file, once it is on the phone:** read 270's surah 39 is read up to the
-  ayah asked for (`SurahRecording.variableRateSurahs`; index seeking on Android, precise timing on iOS). Not while it is
-  streamed: each ayah would download the 32 MB file up to its place again. Tested in units only, not heard on a device.
-- **The three Warsh reads were checked the same way** (2026-12-22): all 342 files are of one bit rate, none has a Xing
-  header. Only read 270 surah 39 needs exact seeking.
+- **The three Warsh reads were checked for a changing bit rate** (2026-12-22): all 342 files are of one bit rate,
+  none has a Xing header. Read 270's surah 39 is the only such file (D-188).
 - **Time zones:** a one-time notice is now handed to the phone as a UTC instant, so a zone rule newer on the phone than
   in the app no longer moves it. `timezone` is 0.11.2 (2026e) and the full database (`latest_all.dart`) is loaded: the
   short one lacks 106 of the 418 zones of `zone.tab`, Kuwait, Bahrain, Muscat and Kuala Lumpur among them, where each
   start of planning reported an unreadable zone and used a look-alike. The full one adds about 180 KB and a few
   milliseconds. Repeating reminders are still given in the device's zone; only Havana differs from macOS's database.
+
+## D-188: A surah file that cannot be sought is served by the app at one bit rate
+
+- **Asked:** the owner, about D-180's read 270 surah 39 (`qalon-husary`, Az-Zumar): make it exact (2026-12-22).
+- **Problem:** the source file changes its bit rate (32 to 320 kbps). A player finds an ayah by a table of 100 points,
+  off by up to 6.8 s (2.4 s on average). Reading the file up to the place is exact but, while streaming, fetches up to
+  32 MB for each ayah.
+- **Decision:** the app serves its own copy from `mre_quran_global` (`SurahRecording.hosted`,
+  `AppConfig.hostedRecordingBase`). `tool/audio/repack_mp3_cbr.py` rewrites the frames at the smallest one bit rate
+  that holds them, 224 kbps (57 MB for 32), copying every frame's sound data bit for bit; the header keeps the
+  encoder's delay and no table. Both files decode to identical samples, so the timings stand. Computed from the
+  frames' places, every ayah start of the surah is now found within 0.025 s (it was 6.8 s).
+- **Rejected:** encoding the file again (changes the sound); reading up to the place (above); dropping the voice.
+- **No fallback to the source:** it is the file that cannot be sought. mp3quran.net publishes no licence; the request
+  is drafted (`docs/PERMISSION_LETTERS_TO_SEND.md`, item 8).

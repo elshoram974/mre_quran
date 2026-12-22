@@ -135,4 +135,27 @@ void main() {
       expect(RegExp(r'^(\d+\|\d+\|\d+\n)+$').hasMatch(text), isTrue);
     }
   });
+
+  test(
+    'the surah files the app serves are those the catalogue names',
+    () {
+      for (final reciter in reciters) {
+        for (final MapEntry(key: surah, value: hosted)
+            in reciter.recording!.hosted.entries) {
+          final file = File(
+            '../mre_quran_global/recitations/${reciter.folder}/'
+            '${surah.toString().padLeft(3, '0')}.mp3',
+          );
+          expect(file.existsSync(), isTrue, reason: file.path);
+          expect(
+            sha256.convert(file.readAsBytesSync()).toString(),
+            hosted.sha256,
+          );
+        }
+      }
+    },
+    skip: Directory('../mre_quran_global').existsSync()
+        ? null
+        : 'mre_quran_global is not beside',
+  );
 }

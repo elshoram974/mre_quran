@@ -30,25 +30,6 @@ void main() {
     );
   });
 
-  test('a file of a changing bit rate is read up to the place asked for', () {
-    final audio = JustAudioRecitationEngine.toAudio(
-      const FileRecitationSource('/clips/039.mp3', end: end, exactSeek: true),
-    );
-    final file = (audio as ClippingAudioSource).child as ProgressiveAudioSource;
-    expect(
-      file.options!.androidExtractorOptions!.mp3Flags,
-      AndroidExtractorOptions.flagMp3EnableIndexSeeking,
-    );
-    expect(
-      file.options!.darwinAssetOptions!.preferPreciseDurationAndTiming,
-      isTrue,
-    );
-    expect(
-      const FileRecitationSource('/clips/039.mp3', exactSeek: true),
-      isNot(const FileRecitationSource('/clips/039.mp3')),
-    );
-  });
-
   test('any other is given whole', () {
     expect(
       JustAudioRecitationEngine.toAudio(NetworkRecitationSource(uri)),

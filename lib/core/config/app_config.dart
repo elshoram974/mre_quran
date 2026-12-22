@@ -29,6 +29,10 @@ abstract final class AppConfig {
   /// hosted in [mediaBase], for the reason of [recitationBase] (D-180).
   static const String surahRecordingBase = 'https://cdn.mp3quran.net/audio/';
 
+  /// The surah recordings the app serves itself, `<folder>/SSS.mp3`: copies of
+  /// those whose original cannot be sought correctly (D-188).
+  static const String hostedRecordingBase = '${mediaBase}recitations/';
+
   /// QuranicAudio's copy of [recitationBase], asked when that one cannot
   /// give a recording (D-135).
   static const String quranicAudioBase =

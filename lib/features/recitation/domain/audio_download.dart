@@ -154,7 +154,11 @@ int estimateBytes(
       final length = recordingLength(item.reciter, item.surah);
       if (length != null) {
         if (recordings.add((item.reciterId, item.surah))) {
-          bytes += length.inMilliseconds / 1000 * item.reciter.kbps * 125;
+          bytes +=
+              length.inMilliseconds /
+              1000 *
+              item.reciter.kbpsOf(item.surah) *
+              125;
         }
         continue;
       }
@@ -163,7 +167,7 @@ int estimateBytes(
     final seconds = letters == null || letters <= 0
         ? _secondsPerAyah
         : letters * _secondsPerLetter;
-    bytes += seconds * item.reciter.kbps * 125;
+    bytes += seconds * item.reciter.kbpsOf(item.surah) * 125;
   }
   return bytes.round();
 }

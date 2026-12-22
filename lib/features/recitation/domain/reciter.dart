@@ -82,26 +82,36 @@ class SurahRecording {
   /// every ayah.
   const SurahRecording({
     required this.timingsSha256,
-    this.variableRateSurahs = const <int>{},
+    this.hosted = const <int, HostedSurah>{},
   });
 
   /// SHA-256 of that file, checked before it is used.
   final String timingsSha256;
 
-  /// The surahs whose file is not of one bit rate, in which a player only
-  /// guesses where a time falls unless it reads the file up to there.
-  final Set<int> variableRateSurahs;
+  /// The surahs whose file the app serves itself, by surah number.
+  final Map<int, HostedSurah> hosted;
 
   @override
   bool operator ==(Object other) =>
-      other is SurahRecording &&
-      other.timingsSha256 == timingsSha256 &&
-      other.variableRateSurahs.length == variableRateSurahs.length &&
-      other.variableRateSurahs.containsAll(variableRateSurahs);
+      other is SurahRecording && other.timingsSha256 == timingsSha256;
 
   @override
-  int get hashCode =>
-      Object.hash(timingsSha256, Object.hashAllUnordered(variableRateSurahs));
+  int get hashCode => timingsSha256.hashCode;
+}
+
+/// A surah file the app serves from its own media host in place of the
+/// source's, which changes its bit rate so a time in it can only be guessed:
+/// the same sound at one bit rate, the same timings (D-188).
+@immutable
+class HostedSurah {
+  /// Describes the hosted copy.
+  const HostedSurah({required this.kbps, required this.sha256});
+
+  /// Its bit rate.
+  final int kbps;
+
+  /// SHA-256 of the file.
+  final String sha256;
 }
 
 /// A reciter whose audio is hosted as one MP3 for each ayah on everyayah.com,
@@ -162,6 +172,9 @@ class Reciter {
 
   /// The name in [languageCode], falling back to Arabic.
   String name(String languageCode) => names[languageCode] ?? names['ar']!;
+
+  /// The bit rate of the file of [surah].
+  int kbpsOf(int surah) => recording?.hosted[surah]?.kbps ?? kbps;
 
   @override
   bool operator ==(Object other) => other is Reciter && other.id == id;

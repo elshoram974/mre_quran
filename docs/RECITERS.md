@@ -58,13 +58,18 @@ one in `reciters_catalogue.dart`.
 | `warsh-abdulbasit-surah` | Warsh | Abdulbasit Abdulsamad | 52 | `abdulbasit-abdulsamad/r2` | 32 | `9801455a696e21029f18db111ad6fc045bfdda54ba9e49ef9a1cc5ea77569e5a` |
 | `warsh-dosary-surah` | Warsh | Ibrahim Al-Dosary | 178 | `ibrahim-dosari/r1` | 40 | `914719f065f2f781a07fe9473ac1b89750204c2f9e5480fbc0e94f75b75e2fc2` |
 
+**Served by the app itself (D-188):** read 270's surah 39 (`qalon-husary`) changes its bit rate. Its copy at one
+bit rate, 224 kbps, is `recitations/mahmoud-husary/r5/039.mp3` in `mre_quran_global` (`SurahRecording.hosted`,
+made by `tool/audio/repack_mp3_cbr.py`; source, checksums and credit in that folder's `README.md`). The sound and so
+the timings are unchanged.
+
 How the timings were made: mp3quran's start of each ayah, moved to the centre of the nearest real pause within 0.6 s,
 otherwise to the quietest point within 0.3 s, measured on the decoded audio. The sound is not changed.
 
 Checks before a read is added: (1) every surah's ayah count equals the reading's text; (2) the first frames of every
 file are one bit rate, and `size × 8 / duration` is near it: Android seeks a constant-bitrate MP3 by its byte rate and
 a file with a Xing header (variable bit rate) by a table of 100 points, which is off by seconds (read 270's surah 39
-is such a file: see D-180); (3) the host answers `206` to a range request; (4) the largest file (surah 2) is 100 to
+is such a file: the app serves its own copy of it at one bit rate, D-188); (3) the host answers `206` to a range request; (4) the largest file (surah 2) is 100 to
 168 MB, which is why these are never kept in the background. They have no basmala recording and no mirror.
 
 ## The recordings added with the picker (2026-12-17)

@@ -9,11 +9,16 @@ Uri ayahClipUri(Reciter reciter, AyahClip clip) =>
     Uri.parse('${AppConfig.recitationBase}${reciter.folder}/${clip.fileName}');
 
 /// Where the recording of the whole of [surah] by [reciter], whose recordings
-/// are one for each surah, is on the server.
-Uri surahRecordingUri(Reciter reciter, int surah) => Uri.parse(
-  '${AppConfig.surahRecordingBase}${reciter.folder}/'
-  '${surah.toString().padLeft(3, '0')}.mp3',
-);
+/// are one for each surah, is on the server: the app's own media host for a
+/// surah it serves itself.
+Uri surahRecordingUri(Reciter reciter, int surah) {
+  final base = reciter.recording?.hosted.containsKey(surah) ?? false
+      ? AppConfig.hostedRecordingBase
+      : AppConfig.surahRecordingBase;
+  return Uri.parse(
+    '$base${reciter.folder}/${surah.toString().padLeft(3, '0')}.mp3',
+  );
+}
 
 /// Where the basmala of [reciter] is on the server. Throws [StateError] when
 /// the reciter has none.

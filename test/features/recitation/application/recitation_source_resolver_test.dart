@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mre_quran/core/config/app_config.dart';
 import 'package:mre_quran/features/recitation/application/recitation_engine.dart';
 import 'package:mre_quran/features/recitation/application/recitation_source_resolver.dart';
 import 'package:mre_quran/features/recitation/data/ayah_audio_fetcher.dart';
@@ -259,15 +260,18 @@ void main() {
       expect(await clipped().isSaved(unit(7)), isTrue);
     });
 
-    test('only the file of a changing bit rate is sought exactly', () async {
+    test('a surah the app serves itself streams from its host', () async {
       final husary = RecitersCatalogue.byId('qalon-husary')!;
-      for (final (surah, exact) in [(39, true), (2, false)]) {
-        store.saved.add('qalon-husary/$surah/0');
+      for (final (surah, address) in [
+        (39, '${AppConfig.hostedRecordingBase}mahmoud-husary/r5/039.mp3'),
+        (2, '${AppConfig.surahRecordingBase}mahmoud-husary/r5/002.mp3'),
+      ]) {
         final source = await clipped().resolve(
           RecitationItem(reciter: husary, surah: surah, ayah: 3),
         );
-        expect((source as FileRecitationSource).exactSeek, exact);
+        expect((source as NetworkRecitationSource).uri.toString(), address);
       }
+      expect((husary.kbpsOf(39), husary.kbpsOf(2)), (224, 128));
     });
 
     test('every ayah of a surah is the one file', () {
