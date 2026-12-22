@@ -1294,7 +1294,8 @@
     every chain again natively, and plans through Dart when the last plan is a day old, retried with back-off when
     it fails. The one-shot re-plans (plan running low, restart, update, time zone, clock) stay.
   - **iOS:** a background refresh (`BGAppRefreshTask` `net.mrecode.mreQuran.replan`, `UIBackgroundModes` `fetch`)
-    is asked for every six hours at the soonest and each time the app goes to the background. It runs the same Dart
+    is asked for after a third of what is left of the planned notifications, never sooner than six hours or later than
+    a day (D-187), and each time the app goes to the background. It runs the same Dart
     in a headless engine within iOS's 30 seconds. iOS decides when, and may never run it for an app the person swiped
     away, with Background App Refresh off or in Low Power Mode, so the notice to open the app after the last planned
     alert stays.
@@ -1531,7 +1532,7 @@
   notifications by its own rule (the farthest in time), whatever they were. Nothing was saved about the plan. What
   re-planned already: the app's start and return (`ReminderClockWatcher`), a moved clock, zone or date, the place, method
   and tuning, a settings change, the Android background job (boot, package replaced, time, zone, date, daily) and iOS's
-  background refresh (about every 6 hours at best).
+  background refresh (6 to 24 hours later at best, D-187).
 - **Decision:** `PlannedReminderScheduler` (`lib/core/notifications/`) wraps the plugin scheduler, so every notification
   that goes through `ReminderScheduler` (adhan and prayer alerts, alarms as notices, iqama, before-prayer, sunrise,
   adhkar after prayers, morning/evening/sleep, weekly, Friday, fasts, custom reminders, any new one) is a *wanted*
@@ -3021,3 +3022,10 @@ the same cache.
 - **Not verified:** the 30-second cut itself, and the sound of the silent switch and the lock screen, are heard only on
   a real device. A tap on the notification banner (app in the background or closed) could not be driven on a simulator
   without a pointer: the window rules and the payload are covered by unit tests only.
+
+## D-187: Fixes after the owner's audit (2026-12-22)
+
+- **iPhone background refresh follows the plan:** the next one was asked for six hours later whatever was planned. It
+  is now asked for after a third of what is left until the last planned notification, never sooner than six hours
+  (iOS runs it late or not at all) or later than a day (the alarms sent as notices are planned two days ahead); with
+  nothing planned, after a day. iOS still decides when it runs. Type-checked against the iOS SDK only; not seen run.

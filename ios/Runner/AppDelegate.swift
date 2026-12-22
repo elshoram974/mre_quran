@@ -286,8 +286,12 @@ enum BackgroundReplan {
   /// What iOS allows a refresh, about 30 seconds; the plan takes a few.
   private static let limit: TimeInterval = 25
 
-  /// How long after a refresh, at the soonest, the next one is asked for.
-  private static let every: TimeInterval = 6 * 60 * 60
+  /// How long after a refresh the next one is asked for, at the soonest.
+  private static let soonest: TimeInterval = 6 * 60 * 60
+
+  /// And at the latest: the alarms sent as notices are planned two days
+  /// ahead (`PrayerAlarmsNotifier.noticeDays`).
+  private static let latest: TimeInterval = 24 * 60 * 60
 
   private static var engine: FlutterEngine?
   private static var task: BGTask?
@@ -305,10 +309,36 @@ enum BackgroundReplan {
     schedule()
   }
 
-  /// Asks iOS for the next run; a newer request replaces an older one.
-  static func schedule() {
+  /// Asks iOS for the next run, later the more is left of the planned
+  /// notifications; a newer request replaces an older one. [done] is called
+  /// once it has been asked for.
+  static func schedule(then done: @escaping () -> Void = {}) {
+    // Asked for at once too: the app may be suspended before the list comes.
+    submit(after: soonest)
+    UNUserNotificationCenter.current().getPendingNotificationRequests { pending in
+      // The repeating ones never run out, so they ask for no refresh.
+      let last = pending.compactMap { request -> Date? in
+        guard let trigger = request.trigger as? UNCalendarNotificationTrigger, !trigger.repeats
+        else { return nil }
+        return trigger.nextTriggerDate()
+      }.max()
+      DispatchQueue.main.async {
+        submit(after: wait(left: last?.timeIntervalSinceNow))
+        done()
+      }
+    }
+  }
+
+  /// A third of what is [left] of the plan, between [soonest] and [latest];
+  /// [latest] when nothing is planned, as there is nothing to run out.
+  private static func wait(left: TimeInterval?) -> TimeInterval {
+    guard let left else { return latest }
+    return min(max(left / 3, soonest), latest)
+  }
+
+  private static func submit(after delay: TimeInterval) {
     let request = BGAppRefreshTaskRequest(identifier: identifier)
-    request.earliestBeginDate = Date(timeIntervalSinceNow: every)
+    request.earliestBeginDate = Date(timeIntervalSinceNow: delay)
     do {
       try BGTaskScheduler.shared.submit(request)
     } catch {
@@ -326,7 +356,8 @@ enum BackgroundReplan {
     FlutterMethodChannel(name: channel, binaryMessenger: engine.binaryMessenger)
       .setMethodCallHandler { call, result in
         result(nil)
-        if call.method == "done" { DispatchQueue.main.async { finish(success: true) } }
+        // Asked for again from the new plan, before iOS suspends the app.
+        if call.method == "done" { DispatchQueue.main.async { schedule { finish(success: true) } } }
       }
     guard engine.run(
       withEntrypoint: "backgroundReplan",
