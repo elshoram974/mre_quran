@@ -3198,3 +3198,15 @@ the same cache.
 - **The map over these pages** is made once its page has come in, so the slide does not stutter, and the header
   draws no fade over it.
 \n
+## D-193: The prayer calendar goes to any date, Hijri or Gregorian (2026-12-22)
+
+- **Asked (the owner):** going to a Gregorian date, or looking through the months, should be easy and serve every
+  use. The calendar moved only a month at a time.
+- **Now:** «Go to date» opens a sheet with one month grid, read in Hijri or Gregorian. Each day carries both numbers,
+  and the chosen one is written in full in both calendars, so the sheet is also a converter. The month and the year
+  are each picked from a list (the years open at the one shown). Showing the day opens its Hijri month in the prayer
+  calendar, the day marked «Chosen»; «Today» comes back.
+- The person's Hijri date adjustment moves the grid as it moves every date in the app. Both calendars stop where the
+  Umm al-Qura tables do (1365 to 1499 AH).
+- **Not the platform's date picker:** neither Flutter's Material nor Cupertino picker knows the Hijri calendar.
+- Every `AppSelectField` search now folds as the app's other searches do (hamzas, marks, either shape of digits).

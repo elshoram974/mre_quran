@@ -1438,6 +1438,48 @@ abstract class AppLocalizations {
   /// **'Next month'**
   String get calendarNextMonth;
 
+  /// No description provided for @calendarGoTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to date'**
+  String get calendarGoTo;
+
+  /// No description provided for @calendarHijri.
+  ///
+  /// In en, this message translates to:
+  /// **'Hijri'**
+  String get calendarHijri;
+
+  /// No description provided for @calendarGregorian.
+  ///
+  /// In en, this message translates to:
+  /// **'Gregorian'**
+  String get calendarGregorian;
+
+  /// No description provided for @calendarMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get calendarMonth;
+
+  /// No description provided for @calendarYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Year'**
+  String get calendarYear;
+
+  /// No description provided for @calendarShowDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Show this day\'s times'**
+  String get calendarShowDay;
+
+  /// No description provided for @calendarChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Chosen'**
+  String get calendarChosen;
+
   /// No description provided for @prayerSunrise.
   ///
   /// In en, this message translates to:

@@ -21,13 +21,15 @@ import '../application/prayer_month_provider.dart';
 import '../application/prayer_provider.dart';
 import '../domain/hijri_month.dart';
 import '../domain/prayer_times.dart';
+import 'calendar_date_sheet.dart';
 import 'prayer_calendar_day.dart';
 import 'prayer_labels.dart';
 import 'prayer_no_place.dart';
 import '../../permissions/presentation/permission_warning.dart';
 
 /// The prayer times of a whole Hijri month, a day to a card, one month at a
-/// time: the arrows or a swipe move between months, and «today» comes back.
+/// time: the arrows or a swipe move between months, «today» comes back, and
+/// «go to date» opens any day, Hijri or Gregorian (D-193).
 class PrayerCalendarPage extends ConsumerStatefulWidget {
   /// Creates the page.
   const PrayerCalendarPage({super.key});
@@ -46,6 +48,9 @@ class _PrayerCalendarPageState extends ConsumerState<PrayerCalendarPage> {
 
   /// Bumped to ask the month on screen to scroll to today.
   final ValueNotifier<int> _reveal = ValueNotifier(0);
+
+  /// The day gone to by date, marked and scrolled to in its month.
+  DateTime? _chosen;
 
   PrayerResult _result = PrayerResult.ok;
 
@@ -87,11 +92,23 @@ class _PrayerCalendarPageState extends ConsumerState<PrayerCalendarPage> {
   }
 
   void _showToday(HijriMonth todayMonth) {
+    setState(() => _chosen = null);
     if (_month == todayMonth) {
       _reveal.value++;
     } else {
       _go(todayMonth);
     }
+  }
+
+  Future<void> _goToDate(DateTime today) async {
+    final date = await showCalendarDateSheet(
+      context,
+      initial: _chosen ?? today,
+      today: today,
+    );
+    if (date == null || !mounted) return;
+    setState(() => _chosen = date);
+    _go(HijriMonth.of(date, shift: ref.read(hijriShiftProvider)));
   }
 
   @override
@@ -142,10 +159,12 @@ class _PrayerCalendarPageState extends ConsumerState<PrayerCalendarPage> {
             pages: _pages,
             month: _month ?? todayMonth,
             today: today,
+            chosen: _chosen,
             reveal: _reveal,
             onMonth: (month) => setState(() => _month = month),
             onGo: _go,
             onToday: () => _showToday(todayMonth),
+            onGoToDate: () => _goToDate(today),
           ),
         ),
       );
@@ -169,10 +188,12 @@ class _Months extends StatelessWidget {
     required this.pages,
     required this.month,
     required this.today,
+    required this.chosen,
     required this.reveal,
     required this.onMonth,
     required this.onGo,
     required this.onToday,
+    required this.onGoToDate,
   });
 
   /// Null while the choices are read, when only [month] is drawn.
@@ -181,6 +202,7 @@ class _Months extends StatelessWidget {
   /// The month the header names.
   final HijriMonth month;
   final DateTime today;
+  final DateTime? chosen;
   final ValueListenable<int> reveal;
 
   /// Called as a swipe or a slide reaches another month.
@@ -189,12 +211,14 @@ class _Months extends StatelessWidget {
   /// Moves to a month.
   final ValueChanged<HijriMonth> onGo;
   final VoidCallback onToday;
+  final VoidCallback onGoToDate;
 
   Widget _header(HijriMonth month) => _MonthHeader(
     month: month,
     onPrevious: month == HijriMonth.first ? null : () => onGo(month.plus(-1)),
     onNext: month == HijriMonth.last ? null : () => onGo(month.plus(1)),
     onToday: onToday,
+    onGoToDate: onGoToDate,
   );
 
   @override
@@ -207,6 +231,7 @@ class _Months extends StatelessWidget {
       key: ValueKey(month),
       month: month,
       today: today,
+      chosen: chosen,
       reveal: reveal,
       header: pinned ? null : _header(month),
     );
@@ -245,12 +270,14 @@ class _MonthHeader extends ConsumerWidget {
     required this.onPrevious,
     required this.onNext,
     required this.onToday,
+    required this.onGoToDate,
   });
 
   final HijriMonth month;
   final VoidCallback? onPrevious;
   final VoidCallback? onNext;
   final VoidCallback onToday;
+  final VoidCallback onGoToDate;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -298,12 +325,21 @@ class _MonthHeader extends ConsumerWidget {
               icon: const AppBackChevron(),
             ),
             Expanded(
-              child: Center(
-                child: TextButton.icon(
-                  onPressed: onToday,
-                  icon: const Icon(Icons.today_outlined),
-                  label: Text(l10n.calendarToday),
-                ),
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                spacing: AppTokens.spaceSmall,
+                children: [
+                  TextButton.icon(
+                    onPressed: onToday,
+                    icon: const Icon(Icons.today_outlined),
+                    label: Text(l10n.calendarToday),
+                  ),
+                  TextButton.icon(
+                    onPressed: onGoToDate,
+                    icon: const Icon(Icons.event_outlined),
+                    label: Text(l10n.calendarGoTo),
+                  ),
+                ],
               ),
             ),
             IconButton(
@@ -318,18 +354,21 @@ class _MonthHeader extends ConsumerWidget {
   }
 }
 
-/// The days of one month, scrolled to today when it is among them.
+/// The days of one month, scrolled to the day gone to, or else to today,
+/// when it is among them.
 class _Month extends ConsumerStatefulWidget {
   const _Month({
     super.key,
     required this.month,
     required this.today,
+    required this.chosen,
     required this.reveal,
     this.header,
   });
 
   final HijriMonth month;
   final DateTime today;
+  final DateTime? chosen;
 
   /// Notifies when today is to be scrolled to again.
   final ValueListenable<int> reveal;
@@ -344,7 +383,7 @@ class _Month extends ConsumerStatefulWidget {
 class _MonthState extends ConsumerState<_Month> {
   // Each visit to a month starts afresh: today, or the first day.
   final ScrollController _scroll = ScrollController(keepScrollOffset: false);
-  final GlobalKey _today = GlobalKey();
+  final GlobalKey _target = GlobalKey();
 
   /// Where down the list today comes to rest: a little of the day before it
   /// shows, so the list plainly goes back too.
@@ -353,21 +392,30 @@ class _MonthState extends ConsumerState<_Month> {
   @override
   void initState() {
     super.initState();
-    widget.reveal.addListener(_glideToToday);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _showToday());
+    widget.reveal.addListener(_glide);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showTarget());
+  }
+
+  @override
+  void didUpdateWidget(_Month old) {
+    super.didUpdateWidget(old);
+    // A day gone to in the month already on screen.
+    if (widget.chosen != null && widget.chosen != old.chosen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _glide());
+    }
   }
 
   @override
   void dispose() {
-    widget.reveal.removeListener(_glideToToday);
+    widget.reveal.removeListener(_glide);
     _scroll.dispose();
     super.dispose();
   }
 
-  void _glideToToday() => _showToday(glide: true);
+  void _glide() => _showTarget(glide: true);
 
-  void _showToday({bool glide = false}) {
-    final card = mounted ? _today.currentContext?.findRenderObject() : null;
+  void _showTarget({bool glide = false}) {
+    final card = mounted ? _target.currentContext?.findRenderObject() : null;
     if (card is! RenderBox || !_scroll.hasClients) return;
     // A card taller than the list (large text) starts at its top, or its
     // date would be cut off.
@@ -403,8 +451,13 @@ class _MonthState extends ConsumerState<_Month> {
               // The card's edge.
               2,
         );
-        // Every day is built, so today can be scrolled to; a month has thirty
+        // Every day is built, so any can be scrolled to; a month has thirty
         // at most.
+        bool same(DateTime a, DateTime? b) => DateUtils.isSameDay(a, b);
+        final chosen = widget.chosen;
+        final target = days.any((day) => same(day.date, chosen))
+            ? chosen
+            : widget.today;
         return SingleChildScrollView(
           controller: _scroll,
           padding: EdgeInsetsDirectional.only(
@@ -435,15 +488,16 @@ class _MonthState extends ConsumerState<_Month> {
                 ),
               for (final day in days)
                 Padding(
-                  key: DateUtils.isSameDay(day.date, widget.today)
-                      ? _today
+                  key: same(day.date, target)
+                      ? _target
                       : ValueKey(day.hijriDay),
                   padding: const EdgeInsetsDirectional.only(
                     bottom: AppTokens.spaceSmall,
                   ),
                   child: PrayerCalendarDay(
                     day: day,
-                    today: DateUtils.isSameDay(day.date, widget.today),
+                    today: same(day.date, widget.today),
+                    chosen: same(day.date, chosen),
                     layout: layout,
                     digits: digits,
                   ),

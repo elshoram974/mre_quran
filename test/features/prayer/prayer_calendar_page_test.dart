@@ -353,6 +353,74 @@ void main() {
     );
   });
 
+  testWidgets('goes to a Gregorian date, marked among its month\'s days', (
+    tester,
+  ) async {
+    await _pump(tester);
+    await tester.tap(find.text('انتقل لتاريخ'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ميلادي'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ValueKey(DateTime(2026, 10, 25, 12))));
+    await tester.pumpAndSettle();
+    // The same day in both calendars, before it is opened.
+    expect(find.text('١٤ جمادى الأولى ١٤٤٨ هـ'), findsOneWidget);
+    await tester.tap(find.text('اعرض مواقيت هذا اليوم'));
+    await tester.pumpAndSettle();
+    expect(find.text('جمادى الأولى ١٤٤٨ هـ'), findsOneWidget);
+    final card = _todayCard('المختار');
+    expect(tester.widget<PrayerCalendarDay>(card).day.date.day, 25);
+    final rect = tester.getRect(card);
+    expect(rect.top, greaterThan(0));
+    expect(rect.bottom, lessThanOrEqualTo(844));
+    // «today» comes back and drops the mark.
+    await tester.tap(find.byIcon(Icons.today_outlined));
+    await tester.pumpAndSettle();
+    expect(find.text('ربيع الآخر ١٤٤٨ هـ'), findsOneWidget);
+    expect(find.widgetWithText(AppTag, 'المختار'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('goes to any year\'s month from its lists', (tester) async {
+    await _pump(tester, locale: 'en');
+    await tester.tap(find.text('Go to date'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1448'));
+    await tester.pumpAndSettle();
+    // The list opens at the year shown, and takes digits typed.
+    expect(find.widgetWithText(ListTile, '1448').hitTestable(), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '١٤٥٠');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, '1450'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("Show this day's times"));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('1450 AH'), findsOneWidget);
+    expect(_todayCard('Chosen'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final (name, locale, size, scale, theme) in [
+    ('a small phone', 'ar', const Size(320, 640), 1.0, AppTheme.light),
+    ('large text', 'en', const Size(390, 844), 2.0, AppTheme.dark),
+    ('a phone on its side', 'ar', const Size(800, 360), 1.0, AppTheme.light),
+    ('expanded', 'en', const Size(1200, 800), 1.0, AppTheme.light),
+  ]) {
+    testWidgets('the date sheet fits: $name', (tester) async {
+      await _pump(
+        tester,
+        locale: locale,
+        size: size,
+        textScale: scale,
+        theme: theme,
+      );
+      await tester.ensureVisible(find.byIcon(Icons.event_outlined));
+      await tester.tap(find.byIcon(Icons.event_outlined));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('the prayer times page leads to it', (tester) async {
     await _pump(tester, home: const PrayerTimesPage());
     await revealOnPage(tester, find.text('تقويم الصلاة'));

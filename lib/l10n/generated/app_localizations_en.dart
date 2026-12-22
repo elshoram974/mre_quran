@@ -779,6 +779,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calendarNextMonth => 'Next month';
 
   @override
+  String get calendarGoTo => 'Go to date';
+
+  @override
+  String get calendarHijri => 'Hijri';
+
+  @override
+  String get calendarGregorian => 'Gregorian';
+
+  @override
+  String get calendarMonth => 'Month';
+
+  @override
+  String get calendarYear => 'Year';
+
+  @override
+  String get calendarShowDay => 'Show this day\'s times';
+
+  @override
+  String get calendarChosen => 'Chosen';
+
+  @override
   String get prayerSunrise => 'Sunrise';
 
   @override

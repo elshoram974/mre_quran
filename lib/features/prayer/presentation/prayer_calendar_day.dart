@@ -95,6 +95,7 @@ class PrayerCalendarDay extends StatelessWidget {
     required this.today,
     required this.layout,
     required this.digits,
+    this.chosen = false,
   });
 
   /// The day and its times.
@@ -102,6 +103,10 @@ class PrayerCalendarDay extends StatelessWidget {
 
   /// Whether it is today.
   final bool today;
+
+  /// Whether the person went to it by its date: filled and tagged as today
+  /// is, with its own tag.
+  final bool chosen;
 
   /// How it is laid out.
   final PrayerCalendarLayout layout;
@@ -111,17 +116,23 @@ class PrayerCalendarDay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final heading = _Heading(day: day, today: today, digits: digits);
-    final times = _Times(
+    final marked = today || chosen;
+    final heading = _Heading(
       day: day,
       today: today,
+      marked: marked,
+      digits: digits,
+    );
+    final times = _Times(
+      day: day,
+      marked: marked,
       columns: layout.columns,
       digits: digits,
     );
     return Semantics(
       container: true,
       child: AppSurfaceCard(
-        highlighted: today,
+        highlighted: marked,
         padding: const EdgeInsetsDirectional.all(AppTokens.spaceMedium),
         child: layout.beside
             ? Row(
@@ -154,11 +165,15 @@ class _Heading extends StatelessWidget {
   const _Heading({
     required this.day,
     required this.today,
+    required this.marked,
     required this.digits,
   });
 
   final PrayerMonthDay day;
   final bool today;
+
+  /// Today, or the day gone to by date.
+  final bool marked;
   final String Function(String) digits;
 
   @override
@@ -168,9 +183,9 @@ class _Heading extends StatelessWidget {
     final scheme = theme.colorScheme;
     final language = Localizations.localeOf(context).languageCode;
     final friday = day.date.weekday == DateTime.friday;
-    final ink = today ? scheme.onPrimaryContainer : scheme.onSurface;
-    final soft = today ? scheme.onPrimaryContainer : scheme.onSurfaceVariant;
-    final accent = today ? scheme.onPrimaryContainer : scheme.primary;
+    final ink = marked ? scheme.onPrimaryContainer : scheme.onSurface;
+    final soft = marked ? scheme.onPrimaryContainer : scheme.onSurfaceVariant;
+    final accent = marked ? scheme.onPrimaryContainer : scheme.primary;
     final weekday = Text(
       DateFormat.EEEE(language).format(day.date),
       style: theme.textTheme.titleMedium?.copyWith(
@@ -228,7 +243,10 @@ class _Heading extends StatelessWidget {
                     )
                   else
                     weekday,
-                  if (today) AppTag(l10n.calendarToday),
+                  if (today)
+                    AppTag(l10n.calendarToday)
+                  else if (marked)
+                    AppTag(l10n.calendarChosen),
                 ],
               ),
               Text(
@@ -247,13 +265,13 @@ class _Heading extends StatelessWidget {
 class _Times extends StatelessWidget {
   const _Times({
     required this.day,
-    required this.today,
+    required this.marked,
     required this.columns,
     required this.digits,
   });
 
   final PrayerMonthDay day;
-  final bool today;
+  final bool marked;
   final int columns;
   final String Function(String) digits;
 
@@ -264,10 +282,10 @@ class _Times extends StatelessWidget {
     final scheme = theme.colorScheme;
     final times = day.times;
     final name = theme.textTheme.labelMedium?.copyWith(
-      color: today ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
+      color: marked ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
     );
     final value = theme.textTheme.titleSmall?.copyWith(
-      color: today ? scheme.onPrimaryContainer : scheme.onSurface,
+      color: marked ? scheme.onPrimaryContainer : scheme.onSurface,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
     final cells = [

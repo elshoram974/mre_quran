@@ -771,6 +771,27 @@ class AppLocalizationsAr extends AppLocalizations {
   String get calendarNextMonth => 'الشهر التالي';
 
   @override
+  String get calendarGoTo => 'انتقل لتاريخ';
+
+  @override
+  String get calendarHijri => 'هجري';
+
+  @override
+  String get calendarGregorian => 'ميلادي';
+
+  @override
+  String get calendarMonth => 'الشهر';
+
+  @override
+  String get calendarYear => 'السنة';
+
+  @override
+  String get calendarShowDay => 'اعرض مواقيت هذا اليوم';
+
+  @override
+  String get calendarChosen => 'المختار';
+
+  @override
   String get prayerSunrise => 'الشروق';
 
   @override
