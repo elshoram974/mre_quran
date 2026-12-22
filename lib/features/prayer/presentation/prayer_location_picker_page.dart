@@ -10,6 +10,7 @@ import '../../../core/maps/google_storage.dart';
 import '../../../core/maps/place_search.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_icon_badge.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_pin_map.dart';
 import '../../../core/widgets/app_place_search.dart';
@@ -78,11 +79,47 @@ class _PrayerLocationPickerPageState
         (_) => _restoreSavedPlace(stored),
       );
     }
+    final place = selected == null
+        ? l10n.prayerMapNoPlace
+        // The name once it is found, else the numbers.
+        : selected.name != null || _selectedNameFor == selected
+        ? l10n.prayerPlaceNamed(selected.name ?? _selectedName!)
+        : l10n.prayerPlaceLine(
+            formatPrayerCoordinate(selected.latitude, formatDigits),
+            formatPrayerCoordinate(selected.longitude, formatDigits),
+          );
+    final panel = _PlacePanel(
+      place: place,
+      chosen: selected != null,
+      online: l10n.prayerMapOnline,
+      notice: _locationResult == PrayerResult.locationDenied
+          ? LocationProblemNotice(fallback: l10n.prayerLocationUnavailable)
+          : null,
+      saving: _saving,
+      onSave: selected == null || _saving ? null : _save,
+    );
+    final map = AppPinMap(
+      initial: initial,
+      zoom: selected == null ? _worldZoom : _placeZoom,
+      controller: _mapController,
+      onMoveStarted: () => _mapInteractionStarted = true,
+      onMove: (target) => _cameraTarget = target,
+      onIdle: _selectCameraTarget,
+      hint: l10n.prayerMapHint,
+      actions: [
+        AppMapAction.myLocation(
+          tooltip: l10n.prayerMapCurrentLocation,
+          busy: _locating,
+          onPressed: _saving ? null : _useDeviceLocation,
+        ),
+      ],
+    );
     return AppPageScaffold(
       title: l10n.prayerMapTitle,
-      // The search bar above and the save panel below sit beside the map, not
-      // over it, so the map's own buttons and the pin are never covered; only
-      // the suggestions float over them while a place is searched.
+      loading: _locating || _saving,
+      // The search bar above and the panel below (or beside) sit off the map,
+      // so its own buttons and the pin are never covered; only the
+      // suggestions float over it while a place is searched.
       body: AppPlaceSearch(
         hintText: l10n.prayerMapSearchHint,
         searchTooltip: l10n.prayerMapSearch,
@@ -101,110 +138,55 @@ class _PrayerLocationPickerPageState
                 ?.text,
         onPicked: _selectSuggestion,
         child: LayoutBuilder(
-          builder: (context, constraints) => Column(
-            children: [
-              if (_locating || _saving) const LinearProgressIndicator(),
-              Expanded(
-                child: AppPinMap(
-                  initial: initial,
-                  zoom: selected == null ? _worldZoom : _placeZoom,
-                  controller: _mapController,
-                  onMoveStarted: () => _mapInteractionStarted = true,
-                  onMove: (target) => _cameraTarget = target,
-                  onIdle: _selectCameraTarget,
-                ),
+          builder: (context, constraints) {
+            // By the window, not the room left: the keyboard must not move
+            // the panel from under the map to beside it.
+            final window = MediaQuery.sizeOf(context);
+            final beside =
+                window.width >= AppTokens.mapPanelWidth * 2 &&
+                window.width > window.height;
+            final bottom = MediaQuery.paddingOf(context).bottom;
+            final scroll = SingleChildScrollView(
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: AppTokens.gutterCompact,
+                vertical: AppTokens.spaceSmall,
               ),
-              SafeArea(
-                top: false,
-                child: ConstrainedBox(
-                  // Small screens and large text: the panel scrolls rather than
-                  // push the map away.
-                  constraints: BoxConstraints(
-                    // Of the room left above what floats over the page.
-                    maxHeight: math.min(
-                      MediaQuery.sizeOf(context).height * 0.5,
-                      (constraints.maxHeight -
-                              MediaQuery.paddingOf(context).bottom) *
-                          0.7,
-                    ),
-                  ),
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsetsDirectional.fromSTEB(
-                      AppTokens.gutterCompact,
-                      AppTokens.spaceMedium,
-                      AppTokens.gutterCompact,
-                      AppTokens.spaceMedium,
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _ChosenPlace(
-                          hint: l10n.prayerMapHint,
-                          online: l10n.prayerMapOnline,
-                          place: selected == null
-                              ? l10n.prayerMapNoPlace
-                              // The name once it is found, else the numbers.
-                              : selected.name != null ||
-                                    _selectedNameFor == selected
-                              ? l10n.prayerPlaceNamed(
-                                  selected.name ?? _selectedName!,
-                                )
-                              : l10n.prayerPlaceLine(
-                                  formatPrayerCoordinate(
-                                    selected.latitude,
-                                    formatDigits,
-                                  ),
-                                  formatPrayerCoordinate(
-                                    selected.longitude,
-                                    formatDigits,
-                                  ),
-                                ),
-                          chosen: selected != null,
-                        ),
-                        if (_locationResult == PrayerResult.locationDenied) ...[
-                          const SizedBox(height: AppTokens.spaceSmall),
-                          LocationProblemNotice(
-                            fallback: l10n.prayerLocationUnavailable,
+              child: panel,
+            );
+            // One Flex either way, so turning the phone keeps the same map.
+            return Flex(
+              direction: beside ? Axis.horizontal : Axis.vertical,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: map),
+                if (beside)
+                  SizedBox(
+                    width: AppTokens.mapPanelWidth,
+                    child: SafeArea(top: false, child: scroll),
+                  )
+                else
+                  SafeArea(
+                    top: false,
+                    child: ConstrainedBox(
+                      // Small screens and large text: the panel scrolls
+                      // rather than push the map away.
+                      constraints: BoxConstraints(
+                        maxHeight: math.max(
+                          0,
+                          math.min(
+                            window.height * 0.5,
+                            constraints.maxHeight -
+                                bottom -
+                                AppTokens.mapMinHeight,
                           ),
-                        ],
-                        const SizedBox(height: AppTokens.spaceSmall),
-                        // A button with words: the way to the phone's own
-                        // location is not left to an icon.
-                        FilledButton.tonalIcon(
-                          onPressed: _locating || _saving
-                              ? null
-                              : _useDeviceLocation,
-                          icon: const Icon(Icons.my_location_outlined),
-                          label: Text(l10n.prayerMapCurrentLocation),
                         ),
-                        const SizedBox(height: AppTokens.spaceSmall),
-                        FilledButton(
-                          onPressed: selected == null || _saving ? null : _save,
-                          child: _saving
-                              ? Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const SizedBox(
-                                      width: 18,
-                                      height: 18,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2.5,
-                                      ),
-                                    ),
-                                    const SizedBox(width: AppTokens.spaceSmall),
-                                    Text(l10n.prayerMapSaving),
-                                  ],
-                                )
-                              : Text(l10n.prayerMapSave),
-                        ),
-                      ],
+                      ),
+                      child: scroll,
                     ),
                   ),
-                ),
-              ),
-            ],
-          ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -344,63 +326,86 @@ class _PrayerLocationPickerPageState
   static const double _placeZoom = 14;
 }
 
-/// What to do on the map, the place now chosen, and what the map needs.
-class _ChosenPlace extends StatelessWidget {
-  const _ChosenPlace({
-    required this.hint,
-    required this.online,
+/// The place now chosen, what the map needs, and the button that keeps it.
+class _PlacePanel extends StatelessWidget {
+  const _PlacePanel({
     required this.place,
     required this.chosen,
+    required this.online,
+    required this.notice,
+    required this.saving,
+    required this.onSave,
   });
 
-  final String hint;
-  final String online;
   final String place;
   final bool chosen;
+  final String online;
+
+  /// Why the phone's own location could not be used; null when nothing is
+  /// wrong.
+  final Widget? notice;
+  final bool saving;
+  final VoidCallback? onSave;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final muted = theme.colorScheme.onSurfaceVariant;
     return AppCard(
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.touch_app_outlined, size: 20, color: scheme.primary),
-              const SizedBox(width: AppTokens.spaceSmall),
-              Expanded(child: Text(hint, style: theme.textTheme.titleSmall)),
-            ],
-          ),
-          const SizedBox(height: AppTokens.spaceSmall),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
+              AppIconBadge(
                 chosen ? Icons.location_on : Icons.location_off_outlined,
-                size: 20,
-                color: chosen ? scheme.primary : scheme.onSurfaceVariant,
+                emphasized: chosen,
               ),
-              const SizedBox(width: AppTokens.spaceSmall),
+              const SizedBox(width: AppTokens.spaceMedium),
               Expanded(
-                child: Text(
-                  place,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: chosen ? FontWeight.w700 : null,
-                    color: chosen ? null : scheme.onSurfaceVariant,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      place,
+                      style: chosen
+                          ? theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            )
+                          : theme.textTheme.bodyLarge?.copyWith(color: muted),
+                    ),
+                    const SizedBox(height: AppTokens.spaceTiny),
+                    Text(
+                      online,
+                      style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: AppTokens.spaceSmall),
-          Text(
-            online,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
+          if (notice case final notice?) ...[
+            const SizedBox(height: AppTokens.spaceSmall),
+            notice,
+          ],
+          const SizedBox(height: AppTokens.spaceMedium),
+          FilledButton(
+            onPressed: onSave,
+            child: saving
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SizedBox.square(
+                        dimension: AppTokens.iconSmall,
+                        child: CircularProgressIndicator(strokeWidth: 2.5),
+                      ),
+                      const SizedBox(width: AppTokens.spaceSmall),
+                      Flexible(child: Text(l10n.prayerMapSaving)),
+                    ],
+                  )
+                : Text(l10n.prayerMapSave),
           ),
         ],
       ),

@@ -60,10 +60,10 @@ class _MosqueMapPageState extends ConsumerState<MosqueMapPage> {
                 onMove: (target) => _at = target,
                 hint: l10n.mosqueAddPinHint,
                 actions: [
-                  AppMapAction(
-                    icon: Icons.my_location,
+                  AppMapAction.myLocation(
                     tooltip: l10n.mosqueMyLocation,
-                    onPressed: _locating ? null : _locate,
+                    busy: _locating,
+                    onPressed: _locate,
                   ),
                 ],
               ),

@@ -3210,3 +3210,14 @@ the same cache.
   Umm al-Qura tables do (1365 to 1499 AH).
 - **Not the platform's date picker:** neither Flutter's Material nor Cupertino picker knows the Hijri calendar.
 - Every `AppSelectField` search now folds as the app's other searches do (hamzas, marks, either shape of digits).
+
+## D-194: The location picker's way to the phone's own place is a button on the map (2026-12-22)
+
+- **Asked (the owner):** the page was not good to use; the current location should be a floating button on the map
+  that takes the map there, in place of the «Use my current location» button under it.
+- **Now:** every map's location button (`AppMapAction.myLocation`, here and on the mosque maps) is the map's main one:
+  larger, filled with the accent, with a spinner while the phone is asked. The picker's hint sits on the map, and
+  under it one card says the chosen place and saves it, so the map has the room the second button took. In a wide
+  window the card stands beside the map.
+- A map is left at least `AppTokens.mapMinHeight` by the card, so large text or a short window never drops the
+  location button.

@@ -19,6 +19,7 @@ import 'package:mre_quran/features/prayer/application/place_search_provider.dart
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
 import 'package:mre_quran/features/prayer/data/place_name_source.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
+import 'package:mre_quran/features/prayer/presentation/location_problem_notice.dart';
 import 'package:mre_quran/features/prayer/presentation/prayer_location_picker_page.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
 import 'package:mre_quran/l10n/generated/app_localizations.dart';
@@ -113,6 +114,7 @@ void main() {
     ThemeData? theme,
     List<PrayerPlace> found = const [],
     PlaceSuggestionSource? search,
+    FakeLocationSource? location,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -142,7 +144,9 @@ void main() {
           reminderSchedulerProvider.overrideWithValue(FakeReminderScheduler()),
           prayerRepositoryProvider.overrideWithValue(repository),
           adhanPlatformProvider.overrideWithValue(FakeAdhanPlatform()),
-          locationSourceProvider.overrideWithValue(FakeLocationSource()),
+          locationSourceProvider.overrideWithValue(
+            location ?? FakeLocationSource(),
+          ),
           clockProvider.overrideWithValue(() => DateTime(2026, 10, 8, 9)),
           placeNameSourceProvider.overrideWithValue(_Names()),
           placeSuggestionSourceProvider.overrideWithValue(
@@ -186,9 +190,41 @@ void main() {
     expect(find.text('الخريطة والبحث يحتاجان إلى الإنترنت.'), findsOneWidget);
     // The map has its own zoom: no text-size pinch is laid over it.
     expect(find.byType(PinchZoom), findsNothing);
-    // A button with words, not only an icon.
-    expect(find.text('استخدم موقعي الحالي'), findsOneWidget);
+    // The way to the phone's own location is on the map, with a name.
+    expect(
+      find.descendant(
+        of: find.byType(AppPinMap),
+        matching: find.byTooltip('استخدم موقعي الحالي'),
+      ),
+      findsOneWidget,
+    );
     expect(saveButton(tester).onPressed, isNull);
+  });
+
+  testWidgets('the button on the map goes to where the person is, and saves '
+      'it as their own location', (tester) async {
+    await open(tester, location: FakeLocationSource(requestResult: _cairo));
+    await tester.tap(find.byTooltip('استخدم موقعي الحالي'));
+    await tester.pump();
+    await tester.pump();
+    expect(maps.camera, isNotEmpty);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('الموقع: القاهرة، مصر'), findsOneWidget);
+    await tester.tap(find.text('استخدم هذا الموقع'));
+    await tester.pumpAndSettle();
+    expect(repository.place?.latitude, 30.04);
+    expect(repository.settings.automaticLocation, isTrue);
+  });
+
+  testWidgets('a location that cannot be read says why under the map', (
+    tester,
+  ) async {
+    await open(tester);
+    await tester.tap(find.byTooltip('استخدم موقعي الحالي'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LocationProblemNotice), findsOneWidget);
+    expect(saveButton(tester).onPressed, isNull);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('the pin is red and its tip is marked', (tester) async {
@@ -303,6 +339,13 @@ void main() {
       maps.pan(const LatLng(30.04, 31.24));
       await tester.pump(const Duration(milliseconds: 600));
       expect(tester.takeException(), isNull);
+      // The map keeps its location button at every size.
+      expect(
+        find.byTooltip(
+          locale == 'ar' ? 'استخدم موقعي الحالي' : 'Use my current location',
+        ),
+        findsOneWidget,
+      );
       // The panel scrolls rather than push the map away: save is reachable.
       final save = find.byType(FilledButton).last;
       await tester.ensureVisible(save);

@@ -180,10 +180,10 @@ class _MosqueAddPageState extends ConsumerState<MosqueAddPage> {
                                 ? null
                                 : () => _openFullMap(at),
                           ),
-                          AppMapAction(
-                            icon: Icons.my_location,
+                          AppMapAction.myLocation(
                             tooltip: l10n.mosqueMyLocation,
-                            onPressed: _locating ? null : _locate,
+                            busy: _locating,
+                            onPressed: _locate,
                           ),
                         ],
                       ),

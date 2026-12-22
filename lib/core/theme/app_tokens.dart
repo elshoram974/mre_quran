@@ -91,6 +91,19 @@ abstract final class AppTokens {
   /// The least width of a map whose buttons may stand in two columns.
   static const double mapTwoColumnsWidth = 280;
 
+  /// A map's main button, the way to where the person is.
+  static const double mapMainTarget = 56;
+
+  /// Lift of a map's main button off the map.
+  static const double mapButtonElevation = 3;
+
+  /// The least height a panel under a map leaves it, so the map keeps its
+  /// main button.
+  static const double mapMinHeight = 136;
+
+  /// The width of a panel standing beside a map, in a wide window.
+  static const double mapPanelWidth = 320;
+
   /// The most height of the places suggested under a search field.
   static const double suggestionsMaxHeight = 360;
 

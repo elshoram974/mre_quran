@@ -45,7 +45,7 @@ void main() {
 
   final actions = [
     AppMapAction(icon: Icons.fullscreen, tooltip: expand, onPressed: () {}),
-    AppMapAction(icon: Icons.my_location, tooltip: locate, onPressed: () {}),
+    AppMapAction.myLocation(tooltip: locate, onPressed: () {}),
   ];
 
   Future<void> pumpMap(
@@ -148,12 +148,18 @@ void main() {
             map.bottom - AppTokens.spaceSmall - AppTokens.mapLogoRoom,
           ),
         );
-        // The end side: the right in English, the left in Arabic.
-        if (locale == 'en') {
-          expect(button.right, map.right - AppTokens.spaceSmall);
-        } else {
-          expect(button.left, map.left + AppTokens.spaceSmall);
-        }
+      }
+      // One column at the end side, the right in English and the left in
+      // Arabic, centred on the location button: the largest, at the edge.
+      final location = shown.last;
+      expect(location.width, AppTokens.mapMainTarget);
+      for (final button in shown) {
+        expect(button.center.dx, location.center.dx);
+      }
+      if (locale == 'en') {
+        expect(location.right, map.right - AppTokens.spaceSmall);
+      } else {
+        expect(location.left, map.left + AppTokens.spaceSmall);
       }
       // The zoom buttons come first, the page's own last, nearest the
       // bottom.
@@ -199,6 +205,48 @@ void main() {
     expect(find.byTooltip(locate), findsNothing);
     expect(find.byTooltip(zoomIn), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the location button spins and takes no tap while at work', (
+    tester,
+  ) async {
+    var taps = 0;
+    Future<void> pumpButton({required bool busy}) => tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          googleMapsAvailableProvider.overrideWith((ref) => false),
+          mapTileProviderProvider.overrideWithValue(_BlankTiles()),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.light,
+          home: Scaffold(
+            body: AppPinMap(
+              initial: (latitude: 30.04, longitude: 31.24),
+              zoom: 16,
+              actions: [
+                AppMapAction.myLocation(
+                  tooltip: locate,
+                  busy: busy,
+                  onPressed: () => taps++,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await pumpButton(busy: true);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.tap(find.byTooltip(locate));
+    expect(taps, 0);
+    await pumpButton(busy: false);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    await tester.tap(find.byTooltip(locate));
+    expect(taps, 1);
   });
 
   testWidgets('a map too short for the logo shows no button', (tester) async {

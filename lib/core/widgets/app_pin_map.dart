@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter_map/flutter_map.dart' as osm;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,7 +25,18 @@ class AppMapAction {
     required this.icon,
     required this.tooltip,
     required this.onPressed,
-  });
+  }) : primary = false,
+       busy = false;
+
+  /// The way to where the person is: the map's floating button, larger and
+  /// filled with the accent so it is found at once, with a spinner while
+  /// [busy] asking the phone.
+  const AppMapAction.myLocation({
+    required this.tooltip,
+    required this.onPressed,
+    this.busy = false,
+  }) : icon = Icons.my_location,
+       primary = true;
 
   /// Its glyph.
   final IconData icon;
@@ -34,6 +46,15 @@ class AppMapAction {
 
   /// What a tap does.
   final VoidCallback? onPressed;
+
+  /// Whether it is the map's main button.
+  final bool primary;
+
+  /// Whether it is at work: it shows a spinner and takes no tap.
+  final bool busy;
+
+  /// Its width and height.
+  double get side => primary ? AppTokens.mapMainTarget : AppTokens.minTarget;
 }
 
 /// Moves an [AppPinMap] from outside it.
@@ -189,6 +210,11 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
     }
   }
 
+  static double _tallest(List<AppMapAction> actions) => actions.fold(
+    AppTokens.minTarget,
+    (tallest, action) => math.max(tallest, action.side),
+  );
+
   /// The closest and farthest the zoom buttons go: OpenStreetMap's tiles
   /// end at 19.
   static const double _closest = 19;
@@ -252,7 +278,7 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
                             maxHeight:
                                 box.maxHeight -
                                 AppTokens.mapLogoRoom -
-                                AppTokens.minTarget -
+                                _tallest(widget.actions) -
                                 AppTokens.spaceSmall,
                           ),
                           child: IgnorePointer(
@@ -379,24 +405,30 @@ class _MapButtons extends StatelessWidget {
   final List<AppMapAction> zoom;
   final List<AppMapAction> actions;
 
-  /// The room one button takes, its gap included.
-  static const double _step = AppTokens.minTarget + AppTokens.spaceSmall;
+  /// The height [column] takes, its gaps included.
+  static double _height(List<AppMapAction> column) => column.isEmpty
+      ? 0
+      : column.fold<double>(0, (sum, action) => sum + action.side) +
+            AppTokens.spaceSmall * (column.length - 1);
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      final rows = ((box.maxHeight + AppTokens.spaceSmall) / _step).floor();
+      final all = [...zoom, ...actions];
       final List<List<AppMapAction>> columns;
-      if (rows >= zoom.length + actions.length) {
-        columns = [
-          [...zoom, ...actions],
-        ];
-      } else if (rows >= zoom.length &&
-          rows >= actions.length &&
+      if (_height(all) <= box.maxHeight) {
+        columns = [all];
+      } else if (_height(zoom) <= box.maxHeight &&
+          _height(actions) <= box.maxHeight &&
           box.maxWidth >= AppTokens.mapTwoColumnsWidth) {
         columns = [zoom, actions];
       } else {
-        columns = [actions.take(rows.clamp(0, actions.length)).toList()];
+        var count = actions.length;
+        while (count > 0 &&
+            _height(actions.sublist(0, count)) > box.maxHeight) {
+          count--;
+        }
+        columns = [actions.sublist(0, count)];
       }
       return Align(
         alignment: AlignmentDirectional.bottomEnd,
@@ -430,22 +462,53 @@ class _MapButtons extends StatelessWidget {
   );
 }
 
-/// A round button over the map, the size of a finger's touch.
+/// A round button over the map, at least the size of a finger's touch.
 class _MapButton extends StatelessWidget {
   const _MapButton(this.action);
 
   final AppMapAction action;
 
   @override
-  Widget build(BuildContext context) => IconButton.filledTonal(
-    onPressed: action.onPressed,
-    tooltip: action.tooltip,
-    style: IconButton.styleFrom(
-      minimumSize: const Size.square(AppTokens.minTarget),
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-    ),
-    icon: Icon(action.icon),
-  );
+  Widget build(BuildContext context) {
+    final size = Size.square(action.side);
+    if (!action.primary) {
+      return IconButton.filledTonal(
+        onPressed: action.onPressed,
+        tooltip: action.tooltip,
+        style: IconButton.styleFrom(
+          minimumSize: size,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        icon: Icon(action.icon),
+      );
+    }
+    final scheme = Theme.of(context).colorScheme;
+    return IconButton.filled(
+      onPressed: action.busy ? null : action.onPressed,
+      tooltip: action.tooltip,
+      style: IconButton.styleFrom(
+        minimumSize: size,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        // Said outright: the theme's icon colour would grey the glyph.
+        backgroundColor: scheme.primary,
+        foregroundColor: scheme.onPrimary,
+        // Still the accent while at work: the spinner in it says why it
+        // takes no tap.
+        disabledBackgroundColor: action.busy ? scheme.primary : null,
+        elevation: AppTokens.mapButtonElevation,
+        shadowColor: scheme.shadow,
+      ),
+      icon: action.busy
+          ? SizedBox.square(
+              dimension: AppTokens.iconSmall,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.5,
+                color: scheme.onPrimary,
+              ),
+            )
+          : Icon(action.icon),
+    );
+  }
 }
 
 /// What to do with the map, in a small card at its top.
