@@ -39,13 +39,16 @@ void main() {
       .where((reciter) => reciter.isSurahRecording)
       .toList();
 
-  test('the reciters with a recording of each surah are the five chosen', () {
+  test('the reciters with a recording of each surah are the eight chosen', () {
     expect(reciters.map((r) => r.id), [
       'shubah-hudhaify',
       'qalon-hudhaify',
       'qalon-husary',
       'douri-saltani',
       'douri-husary',
+      'warsh-husary',
+      'warsh-abdulbasit-surah',
+      'warsh-dosary-surah',
     ]);
   });
 

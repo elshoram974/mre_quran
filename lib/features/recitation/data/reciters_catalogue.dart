@@ -396,6 +396,45 @@ abstract final class RecitersCatalogue {
             'b7764952c56c6b59d0d714eca64b17d9e36d5e214238c5a04d1fddf0c3b690af',
       ),
     ),
+    Reciter(
+      id: 'warsh-husary',
+      sheikhId: 'warsh-husary',
+      qiraaId: 'warsh',
+      names: {'ar': 'محمود خليل الحصري', 'en': 'Mahmoud Khalil Al-Husary'},
+      folder: 'mahmoud-husary/r3',
+      kbps: 64,
+      recording: SurahRecording(
+        timingsSha256:
+            'c5b88d0237be54de4580b40c8ec66eee7b9169fcbf160222f66d7f8607990ce5',
+      ),
+    ),
+    Reciter(
+      id: 'warsh-abdulbasit-surah',
+      sheikhId: 'warsh-abdulbasit-surah',
+      qiraaId: 'warsh',
+      names: {'ar': 'عبدالباسط عبدالصمد', 'en': 'Abdulbasit Abdulsamad'},
+      folder: 'abdulbasit-abdulsamad/r2',
+      kbps: 32,
+      recording: SurahRecording(
+        timingsSha256:
+            '9801455a696e21029f18db111ad6fc045bfdda54ba9e49ef9a1cc5ea77569e5a',
+      ),
+    ),
+    Reciter(
+      id: 'warsh-dosary-surah',
+      sheikhId: 'warsh-dosary-surah',
+      qiraaId: 'warsh',
+      names: {
+        'ar': 'إبراهيم الدوسري (تسجيل السورة)',
+        'en': 'Ibrahim Al-Dosary (full-surah recording)',
+      },
+      folder: 'ibrahim-dosari/r1',
+      kbps: 40,
+      recording: SurahRecording(
+        timingsSha256:
+            '914719f065f2f781a07fe9473ac1b89750204c2f9e5480fbc0e94f75b75e2fc2',
+      ),
+    ),
   ];
 
   /// Every sheikh, in the order the picker lists them: the most listened to
@@ -526,6 +565,24 @@ abstract final class RecitersCatalogue {
       id: 'warsh-jazaery',
       qiraaId: 'warsh',
       names: {'ar': 'ياسين الجزائري', 'en': 'Yassin Al-Jazaery'},
+    ),
+    Sheikh(
+      id: 'warsh-husary',
+      qiraaId: 'warsh',
+      names: {'ar': 'محمود خليل الحصري', 'en': 'Mahmoud Khalil Al-Husary'},
+    ),
+    Sheikh(
+      id: 'warsh-abdulbasit-surah',
+      qiraaId: 'warsh',
+      names: {'ar': 'عبدالباسط عبدالصمد', 'en': 'Abdulbasit Abdulsamad'},
+    ),
+    Sheikh(
+      id: 'warsh-dosary-surah',
+      qiraaId: 'warsh',
+      names: {
+        'ar': 'إبراهيم الدوسري (تسجيل السورة)',
+        'en': 'Ibrahim Al-Dosary (full-surah recording)',
+      },
     ),
     Sheikh(
       id: 'shubah-hudhaify',

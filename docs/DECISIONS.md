@@ -2680,6 +2680,14 @@ the same cache.
   `docs/STORE_COMPLIANCE.md` and `docs/STORE_SUBMISSION.md` name the new host. The privacy policy's list of hosts
   (`assets/legal/privacy.html` and its hosted copy) does not name `cdn.mp3quran.net` yet: it needs the hosted copy
   changed and `privacyPolicyVersion` raised first (D-132).
+- **Warsh (added after the first five):** three more recordings pass the same check and give the Warsh list voices
+  that cut by the reading's own count: `warsh-husary` (read 120, 64 kbps; 98.6 % of the ayah boundaries fall in a
+  real pause of 250 ms or more), `warsh-dosary-surah` (read 178, 40 kbps, CBR; 89.1 %) and `warsh-abdulbasit-surah`
+  (read 52, 32 kbps; 85.5 %). The ids are new: `warsh-abdulbasit` is the EveryAyah recording that was taken out
+  (`docs/RECITERS.md`), and a saved choice of it must not land on another recording. Ibrahim Al-Dosary is in the Warsh
+  list twice, the EveryAyah file of each ayah (`warsh-dosary`) and the recording of each surah
+  (`warsh-dosary-surah`, named so); the owner may drop either. Reads 27, 134, 16, 80 and 14 failed the check
+  (27 to 67 % of boundaries in a pause) and are not offered.
 - **Not covered:** (1) read 270 surah 39 (above): replace the file with a constant-bitrate copy hosted in
   `mre_quran_global` (the timings would need measuring again against it), or drop read 270. (2) Resuming in the second
   half of one of the split ayahs resumes at its first half (`LastPlayed` has no half). (3) A Hafs reciter heard on a

@@ -84,6 +84,9 @@ void main() {
     expect(RecitersCatalogue.sheikhsOf('warsh').map((Sheikh s) => s.id), [
       'warsh-dosary',
       'warsh-jazaery',
+      'warsh-husary',
+      'warsh-abdulbasit-surah',
+      'warsh-dosary-surah',
     ]);
   });
 
@@ -111,23 +114,26 @@ void main() {
         .where((Reciter r) => r.isSurahRecording)
         .toList();
 
-    test('Qalun, Ad-Douri and Shu\'ba each have a voice of their own', () {
-      expect(
-        {for (final Reciter r in recordings) r.qiraaId},
-        {'qalon', 'douri', 'shubah'},
-      );
-      expect(RecitersCatalogue.defaultOf('qalon').id, 'qalon-hudhaify');
-      expect(RecitersCatalogue.defaultOf('douri').id, 'douri-saltani');
-      expect(RecitersCatalogue.defaultOf('shubah').id, 'shubah-hudhaify');
-      expect(RecitersCatalogue.sheikhsOf('qalon').map((Sheikh s) => s.id), [
-        'qalon-hudhaify',
-        'qalon-husary',
-      ]);
-      expect(RecitersCatalogue.sheikhsOf('douri').map((Sheikh s) => s.id), [
-        'douri-saltani',
-        'douri-husary',
-      ]);
-    });
+    test(
+      'Qalun, Ad-Douri, Shu\'ba and Warsh each have a voice of their own',
+      () {
+        expect(
+          {for (final Reciter r in recordings) r.qiraaId},
+          {'qalon', 'douri', 'shubah', 'warsh'},
+        );
+        expect(RecitersCatalogue.defaultOf('qalon').id, 'qalon-hudhaify');
+        expect(RecitersCatalogue.defaultOf('douri').id, 'douri-saltani');
+        expect(RecitersCatalogue.defaultOf('shubah').id, 'shubah-hudhaify');
+        expect(RecitersCatalogue.sheikhsOf('qalon').map((Sheikh s) => s.id), [
+          'qalon-hudhaify',
+          'qalon-husary',
+        ]);
+        expect(RecitersCatalogue.sheikhsOf('douri').map((Sheikh s) => s.id), [
+          'douri-saltani',
+          'douri-husary',
+        ]);
+      },
+    );
 
     test('none opens with a basmala recording or has a mirror', () {
       for (final Reciter r in recordings) {
