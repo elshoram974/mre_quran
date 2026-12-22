@@ -56,7 +56,9 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         if (!chain.claim(context, id, alarm)) return
         PrayerAlarmScheduler.cancelNotice(context, id)
         val jumped = chain.clockJumped(context, id)
-        chain.armAfter(context, now)
+        // From its own moment, so one due while this was held back is not
+        // passed over: it comes at once, to ring or be said as missed.
+        chain.armAfter(context, if (jumped) now else at)
         Replan.afterAlarm(context)
         // The clock was set forward past it: the person did that.
         if (jumped) return

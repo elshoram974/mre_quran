@@ -4,6 +4,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.os.Build
+import android.os.Bundle
 import androidx.core.app.NotificationCompat
 import org.json.JSONObject
 
@@ -19,6 +20,9 @@ internal object MissedAlarms {
     private const val CHANNEL_ID = "prayer_alarm_missed"
     private const val TAG = "prayer_alarm_missed"
     private const val NOTICE_ID = 7_006_001
+
+    /** The notice's extra that holds its lines, to add to them. */
+    private const val LINES = "lines"
 
     /**
      * Rings or says every ring of the stored plan that passed unhandled. Run
@@ -72,7 +76,10 @@ internal object MissedAlarms {
         )
     }
 
-    /** One quiet notice naming the [alarms] that did not ring, oldest first. */
+    /**
+     * One quiet notice naming the [alarms] that did not ring, oldest first,
+     * after those it already names and the person has not put away.
+     */
     fun tell(context: Context, alarms: List<JSONObject>, config: JSONObject) {
         val manager = context.getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -84,9 +91,12 @@ internal object MissedAlarms {
                 ),
             )
         }
-        val lines = alarms.map { "${PrayerAlarmScheduler.clock(it.getLong("at"), config)} · ${it.optString("title")}" }
+        val shown = manager.activeNotifications.firstOrNull { it.tag == TAG }
+            ?.notification?.extras?.getStringArray(LINES).orEmpty()
+        val added = alarms.map { "${PrayerAlarmScheduler.clock(it.getLong("at"), config)} · ${it.optString("title")}" }
+        val lines = (shown.toList() + added).distinct()
         val hint = words(context, config, "missedHint", R.string.alarm_missed_hint)
-        val title = if (alarms.size == 1) {
+        val title = if (lines.size == 1) {
             words(context, config, "missedTitle", R.string.alarm_missed_title)
         } else {
             words(context, config, "missedTitleMany", R.string.alarms_missed_title)
@@ -105,6 +115,7 @@ internal object MissedAlarms {
                 .setShowWhen(true)
                 .setAutoCancel(true)
                 .setContentIntent(PrayerAlarmScheduler.show(context))
+                .addExtras(Bundle().apply { putStringArray(LINES, lines.toTypedArray()) })
                 .build(),
         )
     }
