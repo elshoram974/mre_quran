@@ -11,7 +11,6 @@ import '../../../core/maps/place_search.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_icon_badge.dart';
-import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_pin_map.dart';
 import '../../../core/widgets/app_place_search.dart';
 import '../../settings/application/digits_provider.dart';
@@ -56,6 +55,13 @@ class _PrayerLocationPickerPageState
   PrayerPlace? _selectedNameFor;
   Timer? _nameTimer;
 
+  /// The place whose name is being looked up.
+  PrayerPlace? _namingFor;
+
+  /// What was picked in the search, in its own words, where those may not be
+  /// saved (D-184): it heads the card, over the name that will be.
+  (PrayerPlace, String)? _picked;
+
   PrayerResult _locationResult = PrayerResult.ok;
 
   @override
@@ -79,17 +85,34 @@ class _PrayerLocationPickerPageState
         (_) => _restoreSavedPlace(stored),
       );
     }
-    final place = selected == null
-        ? l10n.prayerMapNoPlace
-        // The name once it is found, else the numbers.
-        : selected.name != null || _selectedNameFor == selected
-        ? l10n.prayerPlaceNamed(selected.name ?? _selectedName!)
+    final name = selected == null
+        ? null
+        : selected.name ??
+              (_selectedNameFor == selected ? _selectedName : null);
+    final coordinates = selected == null
+        ? null
         : l10n.prayerPlaceLine(
             formatPrayerCoordinate(selected.latitude, formatDigits),
             formatPrayerCoordinate(selected.longitude, formatDigits),
           );
+    final (headline, detail) = switch ((selected, name, coordinates)) {
+      _ when _picked != null && _picked?.$1 == selected => _pickedLines(
+        _picked!.$2,
+        saved: _selectedNameKept && _selectedNameFor == selected
+            ? _selectedName
+            : null,
+      ),
+      (_, final name?, _) => _headline(name),
+      (final chosen?, _, final coordinates?) when _namingFor == chosen => (
+        l10n.prayerMapNaming,
+        coordinates,
+      ),
+      (_, _, final coordinates?) => (coordinates, null),
+      _ => (l10n.prayerMapNoPlace, null),
+    };
     final panel = _PlacePanel(
-      place: place,
+      headline: headline,
+      detail: detail,
       chosen: selected != null,
       online: l10n.prayerMapOnline,
       notice: _locationResult == PrayerResult.locationDenied
@@ -114,82 +137,115 @@ class _PrayerLocationPickerPageState
         ),
       ],
     );
-    return AppPageScaffold(
+    // The search field stands in the bar; the panel below (or beside) sits
+    // off the map, so the map's own buttons and the pin are never covered.
+    return AppPlaceSearch(
       title: l10n.prayerMapTitle,
-      loading: _locating || _saving,
-      // The search bar above and the panel below (or beside) sit off the map,
-      // so its own buttons and the pin are never covered; only the
-      // suggestions float over it while a place is searched.
-      body: AppPlaceSearch(
-        hintText: l10n.prayerMapSearchHint,
-        searchTooltip: l10n.prayerMapSearch,
-        near: () => _cameraTarget,
-        coordinatesLabel: (point) => l10n.prayerPlaceLine(
-          formatPrayerCoordinate(point.latitude, formatDigits),
-          formatPrayerCoordinate(point.longitude, formatDigits),
-        ),
-        nameOf: (point) async =>
-            (await ref
-                    .read(placeNameSourceProvider)
-                    .nameOf(
-                      PrayerPlace(point.latitude, point.longitude),
-                      Localizations.localeOf(context),
-                    ))
-                ?.text,
-        onPicked: _selectSuggestion,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            // By the window, not the room left: the keyboard must not move
-            // the panel from under the map to beside it.
-            final window = MediaQuery.sizeOf(context);
-            final beside =
-                window.width >= AppTokens.mapPanelWidth * 2 &&
-                window.width > window.height;
-            final bottom = MediaQuery.paddingOf(context).bottom;
-            final scroll = SingleChildScrollView(
-              padding: const EdgeInsetsDirectional.symmetric(
-                horizontal: AppTokens.gutterCompact,
-                vertical: AppTokens.spaceSmall,
+      hintText: l10n.prayerMapSearchHint,
+      searchTooltip: l10n.prayerMapSearch,
+      // The middle of the world, where the map first stands, is near no one.
+      near: () => selected == null ? null : _cameraTarget,
+      coordinatesLabel: (point) => l10n.prayerPlaceLine(
+        formatPrayerCoordinate(point.latitude, formatDigits),
+        formatPrayerCoordinate(point.longitude, formatDigits),
+      ),
+      nameOf: (point) async =>
+          (await ref
+                  .read(placeNameSourceProvider)
+                  .nameOf(
+                    PrayerPlace(point.latitude, point.longitude),
+                    Localizations.localeOf(context),
+                  ))
+              ?.text,
+      onPicked: _selectSuggestion,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final window = MediaQuery.sizeOf(context);
+          final insets = MediaQuery.viewPaddingOf(context);
+          // The screen's own edge beside the panel: a cutout, or the
+          // system's buttons. The panel's other side meets the map.
+          final edge = Directionality.of(context) == TextDirection.rtl
+              ? insets.left
+              : insets.right;
+          final beside =
+              window.width >= AppTokens.mapPanelWidth * 2 &&
+              window.width > window.height;
+          final scroll = SingleChildScrollView(
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: AppTokens.gutterCompact,
+              vertical: AppTokens.spaceSmall,
+            ),
+            child: Align(
+              alignment: AlignmentDirectional.topCenter,
+              heightFactor: 1,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: AppTokens.mapCardMaxWidth,
+                ),
+                child: panel,
               ),
-              child: panel,
-            );
-            // One Flex either way, so turning the phone keeps the same map.
-            return Flex(
-              direction: beside ? Axis.horizontal : Axis.vertical,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: map),
-                if (beside)
-                  SizedBox(
-                    width: AppTokens.mapPanelWidth,
-                    child: SafeArea(top: false, child: scroll),
-                  )
-                else
-                  SafeArea(
-                    top: false,
-                    child: ConstrainedBox(
-                      // Small screens and large text: the panel scrolls
-                      // rather than push the map away.
-                      constraints: BoxConstraints(
-                        maxHeight: math.max(
-                          0,
-                          math.min(
-                            window.height * 0.5,
-                            constraints.maxHeight -
-                                bottom -
-                                AppTokens.mapMinHeight,
-                          ),
+            ),
+          );
+          // One Flex either way, so turning the phone keeps the same map.
+          return Flex(
+            direction: beside ? Axis.horizontal : Axis.vertical,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: map),
+              if (beside)
+                SizedBox(
+                  width: AppTokens.mapPanelWidth + edge,
+                  child: Padding(
+                    padding: EdgeInsetsDirectional.only(
+                      end: edge,
+                      bottom: insets.bottom,
+                    ),
+                    child: scroll,
+                  ),
+                )
+              else
+                SafeArea(
+                  top: false,
+                  maintainBottomViewPadding: true,
+                  child: ConstrainedBox(
+                    // Small screens and large text: the panel scrolls
+                    // rather than push the map away.
+                    constraints: BoxConstraints(
+                      maxHeight: math.max(
+                        0,
+                        math.min(
+                          window.height * 0.5,
+                          constraints.maxHeight -
+                              insets.bottom -
+                              AppTokens.mapMinHeight,
                         ),
                       ),
-                      child: scroll,
                     ),
+                    child: scroll,
                   ),
-              ],
-            );
-          },
-        ),
+                ),
+            ],
+          );
+        },
       ),
     );
+  }
+
+  /// The lines for a place [picked] in the search: its name as picked, then
+  /// the rest of it, or what it will be [saved] as once that is found.
+  static (String, String?) _pickedLines(String picked, {String? saved}) {
+    final (headline, rest) = _headline(picked);
+    if (saved == null) return (headline, rest);
+    final (first, others) = _headline(saved);
+    return (headline, first == headline ? others : saved);
+  }
+
+  /// A place's name as two lines: its first part, then the rest.
+  static (String, String?) _headline(String name) {
+    final at = name.indexOf(RegExp('[,،]'));
+    if (at <= 0) return (name, null);
+    final rest = name.substring(at + 1).trim();
+    return (name.substring(0, at).trim(), rest.isEmpty ? null : rest);
   }
 
   Future<void> _useDeviceLocation() async {
@@ -207,6 +263,7 @@ class _PrayerLocationPickerPageState
       );
       setState(() {
         _selected = place;
+        _picked = null;
         _deviceFix = place;
         _cameraTarget = target;
         _locationResult = PrayerResult.ok;
@@ -223,13 +280,16 @@ class _PrayerLocationPickerPageState
   void _nameSelected(PrayerPlace place) {
     _nameTimer?.cancel();
     if (place.name != null) return;
+    setState(() => _namingFor = place);
     _nameTimer = Timer(const Duration(milliseconds: 500), () async {
       final locale = Localizations.localeOf(context);
       final name = await ref
           .read(placeNameSourceProvider)
           .nameOf(place, locale);
-      if (!mounted || _selected != place || name == null) return;
+      if (!mounted || _selected != place) return;
       setState(() {
+        _namingFor = null;
+        if (name == null) return;
         _selectedName = name.text;
         _selectedLanguage = locale.languageCode;
         _selectedSource = name.source;
@@ -261,8 +321,10 @@ class _PrayerLocationPickerPageState
     final kept = suggestion.storableLabel != null;
     setState(() {
       _selected = place;
+      _picked = name != null && !kept ? (place, name) : null;
       _deviceFix = null;
       _cameraTarget = point;
+      _locationResult = PrayerResult.ok;
       if (name != null) {
         _selectedName = name;
         _selectedLanguage = Localizations.localeOf(context).languageCode;
@@ -275,6 +337,7 @@ class _PrayerLocationPickerPageState
     // point is named again, which may be.
     if (kept) {
       _nameTimer?.cancel();
+      _namingFor = null;
     } else {
       _nameSelected(place);
     }
@@ -288,7 +351,14 @@ class _PrayerLocationPickerPageState
     final target = _cameraTarget;
     if (target == null || !_mapInteractionStarted) return;
     final place = PrayerPlace(target.latitude, target.longitude);
-    setState(() => _selected = place);
+    // At rest where the choice already is (the map was moved there, or only
+    // resized): its name, and the height the phone read, are kept.
+    if (place == (_selected ?? ref.read(prayerProvider).value?.place)) return;
+    setState(() {
+      _selected = place;
+      _picked = null;
+      _locationResult = PrayerResult.ok;
+    });
     _nameSelected(place);
   }
 
@@ -329,7 +399,8 @@ class _PrayerLocationPickerPageState
 /// The place now chosen, what the map needs, and the button that keeps it.
 class _PlacePanel extends StatelessWidget {
   const _PlacePanel({
-    required this.place,
+    required this.headline,
+    required this.detail,
     required this.chosen,
     required this.online,
     required this.notice,
@@ -337,7 +408,11 @@ class _PlacePanel extends StatelessWidget {
     required this.onSave,
   });
 
-  final String place;
+  /// The place's name, or what stands for it until one is chosen or found.
+  final String headline;
+
+  /// The rest of the name, or the numbers while it is looked up.
+  final String? detail;
   final bool chosen;
   final String online;
 
@@ -357,34 +432,46 @@ class _PlacePanel extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              AppIconBadge(
-                chosen ? Icons.location_on : Icons.location_off_outlined,
-                emphasized: chosen,
-              ),
-              const SizedBox(width: AppTokens.spaceMedium),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      place,
-                      style: chosen
-                          ? theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            )
-                          : theme.textTheme.bodyLarge?.copyWith(color: muted),
-                    ),
-                    const SizedBox(height: AppTokens.spaceTiny),
-                    Text(
-                      online,
-                      style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                    ),
-                  ],
+          // Said again by a screen reader when the choice changes.
+          Semantics(
+            liveRegion: true,
+            container: true,
+            child: Row(
+              children: [
+                AppIconBadge(
+                  chosen ? Icons.location_on : Icons.location_off_outlined,
+                  emphasized: chosen,
                 ),
-              ),
-            ],
+                const SizedBox(width: AppTokens.spaceMedium),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        headline,
+                        style: chosen
+                            ? theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              )
+                            : theme.textTheme.bodyLarge?.copyWith(color: muted),
+                      ),
+                      if (detail case final detail?)
+                        Text(
+                          detail,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: muted,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppTokens.spaceSmall),
+          Text(
+            online,
+            style: theme.textTheme.bodySmall?.copyWith(color: muted),
           ),
           if (notice case final notice?) ...[
             const SizedBox(height: AppTokens.spaceSmall),

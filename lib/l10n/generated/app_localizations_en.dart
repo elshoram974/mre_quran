@@ -881,6 +881,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get prayerMapNoPlace => 'No place chosen yet';
 
   @override
+  String get prayerMapNaming => 'Finding the place\'s name…';
+
+  @override
   String get prayerMapCurrentLocation => 'Use my current location';
 
   @override

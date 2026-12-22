@@ -871,6 +871,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get prayerMapNoPlace => 'لم تختر مكانًا بعد';
 
   @override
+  String get prayerMapNaming => 'جارٍ معرفة اسم المكان…';
+
+  @override
   String get prayerMapCurrentLocation => 'استخدم موقعي الحالي';
 
   @override

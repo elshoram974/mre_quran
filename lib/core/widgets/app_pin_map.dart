@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter_map/flutter_map.dart' as osm;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../config/app_config.dart';
 import '../l10n/l10n.dart';
 import '../maps/map_services.dart';
+import '../theme/app_palette.dart';
 import '../theme/app_tokens.dart';
 import 'app_map_credit.dart';
 import 'app_map_pin.dart';
@@ -129,6 +129,19 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
   final osm.MapController _osm = osm.MapController();
   bool? _usesGoogle;
 
+  /// Whether the map is moving, which lifts the pin.
+  final ValueNotifier<bool> _moving = ValueNotifier(false);
+
+  void _moveStarted() {
+    _moving.value = true;
+    widget.onMoveStarted?.call();
+  }
+
+  void _rested() {
+    _moving.value = false;
+    widget.onIdle?.call();
+  }
+
   /// Whether the page has come in. Google's map is a view of the phone's own,
   /// and one made while its page is still sliding in makes the slide stutter.
   bool _shown = false;
@@ -189,6 +202,7 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
     if (widget.controller?._map == this) widget.controller?._map = null;
     _transition?.removeStatusListener(_onTransition);
     _osm.dispose();
+    _moving.dispose();
     super.dispose();
   }
 
@@ -206,14 +220,9 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
     } else {
       _osm.move(ll.LatLng(point.latitude, point.longitude), zoom);
       widget.onMove?.call(point);
-      widget.onIdle?.call();
+      _rested();
     }
   }
-
-  static double _tallest(List<AppMapAction> actions) => actions.fold(
-    AppTokens.minTarget,
-    (tallest, action) => math.max(tallest, action.side),
-  );
 
   /// The closest and farthest the zoom buttons go: OpenStreetMap's tiles
   /// end at 19.
@@ -237,7 +246,7 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
         camera.center,
         (camera.zoom + by).clamp(_farthest, _closest).toDouble(),
       );
-      widget.onIdle?.call();
+      _rested();
     }
   }
 
@@ -258,7 +267,14 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
             _ => const SizedBox.expand(),
           },
         ),
-        const IgnorePointer(child: Center(child: AppMapPin())),
+        IgnorePointer(
+          child: Center(
+            child: ValueListenableBuilder<bool>(
+              valueListenable: _moving,
+              builder: (context, moving, _) => AppMapPin(lifted: moving),
+            ),
+          ),
+        ),
         // One column over the map: nothing in it can lie over another, and
         // its empty room lets touches through to the map.
         Padding(
@@ -271,20 +287,23 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
                     children: [
                       if (hint != null &&
                           box.maxHeight >= AppTokens.mapHintRoom)
-                        // At the largest text the hint is cut short, never
-                        // the row of buttons under it.
+                        // The hint ends above the pin, which stands at the
+                        // middle: its text grows only so far, and is cut
+                        // short rather than lie over it.
                         ConstrainedBox(
                           constraints: BoxConstraints(
                             maxHeight:
-                                box.maxHeight -
-                                AppTokens.mapLogoRoom -
-                                _tallest(widget.actions) -
-                                AppTokens.spaceSmall,
+                                box.maxHeight / 2 -
+                                AppTokens.minTarget -
+                                AppTokens.mapPinLift,
                           ),
                           child: IgnorePointer(
                             child: Center(
                               heightFactor: 1,
-                              child: _MapHint(hint),
+                              child: MediaQuery.withClampedTextScaling(
+                                maxScaleFactor: AppTokens.chromeTextScaleMax,
+                                child: _MapHint(hint),
+                              ),
                             ),
                           ),
                         ),
@@ -336,12 +355,15 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
     onMapCreated: (controller) {
       if (!_google.isCompleted) _google.complete(controller);
     },
-    onCameraMoveStarted: widget.onMoveStarted,
+    style: Theme.of(context).brightness == Brightness.dark
+        ? AppPalette.darkMapStyle
+        : null,
+    onCameraMoveStarted: _moveStarted,
     onCameraMove: (position) => widget.onMove?.call((
       latitude: position.target.latitude,
       longitude: position.target.longitude,
     )),
-    onCameraIdle: widget.onIdle,
+    onCameraIdle: _rested,
   );
 
   Widget _osmMap(BuildContext context) {
@@ -361,12 +383,12 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
         onMapEvent: (event) {
           switch (event) {
             case osm.MapEventMoveStart():
-              widget.onMoveStarted?.call();
+              _moveStarted();
             case osm.MapEventMoveEnd() ||
                 osm.MapEventFlingAnimationEnd() ||
                 osm.MapEventDoubleTapZoomEnd() ||
                 osm.MapEventScrollWheelZoom():
-              widget.onIdle?.call();
+              _rested();
             default:
           }
         },
@@ -384,6 +406,9 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
           urlTemplate: AppConfig.osmTiles,
           userAgentPackageName: AppConfig.androidPackage,
           tileProvider: ref.watch(mapTileProviderProvider),
+          tileBuilder: scheme.brightness == Brightness.dark
+              ? osm.darkModeTileBuilder
+              : null,
         ),
         // The map's makers are credited, as its licence asks.
         const Align(

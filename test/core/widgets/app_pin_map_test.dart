@@ -268,6 +268,19 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the hint never lies over the pin', (tester) async {
+    await pumpMap(
+      tester,
+      size: const Size(320, 280),
+      textScale: 2,
+      hint: 'Move the map until the pin is on the mosque, then press send',
+    );
+    final hint = tester.getRect(find.textContaining('Move the map until'));
+    final pin = tester.getRect(find.byIcon(Icons.location_pin));
+    expect(hint.bottom, lessThanOrEqualTo(pin.top));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Google\'s map is made once its page has come in', (
     tester,
   ) async {

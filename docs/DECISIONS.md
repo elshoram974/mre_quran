@@ -3221,3 +3221,17 @@ the same cache.
   window the card stands beside the map.
 - A map is left at least `AppTokens.mapMinHeight` by the card, so large text or a short window never drops the
   location button.
+
+## D-195: The location picker's search stands in its bar (2026-12-22)
+
+- **Asked (the owner):** the «Choose your place» title is not needed; the search belongs there. Fix what is wrong on
+  every size and device.
+- **Now:** the search field is the bar (`AppPageScaffold.titleContent`), so the map starts right under it. The
+  keyboard covers the page's foot instead of moving the map, and on a wide window the field is centred with its
+  suggestions under it. The card heads with the place's first part and puts the rest under it, says when the name is
+  still being looked up, and stands beside the map only off the screen's own edge.
+- **Fixed, seen on the simulators:** a name picked in the search, or a fix the phone read, was replaced once the map
+  came to rest on it, and the height the phone read was lost with it; a search before any choice preferred places
+  near the middle of the world; a long hint lay over the pin; Google's map stayed light in a dark theme.
+- A Google suggestion's text now stays on the card as picked, with the name that will be saved under it. It is still
+  never saved (D-184).

@@ -28,10 +28,23 @@ class AppPageScaffold extends StatelessWidget {
     required this.body,
     this.loading = false,
     this.scrollEdge = true,
+    this.titleContent,
+    this.resizeForKeyboard = true,
   });
 
   /// Bar title.
   final String title;
+
+  /// What stands in the bar in the title's place, from the back button to the
+  /// end: a search field, say. The bar is taller for it, and its text grows
+  /// no further than [AppTokens.chromeTextScaleMax]. [title] still names the
+  /// page.
+  final Widget? titleContent;
+
+  /// Whether the page shrinks above the keyboard. Off where the keyboard may
+  /// simply cover its foot, as under a map searched from the bar, which then
+  /// does not move.
+  final bool resizeForKeyboard;
 
   /// Whether iOS fades what scrolls under the bar. Off where a map starts
   /// right under it: nothing scrolls there, and the fade only washes the map
@@ -50,10 +63,35 @@ class AppPageScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final content = switch (titleContent) {
+      null => null,
+      final widget => MediaQuery.withClampedTextScaling(
+        maxScaleFactor: AppTokens.chromeTextScaleMax,
+        child: Semantics(
+          container: true,
+          explicitChildNodes: true,
+          label: title,
+          child: widget,
+        ),
+      ),
+    };
     if (!context.isCupertino) {
+      final barHeight = content == null
+          ? kToolbarHeight
+          : AppTokens.searchBarHeight;
       return Scaffold(
+        resizeToAvoidBottomInset: resizeForKeyboard,
         appBar: AppBar(
-          title: Text(title),
+          toolbarHeight: barHeight,
+          titleSpacing: content == null ? null : 0,
+          title: content == null
+              ? Text(title)
+              : Padding(
+                  padding: const EdgeInsetsDirectional.only(
+                    end: AppTokens.spaceMedium,
+                  ),
+                  child: content,
+                ),
           // Stacked behind the toolbar and outside its layout, so the title
           // stays where it is when the line comes and goes.
           flexibleSpace: loading ? const AppBarLoading() : null,
@@ -65,11 +103,11 @@ class AppPageScaffold extends StatelessWidget {
           builder: (context) {
             final media = MediaQuery.of(context);
             return Padding(
-              padding: const EdgeInsetsDirectional.only(top: kToolbarHeight),
+              padding: EdgeInsetsDirectional.only(top: barHeight),
               child: MediaQuery(
                 data: media.copyWith(
                   padding: media.padding.copyWith(
-                    top: media.padding.top - kToolbarHeight,
+                    top: media.padding.top - barHeight,
                   ),
                 ),
                 child: body,
@@ -79,14 +117,20 @@ class AppPageScaffold extends StatelessWidget {
         ),
       );
     }
+    final barHeight = content == null
+        ? AppTokens.appBarHeight
+        : AppTokens.glassSearchBarHeight;
     return Material(
       type: MaterialType.transparency,
       child: GlassScaffold(
+        resizeToAvoidBottomInset: resizeForKeyboard,
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         // The bar brings its own scroll edge effect.
         topEdgeFade: false,
         appBar: AppGlassBar(
           title: title,
+          titleContent: content,
+          height: barHeight,
           scrollEdge: scrollEdge,
           leading: GlassButton(
             icon: const BackButtonIcon(),
@@ -98,9 +142,7 @@ class AppPageScaffold extends StatelessWidget {
           actions: loading ? const [AppBarLoading()] : null,
         ),
         body: Padding(
-          padding: const EdgeInsetsDirectional.only(
-            top: AppTokens.appBarHeight,
-          ),
+          padding: EdgeInsetsDirectional.only(top: barHeight),
           child: GlassInsetBody(compact: false, hasAppBar: false, child: body),
         ),
       ),

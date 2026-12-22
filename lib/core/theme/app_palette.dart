@@ -61,6 +61,23 @@ enum AppAccent {
 /// dark, each chosen so its text pairs meet WCAG AA on every paper of that
 /// brightness. `test/core/theme/app_palette_test.dart` checks every pair.
 abstract final class AppPalette {
+  /// Google's map in the dark themes, in the style its JSON asks for: a light
+  /// map in a dark app glares.
+  static const String darkMapStyle = '''
+[
+  {"elementType": "geometry", "stylers": [{"color": "#212733"}]},
+  {"elementType": "labels.icon", "stylers": [{"saturation": -40}, {"lightness": -20}]},
+  {"elementType": "labels.text.fill", "stylers": [{"color": "#a8b0bd"}]},
+  {"elementType": "labels.text.stroke", "stylers": [{"color": "#212733"}]},
+  {"featureType": "administrative", "elementType": "geometry.stroke", "stylers": [{"color": "#4a5364"}]},
+  {"featureType": "poi.park", "elementType": "geometry", "stylers": [{"color": "#1f2f2b"}]},
+  {"featureType": "road", "elementType": "geometry", "stylers": [{"color": "#343c4c"}]},
+  {"featureType": "road.highway", "elementType": "geometry", "stylers": [{"color": "#4a5368"}]},
+  {"featureType": "transit", "elementType": "geometry", "stylers": [{"color": "#2b3241"}]},
+  {"featureType": "water", "elementType": "geometry", "stylers": [{"color": "#131823"}]}
+]
+''';
+
   /// The complete scheme for [paper] with [accent].
   static ColorScheme scheme(AppPaper paper, AppAccent accent) {
     final ink = _papers[paper]!;

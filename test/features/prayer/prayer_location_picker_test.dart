@@ -45,16 +45,22 @@ class _Search implements PlaceSuggestionSource {
 
   final List<PrayerPlace> found;
 
+  /// The point the last search preferred places near.
+  MapPoint? near;
+
   @override
   Future<List<PlaceSuggestion>> suggest(
     String query, {
     required Locale locale,
     MapPoint? near,
     Completer<void>? cancel,
-  }) async => [
-    for (final place in found)
-      PlaceSuggestion((latitude: place.latitude, longitude: place.longitude)),
-  ];
+  }) async {
+    this.near = near;
+    return [
+      for (final place in found)
+        PlaceSuggestion((latitude: place.latitude, longitude: place.longitude)),
+    ];
+  }
 
   @override
   Future<PlaceSuggestion> pick(
@@ -209,7 +215,11 @@ void main() {
     await tester.pump();
     expect(maps.camera, isNotEmpty);
     await tester.pump(const Duration(milliseconds: 600));
-    expect(find.text('الموقع: القاهرة، مصر'), findsOneWidget);
+    expect(find.text('القاهرة'), findsOneWidget);
+    // The map coming to rest there keeps the fix as it was read.
+    maps.pan(const LatLng(30.04, 31.24));
+    await tester.pump();
+    expect(find.text('القاهرة'), findsOneWidget);
     await tester.tap(find.text('استخدم هذا الموقع'));
     await tester.pumpAndSettle();
     expect(repository.place?.latitude, 30.04);
@@ -240,11 +250,13 @@ void main() {
     maps.pan(const LatLng(30.04, 31.24));
     await tester.pump();
     await tester.pump();
+    expect(find.text('جارٍ معرفة اسم المكان…'), findsOneWidget);
     expect(find.textContaining('الإحداثيات'), findsOneWidget);
     expect(saveButton(tester).onPressed, isNotNull);
     // A moment after the map stops, the place has a name.
     await tester.pump(const Duration(milliseconds: 600));
-    expect(find.text('الموقع: القاهرة، مصر'), findsOneWidget);
+    expect(find.text('القاهرة'), findsOneWidget);
+    expect(find.text('مصر'), findsOneWidget);
     await tester.tap(find.text('استخدم هذا الموقع'));
     await tester.pumpAndSettle();
     expect(repository.place?.latitude, 30.04);
@@ -276,8 +288,8 @@ void main() {
     expect(find.text('Istanbul, Türkiye'), findsNothing);
   });
 
-  testWidgets('a Google suggestion is picked for its point, its text is shown '
-      'but never saved, and the point is named again', (tester) async {
+  testWidgets('a Google suggestion is picked for its point, its text heads '
+      'the card but is never saved', (tester) async {
     await open(tester, search: _GoogleSearch());
     await tester.enterText(find.byType(EditableText), 'x');
     await tester.tap(find.byTooltip('ابحث عن المكان'));
@@ -288,10 +300,13 @@ void main() {
     await tester.pump();
     await tester.pump();
     // Shown at once, in Google's words, while the point is named.
-    expect(find.text('الموقع: حديقة الأزهر، القاهرة، مصر'), findsOneWidget);
+    expect(find.text('حديقة الأزهر'), findsOneWidget);
+    expect(find.text('القاهرة، مصر'), findsOneWidget);
     expect(saveButton(tester).onPressed, isNotNull);
     await tester.pump(const Duration(milliseconds: 600));
-    expect(find.text('الموقع: القاهرة، مصر'), findsOneWidget);
+    // What was picked stays; under it, what will be saved.
+    expect(find.text('حديقة الأزهر'), findsOneWidget);
+    expect(find.text('القاهرة، مصر'), findsOneWidget);
     await tester.tap(find.text('استخدم هذا الموقع'));
     await tester.pumpAndSettle();
     expect(repository.place?.latitude, 30.04);
@@ -312,6 +327,22 @@ void main() {
     await tester.tap(find.text('استخدم هذا الموقع'));
     await tester.pumpAndSettle();
     expect(repository.place?.name, isNot(contains('حديقة الأزهر')));
+  });
+
+  testWidgets('a search prefers places near the choice, and none before one '
+      'is made', (tester) async {
+    final search = _Search([_cairo]);
+    await open(tester, search: search);
+    await tester.enterText(find.byType(EditableText), 'x');
+    await tester.tap(find.byTooltip('ابحث عن المكان'));
+    await tester.pumpAndSettle();
+    expect(search.near, isNull);
+    await tester.tap(find.text('القاهرة، مصر'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), 'y');
+    await tester.tap(find.byTooltip('ابحث عن المكان'));
+    await tester.pumpAndSettle();
+    expect(search.near?.latitude, 30.04);
   });
 
   testWidgets('a search that finds nothing says so in red', (tester) async {

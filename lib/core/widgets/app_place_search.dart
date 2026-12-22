@@ -13,17 +13,21 @@ import '../maps/place_suggestions_provider.dart';
 import '../theme/app_tokens.dart';
 import 'app_map_credit.dart';
 import 'app_notice.dart';
+import 'app_page_scaffold.dart';
 import 'app_pin_map.dart';
 
-/// A place search field above [child] (a map), with suggestions as the name
-/// is typed, floating over [child] without moving it.
+/// A page searched from its bar: a place search field stands where the title
+/// would, over [child] (a map), with suggestions as the name is typed,
+/// floating over [child] without moving it.
 ///
-/// The list keeps clear of the keyboard and scrolls under the field. It
-/// closes on a pick, a tap outside, and the back button.
+/// The keyboard covers the page's foot rather than move the map. The list
+/// keeps clear of it and scrolls under the bar. It closes on a pick, a tap
+/// outside, and the back button.
 class AppPlaceSearch extends ConsumerStatefulWidget {
   /// Creates the search.
   const AppPlaceSearch({
     super.key,
+    required this.title,
     required this.hintText,
     required this.searchTooltip,
     required this.onPicked,
@@ -32,6 +36,9 @@ class AppPlaceSearch extends ConsumerStatefulWidget {
     this.near,
     this.nameOf,
   });
+
+  /// What the page is, said to a screen reader.
+  final String title;
 
   /// What the empty field says.
   final String hintText;
@@ -51,7 +58,7 @@ class AppPlaceSearch extends ConsumerStatefulWidget {
   /// Names a point the search found without a name.
   final Future<String?> Function(MapPoint point)? nameOf;
 
-  /// What lies under the suggestions.
+  /// The page, under the suggestions.
   final Widget child;
 
   @override
@@ -61,6 +68,30 @@ class AppPlaceSearch extends ConsumerStatefulWidget {
 class _AppPlaceSearchState extends ConsumerState<AppPlaceSearch> {
   final TextEditingController _text = TextEditingController();
   bool _open = false;
+
+  /// The field in the bar, and where it was last drawn: the list stands
+  /// under it where the page is wider than a search needs.
+  final GlobalKey _field = GlobalKey();
+  Rect? _fieldAt;
+
+  void _findField() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    final box = _field.currentContext?.findRenderObject();
+    if (!mounted || box is! RenderBox || !box.hasSize) return;
+    final at = box.localToGlobal(Offset.zero) & box.size;
+    if (at != _fieldAt) setState(() => _fieldAt = at);
+  });
+
+  /// The list's room at the two sides of a page [width] wide: under the field
+  /// on a wide one, and the whole width but a margin on a phone held up.
+  (double, double) _listSides(double width) {
+    final field = _fieldAt;
+    if (field == null || width < AppTokens.searchMaxWidth) {
+      return (AppTokens.gutterCompact, AppTokens.gutterCompact);
+    }
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final start = rtl ? width - field.right : field.left;
+    return (start, math.max(0, width - start - field.width));
+  }
 
   /// Whether the point of a place that was tapped is being fetched (Google's
   /// suggestions have none until picked), and whether that failed.
@@ -102,88 +133,110 @@ class _AppPlaceSearchState extends ConsumerState<AppPlaceSearch> {
   Widget build(BuildContext context) {
     final suggestions = ref.watch(placeSuggestionsProvider);
     final showing = _open && suggestions.query.isNotEmpty;
+    if (showing) _findField();
     return PopScope(
       canPop: !showing,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _close();
       },
-      child: Column(
-        children: [
-          SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(
-                AppTokens.gutterCompact,
-                AppTokens.spaceSmall,
-                AppTokens.gutterCompact,
-                AppTokens.spaceSmall,
-              ),
-              child: TapRegion(
-                groupId: this,
-                onTapOutside: (_) {
-                  if (showing) _close();
-                },
-                child: MRETextField(
-                  controller: _text,
-                  hintText: widget.hintText,
-                  showClearButton: true,
-                  suffixIcon: IconButton(
-                    tooltip: widget.searchTooltip,
-                    onPressed: () => _submit(_text.text),
-                    icon: const Icon(Icons.search),
-                  ),
-                  textInputAction: TextInputAction.search,
-                  debounceDuration: AppTokens.searchDebounce,
-                  onTap: () => setState(() => _open = true),
-                  onChanged: (text) {
-                    _settled = null;
-                    if (text.trim().characters.length <
-                        PlaceSuggestionsNotifier.minLength) {
-                      ref.read(placeSuggestionsProvider.notifier).clear();
-                    }
-                  },
-                  onChangedDebounced: (text) {
-                    if (text != _settled && text == _text.text) _search(text);
-                  },
-                  onFieldSubmitted: _submit,
+      child: AppPageScaffold(
+        title: widget.title,
+        // A map starts right under the bar: nothing scrolls there.
+        scrollEdge: false,
+        resizeForKeyboard: false,
+        // Centred where the bar is wider than a search needs.
+        titleContent: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: AppTokens.searchMaxWidth,
+            ),
+            child: TapRegion(
+              key: _field,
+              groupId: this,
+              onTapOutside: (_) {
+                if (_open && ref.read(placeSuggestionsProvider).query != '') {
+                  _close();
+                } else {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                }
+              },
+              child: MRETextField(
+                controller: _text,
+                hintText: widget.hintText,
+                showClearButton: true,
+                contentPadding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: AppTokens.spaceMedium,
+                  vertical: AppTokens.spaceSnug,
                 ),
+                suffixIcon: IconButton(
+                  tooltip: widget.searchTooltip,
+                  onPressed: () => _submit(_text.text),
+                  icon: const Icon(Icons.search),
+                ),
+                textInputAction: TextInputAction.search,
+                debounceDuration: AppTokens.searchDebounce,
+                onTap: () => setState(() => _open = true),
+                onChanged: (text) {
+                  _settled = null;
+                  if (text.trim().characters.length <
+                      PlaceSuggestionsNotifier.minLength) {
+                    ref.read(placeSuggestionsProvider.notifier).clear();
+                  }
+                },
+                onChangedDebounced: (text) {
+                  if (text != _settled && text == _text.text) _search(text);
+                },
+                onFieldSubmitted: _submit,
               ),
             ),
           ),
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, constraints) => Stack(
-                children: [
-                  Positioned.fill(child: widget.child),
-                  if (showing)
-                    PositionedDirectional(
-                      top: 0,
-                      start: AppTokens.gutterCompact,
-                      end: AppTokens.gutterCompact,
-                      child: TapRegion(
-                        groupId: this,
-                        child: _panel(
-                          context,
-                          suggestions,
-                          // Clear of the keyboard, where the page does not
-                          // already end above it.
-                          math.max(
-                            0,
-                            math.min(
-                              AppTokens.suggestionsMaxHeight,
-                              constraints.maxHeight -
-                                  MediaQuery.viewInsetsOf(context).bottom -
-                                  AppTokens.spaceSmall,
+        ),
+        // Under the bar, which the page starts only its own height down: the
+        // status bar's room is still to be kept.
+        body: SafeArea(
+          bottom: false,
+          left: false,
+          right: false,
+          child: LayoutBuilder(
+            builder: (context, constraints) => Stack(
+              children: [
+                Positioned.fill(child: widget.child),
+                if (showing)
+                  PositionedDirectional(
+                    top: AppTokens.spaceTiny,
+                    start: _listSides(constraints.maxWidth).$1,
+                    end: _listSides(constraints.maxWidth).$2,
+                    child: Align(
+                      alignment: AlignmentDirectional.topStart,
+                      heightFactor: 1,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          maxWidth: AppTokens.searchMaxWidth,
+                        ),
+                        child: TapRegion(
+                          groupId: this,
+                          child: _panel(
+                            context,
+                            suggestions,
+                            // Clear of the keyboard, which covers the page.
+                            math.max(
+                              0,
+                              math.min(
+                                AppTokens.suggestionsMaxHeight,
+                                constraints.maxHeight -
+                                    MediaQuery.viewInsetsOf(context).bottom -
+                                    AppTokens.spaceSmall,
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -222,43 +275,50 @@ class _AppPlaceSearchState extends ConsumerState<AppPlaceSearch> {
             child: Text(l10n.placeSearching, textAlign: TextAlign.center),
           )
         : AppNotice(l10n.prayerMapNoResults, error: true);
-    return Material(
-      key: const ValueKey('place-suggestions'),
-      color: theme.colorScheme.surfaceContainerHigh,
-      elevation: AppTokens.suggestionsElevation,
-      borderRadius: BorderRadius.circular(AppTokens.radiusField),
-      clipBehavior: Clip.antiAlias,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: maxHeight),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (state.loading || _picking) const LinearProgressIndicator(),
-            Flexible(
-              child: ListView(
-                shrinkWrap: true,
-                padding: EdgeInsets.zero,
-                children: [
-                  if (message != null)
-                    Padding(
-                      padding: const EdgeInsetsDirectional.all(
-                        AppTokens.spaceMedium,
-                      ),
-                      child: message,
-                    )
-                  else
-                    for (final place in places) _tile(context, place),
-                  // Who gave the places: OpenStreetMap's licence and Google's
-                  // terms each ask for their credit here too.
-                  Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: _credit(context, places),
-                  ),
-                ],
+    // The list stands clear of the screen's edges, so its rows keep no room
+    // for a cutout there.
+    return MediaQuery.removePadding(
+      context: context,
+      removeLeft: true,
+      removeRight: true,
+      child: Material(
+        key: const ValueKey('place-suggestions'),
+        color: theme.colorScheme.surfaceContainerHigh,
+        elevation: AppTokens.suggestionsElevation,
+        borderRadius: BorderRadius.circular(AppTokens.radiusField),
+        clipBehavior: Clip.antiAlias,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxHeight),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (state.loading || _picking) const LinearProgressIndicator(),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  padding: EdgeInsets.zero,
+                  children: [
+                    if (message != null)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.all(
+                          AppTokens.spaceMedium,
+                        ),
+                        child: message,
+                      )
+                    else
+                      for (final place in places) _tile(context, place),
+                    // Who gave the places: OpenStreetMap's licence and Google's
+                    // terms each ask for their credit here too.
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: _credit(context, places),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

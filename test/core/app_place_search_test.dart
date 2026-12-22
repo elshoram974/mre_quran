@@ -120,14 +120,13 @@ void main() {
               body: TextButton(
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => Scaffold(
-                      body: AppPlaceSearch(
-                        hintText: 'search',
-                        searchTooltip: 'go',
-                        coordinatesLabel: (point) => '$point',
-                        onPicked: picked.add,
-                        child: const SizedBox.expand(key: _map),
-                      ),
+                    builder: (_) => AppPlaceSearch(
+                      title: 'Choose a place',
+                      hintText: 'search',
+                      searchTooltip: 'go',
+                      coordinatesLabel: (point) => '$point',
+                      onPicked: picked.add,
+                      child: const SizedBox.expand(key: _map),
                     ),
                   ),
                 ),

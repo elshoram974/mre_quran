@@ -104,6 +104,26 @@ abstract final class AppTokens {
   /// The width of a panel standing beside a map, in a wide window.
   static const double mapPanelWidth = 320;
 
+  /// The widest a card under a map is: on a tablet it stands in the middle.
+  static const double mapCardMaxWidth = 560;
+
+  /// How far the pin over a map lifts while the map moves under it.
+  static const double mapPinLift = 8;
+
+  /// Material's top bar when a search field stands in it.
+  static const double searchBarHeight = 64;
+
+  /// The glass bar when a search field stands in it.
+  static const double glassSearchBarHeight = 56;
+
+  /// How far text in what stands around a page's content, a top bar or a
+  /// map's hint, grows with the system's size: more would push the content
+  /// away, and the platforms' own bars grow no further.
+  static const double chromeTextScaleMax = 1.3;
+
+  /// The widest a search field and its suggestions are.
+  static const double searchMaxWidth = 640;
+
   /// The most height of the places suggested under a search field.
   static const double suggestionsMaxHeight = 360;
 

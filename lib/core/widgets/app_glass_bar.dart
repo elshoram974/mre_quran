@@ -19,6 +19,8 @@ class AppGlassBar extends StatelessWidget implements PreferredSizeWidget {
     this.leading,
     this.actions,
     this.scrollEdge = true,
+    this.titleContent,
+    this.height = AppTokens.appBarHeight,
   });
 
   /// Bar title.
@@ -33,8 +35,15 @@ class AppGlassBar extends StatelessWidget implements PreferredSizeWidget {
   /// Whether the fade under the bar is drawn.
   final bool scrollEdge;
 
+  /// What stands in the title's place, from [leading] to the end; [title]
+  /// when null.
+  final Widget? titleContent;
+
+  /// The bar's height.
+  final double height;
+
   @override
-  Size get preferredSize => const Size.fromHeight(AppTokens.appBarHeight);
+  Size get preferredSize => Size.fromHeight(height);
 
   @override
   Widget build(BuildContext context) => Stack(
@@ -50,7 +59,14 @@ class AppGlassBar extends StatelessWidget implements PreferredSizeWidget {
           bottom: -AppTokens.pageEdge,
           child: IgnorePointer(child: _ScrollEdge()),
         ),
-      GlassAppBar(title: Text(title), leading: leading, actions: actions),
+      GlassAppBar(
+        title: titleContent ?? Text(title),
+        // A title is centred on the bar; a field takes all that is left.
+        centerTitle: titleContent == null,
+        toolbarHeight: height,
+        leading: leading,
+        actions: actions,
+      ),
     ],
   );
 }

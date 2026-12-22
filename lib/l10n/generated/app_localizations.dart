@@ -1612,6 +1612,12 @@ abstract class AppLocalizations {
   /// **'No place chosen yet'**
   String get prayerMapNoPlace;
 
+  /// No description provided for @prayerMapNaming.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding the place\'s name…'**
+  String get prayerMapNaming;
+
   /// No description provided for @prayerMapCurrentLocation.
   ///
   /// In en, this message translates to:

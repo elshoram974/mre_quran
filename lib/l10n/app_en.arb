@@ -469,6 +469,7 @@
   "prayerMapHint": "Move the map until the tip of the pin points at your place",
   "prayerMapOnline": "The map and search need the internet.",
   "prayerMapNoPlace": "No place chosen yet",
+  "prayerMapNaming": "Finding the place's name…",
   "prayerMapCurrentLocation": "Use my current location",
   "prayerMapSearchHint": "Search for a city or address",
   "prayerMapSearch": "Search for a place",
