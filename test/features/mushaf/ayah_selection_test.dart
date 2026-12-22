@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/features/mushaf/presentation/ayah_selection_bar.dart';
 import 'package:mre_quran/l10n/generated/app_localizations.dart';
@@ -115,6 +116,7 @@ void main() {
       UncontrolledProviderScope(
         container: scope,
         child: MaterialApp(
+          theme: AppTheme.light,
           locale: const Locale('ar'),
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: appLocalizationsDelegates,
@@ -139,6 +141,11 @@ void main() {
     await tester.pumpAndSettle();
     final bar = find.byType(AyahSelectionBar);
     expect(tester.getRect(bar).center.dy, greaterThan(400));
+    // The share icon reads on its filled button.
+    expect(
+      IconTheme.of(tester.element(find.byIcon(Icons.share_outlined))).color,
+      AppTheme.light.colorScheme.onPrimary,
+    );
 
     // A tap low on the page: it reaches the page, and the bar goes up.
     await tester.tapAt(const Offset(200, 500));

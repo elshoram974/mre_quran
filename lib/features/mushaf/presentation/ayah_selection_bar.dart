@@ -222,6 +222,11 @@ class AyahSelectionBar extends ConsumerWidget {
                 if (sharing)
                   IconButton.filled(
                     tooltip: l10n.shareAyah,
+                    // Said here, or the theme's icon colour greys the icon.
+                    style: IconButton.styleFrom(
+                      backgroundColor: theme.colorScheme.primary,
+                      foregroundColor: theme.colorScheme.onPrimary,
+                    ),
                     onPressed: share,
                     icon: const Icon(Icons.share_outlined),
                   ),
