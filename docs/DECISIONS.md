@@ -3148,3 +3148,15 @@ the same cache.
 - **Rejected:** encoding the file again (changes the sound); reading up to the place (above); dropping the voice.
 - **No fallback to the source:** it is the file that cannot be sought. mp3quran.net publishes no licence; the request
   is drafted (`docs/PERMISSION_LETTERS_TO_SEND.md`, item 8).
+
+## D-189: Sound is prepared off the main thread; fixes from the crash reports (2026-12-22)
+
+- **Asked:** the owner: look for remaining problems and fix them (2026-12-22). The last 90 days of Crashlytics
+  (Android; none from iOS) were read against the code.
+- **ANR, 1.1.4:** a prayer alarm's service sat in `MediaPlayer.prepare()` on the main thread, on the takbir the app
+  carries. The alarm, the adhan and their previews now go through `PlayerLoader`: `prepareAsync`, the next recording
+  when one fails or takes over 10 s, and a wake lock until a player is ready.
+- **Crashes:** measuring the printed pages' folder while a page arrived threw (`PathNotFoundException`); the walks and
+  deletes of the page and recitation stores now take a file that went meanwhile.
+- **Already fixed since 1.0.0:** the widgets' missing `MaterialLocalizations`, the closed subscription of the printed
+  page, the old packing of pages, the sheet's snap sizes, the volume buttons registering from a receiver.
