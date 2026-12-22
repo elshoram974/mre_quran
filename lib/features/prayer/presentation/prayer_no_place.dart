@@ -19,7 +19,15 @@ class PrayerNoPlace extends ConsumerWidget {
     required this.denied,
     required this.onLocate,
     required this.onChooseMap,
+    this.title,
+    this.message,
   });
+
+  /// What the view is for, where it is not the prayer times.
+  final String? title;
+
+  /// What choosing a place gives, under [title].
+  final String? message;
 
   /// Whether the last request was refused.
   final bool denied;
@@ -47,10 +55,10 @@ class PrayerNoPlace extends ConsumerWidget {
           children: [
             EmptyState(
               icon: Icons.location_searching,
-              title: l10n.prayerNoPlaceTitle,
+              title: title ?? l10n.prayerNoPlaceTitle,
               message: denied
                   ? (reason ?? l10n.adhkarLocationDenied)
-                  : l10n.prayerNoPlaceBody,
+                  : message ?? l10n.prayerNoPlaceBody,
               // While the place is read the button gives way to what is
               // happening: a fix can take a while, and a second tap would ask
               // again.

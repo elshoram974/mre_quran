@@ -865,7 +865,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get prayerChooseMap => 'Choose a place on the map';
 
   @override
-  String get prayerChooseMapHint => 'Set your place manually on the map';
+  String get prayerChooseMapHint =>
+      'Set the place of your prayer times and adhan on the map';
 
   @override
   String get prayerMapTitle => 'Choose your place';
@@ -4144,6 +4145,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mosqueMapConfirm => 'Use this place';
+
+  @override
+  String get mosquesPlaceApart =>
+      'This place is only for finding mosques. Your adhan times have not changed.';
+
+  @override
+  String get mosquesPrayerPlace => 'Change the adhan place in Prayer times';
+
+  @override
+  String get mosquesNoPlaceTitle => 'Find the nearest mosque';
+
+  @override
+  String get mosquesNoPlaceBody =>
+      'Choose where to look: where you are now, or a place on the map. Your adhan times do not change.';
+
+  @override
+  String get mosquePlaceTitle => 'Search around another place';
+
+  @override
+  String get mosquePlaceHint =>
+      'Move the map until the tip of the pin points at where to search';
+
+  @override
+  String get mosquePlaceNote =>
+      'Only for finding mosques. The place of your prayer times stays as it is.';
+
+  @override
+  String get mosquePlaceSearch => 'Find mosques here';
 
   @override
   String get mosqueAddNameLabel => 'The mosque\'s name';

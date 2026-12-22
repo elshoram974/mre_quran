@@ -20,11 +20,23 @@ import '../domain/prayer_times.dart';
 import 'prayer_labels.dart';
 import 'location_problem_notice.dart';
 
-/// Lets a person choose the coordinates used for prayer times without asking
-/// for device-location permission.
+/// Lets a person choose a place on the map without asking for device-location
+/// permission: the place of the prayer times, which is saved, or a place to
+/// look for mosques around, which only goes back to who asked (D-196).
 class PrayerLocationPickerPage extends ConsumerStatefulWidget {
-  /// Creates the location picker.
-  const PrayerLocationPickerPage({super.key});
+  /// Creates the picker of the prayer place.
+  const PrayerLocationPickerPage({super.key}) : searchOnly = false, from = null;
+
+  /// Creates the picker of a place to look for mosques around: it opens at
+  /// [from], pops with the choice and saves nothing.
+  const PrayerLocationPickerPage.searchAround({super.key, this.from})
+    : searchOnly = true;
+
+  /// Whether the choice is only searched around, never saved.
+  final bool searchOnly;
+
+  /// Where a [searchOnly] picker opens; the whole world without one.
+  final PrayerPlace? from;
 
   @override
   ConsumerState<PrayerLocationPickerPage> createState() =>
@@ -38,7 +50,7 @@ class _PrayerLocationPickerPageState
   PrayerPlace? _deviceFix;
   MapPoint? _cameraTarget;
   bool _mapInteractionStarted = false;
-  bool _restoredSavedPlace = false;
+  bool _restoredStart = false;
   bool _locating = false;
 
   /// Whether the chosen place is being saved: the alerts are planned again for
@@ -64,6 +76,10 @@ class _PrayerLocationPickerPageState
 
   PrayerResult _locationResult = PrayerResult.ok;
 
+  /// The place the map opens at: the one asked for, or the saved one.
+  PrayerPlace? get _start =>
+      widget.searchOnly ? widget.from : ref.read(prayerProvider).value?.place;
+
   @override
   void dispose() {
     _nameTimer?.cancel();
@@ -74,16 +90,16 @@ class _PrayerLocationPickerPageState
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final formatDigits = ref.watch(displayDigitsFormatterProvider);
-    final stored = ref.watch(prayerProvider).value?.place;
-    final selected = _selected ?? stored;
+    // Watched for the saved place, which may still be read as the page opens.
+    ref.watch(prayerProvider);
+    final start = _start;
+    final selected = _selected ?? start;
     final initial = selected == null
         ? _world
         : (latitude: selected.latitude, longitude: selected.longitude);
-    if (stored != null && !_restoredSavedPlace) {
-      _restoredSavedPlace = true;
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => _restoreSavedPlace(stored),
-      );
+    if (start != null && !_restoredStart) {
+      _restoredStart = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _restore(start));
     }
     final name = selected == null
         ? null
@@ -114,7 +130,10 @@ class _PrayerLocationPickerPageState
       headline: headline,
       detail: detail,
       chosen: selected != null,
-      online: l10n.prayerMapOnline,
+      note: widget.searchOnly ? l10n.mosquePlaceNote : l10n.prayerMapOnline,
+      saveLabel: widget.searchOnly
+          ? l10n.mosquePlaceSearch
+          : l10n.prayerMapSave,
       notice: _locationResult == PrayerResult.locationDenied
           ? LocationProblemNotice(fallback: l10n.prayerLocationUnavailable)
           : null,
@@ -128,7 +147,7 @@ class _PrayerLocationPickerPageState
       onMoveStarted: () => _mapInteractionStarted = true,
       onMove: (target) => _cameraTarget = target,
       onIdle: _selectCameraTarget,
-      hint: l10n.prayerMapHint,
+      hint: widget.searchOnly ? l10n.mosquePlaceHint : l10n.prayerMapHint,
       actions: [
         AppMapAction.myLocation(
           tooltip: l10n.prayerMapCurrentLocation,
@@ -140,7 +159,7 @@ class _PrayerLocationPickerPageState
     // The search field stands in the bar; the panel below (or beside) sits
     // off the map, so the map's own buttons and the pin are never covered.
     return AppPlaceSearch(
-      title: l10n.prayerMapTitle,
+      title: widget.searchOnly ? l10n.mosquePlaceTitle : l10n.prayerMapTitle,
       hintText: l10n.prayerMapSearchHint,
       searchTooltip: l10n.prayerMapSearch,
       // The middle of the world, where the map first stands, is near no one.
@@ -299,7 +318,7 @@ class _PrayerLocationPickerPageState
     });
   }
 
-  Future<void> _restoreSavedPlace(PrayerPlace place) async {
+  Future<void> _restore(PrayerPlace place) async {
     if (!mounted || _mapInteractionStarted) return;
     final MapPoint target = (
       latitude: place.latitude,
@@ -353,7 +372,7 @@ class _PrayerLocationPickerPageState
     final place = PrayerPlace(target.latitude, target.longitude);
     // At rest where the choice already is (the map was moved there, or only
     // resized): its name, and the height the phone read, are kept.
-    if (place == (_selected ?? ref.read(prayerProvider).value?.place)) return;
+    if (place == (_selected ?? _start)) return;
     setState(() {
       _selected = place;
       _picked = null;
@@ -365,18 +384,23 @@ class _PrayerLocationPickerPageState
   Future<void> _save() async {
     final selected = _selected;
     if (selected == null || _saving) return;
-    setState(() => _saving = true);
-    // Keep the name found for it, so the prayer page can say it at once.
+    // Keep the name found for it, so the page it goes to can say it at once.
+    // A text that may not be saved may still be shown where nothing is.
     final named =
         selected.name == null &&
             _selectedNameFor == selected &&
-            _selectedNameKept
+            (_selectedNameKept || widget.searchOnly)
         ? selected.withName(
             _selectedName,
             language: _selectedLanguage,
             source: _selectedSource,
           )
         : selected;
+    if (widget.searchOnly) {
+      context.pop(named);
+      return;
+    }
+    setState(() => _saving = true);
     try {
       await ref
           .read(prayerProvider.notifier)
@@ -402,7 +426,8 @@ class _PlacePanel extends StatelessWidget {
     required this.headline,
     required this.detail,
     required this.chosen,
-    required this.online,
+    required this.note,
+    required this.saveLabel,
     required this.notice,
     required this.saving,
     required this.onSave,
@@ -414,7 +439,12 @@ class _PlacePanel extends StatelessWidget {
   /// The rest of the name, or the numbers while it is looked up.
   final String? detail;
   final bool chosen;
-  final String online;
+
+  /// What is worth knowing before choosing.
+  final String note;
+
+  /// What the button does with the choice.
+  final String saveLabel;
 
   /// Why the phone's own location could not be used; null when nothing is
   /// wrong.
@@ -469,10 +499,7 @@ class _PlacePanel extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.spaceSmall),
-          Text(
-            online,
-            style: theme.textTheme.bodySmall?.copyWith(color: muted),
-          ),
+          Text(note, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
           if (notice case final notice?) ...[
             const SizedBox(height: AppTokens.spaceSmall),
             notice,
@@ -492,7 +519,7 @@ class _PlacePanel extends StatelessWidget {
                       Flexible(child: Text(l10n.prayerMapSaving)),
                     ],
                   )
-                : Text(l10n.prayerMapSave),
+                : Text(saveLabel),
           ),
         ],
       ),

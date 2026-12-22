@@ -34,9 +34,9 @@ final mosqueRadiusProvider = Provider<int>(
   ),
 );
 
-/// Where the person is now, read by the mosques page's own button: the
-/// mosques are looked for around it and it is never saved as the prayer place
-/// (D-192). Null until the button is pressed; gone with the page.
+/// The place the person asked the mosques to be looked for around, instead of
+/// the prayer place: where they are now (D-192), or a place picked on the map
+/// (D-196). It is never saved. Null until asked; gone with the page.
 final mosqueHereProvider =
     NotifierProvider.autoDispose<MosqueHere, PrayerPlace?>(MosqueHere.new);
 
@@ -63,8 +63,11 @@ class MosqueHere extends Notifier<PrayerPlace?> {
     return true;
   }
 
-  /// Forgets it, for a place the person chose on the map since.
-  void clear() => state = null;
+  /// Looks around [place], picked on the map, naming it if it has no name.
+  void choose(PrayerPlace place) {
+    state = place;
+    if (place.name == null) unawaited(_name(place));
+  }
 
   Future<void> _name(PrayerPlace place) async {
     final code = ref.read(settingsProvider).value?.localeCode ?? 'ar';

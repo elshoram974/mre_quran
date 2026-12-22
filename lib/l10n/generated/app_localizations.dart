@@ -1585,7 +1585,7 @@ abstract class AppLocalizations {
   /// No description provided for @prayerChooseMapHint.
   ///
   /// In en, this message translates to:
-  /// **'Set your place manually on the map'**
+  /// **'Set the place of your prayer times and adhan on the map'**
   String get prayerChooseMapHint;
 
   /// No description provided for @prayerMapTitle.
@@ -6848,6 +6848,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Use this place'**
   String get mosqueMapConfirm;
+
+  /// No description provided for @mosquesPlaceApart.
+  ///
+  /// In en, this message translates to:
+  /// **'This place is only for finding mosques. Your adhan times have not changed.'**
+  String get mosquesPlaceApart;
+
+  /// No description provided for @mosquesPrayerPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the adhan place in Prayer times'**
+  String get mosquesPrayerPlace;
+
+  /// No description provided for @mosquesNoPlaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Find the nearest mosque'**
+  String get mosquesNoPlaceTitle;
+
+  /// No description provided for @mosquesNoPlaceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose where to look: where you are now, or a place on the map. Your adhan times do not change.'**
+  String get mosquesNoPlaceBody;
+
+  /// No description provided for @mosquePlaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Search around another place'**
+  String get mosquePlaceTitle;
+
+  /// No description provided for @mosquePlaceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the map until the tip of the pin points at where to search'**
+  String get mosquePlaceHint;
+
+  /// No description provided for @mosquePlaceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Only for finding mosques. The place of your prayer times stays as it is.'**
+  String get mosquePlaceNote;
+
+  /// No description provided for @mosquePlaceSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Find mosques here'**
+  String get mosquePlaceSearch;
 
   /// No description provided for @mosqueAddNameLabel.
   ///

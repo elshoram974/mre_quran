@@ -35,6 +35,7 @@ import '../features/recitation/presentation/playlist_detail_page.dart';
 import '../features/recitation/presentation/playlists_page.dart';
 import '../features/recitation/presentation/sleep_screen.dart';
 import '../features/adhan/presentation/adhan_page.dart';
+import '../features/prayer/domain/prayer_times.dart';
 import '../features/prayer/presentation/prayer_times_page.dart';
 import '../features/prayer_hadith/presentation/prayer_hadith_page.dart';
 import '../features/prayer/presentation/iqama_page.dart';
@@ -278,6 +279,19 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoute.mosques.path,
         pageBuilder: (context, state) =>
             _page(context, state, const MosquesPage()),
+      ),
+      GoRoute(
+        path: AppRoute.mosquePlace.path,
+        pageBuilder: (context, state) {
+          final from = state.extra;
+          return _page(
+            context,
+            state,
+            PrayerLocationPickerPage.searchAround(
+              from: from is PrayerPlace ? from : null,
+            ),
+          );
+        },
       ),
       GoRoute(
         path: AppRoute.mosqueAdd.path,
@@ -700,6 +714,7 @@ enum AppRoute {
   mosques('/mosques'),
   mosqueAdd('/mosques/add'),
   mosqueMap('/mosques/map'),
+  mosquePlace('/mosques/place'),
   adhan('/adhan'),
   prayerTuning('/prayer-tuning'),
   iqama('/iqama'),

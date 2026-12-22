@@ -3193,8 +3193,8 @@ the same cache.
   location» must find the mosques there and name the place, without changing the saved one.
 - **Before:** the button saved what it read as the prayer place, and moved the prayer times and their alerts with it.
 - **Now:** the page still opens on the saved place. The button reads the phone's place, searches around it and names
-  it; nothing is saved, and leaving the page forgets it. A place chosen on the map still becomes the saved one, and
-  is searched around from then on. A new mosque's form starts where the person said they are.
+  it; nothing is saved, and leaving the page forgets it. A place chosen on the map became the saved one until D-196.
+  A new mosque's form starts where the person said they are.
 - **The map over these pages** is made once its page has come in, so the slide does not stutter, and the header
   draws no fade over it.
 \n
@@ -3235,3 +3235,14 @@ the same cache.
   near the middle of the world; a long hint lay over the pin; Google's map stayed light in a dark theme.
 - A Google suggestion's text now stays on the card as picked, with the name that will be saved under it. It is still
   never saved (D-184).
+
+## D-196: A place picked for the mosque search is only searched around (2026-12-22)
+
+- **Asked (the owner):** with «use my current location» shown, «choose a place on the map» opened at the saved place
+  instead; and choosing a place to find a mosque must have nothing to do with the adhan's place, and say so.
+- **Before:** the mosques page opened the prayer location picker, which saved the choice and moved the prayer times.
+- **Now:** the map opens at the place the page is searching around, and its choice goes back to the page without
+  being saved (`PrayerLocationPickerPage.searchAround`, `/mosques/place`), with its own button and note. While the
+  page searches elsewhere it says the adhan times have not changed and links to «Prayer times», the only place that
+  changes them. A prayer place that changes by itself no longer discards the choice.
+

@@ -121,6 +121,8 @@ void main() {
     List<PrayerPlace> found = const [],
     PlaceSuggestionSource? search,
     FakeLocationSource? location,
+    PrayerLocationPickerPage page = const PrayerLocationPickerPage(),
+    ValueChanged<PrayerPlace?>? popped,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -131,15 +133,15 @@ void main() {
           path: '/',
           builder: (context, _) => Scaffold(
             body: TextButton(
-              onPressed: () => context.push('/map'),
+              onPressed: () async {
+                final chosen = await context.push<PrayerPlace>('/map');
+                popped?.call(chosen);
+              },
               child: const Text('open'),
             ),
           ),
         ),
-        GoRoute(
-          path: '/map',
-          builder: (_, _) => const PrayerLocationPickerPage(),
-        ),
+        GoRoute(path: '/map', builder: (_, _) => page),
       ],
     );
     addTearDown(router.dispose);
@@ -343,6 +345,35 @@ void main() {
     await tester.tap(find.byTooltip('ابحث عن المكان'));
     await tester.pumpAndSettle();
     expect(search.near?.latitude, 30.04);
+  });
+
+  testWidgets('a picker for the mosques opens where asked, and gives the '
+      'choice back without saving it', (tester) async {
+    PrayerPlace? chosen;
+    repository.place = _cairo;
+    await open(
+      tester,
+      page: PrayerLocationPickerPage.searchAround(from: _istanbul),
+      popped: (place) => chosen = place,
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(
+      find.text('للبحث عن المساجد فقط، ومكان مواقيت الأذان يبقى كما هو.'),
+      findsOneWidget,
+    );
+    expect(find.text('استخدم هذا الموقع'), findsNothing);
+    await tester.tap(find.text('ابحث عن المساجد هنا'));
+    await tester.pumpAndSettle();
+    expect(chosen, _istanbul);
+    expect(chosen?.name, isNotNull);
+    expect(repository.place, _cairo);
+  });
+
+  testWidgets('a picker for the mosques with no place shows the world, not '
+      'the saved place', (tester) async {
+    repository.place = _cairo;
+    await open(tester, page: const PrayerLocationPickerPage.searchAround());
+    expect(find.text('لم تختر مكانًا بعد'), findsOneWidget);
   });
 
   testWidgets('a search that finds nothing says so in red', (tester) async {

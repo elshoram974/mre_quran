@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
@@ -19,7 +18,6 @@ import 'package:mre_quran/core/widgets/app_pin_map.dart';
 import 'package:mre_quran/features/mosques/presentation/mosque_add_page.dart';
 import 'package:mre_quran/features/mosques/presentation/mosque_map_page.dart';
 import 'package:mre_quran/features/prayer/data/location_source.dart';
-import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
 import 'package:mre_quran/features/mosques/presentation/mosques_page.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -71,6 +69,10 @@ void main() {
     GoogleMapsFlutterPlatform.instance = maps;
   });
 
+  /// Where the map was asked to open, and what it gives back.
+  Object? openedAt;
+  final picked = PrayerPlace(31.2, 29.9);
+
   Future<PrayerPageHarness> pump(
     WidgetTester tester, {
     String locale = 'ar',
@@ -109,8 +111,16 @@ void main() {
         ),
       ),
       GoRoute(
-        path: AppRoute.prayerLocationPicker.path,
-        builder: (_, _) => const Scaffold(body: Text('the place picker')),
+        path: AppRoute.mosquePlace.path,
+        builder: (context, state) {
+          openedAt = state.extra;
+          return Scaffold(
+            body: TextButton(
+              onPressed: () => context.pop(picked),
+              child: const Text('the place picker'),
+            ),
+          );
+        },
       ),
     ],
   );
@@ -137,23 +147,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a place chosen since comes before where the phone was', (
-    tester,
-  ) async {
-    await pump(
-      tester,
-      location: FakeLocationSource(requestResult: PrayerPlace(30.1, 31.3)),
-    );
-    await tester.tap(find.text('استخدم موقعي الحالي'));
-    await tester.pumpAndSettle();
-    await ProviderScope.containerOf(tester.element(find.byType(MosquesPage)))
-        .read(prayerProvider.notifier)
-        .setPlace(PrayerPlace(31.2, 29.9));
-    await tester.pumpAndSettle();
-    expect(source.asked.last.$1, 31.2);
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('a refused location is said, around the saved place still', (
     tester,
   ) async {
@@ -168,13 +161,53 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a place can be chosen on the map instead', (tester) async {
+  testWidgets('a place picked on the map is searched around and named, and '
+      'the adhan\'s place stays', (tester) async {
     final location = FakeLocationSource();
-    await pump(tester, location: location);
+    final harness = await pump(
+      tester,
+      location: location,
+      names: FakePlaceNameSource('الإسكندرية'),
+    );
     await tester.tap(find.text('اختر موقعًا من الخريطة'));
     await tester.pumpAndSettle();
-    expect(find.text('the place picker'), findsOneWidget);
+    await tester.tap(find.text('the place picker'));
+    await tester.pumpAndSettle();
+    expect(source.asked.last.$1, 31.2);
+    expect(find.textContaining('الإسكندرية'), findsOneWidget);
+    expect(harness.repository.place, PrayerPlace(30.04, 31.24));
     expect(location.requests, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the map opens where the page is looking, not at the saved '
+      'place', (tester) async {
+    await pump(
+      tester,
+      location: FakeLocationSource(requestResult: PrayerPlace(30.1, 31.3)),
+    );
+    await tester.tap(find.text('استخدم موقعي الحالي'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('اختر موقعًا من الخريطة'));
+    await tester.pumpAndSettle();
+    expect(openedAt, PrayerPlace(30.1, 31.3));
+  });
+
+  testWidgets('searching elsewhere, says the adhan stayed, with the way to '
+      'its place', (tester) async {
+    await pump(
+      tester,
+      location: FakeLocationSource(requestResult: PrayerPlace(30.1, 31.3)),
+    );
+    const apart = 'هذا المكان للبحث عن المساجد فقط، ومواقيت الأذان لم تتغير.';
+    const way = 'غيّر مكان الأذان من «مواقيت الصلاة»';
+    // Around the saved place there is nothing to set apart.
+    expect(find.text(apart), findsNothing);
+    await tester.tap(find.text('استخدم موقعي الحالي'));
+    await tester.pumpAndSettle();
+    expect(find.text(apart), findsOneWidget);
+    expect(find.text(way), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('lists the mosques nearest first, around the prayer place', (

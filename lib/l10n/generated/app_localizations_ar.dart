@@ -856,7 +856,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get prayerChooseMap => 'اختر موقعًا من الخريطة';
 
   @override
-  String get prayerChooseMapHint => 'حدّد موقعك يدويًا على الخريطة';
+  String get prayerChooseMapHint =>
+      'حدّد مكان مواقيت الصلاة والأذان على الخريطة';
 
   @override
   String get prayerMapTitle => 'اختر موقعك';
@@ -4127,6 +4128,34 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get mosqueMapConfirm => 'استخدم هذا المكان';
+
+  @override
+  String get mosquesPlaceApart =>
+      'هذا المكان للبحث عن المساجد فقط، ومواقيت الأذان لم تتغير.';
+
+  @override
+  String get mosquesPrayerPlace => 'غيّر مكان الأذان من «مواقيت الصلاة»';
+
+  @override
+  String get mosquesNoPlaceTitle => 'اعثر على أقرب مسجد';
+
+  @override
+  String get mosquesNoPlaceBody =>
+      'حدّد أين تبحث: حيث أنت الآن، أو مكان على الخريطة. مواقيت الأذان لا تتغير.';
+
+  @override
+  String get mosquePlaceTitle => 'ابحث حول مكان آخر';
+
+  @override
+  String get mosquePlaceHint =>
+      'حرّك الخريطة حتى يشير رأس العلامة إلى حيث تبحث';
+
+  @override
+  String get mosquePlaceNote =>
+      'للبحث عن المساجد فقط، ومكان مواقيت الأذان يبقى كما هو.';
+
+  @override
+  String get mosquePlaceSearch => 'ابحث عن المساجد هنا';
 
   @override
   String get mosqueAddNameLabel => 'اسم المسجد';
