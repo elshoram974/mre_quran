@@ -115,6 +115,7 @@ class LicencesPage extends ConsumerWidget {
                 entries: [
                   _Entry(l10n.creditsAdhkar, _Terms.open, 'MIT · Unlicense'),
                   _Entry(l10n.creditsArbaeen, _Terms.open, 'Unlicense'),
+                  _Entry(l10n.creditsPrayerHadith, _Terms.open, 'Unlicense'),
                 ],
               ),
               _Section(

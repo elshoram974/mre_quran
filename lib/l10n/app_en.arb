@@ -546,6 +546,71 @@
     }
   },
   "prayerAlertBody": "Tap to see the prayer times.",
+  "prayerHadithSwitch": "A hadith about the prayer",
+  "prayerHadithHint": "A hadith from al-Bukhari or Muslim, in a calm notice of its own, before or after each prayer that alerts: one a day for each.",
+  "prayerHadithBeforeTitle": "A hadith before {prayer}",
+  "@prayerHadithBeforeTitle": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
+  "prayerHadithAfterTitle": "A hadith after {prayer}",
+  "@prayerHadithAfterTitle": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
+  "prayerHadithNarrator": "Narrated by {name}",
+  "@prayerHadithNarrator": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "prayerHadithSource": "Recorded by {books}",
+  "@prayerHadithSource": {
+    "placeholders": {
+      "books": {
+        "type": "String"
+      }
+    }
+  },
+  "prayerHadithBukhari": "al-Bukhari ({number})",
+  "@prayerHadithBukhari": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "prayerHadithMuslim": "Muslim ({number})",
+  "@prayerHadithMuslim": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "prayerHadithTwoBooks": "{first} and {second}",
+  "@prayerHadithTwoBooks": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "prayerHadithChannelName": "Hadith about the prayer",
+  "prayerHadithPageTitle": "A hadith about the prayer",
+  "prayerHadithCopy": "Copy the hadith",
+  "prayerHadithMissing": "This hadith is not in the list.",
   "sunnahBeforeFajr": "Sunnah of Fajr: two rak'ahs before the obligatory prayer, «better than the world and all it holds».",
   "sunnahBeforeDhuhr": "Sunnah before Dhuhr: four rak'ahs before the obligatory prayer.",
   "sunnahAfterDhuhr": "Sunnah after Dhuhr: two rak'ahs after the obligatory prayer.",
@@ -3647,5 +3712,6 @@
   "arbaeenPrevious": "Previous hadith",
   "arbaeenNext": "Next hadith",
   "arbaeenLoadError": "The hadith could not be opened",
-  "creditsArbaeen": "Forty Hadith of an-Nawawi: the Arabic text of the edition in hadith-api (The Unlicense), https://github.com/fawazahmed0/hadith-api, as it is, cut into who narrated it, the words and who collected it. Bundled and checked by checksum."
+  "creditsArbaeen": "Forty Hadith of an-Nawawi: the Arabic text of the edition in hadith-api (The Unlicense), https://github.com/fawazahmed0/hadith-api, as it is, cut into who narrated it, the words and who collected it. Bundled and checked by checksum.",
+  "creditsPrayerHadith": "Prayer reminder hadith: the words of hadith in Sahih al-Bukhari and Sahih Muslim, cut from the Arabic editions in hadith-api (The Unlicense), https://github.com/fawazahmed0/hadith-api, with their narrators and numbers. Bundled and checked by checksum."
 }

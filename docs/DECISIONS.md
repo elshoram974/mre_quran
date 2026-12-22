@@ -2684,3 +2684,102 @@ the same cache.
   Qalun, Ad-Douri or Warsh Mushaf still plays a split ayah's whole file for each half: `ClipCuts` has the 20 cuts
   of D-175 for two Warsh reciters only, and 37 (Qalun), 33 (Ad-Douri) and 37 (Warsh) more splits now show as halves
   with no cut. (4) A range request is made for each clip that does not start the file, which mp3quran answers with `206`.
+
+## D-183: A hadith about the prayer comes in a calm notice of its own, with the prayers that alert
+
+- **Asked:** the owner, on the store build (2026-12-21): with the prayer notices, bring the hadith that suit the prayer
+  (whoever prays Isha in congregation…, whoever makes wudu and does it well…) even in a notice of their own, so the
+  person is reminded: «فذكّر فإن الذكرى تنفع المؤمنين».
+- **Content:** 55 hadith (13 for Fajr, 7 for Dhuhr, 10 for Asr, 8 for Maghrib, 10 for Isha, 7 for the Friday prayer)
+  from Sahih al-Bukhari and Sahih Muslim only, cut word for word from the Arabic editions of hadith-api that the adhkar
+  and the prayer guide already pin (`docs/PRAYER_HADITH_SOURCES.md`). Nothing is typed by hand: `tool/prayer_hadith_spec.json`
+  names a hadith, the first and last words to cut, its narrator and the prayers it suits;
+  `tool/build_prayer_hadith.py` finds the words in the pinned edition, stops on any anchor that is not there, and
+  writes the record of every number cited (`tool/prayer_hadith_source.json`) beside the asset, whose SHA-256 the app
+  checks. The words stay Arabic in every language; narrator and source line are localized. Two hadith were left out
+  because the schools differ on what they mean for the prayer (two rak'ahs before Maghrib, two short rak'ahs during the
+  Friday sermon). The list waits for a scholar's review before release, as the prayer guide does.
+- **The notice:** two new alert kinds in the prayer plan, `hadithBefore` and `hadithAfter` (not a planner of their own):
+  they inherit the one `PlanGate` run named `prayers`, the D-177 rule (an engine without Android's scheduler plans
+  nothing, and does not note the plan as made), the one key per prayer and day that makes the platform show a notice once,
+  and the sweep of ids by `PrayerAlertPlan.owns`. Ids are `7007000 + slot` (the same 160 slots as every kind). Channel
+  `prayer_hadith_v1`: default sound, not the adhan's, not time-sensitive on iOS, so Do Not Disturb and Focus hold it back;
+  its settings button leads to the prayer settings. A tap opens `/prayer-hadith/<id>` over the prayer times (the words,
+  the narrator, the source, a copy button; no share button: sharing is another change's).
+- **Which hadith:** one per prayer per day. Each hadith belongs to one pool, the prayer it suits first (the build deals
+  one that suits all five to one of them in turn), and a pool is read in order from the calendar day (UTC date
+  difference, never 24 hours), so the same day gives the same hadith on every phone and plan, none comes twice before
+  its pool has been read through (Fajr 13 days, Dhuhr 7, Asr 10, Maghrib 8, Isha 10, Friday prayer 7 weeks), and two
+  prayers never share one on a day. Dhuhr's round counts the days that are not Fridays, as the Friday prayer has its own
+  pool. Isha and Fajr have the hadith of the congregation.
+- **When:** a hadith that suits being read before the prayer comes 30 minutes before the adhan; one that suits after,
+  8 minutes after the time the adhkar reminder takes (whether it is on or not) and no later than 25 minutes before the next
+  adhan. Another time from a short list is taken when a notice is within 8 minutes of the first (25, 35, 40, 20, 45
+  before; 16, 24, 32 after); one that finds no time is not made. The times do not depend on when the plan is made:
+  the notices that are already past stay in the count, so a plan made later puts each where an earlier one did. Tried for
+  every choice of the reminder before the prayer (5 to 45 minutes), with the iqama and the adhkar on: none lands within
+  8 minutes of another notice; none is left out unless the adhkar reminder is set 45 or 60 minutes after the adhan, when
+  Maghrib's "after" notice has no time left before Isha.
+- **Switch and feature:** a switch in the prayer settings (on unless the person turns it off; saved as `hadith`, so
+  settings saved before it existed have it on), shown only while a prayer alerts, and Remote Config's `prayer_hadith`
+  (in `enabled_features`; needs `prayer_times`). Both go in the plan's inputs, with the SHA-256 of the list, so changing
+  one plans again and nothing else does. A prayer whose alert is off has none. There is no quiet-hours setting in the app:
+  the person's Do Not Disturb or Focus holds the notice back like any other that is not an alarm.
+- **Budget:** Android keeps its own chain (no limit). The iPhone holds 64: the prayer times keep their place first, and
+  `NoticePriority.hadith` is the lowest of all. One exception, on purpose: when the rest is too many for the 47 slots, the
+  hadith are kept room for at most an eighth of them (five, the nearest), taken from the *furthest* of the reminders
+  before, the iqama and the adhkar after, which the next plan (the app opened, the background refresh) hands over again.
+  Without it a full plan would never hold a hadith notice. Turning the hadith on therefore hides at most five far
+  reminders on the iPhone, and never a prayer time, the sunrise, the notice to open the app or another chain; the test
+  `turning the hadith on gives them their share and no more` pins it. To give the hadith nothing when the plan is full,
+  make `PrayerAlertPlan.hadithShare` return 0.
+- **A list that cannot be read** (missing, or its checksum differs) gives a plan without hadith that is not noted as
+  made, so the next start tries again; Riverpod's own retry is off for it, or the plan would wait for the whole run of
+  retries.
+- **Owner:** put `prayer_hadith` into the Firebase console's `enabled_features` (the template here has it, but a published
+  list that lacks the name turns the feature off); the template is not deployed from here. Have a scholar read the list.
+- **Not done:** no share button on the hadith page (another change adds the app's share text everywhere);
+  no translation of the hadith: no licensed English text of them is in the data.
+- **On Android** the hadith notice comes through Android's own chain like every prayer notice, so its channel shows as a
+  banner (importance high) with the phone's notification sound; "calm" means the content, the sound and that it is not
+  time-sensitive on iOS, not a silent channel. A quieter Android channel would need a new parameter in
+  `PrayerSoonNotice.kt`, which another change holds; left for the owner to ask.
+
+### Audit of every notice as one set (the second half of D-183)
+
+- **Asked:** the owner: no notice twice, stacked on another or replaced by another with a different look (with or without
+  the counter), and none against the settings. The owner's rules: a notice has an identity (kind, prayer or reminder,
+  day) and one that comes again takes the old one's place **in the schedule** (one pending entry for the identity, so only
+  one fires; never one shown and a second replacing it); a notice of one kind never removes or replaces another kind, and a
+  new plan never takes away a notice that still holds; two settings that give one kind at one moment give one notice (the
+  countdown beats the plain one), two kinds at one minute both come; after a change exactly the notices the new settings
+  call for exist.
+- **How:** `test/helpers/notice_phone.dart` is a fake phone (notifications plugin with the 64 budget, Android's own chain,
+  the adhan's chain, the alarm clock) that keeps what it holds from one start of the app to the next, with the real
+  planners, `PlanGate`, the budget and the clock watcher over it. `test/features/prayer/notice_matrix_test.dart` (67) checks
+  the prayers' plan; `notice_chains_test.dart` (30) all the plans together. The oracle checks, after every case, that
+  no id is pending twice anywhere (plugin one-time and repeating, Android's chain, the adhan chain, the alarm clock rings),
+  that nothing is against the settings, that the notices are those a phone that had the settings from its first start
+  holds (nothing of the old plan left), and, for each change, that only the kinds it is about changed.
+- **Cases:** each prayer's alert, every alert, the reminder before (off, 5, 45 minutes, without the countdown, without
+  sound), the iqama (off, one prayer off, 30 minutes, without sound), the adhkar after (off, 20 minutes), the hadith
+  (off), Fajr moved, summer time, another method, the sunrise birds, the adhan (off, voice), the language, on Android and
+  iOS; off and on again; nothing asked for and one thing asked for; a choice made while the app is closed; a start with
+  nothing changed (hands the phone nothing); the engine without a screen (absent and failed, for the notices and for the
+  alarm clock); copies an older build left in the plugin (every id of every kind, and the renewal notice); every chain on
+  together (no id twice, no id in another chain's range, the ids of every reminder the app ships apart from each other); the
+  next day, midnight, a clock set back, a new time zone, the end of summer time; a plan the phone refused is not noted;
+  permission given later (`planAgain`); the background re-plan against the app's plan; exact alarms refused and given back
+  (the adhan's chain and Android's plain notices never both); a reminder with several times; a reminder that follows a
+  prayer and goes back to times of the day; the iPhone's 64 with everything on at four times of the day; one minute with
+  five kinds of notice.
+- **Defects found and fixed:** (1) the prayer alarms: when the alarm clock's call failed, the notifications plugin was given
+  the nearest rings under the ids the alarm clock still held, so a ring could sound and be a notice under one id
+  (`prayer_alarms_provider.dart`: the alarm clock's plan is cancelled before the notices take over, as the prayer notices
+  already did, and a platform that cannot cancel does not take the notices with it); (2) the hadith list's provider retried for minutes on a missing list and held the prayer plan (see above).
+- **Not changed, by design:** the adhkar after a prayer follow the iqama the person set (as long as the person chose no
+  time for them), so changing Fajr's iqama moves them; the iqama and the adhkar after are independent of the prayer's own
+  alert switch (D-063); there is no quiet-hours setting in the app.
+- **Not covered by these tests:** Android's receivers and the system alarm (checked on an emulator instead, see the report);
+  the notifications plugin's own cancel-and-show of an id (a fake stands for it); `engine absent` for the weekly Kahf
+  reminder (it has no plan gate and goes to the plugin only).

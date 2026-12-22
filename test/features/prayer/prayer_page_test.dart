@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mre_quran/core/features/app_feature.dart';
+import 'package:mre_quran/core/features/features_provider.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/app/router.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler.dart';
@@ -16,10 +18,12 @@ import 'package:mre_quran/features/adhan/application/adhan_providers.dart';
 import 'package:mre_quran/features/prayer/application/place_search_provider.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
 import 'package:mre_quran/features/prayer/data/location_source.dart';
+import 'package:mre_quran/features/prayer/data/prayer_soon_platform.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_alerts.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
 import 'package:mre_quran/features/prayer/presentation/prayer_times_card.dart';
 import 'package:mre_quran/features/prayer/presentation/prayer_times_page.dart';
+import 'package:mre_quran/features/prayer_hadith/application/prayer_hadith_providers.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
 import 'package:mre_quran/l10n/generated/app_localizations.dart';
 import 'package:mre_quran/core/hints/hints.dart';
@@ -27,6 +31,7 @@ import 'package:mre_quran/core/hints/hints.dart';
 import '../../helpers/no_hints_repository.dart';
 import '../../helpers/adhkar_fixtures.dart';
 import '../../helpers/memory_settings_repository.dart';
+import '../../helpers/prayer_hadith_fixtures.dart';
 import '../../helpers/prayer_pages.dart';
 import '../../helpers/prayer_soon_fixtures.dart';
 import '../../helpers/adhan_fixtures.dart';
@@ -81,6 +86,8 @@ class _Harness {
 Future<_Harness> _pump(
   WidgetTester tester, {
   PrayerPlace? place,
+  PrayerSettings? settings,
+  Features features = Features.all,
   FakeLocationSource? location,
   FakeReminderScheduler? scheduler,
   String locale = 'ar',
@@ -101,6 +108,7 @@ Future<_Harness> _pump(
     location: location ?? FakeLocationSource(requestResult: _cairo),
     repository: MemoryPrayerRepository()
       ..place = place
+      ..settings = settings ?? const PrayerSettings()
       ..hold = hold,
   );
   final router = GoRouter(
@@ -132,6 +140,8 @@ Future<_Harness> _pump(
         placeNameSourceProvider.overrideWithValue(FakePlaceNameSource()),
         prayerRepositoryProvider.overrideWithValue(harness.repository),
         clockProvider.overrideWithValue(() => DateTime(2026, 10, 8, 9)),
+        initialFeaturesProvider.overrideWithValue(features),
+        prayerHadithSourceProvider.overrideWithValue(DiskPrayerHadithSource()),
         settingsRepositoryProvider.overrideWithValue(
           MemorySettingsRepository(),
         ),
@@ -561,11 +571,12 @@ void main() {
       // Every prayer of the planned days, today's Fajr (gone by nine) aside,
       // each with its reminder before it (which the platform keeps): within
       // what the system is given at once. And birdsong at each sunrise but
-      // today's.
-      final prayers = handedOver(
-        harness.scheduler,
-        harness.soon,
-      ).values.where((notice) => notice.channel != ReminderChannel.sunrise);
+      // today's, and a hadith with the prayers that alert, counted apart.
+      final prayers = handedOver(harness.scheduler, harness.soon).values.where(
+        (notice) =>
+            notice.channel != ReminderChannel.sunrise &&
+            notice.channel != ReminderChannel.prayerHadith,
+      );
       expect(
         prayers.length + harness.soon.countdowns.length,
         PrayerNotifier.planDays * DailyPrayer.values.length * 2 - 2,
@@ -580,6 +591,19 @@ void main() {
           harness.soon,
         ).values.where((notice) => notice.channel == ReminderChannel.sunrise),
         hasLength(PrayerNotifier.planDays - 1),
+      );
+      // A hadith for each prayer and day, the notices of today's passed
+      // prayers aside, none under another's id.
+      final hadith = handedOver(
+        harness.scheduler,
+        harness.soon,
+      ).entries.where((e) => e.value.channel == ReminderChannel.prayerHadith);
+      expect(
+        hadith.length,
+        inInclusiveRange(
+          PrayerNotifier.planDays * DailyPrayer.values.length - 5,
+          PrayerNotifier.planDays * DailyPrayer.values.length,
+        ),
       );
       // The reminder before them can be moved.
       await _reveal(tester, find.text('تذكير قبل الصلاة'));
@@ -673,6 +697,98 @@ void main() {
       await tester.tap(find.text('حدّث موقعي'));
       await tester.pumpAndSettle();
       expect(harness.location.requests, 1);
+    });
+  });
+
+  group('the hadith switch', () {
+    const alerting = PrayerSettings(alerts: {DailyPrayer.fajr});
+
+    /// The hadith notices handed over: Android's own scheduler holds them.
+    Iterable<PrayerSoonAlarm> hadithNotices(_Harness harness) => harness
+        .soon
+        .plain
+        .where((alarm) => alarm.channel == ReminderChannel.prayerHadith.id);
+
+    testWidgets('is on with the prayers that alert, and saves its change', (
+      tester,
+    ) async {
+      final harness = await _pump(tester, place: _cairo, settings: alerting);
+      await _reveal(tester, find.text('حديث عن الصلاة'));
+      expect(find.text('حديث عن الصلاة'), findsOneWidget);
+      expect(harness.repository.settings.hadithReminder, isTrue);
+      expect(hadithNotices(harness), isNotEmpty);
+      // Only the prayer that alerts has them.
+      expect(
+        hadithNotices(harness).every((alarm) => alarm.key.contains(':fajr:')),
+        isTrue,
+      );
+
+      await tester.tap(find.text('حديث عن الصلاة'));
+      await tester.pumpAndSettle();
+      expect(harness.repository.settings.hadithReminder, isFalse);
+      expect(hadithNotices(harness), isEmpty);
+      // The prayer's own notices stay.
+      expect(harness.soon.plain, isNotEmpty);
+
+      await tester.tap(find.text('حديث عن الصلاة'));
+      await tester.pumpAndSettle();
+      expect(harness.repository.settings.hadithReminder, isTrue);
+      expect(hadithNotices(harness), isNotEmpty);
+    });
+
+    testWidgets('is not shown while no prayer alerts', (tester) async {
+      await _pump(tester, place: _cairo);
+      expect(find.text('حديث عن الصلاة'), findsNothing);
+    });
+
+    testWidgets('is not shown, and plans nothing, with the feature off', (
+      tester,
+    ) async {
+      final harness = await _pump(
+        tester,
+        place: _cairo,
+        settings: alerting,
+        features: Features({
+          for (final feature in AppFeature.values)
+            if (feature != AppFeature.prayerHadith) feature,
+        }),
+      );
+      await _reveal(tester, find.text('ذكّرني بعد كل صلاة'));
+      expect(find.text('حديث عن الصلاة'), findsNothing);
+      expect(hadithNotices(harness), isEmpty);
+    });
+
+    for (final (name, size) in [
+      ('compact', const Size(320, 640)),
+      ('expanded', const Size(1100, 800)),
+    ]) {
+      testWidgets('Arabic fits when $name', (tester) async {
+        await _pump(tester, place: _cairo, settings: alerting, size: size);
+        await _reveal(tester, find.text('حديث عن الصلاة'));
+        expect(tester.takeException(), isNull);
+        expect(find.textContaining('حديث من البخاري أو مسلم'), findsOneWidget);
+      });
+    }
+
+    testWidgets('English LTR in dark mode at text scale 2', (tester) async {
+      await _pump(
+        tester,
+        place: _cairo,
+        settings: alerting,
+        locale: 'en',
+        textScale: 2,
+        size: const Size(320, 640),
+        theme: AppTheme.dark,
+      );
+      await _reveal(tester, find.text('A hadith about the prayer'));
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining('al-Bukhari or Muslim'), findsOneWidget);
+      expect(
+        Directionality.of(
+          tester.element(find.text('A hadith about the prayer')),
+        ),
+        TextDirection.ltr,
+      );
     });
   });
 

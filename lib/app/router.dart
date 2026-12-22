@@ -35,6 +35,7 @@ import '../features/recitation/presentation/playlists_page.dart';
 import '../features/recitation/presentation/sleep_screen.dart';
 import '../features/adhan/presentation/adhan_page.dart';
 import '../features/prayer/presentation/prayer_times_page.dart';
+import '../features/prayer_hadith/presentation/prayer_hadith_page.dart';
 import '../features/prayer/presentation/iqama_page.dart';
 import '../features/prayer/presentation/prayer_alarms_page.dart';
 import '../features/prayer/presentation/prayer_calendar_page.dart';
@@ -229,6 +230,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
+        path: AppRoute.prayerHadith.path,
+        pageBuilder: (context, state) => _page(
+          context,
+          state,
+          PrayerHadithPage(id: state.pathParameters['id']!),
+        ),
+      ),
+      GoRoute(
         path: AppRoute.prayerAlarms.path,
         pageBuilder: (context, state) =>
             _page(context, state, const PrayerAlarmsPage()),
@@ -418,6 +427,7 @@ bool isLocationAllowed(Features features, String path) {
     _ when under(AppRoute.mosques) => [AppFeature.mosques],
     _ when under(AppRoute.qibla) => [AppFeature.qibla],
     _ when under(AppRoute.prayerAlarms) => [AppFeature.prayerAlarms],
+    _ when path.startsWith('/prayer-hadith/') => [AppFeature.prayerHadith],
     _
         when under(AppRoute.prayerTimes) ||
             under(AppRoute.prayerCalendar) ||
@@ -685,6 +695,7 @@ enum AppRoute {
   adhan('/adhan'),
   prayerTuning('/prayer-tuning'),
   iqama('/iqama'),
+  prayerHadith('/prayer-hadith/:id'),
   prayerAlarms('/prayer-alarms'),
   prayerAlarmEdit('/prayer-alarms/:id'),
   reminders('/reminders'),
@@ -724,6 +735,10 @@ enum AppRoute {
   /// Path of the hadith numbered [number] of the forty.
   static String arbaeenHadithPath(int number) =>
       arbaeenHadith.path.replaceFirst(':number', '$number');
+
+  /// Path of the page of the prayer hadith [id].
+  static String prayerHadithPath(String id) =>
+      prayerHadith.path.replaceFirst(':id', Uri.encodeComponent(id));
 
   /// Path of the prayer guide's topic [id].
   static String prayerGuideTopicPath(String id) =>

@@ -73,6 +73,9 @@ enum AppFeature {
   /// Alarms before or after a prayer.
   prayerAlarms('prayer_alarms', needs: prayerTimes),
 
+  /// A hadith about the prayer in a notice of its own, with the alerts.
+  prayerHadith('prayer_hadith', needs: prayerTimes),
+
   /// Reminders: the person's own, the adhkar's and the weekly ones.
   reminders('reminders'),
 

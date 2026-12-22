@@ -30,7 +30,10 @@ enum NoticePriority {
   sunrise,
 
   /// The evening-before reminders of sunnah fasts.
-  fasting;
+  fasting,
+
+  /// The hadith about the prayer, the first to wait when room runs out.
+  hadith;
 
   /// The priority of a notification in [channel].
   static NoticePriority of(ReminderChannel channel) => switch (channel) {
@@ -41,6 +44,7 @@ enum NoticePriority {
     ReminderChannel.custom => custom,
     ReminderChannel.sunrise => sunrise,
     ReminderChannel.fasting => fasting,
+    ReminderChannel.prayerHadith => hadith,
     _ => beforePrayer,
   };
 }

@@ -20,6 +20,10 @@ import '../../adhan/application/adhan_providers.dart';
 import '../../adhan/domain/adhan_settings.dart';
 import '../../adhan/data/adhan_platform.dart';
 import '../../adhan/data/ios_adhan_sounds.dart';
+import '../../prayer_hadith/application/prayer_hadith_providers.dart';
+import '../../prayer_hadith/application/prayer_hadith_text.dart';
+import '../../prayer_hadith/data/prayer_hadith_source.dart';
+import '../../prayer_hadith/domain/prayer_hadith.dart';
 import '../../settings/application/digits_provider.dart';
 import '../../settings/application/settings_provider.dart';
 import '../data/location_source.dart';
@@ -457,6 +461,12 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
 
   /// Turns the notice at each prayer's iqama on or off. Turning it on asks for
   /// what is missing, so call it from the person's tap.
+  /// Turns the hadith about the prayer, in a notice of its own, on or off.
+  Future<void> setHadithReminder(bool on) => _change(
+    needsPermission: false,
+    change: (settings) => settings.copyWith(hadithReminder: on),
+  );
+
   Future<PrayerResult> setIqamaReminder(bool on) => _change(
     needsPermission: on,
     change: (settings) => settings.copyWith(iqamaReminder: on),
@@ -741,6 +751,8 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
     PrayerAlertKind.afterPrayer => const Duration(hours: 1),
     PrayerAlertKind.beforePrayer => Duration.zero,
     PrayerAlertKind.sunrise => const Duration(minutes: 30),
+    PrayerAlertKind.hadithBefore ||
+    PrayerAlertKind.hadithAfter => const Duration(minutes: 20),
   };
 
   /// Plans the alerts for [settings] at [place]. Replacing a plan cancels
@@ -813,6 +825,9 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
       app?.appArabicDigits,
       features.has(AppFeature.prayerTimes),
       features.has(AppFeature.adhan),
+      // The hadith notices are made from the list as well as the switch.
+      features.has(AppFeature.prayerHadith),
+      PrayerHadithSource.sha256Hex,
       planDays,
       [
         adhan.playAdhan,
@@ -829,6 +844,29 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
         files.duaPath,
       ],
     ];
+  }
+
+  /// The hadith list, when the plan is to have hadith notices: the person has
+  /// them on and the feature is on. `whole` is false when they are wanted and
+  /// the list could not be read, so the plan is made without them and is not
+  /// noted as made: the next start tries again.
+  Future<({PrayerHadithBook? book, bool whole})> _hadithBook(
+    PrayerSettings settings,
+  ) async {
+    if (!settings.hadithReminder ||
+        settings.alerts.isEmpty ||
+        !ref.read(featuresProvider).has(AppFeature.prayerHadith)) {
+      return (book: null, whole: true);
+    }
+    try {
+      return (
+        book: await ref.read(prayerHadithBookProvider.future),
+        whole: true,
+      );
+    } on Object catch (error) {
+      AppLogger.debug('Prayer hadith unread: ${error.runtimeType}');
+      return (book: null, whole: false);
+    }
   }
 
   /// Returns whether the phone was given the plan.
@@ -856,6 +894,7 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
       }
       final language = ref.read(settingsProvider).value?.localeCode ?? 'ar';
       final l10n = lookupAppLocalizations(Locale(language));
+      final hadith = await _hadithBook(settings);
       final alerts = PrayerAlertPlan.compute(
         place: place,
         settings: settings,
@@ -864,6 +903,14 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
         sunrise:
             ref.read(adhanSettingsProvider).value?.sunriseBirds ??
             const AdhanSettings().sunriseBirds,
+        hadith: hadith.book == null
+            ? null
+            : (prayer, day) =>
+                  switch (hadith.book!.forPrayer(prayer, day)?.moment) {
+                    HadithMoment.before => PrayerAlertKind.hadithBefore,
+                    HadithMoment.after => PrayerAlertKind.hadithAfter,
+                    null => null,
+                  },
       );
       final number = ref.read(digitsFormatterProvider);
       final digits = ref.read(displayDigitsFormatterProvider);
@@ -956,6 +1003,11 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
         );
       }
 
+      // The hadith of an alert of its kinds: the same the plan chose by the
+      // alert's day.
+      PrayerHadith hadithOf(PrayerAlert alert) =>
+          hadith.book!.forPrayer(alert.prayer, alert.day)!;
+
       _PlainNotice plainOf(PrayerAlert alert) {
         final prayer = _alertName(l10n, alert);
         return switch (alert.kind) {
@@ -1013,6 +1065,21 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
             silent: false,
             until: alert.at.add(_lateness(alert.kind)),
           ),
+          PrayerAlertKind.hadithBefore || PrayerAlertKind.hadithAfter => (
+            title: PrayerHadithText.title(
+              l10n,
+              hadithOf(alert),
+              _alertName(l10n, alert),
+            ),
+            body: PrayerHadithText.body(l10n, hadithOf(alert), number),
+            channel: ReminderChannel.prayerHadith,
+            channelName: l10n.prayerHadithChannelName,
+            payload: PrayerHadithText.payload(hadithOf(alert)),
+            exact: false,
+            iosSound: null,
+            silent: false,
+            until: alert.at.add(_lateness(alert.kind)),
+          ),
           PrayerAlertKind.afterPrayer => (
             title: l10n.adhkarPrayerReminderTitle,
             body: afterBody(alert),
@@ -1046,7 +1113,7 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
                 _plainAlarm(alert, plainOf(alert)),
           ],
         );
-        if (taken == PrayerSoonResult.taken) return true;
+        if (taken == PrayerSoonResult.taken) return hadith.whole;
         // An engine with no way to reach Android's scheduler (the one the
         // audio service starts without a screen, when the system resumes
         // the media session) has not changed the notices it keeps: the
@@ -1097,7 +1164,7 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
           payload: ReminderPayload.prayerTimes,
         );
       }
-      return true;
+      return hadith.whole;
     } on Object catch (error) {
       AppLogger.debug('Prayer schedule failed: ${error.runtimeType}');
       return false;

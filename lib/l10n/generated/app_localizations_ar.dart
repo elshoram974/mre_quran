@@ -967,6 +967,60 @@ class AppLocalizationsAr extends AppLocalizations {
   String get prayerAlertBody => 'اضغط لعرض مواقيت الصلاة.';
 
   @override
+  String get prayerHadithSwitch => 'حديث عن الصلاة';
+
+  @override
+  String get prayerHadithHint =>
+      'حديث من البخاري أو مسلم، في إشعار هادئ مستقل، قبل كل صلاة تنبّه أو بعدها: حديث واحد في اليوم لكل صلاة.';
+
+  @override
+  String prayerHadithBeforeTitle(String prayer) {
+    return 'حديث قبل صلاة $prayer';
+  }
+
+  @override
+  String prayerHadithAfterTitle(String prayer) {
+    return 'حديث بعد صلاة $prayer';
+  }
+
+  @override
+  String prayerHadithNarrator(String name) {
+    return 'الراوي: $name';
+  }
+
+  @override
+  String prayerHadithSource(String books) {
+    return 'رواه $books';
+  }
+
+  @override
+  String prayerHadithBukhari(String number) {
+    return 'البخاري ($number)';
+  }
+
+  @override
+  String prayerHadithMuslim(String number) {
+    return 'مسلم ($number)';
+  }
+
+  @override
+  String prayerHadithTwoBooks(String first, String second) {
+    return '$first و$second';
+  }
+
+  @override
+  String get prayerHadithChannelName => 'حديث عن الصلاة';
+
+  @override
+  String get prayerHadithPageTitle => 'حديث عن الصلاة';
+
+  @override
+  String get prayerHadithCopy => 'نسخ الحديث';
+
+  @override
+  String get prayerHadithMissing => 'هذا الحديث ليس في القائمة.';
+
+  @override
   String get sunnahBeforeFajr =>
       'سنة الفجر: ركعتان قبل الفريضة، وهما «خير من الدنيا وما فيها».';
 
@@ -5226,4 +5280,8 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get creditsArbaeen =>
       'الأربعون النووية للإمام النووي: النص العربي من نسخة hadith-api (المصدر مفتوح، The Unlicense)، https://github.com/fawazahmed0/hadith-api، كما هو، مقسومًا إلى من رواه والكلام ومن أخرجه. مضمَّن ويُتحقق منه بالبصمة.';
+
+  @override
+  String get creditsPrayerHadith =>
+      'أحاديث تذكير الصلاة: نصوص أحاديث من صحيح البخاري وصحيح مسلم، مقتطعة من النسخ العربية في hadith-api (المصدر مفتوح، The Unlicense)، https://github.com/fawazahmed0/hadith-api، مع رواتها وأرقامها. مضمَّنة ويُتحقق منها بالبصمة.';
 }

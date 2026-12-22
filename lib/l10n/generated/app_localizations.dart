@@ -1762,6 +1762,84 @@ abstract class AppLocalizations {
   /// **'Tap to see the prayer times.'**
   String get prayerAlertBody;
 
+  /// No description provided for @prayerHadithSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'A hadith about the prayer'**
+  String get prayerHadithSwitch;
+
+  /// No description provided for @prayerHadithHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A hadith from al-Bukhari or Muslim, in a calm notice of its own, before or after each prayer that alerts: one a day for each.'**
+  String get prayerHadithHint;
+
+  /// No description provided for @prayerHadithBeforeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A hadith before {prayer}'**
+  String prayerHadithBeforeTitle(String prayer);
+
+  /// No description provided for @prayerHadithAfterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A hadith after {prayer}'**
+  String prayerHadithAfterTitle(String prayer);
+
+  /// No description provided for @prayerHadithNarrator.
+  ///
+  /// In en, this message translates to:
+  /// **'Narrated by {name}'**
+  String prayerHadithNarrator(String name);
+
+  /// No description provided for @prayerHadithSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded by {books}'**
+  String prayerHadithSource(String books);
+
+  /// No description provided for @prayerHadithBukhari.
+  ///
+  /// In en, this message translates to:
+  /// **'al-Bukhari ({number})'**
+  String prayerHadithBukhari(String number);
+
+  /// No description provided for @prayerHadithMuslim.
+  ///
+  /// In en, this message translates to:
+  /// **'Muslim ({number})'**
+  String prayerHadithMuslim(String number);
+
+  /// No description provided for @prayerHadithTwoBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} and {second}'**
+  String prayerHadithTwoBooks(String first, String second);
+
+  /// No description provided for @prayerHadithChannelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Hadith about the prayer'**
+  String get prayerHadithChannelName;
+
+  /// No description provided for @prayerHadithPageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A hadith about the prayer'**
+  String get prayerHadithPageTitle;
+
+  /// No description provided for @prayerHadithCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the hadith'**
+  String get prayerHadithCopy;
+
+  /// No description provided for @prayerHadithMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This hadith is not in the list.'**
+  String get prayerHadithMissing;
+
   /// No description provided for @sunnahBeforeFajr.
   ///
   /// In en, this message translates to:
@@ -8616,6 +8694,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Forty Hadith of an-Nawawi: the Arabic text of the edition in hadith-api (The Unlicense), https://github.com/fawazahmed0/hadith-api, as it is, cut into who narrated it, the words and who collected it. Bundled and checked by checksum.'**
   String get creditsArbaeen;
+
+  /// No description provided for @creditsPrayerHadith.
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer reminder hadith: the words of hadith in Sahih al-Bukhari and Sahih Muslim, cut from the Arabic editions in hadith-api (The Unlicense), https://github.com/fawazahmed0/hadith-api, with their narrators and numbers. Bundled and checked by checksum.'**
+  String get creditsPrayerHadith;
 }
 
 class _AppLocalizationsDelegate

@@ -15,6 +15,18 @@ abstract final class ReminderPayload {
   /// The notification category that carries [skipAlarmAction].
   static const String upcomingAlarmCategory = 'alarmUpcoming';
 
+  static const String _hadithPrefix = 'prayer-hadith:';
+
+  /// Payload of the notification that shows the prayer hadith [id]. A tap
+  /// opens that hadith.
+  static String prayerHadith(String id) => '$_hadithPrefix$id';
+
+  /// The id of the prayer hadith inside [payload], or null for any other.
+  static String? hadithId(String payload) =>
+      payload.startsWith(_hadithPrefix) && payload.length > _hadithPrefix.length
+      ? payload.substring(_hadithPrefix.length)
+      : null;
+
   static const String _upcomingPrefix = 'alarm-upcoming:';
   static const String _skipPrefix = 'alarm-skip:';
 

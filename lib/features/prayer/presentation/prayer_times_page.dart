@@ -515,6 +515,16 @@ class _Content extends ConsumerWidget {
                       icon: Icons.timer_outlined,
                     ),
                 ],
+                // A hadith about the prayer comes with each that alerts.
+                if (settings.alerts.isNotEmpty &&
+                    ref.watch(featuresProvider).has(AppFeature.prayerHadith))
+                  AppSwitchTile(
+                    value: settings.hadithReminder,
+                    onChanged: notifier.setHadithReminder,
+                    title: l10n.prayerHadithSwitch,
+                    subtitle: l10n.prayerHadithHint,
+                    icon: Icons.menu_book_outlined,
+                  ),
                 AppSwitchTile(
                   value: settings.adhkarReminder,
                   onChanged: (on) =>

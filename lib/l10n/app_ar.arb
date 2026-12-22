@@ -431,6 +431,71 @@
   "prayerExactAllow": "السماح بالتوقيت الدقيق",
   "prayerAlertTitle": "حان وقت صلاة {prayer}",
   "prayerAlertBody": "اضغط لعرض مواقيت الصلاة.",
+  "prayerHadithSwitch": "حديث عن الصلاة",
+  "prayerHadithHint": "حديث من البخاري أو مسلم، في إشعار هادئ مستقل، قبل كل صلاة تنبّه أو بعدها: حديث واحد في اليوم لكل صلاة.",
+  "prayerHadithBeforeTitle": "حديث قبل صلاة {prayer}",
+  "@prayerHadithBeforeTitle": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
+  "prayerHadithAfterTitle": "حديث بعد صلاة {prayer}",
+  "@prayerHadithAfterTitle": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
+  "prayerHadithNarrator": "الراوي: {name}",
+  "@prayerHadithNarrator": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "prayerHadithSource": "رواه {books}",
+  "@prayerHadithSource": {
+    "placeholders": {
+      "books": {
+        "type": "String"
+      }
+    }
+  },
+  "prayerHadithBukhari": "البخاري ({number})",
+  "@prayerHadithBukhari": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "prayerHadithMuslim": "مسلم ({number})",
+  "@prayerHadithMuslim": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "prayerHadithTwoBooks": "{first} و{second}",
+  "@prayerHadithTwoBooks": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "prayerHadithChannelName": "حديث عن الصلاة",
+  "prayerHadithPageTitle": "حديث عن الصلاة",
+  "prayerHadithCopy": "نسخ الحديث",
+  "prayerHadithMissing": "هذا الحديث ليس في القائمة.",
   "sunnahBeforeFajr": "سنة الفجر: ركعتان قبل الفريضة، وهما «خير من الدنيا وما فيها».",
   "sunnahBeforeDhuhr": "سنة الظهر القبلية: أربع ركعات قبل الفريضة.",
   "sunnahAfterDhuhr": "سنة الظهر البعدية: ركعتان بعد الفريضة.",
@@ -2764,5 +2829,6 @@
   "arbaeenPrevious": "الحديث السابق",
   "arbaeenNext": "الحديث التالي",
   "arbaeenLoadError": "تعذّر فتح الأحاديث",
-  "creditsArbaeen": "الأربعون النووية للإمام النووي: النص العربي من نسخة hadith-api (المصدر مفتوح، The Unlicense)، https://github.com/fawazahmed0/hadith-api، كما هو، مقسومًا إلى من رواه والكلام ومن أخرجه. مضمَّن ويُتحقق منه بالبصمة."
+  "creditsArbaeen": "الأربعون النووية للإمام النووي: النص العربي من نسخة hadith-api (المصدر مفتوح، The Unlicense)، https://github.com/fawazahmed0/hadith-api، كما هو، مقسومًا إلى من رواه والكلام ومن أخرجه. مضمَّن ويُتحقق منه بالبصمة.",
+  "creditsPrayerHadith": "أحاديث تذكير الصلاة: نصوص أحاديث من صحيح البخاري وصحيح مسلم، مقتطعة من النسخ العربية في hadith-api (المصدر مفتوح، The Unlicense)، https://github.com/fawazahmed0/hadith-api، مع رواتها وأرقامها. مضمَّنة ويُتحقق منها بالبصمة."
 }

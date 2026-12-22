@@ -630,6 +630,15 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
           );
           return true;
         }
+        // The alarm clock did not take them: what it held of an older plan
+        // goes, or each ring would sound there and be a notice here, under
+        // the same id. A platform that cannot cancel them must not take the
+        // notices with it.
+        try {
+          await platform.cancelAll();
+        } on Object catch (error) {
+          AppLogger.debug('Prayer alarm cancel failed: ${error.runtimeType}');
+        }
       }
       // Elsewhere, or when Android did not take them: notices that cut
       // through Focus, the nearest only.

@@ -104,6 +104,7 @@ flutter:
     - assets/adhkar/
     - assets/prayer_guide/
     - assets/arbaeen/
+    - assets/prayer_hadith/
     - assets/adhan/
     - assets/reminders/
     # The privacy policy as hosted, for a first launch offline (D-132).

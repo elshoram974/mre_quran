@@ -979,6 +979,60 @@ class AppLocalizationsEn extends AppLocalizations {
   String get prayerAlertBody => 'Tap to see the prayer times.';
 
   @override
+  String get prayerHadithSwitch => 'A hadith about the prayer';
+
+  @override
+  String get prayerHadithHint =>
+      'A hadith from al-Bukhari or Muslim, in a calm notice of its own, before or after each prayer that alerts: one a day for each.';
+
+  @override
+  String prayerHadithBeforeTitle(String prayer) {
+    return 'A hadith before $prayer';
+  }
+
+  @override
+  String prayerHadithAfterTitle(String prayer) {
+    return 'A hadith after $prayer';
+  }
+
+  @override
+  String prayerHadithNarrator(String name) {
+    return 'Narrated by $name';
+  }
+
+  @override
+  String prayerHadithSource(String books) {
+    return 'Recorded by $books';
+  }
+
+  @override
+  String prayerHadithBukhari(String number) {
+    return 'al-Bukhari ($number)';
+  }
+
+  @override
+  String prayerHadithMuslim(String number) {
+    return 'Muslim ($number)';
+  }
+
+  @override
+  String prayerHadithTwoBooks(String first, String second) {
+    return '$first and $second';
+  }
+
+  @override
+  String get prayerHadithChannelName => 'Hadith about the prayer';
+
+  @override
+  String get prayerHadithPageTitle => 'A hadith about the prayer';
+
+  @override
+  String get prayerHadithCopy => 'Copy the hadith';
+
+  @override
+  String get prayerHadithMissing => 'This hadith is not in the list.';
+
+  @override
   String get sunnahBeforeFajr =>
       'Sunnah of Fajr: two rak\'ahs before the obligatory prayer, «better than the world and all it holds».';
 
@@ -5246,4 +5300,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get creditsArbaeen =>
       'Forty Hadith of an-Nawawi: the Arabic text of the edition in hadith-api (The Unlicense), https://github.com/fawazahmed0/hadith-api, as it is, cut into who narrated it, the words and who collected it. Bundled and checked by checksum.';
+
+  @override
+  String get creditsPrayerHadith =>
+      'Prayer reminder hadith: the words of hadith in Sahih al-Bukhari and Sahih Muslim, cut from the Arabic editions in hadith-api (The Unlicense), https://github.com/fawazahmed0/hadith-api, with their narrators and numbers. Bundled and checked by checksum.';
 }

@@ -1,0 +1,1175 @@
+{
+ "schema": 1,
+ "hadiths": [
+  {
+   "id": "wudu-sins-leave",
+   "text": "مَنْ تَوَضَّأَ فَأَحْسَنَ الْوُضُوءَ خَرَجَتْ خَطَايَاهُ مِنْ جَسَدِهِ حَتَّى تَخْرُجَ مِنْ تَحْتِ أَظْفَارِهِ",
+   "narrator": {
+    "ar": "عثمان بن عفان رضي الله عنه",
+    "en": "Uthman ibn Affan"
+   },
+   "refs": [
+    {
+     "book": "muslim",
+     "number": 245
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "before",
+   "slot": "fajr"
+  },
+  {
+   "id": "wudu-forgiven-until-prayer",
+   "text": "لاَ يَتَوَضَّأُ رَجُلٌ فَيُحْسِنُ وُضُوءَهُ، وَيُصَلِّي الصَّلاَةَ إِلاَّ غُفِرَ لَهُ مَا بَيْنَهُ وَبَيْنَ الصَّلاَةِ حَتَّى يُصَلِّيَهَا",
+   "narrator": {
+    "ar": "عثمان بن عفان رضي الله عنه",
+    "en": "Uthman ibn Affan"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 160
+    },
+    {
+     "book": "muslim",
+     "number": 227
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "before",
+   "slot": "dhuhr"
+  },
+  {
+   "id": "wudu-bright-limbs",
+   "text": "إِنَّ أُمَّتِي يُدْعَوْنَ يَوْمَ الْقِيَامَةِ غُرًّا مُحَجَّلِينَ مِنْ آثَارِ الْوُضُوءِ، فَمَنِ اسْتَطَاعَ مِنْكُمْ أَنْ يُطِيلَ غُرَّتَهُ فَلْيَفْعَلْ",
+   "narrator": {
+    "ar": "أبو هريرة رضي الله عنه",
+    "en": "Abu Hurayra"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 136
+    },
+    {
+     "book": "muslim",
+     "number": 246
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "before",
+   "slot": "asr"
+  },
+  {
+   "id": "wudu-ribat",
+   "text": "أَلاَ أَدُلُّكُمْ عَلَى مَا يَمْحُو اللَّهُ بِهِ الْخَطَايَا وَيَرْفَعُ بِهِ الدَّرَجَاتِ. قَالُوا بَلَى يَا رَسُولَ اللَّهِ. قَالَ إِسْبَاغُ الْوُضُوءِ عَلَى الْمَكَارِهِ وَكَثْرَةُ الْخُطَا إِلَى الْمَسَاجِدِ وَانْتِظَارُ الصَّلاَةِ بَعْدَ الصَّلاَةِ فَذَلِكُمُ الرِّبَاطُ",
+   "narrator": {
+    "ar": "أبو هريرة رضي الله عنه",
+    "en": "Abu Hurayra"
+   },
+   "refs": [
+    {
+     "book": "muslim",
+     "number": 251
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "before",
+   "slot": "maghrib"
+  },
+  {
+   "id": "wudu-limbs-sins",
+   "text": "إِذَا تَوَضَّأَ الْعَبْدُ الْمُسْلِمُ - أَوِ الْمُؤْمِنُ - فَغَسَلَ وَجْهَهُ خَرَجَ مِنْ وَجْهِهِ كُلُّ خَطِيئَةٍ نَظَرَ إِلَيْهَا بِعَيْنَيْهِ مَعَ الْمَاءِ - أَوْ مَعَ آخِرِ قَطْرِ الْمَاءِ",
+   "narrator": {
+    "ar": "أبو هريرة رضي الله عنه",
+    "en": "Abu Hurayra"
+   },
+   "refs": [
+    {
+     "book": "muslim",
+     "number": 244
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "before",
+   "slot": "isha"
+  },
+  {
+   "id": "wudu-gates-of-paradise",
+   "text": "مَا مِنْكُمْ مِنْ أَحَدٍ يَتَوَضَّأُ فَيُبْلِغُ - أَوْ فَيُسْبِغُ - الْوُضُوءَ ثُمَّ يَقُولُ أَشْهَدُ أَنْ لاَ إِلَهَ إِلاَّ اللَّهُ وَأَنَّ مُحَمَّدًا عَبْدُ اللَّهِ وَرَسُولُهُ إِلاَّ فُتِحَتْ لَهُ أَبْوَابُ الْجَنَّةِ الثَّمَانِيَةُ يَدْخُلُ مِنْ أَيِّهَا شَاءَ",
+   "narrator": {
+    "ar": "عمر بن الخطاب رضي الله عنه",
+    "en": "Umar ibn al-Khattab"
+   },
+   "refs": [
+    {
+     "book": "muslim",
+     "number": 234
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "before",
+   "slot": "fajr"
+  },
+  {
+   "id": "purity-half-faith",
+   "text": "الطُّهُورُ شَطْرُ الإِيمَانِ وَالْحَمْدُ لِلَّهِ تَمْلأُ الْمِيزَانَ. وَسُبْحَانَ اللَّهِ وَالْحَمْدُ لِلَّهِ تَمْلآنِ - أَوْ تَمْلأُ - مَا بَيْنَ السَّمَوَاتِ وَالأَرْضِ وَالصَّلاَةُ نُورٌ",
+   "narrator": {
+    "ar": "أبو مالك الأشعري رضي الله عنه",
+    "en": "Abu Malik al-Ash'ari"
+   },
+   "refs": [
+    {
+     "book": "muslim",
+     "number": 223
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "before",
+   "slot": "dhuhr"
+  },
+  {
+   "id": "no-prayer-without-wudu",
+   "text": "لاَ تُقْبَلُ صَلاَةُ مَنْ أَحْدَثَ حَتَّى يَتَوَضَّأَ",
+   "narrator": {
+    "ar": "أبو هريرة رضي الله عنه",
+    "en": "Abu Hurayra"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 135
+    },
+    {
+     "book": "muslim",
+     "number": 225
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "before",
+   "slot": "asr"
+  },
+  {
+   "id": "prayer-expiates-what-came-before",
+   "text": "مَا مِنِ امْرِئٍ مُسْلِمٍ تَحْضُرُهُ صَلاَةٌ مَكْتُوبَةٌ فَيُحْسِنُ وُضُوءَهَا وَخُشُوعَهَا وَرُكُوعَهَا إِلاَّ كَانَتْ كَفَّارَةً لِمَا قَبْلَهَا مِنَ الذُّنُوبِ مَا لَمْ يُؤْتِ كَبِيرَةً",
+   "narrator": {
+    "ar": "عثمان بن عفان رضي الله عنه",
+    "en": "Uthman ibn Affan"
+   },
+   "refs": [
+    {
+     "book": "muslim",
+     "number": 228
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "before",
+   "slot": "maghrib"
+  },
+  {
+   "id": "walk-one-step-lifts-one-step-erases",
+   "text": "مَنْ تَطَهَّرَ فِي بَيْتِهِ ثُمَّ مَشَى إِلَى بَيْتٍ مِنْ بُيُوتِ اللَّهِ لِيَقْضِيَ فَرِيضَةً مِنْ فَرَائِضِ اللَّهِ كَانَتْ خَطْوَتَاهُ إِحْدَاهُمَا تَحُطُّ خَطِيئَةً وَالأُخْرَى تَرْفَعُ دَرَجَةً",
+   "narrator": {
+    "ar": "أبو هريرة رضي الله عنه",
+    "en": "Abu Hurayra"
+   },
+   "refs": [
+    {
+     "book": "muslim",
+     "number": 666
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "before",
+   "slot": "isha"
+  },
+  {
+   "id": "wudu-then-mosque-step-by-step",
+   "text": "إِذَا تَوَضَّأَ فَأَحْسَنَ الْوُضُوءَ، ثُمَّ خَرَجَ إِلَى الْمَسْجِدِ لاَ يُخْرِجُهُ إِلاَّ الصَّلاَةُ، لَمْ يَخْطُ خَطْوَةً إِلاَّ رُفِعَتْ لَهُ بِهَا دَرَجَةٌ، وَحُطَّ عَنْهُ بِهَا خَطِيئَةٌ",
+   "narrator": {
+    "ar": "أبو هريرة رضي الله عنه",
+    "en": "Abu Hurayra"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 647
+    },
+    {
+     "book": "muslim",
+     "number": 649
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "before",
+   "slot": "fajr"
+  },
+  {
+   "id": "morning-and-evening-to-the-mosque",
+   "text": "مَنْ غَدَا إِلَى الْمَسْجِدِ وَرَاحَ أَعَدَّ اللَّهُ لَهُ نُزُلَهُ مِنَ الْجَنَّةِ كُلَّمَا غَدَا أَوْ رَاحَ",
+   "narrator": {
+    "ar": "أبو هريرة رضي الله عنه",
+    "en": "Abu Hurayra"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 662
+    },
+    {
+     "book": "muslim",
+     "number": 669
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "before",
+   "slot": "dhuhr"
+  },
+  {
+   "id": "congregation-twenty-seven",
+   "text": "صَلاَةُ الْجَمَاعَةِ تَفْضُلُ صَلاَةَ الْفَذِّ بِسَبْعٍ وَعِشْرِينَ دَرَجَةً",
+   "narrator": {
+    "ar": "عبد الله بن عمر رضي الله عنهما",
+    "en": "Abd Allah ibn Umar"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 645
+    },
+    {
+     "book": "muslim",
+     "number": 650
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "before",
+   "slot": "asr"
+  },
+  {
+   "id": "farthest-walker-greatest-reward",
+   "text": "أَعْظَمُ النَّاسِ أَجْرًا فِي الصَّلاَةِ أَبْعَدُهُمْ فَأَبْعَدُهُمْ مَمْشًى، وَالَّذِي يَنْتَظِرُ الصَّلاَةَ حَتَّى يُصَلِّيَهَا مَعَ الإِمَامِ أَعْظَمُ أَجْرًا مِنَ الَّذِي يُصَلِّي ثُمَّ يَنَامُ",
+   "narrator": {
+    "ar": "أبو موسى الأشعري رضي الله عنه",
+    "en": "Abu Musa al-Ash'ari"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 651
+    },
+    {
+     "book": "muslim",
+     "number": 662
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "before",
+   "slot": "maghrib"
+  },
+  {
+   "id": "dearest-places-to-allah",
+   "text": "أَحَبُّ الْبِلاَدِ إِلَى اللَّهِ مَسَاجِدُهَا وَأَبْغَضُ الْبِلاَدِ إِلَى اللَّهِ أَسْوَاقُهَا",
+   "narrator": {
+    "ar": "أبو هريرة رضي الله عنه",
+    "en": "Abu Hurayra"
+   },
+   "refs": [
+    {
+     "book": "muslim",
+     "number": 671
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "before",
+   "slot": "isha"
+  },
+  {
+   "id": "adhan-and-first-row",
+   "text": "لَوْ يَعْلَمُ النَّاسُ مَا فِي النِّدَاءِ وَالصَّفِّ الأَوَّلِ، ثُمَّ لَمْ يَجِدُوا إِلاَّ أَنْ يَسْتَهِمُوا عَلَيْهِ لاَسْتَهَمُوا",
+   "narrator": {
+    "ar": "أبو هريرة رضي الله عنه",
+    "en": "Abu Hurayra"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 615
+    },
+    {
+     "book": "muslim",
+     "number": 437
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "before",
+   "slot": "fajr"
+  },
+  {
+   "id": "straight-rows",
+   "text": "سَوُّوا صُفُوفَكُمْ فَإِنَّ تَسْوِيَةَ الصُّفُوفِ مِنْ إِقَامَةِ الصَّلاَةِ",
+   "narrator": {
+    "ar": "أنس بن مالك رضي الله عنه",
+    "en": "Anas ibn Malik"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 723
+    },
+    {
+     "book": "muslim",
+     "number": 433
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "before",
+   "slot": "dhuhr"
+  },
+  {
+   "id": "rows-like-the-angels",
+   "text": "أَلاَ تَصُفُّونَ كَمَا تَصُفُّ الْمَلاَئِكَةُ عِنْدَ رَبِّهَا. فَقُلْنَا يَا رَسُولَ اللَّهِ وَكَيْفَ تَصُفُّ الْمَلاَئِكَةُ عِنْدَ رَبِّهَا قَالَ يُتِمُّونَ الصُّفُوفَ الأُوَلَ وَيَتَرَاصُّونَ فِي الصَّفِّ",
+   "narrator": {
+    "ar": "جابر بن سمرة رضي الله عنهما",
+    "en": "Jabir ibn Samura"
+   },
+   "refs": [
+    {
+     "book": "muslim",
+     "number": 430
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "before",
+   "slot": "asr"
+  },
+  {
+   "id": "walk-to-prayer-with-calm",
+   "text": "إِذَا سَمِعْتُمُ الإِقَامَةَ فَامْشُوا إِلَى الصَّلاَةِ، وَعَلَيْكُمْ بِالسَّكِينَةِ وَالْوَقَارِ وَلاَ تُسْرِعُوا، فَمَا أَدْرَكْتُمْ فَصَلُّوا وَمَا فَاتَكُمْ فَأَتِمُّوا",
+   "narrator": {
+    "ar": "أبو هريرة رضي الله عنه",
+    "en": "Abu Hurayra"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 636
+    },
+    {
+     "book": "muslim",
+     "number": 602
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "before",
+   "slot": "maghrib"
+  },
+  {
+   "id": "two-rakahs-on-entering",
+   "text": "إِذَا دَخَلَ أَحَدُكُمُ الْمَسْجِدَ فَلْيَرْكَعْ رَكْعَتَيْنِ قَبْلَ أَنْ يَجْلِسَ",
+   "narrator": {
+    "ar": "أبو قتادة رضي الله عنه",
+    "en": "Abu Qatada"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 444
+    },
+    {
+     "book": "muslim",
+     "number": 714
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "before",
+   "slot": "isha"
+  },
+  {
+   "id": "between-the-two-calls",
+   "text": "بَيْنَ كُلِّ أَذَانَيْنِ صَلاَةٌ ـ ثَلاَثًا ـ لِمَنْ شَاءَ",
+   "narrator": {
+    "ar": "عبد الله بن مغفل رضي الله عنه",
+    "en": "Abd Allah ibn Mughaffal"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 624
+    },
+    {
+     "book": "muslim",
+     "number": 838
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "before",
+   "slot": "fajr"
+  },
+  {
+   "id": "say-as-the-muadhdhin-says",
+   "text": "إِذَا سَمِعْتُمُ النِّدَاءَ فَقُولُوا مِثْلَ ما يَقُولُ الْمُؤَذِّنُ",
+   "narrator": {
+    "ar": "أبو سعيد الخدري رضي الله عنه",
+    "en": "Abu Said al-Khudri"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 611
+    },
+    {
+     "book": "muslim",
+     "number": 383
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "before",
+   "slot": "dhuhr"
+  },
+  {
+   "id": "dua-after-the-adhan",
+   "text": "مَنْ قَالَ حِينَ يَسْمَعُ النِّدَاءَ اللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّامَّةِ وَالصَّلاَةِ الْقَائِمَةِ آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ، حَلَّتْ لَهُ شَفَاعَتِي يَوْمَ الْقِيَامَةِ",
+   "narrator": {
+    "ar": "جابر بن عبد الله رضي الله عنهما",
+    "en": "Jabir ibn Abd Allah"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 614
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "before",
+   "slot": "asr"
+  },
+  {
+   "id": "blessings-and-wasila",
+   "text": "إِذَا سَمِعْتُمُ الْمُؤَذِّنَ فَقُولُوا مِثْلَ مَا يَقُولُ ثُمَّ صَلُّوا عَلَىَّ فَإِنَّهُ مَنْ صَلَّى عَلَىَّ صَلاَةً صَلَّى اللَّهُ عَلَيْهِ بِهَا عَشْرًا ثُمَّ سَلُوا اللَّهَ لِيَ الْوَسِيلَةَ",
+   "narrator": {
+    "ar": "عبد الله بن عمرو رضي الله عنهما",
+    "en": "Abd Allah ibn Amr"
+   },
+   "refs": [
+    {
+     "book": "muslim",
+     "number": 384
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "before",
+   "slot": "maghrib"
+  },
+  {
+   "id": "best-deed-prayer-on-time",
+   "text": "سَأَلْتُ النَّبِيَّ صلى الله عليه وسلم أَىُّ الْعَمَلِ أَحَبُّ إِلَى اللَّهِ قَالَ الصَّلاَةُ عَلَى وَقْتِهَا",
+   "narrator": {
+    "ar": "عبد الله بن مسعود رضي الله عنه",
+    "en": "Abd Allah ibn Masud"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 527
+    },
+    {
+     "book": "muslim",
+     "number": 85
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "before",
+   "slot": "isha"
+  },
+  {
+   "id": "nearest-in-prostration",
+   "text": "أَقْرَبُ مَا يَكُونُ الْعَبْدُ مِنْ رَبِّهِ وَهُوَ سَاجِدٌ فَأَكْثِرُوا الدُّعَاءَ",
+   "narrator": {
+    "ar": "أبو هريرة رضي الله عنه",
+    "en": "Abu Hurayra"
+   },
+   "refs": [
+    {
+     "book": "muslim",
+     "number": 482
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "before",
+   "slot": "fajr"
+  },
+  {
+   "id": "pray-as-you-saw-me",
+   "text": "صَلُّوا كَمَا رَأَيْتُمُونِي أُصَلِّي، فَإِذَا حَضَرَتِ الصَّلاَةُ فَلْيُؤَذِّنْ لَكُمْ أَحَدُكُمْ وَلْيَؤُمَّكُمْ أَكْبَرُكُمْ",
+   "narrator": {
+    "ar": "مالك بن الحويرث رضي الله عنه",
+    "en": "Malik ibn al-Huwayrith"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 631
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "before",
+   "slot": "dhuhr"
+  },
+  {
+   "id": "five-prayers-like-a-river",
+   "text": "أَرَأَيْتُمْ لَوْ أَنَّ نَهَرًا بِبَابِ أَحَدِكُمْ، يَغْتَسِلُ فِيهِ كُلَّ يَوْمٍ خَمْسًا، مَا تَقُولُ ذَلِكَ يُبْقِي مِنْ دَرَنِهِ. قَالُوا لاَ يُبْقِي مِنْ دَرَنِهِ شَيْئًا. قَالَ فَذَلِكَ مِثْلُ الصَّلَوَاتِ الْخَمْسِ، يَمْحُو اللَّهُ بِهَا الْخَطَايَا",
+   "narrator": {
+    "ar": "أبو هريرة رضي الله عنه",
+    "en": "Abu Hurayra"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 528
+    },
+    {
+     "book": "muslim",
+     "number": 667
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "after",
+   "slot": "asr"
+  },
+  {
+   "id": "five-prayers-expiate",
+   "text": "الصَّلاَةُ الْخَمْسُ وَالْجُمُعَةُ إِلَى الْجُمُعَةِ كَفَّارَةٌ لِمَا بَيْنَهُنَّ مَا لَمْ تُغْشَ الْكَبَائِرُ",
+   "narrator": {
+    "ar": "أبو هريرة رضي الله عنه",
+    "en": "Abu Hurayra"
+   },
+   "refs": [
+    {
+     "book": "muslim",
+     "number": 233
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "after",
+   "slot": "maghrib"
+  },
+  {
+   "id": "angels-pray-for-the-sitter",
+   "text": "الْمَلاَئِكَةُ تُصَلِّي عَلَى أَحَدِكُمْ مَا دَامَ فِي مُصَلاَّهُ مَا لَمْ يُحْدِثْ اللَّهُمَّ اغْفِرْ لَهُ، اللَّهُمَّ ارْحَمْهُ",
+   "narrator": {
+    "ar": "أبو هريرة رضي الله عنه",
+    "en": "Abu Hurayra"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 659
+    },
+    {
+     "book": "muslim",
+     "number": 649
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "after",
+   "slot": "isha"
+  },
+  {
+   "id": "waiting-counts-as-prayer",
+   "text": "لاَ يَزَالُ أَحَدُكُمْ فِي صَلاَةٍ مَا دَامَتِ الصَّلاَةُ تَحْبِسُهُ، لاَ يَمْنَعُهُ أَنْ يَنْقَلِبَ إِلَى أَهْلِهِ إِلاَّ الصَّلاَةُ",
+   "narrator": {
+    "ar": "أبو هريرة رضي الله عنه",
+    "en": "Abu Hurayra"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 659
+    },
+    {
+     "book": "muslim",
+     "number": 649
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "after",
+   "slot": "fajr"
+  },
+  {
+   "id": "tasbih-after-prayer",
+   "text": "مَنْ سَبَّحَ اللَّهَ فِي دُبُرِ كُلِّ صَلاَةٍ ثَلاَثًا وَثَلاَثِينَ وَحَمِدَ اللَّهَ ثَلاَثًا وَثَلاَثِينَ وَكَبَّرَ اللَّهَ ثَلاَثًا وَثَلاَثِينَ فَتِلْكَ تِسْعَةٌ وَتِسْعُونَ وَقَالَ تَمَامَ الْمِائَةِ لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَىْءٍ قَدِيرٌ غُفِرَتْ خَطَايَاهُ وَإِنْ كَانَتْ مِثْلَ زَبَدِ الْبَحْرِ",
+   "narrator": {
+    "ar": "أبو هريرة رضي الله عنه",
+    "en": "Abu Hurayra"
+   },
+   "refs": [
+    {
+     "book": "muslim",
+     "number": 597
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "after",
+   "slot": "dhuhr"
+  },
+  {
+   "id": "istighfar-after-the-salam",
+   "text": "كَانَ رَسُولُ اللَّهِ صلى الله عليه وسلم إِذَا انْصَرَفَ مِنْ صَلاَتِهِ اسْتَغْفَرَ ثَلاَثًا وَقَالَ اللَّهُمَّ أَنْتَ السَّلاَمُ وَمِنْكَ السَّلاَمُ تَبَارَكْتَ ذَا الْجَلاَلِ وَالإِكْرَامِ",
+   "narrator": {
+    "ar": "ثوبان رضي الله عنه",
+    "en": "Thawban"
+   },
+   "refs": [
+    {
+     "book": "muslim",
+     "number": 591
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "after",
+   "slot": "asr"
+  },
+  {
+   "id": "words-that-do-not-disappoint",
+   "text": "مُعَقِّبَاتٌ لاَ يَخِيبُ قَائِلُهُنَّ - أَوْ فَاعِلُهُنَّ - دُبُرَ كُلِّ صَلاَةٍ مَكْتُوبَةٍ ثَلاَثٌ وَثَلاَثُونَ تَسْبِيحَةً وَثَلاَثٌ وَثَلاَثُونَ تَحْمِيدَةً وَأَرْبَعٌ وَثَلاَثُونَ تَكْبِيرَةً",
+   "narrator": {
+    "ar": "كعب بن عجرة رضي الله عنه",
+    "en": "Ka'b ibn Ujra"
+   },
+   "refs": [
+    {
+     "book": "muslim",
+     "number": 596
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "after",
+   "slot": "maghrib"
+  },
+  {
+   "id": "twelve-rakahs-a-house-in-paradise",
+   "text": "مَا مِنْ عَبْدٍ مُسْلِمٍ يُصَلِّي لِلَّهِ كُلَّ يَوْمٍ ثِنْتَىْ عَشْرَةَ رَكْعَةً تَطَوُّعًا غَيْرَ فَرِيضَةٍ إِلاَّ بَنَى اللَّهُ لَهُ بَيْتًا فِي الْجَنَّةِ",
+   "narrator": {
+    "ar": "أم حبيبة رضي الله عنها",
+    "en": "Umm Habiba"
+   },
+   "refs": [
+    {
+     "book": "muslim",
+     "number": 728
+    }
+   ],
+   "prayers": [
+    "dhuhr",
+    "maghrib",
+    "isha"
+   ],
+   "when": "after",
+   "slot": "maghrib"
+  },
+  {
+   "id": "ten-rakahs-ibn-umar-kept",
+   "text": "حَفِظْتُ مِنَ النَّبِيِّ صلى الله عليه وسلم عَشْرَ رَكَعَاتٍ رَكْعَتَيْنِ قَبْلَ الظُّهْرِ، وَرَكْعَتَيْنِ بَعْدَهَا، وَرَكْعَتَيْنِ بَعْدَ الْمَغْرِبِ فِي بَيْتِهِ، وَرَكْعَتَيْنِ بَعْدَ الْعِشَاءِ فِي بَيْتِهِ، وَرَكْعَتَيْنِ قَبْلَ صَلاَةِ الصُّبْحِ",
+   "narrator": {
+    "ar": "عبد الله بن عمر رضي الله عنهما",
+    "en": "Abd Allah ibn Umar"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 1180
+    },
+    {
+     "book": "muslim",
+     "number": 729
+    }
+   ],
+   "prayers": [
+    "fajr",
+    "dhuhr",
+    "maghrib",
+    "isha"
+   ],
+   "when": "after",
+   "slot": "isha"
+  },
+  {
+   "id": "witr-last-of-the-night-prayer",
+   "text": "اجْعَلُوا آخِرَ صَلاَتِكُمْ بِاللَّيْلِ وِتْرًا",
+   "narrator": {
+    "ar": "عبد الله بن عمر رضي الله عنهما",
+    "en": "Abd Allah ibn Umar"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 998
+    },
+    {
+     "book": "muslim",
+     "number": 751
+    }
+   ],
+   "prayers": [
+    "isha"
+   ],
+   "when": "after",
+   "slot": "isha"
+  },
+  {
+   "id": "last-third-of-the-night",
+   "text": "يَنْزِلُ رَبُّنَا تَبَارَكَ وَتَعَالَى كُلَّ لَيْلَةٍ إِلَى السَّمَاءِ الدُّنْيَا حِينَ يَبْقَى ثُلُثُ اللَّيْلِ الآخِرُ يَقُولُ مَنْ يَدْعُونِي فَأَسْتَجِيبَ لَهُ مَنْ يَسْأَلُنِي فَأُعْطِيَهُ مَنْ يَسْتَغْفِرُنِي فَأَغْفِرَ لَهُ",
+   "narrator": {
+    "ar": "أبو هريرة رضي الله عنه",
+    "en": "Abu Hurayra"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 1145
+    },
+    {
+     "book": "muslim",
+     "number": 758
+    }
+   ],
+   "prayers": [
+    "isha"
+   ],
+   "when": "after",
+   "slot": "isha"
+  },
+  {
+   "id": "isha-in-congregation-half-the-night",
+   "text": "مَنْ صَلَّى الْعِشَاءَ فِي جَمَاعَةٍ فَكَأَنَّمَا قَامَ نِصْفَ اللَّيْلِ",
+   "narrator": {
+    "ar": "عثمان بن عفان رضي الله عنه",
+    "en": "Uthman ibn Affan"
+   },
+   "refs": [
+    {
+     "book": "muslim",
+     "number": 656
+    }
+   ],
+   "prayers": [
+    "isha"
+   ],
+   "when": "before",
+   "slot": "isha"
+  },
+  {
+   "id": "fajr-in-congregation-all-the-night",
+   "text": "مَنْ صَلَّى الصُّبْحَ فِي جَمَاعَةٍ فَكَأَنَّمَا صَلَّى اللَّيْلَ كُلَّهُ",
+   "narrator": {
+    "ar": "عثمان بن عفان رضي الله عنه",
+    "en": "Uthman ibn Affan"
+   },
+   "refs": [
+    {
+     "book": "muslim",
+     "number": 656
+    }
+   ],
+   "prayers": [
+    "fajr"
+   ],
+   "when": "before",
+   "slot": "fajr"
+  },
+  {
+   "id": "fajr-isha-heaviest-on-hypocrites",
+   "text": "لَيْسَ صَلاَةٌ أَثْقَلَ عَلَى الْمُنَافِقِينَ مِنَ الْفَجْرِ وَالْعِشَاءِ، وَلَوْ يَعْلَمُونَ مَا فِيهِمَا لأَتَوْهُمَا وَلَوْ حَبْوًا",
+   "narrator": {
+    "ar": "أبو هريرة رضي الله عنه",
+    "en": "Abu Hurayra"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 657
+    },
+    {
+     "book": "muslim",
+     "number": 651
+    }
+   ],
+   "prayers": [
+    "fajr",
+    "isha"
+   ],
+   "when": "before",
+   "slot": "fajr"
+  },
+  {
+   "id": "two-rakahs-of-fajr-better-than-the-world",
+   "text": "رَكْعَتَا الْفَجْرِ خَيْرٌ مِنَ الدُّنْيَا وَمَا فِيهَا",
+   "narrator": {
+    "ar": "عائشة رضي الله عنها",
+    "en": "Aisha"
+   },
+   "refs": [
+    {
+     "book": "muslim",
+     "number": 725
+    }
+   ],
+   "prayers": [
+    "fajr"
+   ],
+   "when": "before",
+   "slot": "fajr"
+  },
+  {
+   "id": "fajr-sunnah-kept-most",
+   "text": "لَمْ يَكُنِ النَّبِيُّ صلى الله عليه وسلم عَلَى شَىْءٍ مِنَ النَّوَافِلِ أَشَدَّ مِنْهُ تَعَاهُدًا عَلَى رَكْعَتَىِ الْفَجْرِ",
+   "narrator": {
+    "ar": "عائشة رضي الله عنها",
+    "en": "Aisha"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 1163
+    },
+    {
+     "book": "muslim",
+     "number": 724
+    }
+   ],
+   "prayers": [
+    "fajr"
+   ],
+   "when": "before",
+   "slot": "fajr"
+  },
+  {
+   "id": "fajr-in-the-care-of-allah",
+   "text": "مَنْ صَلَّى الصُّبْحَ فَهُوَ فِي ذِمَّةِ اللَّهِ فَلاَ يَطْلُبَنَّكُمُ اللَّهُ مِنْ ذِمَّتِهِ بِشَىْءٍ",
+   "narrator": {
+    "ar": "جندب بن عبد الله رضي الله عنه",
+    "en": "Jundub ibn Abd Allah"
+   },
+   "refs": [
+    {
+     "book": "muslim",
+     "number": 657
+    }
+   ],
+   "prayers": [
+    "fajr"
+   ],
+   "when": "after",
+   "slot": "fajr"
+  },
+  {
+   "id": "two-cool-prayers",
+   "text": "مَنْ صَلَّى الْبَرْدَيْنِ دَخَلَ الْجَنَّةَ",
+   "narrator": {
+    "ar": "أبو موسى الأشعري رضي الله عنه",
+    "en": "Abu Musa al-Ash'ari"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 574
+    },
+    {
+     "book": "muslim",
+     "number": 635
+    }
+   ],
+   "prayers": [
+    "fajr",
+    "asr"
+   ],
+   "when": "after",
+   "slot": "asr"
+  },
+  {
+   "id": "before-sunrise-and-before-sunset",
+   "text": "لَنْ يَلِجَ النَّارَ أَحَدٌ صَلَّى قَبْلَ طُلُوعِ الشَّمْسِ وَقَبْلَ غُرُوبِهَا",
+   "narrator": {
+    "ar": "عمارة بن رويبة رضي الله عنه",
+    "en": "Umara ibn Ruwayba"
+   },
+   "refs": [
+    {
+     "book": "muslim",
+     "number": 634
+    }
+   ],
+   "prayers": [
+    "fajr",
+    "asr"
+   ],
+   "when": "after",
+   "slot": "fajr"
+  },
+  {
+   "id": "angels-meet-at-fajr-and-asr",
+   "text": "يَتَعَاقَبُونَ فِيكُمْ مَلاَئِكَةٌ بِاللَّيْلِ وَمَلاَئِكَةٌ بِالنَّهَارِ، وَيَجْتَمِعُونَ فِي صَلاَةِ الْفَجْرِ وَصَلاَةِ الْعَصْرِ، ثُمَّ يَعْرُجُ الَّذِينَ بَاتُوا فِيكُمْ، فَيَسْأَلُهُمْ وَهْوَ أَعْلَمُ بِهِمْ كَيْفَ تَرَكْتُمْ عِبَادِي فَيَقُولُونَ تَرَكْنَاهُمْ وَهُمْ يُصَلُّونَ",
+   "narrator": {
+    "ar": "أبو هريرة رضي الله عنه",
+    "en": "Abu Hurayra"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 555
+    },
+    {
+     "book": "muslim",
+     "number": 632
+    }
+   ],
+   "prayers": [
+    "fajr",
+    "asr"
+   ],
+   "when": "after",
+   "slot": "asr"
+  },
+  {
+   "id": "missing-asr-loses-family-and-wealth",
+   "text": "الَّذِي تَفُوتُهُ صَلاَةُ الْعَصْرِ كَأَنَّمَا وُتِرَ أَهْلَهُ وَمَالَهُ",
+   "narrator": {
+    "ar": "عبد الله بن عمر رضي الله عنهما",
+    "en": "Abd Allah ibn Umar"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 552
+    },
+    {
+     "book": "muslim",
+     "number": 626
+    }
+   ],
+   "prayers": [
+    "asr"
+   ],
+   "when": "before",
+   "slot": "asr"
+  },
+  {
+   "id": "friday-bath-and-early-going",
+   "text": "مَنِ اغْتَسَلَ يَوْمَ الْجُمُعَةِ غُسْلَ الْجَنَابَةِ ثُمَّ رَاحَ فَكَأَنَّمَا قَرَّبَ بَدَنَةً",
+   "narrator": {
+    "ar": "أبو هريرة رضي الله عنه",
+    "en": "Abu Hurayra"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 881
+    },
+    {
+     "book": "muslim",
+     "number": 850
+    }
+   ],
+   "prayers": [
+    "jumuah"
+   ],
+   "when": "before",
+   "slot": "jumuah"
+  },
+  {
+   "id": "friday-wudu-listen-and-be-silent",
+   "text": "مَنْ تَوَضَّأَ فَأَحْسَنَ الْوُضُوءَ ثُمَّ أَتَى الْجُمُعَةَ فَاسْتَمَعَ وَأَنْصَتَ غُفِرَ لَهُ مَا بَيْنَهُ وَبَيْنَ الْجُمُعَةِ وَزِيَادَةُ ثَلاَثَةِ أَيَّامٍ",
+   "narrator": {
+    "ar": "أبو هريرة رضي الله عنه",
+    "en": "Abu Hurayra"
+   },
+   "refs": [
+    {
+     "book": "muslim",
+     "number": 857
+    }
+   ],
+   "prayers": [
+    "jumuah"
+   ],
+   "when": "before",
+   "slot": "jumuah"
+  },
+  {
+   "id": "friday-hour-of-answer",
+   "text": "إِنَّ فِي الْجُمُعَةِ لَسَاعَةً لاَ يُوَافِقُهَا مُسْلِمٌ قَائِمٌ يُصَلِّي يَسْأَلُ اللَّهَ خَيْرًا إِلاَّ أَعْطَاهُ إِيَّاهُ",
+   "narrator": {
+    "ar": "أبو هريرة رضي الله عنه",
+    "en": "Abu Hurayra"
+   },
+   "refs": [
+    {
+     "book": "muslim",
+     "number": 852
+    },
+    {
+     "book": "bukhari",
+     "number": 935
+    }
+   ],
+   "prayers": [
+    "jumuah"
+   ],
+   "when": "after",
+   "slot": "jumuah"
+  },
+  {
+   "id": "friday-bath-for-everyone",
+   "text": "إِذَا جَاءَ أَحَدُكُمُ الْجُمُعَةَ فَلْيَغْتَسِلْ",
+   "narrator": {
+    "ar": "عبد الله بن عمر رضي الله عنهما",
+    "en": "Abd Allah ibn Umar"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 877
+    },
+    {
+     "book": "muslim",
+     "number": 844
+    }
+   ],
+   "prayers": [
+    "jumuah"
+   ],
+   "when": "before",
+   "slot": "jumuah"
+  },
+  {
+   "id": "friday-best-day",
+   "text": "خَيْرُ يَوْمٍ طَلَعَتْ عَلَيْهِ الشَّمْسُ يَوْمُ الْجُمُعَةِ فِيهِ خُلِقَ آدَمُ وَفِيهِ أُدْخِلَ الْجَنَّةَ وَفِيهِ أُخْرِجَ مِنْهَا",
+   "narrator": {
+    "ar": "أبو هريرة رضي الله عنه",
+    "en": "Abu Hurayra"
+   },
+   "refs": [
+    {
+     "book": "muslim",
+     "number": 854
+    }
+   ],
+   "prayers": [
+    "jumuah"
+   ],
+   "when": "before",
+   "slot": "jumuah"
+  },
+  {
+   "id": "friday-silence-during-the-sermon",
+   "text": "إِذَا قُلْتَ لِصَاحِبِكَ يَوْمَ الْجُمُعَةِ أَنْصِتْ. وَالإِمَامُ يَخْطُبُ فَقَدْ لَغَوْتَ",
+   "narrator": {
+    "ar": "أبو هريرة رضي الله عنه",
+    "en": "Abu Hurayra"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 934
+    },
+    {
+     "book": "muslim",
+     "number": 851
+    }
+   ],
+   "prayers": [
+    "jumuah"
+   ],
+   "when": "before",
+   "slot": "jumuah"
+  },
+  {
+   "id": "friday-purity-perfume-and-quiet",
+   "text": "لاَ يَغْتَسِلُ رَجُلٌ يَوْمَ الْجُمُعَةِ، وَيَتَطَهَّرُ مَا اسْتَطَاعَ مِنْ طُهْرٍ، وَيَدَّهِنُ مِنْ دُهْنِهِ، أَوْ يَمَسُّ مِنْ طِيبِ بَيْتِهِ ثُمَّ يَخْرُجُ، فَلاَ يُفَرِّقُ بَيْنَ اثْنَيْنِ، ثُمَّ يُصَلِّي مَا كُتِبَ لَهُ، ثُمَّ يُنْصِتُ إِذَا تَكَلَّمَ الإِمَامُ، إِلاَّ غُفِرَ لَهُ مَا بَيْنَهُ وَبَيْنَ الْجُمُعَةِ الأُخْرَى",
+   "narrator": {
+    "ar": "سلمان الفارسي رضي الله عنه",
+    "en": "Salman al-Farisi"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 883
+    }
+   ],
+   "prayers": [
+    "jumuah"
+   ],
+   "when": "before",
+   "slot": "jumuah"
+  }
+ ]
+}

@@ -27,6 +27,7 @@ class PrayerSettings {
     this.iqamaMinutes = const {},
     this.iqamaSound = true,
     this.iqamaOff = const {},
+    this.hadithReminder = true,
   });
 
   /// Reads settings saved by [toJson]. Anything unreadable gives the defaults.
@@ -71,6 +72,9 @@ class PrayerSettings {
       beforeSound: json['beforeSound'] != false,
       iqamaReminder: json['iqama'] == true,
       iqamaSound: json['iqamaSound'] != false,
+      // On unless the person turned it off: settings saved before it existed
+      // have no word on it.
+      hadithReminder: json['hadith'] != false,
       iqamaOff: {
         if (json['iqamaOff'] case final List<Object?> off)
           for (final name in off)
@@ -194,6 +198,10 @@ class PrayerSettings {
   /// while [iqamaReminder] is on.
   final Set<DailyPrayer> iqamaOff;
 
+  /// Whether a hadith about the prayer comes, in a notice of its own, for each
+  /// prayer that alerts (`docs/PRAYER_HADITH_SOURCES.md`).
+  final bool hadithReminder;
+
   /// Whether [prayer]'s iqama has its notice and its count in the app.
   bool iqamaFor(DailyPrayer prayer) =>
       iqamaReminder && !iqamaOff.contains(prayer);
@@ -263,6 +271,7 @@ class PrayerSettings {
     Map<DailyPrayer, int>? iqamaMinutes,
     bool? iqamaSound,
     Set<DailyPrayer>? iqamaOff,
+    bool? hadithReminder,
   }) => PrayerSettings(
     adhkarReminder: adhkarReminder ?? this.adhkarReminder,
     method: automaticMethod ? null : (method ?? this.method),
@@ -281,6 +290,7 @@ class PrayerSettings {
     iqamaMinutes: iqamaMinutes ?? this.iqamaMinutes,
     iqamaSound: iqamaSound ?? this.iqamaSound,
     iqamaOff: iqamaOff ?? this.iqamaOff,
+    hadithReminder: hadithReminder ?? this.hadithReminder,
   );
 
   /// Compact form for storage.
@@ -304,6 +314,7 @@ class PrayerSettings {
     'beforeSound': beforeSound,
     'iqama': iqamaReminder,
     'iqamaSound': iqamaSound,
+    'hadith': hadithReminder,
     'iqamaOff': [for (final prayer in iqamaOff) prayer.name],
     'iqamaMinutes': {
       for (final MapEntry(:key, :value) in iqamaMinutes.entries)
@@ -328,6 +339,16 @@ enum PrayerAlertKind {
 
   /// At sunrise, when Fajr's time ends: birdsong. Its prayer is Fajr.
   sunrise,
+
+  /// A hadith about the prayer, a while before it (wudu, setting out, the
+  /// call to prayer).
+  hadithBefore,
+
+  /// A hadith about the prayer, a while after it.
+  hadithAfter;
+
+  /// Whether this is one of the two hadith notices.
+  bool get isHadith => this == hadithBefore || this == hadithAfter;
 }
 
 /// One notification to schedule.
@@ -386,6 +407,10 @@ abstract final class PrayerAlertPlan {
   /// (`PrayerAlarmPlan.firstId`).
   static const int firstSunriseId = 7006000;
 
+  /// First id of the hadith notices: after the sunrise notices'. One a prayer a
+  /// day, so they take the same slots as the kinds above.
+  static const int firstHadithId = 7007000;
+
   /// The id of the notice that says the plan ends and the app is to be
   /// opened, where the phone keeps few notifications (see [within]).
   static const int renewId = firstAtTimeId + 999;
@@ -407,6 +432,7 @@ abstract final class PrayerAlertPlan {
       (id >= firstBeforeId && id < firstBeforeId + _ids) ||
       (id >= firstIqamaId && id < firstIqamaId + _ids) ||
       (id >= firstSunriseId && id <= firstSunriseId + maxDays) ||
+      (id >= firstHadithId && id < firstHadithId + _ids) ||
       id == renewId;
 
   /// The most of [alerts] (by time) that [limit] notifications hold, the
@@ -415,14 +441,51 @@ abstract final class PrayerAlertPlan {
   /// them up in two or three days, leaving the prayer times after them
   /// silent. So the prayer times come for the whole plan, and the others for
   /// the nearest days the rest holds.
+  ///
+  /// The hadith notices come last, and the one place where a kind gives way
+  /// to another is here: when the rest is too many, the hadith are kept room
+  /// for at most [hadithShare] of [limit] (an eighth: the nearest ones),
+  /// taken from the furthest of the other reminders, which the next plan
+  /// hands over again. Without the room a full plan would never hold one, and
+  /// with more the hadith would push the reminders of the near days out.
   static List<PrayerAlert> within(List<PrayerAlert> alerts, int limit) {
     if (alerts.length <= limit) return alerts;
     bool atTime(PrayerAlert alert) => alert.kind == PrayerAlertKind.atTime;
     final kept = alerts.where(atTime).take(limit).toList();
-    kept.addAll(
-      alerts.where((alert) => !atTime(alert)).take(limit - kept.length),
-    );
+    final hadith = alerts.where((alert) => alert.kind.isHadith).toList();
+    final others = alerts
+        .where((alert) => !atTime(alert) && !alert.kind.isHadith)
+        .toList();
+    final room = limit - kept.length;
+    final reserved = hadith.length < hadithShare(limit)
+        ? hadith.length
+        : hadithShare(limit);
+    kept.addAll(others.take(room - reserved));
+    kept.addAll(hadith.take(limit - kept.length));
     return kept..sort((a, b) => a.at.compareTo(b.at));
+  }
+
+  /// How many of [limit] notifications the hadith notices are kept room for
+  /// when the rest are too many to hold: an eighth, which on iOS (47 after
+  /// the notice to open the app) is five, a day's.
+  static int hadithShare(int limit) => limit ~/ 8;
+
+  /// The adhan that follows [prayer]'s on [date]: the next prayer's, or
+  /// tomorrow's Fajr after Isha.
+  static DateTime _nextAdhan({
+    required DailyPrayer prayer,
+    required DateTime date,
+    required PrayerDay times,
+    required PrayerPlace place,
+    required PrayerMethod method,
+    required PrayerTuning tuning,
+  }) {
+    final index = prayer.index + 1;
+    if (index < DailyPrayer.values.length) {
+      return times.of(DailyPrayer.values[index]);
+    }
+    final tomorrow = DateTime(date.year, date.month, date.day + 1);
+    return PrayerDay.compute(place, method, tomorrow, tuning: tuning).fajr;
   }
 
   /// When the adhkar reminder of [prayer] on [date] comes: the person's own
@@ -440,14 +503,14 @@ abstract final class PrayerAlertPlan {
     final adhan = times.of(prayer);
     final chosen = settings.afterMinutes;
     if (chosen != null) return adhan.add(Duration(minutes: chosen));
-    final index = prayer.index + 1;
-    final DateTime next;
-    if (index < DailyPrayer.values.length) {
-      next = times.of(DailyPrayer.values[index]);
-    } else {
-      final tomorrow = DateTime(date.year, date.month, date.day + 1);
-      next = PrayerDay.compute(place, method, tomorrow, tuning: tuning).fajr;
-    }
+    final next = _nextAdhan(
+      prayer: prayer,
+      date: date,
+      times: times,
+      place: place,
+      method: method,
+      tuning: tuning,
+    );
     final iqama = settings.iqamaFor(prayer)
         ? settings.iqamaAfter(prayer)
         : null;
@@ -460,6 +523,71 @@ abstract final class PrayerAlertPlan {
     );
   }
 
+  /// The least minutes a hadith notice keeps from any other notice.
+  static const int hadithGap = 8;
+
+  /// Minutes before the adhan a hadith notice is tried at, the first that
+  /// keeps [hadithGap] from the others: far enough ahead of the reminder
+  /// before the prayer (5 to 45 minutes) to be read, and not yet the
+  /// reminder's own time.
+  static const List<int> hadithBeforeMinutes = [30, 25, 35, 40, 20, 45];
+
+  /// Minutes after the time the prayer ends (the adhkar reminder's, whether
+  /// it is on or not) a hadith notice is tried at.
+  static const List<int> hadithAfterMinutes = [8, 16, 24, 32];
+
+  /// The last a hadith notice after a prayer may come: this long before the
+  /// next adhan.
+  static const Duration hadithBeforeNext = Duration(minutes: 25);
+
+  /// Where the hadith notices of [pending] go among the other notices, whose
+  /// times are [occupied] (all of them, past ones too, so a plan made later
+  /// puts a notice where an earlier one did). A hadith notice never lands
+  /// within [hadithGap] minutes of another, of any prayer; one that finds no
+  /// such moment is not made. Those before [now] are left out.
+  static List<PrayerAlert> _hadithAlerts(
+    List<_HadithWish> pending,
+    List<DateTime> occupied,
+    DateTime now,
+  ) {
+    pending.sort((a, b) => a.base.compareTo(b.base));
+    final placed = <PrayerAlert>[];
+    for (final wish in pending) {
+      final before = wish.kind == PrayerAlertKind.hadithBefore;
+      final candidates = before
+          ? [
+              for (final minutes in hadithBeforeMinutes)
+                wish.base.subtract(Duration(minutes: minutes)),
+            ]
+          : [
+              for (final minutes in hadithAfterMinutes)
+                wish.base.add(Duration(minutes: minutes)),
+            ];
+      for (final at in candidates) {
+        final late = wish.limit != null && at.isAfter(wish.limit!);
+        final clear = occupied.every(
+          (other) => other.difference(at).inMinutes.abs() >= hadithGap,
+        );
+        if (late || !clear) continue;
+        occupied.add(at);
+        if (at.isAfter(now)) {
+          placed.add(
+            PrayerAlert(
+              id: firstHadithId + wish.slot,
+              kind: wish.kind,
+              prayer: wish.prayer,
+              key: '${wish.kind.name}:${wish.prayer.name}:${wish.dateKey}',
+              day: wish.date,
+              at: at,
+            ),
+          );
+        }
+        break;
+      }
+    }
+    return placed;
+  }
+
   /// The notifications after [now] at [place], by time, for [days] days.
   /// With [sunrise], a notice at each sunrise too, while Fajr's alert is on.
   static List<PrayerAlert> compute({
@@ -468,11 +596,16 @@ abstract final class PrayerAlertPlan {
     required DateTime now,
     int days = 7,
     bool sunrise = false,
+    HadithMomentOf? hadith,
   }) {
     assert(days >= 1 && days <= maxDays);
     final method = settings.method ?? PrayerMethod.forPlace(place);
     final tuning = settings.tuningAt(place);
     final alerts = <PrayerAlert>[];
+    // The times of every notice but the hadith's, past ones too, and the
+    // hadith notices still to place among them.
+    final occupied = <DateTime>[];
+    final wishes = <_HadithWish>[];
     // Yesterday's prayers are looked at too: Isha far north in summer, or
     // its iqama and adhkar, may come after midnight, and a plan made then
     // would drop them.
@@ -482,9 +615,9 @@ abstract final class PrayerAlertPlan {
       final dateKey =
           '${date.year}-${date.month.toString().padLeft(2, '0')}-'
           '${date.day.toString().padLeft(2, '0')}';
-      if (sunrise &&
-          settings.alerts.contains(DailyPrayer.fajr) &&
-          times.sunrise.isAfter(now)) {
+      final sunriseOn = sunrise && settings.alerts.contains(DailyPrayer.fajr);
+      if (sunriseOn) occupied.add(times.sunrise);
+      if (sunriseOn && times.sunrise.isAfter(now)) {
         alerts.add(
           PrayerAlert(
             id: firstSunriseId + (day < 0 ? maxDays : day),
@@ -507,6 +640,8 @@ abstract final class PrayerAlertPlan {
         final before = start.subtract(
           Duration(minutes: settings.beforeMinutes),
         );
+        if (alerting && settings.beforeReminder) occupied.add(before);
+        if (alerting) occupied.add(start);
         if (alerting && settings.beforeReminder && before.isAfter(now)) {
           alerts.add(
             PrayerAlert(
@@ -532,6 +667,7 @@ abstract final class PrayerAlertPlan {
           );
         }
         final iqama = start.add(Duration(minutes: settings.iqamaAfter(prayer)));
+        if (settings.iqamaOn(prayer, date)) occupied.add(iqama);
         if (settings.iqamaOn(prayer, date) && iqama.isAfter(now)) {
           alerts.add(
             PrayerAlert(
@@ -555,6 +691,7 @@ abstract final class PrayerAlertPlan {
                 tuning: tuning,
               )
             : start;
+        if (settings.adhkarReminder) occupied.add(after);
         if (settings.adhkarReminder && after.isAfter(now)) {
           alerts.add(
             PrayerAlert(
@@ -567,11 +704,82 @@ abstract final class PrayerAlertPlan {
             ),
           );
         }
+        // A hadith comes with a prayer that alerts, when the person wants
+        // them and the list has one for the day. Where it goes is settled
+        // once every other notice is known.
+        final moment = alerting && settings.hadithReminder
+            ? hadith?.call(prayer, date)
+            : null;
+        if (moment != null) {
+          final before = moment == PrayerAlertKind.hadithBefore;
+          final next = _nextAdhan(
+            prayer: prayer,
+            date: date,
+            times: times,
+            place: place,
+            method: method,
+            tuning: tuning,
+          );
+          wishes.add(
+            _HadithWish(
+              kind: moment,
+              prayer: prayer,
+              date: date,
+              dateKey: dateKey,
+              slot: slot,
+              base: before
+                  ? start
+                  : _afterAt(
+                      settings: settings,
+                      prayer: prayer,
+                      date: date,
+                      times: times,
+                      place: place,
+                      method: method,
+                      tuning: tuning,
+                    ),
+              limit: before ? null : next.subtract(hadithBeforeNext),
+            ),
+          );
+        }
       }
     }
+    alerts.addAll(_hadithAlerts(wishes, occupied, now));
     alerts.sort((a, b) => a.at.compareTo(b.at));
     return alerts;
   }
+}
+
+/// Which hadith notice, if any, [prayer] on [day] has: before the prayer, after
+/// it, or none. The caller chooses the hadith, from the date.
+typedef HadithMomentOf = PrayerAlertKind? Function(
+  DailyPrayer prayer,
+  DateTime day,
+);
+
+/// A hadith notice that is wanted and not yet placed.
+class _HadithWish {
+  const _HadithWish({
+    required this.kind,
+    required this.prayer,
+    required this.date,
+    required this.dateKey,
+    required this.slot,
+    required this.base,
+    required this.limit,
+  });
+
+  final PrayerAlertKind kind;
+  final DailyPrayer prayer;
+  final DateTime date;
+  final String dateKey;
+  final int slot;
+
+  /// The adhan (before) or the time the prayer ends (after).
+  final DateTime base;
+
+  /// The last moment it may come, or null.
+  final DateTime? limit;
 }
 
 /// The iqama being waited for: a prayer's adhan has been called and its iqama

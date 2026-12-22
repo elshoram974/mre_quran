@@ -321,20 +321,27 @@ void main() {
         place: _cairo,
         settings: PrayerSettings(
           adhkarReminder: true,
+          iqamaReminder: true,
           alerts: DailyPrayer.values.toSet(),
         ),
         now: _now,
         days: PrayerAlertPlan.maxDays,
         sunrise: true,
+        hadith: (prayer, day) => day.day.isEven
+            ? PrayerAlertKind.hadithBefore
+            : PrayerAlertKind.hadithAfter,
       );
       expect(alerts.map((a) => a.id).toSet(), hasLength(alerts.length));
       for (final kind in PrayerAlertKind.values) {
+        expect(alerts.where((a) => a.kind == kind), isNotEmpty);
         final first = switch (kind) {
           PrayerAlertKind.afterPrayer => PrayerAlertPlan.firstAfterId,
           PrayerAlertKind.atTime => PrayerAlertPlan.firstAtTimeId,
           PrayerAlertKind.beforePrayer => PrayerAlertPlan.firstBeforeId,
           PrayerAlertKind.iqama => PrayerAlertPlan.firstIqamaId,
           PrayerAlertKind.sunrise => PrayerAlertPlan.firstSunriseId,
+          PrayerAlertKind.hadithBefore ||
+          PrayerAlertKind.hadithAfter => PrayerAlertPlan.firstHadithId,
         };
         expect(
           alerts
@@ -344,6 +351,7 @@ void main() {
           reason: kind.name,
         );
       }
+      expect(alerts.every((a) => PrayerAlertPlan.owns(a.id)), isTrue);
       expect(PrayerAlertPlan.owns(42), isFalse);
     });
 

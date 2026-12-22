@@ -30,9 +30,9 @@ final reminderAlarmSkipperProvider =
           (key, at) => ref.read(prayerAlarmsProvider.notifier).skip(key, at),
     );
 
-/// Opens what a tapped notification points at: the prayer times, a surah in
-/// the Mushaf, the adhkar list it names as steps over the Tools tab, or the
-/// adhkar section; or,
+/// Opens what a tapped notification points at: the prayer times, a prayer
+/// hadith's page over them, a surah in the Mushaf, the adhkar list it names
+/// as steps over the Tools tab, or the adhkar section; or,
 /// from its settings button, the reminders over the Settings tab, the prayer
 /// times, or the adhan's settings. A payload that is not ours does nothing.
 /// [openSurah] is what puts the Mushaf at a surah (see
@@ -60,10 +60,21 @@ Future<void> openReminder(
   }
   final surah = ReminderPayload.surah(target);
   final collection = ReminderPayload.collectionId(target);
-  if (surah == null && collection == null && !_screens.contains(target)) {
+  final hadith = ReminderPayload.hadithId(target);
+  if (surah == null &&
+      collection == null &&
+      hadith == null &&
+      !_screens.contains(target)) {
     return;
   }
   closeOpenSheets(router);
+  if (hadith != null) {
+    // The hadith's own page, over the prayer times: back goes to them.
+    if (!features.has(AppFeature.prayerHadith)) return;
+    router.go(AppRoute.prayerTimes.path);
+    unawaited(router.push<void>(AppRoute.prayerHadithPath(hadith)));
+    return;
+  }
   if (surah != null) {
     await openSurah?.call(surah);
     router.go(AppRoute.reader.path);

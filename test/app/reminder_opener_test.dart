@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mre_quran/app/reminder_opener.dart';
 import 'package:mre_quran/app/router.dart';
+import 'package:mre_quran/core/features/app_feature.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/core/notifications/reminder_payload.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler.dart';
@@ -290,6 +291,71 @@ void main() {
         expect(ReminderPayload.isSettings(channel.settings), isTrue);
       }
       expect(ReminderPayload.isSettings(ReminderPayload.prayerTimes), isFalse);
+    });
+  });
+  group('a prayer hadith\'s notice', () {
+    GoRouter hadithRouter() => GoRouter(
+      initialLocation: AppRoute.reader.path,
+      routes: [
+        GoRoute(
+          path: AppRoute.reader.path,
+          builder: (_, _) => const Scaffold(body: Text('Reader')),
+        ),
+        GoRoute(
+          path: AppRoute.prayerTimes.path,
+          builder: (_, _) => const Scaffold(body: Text('Prayer times')),
+        ),
+        GoRoute(
+          path: AppRoute.prayerHadith.path,
+          builder: (_, state) =>
+              Scaffold(body: Text('Hadith ${state.pathParameters['id']}')),
+        ),
+      ],
+    );
+
+    testWidgets('opens that hadith over the prayer times, and back goes to '
+        'them', (tester) async {
+      final router = hadithRouter();
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await openReminder(
+        router,
+        ReminderPayload.prayerHadith('wudu-sins-leave'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Hadith wudu-sins-leave'), findsOneWidget);
+
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('Prayer times'), findsOneWidget);
+    });
+
+    testWidgets('opens nothing when the feature is off', (tester) async {
+      final router = hadithRouter();
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await openReminder(
+        router,
+        ReminderPayload.prayerHadith('wudu-sins-leave'),
+        features: Features({
+          for (final feature in AppFeature.values)
+            if (feature != AppFeature.prayerHadith) feature,
+        }),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Reader'), findsOneWidget);
+    });
+
+    test('has its settings with the prayer times, where its switch is', () {
+      expect(
+        ReminderChannel.prayerHadith.settings,
+        ReminderPayload.prayerSettings,
+      );
+      expect(ReminderChannel.prayerHadith.id, 'prayer_hadith_v1');
+      expect(
+        ReminderChannel.values.map((channel) => channel.id).toSet(),
+        hasLength(ReminderChannel.values.length),
+      );
     });
   });
 }

@@ -59,7 +59,12 @@ enum ReminderChannel {
   alarm('prayer_alarm'),
 
   /// The notice at sunrise, when Fajr's time ends, with birdsong.
-  sunrise('sunrise_birds', 'sunrise_birds');
+  sunrise('sunrise_birds', 'sunrise_birds'),
+
+  /// A hadith about the prayer, a while before it or after it: a calm reminder
+  /// in the phone's own notification sound, that does not cut through Focus
+  /// or Do Not Disturb.
+  prayerHadith('prayer_hadith_v1');
 
   const ReminderChannel(this.id, [this.sound]);
 
