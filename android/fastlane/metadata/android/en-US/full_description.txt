@@ -11,7 +11,7 @@ The Mushaf
 - Several page colours, including night mode.
 
 Listening
-- Play a surah, an ayah or a passage from a choice of reciters, in Hafs or Warsh.
+- Play a surah, an ayah or a passage from a choice of reciters, in the Hafs, Shu'bah, Warsh, Qalun and Al-Duri readings.
 - The Mushaf follows the reciter: the page turns by itself and the ayah being read is highlighted.
 - Repeat an ayah or a passage, change the speed, and set a sleep timer.
 - Build your own playlists, and use the large-button screen in the car.
@@ -24,6 +24,7 @@ Prayer
 - Prayer times calculated on your phone for your location or a place you choose, with a choice of method, minute adjustments and a table for the whole Hijri month.
 - An alert for each prayer with the adhan voice you choose, separate Fajr voices and the supplication after the adhan.
 - A reminder before prayer, an iqama alert, and alarms before or after any prayer.
+- A hadith about the prayer in a quiet notification of its own with the alerts, which you can turn off.
 - Qibla compass.
 - Nearest mosques on a map, with the way there (needs an internet connection).
 - A step-by-step prayer guide (in Arabic) with evidence from the Quran and Sunnah, and where the schools of thought differ.
@@ -31,6 +32,7 @@ Prayer
 Adhkar and duas (Arabic texts)
 - Morning, evening, sleep and after-prayer adhkar and more, plus duas from Hisn al-Muslim and other sources.
 - The forty hadith of an-Nawawi (Arabic text): read and search them, learn them and test your memory, with a hadith for each day.
+- Tasbih: a counter with targets, laps and the total of the day.
 - A counter for each dhikr, favourites, search, and a suggestion for the time of day.
 
 Reminders
@@ -43,5 +45,5 @@ Quick access
 Your privacy
 - No sign-in.
 - No permission is asked when the app opens; each is asked when you use a feature that needs it.
-- Prayer times are calculated on the phone. To find mosques or name a place, an approximate location is sent to OpenStreetMap services, and to Google Maps to find mosques where it is available.
+- Prayer times are calculated on the phone. To find mosques, search for a place or name one, an approximate location, and what you type in the search, is sent to Google Maps where it is available, and to OpenStreetMap services.
 - Crash reports can be turned off in Settings.
