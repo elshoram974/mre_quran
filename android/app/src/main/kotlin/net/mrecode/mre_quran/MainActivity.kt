@@ -4,8 +4,10 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.ryanheise.audioservice.AudioServiceActivity
+import com.ryanheise.audioservice.AudioServicePlugin
 import com.ryanheise.audioservice.RecitationForeground
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.embedding.engine.FlutterEngineCache
 import io.flutter.plugin.common.MethodChannel
 
 /**
@@ -114,7 +116,12 @@ class MainActivity : AudioServiceActivity() {
         installSplashScreen()
         // Before super, which configures the engine.
         restored = savedInstanceState != null
+        // The engine outlives the screen (the recitation's service holds it):
+        // one already there has asked what opened the app, and will not again.
+        val running = FlutterEngineCache.getInstance().contains(AudioServicePlugin.getFlutterEngineId())
         super.onCreate(savedInstanceState)
+        // A reminder's tap is then handed on as a tap on an open screen is.
+        if (running && !restored && isReminderTap(intent)) super.onNewIntent(intent)
     }
 
     override fun onStart() {
@@ -162,6 +169,12 @@ class MainActivity : AudioServiceActivity() {
         super.onNewIntent(intent)
         deliverAdhanTap(intent)
     }
+
+    /** Whether [intent] is a new tap on one of the notification plugin's notices. */
+    private fun isReminderTap(intent: Intent?): Boolean =
+        intent != null &&
+            intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0 &&
+            (intent.action == "SELECT_NOTIFICATION" || intent.action == "SELECT_FOREGROUND_NOTIFICATION")
 
     /** A tap on the adhan's notice carries what it should open. */
     private fun deliverAdhanTap(intent: Intent?) {

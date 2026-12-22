@@ -242,6 +242,10 @@ class LocalReminderScheduler implements ReminderScheduler {
 
     var opened = false;
     String? launchPayload;
+    // A tap that makes Android rebuild the screen from its saved state comes
+    // both as a tap and as what opened the app (D-201): it is one tap.
+    var starting = true;
+    final early = <String>{};
     try {
       Future<String?> initialize() async {
         final label = await settingsLabel?.call();
@@ -289,16 +293,24 @@ class LocalReminderScheduler implements ReminderScheduler {
           ),
           onDidReceiveNotificationResponse: (response) {
             final payload = _payloadOf(response);
-            if (payload != null && payload.isNotEmpty) deliver(payload);
+            if (payload == null || payload.isEmpty) return;
+            if (starting) early.add(payload);
+            deliver(payload);
           },
         );
         // Not waited for: the first frame must not wait for a clean-up.
         unawaited(_removeOldChannels(plugin));
         final launch = await plugin.getNotificationAppLaunchDetails();
+        starting = false;
         if (launch != null && launch.didNotificationLaunchApp) {
           final response = launch.notificationResponse;
           final payload = response == null ? null : _payloadOf(response);
-          if (opened && payload != null) deliver(payload);
+          if (early.contains(payload)) {
+            // Held for a listener: said as what opened the app instead.
+            if (!opened && pendingTap == payload) pendingTap = null;
+          } else if (opened && payload != null) {
+            deliver(payload);
+          }
           return payload;
         }
         return null;

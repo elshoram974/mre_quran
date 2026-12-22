@@ -3300,7 +3300,7 @@ for each prayer stand.
   `SPLASH_SCREEN_STYLE_ICON` in their PendingIntent (`LaunchOptions.kt`). Older versions are as they were.
 - **Not covered:** Android 12 and 12L (D-176); the notices the notifications plugin shows (adhkar, fasting, the
   person's own, and the prayers' when Android's own scheduler fails), as the plugin makes its PendingIntent with no
-  options.
+  options. (**Covered since:** D-201.)
 - **Not verified:** on a phone. It rests on how Android merges the maker's options with the shade's. A PendingIntent
   made before the update keeps its old options until Android lets go of it, at the latest at a restart.
 
@@ -3314,3 +3314,24 @@ for each prayer stand.
   a notice answered long before, as the screen keeps the intent that started it. Such an intent is no longer read.
 - **Not covered:** the notices the notifications plugin shows (adhkar, fasting, the person's own) still lose the tap in
   the first case: the plugin passes only its buttons' taps to a new screen, and the app reads what opened it at start.
+  (**Fixed since:** D-201.)
+
+## D-201: The plugin's notices ask for the star too, and reach a screen made anew (2026-12-22)
+
+- **Asked:** the owner: the adhkar notices should open with the splash as well.
+- **Cause:** the notifications plugin makes each notice's PendingIntent itself, with no options and no hook for them.
+- **Decision:** `AppComponents`, the app's component factory, gives `ReminderReceiver` where the plugin's
+  `ScheduledNotificationReceiver` is asked for. Before the plugin posts, it makes the same PendingIntents (the tap's,
+  and the settings button's) with `SPLASH_SCREEN_STYLE_ICON`. Android keys a PendingIntent by its request code and
+  intent, not by its options, so the plugin is handed those, and posts them.
+- **Tap on a new screen:** with the engine already running when the screen is made, `MainActivity` passes a plugin
+  notice's intent on as `onNewIntent` does, so the plugin tells Dart.
+- **Tap told twice:** when Android had ended the app and rebuilds its screen from the saved state, a tap on a plugin
+  notice reached Dart both as what opened the app and as a tap, and the adhkar list opened twice, one over the other
+  (Back seemed to do nothing). The scheduler now counts it once.
+- **Rests on the plugin's inside** (its details' extra, its request codes, its actions): check `ReminderReceiver` on
+  every new version of `flutter_local_notifications`. If they change, the notices still come and open the app; only
+  the star is lost.
+- **Verified:** on an Android 17 emulator: the morning and evening adhkar and a fasting notice, tapped with the app
+  closed and with its screen closed, showed the star and opened the list; the settings button opened the reminders.
+- **Not covered:** Android 12 and 12L, which have no such option.
