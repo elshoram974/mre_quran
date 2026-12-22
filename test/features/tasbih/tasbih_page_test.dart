@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mre_quran/features/tasbih/application/tasbih_providers.dart';
 import 'package:mre_quran/features/tasbih/domain/tasbih_state.dart';
 import 'package:mre_quran/features/tasbih/presentation/tasbih_page.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
@@ -59,6 +60,25 @@ void main() {
       expect(find.text('٢'), findsOneWidget);
       expect(find.text('اليوم: ٢'), findsOneWidget);
       expect(h.haptics.calls, ['tick', 'tick']);
+    });
+
+    testWidgets('a click for each count only when the person asked for it', (
+      tester,
+    ) async {
+      var clicks = 0;
+      final h = await pumpTasbih(
+        tester,
+        repository: MemoryTasbihRepository(const TasbihState(sound: true)),
+        overrides: [tasbihClickProvider.overrideWithValue(() => clicks++)],
+      );
+      await _tapArea(tester, 3);
+      expect(clicks, 3);
+      expect(h.haptics.calls, ['tick', 'tick', 'tick']);
+      h.container.read(tasbihProvider.notifier).setSound(false);
+      await tester.pump();
+      await _tapArea(tester, 2);
+      expect(clicks, 3, reason: 'switched off, it is quiet');
+      expect(h.haptics.calls, hasLength(5), reason: 'the vibration goes on');
     });
 
     testWidgets('English, left to right, Western digits', (tester) async {

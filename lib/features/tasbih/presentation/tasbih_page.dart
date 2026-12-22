@@ -318,6 +318,7 @@ class _CounterState extends ConsumerState<_Counter> {
   void _count() {
     final result = ref.read(tasbihProvider.notifier).tap();
     if (result == null) return;
+    if (widget.state.sound) ref.read(tasbihClickProvider)();
     // A tick for each count, a firmer pulse when a lap is done, and a double
     // one when the day's goal is reached.
     unawaited(

@@ -1475,6 +1475,8 @@
   "tasbihEachDhikr": "عدّ كل ذكر",
   "tasbihKeepAwake": "أبقِ الشاشة مضاءة",
   "tasbihKeepAwakeHint": "ما دامت المسبحة مفتوحة",
+  "tasbihSound": "نقرة عند كل عدّة",
+  "tasbihSoundHint": "نقرة خفيفة إن كانت أصوات اللمس في الهاتف مفعّلة. الاهتزاز من الإعدادات",
   "tasbihOnThisPhone": "العدّ محفوظ على هذا الهاتف وحده.",
   "tasbihFromAdhkar": "من الأذكار",
   "tasbihOwnHint": "اكتب ذكرًا",

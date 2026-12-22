@@ -169,6 +169,26 @@ void main() {
     });
   });
 
+  group('the click of a count', () {
+    testWidgets('is a switch in the options, off at first and kept', (
+      tester,
+    ) async {
+      final repository = MemoryTasbihRepository();
+      await pumpTasbih(tester, repository: repository, locale: 'en');
+      await tester.tap(find.text('Statistics and options'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Click for each count'));
+      await tester.pumpAndSettle();
+      expect(repository.state.sound, isFalse);
+      await tester.tap(find.text('Click for each count'));
+      await tester.pumpAndSettle();
+      expect(repository.state.sound, isTrue);
+      await tester.tap(find.text('Click for each count'));
+      await tester.pumpAndSettle();
+      expect(repository.state.sound, isFalse);
+    });
+  });
+
   group('the page fits every window, language, theme and text size', () {
     const sizes = <String, Size>{
       'compact phone': Size(360, 640),

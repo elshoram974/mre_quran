@@ -100,6 +100,14 @@ class _StatsSheet extends ConsumerWidget {
           ),
           const SizedBox(height: AppTokens.spaceLarge),
           AppSwitchTile(
+            value: state.sound,
+            onChanged: notifier.setSound,
+            title: l10n.tasbihSound,
+            subtitle: l10n.tasbihSoundHint,
+            icon: Icons.volume_up_outlined,
+          ),
+          const SizedBox(height: AppTokens.spaceLarge),
+          AppSwitchTile(
             value: state.keepAwake,
             onChanged: notifier.setKeepAwake,
             title: l10n.tasbihKeepAwake,

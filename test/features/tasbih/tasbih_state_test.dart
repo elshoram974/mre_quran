@@ -195,7 +195,8 @@ void main() {
           .choose(TasbihSubject.custom('لا إله إلا الله'))
           .withTarget(TasbihTarget.ninetyNine)
           .withGoal(300)
-          .withKeepAwake(true);
+          .withKeepAwake(true)
+          .withSound(true);
       state = _tapMany(state, 7, day);
       final restored = TasbihState.fromJson(state.toJson());
       expect(restored.subject, state.subject);
@@ -203,7 +204,10 @@ void main() {
       expect(restored.counts, state.counts);
       expect(restored.texts, state.texts);
       expect(restored.days, state.days);
-      expect((restored.goal, restored.keepAwake), (300, true));
+      expect(
+        (restored.goal, restored.keepAwake, restored.sound),
+        (300, true, true),
+      );
       expect(restored.undoable, isEmpty);
     });
 

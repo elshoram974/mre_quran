@@ -2725,6 +2725,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tasbihKeepAwakeHint => 'While the tasbih is open';
 
   @override
+  String get tasbihSound => 'Click for each count';
+
+  @override
+  String get tasbihSoundHint =>
+      'A soft click, with the phone\'s touch sounds on. The vibration is in Settings';
+
+  @override
   String get tasbihOnThisPhone => 'Counts are kept on this phone only.';
 
   @override

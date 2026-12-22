@@ -1855,6 +1855,8 @@
   "tasbihEachDhikr": "Each dhikr's count",
   "tasbihKeepAwake": "Keep the screen on",
   "tasbihKeepAwakeHint": "While the tasbih is open",
+  "tasbihSound": "Click for each count",
+  "tasbihSoundHint": "A soft click, with the phone's touch sounds on. The vibration is in Settings",
   "tasbihOnThisPhone": "Counts are kept on this phone only.",
   "tasbihFromAdhkar": "From the adhkar",
   "tasbihOwnHint": "Write a dhikr",

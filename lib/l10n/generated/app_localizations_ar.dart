@@ -2710,6 +2710,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get tasbihKeepAwakeHint => 'ما دامت المسبحة مفتوحة';
 
   @override
+  String get tasbihSound => 'نقرة عند كل عدّة';
+
+  @override
+  String get tasbihSoundHint =>
+      'نقرة خفيفة إن كانت أصوات اللمس في الهاتف مفعّلة. الاهتزاز من الإعدادات';
+
+  @override
   String get tasbihOnThisPhone => 'العدّ محفوظ على هذا الهاتف وحده.';
 
   @override

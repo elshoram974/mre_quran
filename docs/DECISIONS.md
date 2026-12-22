@@ -2935,6 +2935,10 @@ the same cache.
 - **Needs the owner:** Remote Config's `enabled_features` published in the console lists the features that are on, so
   `tasbih` must be added there, or the tile stays off after the first fetch. The template in `firebase/` has it and
   the new `rating_prompt` (do not `firebase deploy` it, `docs/CI_KEYS.md`).
+- **The click of a count** (2026-12-22): the tasbih vibrates for each count, a firmer pulse for a lap and a double one
+  for the goal, through `Haptics` and so by the Settings switch. A soft click for each count is an option in the
+  statistics sheet, off at first and kept (`TasbihState.sound`); it is the platform's own click
+  (`SystemSound`, `tasbihClickProvider`), so no sound file is carried and a phone with its touch sounds off stays quiet.
 
 ## D-182: The whole adhan on iPhone, and Al-Shaarawy's dua is the one that ships
 

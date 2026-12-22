@@ -46,6 +46,7 @@ class TasbihState {
     this.days = const {},
     this.goal = 0,
     this.keepAwake = false,
+    this.sound = false,
     this.undoable = const [],
   });
 
@@ -92,6 +93,7 @@ class TasbihState {
       days: _pruned(days),
       goal: goal is int && goal >= 0 && goal <= maxGoal ? goal : 0,
       keepAwake: json['keep_awake'] == true,
+      sound: json['sound'] == true,
     );
   }
 
@@ -128,6 +130,9 @@ class TasbihState {
   /// Whether the screen is kept on while the tasbih is open.
   final bool keepAwake;
 
+  /// Whether each count makes a soft click.
+  final bool sound;
+
   /// The taps that can still be taken back, the last at the end. Not kept: a
   /// new run of the app starts with none.
   final List<TasbihTap> undoable;
@@ -143,6 +148,7 @@ class TasbihState {
     'days': days,
     'goal': goal,
     'keep_awake': keepAwake,
+    'sound': sound,
   };
 
   /// The count of the dhikr being counted.
@@ -256,6 +262,9 @@ class TasbihState {
   /// The screen kept on, or not.
   TasbihState withKeepAwake(bool value) => _copy(keepAwake: value);
 
+  /// The click of each count on, or off.
+  TasbihState withSound(bool value) => _copy(sound: value);
+
   /// How many days in a row, ending [today] (or yesterday while nothing is
   /// counted yet today), have a count. Days are counted on the calendar.
   int streak(String today) {
@@ -288,6 +297,7 @@ class TasbihState {
     Map<String, int>? days,
     int? goal,
     bool? keepAwake,
+    bool? sound,
     List<TasbihTap>? undoable,
   }) => TasbihState(
     subject: subject ?? this.subject,
@@ -297,6 +307,7 @@ class TasbihState {
     days: days ?? this.days,
     goal: goal ?? this.goal,
     keepAwake: keepAwake ?? this.keepAwake,
+    sound: sound ?? this.sound,
     undoable: undoable ?? this.undoable,
   );
 

@@ -4587,6 +4587,18 @@ abstract class AppLocalizations {
   /// **'While the tasbih is open'**
   String get tasbihKeepAwakeHint;
 
+  /// No description provided for @tasbihSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Click for each count'**
+  String get tasbihSound;
+
+  /// No description provided for @tasbihSoundHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A soft click, with the phone\'s touch sounds on. The vibration is in Settings'**
+  String get tasbihSoundHint;
+
   /// No description provided for @tasbihOnThisPhone.
   ///
   /// In en, this message translates to:
