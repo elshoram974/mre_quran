@@ -46,7 +46,8 @@ class _PrayerCalendarPageState extends ConsumerState<PrayerCalendarPage> {
   /// The month shown, once there are pages.
   HijriMonth? _month;
 
-  /// Bumped to ask the month on screen to scroll to today.
+  /// Bumped to ask the month on screen to scroll to the day gone to, or else
+  /// to today.
   final ValueNotifier<int> _reveal = ValueNotifier(0);
 
   /// The day gone to by date, marked and scrolled to in its month.
@@ -91,13 +92,19 @@ class _PrayerCalendarPageState extends ConsumerState<PrayerCalendarPage> {
     }
   }
 
-  void _showToday(HijriMonth todayMonth) {
-    setState(() => _chosen = null);
-    if (_month == todayMonth) {
+  /// Brings [month] on screen. A month already there is scrolled again; one
+  /// that comes is scrolled as it is built.
+  void _show(HijriMonth month) {
+    if (_month == month) {
       _reveal.value++;
     } else {
-      _go(todayMonth);
+      _go(month);
     }
+  }
+
+  void _showToday(HijriMonth todayMonth) {
+    setState(() => _chosen = null);
+    _show(todayMonth);
   }
 
   Future<void> _goToDate(DateTime today) async {
@@ -108,7 +115,7 @@ class _PrayerCalendarPageState extends ConsumerState<PrayerCalendarPage> {
     );
     if (date == null || !mounted) return;
     setState(() => _chosen = date);
-    _go(HijriMonth.of(date, shift: ref.read(hijriShiftProvider)));
+    _show(HijriMonth.of(date, shift: ref.read(hijriShiftProvider)));
   }
 
   @override
@@ -370,7 +377,7 @@ class _Month extends ConsumerStatefulWidget {
   final DateTime today;
   final DateTime? chosen;
 
-  /// Notifies when today is to be scrolled to again.
+  /// Notifies when the day is to be scrolled to again.
   final ValueListenable<int> reveal;
 
   /// The month's header, where it scrolls with the days.
@@ -397,22 +404,17 @@ class _MonthState extends ConsumerState<_Month> {
   }
 
   @override
-  void didUpdateWidget(_Month old) {
-    super.didUpdateWidget(old);
-    // A day gone to in the month already on screen.
-    if (widget.chosen != null && widget.chosen != old.chosen) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _glide());
-    }
-  }
-
-  @override
   void dispose() {
     widget.reveal.removeListener(_glide);
     _scroll.dispose();
     super.dispose();
   }
 
-  void _glide() => _showTarget(glide: true);
+  // After the frame that follows, which moves [_target] to the day now asked
+  // for.
+  void _glide() => WidgetsBinding.instance.addPostFrameCallback(
+    (_) => _showTarget(glide: true),
+  );
 
   void _showTarget({bool glide = false}) {
     final card = mounted ? _target.currentContext?.findRenderObject() : null;

@@ -381,6 +381,36 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('in the month on screen, today comes back from the day gone to, '
+      'and the same day is gone to again', (tester) async {
+    await _pump(tester);
+    final rest = tester.getRect(_todayCard('اليوم'));
+    Future<void> goToTheFourth() async {
+      await tester.tap(find.text('انتقل لتاريخ'));
+      await tester.pumpAndSettle();
+      // 15 September 2026, early in today's Hijri month.
+      await tester.tap(find.byKey(ValueKey(DateTime(2026, 9, 15, 12))));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('اعرض مواقيت هذا اليوم'));
+      await tester.pumpAndSettle();
+    }
+
+    await goToTheFourth();
+    final chosen = tester.getRect(_todayCard('المختار'));
+    expect(chosen.top, inExclusiveRange(0, 844));
+    expect(tester.getRect(_todayCard('اليوم')).top, greaterThan(844));
+    await tester.tap(find.byIcon(Icons.today_outlined));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(_todayCard('اليوم')), rest);
+
+    await goToTheFourth();
+    await tester.drag(_todayCard('المختار'), const Offset(0, -600));
+    await tester.pumpAndSettle();
+    await goToTheFourth();
+    expect(tester.getRect(_todayCard('المختار')), chosen);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('goes to any year\'s month from its lists', (tester) async {
     await _pump(tester, locale: 'en');
     await tester.tap(find.text('Go to date'));
