@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
+import '../search/search_folding.dart';
 import '../theme/app_tokens.dart';
 import 'app_sheet.dart';
 
@@ -54,6 +57,7 @@ class AppSelectField<T extends Object> extends StatelessWidget {
     required this.onChanged,
     this.value,
     this.sheetTitle,
+    this.showSelected = false,
   });
 
   /// Field label, also used as the sheet title unless [sheetTitle] is set.
@@ -71,6 +75,10 @@ class AppSelectField<T extends Object> extends StatelessWidget {
   /// Optional sheet title that overrides [label].
   final String? sheetTitle;
 
+  /// Whether the sheet opens scrolled to [value], for a long list whose order
+  /// means something, such as years.
+  final bool showSelected;
+
   AppSelectOption<T>? get _selected {
     for (final option in options) {
       if (option.value == value) return option;
@@ -87,6 +95,7 @@ class AppSelectField<T extends Object> extends StatelessWidget {
         title: sheetTitle ?? label,
         options: options,
         value: value,
+        showSelected: showSelected,
       ),
     );
     if (chosen != null && chosen != value) onChanged(chosen);
@@ -143,32 +152,45 @@ class _SelectSheet<T extends Object> extends StatefulWidget {
     required this.title,
     required this.options,
     required this.value,
+    required this.showSelected,
   });
 
   final String title;
   final List<AppSelectOption<T>> options;
   final T? value;
+  final bool showSelected;
 
   @override
   State<_SelectSheet<T>> createState() => _SelectSheetState<T>();
 }
 
 class _SelectSheetState<T extends Object> extends State<_SelectSheet<T>> {
-  static final RegExp _arabicMarks = RegExp('[\u064B-\u0652\u0670\u0640]');
   String _query = '';
+  final GlobalKey _selected = GlobalKey();
 
   bool get _searchable => widget.options.length > appSelectSearchThreshold;
 
-  static String _normalize(String text) =>
-      text.replaceAll(_arabicMarks, '').toLowerCase().trim();
-
   List<AppSelectOption<T>> get _visible {
-    final query = _normalize(_query);
+    // Folded as every search here is: marks and hamzas aside, and digits of
+    // either shape alike.
+    final query = foldForSearch(_query);
     if (query.isEmpty) return widget.options;
     return [
       for (final option in widget.options)
-        if (_normalize(option.label).contains(query)) option,
+        if (foldForSearch(option.label).contains(query)) option,
     ];
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.showSelected) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final row = _selected.currentContext;
+      if (row != null) {
+        unawaited(Scrollable.ensureVisible(row, alignment: 0.3));
+      }
+    });
   }
 
   @override
@@ -224,6 +246,7 @@ class _SelectSheetState<T extends Object> extends State<_SelectSheet<T>> {
         else
           for (final option in visible)
             Padding(
+              key: option.value == widget.value ? _selected : null,
               padding: const EdgeInsets.symmetric(
                 horizontal: AppTokens.spaceSmall,
               ),
