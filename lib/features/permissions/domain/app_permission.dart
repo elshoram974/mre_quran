@@ -56,7 +56,7 @@ enum PermissionFeature {
   /// The adhkar, weekly, fasting and the person's own reminders.
   reminders([AppPermission.notifications]),
 
-  /// The hadith notices before and after a prayer.
+  /// The hadith inside the notice at a prayer's time.
   hadith([AppPermission.notifications]);
 
   const PermissionFeature(this.needs);
