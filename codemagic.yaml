@@ -41,8 +41,11 @@ workflows:
         script: python3 tool/validate_store_metadata.py --live
       - name: Maps key
         # The iOS key alone, as patch.yml writes it for iOS: a patch whose
-        # assets differ from its release is refused.
-        script: ANDROID_MAPS_API_KEY= tool/write_maps_config.sh
+        # assets differ from its release is refused. Without it the app
+        # crashes at its first map, so no build is made.
+        script: |
+          [ -n "${IOS_MAPS_API_KEY:-}" ] || { echo "IOS_MAPS_API_KEY is not set (docs/RELEASE.md)."; exit 1; }
+          ANDROID_MAPS_API_KEY= tool/write_maps_config.sh
       - name: Packages
         script: |
           set -e
