@@ -20,10 +20,11 @@ AndroidNotificationChannel carriedOver(
   AndroidNotificationChannel old,
 ) {
   final sound = old.sound;
+  // By its start: the address can carry the sound's title after it.
   final untouched =
       sound == null ||
       sound is UriAndroidNotificationSound &&
-          sound.sound == phoneNotificationSound;
+          sound.sound.startsWith(phoneNotificationSound);
   final own = channel.sound;
   return AndroidNotificationChannel(
     channel.id,
