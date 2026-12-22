@@ -78,6 +78,10 @@ class PrayerAlarmConfig {
     this.noticeTitle = '',
     this.skipLabel = '',
     this.dismissLabel = '',
+    this.missedTitle = '',
+    this.missedTitleMany = '',
+    this.missedHint = '',
+    this.missedChannelName = '',
   });
 
   /// The button that stops it.
@@ -130,6 +134,18 @@ class PrayerAlarmConfig {
   /// That notice's button that only hides it (Android): the ring stays.
   final String dismissLabel;
 
+  /// The title of the notice that an alarm did not ring (Android).
+  final String missedTitle;
+
+  /// That title when several did not.
+  final String missedTitleMany;
+
+  /// What that notice says under the alarms it names.
+  final String missedHint;
+
+  /// The notification channel of that notice.
+  final String missedChannelName;
+
   /// The form the platform reads.
   Map<String, Object> toMap() => {
     'stopLabel': stopLabel,
@@ -148,6 +164,10 @@ class PrayerAlarmConfig {
     'noticeTitle': noticeTitle,
     'skipLabel': skipLabel,
     'dismissLabel': dismissLabel,
+    'missedTitle': missedTitle,
+    'missedTitleMany': missedTitleMany,
+    'missedHint': missedHint,
+    'missedChannelName': missedChannelName,
   };
 }
 

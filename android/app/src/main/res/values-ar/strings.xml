@@ -7,4 +7,9 @@
     <string name="bg_downloader_resume">متابعة</string>
     <string name="bg_downloader_notification_channel_name">التحميلات</string>
     <string name="bg_downloader_notification_channel_description">تقدّم تحميل المصحف للقراءة دون اتصال</string>
+    <!-- A prayer alarm that did not ring, where the app sent no words of its own. -->
+    <string name="alarm_missed_channel">المنبهات الفائتة</string>
+    <string name="alarm_missed_title">فاتك منبه لم يرنّ</string>
+    <string name="alarms_missed_title">فاتتك منبهات لم ترنّ</string>
+    <string name="alarm_missed_hint">كان الهاتف مغلقًا أو منع التطبيق. افتح التطبيق لمراجعة أذوناته.</string>
 </resources>

@@ -70,9 +70,6 @@ internal object PrayerAlarmScheduler {
     /** How early the system may hand an alarm over. */
     private const val EARLY_MILLIS = 60_000L
 
-    /** How late a snooze may come and still ring. */
-    private const val LATE_MILLIS = 10 * 60_000L
-
     val chain = AlarmChain(
         preferencesName = "prayer_alarms",
         receiver = PrayerAlarmReceiver::class.java,
@@ -103,6 +100,8 @@ internal object PrayerAlarmScheduler {
      * inside its window is shown now.
      */
     fun schedule(context: Context, alarms: JSONArray, config: JSONObject) {
+        // What passed unhandled under the old plan is rung or said first.
+        MissedAlarms.sweep(context, config)
         val skipped = skipped(context)
         val kept = JSONArray()
         val notices = JSONArray()
@@ -371,9 +370,11 @@ internal object PrayerAlarmScheduler {
      * Arms the snooze again after a restart, a new clock or time zone, or
      * the exact-alarm permission given: the system forgot it, and so did
      * its notice. One that came due while the phone was off rings now when
-     * it is not long past, else it is let go.
+     * it is not long past, else it is said to be missed, unless the person
+     * just set the clock past it ([clockSet]). [atBoot], it rings as the
+     * fallback notice: a restart's broadcast may not start the service.
      */
-    fun restoreSnooze(context: Context) {
+    fun restoreSnooze(context: Context, clockSet: Boolean = false, atBoot: Boolean = false) {
         val preferences = snoozePreferences(context)
         val alarm = preferences.getString(SNOOZED_ALARM, null) ?: return
         val config = JSONObject(preferences.getString(SNOOZED_CONFIG, null) ?: "{}")
@@ -381,10 +382,16 @@ internal object PrayerAlarmScheduler {
         val now = System.currentTimeMillis()
         when {
             at > now -> armSnooze(context, JSONObject(alarm), config, at)
-            now - at <= LATE_MILLIS -> takeSnooze(context)?.let { (late, shared) ->
-                PrayerAlarmService.ringOrFallback(context, late, shared)
+            now - at <= MissedRings.LATE_MILLIS -> takeSnooze(context)?.let { (late, shared) ->
+                if (atBoot) {
+                    PrayerAlarmService.postFallback(context, late, shared)
+                } else {
+                    PrayerAlarmService.ringOrFallback(context, late, shared)
+                }
             }
-            else -> takeSnooze(context)
+            else -> takeSnooze(context)?.let { (late, shared) ->
+                if (!clockSet) MissedAlarms.tell(context, listOf(late.put("at", at)), shared)
+            }
         }
     }
 
@@ -443,7 +450,7 @@ internal object PrayerAlarmScheduler {
     }
 
     /** [at] as the app writes a time: 12-hour, in its language and digits. */
-    private fun clock(at: Long, config: JSONObject): String {
+    fun clock(at: Long, config: JSONObject): String {
         val language = config.optString("language", "ar")
         val text = SimpleDateFormat("h:mm a", Locale.forLanguageTag(language)).format(Date(at))
         val digits = config.optString("digits", "0123456789")
@@ -459,7 +466,7 @@ internal object PrayerAlarmScheduler {
     private fun snoozePreferences(context: Context) = BootSafeStorage.preferences(context, SNOOZE_PREFERENCES)
 
     /** What tapping the next alarm in the system's clock opens: the app. */
-    private fun show(context: Context): PendingIntent = PendingIntent.getActivity(
+    fun show(context: Context): PendingIntent = PendingIntent.getActivity(
         context,
         SHOW_ID,
         Intent(context, MainActivity::class.java)

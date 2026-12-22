@@ -618,6 +618,10 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
             noticeTitle: l10n.alarmUpcomingTitle,
             skipLabel: l10n.alarmUpcomingSkip,
             dismissLabel: l10n.alarmUpcomingDismiss,
+            missedTitle: l10n.alarmMissedTitle,
+            missedTitleMany: l10n.alarmsMissedTitle,
+            missedHint: l10n.alarmMissedHint,
+            missedChannelName: l10n.alarmMissedChannel,
           ),
         );
         if (taken && defaultTargetPlatform == TargetPlatform.android) {

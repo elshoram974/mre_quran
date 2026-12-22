@@ -27,20 +27,28 @@ import android.content.Intent
 class AlarmRestoreReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            Intent.ACTION_LOCKED_BOOT_COMPLETED -> rearm(context)
+            // Prayer alarms whose moment passed while the phone was off are
+            // rung or said first, before the next ones are armed.
+            Intent.ACTION_LOCKED_BOOT_COMPLETED -> {
+                MissedAlarms.sweep(context, sameBoot = false)
+                rearm(context, atBoot = true)
+            }
             // Some Huawei, HTC and Xiaomi phones boot fast and say so instead.
             Intent.ACTION_BOOT_COMPLETED, QUICKBOOT, HTC_QUICKBOOT -> {
-                rearm(context)
+                MissedAlarms.sweep(context, sameBoot = false)
+                rearm(context, atBoot = true)
                 Replan.afterBoot(context)
                 Replan.ensureDaily(context)
             }
             Intent.ACTION_MY_PACKAGE_REPLACED -> {
+                MissedAlarms.sweep(context)
                 rearm(context)
                 Replan.afterUpdate(context)
                 Replan.ensureDaily(context)
             }
             Intent.ACTION_TIME_CHANGED -> {
-                rearm(context)
+                MissedAlarms.forgetJumped(context)
+                rearm(context, clockSet = true)
                 Replan.afterClockChange(context)
             }
             Intent.ACTION_TIMEZONE_CHANGED -> {
@@ -48,6 +56,7 @@ class AlarmRestoreReceiver : BroadcastReceiver() {
                 Replan.afterZoneChange(context)
             }
             AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED -> {
+                MissedAlarms.sweep(context)
                 rearm(context)
                 Replan.afterExactAllowed(context)
             }
@@ -59,11 +68,11 @@ class AlarmRestoreReceiver : BroadcastReceiver() {
         const val HTC_QUICKBOOT = "com.htc.intent.action.QUICKBOOT_POWERON"
     }
 
-    private fun rearm(context: Context) {
+    private fun rearm(context: Context, clockSet: Boolean = false, atBoot: Boolean = false) {
         AdhanScheduler.chain.rearm(context)
         PrayerSoonScheduler.chain.rearm(context)
         PrayerAlarmScheduler.chain.rearm(context)
         PrayerAlarmScheduler.rearmNotices(context)
-        PrayerAlarmScheduler.restoreSnooze(context)
+        PrayerAlarmScheduler.restoreSnooze(context, clockSet, atBoot)
     }
 }

@@ -7,4 +7,9 @@
     <string name="bg_downloader_resume">Resume</string>
     <string name="bg_downloader_notification_channel_name">Downloads</string>
     <string name="bg_downloader_notification_channel_description">Progress of the offline Mushaf download</string>
+    <!-- A prayer alarm that did not ring, where the app sent no words of its own. -->
+    <string name="alarm_missed_channel">Missed alarms</string>
+    <string name="alarm_missed_title">An alarm did not ring</string>
+    <string name="alarms_missed_title">Some alarms did not ring</string>
+    <string name="alarm_missed_hint">The phone was off or held the app back. Open the app to check its permissions.</string>
 </resources>

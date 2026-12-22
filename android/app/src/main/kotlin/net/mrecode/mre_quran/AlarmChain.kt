@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
+import android.provider.Settings
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.TimeZone
@@ -139,19 +140,51 @@ internal class AlarmChain(
         val manager = context.getSystemService(AlarmManager::class.java)
         manager.cancel(pending(context, id, backup = false))
         manager.cancel(pending(context, id, backup = true))
-        val key = alarm.optString("key").ifEmpty { "$id@${alarm.getLong("at")}" }
-        val handled = preferences.getString(HANDLED_KEYS, null)?.let { JSONArray(it) } ?: JSONArray()
-        for (index in 0 until handled.length()) {
-            if (handled.getString(index) != key) continue
+        val key = keyOf(alarm)
+        if (key in handledKeys(context)) {
             if (preferences.getInt(ARMED, -1) == id) armAfter(context, alarm.getLong("at"))
             return false
         }
-        handled.put(key)
-        val kept = JSONArray()
-        for (index in maxOf(0, handled.length() - HANDLED_KEPT) until handled.length()) kept.put(handled.getString(index))
-        preferences.edit().putString(HANDLED_KEYS, kept.toString()).apply()
+        remember(context, listOf(key))
         return true
     }
+
+    /** The keys of the alarms acted on lately. */
+    fun handledKeys(context: Context): Set<String> {
+        val handled = preferences(context).getString(HANDLED_KEYS, null)?.let { JSONArray(it) } ?: return emptySet()
+        return (0 until handled.length()).mapTo(LinkedHashSet()) { handled.getString(it) }
+    }
+
+    /** Notes [keys] as acted on, keeping the newest [HANDLED_KEPT]. */
+    fun remember(context: Context, keys: List<String>) {
+        if (keys.isEmpty()) return
+        val all = LinkedHashSet(handledKeys(context)).apply { addAll(keys) }
+        val kept = JSONArray()
+        all.toList().takeLast(HANDLED_KEPT).forEach { kept.put(it) }
+        preferences(context).edit().putString(HANDLED_KEYS, kept.toString()).apply()
+    }
+
+    /**
+     * Whether a moment [at] that the wall clock has passed is still to come by
+     * the phone's own clock: the clock was set forward past it. After a
+     * restart there is nothing to compare with, and it is false.
+     */
+    fun jumpedPast(context: Context, at: Long): Boolean {
+        val preferences = preferences(context)
+        if (!preferences.contains(ARMED_ELAPSED) || preferences.getInt(ARMED_BOOT, -1) != bootCount(context)) {
+            return false
+        }
+        return MissedRings.jumpedPast(
+            at,
+            preferences.getLong(ARMED_AT, 0),
+            preferences.getLong(ARMED_ELAPSED, 0),
+            SystemClock.elapsedRealtime(),
+            JUMP_TOLERANCE_MILLIS,
+        )
+    }
+
+    private fun bootCount(context: Context): Int =
+        Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0)
 
     /**
      * Whether the alarm [id] came before its moment by the phone's own
@@ -226,7 +259,8 @@ internal class AlarmChain(
     private fun clear(context: Context) {
         cancelArmed(context)
         preferences(context).edit()
-            .remove(STORED).remove(ARMED).remove(ARMED_AT).remove(ARMED_ELAPSED).remove(LEGACY_HANDLED).remove(PASSED)
+            .remove(STORED).remove(ARMED).remove(ARMED_AT).remove(ARMED_ELAPSED).remove(ARMED_BOOT)
+            .remove(LEGACY_HANDLED).remove(PASSED)
             .apply()
     }
 
@@ -266,6 +300,7 @@ internal class AlarmChain(
             .putInt(ARMED, id)
             .putLong(ARMED_AT, at)
             .putLong(ARMED_ELAPSED, SystemClock.elapsedRealtime() + (at - now))
+            .putInt(ARMED_BOOT, bootCount(context))
         // Armed again (the clock went back, or a restart): its time is to come.
         if (preferences.getInt(PASSED, 0) == id) editor.remove(PASSED)
         editor.apply()
@@ -293,6 +328,10 @@ internal class AlarmChain(
         /** The extra that tells a receiver which alarm fired. */
         const val EXTRA_ID = "id"
 
+        /** What an alarm is known by: its `key`, else its id and moment. */
+        fun keyOf(alarm: JSONObject): String =
+            alarm.optString("key").ifEmpty { "${alarm.getInt("id")}@${alarm.getLong("at")}" }
+
         private const val STORED = "stored"
 
         /** The id of the one alarm armed with the system, so it alone is cancelled. */
@@ -301,6 +340,9 @@ internal class AlarmChain(
         /** The armed alarm's moment, by the wall clock and by the phone's own clock, to tell a clock set forward from a late alarm. */
         private const val ARMED_AT = "armedAt"
         private const val ARMED_ELAPSED = "armedElapsed"
+
+        /** The phone's boot when it was armed, the phone's own clock being counted from it. */
+        private const val ARMED_BOOT = "armedBoot"
 
         /** The last armed alarm the clock was set forward past. */
         private const val PASSED = "passed"

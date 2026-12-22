@@ -58,17 +58,18 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         val jumped = chain.clockJumped(context, id)
         chain.armAfter(context, now)
         Replan.afterAlarm(context)
-        // The clock was set forward past it, or it comes too late to wake
-        // anyone for what it was set for.
-        if (jumped || now - at > LATE_MILLIS) return
+        // The clock was set forward past it: the person did that.
+        if (jumped) return
+        // Too late to wake anyone for what it was set for: said, not rung.
+        if (now - at > MissedRings.LATE_MILLIS) {
+            MissedAlarms.tell(context, listOf(alarm), config)
+            return
+        }
         PrayerAlarmService.ringOrFallback(context, alarm, config)
     }
 
     private companion object {
         /** How early the system may hand an alarm over. */
         const val EARLY_MILLIS = 60_000L
-
-        /** How late an alarm may come and still ring. */
-        const val LATE_MILLIS = 10 * 60_000L
     }
 }
