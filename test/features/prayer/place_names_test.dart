@@ -187,6 +187,35 @@ void main() {
       );
     });
 
+    test('the neighbourhood people say comes before the sublocality over '
+        'it', () async {
+      google.body = jsonEncode({
+        'results': [
+          {
+            'addressComponents': [
+              {
+                'longText': 'غرب القاهرة',
+                'types': ['sublocality_level_1', 'sublocality', 'political'],
+              },
+              {
+                'longText': 'وسط البلد',
+                'types': ['neighborhood', 'political'],
+              },
+              {
+                'longText': 'القاهرة',
+                'types': ['locality', 'political'],
+              },
+            ],
+          },
+        ],
+      });
+
+      expect(
+        (await chain.nameOf(nasrCity, arabic))!.text,
+        'وسط البلد، القاهرة',
+      );
+    });
+
     test('with no city, the governorate stands in', () async {
       google.body = _geocode(city: null);
       expect(

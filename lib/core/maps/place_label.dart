@@ -50,7 +50,8 @@ class PlaceParts {
 
   /// Reads the `addressComponents` of a Google Geocoding answer (v4: each has
   /// `longText` and `types`). The first component of a type wins, so the
-  /// nearest result's is used.
+  /// nearest result's is used. A neighbourhood is the name people say («وسط
+  /// البلد»); the sublocality over it may be an office's («غرب القاهرة»).
   factory PlaceParts.google(Iterable<Object?> components) {
     String? of(List<String> types) {
       for (final type in types) {
@@ -71,9 +72,9 @@ class PlaceParts {
 
     return PlaceParts(
       district: of(const [
+        'neighborhood',
         'sublocality_level_1',
         'sublocality',
-        'neighborhood',
         'sublocality_level_2',
       ]),
       city: of(const [
