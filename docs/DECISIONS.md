@@ -3246,3 +3246,14 @@ the same cache.
   page searches elsewhere it says the adhan times have not changed and links to «Prayer times», the only place that
   changes them. A prayer place that changes by itself no longer discards the choice.
 
+## D-197: What the review before the next release found (2026-12-22)
+
+- **A download paused or stopped while its parts were being handed to the system** ran all the same. The hand-over is
+  now left undone, and one already given is taken back.
+- **Offline reading switched off** still asked for pages of a download begun before, from the reader and the
+  background job. Neither does now; what was asked stays kept for when the switch is on again.
+- **A prayer alarm held back** past the time of the next one skipped it in silence. The chain now goes on from the
+  late alarm's own moment, so the next comes at once, to ring or be said as missed, and the notice of missed alarms
+  adds to what it already names.
+- **A Codemagic build without the iOS Maps key** would have shipped an app that crashes at its first map. The build
+  now stops.
