@@ -122,8 +122,9 @@ made. Ids are `7007000 + day * 5 + prayer` (160 ids). On an iPhone, where 64 not
 5 of the 47 left after the notice to open the app are hadith (`PrayerAlertPlan.within`); the prayer times keep
 their place first.
 
-The notice uses its own channel (`prayer_hadith_v1`: default sound, not the adhan's, and not time-sensitive on
-iOS), so a Focus mode or Do Not Disturb silences it. The app has no quiet-hours setting of its own.
+The notice uses its own channel (`prayer_hadith_v2`: a soft tone of its own, no banner on Android, and not
+time-sensitive on iOS), so a Focus mode or Do Not Disturb silences it. The app has no quiet-hours setting of its
+own (D-186).
 
 ## How to change the list
 

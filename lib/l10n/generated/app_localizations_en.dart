@@ -3853,6 +3853,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The birdsong at sunrise: a nightingale singing, «Nachtigall.ogg» by Membeth, CC0 (https://creativecommons.org/publicdomain/zero/1.0/), via Wikimedia Commons (https://commons.wikimedia.org/wiki/File:Nachtigall.ogg). One phrase of it, filtered, faded and its volume set.';
 
   @override
+  String get creditsAudioAppSounds =>
+      'The counting sounds and the tones of the adhkar, fasting, hadith, prayer-time and personal reminders were made for this app, built by its own script from plain tones. There is no recording and no one else\'s sample in them.';
+
+  @override
   String get iqamaCardLabel => 'The iqama';
 
   @override

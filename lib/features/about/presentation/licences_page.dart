@@ -40,7 +40,8 @@ class _Entry {
 /// Where everything in the app comes from, and on what terms: the Quran's
 /// text, the Mushaf and its readings, the tafsir, the adhkar, every adhan
 /// and dua recording (listed from the catalogue itself, so a new voice is
-/// never left out), the reminder sounds, the prayer-time libraries, the
+/// never left out), the reminder sounds and the app's own tones, the
+/// prayer-time libraries, the
 /// magnetic model behind the Qibla compass, the fonts and the icons; and the
 /// licences of the software libraries. An entry with a licence or publisher's
 /// terms names it on a tag; one with none says only where it comes from.
@@ -157,6 +158,7 @@ class LicencesPage extends ConsumerWidget {
                   _Entry(l10n.creditsAudioIqama),
                   _Entry(l10n.creditsAudioNear),
                   _Entry(l10n.creditsAudioSunrise, _Terms.open, 'CC0 1.0'),
+                  _Entry(l10n.creditsAudioAppSounds),
                 ],
               ),
               _Section(

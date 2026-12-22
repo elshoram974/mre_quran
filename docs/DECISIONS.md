@@ -2725,6 +2725,7 @@ the same cache.
   nothing, and does not note the plan as made), the one key per prayer and day that makes the platform show a notice once,
   and the sweep of ids by `PrayerAlertPlan.owns`. Ids are `7007000 + slot` (the same 160 slots as every kind). Channel
   `prayer_hadith_v1`: default sound, not the adhan's, not time-sensitive on iOS, so Do Not Disturb and Focus hold it back;
+  (**amended by D-186:** channel `prayer_hadith_v2`, a soft tone of its own and no banner;)
   its settings button leads to the prayer settings. A tap opens `/prayer-hadith/<id>` over the prayer times (the words,
   the narrator, the source, a copy button; no share button: sharing is another change's).
 - **Which hadith:** one per prayer per day. Each hadith belongs to one pool, the prayer it suits first (the build deals
@@ -2940,6 +2941,7 @@ the same cache.
   for the goal, through `Haptics` and so by the Settings switch. A soft click for each count is an option in the
   statistics sheet, off at first and kept (`TasbihState.sound`); it is the platform's own click
   (`SystemSound`, `tasbihClickProvider`), so no sound file is carried and a phone with its touch sounds off stays quiet.
+  **Amended (D-186):** the option plays the app's own counting sounds, and `tasbihClickProvider` is gone.
 
 ## D-182: The whole adhan on iPhone, and Al-Shaarawy's dua is the one that ships
 
@@ -3022,6 +3024,37 @@ the same cache.
 - **Not verified:** the 30-second cut itself, and the sound of the silent switch and the lock screen, are heard only on
   a real device. A tap on the notification banner (app in the background or closed) could not be driven on a simulator
   without a pointer: the window rules and the payload are covered by unit tests only.
+
+## D-186: One sound identity for counting and for each notification
+
+- **Asked:** the owner (2026-12-22): touch sounds, and notification sounds that belong to the app, clean, not quiet,
+  none that sounds cut off; then, that a person know by ear which of the app's things has arrived.
+- **The sounds:** made by `tool/audio/build_app_sounds.py` from plain tones (no sample, no recording, no service, so
+  no licence to hold): soft bell and wood strikes, no melody. Each fades in over a few milliseconds and dies away to
+  silence, peaks at about -1 dBTP, and is lossless PCM: the AAC encoder made spikes on such pure tones, some past
+  full scale. About 0.45 MB a platform. The table of files, hashes and loudness is in `docs/AUDIO_SOURCES.md`.
+- **Told apart by rhythm and pitch:** adhkar one long warm bell; fasting two quick high chimes; the person's own
+  reminders three knocks on wood; the prayer alert without an adhan two slow strokes of a deep bell; the hadith one
+  soft swell with no strike, on purpose the quietest (peak -8 dBTP). The adhan, the voices before a prayer, the iqama,
+  sunrise and the alarms sound as before.
+- **Counting:** a tick for a count, a tone for a lap or a finished dhikr, another for the goal or the whole list, only
+  where the app already vibrates for counting (adhkar, duas, tasbih). A Settings switch "Counting sounds", off at
+  first because people count in mosques. The tasbih's own option (D-181) stays and turns the same sounds on for the
+  tasbih alone; with the switch on it shows as on and cannot be turned off there. One tap, one sound.
+- **Polite:** not `just_audio`, so no audio focus is taken and a recitation plays on. Android: `SoundPool` with
+  `USAGE_ASSISTANCE_SONIFICATION`, only in the normal ringer mode and with the phone's touch sounds on. iOS: system
+  sounds, which the silent switch mutes. The home-screen counter widget stays silent: it counts in a
+  `BroadcastReceiver`, where a sound would need a second player that outlives it.
+- **Channels:** Android keeps a channel's sound for good, so `adhkar_reminders_v3`, `prayer_time_v2`,
+  `fasting_reminders_v3`, `custom_reminders_v3` and `prayer_hadith_v2` replace the old ids. Before the old ones are
+  removed, what the person had chosen moves to the new ones (`retireOldChannels`): blocked, silent, a sound they
+  picked, vibration. One that cannot be moved is kept for the next start. Not moved, because Android lets no app set
+  it: an override of Do Not Disturb without policy access.
+- **Calm on Android:** the hadith notice is now default importance, with no banner (amends D-183).
+- **Also fixed:** on iOS a silent notice named a sound and so played it; it names none now. An audit of the older
+  recordings raised the six voices before a prayer from -21 to about -16 LUFS behind a peak limiter, and remade the
+  dua after the adhan, which clipped (+0.6 dBTP). The words are uncut.
+- **Not verified:** how any of it sounds on a real speaker, the iOS silent switch, and a Huawei phone.
 
 ## D-187: Fixes after the owner's audit (2026-12-22)
 

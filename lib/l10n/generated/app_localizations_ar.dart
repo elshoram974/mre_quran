@@ -3836,6 +3836,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'تغريد العصافير عند الشروق: تغريد بلبل (عندليب)، «Nachtigall.ogg» من تسجيل Membeth، برخصة CC0 (https://creativecommons.org/publicdomain/zero/1.0/)، من ويكيميديا كومنز (https://commons.wikimedia.org/wiki/File:Nachtigall.ogg). أُخذت منه جملة واحدة ونُقّيت وضُبط صوتها.';
 
   @override
+  String get creditsAudioAppSounds =>
+      'أصوات العدّ ونغمات تنبيهات الأذكار والصيام والحديث ودخول الوقت وتذكيراتك صُنعت خصيصًا لهذا التطبيق، مولَّدة ببرنامج من نغمات صافية، ليس فيها تسجيل ولا عيّنة من أحد.';
+
+  @override
   String get iqamaCardLabel => 'الإقامة';
 
   @override
