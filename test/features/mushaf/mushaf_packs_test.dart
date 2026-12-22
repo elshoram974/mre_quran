@@ -224,6 +224,34 @@ void main() {
     expect((await progress()).waiting, isFalse);
   });
 
+  for (final pausing in [true, false]) {
+    test('${pausing ? 'paused' : 'stopped'} while the parts are being handed '
+        'over, none of them is downloaded', () async {
+      await progress();
+      final handOver = downloader.handOver = Completer<void>();
+      final pack = container.read(
+        mushafPackProvider(MushafEditions.hafs).notifier,
+      );
+      final started = pack.start(_text);
+      final store = container.read(svgPageStoreProvider(MushafEditions.hafs));
+      for (var i = 0; i < 500 && await store.wanted() == null; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      final ended = pausing ? pack.pause() : pack.cancel();
+      // The system has nothing to drop yet: the parts are still on their way.
+      for (var i = 0; i < 500 && downloader.cancelled.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      handOver.complete();
+      await ended;
+      await started;
+      expect(downloader.running[group], isNull);
+      expect(await store.wanted(), isNull);
+      expect((await progress()).active, isFalse);
+      expect((await progress()).paused, pausing);
+    });
+  }
+
   test('a download handed over is kept for the background', () async {
     await progress();
     await container

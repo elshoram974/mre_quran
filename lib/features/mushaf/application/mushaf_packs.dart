@@ -315,6 +315,10 @@ class MushafPack extends AsyncNotifier<PackProgress> {
   /// then would find none running yet; it waits for the hand-over instead.
   Future<void>? _handing;
 
+  /// Counts the times the download was paused, stopped or deleted. A hand-over
+  /// begun before one is left undone, however far it had got.
+  int _stops = 0;
+
   /// The most times one unpacking goes round for parts that arrived while it
   /// ran. Each round takes every part there is; the bound only guards
   /// against a part that can never be taken away.
@@ -654,13 +658,15 @@ class MushafPack extends AsyncNotifier<PackProgress> {
         waiting: false,
       ),
     );
-    final List<PackFile> missing;
+    final List<PackFile>? missing;
     try {
       missing = await _handOver(text, ask: ask, onWaiting: onWaiting);
     } on Object {
       await _show();
       rethrow;
     }
+    // Paused or stopped meanwhile, which has said so itself.
+    if (missing == null) return;
     // Every page file is on the device, or waits in an archive.
     if (missing.isEmpty) return _install();
     if (await _cutOff()) _showWaiting();
@@ -675,12 +681,21 @@ class MushafPack extends AsyncNotifier<PackProgress> {
   }
 
   /// Hands the parts still missing to the system, and returns them: none
-  /// when every page file is on the device or waits in an archive.
-  Future<List<PackFile>> _handOver(
+  /// when every page file is on the device or waits in an archive, and null
+  /// when the person paused or stopped the download meanwhile.
+  Future<List<PackFile>?> _handOver(
     PackNotificationText text, {
     required bool ask,
     void Function()? onWaiting,
   }) async {
+    final stops = _stops;
+    bool stopped() => stops != _stops;
+    // One hand-over at a time: one being undone must not take back the parts
+    // of the next.
+    while (_handing != null) {
+      await _handing;
+    }
+    if (stopped()) return null;
     final handed = Completer<void>();
     _handing = handed.future;
     try {
@@ -688,9 +703,14 @@ class MushafPack extends AsyncNotifier<PackProgress> {
       await _askServer();
       final cutOff = await _cutOff();
       final missing = await _store.missing(askServer: !cutOff);
+      if (stopped()) return null;
       // Kept before the hand-over, which takes seconds for a whole reading:
       // closing the app meanwhile does not lose the request.
       await _store.setWanted(text);
+      if (stopped()) {
+        await _store.setWanted(null);
+        return null;
+      }
       if (missing.isNotEmpty) {
         if (cutOff) {
           _showWaiting();
@@ -698,6 +718,11 @@ class MushafPack extends AsyncNotifier<PackProgress> {
         }
         _sizes.addAll({for (final file in missing) file.path: file.bytes});
         await _downloader.enqueue(group, missing, text);
+        // Stopped while the system was taking the parts: taken back.
+        if (stopped()) {
+          await _downloader.cancel(group);
+          return null;
+        }
         // A part that fails with the app closed is asked for again.
         unawaited(ref.read(downloadJobProvider).keep());
       }
@@ -717,6 +742,7 @@ class MushafPack extends AsyncNotifier<PackProgress> {
     final current = state.value;
     if (current == null || !current.active) return;
     _run++;
+    _stops++;
     _paused = true;
     await _store.setWanted(null);
     await _downloader.cancel(group);
@@ -741,6 +767,7 @@ class MushafPack extends AsyncNotifier<PackProgress> {
   /// Stops the download for good, keeping the pages already on the device.
   Future<void> cancel() async {
     _run++;
+    _stops++;
     _paused = false;
     _failed = false;
     _noInternet = false;
@@ -753,6 +780,7 @@ class MushafPack extends AsyncNotifier<PackProgress> {
   /// Stops the download and deletes the pages.
   Future<void> delete() async {
     _run++;
+    _stops++;
     _paused = false;
     _failed = false;
     _noInternet = false;
