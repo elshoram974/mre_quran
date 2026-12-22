@@ -1687,6 +1687,13 @@ class RecitationController extends Notifier<RecitationState>
               : said;
           // Two parts the Mushaf does not tell apart are one ayah, once.
           if (!first && pieces.last == part) continue;
+          // So are two halves with nowhere measured to cut their one file.
+          if (pieces.isNotEmpty && _sameFile(pieces.last, part)) {
+            pieces.last = pieces.last.only(null);
+            if (first) pieceOf.last = pieces.length - 1;
+            first = false;
+            continue;
+          }
           pieces.add(part);
           first = false;
         }
@@ -1700,6 +1707,15 @@ class RecitationController extends Notifier<RecitationState>
     }
     return (items: out, indexOf: indexOf);
   }
+
+  /// Whether [next] is the second half of [first]'s ayah in a voice that
+  /// would play the same whole file for both.
+  static bool _sameFile(RecitationItem first, RecitationItem next) =>
+      first.half == AyahHalf.first &&
+      next.half == AyahHalf.second &&
+      first.ayahRef == next.ayahRef &&
+      !next.reciter.isSurahRecording &&
+      !ClipCuts.splits(next);
 
   /// Which part of its Hafs ayah the Mushaf's reading counts [piece] as.
   static AyahHalf? _mushafHalf(ClipMap mushaf, RecitationItem piece) {

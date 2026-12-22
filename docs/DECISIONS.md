@@ -3029,3 +3029,5 @@ the same cache.
   is now asked for after a third of what is left until the last planned notification, never sooner than six hours
   (iOS runs it late or not at all) or later than a day (the alarms sent as notices are planned two days ahead); with
   nothing planned, after a day. iOS still decides when it runs. Type-checked against the iOS SDK only; not seen run.
+- **A split ayah is said once:** changing from a surah-recording voice to a Hafs voice queued both halves of an ayah
+  the Mushaf counts as two, and a voice with no measured cut played its whole file twice. The two are now one item.

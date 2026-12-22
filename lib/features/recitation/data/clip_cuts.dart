@@ -14,7 +14,7 @@ abstract final class ClipCuts {
   /// The part of [item]'s file it plays. A null start or end is the file's
   /// own. A half of an ayah with no measured split is the whole file.
   static ({Duration? start, Duration? end}) of(RecitationItem item) {
-    final key = '${item.reciterId}/${item.surah}/${item.ayah}';
+    final key = _key(item);
     final end = _ends[key];
     final split = item.half == null ? null : _splits[key];
     if (split == null) return (start: null, end: end);
@@ -22,6 +22,12 @@ abstract final class ClipCuts {
         ? (start: null, end: split)
         : (start: split, end: end);
   }
+
+  /// Whether where to cut [item]'s file in two has been measured.
+  static bool splits(RecitationItem item) => _splits.containsKey(_key(item));
+
+  static String _key(RecitationItem item) =>
+      '${item.reciterId}/${item.surah}/${item.ayah}';
 
   /// Where a file runs into the next one's words: the second of the file at
   /// which the next file's recording begins, found by comparing the end of

@@ -382,10 +382,30 @@ void main() {
       await _pump();
       final after = current().queue.items;
       expect(after.every((i) => i.reciter == hafs), isTrue);
-      // Hafs 2:255 is two units of Qalun's: one clip of it, not two.
-      final hafsAyahs = after.map((i) => '${i.ayahRef}${i.half}').toList();
+      // Hafs 2:255 is two units of Qalun's, and this voice has one file of it
+      // with nowhere to cut: the file is played once.
+      final hafsAyahs = after.map((i) => i.ayahRef).toList();
       expect(hafsAyahs.toSet(), hasLength(hafsAyahs.length));
+      expect(
+        after.singleWhere((i) => i.ayahRef == const AyahRef(2, 255)).half,
+        isNull,
+      );
       expect(before.map((i) => i.reciter).toSet(), {qalon});
+    });
+
+    test('a voice whose file can be cut says the two halves', () async {
+      build(map: _map('qalon', timings));
+      await controller().playFromAyah(const AyahRef(2, 252));
+      await _pump();
+      final cut = RecitersCatalogue.byId('warsh-dosary')!;
+      await controller().changeReciter(cut);
+      await _pump();
+      expect(
+        current().queue.items
+            .where((i) => i.ayahRef == const AyahRef(2, 255))
+            .map((i) => i.half),
+        [AyahHalf.first, AyahHalf.second],
+      );
     });
 
     test('to the other voice of Qalun keeps the ayah', () async {
