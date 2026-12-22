@@ -3049,3 +3049,5 @@ the same cache.
 - **Exact seeking in the one variable bit rate file, once it is on the phone:** read 270's surah 39 is read up to the
   ayah asked for (`SurahRecording.variableRateSurahs`; index seeking on Android, precise timing on iOS). Not while it is
   streamed: each ayah would download the 32 MB file up to its place again. Tested in units only, not heard on a device.
+- **The three Warsh reads were checked the same way** (2026-12-22): all 342 files are of one bit rate, none has a Xing
+  header. Only read 270 surah 39 needs exact seeking.
