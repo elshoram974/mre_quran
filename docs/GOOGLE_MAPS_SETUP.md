@@ -1,100 +1,137 @@
-# Google Maps keys
+# مفاتيح خرائط Google
 
-The manual prayer-location picker and the mosques' maps use Google Maps on Android and iOS. Google's web services are
-also asked, **first**, for what only they know best (D-142, D-184): the nearest mosques, the names of places, and the
-suggestions of the place search. When Google gives nothing (not enabled, over its quota, slow, no answer for the words),
-the same call is answered by OpenStreetMap, and the person never sees which one answered. Phones without Google Play
-services never call Google. Keys stay local and must never be committed.
+خريطة اختيار مكان الصلاة وخرائط المساجد تستخدم Google Maps على أندرويد وآيفون. وتُسأل خدمات Google **أولًا** فيما
+تعرفه أفضل من غيرها (D-142، D-184): أقرب المساجد، وأسماء الأماكن، واقتراحات البحث عن مكان. وحين لا تجيب Google (غير
+مفعّلة، أو انتهت حصتها، أو بطيئة، أو بلا نتيجة) يجيب OpenStreetMap عن السؤال نفسه، ولا يرى الشخص من أجاب. الهاتف
+الذي بلا خدمات Google Play لا يتصل بـ Google أبدًا. المفاتيح تبقى على الجهاز ولا تُرفع في git.
 
-## Google Cloud
+## بصمات SHA-1 (لتقييد مفتاح أندرويد)
 
-1. Enable billing for the Google Cloud project.
-2. Enable these, and nothing else is needed:
-   - **Maps SDK for Android** and **Maps SDK for iOS**;
-   - **Places API (New)**: Nearby Search (mosques), Autocomplete and Place Details (the place search);
-   - **Geocoding API**: naming a point (the app uses its v4 address, `geocode.googleapis.com`).
-3. Make separate restricted keys for each platform: one key cannot be restricted to an Android app and an iOS app at
-   once.
-4. In each key's API restrictions, allow that platform's Maps SDK, **Places API (New)** and **Geocoding API**. A key
-   that lacks one gets `403 ACCESS_DENIED` from it.
+| التوقيع | متى يُستعمل | SHA-1 |
+| --- | --- | --- |
+| Google Play (توقيع التطبيق) | النسخة التي ينزّلها الناس من المتجر | `E4:92:38:12:E6:1E:CD:88:B4:3C:67:2F:2C:30:5C:9E:01:49:C6:15` |
+| مفتاح الرفع (upload) | بناء release على جهازك، أو APK تنزّله بيدك | `34:2B:7E:0B:E7:25:E4:77:3E:25:20:47:32:C8:6F:48:FA:C9:D0:67` |
+| debug | تشغيل `flutter run` من هذا الجهاز | `D0:62:ED:33:4D:0D:C1:A9:2A:63:D9:91:27:94:72:E6:04:FB:7A:E7` |
+| AppGallery | النسخة التي من متجر Huawei | تؤخذ من لوحته (أسفل) |
 
-Restrict the Android key to package `net.mrecode.mre_quran` and the SHA-1 of each signing certificate the app is
-installed with: debug, upload, Play App Signing, and AppGallery's if it signs the app. Restrict the iOS key to bundle
-identifier `net.mrecode.mreQuran`.
+- بصمة Google Play قُرئت من Google Play نفسه لنسخة 1.1.4 (6) في 2026-12-22. وتجدها أيضًا في Play Console: التطبيق ←
+  Test and release ← App integrity (أو Protected with Play) ← App signing ← «App signing key certificate».
+- البصمات ليست أسرارًا: تُستخرج من أي نسخة مثبّتة.
+- جهاز مطوّر آخر له بصمة debug أخرى. استخرجها بالأمر:
+  `keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android`
+- **AppGallery** يوقّع النسخة بمفتاحه هو. ادخل AppGallery Connect ← My apps ← التطبيق ← Distribute ← Services ←
+  App Signing ← «App signing certificate». إن ظهرت SHA-256 فقط فنزّل الشهادة من الصفحة نفسها ثم
+  `keytool -printcert -file <الملف>` يعطيك SHA-1. لا يحتاجها إلا هاتف فيه خدمات Google ونزّل التطبيق من AppGallery،
+  وبدونها يعمل بخرائط OpenStreetMap.
 
-**Verified (2026-12-22), with a key that has no application restriction:** Nearby Search, Autocomplete, Place
-Details and Geocoding v4 all answer. **Not verified with a restricted key.** Google's security page says to send the
-identity headers (`X-Android-Package`, `X-Android-Cert`, `X-Ios-Bundle-Identifier`, which the app sends), that
-restrictions "may not be fully supported" by older services, and to check that a request without them is refused.
-After restricting the keys, run the app once and read the log: a `Google Geocoding paused for 30 min: HTTP 403 …`
-line with the API enabled and in the key's list means the application restriction is refused for that API; the app then
-keeps answering from OpenStreetMap, and the choices are a key restricted by API only for that service (copyable from the
-app, so keep its quota low) or leaving Geocoding to OpenStreetMap.
+## مشروع Google Cloud
 
-## What the app asks, what it costs
+1. فعّل الدفع (Billing) للمشروع.
+2. من **APIs & Services ← Library** فعّل هذه فقط:
+   - **Maps SDK for Android** و**Maps SDK for iOS**.
+   - **Places API (New)**: أقرب المساجد والبحث عن مكان.
+   - **Geocoding API**: اسم المكان.
+3. لا تفعّل Places UI Kit؛ التطبيق لا يستخدمه.
 
-Checked on 2026-12-22 at <https://developers.google.com/maps/billing-and-pricing/pricing> and
-<https://developers.google.com/maps/billing-and-pricing/overview>. Each SKU has its own free monthly cap, counted across
-every project on the billing account and reset at midnight US Pacific on the first of the month; beyond it, each 1,000
-events cost the price below (the price falls with volume).
+## مفتاح أندرويد
 
-| What the app does | API and SKU | Free a month | Then per 1,000 | Quota per day that stays inside the free cap |
-| --- | --- | --- | --- | --- |
-| Draws the maps | Maps SDK for Android / iOS (no map ID) | unlimited | no charge | none needed |
-| Lists the nearest mosques | Places API (New), Nearby Search **Pro** | 5,000 | US$32.00 | 160 |
-| Suggests places as typed | Places API (New), Autocomplete **Requests** (billed for each request only when no place is picked in the session) | 10,000 | US$2.83 | 320 |
-| The same, when a place is picked | Autocomplete **Session Usage** (the typed requests and the pick are one session) | unlimited | no charge | none needed |
-| Gets the point of the place picked | Place Details **Essentials** (only `location` is asked: `displayName` would be Pro, US$17 per 1,000 after 5,000) | 10,000 | US$5.00 | 320 |
-| Names a point | Geocoding (Essentials) | 10,000 | US$5.00 | 320 |
+المفتاح الواحد لا يُقيَّد بأندرويد وآيفون معًا، فلكل منهما مفتاح.
 
-A month is at most 31 days, so each daily quota is the free cap divided by 31 and rounded down. Set them under
-**APIs & Services → each API → Quotas & system limits**, on the rows for that API's requests per day (the existing
-advice for Nearby Search was `SearchNearbyRequest`), and lower the per-minute rows too. When a quota is used up Google
-answers 429 `RESOURCE_EXHAUSTED`; the app then asks OpenStreetMap instead, and leaves Google alone for 30 minutes before
-trying again, so a quota that is hit costs the person nothing.
+1. **APIs & Services ← Credentials ← Create credentials ← API key**، وسمّه `android`.
+2. في **Application restrictions** اختر **Android apps**، ثم **Add**:
+   - Package name: `net.mrecode.mre_quran`
+   - SHA-1: إحدى البصمات من الجدول.
+3. كرّر **Add** لكل بصمة (باسم الحزمة نفسه).
+4. في **API restrictions** اختر **Restrict key** وعلّم: **Maps SDK for Android** و**Places API (New)**
+   و**Geocoding API**.
+5. **Save**. قد يستغرق التقييد خمس دقائق حتى يسري.
 
-**Budget alerts do not stop spending; quotas do.** Add a budget alert in Billing (for example at US$1) so a surprise
-shows up in an email, and keep the quotas above as the actual limit. A key sent from an app can be copied out of it, so
-the quotas matter more than the restrictions.
+## مفتاح آيفون
 
-What each call sends, and what the app asks for to keep the price down:
+1. أنشئ مفتاحًا ثانيًا وسمّه `ios`.
+2. **Application restrictions ← iOS apps ← Add**، وBundle ID هو `net.mrecode.mreQuran`
+3. **API restrictions**: **Maps SDK for iOS** و**Places API (New)** و**Geocoding API**.
+4. **Save**.
 
-- **Nearby Search** (`PlacesMosqueSource`): the place rounded to about 100 m, the radius, the language; the lowest field
-  mask (Pro). One request covers the widest circle and is kept in memory for an hour.
-- **Autocomplete**: the typed words (from three letters, after a pause), the language, the middle of the map rounded to
-  about 1 km, a random session token (renewed after a pick and after three minutes); only `placeId` and the structured
-  text are asked for.
-- **Place Details**: the picked place's id and the session token; only `location`.
-- **Geocoding**: the place rounded to about 100 m and the language; only `results.addressComponents`.
+## أين تضع المفتاحين
 
-The app's own circuit breaker (`GoogleMapsApi`) pauses **one API at a time**: 30 minutes after a 401, 403, 429 or an
-invalid or missing key, and two minutes after three failures in a row of the kind that may pass (5xx, timeout, an answer
-that is not understood). It logs one line when a pause starts (`Google Places paused for 30 min: HTTP 403
-ACCESS_DENIED`), never the key or a place. Enabling Places and not Geocoding (or the reverse) works: the other keeps
-asking.
+1. في الملف `assets/config/google_maps.local.json` (لا يُرفع في git):
 
-## What may be kept
+   ```json
+   {
+     "androidApiKey": "مفتاح أندرويد",
+     "iosApiKey": "مفتاح آيفون"
+   }
+   ```
 
-See D-184 for the quotations. In short: the saved place's name from the Geocoding API is kept on the phone (Service
-Specific Terms 6.3.2) and shown with «Google Maps» beside it; the text of Places suggestions is shown and never kept
-(`GoogleStorage.keepPlacesText`, one constant); an OpenStreetMap name is kept with no limit.
+   على جهاز جديد انسخ `app_assets/config/google_maps.local.json` إلى هذا المكان والصق المفتاحين.
+2. في GitHub ← Settings ← Secrets and variables ← Actions: `ANDROID_MAPS_API_KEY` و`IOS_MAPS_API_KEY`.
+3. في Codemagic، مجموعة `mushafi_keys`: `IOS_MAPS_API_KEY` (مفتاح أندرويد هناك لا يُستعمل؛ نسخة iOS لا تحمله).
 
-## The keys file
+أندرويد يقرأ مفتاحه وقت البناء (`android/app/build.gradle.kts`)، وiOS يقرأ الملف المضمَّن عند التشغيل
+(`AppDelegate.swift`)، وCI يكتب الملف من الأسرار بـ`tool/write_maps_config.sh`. بلا ملف أو مفتاح يُبنى التطبيق عادي،
+بلا خريطة Google، وتُسأل OpenStreetMap.
 
-Both keys live in one file, `assets/config/google_maps.local.json`, which git ignores:
+## جرّب بعد التقييد
 
-```json
-{
-  "androidApiKey": "your-android-restricted-key",
-  "iosApiKey": "your-ios-restricted-key"
-}
-```
+1. شغّل التطبيق، وافتح «أقرب مسجد»، وابحث عن مكان في اختيار الموقع.
+2. لو ظهر في السجل سطر مثل `Google Places paused for 30 min: HTTP 403` والـ API مفعّلة وفي قائمة المفتاح، فالبصمة أو
+   اسم الحزمة غير مضافين. راجعهما.
+3. الخدمات جُرّبت في 2026-12-22 بمفتاح بلا تقييد تطبيق، ولم تُجرَّب بمفتاح مقيَّد بعد. لو رفضت Google التقييد لخدمة
+   بعينها مع صحة ما سبق، فاعمل لها مفتاحًا مقيَّدًا بالـ API فقط بحصة صغيرة، أو اتركها لـ OpenStreetMap.
 
-On a new machine, copy `app_assets/config/google_maps.local.json` there and paste the keys. Android reads its key
-when it builds (`android/app/build.gradle.kts`); iOS reads the file, bundled with the app, as it starts
-(`AppDelegate.swift`). A missing file or key still builds: Google's map cannot be drawn, and places are asked of
-OpenStreetMap.
+**لا تمسح المفتاح القديم الآن.** النسخة المنشورة 1.1.4 تستخدمه. امسحه بعد أن تصل النسخة الجديدة إلى الناس.
 
-CI writes the file from its secrets with `tool/write_maps_config.sh`: `ANDROID_MAPS_API_KEY` and `IOS_MAPS_API_KEY`, under these
-names everywhere (GitHub's secrets and Codemagic's `mushafi_keys` group, where only `IOS_MAPS_API_KEY` is used: the
-iOS build never carries Android's key). A changed key goes there as well as in the file.
+## الحدود اليومية (Quotas)
+
+من **IAM & Admin ← Quotas & System Limits**. كل خدمة لها صف اسمه ينتهي بـ`per day`: علّم عليه ← **Edit** ← اكتب
+الرقم ← **Done** ← **Submit request**. صف Geocoding مكتوب عنده `Unlimited`: أزل علامة Unlimited ثم اكتب الرقم.
+
+| الصف | الرقم | المجاني شهريًا | بعده لكل 1000 |
+| --- | --- | --- | --- |
+| `SearchNearbyRequest per day` | 160 | 5,000 | 32 دولارًا |
+| `AutocompletePlacesRequest per day` | 320 | 10,000 | 2.83 دولار |
+| `GetPlaceRequest per day` | 320 | 10,000 | 5 دولارات |
+| `v4 GeocodeLocation requests per day` | 320 | 10,000 | 5 دولارات |
+
+- الرقم اليومي هو المجاني الشهري على 31، فلا يتجاوز الشهر المجاني.
+- رسم الخريطة (Maps SDK) مجاني بلا حد على أندرويد وآيفون.
+- حين تنتهي الحصة ترفض Google الطلب (429) حتى منتصف الليل بتوقيت المحيط الهادئ (نحو 10 صباحًا بالقاهرة)، فيجيب
+  OpenStreetMap ويترك التطبيق Google نصف ساعة قبل أن يعيد، فلا يشعر الشخص بشيء.
+- الأسعار من <https://developers.google.com/maps/billing-and-pricing/pricing> في 2026-12-22، وتنخفض مع الحجم.
+
+### هل يمكن وضع حد على حساب الدفع كله؟
+
+**لا.** الحدود (Quotas) لكل مشروع وحده، ولا يوجد حد صرف يوقف خدمات Maps على حساب الدفع كله. لكن المجاني الشهري يُحسب
+على **كل مشاريع حساب الدفع مجتمعة**. فالمتاح:
+
+1. اعرف المشاريع المربوطة: **Billing ← Account management**.
+2. في كل مشروع يستخدم Places أو Geocoding ضع حدوده، ووزّع الأرقام عليها بحيث لا يتجاوز مجموعها ما في الجدول. مثلًا
+   مشروعان: لكل منهما النصف (80 و160).
+3. عطّل هذه الخدمات في المشاريع التي لا تحتاجها.
+4. ضع تنبيه ميزانية على حساب الدفع (**Billing ← Budgets & alerts**، مثلًا دولار واحد) ليصلك بريد. التنبيه **لا
+   يوقف** الصرف.
+
+قطع الدفع آليًا عند مبلغ ممكن بدالة Cloud Function تفصل المشروع عن حساب الدفع، لكنه يوقف كل الخدمات المدفوعة في
+المشروع، فلا ننصح به.
+
+## ماذا يرسل التطبيق
+
+- **Nearby Search** (`PlacesMosqueSource`): المكان مقرَّبًا إلى نحو 100 متر، ونصف القطر، واللغة؛ أقل الحقول (فئة Pro).
+  طلب واحد يغطي أوسع دائرة، ويبقى في الذاكرة ساعة.
+- **Autocomplete**: الكلمات المكتوبة (من ثلاثة أحرف، بعد توقف)، واللغة، ووسط الخريطة مقرَّبًا إلى نحو كيلومتر، ورمز جلسة
+  عشوائي (يتجدد بعد الاختيار وبعد ثلاث دقائق)؛ يُطلب `placeId` والنص المنسّق فقط. الجلسة التي تنتهي باختيار مكان لا
+  تُحسب طلباتها المكتوبة.
+- **Place Details**: معرّف المكان المختار ورمز الجلسة؛ `location` فقط (طلب `displayName` من فئة أغلى).
+- **Geocoding** (العنوان v4، `geocode.googleapis.com`): المكان مقرَّبًا إلى نحو 100 متر واللغة؛
+  `results.addressComponents` فقط.
+
+قاطع الدائرة في التطبيق (`GoogleMapsApi`) يوقف **خدمة واحدة في المرة**: نصف ساعة بعد 401 أو 403 أو 429 أو مفتاح ناقص
+أو خاطئ، ودقيقتين بعد ثلاثة أخطاء عابرة متتالية (5xx أو انتهاء المهلة أو رد غير مفهوم). ويكتب سطرًا واحدًا في السجل
+بلا مفتاح ولا مكان.
+
+## ما الذي يُحفظ
+
+التفاصيل ونصوص الشروط في D-184. باختصار: اسم المكان المحفوظ من Geocoding يبقى على الهاتف (البند 6.3.2 من شروط الخدمة)
+ويظهر بجانبه «Google Maps»؛ نص اقتراحات Places يُعرض ولا يُحفظ (`GoogleStorage.keepPlacesText`)؛ واسم OpenStreetMap
+يُحفظ بلا حد.
