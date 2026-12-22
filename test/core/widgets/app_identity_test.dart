@@ -1,9 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mre_quran/core/assets/app_assets.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/core/widgets/app_confirm_sheet.dart';
-import 'package:mre_quran/core/widgets/app_mark.dart';
+import 'package:mre_quran/core/widgets/app_brand.dart';
 import 'package:mre_quran/core/widgets/app_snack_bar.dart';
 import 'package:mre_quran/l10n/generated/app_localizations.dart';
 
@@ -35,21 +36,23 @@ Future<void> _pump(
 }
 
 void main() {
-  group('the mark and the name', () {
-    testWidgets('the mark is drawn in the colour it is given and is '
-        'decoration', (tester) async {
-      await _pump(
-        tester,
-        (_) => const Center(child: AppMark(size: 40, color: Color(0xFF123456))),
+  group('the icon and the name', () {
+    testWidgets('the icon is the app\'s own picture and is decoration', (
+      tester,
+    ) async {
+      await _pump(tester, (_) => const Center(child: AppIcon(size: 40)));
+      final image = tester.widget<Image>(
+        find.descendant(of: find.byType(AppIcon), matching: find.byType(Image)),
       );
-      final paint = tester.widget<CustomPaint>(
-        find.descendant(
-          of: find.byType(AppMark),
-          matching: find.byType(CustomPaint),
+      expect((image.image as AssetImage).assetName, AppAssets.appIcon);
+      expect(tester.getSize(find.byType(AppIcon)), const Size.square(40));
+      expect(
+        find.ancestor(
+          of: find.byType(Image),
+          matching: find.byType(ExcludeSemantics),
         ),
+        findsWidgets,
       );
-      expect(paint.size, const Size.square(40));
-      expect(find.byType(ExcludeSemantics), findsWidgets);
     });
 
     for (final (locale, name) in [('ar', 'مصحفي'), ('en', 'Mushafi')]) {
@@ -62,13 +65,13 @@ void main() {
           locale: locale,
         );
         expect(find.text(name), findsOneWidget);
-        expect(find.byType(AppMark), findsOneWidget);
+        expect(find.byType(AppIcon), findsOneWidget);
       });
     }
   });
 
   group('the snack bar', () {
-    testWidgets('carries the mark, floats, and takes the theme\'s edge', (
+    testWidgets('carries the icon, floats, and takes the theme\'s edge', (
       tester,
     ) async {
       await _pump(
@@ -90,7 +93,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(SnackBar),
-          matching: find.byType(AppMark),
+          matching: find.byType(AppIcon),
         ),
         findsOneWidget,
       );

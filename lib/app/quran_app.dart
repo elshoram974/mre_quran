@@ -198,9 +198,3 @@ class _ReduceMotion extends StatelessWidget {
     );
   }
 }
-
-/// The app's name for a phone set to [system]: Arabic on an Arabic phone,
-/// Latin on any other, as the launcher names it.
-String systemAppTitle(Locale system) =>
-    lookupAppLocalizations(Locale(system.languageCode == 'ar' ? 'ar' : 'en'))
-        .appTitle;

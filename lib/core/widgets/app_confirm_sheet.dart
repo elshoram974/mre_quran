@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_tokens.dart';
-import 'app_mark.dart';
+import 'app_brand.dart';
 import 'app_sheet.dart';
 
 /// Shared yes/no confirmation, shown as an [AppSheet].

@@ -79,6 +79,9 @@ Written for: أي مساعد AI (أو شخص جديد) سيقترح أسماء �
 - **إطاران ذهبيان متقاطعان** على شكل نجمة ثمانية الأطراف (رمز إسلامي مألوف في الزخرفة).
 - **كتاب مفتوح** في المنتصف، بصفحات **كريمية**، وخطوط رمادية تمثل السطور.
 - الملف: `app_assets/store/icon-512.png`.
+- داخل التطبيق (`AppIcon`): `assets/brand/app_icon.webp`، مصغّرة إلى 192 بكسل من
+  `app_assets/icon/mushafi-icon-1024.png` (من رسم التطبيق نفسه، `tool/app_icon/render_app_icon_test.dart`)،
+  SHA-256 `fa61f5c0d92caafe58e49a66da54c20670b9864131e70af4ddac3296a564dc8c`.
 
 ### الألوان الأساسية (من `lib/core/theme/app_palette.dart`)
 

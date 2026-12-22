@@ -5,6 +5,7 @@ import '../../../core/config/app_version.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_brand.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
@@ -69,13 +70,21 @@ class LicencesPage extends ConsumerWidget {
           child: ListView(
             padding: pagePadding(context),
             children: [
-              Text(switch (version) {
-                final version? => l10n.appVersion(
-                  l10n.appTitle,
-                  version.version,
-                ),
-                null => l10n.appTitle,
-              }, style: theme.textTheme.titleMedium),
+              Row(
+                spacing: AppTokens.spaceMedium,
+                children: [
+                  const AppIcon(size: AppTokens.badgeMedium),
+                  Expanded(
+                    child: Text(switch (version) {
+                      final version? => l10n.appVersion(
+                        l10n.appTitle,
+                        version.version,
+                      ),
+                      null => l10n.appTitle,
+                    }, style: theme.textTheme.titleMedium),
+                  ),
+                ],
+              ),
               const SizedBox(height: AppTokens.spaceSmall),
               Text(l10n.sourcesIntro, style: theme.textTheme.bodyMedium),
               const SizedBox(height: AppTokens.spaceSmall),
@@ -187,6 +196,10 @@ class LicencesPage extends ConsumerWidget {
                 onTap: () => showLicensePage(
                   context: context,
                   applicationName: l10n.appTitle,
+                  applicationIcon: const Padding(
+                    padding: EdgeInsets.all(AppTokens.spaceSmall),
+                    child: AppIcon(size: AppTokens.appIconHero),
+                  ),
                   applicationVersion: version?.version,
                 ),
               ),

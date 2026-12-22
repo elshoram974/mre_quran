@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mre_quran/app/quran_app.dart';
+import 'package:mre_quran/core/l10n/l10n.dart';
 
 void main() {
   test('the name follows the system language, Latin for the rest', () {

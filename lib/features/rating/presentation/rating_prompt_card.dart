@@ -5,8 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_brand.dart';
 import '../../../core/widgets/app_card.dart';
-import '../../../core/widgets/app_icon_badge.dart';
 import '../../../core/widgets/app_snack_bar.dart';
 import '../application/rating_providers.dart';
 import '../application/store_rating.dart';
@@ -100,7 +100,7 @@ class _Card extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: AppTokens.spaceMedium,
             children: [
-              const AppIconBadge(Icons.star_outline),
+              const AppIcon(size: AppTokens.badgeMedium),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

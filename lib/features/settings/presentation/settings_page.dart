@@ -17,6 +17,7 @@ import '../../../core/config/store_links.dart';
 import '../../../core/links/link_opener.dart';
 import '../../../core/sharing/app_share_text.dart';
 import '../../../core/sharing/sharer.dart';
+import '../../../core/widgets/app_brand.dart';
 import '../../../core/widgets/app_snack_bar.dart';
 import '../../rating/application/rating_providers.dart';
 import '../../rating/application/store_rating.dart';
@@ -180,12 +181,21 @@ class SettingsPage extends ConsumerWidget {
         if (ref.watch(appVersionProvider).value case final version?)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: AppTokens.spaceSmall),
-            child: Text(
-              l10n.appVersion(l10n.appTitle, version.version),
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: AppTokens.spaceSmall,
+              children: [
+                const AppIcon(size: AppTokens.iconInButton),
+                Flexible(
+                  child: Text(
+                    l10n.appVersion(l10n.appTitle, version.version),
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
       ],

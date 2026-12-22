@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'app_mark.dart';
+import '../theme/app_tokens.dart';
+import 'app_brand.dart';
 
 /// The app's own snack bar: the message on the dark surface, with the app's
-/// mark ahead of it, so every short word the app says looks like the app's.
+/// icon ahead of it, so every short word the app says looks like the app's.
 /// Floating, rounded and coloured by the theme; give it an [action] to offer
 /// one thing to do.
 ///
@@ -28,8 +29,8 @@ class _Message extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      AppMark(size: 22, color: Theme.of(context).colorScheme.inversePrimary),
-      const SizedBox(width: 12),
+      const AppIcon(),
+      const SizedBox(width: AppTokens.spaceMedium),
       Expanded(child: Text(message)),
     ],
   );

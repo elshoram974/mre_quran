@@ -5,7 +5,7 @@ import '../hints/hints.dart';
 import '../l10n/l10n.dart';
 import '../theme/app_tokens.dart';
 import 'app_icon_badge.dart';
-import 'app_mark.dart';
+import 'app_brand.dart';
 import 'app_sheet.dart';
 
 /// Shows [hint] in a sheet, when it may be shown (not turned off for good,

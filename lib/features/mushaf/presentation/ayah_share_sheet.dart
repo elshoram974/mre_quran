@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import '../../../core/assets/app_assets.dart';
 import '../../../core/widgets/app_snack_bar.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -79,6 +81,13 @@ class _AyahShareSheetState extends ConsumerState<AyahShareSheet> {
 
   /// How many pictures the person asked for; null leaves it to the app.
   int? _split;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Read before the first picture is taken, so the card carries the icon.
+    unawaited(precacheImage(const AssetImage(AppAssets.appIcon), context));
+  }
 
   void _moveStart(AyahRef start) => setState(
     () => _range = _order.moveStart(_range, start, limit: ayahShareLimit),

@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_platform.dart';
 import '../theme/app_tokens.dart';
-import 'app_mark.dart';
+import 'app_brand.dart';
 
 /// A warning the person must answer before going on, as a dialog signed with
 /// the app's name: the system's alert on iOS, a Material dialog on the theme's

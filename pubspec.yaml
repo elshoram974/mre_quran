@@ -90,6 +90,8 @@ flutter:
     # Folders, so a new file in one is shipped with no line of its own. A folder
     # ships what lies directly in it, not what is in folders inside it.
     - assets/quran/
+    # The app's own icon, where the app stands for itself.
+    - assets/brand/
     # By name: the read.me beside it is kept for provenance, not shipped.
     - assets/quran/kfgqpc/tafseerMouaser_v03.txt
     - assets/quran/asbab/

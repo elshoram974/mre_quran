@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/quran_colors.dart';
+import '../../../core/widgets/app_brand.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../quran_text/domain/ayah_range.dart';
 import '../../quran_text/domain/ayah_share_text.dart';
@@ -157,17 +158,26 @@ class AyahShareCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 4),
-              Text(
-                parts == 1
-                    ? l10n.appTitle
-                    : '${l10n.appTitle} · '
-                          '${l10n.sharePicture(digits(part), digits(parts))}',
-                textAlign: TextAlign.center,
-                textScaler: TextScaler.noScaling,
-                style: caption?.copyWith(
-                  color: colors.ayahNumber,
-                  fontWeight: FontWeight.w600,
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                spacing: AppTokens.tagGap,
+                children: [
+                  const AppIcon(size: AppTokens.iconSmall),
+                  Flexible(
+                    child: Text(
+                      parts == 1
+                          ? l10n.appTitle
+                          : '${l10n.appTitle} · '
+                                '${l10n.sharePicture(digits(part), digits(parts))}',
+                      textAlign: TextAlign.center,
+                      textScaler: TextScaler.noScaling,
+                      style: caption?.copyWith(
+                        color: colors.ayahNumber,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

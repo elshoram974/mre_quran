@@ -11,6 +11,7 @@ import '../../../core/links/link_opener.dart';
 import '../../../core/remote_config/remote_values.dart';
 import '../../../core/remote_config/remote_values_provider.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_brand.dart';
 import '../../../core/widgets/app_confirm_sheet.dart';
 import '../../privacy/application/privacy_providers.dart';
 import '../../startup/application/startup_providers.dart';
@@ -136,11 +137,9 @@ class _UpdateRequired extends ConsumerWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    Icons.system_update_rounded,
-                    size: 56,
-                    color: scheme.primary,
-                  ),
+                  const AppIcon(size: AppTokens.appIconHero),
+                  const SizedBox(height: AppTokens.spaceSmall),
+                  const AppBrand(),
                   const SizedBox(height: AppTokens.spaceMedium),
                   Text(
                     l10n.updateRequiredTitle,

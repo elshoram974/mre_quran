@@ -66,7 +66,9 @@ class _ConsentAppState extends State<ConsentApp> {
   Widget build(BuildContext context) => ProviderScope(
     overrides: widget.overrides,
     child: MaterialApp(
-      onGenerateTitle: (context) => context.l10n.appTitle,
+      // The recent apps list follows the phone's language, not the app's.
+      onGenerateTitle: (context) =>
+          systemAppTitle(WidgetsBinding.instance.platformDispatcher.locale),
       debugShowCheckedModeBanner: false,
       locale: _settings.locale,
       supportedLocales: AppLocalizations.supportedLocales,

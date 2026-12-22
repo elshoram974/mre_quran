@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_platform.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_brand.dart';
 import '../domain/privacy_policy.dart';
 import 'policy_text.dart';
 
@@ -53,11 +54,9 @@ class _PolicyAgreementViewState extends State<PolicyAgreementView> {
     final scheme = theme.colorScheme;
     final policy = widget.policy;
     final header = <Widget>[
-      Icon(
-        Icons.policy_outlined,
-        size: AppTokens.policyIconSize,
-        color: scheme.primary,
-      ),
+      const Center(child: AppIcon(size: AppTokens.appIconHero)),
+      const SizedBox(height: AppTokens.spaceSmall),
+      const Center(child: AppBrand()),
       const SizedBox(height: AppTokens.spaceMedium),
       Semantics(
         header: true,

@@ -239,9 +239,6 @@ abstract final class AppTokens {
   /// The line height of the privacy policy's text, as open as its web page.
   static const double policyLineHeight = 1.6;
 
-  /// The mark over the screen that asks for agreement to the policy.
-  static const double policyIconSize = 48;
-
   /// enough for the eye to find the next one.
   static const double readingMaxWidth = 680;
 
@@ -466,6 +463,12 @@ abstract final class AppTokens {
   /// scale 1: where a row is wide enough for it and the six times, a day takes
   /// one line.
   static const double calendarDayWidth = 200;
+
+  /// The corner radius of the app's icon, as a share of its side.
+  static const double appIconRounding = 0.22;
+
+  /// Side of the app's icon where it heads a screen (a gate, the licences).
+  static const double appIconHero = 72;
 
   /// The longest the native launch screen stays while the first screen
   /// loads.

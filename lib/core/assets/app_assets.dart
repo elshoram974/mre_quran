@@ -2,6 +2,10 @@
 ///
 /// Each path must match an entry under `flutter: assets:` in `pubspec.yaml`.
 abstract final class AppAssets {
+  /// The app's own icon, the one its launcher shows, scaled to 192 px from
+  /// `app_assets/icon/mushafi-icon-1024.png`. Shown by `AppIcon`.
+  static const String appIcon = 'assets/brand/app_icon.webp';
+
   /// The licence of the Amiri Quran font.
   static const String amiriQuranLicense = 'assets/fonts/amiri_quran/OFL.txt';
 
