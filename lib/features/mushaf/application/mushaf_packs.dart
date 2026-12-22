@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../core/diagnostics/app_logger.dart';
 import '../../../core/network/network_status.dart';
 import '../../settings/domain/app_settings.dart';
@@ -194,6 +196,10 @@ final waitingPackProvider = FutureProvider.family<bool, MushafEdition>((
 /// closed is asked for by no one else. Says whether any reading is still on its
 /// way.
 Future<bool> carryOnDownloads(ProviderContainer container) async {
+  // Switched off, nothing more is fetched. What was asked stays kept, and the
+  // app asks for it once the switch is on again.
+  final features = await container.read(featureStoreProvider).load();
+  if (!features.has(AppFeature.offlineMushaf)) return false;
   final downloader = container.read(packDownloaderProvider);
   var waiting = false;
   for (final edition in MushafEditions.all) {
@@ -366,7 +372,10 @@ class MushafPack extends AsyncNotifier<PackProgress> {
   /// Once, when the pack is first read: a part that fails later waits for the
   /// next run, not for another try at once.
   Future<void> _takeUp() async {
-    if (!ref.mounted) return;
+    if (!ref.mounted ||
+        !ref.read(featuresProvider).has(AppFeature.offlineMushaf)) {
+      return;
+    }
     try {
       final asked = await _store.wanted();
       final current = state.value;

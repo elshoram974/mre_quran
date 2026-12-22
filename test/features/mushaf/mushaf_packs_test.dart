@@ -3,6 +3,9 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mre_quran/core/features/app_feature.dart';
+import 'package:mre_quran/core/features/feature_store.dart';
+import 'package:mre_quran/core/features/features_provider.dart';
 import 'package:mre_quran/core/network/network_status.dart';
 import 'package:mre_quran/features/mushaf/application/mushaf_packs.dart';
 import 'package:mre_quran/features/mushaf/data/download_job.dart';
@@ -23,6 +26,16 @@ const _text = PackNotificationText(
   errorBody: 'Open settings',
 );
 
+/// The switches kept on the phone, as the background job reads them.
+class _Switches extends FeatureStore {
+  const _Switches(this.features);
+
+  final Features features;
+
+  @override
+  Future<Features> load() async => features;
+}
+
 void main() {
   // The pack listens for the app coming back to the front.
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -37,30 +50,33 @@ void main() {
 
   /// A container over the same device and system downloader, as the app has
   /// when it opens again.
-  ProviderContainer open() => ProviderContainer(
-    overrides: [
-      packDownloaderProvider.overrideWithValue(downloader),
-      downloadJobProvider.overrideWithValue(job),
-      networkKindProvider.overrideWithValue(
-        () async => server.offline ? NetworkKind.offline : NetworkKind.wifi,
-      ),
-      serverAnswersProvider.overrideWithValue(
-        (_) async => !deadEnd && !server.offline,
-      ),
-      svgPageStoreProvider.overrideWith(
-        (ref, edition) => SvgPageStore(
-          // Each reading in a folder of its own, as on a phone.
-          root: () async => edition == MushafEditions.hafs
-              ? root
-              : Directory('${root.path}/${edition.id}'),
-          manifest: () async => fixtureManifest(),
-          fetch: (_) async => throw StateError('no network in this test'),
-          fetchRange: server.fetchRange,
-          index: fixtureIndex,
-        ),
-      ),
-    ],
-  );
+  ProviderContainer open({Features features = Features.all}) =>
+      ProviderContainer(
+        overrides: [
+          initialFeaturesProvider.overrideWithValue(features),
+          featureStoreProvider.overrideWithValue(_Switches(features)),
+          packDownloaderProvider.overrideWithValue(downloader),
+          downloadJobProvider.overrideWithValue(job),
+          networkKindProvider.overrideWithValue(
+            () async => server.offline ? NetworkKind.offline : NetworkKind.wifi,
+          ),
+          serverAnswersProvider.overrideWithValue(
+            (_) async => !deadEnd && !server.offline,
+          ),
+          svgPageStoreProvider.overrideWith(
+            (ref, edition) => SvgPageStore(
+              // Each reading in a folder of its own, as on a phone.
+              root: () async => edition == MushafEditions.hafs
+                  ? root
+                  : Directory('${root.path}/${edition.id}'),
+              manifest: () async => fixtureManifest(),
+              fetch: (_) async => throw StateError('no network in this test'),
+              fetchRange: server.fetchRange,
+              index: fixtureIndex,
+            ),
+          ),
+        ],
+      );
 
   setUp(() {
     server = FakePageServer();
@@ -306,6 +322,18 @@ void main() {
     expect(await carryOnDownloads(container), isFalse);
     expect(downloader.enqueued, isEmpty);
     expect(await wantedStore().wanted(), isNull);
+  });
+
+  test('switched off, a download asked for is kept and not asked for again, '
+      'by the app or in the background', () async {
+    container.dispose();
+    container = open(features: Features.of(const ['adhkar']));
+    await wantedStore().setWanted(_text);
+    expect(await carryOnDownloads(container), isFalse);
+    await progress();
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(downloader.enqueued, isEmpty);
+    expect(await wantedStore().wanted(), isNotNull);
   });
 
   test('in the background, with nothing asked for, nothing is done', () async {
