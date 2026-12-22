@@ -3046,3 +3046,6 @@ the same cache.
   that check. All 418 zones of `zone.tab` were scanned for 2026 with the phone in each zone: no day off and none out of
   order. With the phone in Cairo and the place in Alaska or Tahiti one date a year (the night Egypt moves its clocks)
   still shows the next day's Dhuhr.
+- **Exact seeking in the one variable bit rate file, once it is on the phone:** read 270's surah 39 is read up to the
+  ayah asked for (`SurahRecording.variableRateSurahs`; index seeking on Android, precise timing on iOS). Not while it is
+  streamed: each ayah would download the 32 MB file up to its place again. Tested in units only, not heard on a device.

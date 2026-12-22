@@ -259,6 +259,17 @@ void main() {
       expect(await clipped().isSaved(unit(7)), isTrue);
     });
 
+    test('only the file of a changing bit rate is sought exactly', () async {
+      final husary = RecitersCatalogue.byId('qalon-husary')!;
+      for (final (surah, exact) in [(39, true), (2, false)]) {
+        store.saved.add('qalon-husary/$surah/0');
+        final source = await clipped().resolve(
+          RecitationItem(reciter: husary, surah: surah, ayah: 3),
+        );
+        expect((source as FileRecitationSource).exactSeek, exact);
+      }
+    });
+
     test('every ayah of a surah is the one file', () {
       expect(RecitationSourceResolver.storeKey(unit(1)), (2, 0));
       expect(RecitationSourceResolver.storeKey(unit(200)), (2, 0));

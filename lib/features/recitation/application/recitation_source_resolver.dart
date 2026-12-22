@@ -126,7 +126,12 @@ class RecitationSourceResolver {
               ),
             ),
       );
-      return FileRecitationSource(file.path, start: clip.start, end: clip.end);
+      return FileRecitationSource(
+        file.path,
+        start: clip.start,
+        end: clip.end,
+        exactSeek: item.reciter.recording!.variableRateSurahs.contains(surah),
+      );
     }
     return NetworkRecitationSource(
       recitationItemUri(item),

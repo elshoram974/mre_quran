@@ -370,6 +370,7 @@ abstract final class RecitersCatalogue {
       recording: SurahRecording(
         timingsSha256:
             'df203e7ac29e4c583c2ef3432ff37f2d25fbde35a47e5233175a73891d20e4f6',
+        variableRateSurahs: {39},
       ),
     ),
     Reciter(

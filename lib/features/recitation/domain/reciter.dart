@@ -80,17 +80,28 @@ class SurahRecording {
   /// Describes the timings of the reciter, kept in the bundled text file
   /// `AppAssets.surahTimings(reciter id)` as a line `surah|ayah|startMs` for
   /// every ayah.
-  const SurahRecording({required this.timingsSha256});
+  const SurahRecording({
+    required this.timingsSha256,
+    this.variableRateSurahs = const <int>{},
+  });
 
   /// SHA-256 of that file, checked before it is used.
   final String timingsSha256;
 
-  @override
-  bool operator ==(Object other) =>
-      other is SurahRecording && other.timingsSha256 == timingsSha256;
+  /// The surahs whose file is not of one bit rate, in which a player only
+  /// guesses where a time falls unless it reads the file up to there.
+  final Set<int> variableRateSurahs;
 
   @override
-  int get hashCode => timingsSha256.hashCode;
+  bool operator ==(Object other) =>
+      other is SurahRecording &&
+      other.timingsSha256 == timingsSha256 &&
+      other.variableRateSurahs.length == variableRateSurahs.length &&
+      other.variableRateSurahs.containsAll(variableRateSurahs);
+
+  @override
+  int get hashCode =>
+      Object.hash(timingsSha256, Object.hashAllUnordered(variableRateSurahs));
 }
 
 /// A reciter whose audio is hosted as one MP3 for each ayah on everyayah.com,

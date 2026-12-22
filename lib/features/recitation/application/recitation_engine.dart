@@ -40,14 +40,27 @@ sealed class RecitationSource {
 /// A recording kept on the phone.
 final class FileRecitationSource extends RecitationSource {
   /// Creates a source for the file at [path].
-  const FileRecitationSource(this.path, {super.skips, super.start, super.end});
+  const FileRecitationSource(
+    this.path, {
+    super.skips,
+    super.start,
+    super.end,
+    this.exactSeek = false,
+  });
 
   /// Absolute path of the file.
   final String path;
 
+  /// Whether a place in it is found by reading up to it, as a file of a
+  /// changing bit rate needs.
+  final bool exactSeek;
+
   @override
   bool operator ==(Object other) =>
-      other is FileRecitationSource && other.path == path && _sameCuts(other);
+      other is FileRecitationSource &&
+      other.path == path &&
+      other.exactSeek == exactSeek &&
+      _sameCuts(other);
 
   @override
   int get hashCode => Object.hash(path, skips.length, start, end);
@@ -200,10 +213,23 @@ class JustAudioRecitationEngine implements RecitationEngine {
     if (target != null) unawaited(_player.seek(target));
   }
 
+  /// Reads a file up to the place asked for, instead of guessing it.
+  static const ProgressiveAudioSourceOptions _exactSeek =
+      ProgressiveAudioSourceOptions(
+        androidExtractorOptions: AndroidExtractorOptions(
+          mp3Flags: AndroidExtractorOptions.flagMp3EnableIndexSeeking,
+        ),
+        darwinAssetOptions: DarwinAssetOptions(
+          preferPreciseDurationAndTiming: true,
+        ),
+      );
+
   /// The player's source of [source], clipped to the part that is played.
   @visibleForTesting
   static AudioSource toAudio(RecitationSource source) {
     final whole = switch (source) {
+      FileRecitationSource(:final path, exactSeek: true) =>
+        ProgressiveAudioSource(Uri.file(path), options: _exactSeek),
       FileRecitationSource(:final path) => AudioSource.file(path),
       NetworkRecitationSource(:final uri) => AudioSource.uri(uri),
     };
