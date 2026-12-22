@@ -76,6 +76,26 @@ void main() {
     expect(find.text('Alarms'), findsOneWidget);
   });
 
+  testWidgets('the adhan\'s own notice opens the prayer times', (tester) async {
+    final router = GoRouter(
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => const Scaffold()),
+        GoRoute(
+          path: AppRoute.prayerTimes.path,
+          builder: (_, _) => const Scaffold(body: Text('Prayer times')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await openReminder(
+      router,
+      ReminderPayload.adhanNotice(DateTime(2026, 12, 21, 18, 5), fajr: false),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Prayer times'), findsOneWidget);
+  });
+
   testWidgets('an empty dhikr-widget tap opens the adhkar over the Tools tab', (
     tester,
   ) async {

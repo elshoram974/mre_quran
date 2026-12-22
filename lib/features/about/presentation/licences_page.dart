@@ -153,7 +153,6 @@ class LicencesPage extends ConsumerWidget {
                           voice.sourceUrl,
                         ),
                       ),
-                  _Entry(l10n.creditsAudioDuaMishary),
                   _Entry(l10n.creditsAudioDuaShaarawy),
                   _Entry(l10n.creditsAudioIqama),
                   _Entry(l10n.creditsAudioNear),

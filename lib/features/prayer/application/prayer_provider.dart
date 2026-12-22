@@ -1053,7 +1053,13 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
             body: atTimeBody(alert),
             channel: ReminderChannel.prayer,
             channelName: l10n.prayerChannelName,
-            payload: ReminderPayload.prayerTimes,
+            // On iOS, the notice that starts the whole adhan in the app.
+            payload: iosAdhan
+                ? ReminderPayload.adhanNotice(
+                    alert.at,
+                    fajr: alert.prayer == DailyPrayer.fajr,
+                  )
+                : ReminderPayload.prayerTimes,
             exact: true,
             iosSound: iosAdhan
                 ? LibraryIosAdhanSounds.of(

@@ -214,14 +214,17 @@ Future<bool> testAdhan(Ref ref, AppLocalizations l10n) async {
   // Without it the notice is dropped silently, and the button did nothing.
   if (!await scheduler.requestPermission()) return false;
   final sounds = await ref.read(iosAdhanSoundsProvider).install();
+  final at = DateTime.now().add(const Duration(seconds: 3));
   await scheduler.scheduleOnce(
     id: adhanTestNotificationId,
-    at: DateTime.now().add(const Duration(seconds: 3)),
+    at: at,
     title: l10n.adhanTestTitle,
     body: l10n.adhanTestBody,
     channel: ReminderChannel.prayer,
     channelName: l10n.prayerChannelName,
-    payload: ReminderPayload.prayerTimes,
+    // As at prayer time: with the app open the whole adhan plays in it, and
+    // a tap on the notice starts it (`InAppAdhan`).
+    payload: ReminderPayload.adhanNotice(at, fajr: false),
     exact: true,
     iosSound: sounds ? LibraryIosAdhanSounds.of(fajr: false) : null,
   );

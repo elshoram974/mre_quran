@@ -1,8 +1,11 @@
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/features/adhan/application/adhan_providers.dart';
 import 'package:mre_quran/features/adhan/data/adhan_repository.dart';
+import 'package:mre_quran/features/adhan/data/adhan_platform.dart';
 import 'package:mre_quran/features/adhan/domain/adhan_settings.dart';
+import 'package:mre_quran/l10n/generated/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
@@ -38,6 +41,64 @@ void main() {
       expect(back.voiceId, 'madinah');
       expect(back.playAdhan, isFalse);
       expect(back.stopWhenFlipped, isFalse);
+    });
+  });
+
+  group('the dua after the adhan', () {
+    setUp(() {
+      SharedPreferencesAsyncPlatform.instance =
+          InMemorySharedPreferencesAsync.empty();
+    });
+
+    Future<AdhanSettings> load() =>
+        LocalAdhanRepository(SharedPreferencesAsync()).load();
+
+    test(
+      'Sheikh Al-Shaarawy\'s is the default, and ships with the app',
+      () async {
+        expect((await load()).dua, AdhanDua.shaarawy);
+        expect(AdhanDua.bundled, AdhanDua.shaarawy);
+        expect(AdhanDua.bundledRecording, 'dua_after_adhan_shaarawy');
+        expect(AdhanDua.mishary.recording, isNull);
+        expect(AdhanDua.mishary.voiceId, 'dua_after_adhan_mishary');
+      },
+    );
+
+    test('a saved choice of Sheikh Mishary stays his', () async {
+      await LocalAdhanRepository(SharedPreferencesAsync())
+          .save(const AdhanSettings(dua: AdhanDua.mishary));
+      expect((await load()).dua, AdhanDua.mishary);
+    });
+
+    test('a saved choice of Sheikh Al-Shaarawy stays his', () async {
+      await SharedPreferencesAsync().setString('adhan.duaVoice', 'shaarawy');
+      expect((await load()).dua, AdhanDua.shaarawy);
+    });
+
+    test('a name no longer known is the bundled one', () {
+      expect(AdhanDua.parse('someone_else'), AdhanDua.bundled);
+    });
+
+    Future<AdhanAlertConfig> configFor(Set<String> saved) => buildAdhanConfig(
+      settings: const AdhanSettings(dua: AdhanDua.mishary),
+      voices: [kDefaultVoice, kMisharyDuaVoice],
+      store: FakeVoiceStore(saved: saved),
+      l10n: lookupAppLocalizations(const Locale('ar')),
+    );
+
+    test('Sheikh Mishary\'s, not downloaded: the bundled dua plays, never '
+        'silence', () async {
+      final config = await configFor({});
+      expect(config.duaPath, isNull);
+      expect(config.duaRecording, 'dua_after_adhan_shaarawy');
+      expect(config.toMap()['duaRecording'], 'dua_after_adhan_shaarawy');
+    });
+
+    test('Sheikh Mishary\'s, downloaded: his file plays, the bundled one '
+        'behind it', () async {
+      final config = await configFor({kMisharyDuaVoice.id});
+      expect(config.duaPath, endsWith('dua_after_adhan_mishary.audio'));
+      expect(config.duaRecording, 'dua_after_adhan_shaarawy');
     });
   });
 

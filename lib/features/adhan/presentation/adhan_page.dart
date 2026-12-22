@@ -74,6 +74,9 @@ class AdhanPage extends ConsumerWidget {
                 children: [
                   AppNotice(l10n.adhanUnsupported),
                   const SizedBox(height: 12),
+                  // Where the whole adhan is heard.
+                  AppNotice(l10n.adhanWholeHint),
+                  const SizedBox(height: 12),
                   AppTileCard(
                     icon: Icons.notifications_active_outlined,
                     title: l10n.adhanTest,

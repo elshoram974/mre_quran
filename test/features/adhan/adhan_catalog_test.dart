@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/features/adhan/data/adhan_catalog.dart';
+import 'package:mre_quran/features/adhan/data/voice_store.dart';
 import 'package:mre_quran/features/adhan/domain/adhan_settings.dart';
 import 'package:mre_quran/features/adhan/domain/adhan_voice.dart';
 
@@ -117,6 +118,62 @@ void main() {
       expect(AdhanDua.parse(null), AdhanDua.bundled);
     });
 
+    test('Sheikh Mishary\'s dua downloads from the file the media repository '
+        'will serve, and passes its SHA-256', () async {
+      final media = _mediaRepository();
+      if (media == null) {
+        markTestSkipped('the media repository is not beside this one');
+        return;
+      }
+      // The repository's folder, served from this machine: GitHub Pages
+      // serves it from the address in the catalogue once it is pushed.
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      final requested = <String>[];
+      server.listen((request) async {
+        requested.add(request.uri.path);
+        final file = File('${media.path}${request.uri.path}');
+        if (!file.existsSync()) {
+          request.response.statusCode = HttpStatus.notFound;
+        } else {
+          await request.response.addStream(file.openRead());
+        }
+        await request.response.close();
+      });
+      final published = voices.singleWhere(
+        (voice) => voice.id == AdhanDua.mishary.voiceId,
+      );
+      expect(published.url, endsWith('/adhan/dua_after_adhan_mishary.m4a'));
+      final local = AdhanVoice(
+        id: published.id,
+        titles: published.titles,
+        places: published.places,
+        bytes: published.bytes,
+        sha256: published.sha256,
+        sourceUrl: published.sourceUrl,
+        credit: published.credit,
+        kind: published.kind,
+        extension: published.extension,
+        // The catalogue's address, with this machine's server in its place.
+        url: published.url!.replaceFirst(
+          'https://elshoram974.github.io/mre_quran_global/',
+          'http://127.0.0.1:${server.port}/',
+        ),
+      );
+      final folder = Directory.systemTemp.createTempSync('mishary_dua');
+      addTearDown(() => folder.deleteSync(recursive: true));
+      final store = FileVoiceStore(
+        fetcher: const HttpVoiceFetcher(),
+        directory: () async => folder,
+      );
+      await store.download(local);
+      expect(requested, ['/adhan/dua_after_adhan_mishary.m4a']);
+      final saved = await store.fileOf(local);
+      expect(saved, isNotNull);
+      expect(saved!.lengthSync(), local.bytes);
+      expect(sha256.convert(saved.readAsBytesSync()).toString(), local.sha256);
+    });
+
     test('every voice is written up in docs/AUDIO_SOURCES.md', () {
       final doc = File('docs/AUDIO_SOURCES.md').readAsStringSync();
       for (final voice in voices) {
@@ -190,4 +247,17 @@ void main() {
       expect(voice.place('fr'), 'مكان');
     });
   });
+}
+
+/// The media repository's folder: `mre_quran_global`, beside this repository
+/// (or beside the checkout this one is a worktree of). Null where there is
+/// none, as in CI, or where Mishary's dua is not in it yet.
+Directory? _mediaRepository() {
+  for (var folder = Directory.current.absolute; ; folder = folder.parent) {
+    final media = Directory('${folder.path}/mre_quran_global');
+    if (File('${media.path}/adhan/dua_after_adhan_mishary.m4a').existsSync()) {
+      return media;
+    }
+    if (folder.parent.path == folder.path) return null;
+  }
 }

@@ -23,7 +23,8 @@ import os
     }
     // Download progress and adhkar reminder notifications. The permission is
     // asked for when a download starts or a reminder is turned on, not here.
-    UNUserNotificationCenter.current().delegate = self as UNUserNotificationCenterDelegate
+    UNUserNotificationCenter.current().delegate = InAppAdhan.proxy(
+      forwardingTo: self as UNUserNotificationCenterDelegate)
     // Registered before launching ends, as iOS requires.
     BackgroundReplan.register()
     let result = super.application(application, didFinishLaunchingWithOptions: launchOptions)
@@ -165,6 +166,7 @@ import os
       callback(nil)
     }
     PrayerAlarmClock.register(messenger: engineBridge.applicationRegistrar.messenger(), withScreen: true)
+    InAppAdhan.register(messenger: engineBridge.applicationRegistrar.messenger())
     // The Qibla compass (lib/features/prayer/data/compass_platform.dart).
     FlutterEventChannel(
       name: "net.mrecode.mre_quran/compass_field",
@@ -174,6 +176,95 @@ import os
       name: "net.mrecode.mre_quran/screen_turns",
       binaryMessenger: engineBridge.applicationRegistrar.messenger()
     ).setStreamHandler(ScreenTurnsStream())
+  }
+}
+
+/// The whole adhan on iPhone (D-182). A notification plays at most 30 seconds
+/// of its sound, so the app plays the adhan itself: when the adhan's
+/// notification arrives while the app is open (here), and when it is tapped
+/// (Dart, through the notifications plugin).
+///
+/// The notification's payload says it is the adhan's (`ReminderPayload.adhanNotice`
+/// in Dart, same prefix). Before iOS shows it with the app open, Dart is asked
+/// whether it will play the adhan; if it will, the notification shows its
+/// banner without its sound so the two never play over each other. If Dart
+/// does not answer in a moment, or says no, it shows as it was planned.
+enum InAppAdhan {
+  private static let prefix = "adhan-notice:"
+  private static let answerLimit: TimeInterval = 2
+  private static var channel: FlutterMethodChannel?
+  private static var held: NotificationProxy?
+
+  /// The channel the Dart code answers on (`adhan_notice_channel.dart`).
+  static func register(messenger: FlutterBinaryMessenger) {
+    channel = FlutterMethodChannel(name: "net.mrecode.mre_quran/adhan_ios", binaryMessenger: messenger)
+  }
+
+  /// The delegate of the notification center: it hears of an arrival first,
+  /// and passes every notification and every tap on to [next] (the app
+  /// delegate, which hands them to the notifications plugin).
+  static func proxy(forwardingTo next: UNUserNotificationCenterDelegate) -> UNUserNotificationCenterDelegate {
+    let proxy = NotificationProxy(next: next)
+    held = proxy
+    return proxy
+  }
+
+  /// Asks Dart whether the app plays the adhan for [notification]. Calls
+  /// [done] once, with the answer, on the main thread. False for any other
+  /// notification, with no answer, or with no.
+  fileprivate static func playedInApp(_ notification: UNNotification, done: @escaping (Bool) -> Void) {
+    guard let payload = notification.request.content.userInfo["payload"] as? String,
+      payload.hasPrefix(prefix), let channel
+    else {
+      done(false)
+      return
+    }
+    var answered = false
+    let finish = { (played: Bool) in
+      guard !answered else { return }
+      answered = true
+      done(played)
+    }
+    channel.invokeMethod("arrived", arguments: payload) { result in
+      DispatchQueue.main.async { finish((result as? Bool) == true) }
+    }
+    DispatchQueue.main.asyncAfter(deadline: .now() + answerLimit) { finish(false) }
+  }
+}
+
+/// See [InAppAdhan.proxy].
+private final class NotificationProxy: NSObject, UNUserNotificationCenterDelegate {
+  private let next: UNUserNotificationCenterDelegate
+
+  init(next: UNUserNotificationCenterDelegate) { self.next = next }
+
+  func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    willPresent notification: UNNotification,
+    withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+  ) {
+    InAppAdhan.playedInApp(notification) { [next] played in
+      if played {
+        // The banner and the list, not the 30 seconds of sound.
+        completionHandler([.banner, .list])
+      } else if next.userNotificationCenter?(center, willPresent: notification, withCompletionHandler: completionHandler) == nil {
+        completionHandler([])
+      }
+    }
+  }
+
+  func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    didReceive response: UNNotificationResponse,
+    withCompletionHandler completionHandler: @escaping () -> Void
+  ) {
+    if next.userNotificationCenter?(center, didReceive: response, withCompletionHandler: completionHandler) == nil {
+      completionHandler()
+    }
+  }
+
+  func userNotificationCenter(_ center: UNUserNotificationCenter, openSettingsFor notification: UNNotification?) {
+    next.userNotificationCenter?(center, openSettingsFor: notification)
   }
 }
 

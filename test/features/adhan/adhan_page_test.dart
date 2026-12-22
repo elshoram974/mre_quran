@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
+import 'package:mre_quran/core/notifications/reminder_payload.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler_provider.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/core/theme/app_tokens.dart';
@@ -458,6 +459,11 @@ void main() {
     (tester) async {
       await _pump(tester, supported: false);
       expect(find.textContaining('أول ٣٠ ثانية من الأذان'), findsOneWidget);
+      // Where the whole adhan is heard: the notice says so, plainly.
+      expect(
+        find.textContaining('اضغط عليه لتسمع الأذان كاملًا'),
+        findsOneWidget,
+      );
       expect(find.text('الأذان الافتراضي'), findsNothing);
     },
   );
@@ -481,6 +487,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(h.scheduler.permissionRequests, 1);
     expect(h.scheduler.once.keys, [adhanTestNotificationId]);
+    // The notice of the real alert: the adhan plays whole in the app.
+    final notice = h.scheduler.once[adhanTestNotificationId]!;
+    // The payload keeps milliseconds.
+    expect(ReminderPayload.adhanNoticeOf(notice.payload), (
+      at: DateTime.fromMillisecondsSinceEpoch(notice.at.millisecondsSinceEpoch),
+      fajr: false,
+    ));
     expect(find.textContaining('فلا يمكن تجربة التنبيه'), findsNothing);
   });
 
@@ -640,58 +653,58 @@ void main() {
     tester,
   ) async {
     final h = await _pump(tester);
-    expect(h.adhan.settings.dua, AdhanDua.mishary);
-    await _reveal(tester, find.text(mishary));
+    expect(h.adhan.settings.dua, AdhanDua.shaarawy);
+    await _reveal(tester, find.text(shaarawy));
     expect(
-      find.descendant(of: duaRow(mishary), matching: find.text('مدمج')),
+      find.descendant(of: duaRow(shaarawy), matching: find.text('مدمج')),
       findsOneWidget,
     );
     expect(
       find.descendant(
-        of: duaRow(mishary),
+        of: duaRow(shaarawy),
         matching: find.byIcon(Icons.check_circle_rounded),
       ),
       findsOneWidget,
     );
-    await tapInDuaRow(tester, mishary, 'استماع');
+    await tapInDuaRow(tester, shaarawy, 'استماع');
     final heard = h.platform.previews.single as RawPreview;
-    expect(heard.name, 'dua_after_adhan_mishary');
+    expect(heard.name, 'dua_after_adhan_shaarawy');
   });
 
   testWidgets('the other dua is heard from the network, and downloaded and '
       'chosen with a tap', (tester) async {
     final h = await _pump(tester);
-    await _reveal(tester, find.text(shaarawy));
+    await _reveal(tester, find.text(mishary));
     // Not on the phone: says so, with its size.
     expect(
       find.descendant(
-        of: duaRow(shaarawy),
+        of: duaRow(mishary),
         matching: find.textContaining('يُنزَّل عند اختياره'),
       ),
       findsOneWidget,
     );
-    await tapInDuaRow(tester, shaarawy, 'استماع');
+    await tapInDuaRow(tester, mishary, 'استماع');
     expect(h.platform.previews.single, isA<StreamPreview>());
 
     final gate = h.store.gate = Completer<void>();
-    await tester.tap(find.text(shaarawy));
+    await tester.tap(find.text(mishary));
     await tester.pump();
     expect(
       find.descendant(
-        of: duaRow(shaarawy),
+        of: duaRow(mishary),
         matching: find.byType(CircularProgressIndicator),
       ),
       findsOneWidget,
     );
     // Still the bundled one until it is on the phone.
-    expect(h.adhan.settings.dua, AdhanDua.mishary);
+    expect(h.adhan.settings.dua, AdhanDua.shaarawy);
     gate.complete();
     await tester.pumpAndSettle();
-    expect(h.store.saved, contains(kShaarawyDuaVoice.id));
-    expect(h.adhan.settings.dua, AdhanDua.shaarawy);
+    expect(h.store.saved, contains(kMisharyDuaVoice.id));
+    expect(h.adhan.settings.dua, AdhanDua.mishary);
     expect(
       find.descendant(
-        of: duaRow(shaarawy),
+        of: duaRow(mishary),
         matching: find.byIcon(Icons.check_circle_rounded),
       ),
       findsOneWidget,
@@ -700,27 +713,27 @@ void main() {
     await _tryAlert(tester);
     expect(
       h.platform.config!.duaPath,
-      endsWith('dua_after_adhan_shaarawy.audio'),
+      endsWith('dua_after_adhan_mishary.audio'),
     );
-    expect(h.platform.config!.duaRecording, 'dua_after_adhan_mishary');
+    expect(h.platform.config!.duaRecording, 'dua_after_adhan_shaarawy');
 
     // Deleted: the bundled one is chosen again.
-    await _reveal(tester, find.text(shaarawy), up: true);
-    await tapInDuaRow(tester, shaarawy, 'حذف التنزيل');
-    expect(h.store.saved, isNot(contains(kShaarawyDuaVoice.id)));
-    expect(h.adhan.settings.dua, AdhanDua.mishary);
+    await _reveal(tester, find.text(mishary), up: true);
+    await tapInDuaRow(tester, mishary, 'حذف التنزيل');
+    expect(h.store.saved, isNot(contains(kMisharyDuaVoice.id)));
+    expect(h.adhan.settings.dua, AdhanDua.shaarawy);
   });
 
   testWidgets('a chosen dua whose file is gone: the bundled one is shown in '
       'use, and plays', (tester) async {
     final h = await _pump(
       tester,
-      settings: const AdhanSettings(dua: AdhanDua.shaarawy),
+      settings: const AdhanSettings(dua: AdhanDua.mishary),
     );
-    await _reveal(tester, find.text(shaarawy));
+    await _reveal(tester, find.text(mishary));
     expect(
       find.descendant(
-        of: duaRow(mishary),
+        of: duaRow(shaarawy),
         matching: find.byIcon(Icons.check_circle_rounded),
       ),
       findsOneWidget,
@@ -734,24 +747,24 @@ void main() {
   ) async {
     final h = await _pump(tester);
     h.store.failWith = VoiceDownloadFailure.network;
-    await _reveal(tester, find.text(shaarawy));
-    await tester.tap(find.text(shaarawy));
+    await _reveal(tester, find.text(mishary));
+    await tester.tap(find.text(mishary));
     await tester.pumpAndSettle();
     expect(
       find.descendant(
-        of: duaRow(shaarawy),
+        of: duaRow(mishary),
         matching: find.text('تعذّر التنزيل. تحقق من الاتصال وأعد المحاولة.'),
       ),
       findsOneWidget,
     );
-    expect(h.adhan.settings.dua, AdhanDua.mishary);
+    expect(h.adhan.settings.dua, AdhanDua.shaarawy);
   });
 
   testWidgets('the dua rows fit with large text on a narrow phone', (
     tester,
   ) async {
     await _pump(tester, size: const Size(320, 700), textScale: 2);
-    await _reveal(tester, find.text(shaarawy));
+    await _reveal(tester, find.text(mishary));
     expect(tester.takeException(), isNull);
   });
 }

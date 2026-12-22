@@ -113,6 +113,15 @@ flutter:
     # before the prayers as iOS notification sounds; iOS only.
     - path: assets/adhan/ios/
       platforms: [ios]
+    # The whole adhan and the dua after it, which iOS plays in the app: its
+    # notification plays 30 seconds at most (D-182). The files Android carries
+    # in res/raw, so there is one copy of each; iOS only.
+    - path: android/app/src/main/res/raw/adhan_default.m4a
+      platforms: [ios]
+    - path: android/app/src/main/res/raw/adhan_fajr.m4a
+      platforms: [ios]
+    - path: android/app/src/main/res/raw/dua_after_adhan_shaarawy.m4a
+      platforms: [ios]
     # The app's id on Shorebird, which its updater reads; no secret in it.
     - shorebird.yaml
   fonts:

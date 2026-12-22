@@ -57,6 +57,10 @@ Future<void> openReminder(
     target = ReminderPayload.prayerAlarms;
   } else if (ReminderPayload.isUpcomingAlarm(target)) {
     target = ReminderPayload.prayerAlarms;
+  } else if (ReminderPayload.adhanNoticeOf(target) != null) {
+    // The adhan's own notice opens the prayer times; the adhan itself is
+    // started by `InAppAdhan`, which listens to the same taps.
+    target = ReminderPayload.prayerTimes;
   }
   final surah = ReminderPayload.surah(target);
   final collection = ReminderPayload.collectionId(target);

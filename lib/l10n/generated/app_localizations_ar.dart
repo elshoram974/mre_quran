@@ -461,12 +461,8 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get creditsAudioDuaMishary =>
-      'الدعاء بعد الأذان بصوت الشيخ مشاري العفاسي: من تسجيل الأذان نفسه على archive.org.';
-
-  @override
   String get creditsAudioDuaShaarawy =>
-      'الدعاء بعد الأذان بصوت الشيخ محمد متولي الشعراوي (يُنزَّل عند اختياره): archive.org (أدعية الشيخ الشعراوي، الملف الأول).';
+      'الدعاء بعد الأذان بصوت الشيخ محمد متولي الشعراوي: archive.org (أدعية الشيخ الشعراوي، الملف الأول).';
 
   @override
   String get creditsAudioIntro =>
@@ -1881,6 +1877,16 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get adhanStopAction => 'إيقاف الأذان';
+
+  @override
+  String get adhanWholeHint =>
+      'الإشعار على iPhone يشغّل نحو ٣٠ ثانية فقط. اضغط عليه لتسمع الأذان كاملًا ثم الدعاء بعده، وإن كان التطبيق مفتوحًا فإنه يُرفع كاملًا من تلقاء نفسه.';
+
+  @override
+  String get adhanPlayingNow => 'الأذان يُرفع الآن';
+
+  @override
+  String get adhanPlayingStopHint => 'اضغط هنا لإيقافه';
 
   @override
   String get adhanChannelName => 'الأذان';

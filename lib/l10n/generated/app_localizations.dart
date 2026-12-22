@@ -904,16 +904,10 @@ abstract class AppLocalizations {
     String license,
   );
 
-  /// No description provided for @creditsAudioDuaMishary.
-  ///
-  /// In en, this message translates to:
-  /// **'The dua after the adhan by Sheikh Mishary Alafasy: from his adhan recording on archive.org.'**
-  String get creditsAudioDuaMishary;
-
   /// No description provided for @creditsAudioDuaShaarawy.
   ///
   /// In en, this message translates to:
-  /// **'The dua after the adhan by Sheikh Muhammad Metwalli Al-Shaarawy (downloaded when chosen): archive.org (Sheikh Al-Shaarawy\'s duas, first file).'**
+  /// **'The dua after the adhan by Sheikh Muhammad Metwalli Al-Shaarawy: archive.org (Sheikh Al-Shaarawy\'s duas, first file).'**
   String get creditsAudioDuaShaarawy;
 
   /// No description provided for @creditsAudioIntro.
@@ -3261,6 +3255,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stop the adhan'**
   String get adhanStopAction;
+
+  /// No description provided for @adhanWholeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'On iPhone the notification plays only about 30 seconds. Tap it to hear the whole adhan and then the dua; with the app open, the whole adhan plays by itself.'**
+  String get adhanWholeHint;
+
+  /// No description provided for @adhanPlayingNow.
+  ///
+  /// In en, this message translates to:
+  /// **'The adhan is playing'**
+  String get adhanPlayingNow;
+
+  /// No description provided for @adhanPlayingStopHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap here to stop it'**
+  String get adhanPlayingStopHint;
 
   /// No description provided for @adhanChannelName.
   ///

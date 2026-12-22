@@ -69,7 +69,8 @@ the store sees no location foreground service.
   linked to the person, not used for tracking.
 - **Notifications:** local only. No push. `UIBackgroundModes` holds `fetch` and `audio`: `fetch` for the background refresh
   that plans the alerts again (D-106), `audio` so a recitation the person starts keeps playing with the screen
-  off and shows in Now Playing and on the lock screen.
+  off and shows in Now Playing and on the lock screen, and so the whole adhan, which the person starts by tapping
+  its notification (a notification plays 30 seconds at most, D-182), is not cut when the screen locks.
 - **Remote Config (Firebase):** sends the Firebase installation ID to read the app's settings from afar. Not
   linked to the person, not used for tracking; review whether App Store Connect asks for "Device ID" under App
   Functionality.

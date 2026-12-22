@@ -6,16 +6,20 @@ What plays at prayer time, in order (Android, `AdhanAudio.steps`):
    `announce_jumuah` on Fridays). **No recording yet** (see the licence list below). The Adhan page offers the
    choice only once all six are in the app; until then the step is skipped.
 2. **The adhan**: the chosen voice, and at Fajr the chosen *Fajr* voice, which says "الصلاة خير من النوم".
-3. **The dua after the adhan**, "اللهم رب هذه الدعوة التامة…" (Bukhari 614), in Sheikh Mishary Alafasy's voice
-   (`res/raw/dua_after_adhan_mishary.m4a`, bundled, the default) or Sheikh Al-Shaarawy's
-   (`dua_after_adhan_shaarawy`, downloaded from the media repository when it is chosen, `docs/DECISIONS.md` D-064).
-   Each can be heard on the Adhan page, the second from the network before it is downloaded. If the chosen one's
-   file is gone, the bundled one plays.
+3. **The dua after the adhan**, "اللهم رب هذه الدعوة التامة…" (Bukhari 614), in Sheikh Muhammad Metwalli
+   Al-Shaarawy's voice (`res/raw/dua_after_adhan_shaarawy.m4a`, bundled, the default) or Sheikh Mishary Alafasy's
+   (`dua_after_adhan_mishary`, downloaded from the media repository when it is chosen). Until D-182 the two were
+   the other way round (`docs/DECISIONS.md` D-064). Each can be heard on the Adhan page, the second from the
+   network before it is downloaded. If the chosen one's file is gone or not downloaded yet, the bundled one plays.
 
-Each part can be turned off on the Adhan page. iOS cannot play an adhan by itself: there the alert at prayer
-time rings with the first 29.5 seconds of the bundled adhan (`assets/adhan/ios/adhan_regular.caf`), or of the
-Fajr adhan at Fajr (`adhan_fajr.caf`), cut by the same build tool and bundled for iOS only (`docs/DECISIONS.md`
-D-039).
+Each part can be turned off on the Adhan page. iOS cannot play an adhan by itself, and a notification plays 30
+seconds of sound at most: there the alert at prayer time rings with the first 29.5 seconds of the bundled adhan
+(`assets/adhan/ios/adhan_regular.caf`), or of the Fajr adhan at Fajr (`adhan_fajr.caf`), cut by the same build
+tool and bundled for iOS only (`docs/DECISIONS.md` D-039). Tapping the notification, or the notification
+arriving with the app open, plays the whole of the same recording and then the bundled dua in the app
+(D-182): the iOS bundle lists `res/raw/adhan_default.m4a`, `adhan_fajr.m4a` and
+`dua_after_adhan_shaarawy.m4a` as its own assets (`pubspec.yaml`, `platforms: [ios]`), so each file has one
+copy in the repository.
 
 ## How the files are made
 
@@ -123,8 +127,8 @@ repository (branch `global`); every new media file goes there; see its `README.m
 |---|---|---|---|---|
 | `default` (bundled, `adhan_default.m4a`) | Adhan | Nasser Al-Qatami, [abodehq/Athan-MP3](https://github.com/abodehq/Athan-MP3/tree/cf1a9dd4f1e5e10009439099c5af74479ad332c0/Sounds); original `b30f4e2c…6b92fbe` | `d275029f…74cad298` | 1,080,038 |
 | `default_fajr` (bundled, `adhan_fajr.m4a`) | Fajr | Mishary Rashid Alafasy, Maqam Hijaz, [archive.org](https://archive.org/details/adhan-call-to-prayer-mishary-rashid-alafasy-fajr-maqam-hijaz-hd-320-kbps-1) | `12dc0334…50ffea2` | 1,818,143 |
-| dua (bundled, `dua_after_adhan_mishary.m4a`) | Dua | The same Mishary recording as `mishary_alafasy`, from 3:55 | `9fada8bd…f89647f4` | 143,511 |
-| `dua_after_adhan_shaarawy` (downloaded) | Dua | Sheikh Al-Shaarawy, the whole first file of [his duas on archive.org](https://archive.org/details/AD3YA---SHEKH---METOLLYAL---SHA3RAWY---MP3---Qass--nabwy--MP3) (68 s, kept at 64 kb/s) | `d03e57bf…e268bc2` (562,360 B, cleaned); original `e23caaf9…bbaefb49` | 1,092,127 |
+| `dua_after_adhan_shaarawy` (bundled, `dua_after_adhan_shaarawy.m4a`; the media repository keeps it too, for versions of the app before D-182 that download it) | Dua | Sheikh Al-Shaarawy, the whole first file of [his duas on archive.org](https://archive.org/details/AD3YA---SHEKH---METOLLYAL---SHA3RAWY---MP3---Qass--nabwy--MP3) (68 s, kept at 64 kb/s) | `d03e57bf…e268bc2` (562,360 B, cleaned); original `e23caaf9…bbaefb49` | 1,092,127 |
+| `dua_after_adhan_mishary` (downloaded) | Dua | The same Mishary recording as `mishary_alafasy`, from 3:55 (17 s, kept at 64 kb/s; a cut, so no original to fall back to) | `9fada8bd…f89647f4` | 143,511 |
 | `egypt_harak` | Adhan | Abdulnasser Harak, Egypt, [archive.org](https://archive.org/details/adhan-from-egypt-abdulnasser-harak) | `8183c49c…c14590b` (2,616,292 B, cleaned); original `38a60f60…0d4c648` | 4,323,885 |
 | `mishary_alafasy` | Adhan | Mishary Rashid Alafasy, [archive.org](https://archive.org/details/VeryBeautifulAdhaanByMisharyAlAfasy), up to 3:51 | `fbacac1c…c889ca6` (2,828,271 B, cleaned); original `abba1e6a…b086a627` | 4,124,871 |
 | `makkah_ali_mullah_fajr` | Fajr | Ali Mullah, the Grand Mosque, 6 Sep 2013, [archive.org](https://archive.org/details/MakkahFajrAdhan6913SheikhAliMullah) | `644c3b8a…817c25d` (2,936,610 B, cleaned); original `da68a481…b67a9ec` | 2,911,537 |
@@ -148,13 +152,13 @@ Domain Mark 1.0 by its uploader, which does not prove the muezzin agreed).
 | What | Whose permission | Why |
 |---|---|---|
 | Nasser Al-Qatami: adhan (the bundled default), and its opening takbir (the prayer alarms' sound) | Nasser Al-Qatami or his office | Bundled in the app: settle first |
-| Mishary Alafasy: Fajr adhan and dua after the adhan (bundled), adhan (downloadable) | Mishary Rashid Alafasy or his office (his recordings are published commercially) | Bundled in the app: settle first |
+| Mishary Alafasy: Fajr adhan (bundled), adhan and dua after the adhan (downloadable) | Mishary Rashid Alafasy or his office (his recordings are published commercially) | The Fajr adhan is bundled in the app: settle first |
 | Mansoor Az-Zahrani: Fajr adhan | Mansoor Az-Zahrani or his office | Downloadable |
 | Malek Chebae: Fajr adhan | Malek Chebae | Downloadable |
 | Ali Mullah, live from the Grand Mosque | The General Authority for the Affairs of the Two Holy Mosques (it broadcasts the adhan), and the person who recorded it | Downloadable |
 | Abdulnasser Harak | Abdulnasser Harak; confirm the Public Domain Mark | Downloadable |
 | **Announcements** "حان الآن موعد أذان …" (fajr, dhuhr, asr, maghrib, isha, jumuah) | Whoever records them: best recorded for the app, by a voice artist who signs the rights over | Not found anywhere usable. Add as `res/raw/announce_<name>.m4a` through the build tool |
-| **Sheikh Al-Shaarawy's dua after the adhan** (downloadable) | The rights holder of the recording (the broadcaster that produced it, or the Sheikh's heirs) | Taken from an archive.org upload with no licence. Its wording adds «والدرجة الرفيعة», which is not in Bukhari 614 |
+| **Sheikh Al-Shaarawy's dua after the adhan** (**bundled** since D-182: the owner chose to ship it as the default) | The rights holder of the recording (the broadcaster that produced it, or the Sheikh's heirs) | Taken from an archive.org upload with no licence, and now it ships inside the app, not on demand: settle first. Its wording adds «والدرجة الرفيعة», which is not in Bukhari 614. The owner decided to ship it |
 
 When a licence arrives: put its name and link in the recording's entry in `tool/audio/adhan_sources.json`
 (the build tool then writes it into the catalogue), and record the permission in `docs/PERMISSION_REQUESTS.md`.

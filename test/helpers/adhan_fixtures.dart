@@ -99,17 +99,17 @@ const AdhanVoice kFallbackVoice = AdhanVoice(
   ),
 );
 
-/// The dua after the adhan that is downloaded (Sheikh Al-Shaarawy's).
-const AdhanVoice kShaarawyDuaVoice = AdhanVoice(
-  id: 'dua_after_adhan_shaarawy',
-  titles: {'ar': 'محمد متولي الشعراوي', 'en': 'Muhammad Metwalli Al-Shaarawy'},
+/// The dua after the adhan that is downloaded (Sheikh Mishary Alafasy's).
+const AdhanVoice kMisharyDuaVoice = AdhanVoice(
+  id: 'dua_after_adhan_mishary',
+  titles: {'ar': 'مشاري راشد العفاسي', 'en': 'Mishary Rashid Alafasy'},
   places: {'ar': 'الدعاء بعد الأذان', 'en': 'The dua after the adhan'},
-  bytes: 562360,
+  bytes: 143511,
   sha256: kVoiceSha256,
-  url: 'https://example.test/global/dua_after_adhan_shaarawy.m4a',
+  url: 'https://example.test/global/dua_after_adhan_mishary.m4a',
   extension: 'm4a',
-  sourceUrl: 'https://example.test/shaarawy',
-  credit: 'Sheikh Al-Shaarawy',
+  sourceUrl: 'https://example.test/mishary',
+  credit: 'Sheikh Mishary Alafasy',
   kind: AdhanKind.dua,
 );
 
@@ -127,7 +127,7 @@ class FakeAdhanCatalog implements AdhanCatalogSource {
       kMadinahVoice,
       kMakkahVoice,
       kFajrVoice,
-      kShaarawyDuaVoice,
+      kMisharyDuaVoice,
     ],
   ]);
 

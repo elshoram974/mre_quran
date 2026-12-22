@@ -60,7 +60,7 @@ class AdhanAlertConfig {
     this.fajrVoicePath,
     this.announce = true,
     this.duaAfter = true,
-    this.duaRecording = 'dua_after_adhan_mishary',
+    this.duaRecording = 'dua_after_adhan_shaarawy',
     this.duaPath,
     required this.stopWhenFlipped,
     this.stopWithVolumeKeys = true,

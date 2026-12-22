@@ -5,13 +5,17 @@ import 'adhan_voice.dart';
 /// Whose voice says the dua after the adhan. One ships with the app and
 /// plays unless another is chosen; the other is a catalogue voice
 /// ([AdhanKind.dua]), heard from the network or downloaded first.
+///
+/// The names are what the phone saved before the bundled one changed
+/// (`docs/DECISIONS.md` D-182): a person who saved [mishary] keeps it, and
+/// it plays once it is downloaded.
 enum AdhanDua {
-  /// Sheikh Mishary Rashid Alafasy, the voice of the bundled Fajr adhan.
-  /// Ships with the app.
-  mishary(recording: 'dua_after_adhan_mishary'),
+  /// Sheikh Muhammad Metwalli Al-Shaarawy. Ships with the app.
+  shaarawy(recording: 'dua_after_adhan_shaarawy'),
 
-  /// Sheikh Muhammad Metwalli Al-Shaarawy. Downloaded on demand.
-  shaarawy(voiceId: 'dua_after_adhan_shaarawy');
+  /// Sheikh Mishary Rashid Alafasy, the voice of the Fajr adhan. Downloaded
+  /// on demand.
+  mishary(voiceId: 'dua_after_adhan_mishary');
 
   const AdhanDua({this.recording, this.voiceId});
 
@@ -23,7 +27,7 @@ enum AdhanDua {
 
   /// The one that ships with the app: it plays when the chosen one is not on
   /// the phone.
-  static const AdhanDua bundled = mishary;
+  static const AdhanDua bundled = shaarawy;
 
   /// The bundled recording that plays when nothing else can.
   static String get bundledRecording => bundled.recording!;

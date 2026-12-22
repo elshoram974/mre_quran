@@ -467,12 +467,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get creditsAudioDuaMishary =>
-      'The dua after the adhan by Sheikh Mishary Alafasy: from his adhan recording on archive.org.';
-
-  @override
   String get creditsAudioDuaShaarawy =>
-      'The dua after the adhan by Sheikh Muhammad Metwalli Al-Shaarawy (downloaded when chosen): archive.org (Sheikh Al-Shaarawy\'s duas, first file).';
+      'The dua after the adhan by Sheikh Muhammad Metwalli Al-Shaarawy: archive.org (Sheikh Al-Shaarawy\'s duas, first file).';
 
   @override
   String get creditsAudioIntro =>
@@ -1897,6 +1893,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adhanStopAction => 'Stop the adhan';
+
+  @override
+  String get adhanWholeHint =>
+      'On iPhone the notification plays only about 30 seconds. Tap it to hear the whole adhan and then the dua; with the app open, the whole adhan plays by itself.';
+
+  @override
+  String get adhanPlayingNow => 'The adhan is playing';
+
+  @override
+  String get adhanPlayingStopHint => 'Tap here to stop it';
 
   @override
   String get adhanChannelName => 'Adhan';

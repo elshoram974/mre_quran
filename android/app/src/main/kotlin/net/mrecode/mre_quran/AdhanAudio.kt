@@ -9,6 +9,9 @@ import java.io.File
 
 /** Builds the players for the adhan and for previews. */
 internal object AdhanAudio {
+    /** The dua after the adhan that ships with the app (`res/raw`). */
+    private const val BUNDLED_DUA = "dua_after_adhan_shaarawy"
+
     /** How the alert sounds: as an alarm, so it follows the alarm volume. */
     fun alarmAttributes(): AudioAttributes = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_ALARM)
@@ -40,10 +43,16 @@ internal object AdhanAudio {
         steps += { savedFile(context, path, attributes) ?: bundled(context, attributes, fajr) }
         if (config.optBoolean("duaAfter", true)) {
             // A downloaded dua when one is chosen and still there; else the
-            // one that ships with the app.
+            // one that ships with the app. A plan made by an older version
+            // of the app names the dua that shipped then (Mishary's, no
+            // longer bundled): the bundled one plays instead, never silence.
             val duaPath = config.optString("duaPath").takeIf { it.isNotEmpty() && it != "null" }
-            val dua = config.optString("duaRecording", "dua_after_adhan_mishary")
-            steps += { savedFile(context, duaPath, attributes) ?: raw(context, dua, attributes) }
+            val dua = config.optString("duaRecording", BUNDLED_DUA)
+            steps += {
+                savedFile(context, duaPath, attributes)
+                    ?: raw(context, dua, attributes)
+                    ?: raw(context, BUNDLED_DUA, attributes)
+            }
         }
         return steps
     }

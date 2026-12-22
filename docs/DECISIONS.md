@@ -738,6 +738,8 @@
   until they download it.
 - **Also:** each voice card on the Adhan page now watches only its own state, so a download's progress no longer
   rebuilds the whole page.
+- **Amended (D-182):** the two changed places. Al-Shaarawy's is the one that ships and the default, and Mishary's is
+  the catalogue voice that is downloaded.
 
 ## D-065: Android keeps every prayer notice itself, handed over in one call
 
@@ -2915,3 +2917,85 @@ the same cache.
 - **Needs the owner:** Remote Config's `enabled_features` published in the console lists the features that are on, so
   `tasbih` must be added there, or the tile stays off after the first fetch. The template in `firebase/` has it and
   the new `rating_prompt` (do not `firebase deploy` it, `docs/CI_KEYS.md`).
+
+## D-182: The whole adhan on iPhone, and Al-Shaarawy's dua is the one that ships
+
+- **Asked:** the owner (2026-12-21): the adhan on iPhone is cut short; and "عاوز صوت الشعراوي هو الاساسي بعد الاذان",
+  with Mishary Alafasy's the one that is downloaded.
+- **Why it is cut:** iOS plays at most 30 seconds of a notification's sound (a longer one is not supported and the
+  default sound plays). Muslim Pro's help centre and other adhan apps say the same; the way to hear all of it is to
+  tap the notification, which opens the app and plays it in full. AlarmKit's custom sounds are reported to stop at
+  about 30 seconds and not loop (bugs across iOS 26.x), so the adhan does not use it. Chained notifications (the 64
+  pending-notification limit), critical alerts (Apple's entitlement) and silent audio kept alive in the background
+  (App Review 2.5.4, D-039) are not done.
+- **Decision (iPhone only; Android is unchanged):**
+  - The notification keeps its 29.5-second clip (D-039). It ends in a 2-second fade: measured on the files, the last
+    0.1 s is at -43 dBFS (Fajr -45 dBFS) and the last sample is 0, so nothing is rebuilt.
+  - Its payload now says what it is: `adhan-notice:<time in ms>:<fajr|regular>` (`ReminderPayload.adhanNotice`), the
+    same text on the Dart and the Swift side. It opens the prayer times as before. Only the at-time alert of an adhan
+    that is on carries it; the reminder, the iqama, sunrise and the renewal keep `prayer:times`.
+  - **App open:** `AppDelegate.swift` puts a delegate (`NotificationProxy`) in front of the app delegate. When a
+    notice of that kind is about to be shown with the app open, it asks Dart (channel `net.mrecode.mre_quran/adhan_ios`,
+    `arrived`) whether the app will play the adhan. If it will, iOS shows the banner without the 30 seconds of sound,
+    so the two do not play over each other. If Dart says no, does not answer within 2 seconds, or has no handler, the
+    notice is shown as it was planned. Every other notification and every tap goes on to the app delegate and the
+    notifications plugin untouched.
+  - **Tap:** the plugin's tap and launch payloads (`reminderTapsProvider`, `launchPayload`) start the adhan, only when
+    the notice's time is at most 5 minutes ago (`inAppAdhanWindow`): an old notice left on the lock screen opens the
+    prayer times and plays nothing. A clock read up to 2 minutes before the time still counts (the clock may have been
+    set back, D-159); anything further is stale. One notice starts the adhan once: the banner of one that started it
+    with the app open, tapped, does not start it again, and the launch payload that arrives twice plays once
+    (`decideInAppAdhan`, tested).
+  - **What plays:** the adhan the notification rings with (the bundled one, the Fajr adhan at Fajr: iPhone has no
+    voice to choose, D-039), then the bundled dua when the dua is on. Not the announcement of the prayer, which
+    Android plays first and the app has no recording of (`docs/AUDIO_SOURCES.md`). It plays only while the adhan
+    is on in the settings and the `adhan` feature is on.
+  - **Silent switch:** with the app open the phone's ring/silent switch silences the adhan, as it silences the
+    notification's sound (category ambient); a tap, or a recitation that was playing, is a person listening, and
+    plays whatever the switch says (category playback). The audio session is given back as it was found.
+  - **Recitation:** two players of one app do not interrupt each other on iOS, so the adhan pauses a recitation that
+    is playing and plays it again afterwards, unless the person has played something else meanwhile
+    (`AdhanRecitationGate`).
+  - **Stop:** while it plays, a card at the top of every screen says so and stops it with a tap
+    (`InAppAdhanScope`). It is not on the lock screen: if the person locks the phone the adhan goes on (the `audio`
+    background mode, D-106) with the volume buttons to quiet it.
+  - **The files:** the iOS bundle lists `res/raw/adhan_default.m4a`, `adhan_fajr.m4a` and
+    `dua_after_adhan_shaarawy.m4a` as its own assets (`platforms: [ios]`), so there is one copy of each in the
+    repository; +3.46 MB (1,080,038 + 1,818,143 + 562,360 bytes) in the iOS app.
+  - **The Adhan page on iPhone** says it under its existing notice (`adhanWholeHint`): the notification plays about
+    30 seconds because of the iPhone, tap it to hear the whole adhan; with the app open it plays by itself. "Try the
+    alert" sends the same notice, so trying it is the real thing.
+- **The dua after the adhan:** Sheikh Al-Shaarawy's recording is the one that ships (Android `res/raw`, iOS asset) and
+  the default; Sheikh Mishary Alafasy's (the cut from his adhan recording, 17 s, 143,511 bytes, SHA-256
+  `9fada8bd…89647f4`) leaves the app and is published in the media repository as `adhan/dua_after_adhan_mishary.m4a`,
+  a catalogue voice of kind `dua` that is downloaded on demand exactly as Al-Shaarawy's was (D-064). Its cut has no
+  original to fall back to, so the entry has no `fallback`.
+  - **Settings:** the saved names stay (`mishary`, `shaarawy`). A person whose saved choice is Mishary keeps it:
+    his dua plays once it is downloaded, and until then the bundled one plays and is shown as in use (it was already
+    so for a chosen dua whose file was gone), never silence. The default for a new or unset choice is Al-Shaarawy.
+    The adhan's saved choices are written whole at each change, so a person who only changed another switch also
+    has `mishary` saved: for them too the bundled dua plays until Mishary's is downloaded, which is the change asked.
+  - **Plans already made:** Android keeps its alarms with the config of the version that made them, which names
+    `dua_after_adhan_mishary`. That file is no longer bundled, so the native step falls back to the bundled dua when
+    the named recording is missing (`AdhanAudio.steps`), whatever the plan says.
+  - Al-Shaarawy's file stays in the media repository: versions of the app before this one download it from there.
+- **Rights risk, the owner's decision:** `docs/AUDIO_SOURCES.md` records that Al-Shaarawy's recording was taken from an
+  archive.org upload with no licence, that nobody has given permission, and that its wording adds «والدرجة الرفيعة»,
+  which is not in the narration of Bukhari 614. Until now it was downloaded only by a person who chose it; now it
+  ships inside every copy of the app and plays by default. The owner decided this; the permission is still to be
+  obtained (`docs/AUDIO_SOURCES.md`, "Licences to obtain"), and the Fajr adhan of Mishary is bundled with the same
+  risk as before.
+- **Not done, on purpose:** the 30-second cut cannot be removed on iPhone; a lock-screen control for the in-app adhan;
+  the announcement of the prayer before the adhan on iPhone; a choice of voice on iPhone.
+- **Verified:** on an iOS simulator (iPhone, notification permission granted) with the app open, a notice 3 seconds away
+  reached `willPresent`, Dart answered `play`, the whole adhan played (`adhan_default.m4a`, 131.5 s, ended at 131.5 s),
+  the Shaarawy dua followed at once (`dua_after_adhan_shaarawy.m4a`, 68.3 s) and the stop card stopped it (at 48.8 s);
+  a first run showed the dua cut off at 0.0 s (`just_audio`'s `play()` returns at once on a player that ran to its end),
+  fixed by pausing between the recordings. On an Android arm64 emulator the alert's adhan was followed by the bundled
+  `dua_after_adhan_shaarawy` (562,360 bytes), a plan naming `dua_after_adhan_mishary` got the bundled dua too, and
+  `RawPreview('dua_after_adhan_mishary')` failed cleanly. Mishary's dua downloads from a local server serving the media
+  folder (143,511 bytes, SHA-256 `9fada8bd…`), by `curl` and by a unit test; GitHub Pages answers 404 until the folder
+  is pushed.
+- **Not verified:** the 30-second cut itself, and the sound of the silent switch and the lock screen, are heard only on
+  a real device. A tap on the notification banner (app in the background or closed) could not be driven on a simulator
+  without a pointer: the window rules and the payload are covered by unit tests only.

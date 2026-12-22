@@ -480,6 +480,46 @@ void main() {
       expect(PrayerNotifier.notificationLimit, lessThan(64));
     });
 
+    test('the alert at prayer time carries the notice that starts the whole '
+        'adhan in the app; the other notices keep their payload', () async {
+      final h = _harness(supported: false, iosSounds: true);
+      await h.turnAllOn();
+      final atTime = _atTimeNotifications(h).toList();
+      expect(atTime, isNotEmpty);
+      for (final id in atTime) {
+        final notice = h.scheduler.once[id]!;
+        final named = ReminderPayload.adhanNoticeOf(notice.payload);
+        expect(named, isNotNull, reason: '$id');
+        expect(named!.at, notice.at, reason: '$id');
+        expect(
+          named.fajr,
+          (id - PrayerAlertPlan.firstAtTimeId) % 5 == 0,
+          reason: '$id',
+        );
+      }
+      expect(
+        h.scheduler.once[PrayerAlertPlan.firstBeforeId]!.payload,
+        ReminderPayload.prayerTimes,
+      );
+    });
+
+    test('with the adhan off, the alert at prayer time only opens the prayer '
+        'times', () async {
+      final h = _harness(
+        supported: false,
+        iosSounds: true,
+        settings: const AdhanSettings(playAdhan: false),
+      );
+      await h.turnAllOn();
+      for (final id in _atTimeNotifications(h)) {
+        expect(
+          h.scheduler.once[id]!.payload,
+          ReminderPayload.prayerTimes,
+          reason: '$id',
+        );
+      }
+    });
+
     test('with the adhan off, or its sounds not in place, the alert keeps '
         'the usual sound', () async {
       final off = _harness(

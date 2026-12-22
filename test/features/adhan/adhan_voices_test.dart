@@ -70,13 +70,13 @@ void main() {
     final gate = store.gate = Completer<void>();
     final choosing = container
         .read(adhanVoicesProvider.notifier)
-        .chooseDua(AdhanDua.shaarawy);
+        .chooseDua(AdhanDua.mishary);
     await pumpEventQueue();
     leave();
     await pumpEventQueue();
     gate.complete();
     await expectLater(choosing, completes);
-    expect(adhan.settings.dua, AdhanDua.mishary);
+    expect(adhan.settings.dua, AdhanDua.shaarawy);
   });
 
   VoiceStatus statusOf(String id) =>

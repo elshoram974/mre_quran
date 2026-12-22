@@ -12,6 +12,7 @@ import '../core/widgets/snack_bars_over_modals.dart';
 import '../features/app_update/presentation/update_gate.dart';
 import '../features/adhan/application/adhan_providers.dart';
 import '../features/adhan/presentation/adhan_suggestion_scope.dart';
+import '../features/adhan/presentation/in_app_adhan_scope.dart';
 import '../features/startup/application/startup_providers.dart';
 import '../features/startup/presentation/launch_gate.dart';
 import '../features/adhkar/presentation/adhkar_widget_sync_scope.dart';
@@ -152,9 +153,11 @@ class QuranApp extends ConsumerWidget {
               child: UpdateGate(
                 child: PolicyUpdateGate(
                   child: AdhanSuggestionScope(
-                    child: AppShortcutsScope(
-                      child: AdhkarWidgetSyncScope(
-                        child: PrayerWidgetSyncScope(child: child!),
+                    child: InAppAdhanScope(
+                      child: AppShortcutsScope(
+                        child: AdhkarWidgetSyncScope(
+                          child: PrayerWidgetSyncScope(child: child!),
+                        ),
                       ),
                     ),
                   ),

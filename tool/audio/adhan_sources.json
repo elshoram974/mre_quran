@@ -30,17 +30,26 @@
     {
       "id": "dua_after_adhan_mishary",
       "kind": "dua",
-      "bundled": "dua_after_adhan_mishary",
+      "title": {
+        "ar": "مشاري راشد العفاسي",
+        "en": "Mishary Rashid Alafasy"
+      },
+      "place": {
+        "ar": "الدعاء بعد الأذان",
+        "en": "The dua after the adhan"
+      },
       "credit": "Mishary Rashid Alafasy (recitation)",
       "source": "https://archive.org/details/VeryBeautifulAdhaanByMisharyAlAfasy",
       "url": "https://archive.org/download/VeryBeautifulAdhaanByMisharyAlAfasy/Very%20Beautiful%20Adhaan%20by%20Mishary%20Al-Afasy.mp3",
       "sha256": "abba1e6a792551f73f0e02748caf03ca1a7d1811bb595820eb724878b086a627",
       "start": 235.0,
+      "bitrate": "64k",
       "checked": "Whisper transcript: «اللهم رب هذه الدعوة التامة والصلاة القائمة آت محمدًا الوسيلة والفضيلة وابعثه مقامًا محمودًا الذي وعدته» (Bukhari 614)."
     },
     {
       "id": "dua_after_adhan_shaarawy",
       "kind": "dua",
+      "bundled": "dua_after_adhan_shaarawy",
       "title": {
         "ar": "محمد متولي الشعراوي",
         "en": "Muhammad Metwalli Al-Shaarawy"
