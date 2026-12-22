@@ -182,6 +182,14 @@ reported on a phone. Measure this phase on a physical phone before and after any
   services (once agreed it is the record alone); where nothing was agreed and none is required, this repeats each
   start. The kept feature list is read in parallel with the settings. Measure `release` marks again.
 
+Before and after the sounds, permissions and dialog work of 2026-12-22 (`0a7742b9` against `123be619`), on an
+Android 17 arm64 emulator in profile mode. Start-up, three runs each: first frame drawn 0.90 to 1.10 s before and
+1.03 to 1.21 s after, the spreads overlapping. Frames, two runs each: the sheet did not change (build 3.6 to 3.5 ms,
+raster 4.3 to 4.3 ms on average); switching tabs went from 2.7 to 3.1 ms build and 6.0 to 7.0 ms raster on average,
+the worst frame from 28 to 34 ms. Too few frames on an emulator to call that a change; look at it on a phone. The
+scenario's `sheet` phase now opens the language chooser of the display settings, and puts off the offer to download
+the printed Mushaf, which covered the tab bar on a fresh install.
+
 ## Rules
 
 - Do not await independent work one after another before `runApp`. Run it in parallel.

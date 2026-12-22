@@ -41,11 +41,17 @@ void main() {
         .read(hintsProvider.notifier)
         .take(AppHint.configureAdhan);
     await tester.pumpAndSettle();
-    // A first run may offer the offline Mushaf before the reader is used.
-    if (find.text('لاحقًا').evaluate().isNotEmpty) {
-      await tester.tap(find.text('لاحقًا'));
-      await tester.pumpAndSettle();
+    // The printed Mushaf's download is offered over the reader at no fixed
+    // moment, and covers the tab bar: it is put off wherever it is met.
+    Future<void> putOffDownload() async {
+      final later = find.text('المتابعة دون تنزيل');
+      if (later.evaluate().isNotEmpty) {
+        await tester.tap(later);
+        await tester.pumpAndSettle();
+      }
     }
+
+    await putOffDownload();
     WidgetController.hitTestWarningShouldBeFatal = true;
     addTearDown(() => WidgetController.hitTestWarningShouldBeFatal = false);
 
@@ -55,16 +61,22 @@ void main() {
     }
 
     Future<void> tapTab(int index) async {
-      final tabs = find.descendant(
-        of: find.byType(ExpandingNavBar),
-        matching: find.byType(InkWell),
-      );
-      await tester.tapAt(tester.getCenter(tabs.at(index), warnIfMissed: false));
-      await tester.pumpAndSettle();
-      expect(
-        tester.widget<ExpandingNavBar>(find.byType(ExpandingNavBar)).index,
-        index,
-      );
+      int shown() =>
+          tester.widget<ExpandingNavBar>(find.byType(ExpandingNavBar)).index;
+      // The offer may come between the tap and the bar: one more try.
+      for (var attempt = 0; attempt < 2; attempt++) {
+        await putOffDownload();
+        final tabs = find.descendant(
+          of: find.byType(ExpandingNavBar),
+          matching: find.byType(InkWell),
+        );
+        await tester.tapAt(
+          tester.getCenter(tabs.at(index), warnIfMissed: false),
+        );
+        await tester.pumpAndSettle();
+        if (shown() == index) break;
+      }
+      expect(shown(), index);
     }
 
     // The pages reached from the prayer times and the settings, opened by
@@ -123,13 +135,16 @@ void main() {
           await tapTab(tab);
         }
       },
+      // The language chooser of the display settings, which opens in a sheet.
       'sheet': () async {
-        await tapTab(3);
+        unawaited(router().push<void>(AppRoute.settingsView.path));
+        await tester.pumpAndSettle();
         await tester.tap(find.byType(AppSelectField<String>).first);
         await tester.pumpAndSettle();
         await tester.tapAt(const Offset(20, 120));
         await tester.pumpAndSettle();
-        await tapTab(0);
+        router().pop();
+        await tester.pumpAndSettle();
       },
       'index_open': () async {
         if (find.byTooltip('الفهرس').hitTestable().evaluate().isEmpty) {
