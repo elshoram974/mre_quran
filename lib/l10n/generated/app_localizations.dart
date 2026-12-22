@@ -9414,6 +9414,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Alarms are not allowed'**
   String get permAlarmKitTitle;
+
+  /// No description provided for @alarmsBatteryNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery saving can stop an alarm or hold it back. Open the app\'s settings, then Battery, and choose Unrestricted (on some phones: No restrictions, or turn on Auto-start).'**
+  String get alarmsBatteryNote;
 }
 
 class _AppLocalizationsDelegate

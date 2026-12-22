@@ -3917,5 +3917,6 @@
   "alarmsMissedTitle": "You missed alarms",
   "alarmMissedHint": "It did not ring on time: the phone was off, the app was stopped, or exact timing was not allowed. Open the app to check the permissions.",
   "alarmMissedChannel": "Missed alarms",
-  "permAlarmKitTitle": "Alarms are not allowed"
+  "permAlarmKitTitle": "Alarms are not allowed",
+  "alarmsBatteryNote": "Battery saving can stop an alarm or hold it back. Open the app's settings, then Battery, and choose Unrestricted (on some phones: No restrictions, or turn on Auto-start)."
 }

@@ -93,12 +93,14 @@ class _AdhanBatteryNoticeState extends ConsumerState<AdhanBatteryNotice> {
         ),
       );
     }
+    // On the alarms' own page it is the alarms it speaks of.
+    final note = widget.forAlarms
+        ? l10n.alarmsBatteryNote
+        : l10n.adhanBatteryNote;
     return Padding(
       padding: const EdgeInsetsDirectional.only(top: AppTokens.spaceSmall),
       child: AppNotice(
-        autostart
-            ? '${l10n.adhanBatteryNote}\n${l10n.adhanAutostartNote}'
-            : l10n.adhanBatteryNote,
+        autostart ? '$note\n${l10n.adhanAutostartNote}' : note,
         important: true,
         icon: Icons.battery_alert_outlined,
         action: Wrap(

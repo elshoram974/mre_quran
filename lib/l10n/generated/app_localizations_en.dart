@@ -5761,4 +5761,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get permAlarmKitTitle => 'Alarms are not allowed';
+
+  @override
+  String get alarmsBatteryNote =>
+      'Battery saving can stop an alarm or hold it back. Open the app\'s settings, then Battery, and choose Unrestricted (on some phones: No restrictions, or turn on Auto-start).';
 }

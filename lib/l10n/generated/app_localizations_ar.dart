@@ -5740,4 +5740,8 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get permAlarmKitTitle => 'المنبهات غير مسموحة';
+
+  @override
+  String get alarmsBatteryNote =>
+      'قد يمنع توفير البطارية المنبه أو يؤخّره. افتح إعدادات التطبيق، ثم «البطارية»، واختر «غير مقيّد» (وفي بعض الهواتف: «بلا قيود»، أو فعّل «التشغيل التلقائي»).';
 }
