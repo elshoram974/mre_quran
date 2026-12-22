@@ -305,13 +305,16 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
     if (!ref.mounted) return;
     var place = current.place;
     if (fresh != null && place == saved) {
-      final next = saved != null && saved.distanceKm(fresh) <= _samePlaceKm
-          ? saved.withAltitude(fresh.altitude ?? saved.altitude)
+      // Built on the place held now, not on [saved]: its name may have been
+      // found while the fix was coming, and would be lost and asked for again.
+      final held = place;
+      final next = held != null && held.distanceKm(fresh) <= _samePlaceKm
+          ? held.withAltitude(fresh.altitude ?? held.altitude)
           : fresh;
-      if (next != saved || next.altitude != saved?.altitude) {
+      if (next != held || next.altitude != held?.altitude) {
         place = next;
         var settings = current.settings;
-        final moved = saved != null && saved.distanceKm(next) > _sameHeightKm;
+        final moved = held != null && held.distanceKm(next) > _sameHeightKm;
         if (moved && settings.elevation != null) {
           settings = settings.copyWith(automaticElevation: true);
           unawaited(_repository.saveSettings(settings));
@@ -382,7 +385,9 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
     if (current.place?.name != null && current.place?.nameLanguage == code) {
       return;
     }
-    final named = place.withName(
+    // On the place held now, which may have a newer height than the one asked
+    // about.
+    final named = current.place!.withName(
       name.text,
       language: code,
       source: name.source,

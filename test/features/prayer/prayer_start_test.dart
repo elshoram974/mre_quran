@@ -139,6 +139,49 @@ void main() {
     expect(names.asked, isEmpty);
   });
 
+  test('a name found before the fix is kept, and not asked again', () async {
+    repository.place = PrayerPlace(30.0444, 31.2357);
+    names = FakePlaceNameSource('Cairo');
+    final c = start();
+    await c.read(prayerProvider.future);
+    await pumpEventQueue();
+    expect(c.read(prayerProvider).value!.place!.name, 'Cairo');
+    // The phone's height comes after the name, and differs from the saved one.
+    location.fix.complete(PrayerPlace(30.0445, 31.2358, altitude: 40));
+    await pumpEventQueue();
+    expect(c.read(prayerProvider).value!.place!.name, 'Cairo');
+    expect(repository.place!.name, 'Cairo');
+    expect(names.asked, hasLength(1));
+  });
+
+  test('a name found after the fix keeps the height the phone read', () async {
+    final slow = _SlowNames();
+    repository.place = PrayerPlace(30.0444, 31.2357);
+    final c = ProviderContainer(
+      overrides: [
+        placeNameSourceProvider.overrideWithValue(slow),
+        reminderSchedulerProvider.overrideWithValue(scheduler),
+        prayerSoonPlatformProvider.overrideWithValue(soon),
+        locationSourceProvider.overrideWithValue(location),
+        prayerRepositoryProvider.overrideWithValue(repository),
+        clockProvider.overrideWithValue(() => DateTime(2026, 10, 8, 3)),
+        settingsRepositoryProvider.overrideWithValue(
+          MemorySettingsRepository(),
+        ),
+      ],
+    );
+    addTearDown(c.dispose);
+    await c.read(prayerProvider.future);
+    location.fix.complete(PrayerPlace(30.0445, 31.2358, altitude: 40));
+    await pumpEventQueue();
+    slow.name.complete('Cairo');
+    await pumpEventQueue();
+    final place = c.read(prayerProvider).value!.place!;
+    expect(place.name, 'Cairo');
+    expect(place.altitude, 40);
+    expect(repository.place!.altitude, 40);
+  });
+
   test(
     'a fix far away becomes the place, named afresh and planned for',
     () async {
