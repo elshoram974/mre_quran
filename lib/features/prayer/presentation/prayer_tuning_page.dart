@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mre_fields/mre_fields.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/maps/google_storage.dart' show PlaceSource;
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/time/ticking_clock.dart';
@@ -11,6 +12,7 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_group_card.dart';
 import '../../../core/widgets/app_inert.dart';
 import '../../../core/widgets/app_notice.dart';
+import '../../../core/widgets/place_name_credit.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_segmented_control.dart';
@@ -172,6 +174,7 @@ class _SummaryCard extends ConsumerWidget {
             ),
             style: theme.textTheme.titleSmall,
           ),
+          if (place.nameSource == PlaceSource.google) const PlaceNameCredit(),
           const SizedBox(height: 8),
           if (changes.isEmpty)
             Text(

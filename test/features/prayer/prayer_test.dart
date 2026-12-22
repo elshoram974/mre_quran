@@ -1,6 +1,9 @@
+import 'dart:ui' show Locale;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geocoding/geocoding.dart' show Placemark;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mre_quran/core/maps/google_storage.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler_provider.dart';
 import 'package:mre_quran/core/time/ticking_clock.dart';
@@ -595,28 +598,63 @@ void main() {
       expect(named.withName(null).name, isNull);
     });
 
-    test('a name is the city and the country, without repeating one', () {
+    test('the language and the giver of a name are kept with it', () {
+      final named = PrayerPlace(30.0444, 31.2357).withName(
+        'Nasr City, Cairo, Egypt',
+        language: 'en',
+        source: PlaceSource.google,
+      );
+      final back = PrayerPlace.tryFromJson(named.toJson())!;
+      expect(back.name, 'Nasr City, Cairo, Egypt');
+      expect(back.nameLanguage, 'en');
+      expect(back.nameSource, PlaceSource.google);
+      // A name saved before they were kept has neither, and a place with no
+      // name keeps neither.
+      final old = PrayerPlace.tryFromJson({
+        'lat': 30.0,
+        'lng': 31.0,
+        'name': 'x',
+      });
+      expect((old!.nameLanguage, old.nameSource), (null, null));
+      expect(named.withName(null, language: 'en').nameLanguage, isNull);
+      // The altitude is added without losing them.
+      expect(named.withAltitude(12).nameSource, PlaceSource.google);
+    });
+
+    test('a name from the phone is the district, the city and the country, '
+        'without repeating one', () {
       String? label({
-        String? city,
         String? district,
+        String? city,
+        String? county,
         String? region,
         String? country,
       }) => PlatformPlaceNameSource.labelOf(
         Placemark(
+          subLocality: district,
           locality: city,
-          subAdministrativeArea: district,
+          subAdministrativeArea: county,
           administrativeArea: region,
           country: country,
         ),
+        const Locale('en'),
       );
       expect(label(city: 'Cairo', country: 'Egypt'), 'Cairo, Egypt');
       expect(
-        label(district: 'Giza', region: 'Cairo', country: 'Egypt'),
-        'Giza, Egypt',
+        label(district: 'Nasr City', city: 'Cairo', country: 'Egypt'),
+        'Nasr City, Cairo, Egypt',
+      );
+      expect(
+        label(county: 'Giza', region: 'Cairo', country: 'Egypt'),
+        'Giza, Cairo, Egypt',
       );
       expect(
         label(region: 'Cairo Governorate', country: 'Egypt'),
         'Cairo Governorate, Egypt',
+      );
+      expect(
+        label(city: 'Cairo', region: 'Cairo Governorate', country: 'Egypt'),
+        'Cairo, Egypt',
       );
       expect(label(city: 'Singapore', country: 'Singapore'), 'Singapore');
       expect(label(country: 'Egypt'), 'Egypt');
@@ -763,10 +801,55 @@ void main() {
       await c.read(prayerProvider.future);
       await c
           .read(prayerProvider.notifier)
-          .setPlace(PrayerPlace(21.42, 39.83, name: 'Makkah, Saudi Arabia'));
+          .setPlace(
+            PrayerPlace(
+              21.42,
+              39.83,
+              name: 'مكة المكرمة، السعودية',
+              nameLanguage: 'ar',
+            ),
+          );
       await Future<void>.delayed(Duration.zero);
       expect(names.asked, isEmpty);
+      expect(
+        c.read(prayerProvider).value!.place?.name,
+        'مكة المكرمة، السعودية',
+      );
+    });
+
+    test('a name in another language than the app\'s is asked for again, and '
+        'kept until the new one comes', () async {
+      final repo = MemoryPrayerRepository();
+      final names = FakePlaceNameSource();
+      final c = container(
+        scheduler: FakeReminderScheduler(),
+        location: FakeLocationSource(),
+        repository: repo,
+        names: names,
+      );
+      await c.read(prayerProvider.future);
+      final english = PrayerPlace(
+        21.42,
+        39.83,
+        name: 'Makkah, Saudi Arabia',
+        nameLanguage: 'en',
+      );
+      await c.read(prayerProvider.notifier).setPlace(english);
+      await Future<void>.delayed(Duration.zero);
+      // Asked, and no answer (offline): the old name stays.
+      expect(names.asked, [english]);
       expect(c.read(prayerProvider).value!.place?.name, 'Makkah, Saudi Arabia');
+      names.name = 'مكة المكرمة، السعودية';
+      await c.read(prayerProvider.notifier).setPlace(english);
+      await Future<void>.delayed(Duration.zero);
+      final place = c.read(prayerProvider).value!.place!;
+      expect(place.name, 'مكة المكرمة، السعودية');
+      expect(
+        (place.nameLanguage, place.nameSource),
+        ('ar', PlaceSource.openStreetMap),
+      );
+      expect(repo.place?.name, 'مكة المكرمة، السعودية');
+      expect(repo.place?.nameLanguage, 'ar');
     });
 
     test('with no name to be found, the place stays as it is', () async {

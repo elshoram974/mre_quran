@@ -9,17 +9,30 @@ import 'package:geocoding/geocoding.dart';
 import '../config/app_config.dart';
 import '../diagnostics/app_logger.dart';
 import '../widgets/app_pin_map.dart' show MapPoint;
+import 'google_maps_api.dart';
+import 'google_place_search.dart';
+import 'google_storage.dart';
 import 'map_services.dart';
 import 'osm_http.dart';
+import 'place_label.dart';
 
 /// A place offered for what was typed.
 @immutable
 class PlaceSuggestion {
-  /// Creates a suggestion at [point].
-  const PlaceSuggestion(this.point, {this.name, this.detail, this.country});
+  /// Creates a suggestion at [point], which is null for one that still has to
+  /// be picked ([PlaceSuggestionSource.pick]) before it has a point, as
+  /// Google's have. [label] is [name] and what lies around it, unless given.
+  const PlaceSuggestion(
+    this.point, {
+    this.name,
+    this.detail,
+    String? label,
+    this.source = PlaceSource.openStreetMap,
+    this.placeId,
+  }) : label = label ?? name;
 
-  /// Where it is.
-  final MapPoint point;
+  /// Where it is; null until it is picked, for Google's.
+  final MapPoint? point;
 
   /// What it is called; null when only its coordinates are known.
   final String? name;
@@ -27,17 +40,42 @@ class PlaceSuggestion {
   /// The district, city and country around it.
   final String? detail;
 
-  /// Its country.
-  final String? country;
+  /// "Name, District, City, Country": what is shown of it once it is picked;
+  /// null without a [name].
+  final String? label;
 
-  /// "Name, Country", as a saved place is called; null without a [name].
-  String? get label => name == null || country == null || country == name
-      ? name
-      : '$name, $country';
+  /// Who suggested it.
+  final PlaceSource source;
+
+  /// Google's id for it, for [PlaceSuggestionSource.pick].
+  final String? placeId;
+
+  /// The [label] a saved place may carry: Google's Places terms do not allow
+  /// its text to be kept ([GoogleStorage]), so a Google suggestion has none
+  /// and the point is named again when it is saved.
+  String? get storableLabel =>
+      source == PlaceSource.google && !GoogleStorage.keepPlacesText
+      ? null
+      : label;
 
   /// This suggestion called [name].
-  PlaceSuggestion named(String name) =>
-      PlaceSuggestion(point, name: name, detail: detail, country: country);
+  PlaceSuggestion named(String name) => PlaceSuggestion(
+    point,
+    name: name,
+    detail: detail,
+    source: source,
+    placeId: placeId,
+  );
+
+  /// This suggestion once it is at [point].
+  PlaceSuggestion at(MapPoint point) => PlaceSuggestion(
+    point,
+    name: name,
+    detail: detail,
+    label: label,
+    source: source,
+    placeId: placeId,
+  );
 }
 
 /// Suggests places for typed words.
@@ -50,6 +88,14 @@ abstract interface class PlaceSuggestionSource {
     required Locale locale,
     MapPoint? near,
     Completer<void>? cancel,
+  });
+
+  /// [suggestion] with its point, for it to be chosen. A suggestion that has
+  /// one is returned as it is. Throws when the point cannot be had.
+  Future<PlaceSuggestion> pick(
+    PlaceSuggestion suggestion, {
+    required Locale locale,
+    MapPoint? near,
   });
 }
 
@@ -99,14 +145,21 @@ class PhotonPlaceSource implements PlaceSuggestionSource {
         .send('GET', question, abort: cancel?.future)
         .timeout(_wait);
     if (status != HttpStatus.ok) throw HttpException('Photon $status');
-    final places = parse(text);
+    final places = parse(text, locale);
     if (_cache.length >= _cacheSize) _cache.remove(_cache.keys.first);
     return _cache[question] = places;
   }
 
-  /// The places of a Photon answer (GeoJSON), each once. Throws
-  /// [FormatException] when it is not one.
-  static List<PlaceSuggestion> parse(String text) {
+  @override
+  Future<PlaceSuggestion> pick(
+    PlaceSuggestion suggestion, {
+    required Locale locale,
+    MapPoint? near,
+  }) async => suggestion;
+
+  /// The places of a Photon answer (GeoJSON), each once, named as [locale]
+  /// reads. Throws [FormatException] when it is not one.
+  static List<PlaceSuggestion> parse(String text, Locale locale) {
     final json = jsonDecode(text);
     final features = json is Map<String, Object?> ? json['features'] : null;
     if (features is! List) throw const FormatException('Not a Photon answer');
@@ -124,25 +177,17 @@ class PhotonPlaceSource implements PlaceSuggestionSource {
               : null;
         }
 
-        final street = of('street');
-        final name = of('name') ?? street ?? of('city');
+        final name = of('name') ?? of('street') ?? of('city');
         if (name == null) continue;
-        final country = of('country');
-        final around = {
-          ?street,
-          ?of('district'),
-          ?of('city'),
-          ?of('state'),
-          ?country,
-        }..remove(name);
-        final detail = around.isEmpty ? null : around.join(', ');
-        if (!seen.add('$name|$detail')) continue;
+        final parts = PlaceParts.photon(properties);
+        final detail = PlaceLabel.name(parts, locale, of: name);
+        if (!seen.add('${PlaceLabel.key(name)}|$detail')) continue;
         places.add(
           PlaceSuggestion(
             (latitude: lat.toDouble(), longitude: lon.toDouble()),
             name: name,
             detail: detail,
-            country: country,
+            label: PlaceLabel.label(name, parts, locale),
           ),
         );
       }
@@ -174,9 +219,16 @@ class PlatformPlaceSource implements PlaceSuggestionSource {
         for (final location in locations)
           (latitude: location.latitude, longitude: location.longitude),
       }.take(_limit))
-        PlaceSuggestion(point),
+        PlaceSuggestion(point, source: PlaceSource.device),
     ];
   }
+
+  @override
+  Future<PlaceSuggestion> pick(
+    PlaceSuggestion suggestion, {
+    required Locale locale,
+    MapPoint? near,
+  }) async => suggestion;
 }
 
 /// Asks [primary], and [fallback] only when it fails.
@@ -211,15 +263,29 @@ class FallbackPlaceSource implements PlaceSuggestionSource {
       return other.suggest(query, locale: locale, near: near, cancel: cancel);
     }
   }
+
+  @override
+  Future<PlaceSuggestion> pick(
+    PlaceSuggestion suggestion, {
+    required Locale locale,
+    MapPoint? near,
+  }) => primary.pick(suggestion, locale: locale, near: near);
 }
 
-/// OpenStreetMap's data first (Photon), the phone's own geocoder only when it
-/// fails and the phone has one (D-128). No paid service and no key.
-final placeSuggestionSourceProvider = Provider<PlaceSuggestionSource>(
-  (ref) => FallbackPlaceSource(
+/// Google's place search first where the app draws Google's map, and
+/// OpenStreetMap's data (Photon) in the same call when Google gives nothing;
+/// the phone's own geocoder last, where it has one (D-128, D-184). Without
+/// Google Play services, OpenStreetMap's alone.
+final placeSuggestionSourceProvider = Provider<PlaceSuggestionSource>((ref) {
+  final google = ref.watch(googleMapsAvailableProvider).value ?? true;
+  final openStreetMap = FallbackPlaceSource(
     PhotonPlaceSource(),
-    (ref.watch(googleMapsAvailableProvider).value ?? true)
-        ? const PlatformPlaceSource()
-        : null,
-  ),
-);
+    google ? const PlatformPlaceSource() : null,
+  );
+  return google
+      ? GoogleFirstPlaceSource(
+          GooglePlaceSource(ref.watch(googleMapsApiProvider)),
+          openStreetMap,
+        )
+      : openStreetMap;
+});

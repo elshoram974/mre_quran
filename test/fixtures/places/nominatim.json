@@ -1,0 +1,436 @@
+{
+ "alexandria": {
+  "ar": {
+   "address": {
+    "ISO3166-2-lvl4": "EG-ALX",
+    "city": "الإسكندرية",
+    "country": "مصر",
+    "country_code": "eg",
+    "hamlet": "الشاطبى",
+    "state": "الإسكندرية"
+   },
+   "addresstype": "hamlet",
+   "category": "place",
+   "display_name": "الشاطبى, الإسكندرية, 21526, مصر",
+   "lat": "31.2000000",
+   "lon": "29.9166670",
+   "name": "الشاطبى",
+   "type": "hamlet"
+  },
+  "en": {
+   "address": {
+    "ISO3166-2-lvl4": "EG-ALX",
+    "city": "Alexandria",
+    "country": "Egypt",
+    "country_code": "eg",
+    "hamlet": "Shatby",
+    "state": "Alexandria"
+   },
+   "addresstype": "hamlet",
+   "category": "place",
+   "display_name": "Shatby, Alexandria, 21526, Egypt",
+   "lat": "31.2000000",
+   "lon": "29.9166670",
+   "name": "Shatby",
+   "type": "hamlet"
+  }
+ },
+ "desert": {
+  "ar": {
+   "address": {
+    "ISO3166-2-lvl4": "EG-WAD",
+    "country": "مصر",
+    "country_code": "eg",
+    "state": "الوادي الجديد"
+   },
+   "addresstype": "state",
+   "category": "boundary",
+   "display_name": "الوادي الجديد, مصر",
+   "lat": "23.9802763",
+   "lon": "27.7269966",
+   "name": "الوادي الجديد",
+   "type": "administrative"
+  },
+  "en": {
+   "address": {
+    "ISO3166-2-lvl4": "EG-WAD",
+    "country": "Egypt",
+    "country_code": "eg",
+    "state": "New Valley"
+   },
+   "addresstype": "state",
+   "category": "boundary",
+   "display_name": "New Valley, Egypt",
+   "lat": "23.9802763",
+   "lon": "27.7269966",
+   "name": "New Valley",
+   "type": "administrative"
+  }
+ },
+ "giza": {
+  "ar": {
+   "address": {
+    "ISO3166-2-lvl4": "EG-GZ",
+    "city": "الجيزة",
+    "country": "مصر",
+    "country_code": "eg",
+    "state": "الجيزة",
+    "suburb": "كوم الأخضر"
+   },
+   "addresstype": "suburb",
+   "category": "place",
+   "display_name": "كوم الأخضر, الجيزة, 12557, مصر",
+   "lat": "29.9833330",
+   "lon": "31.1500000",
+   "name": "كوم الأخضر",
+   "type": "suburb"
+  },
+  "en": {
+   "address": {
+    "ISO3166-2-lvl4": "EG-GZ",
+    "city": "Giza",
+    "country": "Egypt",
+    "country_code": "eg",
+    "state": "Aj Jiza",
+    "suburb": "Kom al Akhdar"
+   },
+   "addresstype": "suburb",
+   "category": "place",
+   "display_name": "Kom al Akhdar, Giza, Aj Jiza, 12557, Egypt",
+   "lat": "29.9833330",
+   "lon": "31.1500000",
+   "name": "Kom al Akhdar",
+   "type": "suburb"
+  }
+ },
+ "istanbul": {
+  "ar": {
+   "address": {
+    "ISO3166-2-lvl4": "TR-34",
+    "city": "إسطنبول",
+    "country": "تركيا",
+    "country_code": "tr",
+    "province": "إسطنبول",
+    "region": "منطقة مرمرة",
+    "suburb": "جانكورتاران",
+    "town": "الفاتح"
+   },
+   "addresstype": "suburb",
+   "category": "boundary",
+   "display_name": "جانكورتاران, إسطنبول, الفاتح, إسطنبول, منطقة مرمرة, 34122, تركيا",
+   "lat": "41.0062855",
+   "lon": "28.9811439",
+   "name": "جانكورتاران",
+   "type": "administrative"
+  },
+  "en": {
+   "address": {
+    "ISO3166-2-lvl4": "TR-34",
+    "city": "Istanbul",
+    "country": "Turkey",
+    "country_code": "tr",
+    "province": "Istanbul",
+    "region": "Marmara Region",
+    "suburb": "Cankurtaran Mahallesi",
+    "town": "Fatih"
+   },
+   "addresstype": "suburb",
+   "category": "boundary",
+   "display_name": "Cankurtaran Mahallesi, Istanbul, Fatih, Istanbul, Marmara Region, 34122, Turkey",
+   "lat": "41.0062855",
+   "lon": "28.9811439",
+   "name": "Cankurtaran Mahallesi",
+   "type": "administrative"
+  }
+ },
+ "london": {
+  "ar": {
+   "address": {
+    "ISO3166-2-lvl4": "GB-ENG",
+    "ISO3166-2-lvl8": "GB-WSM",
+    "city": "وستمنستر",
+    "country": "المملكة المتحدة",
+    "country_code": "gb",
+    "quarter": "وستمنستر",
+    "state": "إنجلترا",
+    "suburb": "ميلبانك"
+   },
+   "addresstype": "quarter",
+   "category": "place",
+   "display_name": "وستمنستر, ميلبانك, وستمنستر, لندن, إنجلترا, SW1P 3JX, المملكة المتحدة",
+   "lat": "51.5004439",
+   "lon": "-0.1265398",
+   "name": "وستمنستر",
+   "type": "quarter"
+  },
+  "en": {
+   "address": {
+    "ISO3166-2-lvl4": "GB-ENG",
+    "ISO3166-2-lvl8": "GB-WSM",
+    "city": "City of Westminster",
+    "country": "United Kingdom",
+    "country_code": "gb",
+    "quarter": "Westminster",
+    "state": "England",
+    "suburb": "Millbank"
+   },
+   "addresstype": "quarter",
+   "category": "place",
+   "display_name": "Westminster, Millbank, City of Westminster, Greater London, England, SW1P 3JX, United Kingdom",
+   "lat": "51.5004439",
+   "lon": "-0.1265398",
+   "name": "Westminster",
+   "type": "quarter"
+  }
+ },
+ "maadi": {
+  "ar": {
+   "address": {
+    "ISO3166-2-lvl4": "EG-C",
+    "city": "القاهرة",
+    "country": "مصر",
+    "country_code": "eg",
+    "state": "القاهرة",
+    "village": "معادي الخبيري"
+   },
+   "addresstype": "village",
+   "category": "place",
+   "display_name": "معادي الخبيري, القاهرة, 11431, مصر",
+   "lat": "29.9680141",
+   "lon": "31.2491432",
+   "name": "معادي الخبيري",
+   "type": "village"
+  },
+  "en": {
+   "address": {
+    "ISO3166-2-lvl4": "EG-C",
+    "city": "Cairo",
+    "country": "Egypt",
+    "country_code": "eg",
+    "state": "Cairo",
+    "village": "Maadi al Khahiri"
+   },
+   "addresstype": "village",
+   "category": "place",
+   "display_name": "Maadi al Khahiri, Cairo, 11431, Egypt",
+   "lat": "29.9680141",
+   "lon": "31.2491432",
+   "name": "Maadi al Khahiri",
+   "type": "village"
+  }
+ },
+ "mecca": {
+  "ar": {
+   "address": {
+    "ISO3166-2-lvl4": "SA-02",
+    "city": "محافظة مكة المكرمة",
+    "country": "السعودية",
+    "country_code": "sa",
+    "state": "منطقة مكة المكرمة",
+    "suburb": "الششة"
+   },
+   "addresstype": "suburb",
+   "category": "place",
+   "display_name": "الششة, محافظة مكة المكرمة, منطقة مكة المكرمة, 24236, السعودية",
+   "lat": "21.4299019",
+   "lon": "39.8558292",
+   "name": "الششة",
+   "type": "suburb"
+  },
+  "en": {
+   "address": {
+    "ISO3166-2-lvl4": "SA-02",
+    "city": "Makkah Al Mukarramah",
+    "country": "Saudi Arabia",
+    "country_code": "sa",
+    "state": "Makkah Region",
+    "suburb": "Ash Shishah"
+   },
+   "addresstype": "suburb",
+   "category": "place",
+   "display_name": "Ash Shishah, Makkah Al Mukarramah, Makkah Region, 24236, Saudi Arabia",
+   "lat": "21.4299019",
+   "lon": "39.8558292",
+   "name": "Ash Shishah",
+   "type": "suburb"
+  }
+ },
+ "medina": {
+  "ar": {
+   "address": {
+    "ISO3166-2-lvl4": "SA-03",
+    "country": "السعودية",
+    "country_code": "sa",
+    "neighbourhood": "الحرم الشريف",
+    "province": "محافظة المدينة المنورة",
+    "state": "منطقة المدينة المنورة"
+   },
+   "addresstype": "neighbourhood",
+   "category": "boundary",
+   "display_name": "الحرم الشريف, محافظة المدينة المنورة, منطقة المدينة المنورة, 42311, السعودية",
+   "lat": "24.4685666",
+   "lon": "39.6104228",
+   "name": "الحرم الشريف",
+   "type": "administrative"
+  },
+  "en": {
+   "address": {
+    "ISO3166-2-lvl4": "SA-03",
+    "country": "Saudi Arabia",
+    "country_code": "sa",
+    "neighbourhood": "Al Haram Al Sharif",
+    "province": "Al Madinah Al Munawwarah",
+    "state": "Medina Province"
+   },
+   "addresstype": "neighbourhood",
+   "category": "boundary",
+   "display_name": "Al Haram Al Sharif, Al Madinah Al Munawwarah, Medina Province, 42311, Saudi Arabia",
+   "lat": "24.4685666",
+   "lon": "39.6104228",
+   "name": "Al Haram Al Sharif",
+   "type": "administrative"
+  }
+ },
+ "nasr_city": {
+  "ar": {
+   "address": {
+    "ISO3166-2-lvl4": "EG-C",
+    "city": "مدينة نصر",
+    "country": "مصر",
+    "country_code": "eg",
+    "state": "القاهرة",
+    "suburb": "مدينة نصر"
+   },
+   "addresstype": "suburb",
+   "category": "place",
+   "display_name": "مدينة نصر, القاهرة, 11765, مصر",
+   "lat": "30.0521177",
+   "lon": "31.3422045",
+   "name": "مدينة نصر",
+   "type": "suburb"
+  },
+  "en": {
+   "address": {
+    "ISO3166-2-lvl4": "EG-C",
+    "city": "Nasr City",
+    "country": "Egypt",
+    "country_code": "eg",
+    "state": "Cairo",
+    "suburb": "Nasr City"
+   },
+   "addresstype": "suburb",
+   "category": "place",
+   "display_name": "Nasr City, Cairo, 11765, Egypt",
+   "lat": "30.0521177",
+   "lon": "31.3422045",
+   "name": "Nasr City",
+   "type": "suburb"
+  }
+ },
+ "riyadh": {
+  "ar": {
+   "address": {
+    "ISO3166-2-lvl4": "SA-01",
+    "city": "الرياض",
+    "country": "السعودية",
+    "country_code": "sa",
+    "county": "محافظة الرياض",
+    "neighbourhood": "الورود",
+    "state": "منطقة الرياض"
+   },
+   "addresstype": "neighbourhood",
+   "category": "boundary",
+   "display_name": "الورود, الرياض, محافظة الرياض, منطقة الرياض, السعودية",
+   "lat": "24.7243761",
+   "lon": "46.6784721",
+   "name": "الورود",
+   "type": "administrative"
+  },
+  "en": {
+   "address": {
+    "ISO3166-2-lvl4": "SA-01",
+    "city": "Riyadh",
+    "country": "Saudi Arabia",
+    "country_code": "sa",
+    "county": "Riyadh governorate",
+    "neighbourhood": "Al Wuroud District",
+    "state": "Riyadh Region"
+   },
+   "addresstype": "neighbourhood",
+   "category": "boundary",
+   "display_name": "Al Wuroud District, Riyadh, Riyadh governorate, Riyadh Region, Saudi Arabia",
+   "lat": "24.7243761",
+   "lon": "46.6784721",
+   "name": "Al Wuroud District",
+   "type": "administrative"
+  }
+ },
+ "village": {
+  "ar": {
+   "address": {
+    "ISO3166-2-lvl4": "EG-GH",
+    "country": "مصر",
+    "country_code": "eg",
+    "state": "محافظة الغربية",
+    "village": "بلوس الهوى"
+   },
+   "addresstype": "village",
+   "category": "place",
+   "display_name": "بلوس الهوى, محافظة الغربية, 31631, مصر",
+   "lat": "30.7076320",
+   "lon": "31.1046511",
+   "name": "بلوس الهوى",
+   "type": "village"
+  },
+  "en": {
+   "address": {
+    "ISO3166-2-lvl4": "EG-GH",
+    "country": "Egypt",
+    "country_code": "eg",
+    "state": "Gharbiyya Governorate",
+    "village": "Belous Al Hawa"
+   },
+   "addresstype": "village",
+   "category": "place",
+   "display_name": "Belous Al Hawa, Gharbiyya Governorate, 31631, Egypt",
+   "lat": "30.7076320",
+   "lon": "31.1046511",
+   "name": "Belous Al Hawa",
+   "type": "village"
+  }
+ },
+ "zayed": {
+  "ar": {
+   "address": {
+    "ISO3166-2-lvl4": "EG-GZ",
+    "country": "مصر",
+    "country_code": "eg",
+    "state": "الجيزة",
+    "village": "أكتوبر هيلز"
+   },
+   "addresstype": "village",
+   "category": "place",
+   "display_name": "أكتوبر هيلز, الجيزة, 12568, مصر",
+   "lat": "30.0134406",
+   "lon": "30.9736653",
+   "name": "أكتوبر هيلز",
+   "type": "village"
+  },
+  "en": {
+   "address": {
+    "ISO3166-2-lvl4": "EG-GZ",
+    "country": "Egypt",
+    "country_code": "eg",
+    "state": "Aj Jiza",
+    "village": "October Hills"
+   },
+   "addresstype": "village",
+   "category": "place",
+   "display_name": "October Hills, Aj Jiza, 12568, Egypt",
+   "lat": "30.0134406",
+   "lon": "30.9736653",
+   "name": "October Hills",
+   "type": "village"
+  }
+ }
+}

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:adhan/adhan.dart';
 import 'package:meta/meta.dart';
 
+import '../../../core/maps/google_storage.dart' show PlaceSource;
 import 'prayer_tuning.dart';
 
 /// The five daily prayers.
@@ -31,14 +32,22 @@ enum DailyPrayer {
 @immutable
 class PrayerPlace {
   /// Creates a place, rounding to four decimals. [name] is what the place is
-  /// called ("Cairo, Egypt"), when it is known. [altitude] is the height the
-  /// phone's GPS gave, in metres above sea level, rounded to a metre.
-  PrayerPlace(double latitude, double longitude, {this.name, double? altitude})
-    : latitude = (latitude * 10000).roundToDouble() / 10000,
-      longitude = (longitude * 10000).roundToDouble() / 10000,
-      altitude = altitude != null && altitude.isFinite
-          ? altitude.roundToDouble()
-          : null;
+  /// called ("Nasr City, Cairo, Egypt"), when it is known, in the language
+  /// [nameLanguage] (a language code) and given by [nameSource]. [altitude] is
+  /// the height the phone's GPS gave, in metres above sea level, rounded to a
+  /// metre.
+  PrayerPlace(
+    double latitude,
+    double longitude, {
+    this.name,
+    this.nameLanguage,
+    this.nameSource,
+    double? altitude,
+  }) : latitude = (latitude * 10000).roundToDouble() / 10000,
+       longitude = (longitude * 10000).roundToDouble() / 10000,
+       altitude = altitude != null && altitude.isFinite
+           ? altitude.roundToDouble()
+           : null;
 
   /// Reads a place saved by [toJson], or null.
   static PrayerPlace? tryFromJson(Object? json) {
@@ -55,11 +64,17 @@ class PrayerPlace {
       return null;
     }
     final name = json['name'];
+    final named = name is String && name.trim().isNotEmpty;
+    final language = json['nameLang'];
     final altitude = json['alt'];
     return PrayerPlace(
       lat.toDouble(),
       lng.toDouble(),
-      name: name is String && name.trim().isNotEmpty ? name.trim() : null,
+      name: named ? name.trim() : null,
+      nameLanguage: named && language is String ? language : null,
+      nameSource: named
+          ? PlaceSource.values.asNameMap()[json['nameFrom']]
+          : null,
       altitude: altitude is num ? altitude.toDouble() : null,
     );
   }
@@ -75,18 +90,40 @@ class PrayerPlace {
   /// places the same: the same point with and without a name is one place.
   final String? name;
 
+  /// The language [name] is in (`ar`, `en`); null when it is not known, as
+  /// for a name saved before it was kept. A name in another language than the
+  /// app's is asked for again.
+  final String? nameLanguage;
+
+  /// Who gave [name]; null when it is not known. A name Google gave is shown
+  /// with «Google Maps» beside it.
+  final PlaceSource? nameSource;
+
   /// Metres above sea level as the phone's GPS read them; null when it gave
   /// none (a place picked on the map has none). Like the name, it is not part
   /// of what makes two places the same.
   final double? altitude;
 
-  /// The same place, called [name].
-  PrayerPlace withName(String? name) =>
-      PrayerPlace(latitude, longitude, name: name, altitude: altitude);
+  /// The same place, called [name] in [language] by [source].
+  PrayerPlace withName(String? name, {String? language, PlaceSource? source}) =>
+      PrayerPlace(
+        latitude,
+        longitude,
+        name: name,
+        nameLanguage: name == null ? null : language,
+        nameSource: name == null ? null : source,
+        altitude: altitude,
+      );
 
   /// The same place at [altitude] metres.
-  PrayerPlace withAltitude(double? altitude) =>
-      PrayerPlace(latitude, longitude, name: name, altitude: altitude);
+  PrayerPlace withAltitude(double? altitude) => PrayerPlace(
+    latitude,
+    longitude,
+    name: name,
+    nameLanguage: nameLanguage,
+    nameSource: nameSource,
+    altitude: altitude,
+  );
 
   /// The distance to [other] in kilometres, along the surface.
   double distanceKm(PrayerPlace other) {
@@ -106,6 +143,8 @@ class PrayerPlace {
     'lat': latitude,
     'lng': longitude,
     if (name != null) 'name': name,
+    if (name != null && nameLanguage != null) 'nameLang': nameLanguage,
+    if (name != null && nameSource != null) 'nameFrom': nameSource!.name,
     if (altitude != null) 'alt': altitude,
   };
 

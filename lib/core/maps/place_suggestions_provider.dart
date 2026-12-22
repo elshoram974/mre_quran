@@ -85,8 +85,9 @@ class PlaceSuggestionsNotifier extends Notifier<PlaceSuggestions> {
       state = PlaceSuggestions(query: query, places: List.of(places));
       if (nameOf == null) return;
       for (var i = 0; i < places.length; i++) {
-        if (places[i].name != null) continue;
-        final name = await nameOf(places[i].point);
+        final point = places[i].point;
+        if (places[i].name != null || point == null) continue;
+        final name = await nameOf(point);
         if (stale()) return;
         if (name == null) continue;
         places[i] = places[i].named(name);

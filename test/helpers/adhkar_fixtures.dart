@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart' show Locale;
 
 import 'dart:async';
 
+import 'package:mre_quran/core/maps/google_storage.dart';
 import 'package:mre_quran/core/haptics/haptics.dart';
 import 'package:mre_quran/features/adhkar/data/adhkar_progress_repository.dart';
 import 'package:mre_quran/features/adhkar/data/adhkar_source.dart';
@@ -453,9 +454,10 @@ class FakePlaceNameSource implements PlaceNameSource {
   final List<PrayerPlace> asked = [];
 
   @override
-  Future<String?> nameOf(PrayerPlace place, Locale locale) async {
+  Future<PlaceName?> nameOf(PrayerPlace place, Locale locale) async {
     asked.add(place);
-    return name;
+    final text = name;
+    return text == null ? null : PlaceName(text, PlaceSource.openStreetMap);
   }
 }
 

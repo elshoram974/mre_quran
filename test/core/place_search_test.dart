@@ -44,6 +44,13 @@ class _Slow implements PlaceSuggestionSource {
     cancels[query] = cancel;
     return (answers[query] = Completer()).future;
   }
+
+  @override
+  Future<PlaceSuggestion> pick(
+    PlaceSuggestion suggestion, {
+    required Locale locale,
+    MapPoint? near,
+  }) async => suggestion;
 }
 
 class _Fixed implements PlaceSuggestionSource {
@@ -64,6 +71,13 @@ class _Fixed implements PlaceSuggestionSource {
     if (fails) throw const SocketException('offline');
     return places;
   }
+
+  @override
+  Future<PlaceSuggestion> pick(
+    PlaceSuggestion suggestion, {
+    required Locale locale,
+    MapPoint? near,
+  }) async => suggestion;
 }
 
 PlaceSuggestion _place(String name) =>
@@ -96,8 +110,11 @@ void main() {
       'lon': '31.99',
     });
     // The same name in the same country is listed once.
-    expect(places.map((p) => p.label), ['القاهرة, مصر', 'جامعة القاهرة, مصر']);
-    expect(places.last.detail, 'الجيزة, مصر');
+    expect(places.map((p) => p.label), [
+      'القاهرة، مصر',
+      'جامعة القاهرة، الجيزة، مصر',
+    ]);
+    expect(places.last.detail, 'الجيزة، مصر');
     expect(places.first.point, (latitude: 30.04, longitude: 31.23));
   });
 

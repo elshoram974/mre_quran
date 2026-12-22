@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mre_quran/core/features/app_feature.dart';
 import 'package:mre_quran/core/features/features_provider.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
+import 'package:mre_quran/core/maps/google_storage.dart';
 import 'package:mre_quran/app/router.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler_provider.dart';
@@ -228,6 +229,31 @@ void main() {
       await _pump(tester, place: named);
       await _reveal(tester, find.text('الموقع: القاهرة، مصر'));
       expect(find.textContaining('الإحداثيات'), findsNothing);
+    });
+
+    testWidgets('a name Google gave shows with «Google Maps»; another does '
+        'not', (tester) async {
+      final google = PrayerPlace(30.04, 31.24).withName(
+        'مدينة نصر، القاهرة، مصر',
+        language: 'ar',
+        source: PlaceSource.google,
+      );
+      await _pump(tester, place: google);
+      await _reveal(tester, find.text('الموقع: مدينة نصر، القاهرة، مصر'));
+      expect(find.text('Google Maps'), findsOneWidget);
+    });
+
+    testWidgets('a name from OpenStreetMap has no Google credit', (
+      tester,
+    ) async {
+      final osm = PrayerPlace(30.04, 31.24).withName(
+        'مدينة نصر، القاهرة، مصر',
+        language: 'ar',
+        source: PlaceSource.openStreetMap,
+      );
+      await _pump(tester, place: osm);
+      await _reveal(tester, find.text('الموقع: مدينة نصر، القاهرة، مصر'));
+      expect(find.text('Google Maps'), findsNothing);
     });
 
     testWidgets('a place with no name yet shows its numbers', (tester) async {

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/diagnostics/app_logger.dart';
+import '../../../core/maps/google_maps_api.dart';
 import '../../../core/maps/map_services.dart';
 import '../../settings/application/settings_provider.dart';
 import '../data/google_mosque_source.dart';
@@ -12,9 +13,11 @@ import '../domain/mosque_merge.dart';
 final mosqueSourceProvider = Provider<MosqueSource>((ref) => OsmMosqueSource());
 
 /// Provides Google Maps' mosques, asked only where the app draws Google's
-/// map. It keeps its answers while the app runs. Tests override it.
+/// map, through the door every Google service shares (a pause of Places for a
+/// refusal is felt by the place search too). It keeps its answers while the
+/// app runs. Tests override it.
 final googleMosqueSourceProvider = Provider<GoogleMosqueSource>(
-  (ref) => PlacesMosqueSource(),
+  (ref) => PlacesMosqueSource(ref.watch(googleMapsApiProvider)),
 );
 
 /// How far around the person chose to look for mosques, in metres; 0 for
@@ -68,12 +71,13 @@ final nearbyMosquesProvider = FutureProvider.autoDispose
             search.radius == 0 ? NearbyMosques.radii.last : search.radius,
             language: language,
           );
+        } on GoogleUnavailable {
+          // Google is off, over its quota, slow or has nothing: the list is
+          // OpenStreetMap's. The pause of a service logs itself, once.
+          return const [];
         } on Object catch (error) {
           // Only the kind of an unforeseen error: its words could hold the key.
-          final why = error is MosqueSourceException
-              ? error.message
-              : error.runtimeType;
-          AppLogger.debug('Google mosque search failed: $why');
+          AppLogger.debug('Google mosque search failed: ${error.runtimeType}');
           return const [];
         }
       }

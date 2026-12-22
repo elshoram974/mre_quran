@@ -57,6 +57,22 @@ abstract final class AppConfig {
   static const String placesNearbySearch =
       'https://places.googleapis.com/v1/places:searchNearby';
 
+  /// Google's Places API (New) Autocomplete, which suggests places as their
+  /// name is typed, asked first where the app draws Google's map (D-184).
+  static const String placesAutocomplete =
+      'https://places.googleapis.com/v1/places:autocomplete';
+
+  /// Google's Places API (New) Place Details, asked for the point of the
+  /// suggestion that was picked; the place's id follows this address.
+  static const String placesDetails =
+      'https://places.googleapis.com/v1/places/';
+
+  /// Google's Geocoding API (v4) reverse search, which names a point first
+  /// where the app draws Google's map; `LATITUDE,LONGITUDE` follows this
+  /// address (D-184).
+  static const String googleReverseGeocode =
+      'https://geocode.googleapis.com/v4/geocode/location/';
+
   /// The name Google asks to see beside its places: the same in every
   /// language.
   static const String googleMapsName = 'Google Maps';
@@ -72,8 +88,8 @@ abstract final class AppConfig {
   /// suggestions (D-128).
   static const String photonSearch = 'https://photon.komoot.io/api/';
 
-  /// OpenStreetMap's Nominatim reverse search, which names a place; the
-  /// phone's own geocoder is asked only when it cannot (D-128).
+  /// OpenStreetMap's Nominatim reverse search, which names a place when
+  /// Google cannot; the phone's own geocoder is asked last (D-128, D-184).
   static const String nominatimReverse =
       'https://nominatim.openstreetmap.org/reverse';
 

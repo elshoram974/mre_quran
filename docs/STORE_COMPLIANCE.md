@@ -22,14 +22,20 @@ the store sees no location foreground service.
 ## Google Play Data safety
 
 - **Location:** review both approximate and precise location disclosures and Google Maps SDK data handling before release. Prayer calculations run locally and rounded coordinates are saved in app preferences, which may be included in operating-system backups. Loading a map sends the viewed map area to Google Maps. Opening «أقرب مسجد» sends the place, rounded to about 100 m, to OpenStreetMap's Overpass API, and a reported mosque is a public, anonymous OpenStreetMap note (D-112). Where Google's maps are drawn (never on a phone without Google services), the same rounded place, the search radius and the app's language also go to Google's Places API with the app's Maps key and identity (D-142): declare approximate location as collected for app functionality, not linked to the person, and shared with Google. Do not reuse the previous coarse-only declaration without review.
-- **Place search and names (D-128):** the words typed in the map's search (from three letters, after a pause in
-  typing, or on the search key) go to Photon (photon.komoot.io, run by komoot), with the middle of the map rounded
-  to about 1 km when a place is on it, the app's language when it is English, the app's name in the request, and the
-  IP address any server sees. A chosen or detected place, rounded to about 100 m, goes to OpenStreetMap's Nominatim
-  to be named. The phone's own geocoder (Google's or Apple's) gets them only when these cannot answer. Nothing says
-  who the person is; the app keeps answers in memory only. Declare approximate location as shared with third
+- **Place search and names (D-128, D-184):** where Google's maps are drawn (never on a phone without Google services),
+  the words typed in the map's search (from three letters, after a pause in typing, or on the search key) go first to
+  Google's Places API (Autocomplete) with the app's language, the middle of the map rounded to about 1 km when a place is
+  on it, a random session token that is not tied to the person, and the app's Maps key and identity; the id of the place
+  picked goes to Place Details for its point. A chosen or detected place, rounded to about 100 m, goes first to Google's
+  Geocoding API to be named, with the app's language and the same key and identity. Only when Google gives nothing
+  (not enabled, over its quota, slow, or no answer for the words) do the same things go to OpenStreetMap: the typed
+  words to Photon (photon.komoot.io, run by komoot) and the place to Nominatim, as before D-184, with the app's name
+  in the request and the IP address any server sees. The phone's own geocoder (Google's or Apple's) gets them only when
+  these cannot answer. Nothing says who the person is. What is kept: the saved place's name (the Geocoding API's
+  address text may be kept for the person's own screens, Service Specific Terms 6.3.2), shown with «Google Maps» when it
+  is Google's; the text of Google's suggestions is never kept. Declare approximate location as shared with third
   parties for app functionality, and review whether the typed words must be declared as "search history"
-  (collected: not by the app; processed by komoot to answer).
+  (collected: not by the app; processed by Google or komoot to answer).
 - **mre_fields (0.8):** the package brings Google's SMS User Consent library (`play-services-auth-api-phone`) for
   code fields, which the app does not have; it declares no permission and nothing runs without such a field.
 - **Crash reports (Firebase Crashlytics, on by default, can be turned off in the settings):** declare
@@ -57,7 +63,7 @@ the store sees no location foreground service.
 
 ## Apple App Privacy
 
-- **Location:** review both coarse and precise location and Google Maps SDK data handling in App Privacy before release; the nearest mosques send an approximate place to OpenStreetMap (D-112) and to Google's Places API (D-142), and the map's search and the place's name send the typed words and an approximate place to Photon (komoot) and Nominatim (D-128). The `NSLocationWhenInUseUsageDescription` text is in `ios/Runner/Info.plist`.
+- **Location:** review both coarse and precise location and Google Maps SDK data handling in App Privacy before release; the nearest mosques send an approximate place to OpenStreetMap (D-112) and to Google's Places API (D-142), and the map's search and the place's name send the typed words and an approximate place first to Google's Places and Geocoding APIs and, when Google gives nothing, to Photon (komoot) and Nominatim (D-128, D-184). The `NSLocationWhenInUseUsageDescription` text is in `ios/Runner/Info.plist`.
 - **Motion:** the `NSMotionUsageDescription` text is in `ios/Runner/Info.plist`. Nothing from the sensors is collected, so nothing is declared for it.
 - **Crash data (Crashlytics):** "Crash Data" and "Other Diagnostic Data", used for App Functionality, not
   linked to the person, not used for tracking.

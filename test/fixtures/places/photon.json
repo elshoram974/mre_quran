@@ -1,0 +1,245 @@
+{
+ "azhar_university_ar": {
+  "features": [
+   {
+    "geometry": {
+     "coordinates": [
+      31.3247973,
+      30.0537795
+     ],
+     "type": "Point"
+    },
+    "properties": {
+     "city": "القاهرة",
+     "country": "مصر",
+     "district": "مدينة نصر",
+     "locality": "منطقه السينما",
+     "name": "جامعة الازهر",
+     "osm_value": "stop",
+     "state": "القاهرة",
+     "street": "شارع يوسف عباس",
+     "type": "house"
+    }
+   },
+   {
+    "geometry": {
+     "coordinates": [
+      31.3247217,
+      30.0537765
+     ],
+     "type": "Point"
+    },
+    "properties": {
+     "city": "القاهرة",
+     "country": "مصر",
+     "district": "ثان مدينة نصر",
+     "name": "جامعة الازهر",
+     "osm_value": "stop",
+     "state": "القاهرة",
+     "street": "شارع يوسف عباس",
+     "type": "house"
+    }
+   },
+   {
+    "geometry": {
+     "coordinates": [
+      31.1652099,
+      27.2023893
+     ],
+     "type": "Point"
+    },
+    "properties": {
+     "city": "الوليدية",
+     "country": "مصر",
+     "locality": "الوليديه الوسطانيه",
+     "name": "جامعة الازهر باسيوط",
+     "osm_value": "university",
+     "state": "أسيوط",
+     "street": "شارع عبد السلام عارف",
+     "type": "house"
+    }
+   }
+  ]
+ },
+ "london_bridge_en": {
+  "features": [
+   {
+    "geometry": {
+     "coordinates": [
+      -0.0876715,
+      51.508049
+     ],
+     "type": "Point"
+    },
+    "properties": {
+     "city": "London",
+     "country": "United Kingdom",
+     "district": "The Borough",
+     "locality": "Borough Market",
+     "name": "London Bridge",
+     "osm_value": "bridge",
+     "state": "England",
+     "street": "London Bridge",
+     "type": "house"
+    }
+   },
+   {
+    "geometry": {
+     "coordinates": [
+      -0.0851473,
+      51.5048764
+     ],
+     "type": "Point"
+    },
+    "properties": {
+     "city": "London",
+     "country": "United Kingdom",
+     "district": "The Borough",
+     "locality": "Borough Market",
+     "name": "London Bridge",
+     "osm_value": "station",
+     "state": "England",
+     "street": "Stainer Street",
+     "type": "house"
+    }
+   },
+   {
+    "geometry": {
+     "coordinates": [
+      -0.0886993,
+      51.5054118
+     ],
+     "type": "Point"
+    },
+    "properties": {
+     "city": "London",
+     "country": "United Kingdom",
+     "district": "The Borough",
+     "locality": "Borough Market",
+     "name": "London Bridge",
+     "osm_value": "station",
+     "state": "England",
+     "street": "London Bridge Street",
+     "type": "house"
+    }
+   }
+  ]
+ },
+ "maadi_en": {
+  "features": [
+   {
+    "geometry": {
+     "coordinates": [
+      31.2491432,
+      29.9680141
+     ],
+     "type": "Point"
+    },
+    "properties": {
+     "city": "القاهرة",
+     "country": "مصر",
+     "name": "معادي الخبيري",
+     "osm_value": "village",
+     "state": "القاهرة",
+     "type": "district"
+    }
+   },
+   {
+    "geometry": {
+     "coordinates": [
+      31.2303168,
+      29.9861915
+     ],
+     "type": "Point"
+    },
+    "properties": {
+     "city": "القاهرة",
+     "country": "مصر",
+     "district": "مصر القديمة",
+     "name": "Hilton Cairo Nile Maadi",
+     "osm_value": "hotel",
+     "state": "القاهرة",
+     "street": "شارع كورنيش النيل",
+     "type": "house"
+    }
+   },
+   {
+    "geometry": {
+     "coordinates": [
+      31.2482246,
+      29.9610003
+     ],
+     "type": "Point"
+    },
+    "properties": {
+     "city": "Cairo",
+     "country": "مصر",
+     "district": "معادي الخبيري",
+     "name": "Holiday Inn Maadi Cairo",
+     "osm_value": "hotel",
+     "state": "القاهرة",
+     "street": "Cornish El Nil",
+     "type": "house"
+    }
+   }
+  ]
+ },
+ "madinat_nasr_ar": {
+  "features": [
+   {
+    "geometry": {
+     "coordinates": [
+      31.3422045,
+      30.0521177
+     ],
+     "type": "Point"
+    },
+    "properties": {
+     "city": "القاهرة",
+     "country": "مصر",
+     "name": "مدينة نصر",
+     "osm_value": "suburb",
+     "state": "القاهرة",
+     "type": "district"
+    }
+   },
+   {
+    "geometry": {
+     "coordinates": [
+      31.367484,
+      30.0390035
+     ],
+     "type": "Point"
+    },
+    "properties": {
+     "city": "القاهرة",
+     "country": "مصر",
+     "name": "مدينة نصر",
+     "osm_value": "city",
+     "state": "القاهرة",
+     "type": "district"
+    }
+   },
+   {
+    "geometry": {
+     "coordinates": [
+      31.3337305,
+      30.0583321
+     ],
+     "type": "Point"
+    },
+    "properties": {
+     "city": "القاهرة",
+     "country": "مصر",
+     "district": "مدينة نصر",
+     "locality": "المنطقة الأولى",
+     "name": "مدينة نصر الثانوية الصناعية",
+     "osm_value": "school",
+     "state": "القاهرة",
+     "street": "شارع جابر بن حيان",
+     "type": "house"
+    }
+   }
+  ]
+ }
+}

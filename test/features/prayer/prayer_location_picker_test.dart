@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mre_quran/core/maps/google_storage.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/core/maps/map_services.dart';
 import 'package:mre_quran/core/maps/place_search.dart';
@@ -31,8 +32,11 @@ import '../../helpers/memory_settings_repository.dart';
 
 class _Names implements PlaceNameSource {
   @override
-  Future<String?> nameOf(PrayerPlace place, Locale locale) async =>
-      place.latitude > 40 ? 'Istanbul, Türkiye' : 'القاهرة، مصر';
+  Future<PlaceName?> nameOf(PrayerPlace place, Locale locale) async =>
+      PlaceName(
+        place.latitude > 40 ? 'Istanbul, Türkiye' : 'القاهرة، مصر',
+        PlaceSource.openStreetMap,
+      );
 }
 
 class _Search implements PlaceSuggestionSource {
@@ -50,6 +54,40 @@ class _Search implements PlaceSuggestionSource {
     for (final place in found)
       PlaceSuggestion((latitude: place.latitude, longitude: place.longitude)),
   ];
+
+  @override
+  Future<PlaceSuggestion> pick(
+    PlaceSuggestion suggestion, {
+    required Locale locale,
+    MapPoint? near,
+  }) async => suggestion;
+}
+
+/// Google's way: names with no point, which the pick brings.
+class _GoogleSearch implements PlaceSuggestionSource {
+  @override
+  Future<List<PlaceSuggestion>> suggest(
+    String query, {
+    required Locale locale,
+    MapPoint? near,
+    Completer<void>? cancel,
+  }) async => const [
+    PlaceSuggestion(
+      null,
+      name: 'حديقة الأزهر',
+      detail: 'القاهرة، مصر',
+      label: 'حديقة الأزهر، القاهرة، مصر',
+      source: PlaceSource.google,
+      placeId: 'ChIJ1',
+    ),
+  ];
+
+  @override
+  Future<PlaceSuggestion> pick(
+    PlaceSuggestion suggestion, {
+    required Locale locale,
+    MapPoint? near,
+  }) async => suggestion.at((latitude: 30.04, longitude: 31.24));
 }
 
 final _cairo = PrayerPlace(30.04, 31.24);
@@ -74,6 +112,7 @@ void main() {
     double textScale = 1,
     ThemeData? theme,
     List<PrayerPlace> found = const [],
+    PlaceSuggestionSource? search,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -106,7 +145,9 @@ void main() {
           locationSourceProvider.overrideWithValue(FakeLocationSource()),
           clockProvider.overrideWithValue(() => DateTime(2026, 10, 8, 9)),
           placeNameSourceProvider.overrideWithValue(_Names()),
-          placeSuggestionSourceProvider.overrideWithValue(_Search(found)),
+          placeSuggestionSourceProvider.overrideWithValue(
+            search ?? _Search(found),
+          ),
           settingsRepositoryProvider.overrideWithValue(
             MemorySettingsRepository(),
           ),
@@ -197,6 +238,44 @@ void main() {
     await tester.pumpAndSettle();
     expect(saveButton(tester).onPressed, isNotNull);
     expect(find.text('Istanbul, Türkiye'), findsNothing);
+  });
+
+  testWidgets('a Google suggestion is picked for its point, its text is shown '
+      'but never saved, and the point is named again', (tester) async {
+    await open(tester, search: _GoogleSearch());
+    await tester.enterText(find.byType(EditableText), 'x');
+    await tester.tap(find.byTooltip('ابحث عن المكان'));
+    await tester.pumpAndSettle();
+    expect(find.text('حديقة الأزهر'), findsOneWidget);
+    expect(find.text('Google Maps'), findsOneWidget);
+    await tester.tap(find.text('حديقة الأزهر'));
+    await tester.pump();
+    await tester.pump();
+    // Shown at once, in Google's words, while the point is named.
+    expect(find.text('الموقع: حديقة الأزهر، القاهرة، مصر'), findsOneWidget);
+    expect(saveButton(tester).onPressed, isNotNull);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('الموقع: القاهرة، مصر'), findsOneWidget);
+    await tester.tap(find.text('استخدم هذا الموقع'));
+    await tester.pumpAndSettle();
+    expect(repository.place?.latitude, 30.04);
+    expect(repository.place?.name, 'القاهرة، مصر');
+    expect(repository.place?.nameLanguage, 'ar');
+    expect(repository.place?.nameSource, PlaceSource.openStreetMap);
+  });
+
+  testWidgets('saved before the point is named, a Google suggestion\'s text '
+      'is not what is kept', (tester) async {
+    await open(tester, search: _GoogleSearch());
+    await tester.enterText(find.byType(EditableText), 'x');
+    await tester.tap(find.byTooltip('ابحث عن المكان'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('حديقة الأزهر'));
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.text('استخدم هذا الموقع'));
+    await tester.pumpAndSettle();
+    expect(repository.place?.name, isNot(contains('حديقة الأزهر')));
   });
 
   testWidgets('a search that finds nothing says so in red', (tester) async {

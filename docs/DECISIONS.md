@@ -2783,3 +2783,95 @@ the same cache.
 - **Not covered by these tests:** Android's receivers and the system alarm (checked on an emulator instead, see the report);
   the notifications plugin's own cancel-and-show of an id (a fake stands for it); `engine absent` for the weekly Kahf
   reminder (it has no plan gate and goes to the plugin only).
+
+## D-184: Google names and finds places first, OpenStreetMap answers in the same call when Google cannot
+
+- **Asked:** the owner (2026-12-21): the place's name and address must show correctly; he will set a quota on Google
+  Cloud, so when Google errors, OpenStreetMap answers at that moment, and is shown and saved; Google first; mosques from
+  both, as D-142. Amends D-128 (OpenStreetMap first) for phones with Google's maps, and extends D-142.
+- **Found (real answers, 2026-12-21):** the app asked Nominatim for the size of a town (`zoom=10`), so the name was the
+  city and the country, or only the country for a point with no city; the composition took `city`, then `town`, `village`,
+  `county`, `state`. Recorded for twelve points (Nasr City, Maadi, Alexandria, Giza, a Delta village, 6th of October,
+  Mecca, Medina, Riyadh, Istanbul, London, the desert) in both languages (`test/fixtures/places/`): a district that is
+  also the city is said twice (Nasr City: suburb and city are the same), Mecca's city is «محافظة مكة المكرمة», Medina has
+  no city, only a province, the desert point has a governorate and a country, Giza's governorate reads "Aj Jiza" beside
+  its city "Giza". The mosques' addresses had the same repeat (suburb and city). Photon, asked in English, still gives
+  Arabic for most of Egypt.
+- **Decision (one formatter):** `PlaceLabel` (`lib/core/maps/place_label.dart`) is the only place a name or address is put
+  together. Each service's answer is read into `PlaceParts` (district, city, region, country) by `PlaceParts.nominatim`,
+  `.photon`, `.google`, and the phone's placemark. The name is the two most local of district, city and region that are
+  not the same name (the same name in other words counts once: «Cairo» and «Cairo Governorate», «City of Westminster»
+  and «Westminster», «محافظة القاهرة» and «القاهرة»), then the country; the country alone where nothing finer is known.
+  No street, house number or postal code. The Arabic comma in Arabic. A part in the other script than the app's is left
+  out where another part in the app's script is there. Nominatim is asked at `zoom=14` (the district). Used by the
+  prayer place's name, the place search's suggestions, the phone's own geocoder's label and the mosques' addresses.
+  «Nasr City, Cairo, Egypt», «مدينة نصر، القاهرة، مصر», «Belous Al Hawa, Gharbiyya Governorate, Egypt», «New Valley, Egypt».
+- **Decision (Google first, one door):** `GoogleMapsApi` (`lib/core/maps/google_maps_api.dart`) is the only code that
+  sends to Google's web services: the mosques' Nearby Search, the place search's Autocomplete and Place Details, and the
+  Geocoding API (v4). It never runs on a phone without Google Play services (`googleMapsAvailableProvider`; on such a
+  phone the sources are not even built), never without the app's Maps key, waits at most 4 seconds, and sends the key in
+  a header, never in an address. A caller catches `GoogleUnavailable` and asks OpenStreetMap in the same call:
+  `GoogleFirstPlaceSource` (suggestions and picks), `FallbackPlaceNameSource` (names: Google, then Nominatim, then the
+  phone's geocoder) and the mosques' list (D-142 unchanged: Google's alone when OpenStreetMap fails, OpenStreetMap's
+  alone when Google fails, merged without repeats when both answer). Fallback triggers: no key, 401, 403 (API not enabled
+  or key restricted), 429 and `RESOURCE_EXHAUSTED`, an invalid key, 5xx, timeout, offline, an answer that is not
+  understood, an empty answer, and a result that names nothing. A question that is no longer wanted is dropped and is no
+  failure of Google's.
+- **Decision (circuit breaker):** per API (`GoogleService.places`, `.geocoding`: the owner may enable one and not the
+  other). A 401, 403, 429, invalid or missing key pauses that API for 30 minutes; three failures in a row of the kind
+  that may pass (5xx, timeout, not understood) for 2 minutes; one good answer ends a pause and the count. One
+  `AppLogger` line when a pause starts (`Google Places paused for 30 min: HTTP 403 ACCESS_DENIED`: no key, no place),
+  none while it lasts. A pause that would outlast the longest one is over (the clock was set back, D-159).
+- **Decision (billing):** the place search uses a session token (random, renewed after a pick and after three minutes),
+  asks Autocomplete for the place id and structured text only, and Place Details for `location` only (`displayName`
+  would be the Pro SKU). The name of a picked point comes from the Geocoding API, not from Place Details, because of
+  the terms below. Prices, free caps and the daily quotas that keep a month inside them: `docs/GOOGLE_MAPS_SETUP.md`
+  (checked 2026-12-22).
+- **Terms (Google Maps Platform Service Specific Terms, <https://cloud.google.com/maps-platform/terms/maps-service-terms>,
+  page last modified 2026-12-16; and the Places and Geocoding policies pages, checked 2026-12-21):**
+  «A.3 Customer may cache the Google ID values …, for example … place_id from Places API». «6.3.2 (Geocoding API)
+  Customer may indefinitely cache latitude (lat), longitude (lng), formatted_address, and the structured address values
+  from the Geocoding API solely to support the direct, End User facing functionality of the Customer Application that
+  initiated the request …, only where the cache is not used as a replacement for making an additional call to the
+  Services. Cached data must be logically isolated to the specific End User it is associated with and must not be used
+  across multiple End Users». «15.3 (Places API) Customer may temporarily cache latitude and longitude values from the
+  Places API for up to 30 consecutive calendar days, after which Customer must delete the cached latitude and
+  longitude values». «6.2 / 15.2 Customer must not use Google Maps Content … in conjunction with a non-Google map»
+  (the reason Google is never asked on a phone that draws OpenStreetMap's map). «6.1 / 15.1 … may use Google Maps
+  Content … without a corresponding Google Map». Policies pages (<https://developers.google.com/maps/documentation/places/web-service/policies>,
+  <https://developers.google.com/maps/documentation/geocoding/policies>): place IDs may be stored indefinitely;
+  "do not copy and save business names, addresses, or user reviews"; no extra attribution is needed on a Google Map where
+  its attribution shows; otherwise «the Google Maps logo whenever possible, and where space is limited the text Google
+  Maps», and «it must always be clear to end users which content is provided by Google Maps».
+- **Decision (what is kept, `GoogleStorage`, `lib/core/maps/google_storage.dart`):**
+  - A saved place keeps its coordinates, its name and, new, the language and the giver of the name
+    (`PrayerPlace.nameLanguage`, `nameSource`). An OpenStreetMap or phone name is kept without limit. A name from the
+    Geocoding API is kept (6.3.2: for the person's own screens; the app never uses it in place of asking, and it is on
+    their own phone). It shows with «Google Maps» beside it on the prayer page and the tuning summary
+    (`PlaceNameCredit`), where no Google map is under it.
+  - The text of Google's **Places** suggestions (their names and addresses) is **not** kept: no 6.3.2-like permission
+    exists for Places. It is shown in the list and on the picker while the point is named; the picked place is saved
+    with the name the Geocoding API (else OpenStreetMap) gives for its point. `GoogleStorage.keepPlacesText` (false) is
+    the one switch if the owner accepts the risk of keeping it; `PlaceSuggestion.storableLabel` follows it.
+  - **Coordinates:** the saved point is where the person put the pin and pressed save, to four decimals: their own
+    choice, with Google's `location` only moving the map. Read strictly, 15.3 would have the point from Place Details
+    deleted after 30 days, which would leave the prayer times with no place; this is a reading of the terms, not a
+    quotation, and the owner's to accept. The Google place id is **not** stored: nothing reads it (the name is asked from
+    the point), and it may be stored without limit if it is wanted later.
+  - A name in another language than the app's is asked for again at the next start (the old one shows until the new one
+    comes); one saved before the language was kept is asked for once.
+- **Credit:** a list with Google's suggestions shows «Google Maps» in place of the OpenStreetMap ⓘ (both when mixed).
+  The mosques keep D-142's `MosqueAttribution`.
+- **What leaves the phone (changed):** the typed words, the app's language, the map's middle rounded to 1 km and a random
+  session token go first to Google's Places API (OpenStreetMap's Photon when Google gives nothing); the id of the picked
+  place goes to Place Details; a point rounded to 100 m and the language go first to Google's Geocoding API (Nominatim
+  when Google gives nothing). `docs/STORE_COMPLIANCE.md` and `assets/legal/privacy.html` (both languages) say so. **The
+  owner still has to:** publish the changed policy page (`mre_quran_global`, `privacy/`), raise `policy-version` in it and
+  `AppConfig.privacyPolicyVersion` together, and review the Play Data safety and App Privacy answers (search history,
+  approximate location shared with Google).
+- **Not verified:** no real Google answer exists yet: the project's key is refused (`403 ACCESS_DENIED`) by Places and
+  Geocoding, because they are not enabled. The Google fixtures in the tests are shaped after Google's documentation
+  (Autocomplete, Place Details, Geocoding v4), not recorded; how Google composes Egyptian addresses (which component
+  holds «Nasr City») is therefore unconfirmed, and so is whether an Android/iOS-restricted key is accepted by the
+  Geocoding and Places web services (Google's security page lists them under IP restrictions). A real run with the 403
+  key gave OpenStreetMap's answers in the same call and exactly one breaker line per API.

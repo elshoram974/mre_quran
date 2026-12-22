@@ -5,9 +5,9 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/core/config/app_config.dart';
+import 'package:mre_quran/core/maps/google_maps_api.dart';
 import 'package:mre_quran/core/maps/map_services.dart';
 import 'package:mre_quran/features/mosques/data/google_mosque_source.dart';
-import 'package:mre_quran/features/mosques/data/mosque_source.dart';
 
 /// A Nearby Search answer of [count] mosques.
 String _answer(int count) => jsonEncode({
@@ -34,12 +34,17 @@ class _Google {
   );
 
   late final PlacesMosqueSource source = PlacesMosqueSource(
-    post: (uri, headers, sent) async {
-      requests.add((uri, headers, jsonDecode(sent) as Map<String, Object?>));
-      if (failure case final failure?) throw failure;
-      return (status, body);
-    },
-    access: () async => access,
+    GoogleMapsApi(
+      http: (method, uri, headers, sent, abort) async {
+        requests.add((uri, headers, jsonDecode(sent!) as Map<String, Object?>));
+        if (failure case final failure?) throw failure;
+        return (status, body);
+      },
+      access: () async => access,
+      available: () async => true,
+      clock: () => now,
+      timeout: const Duration(milliseconds: 40),
+    ),
     clock: () => now,
   );
 
@@ -140,7 +145,8 @@ void main() {
     expect(google.requests, hasLength(1));
   });
 
-  test('says why Google refused, and asks again next time', () async {
+  test('a refusal says nothing but the kind, and pauses Places, so the next '
+      'search sends nothing', () async {
     final google = _Google()
       ..status = 403
       ..body = jsonEncode({
@@ -154,14 +160,19 @@ void main() {
     await expectLater(
       google.search(),
       throwsA(
-        isA<MosqueSourceException>().having(
-          (error) => error.message,
-          'message',
+        isA<GoogleUnavailable>().having(
+          (error) => error.reason,
+          'reason',
           'HTTP 403 SERVICE_DISABLED',
         ),
       ),
     );
+    await expectLater(google.search(), throwsA(isA<GoogleUnavailable>()));
+    expect(google.requests, hasLength(1));
+    // After the pause, Google is asked again, and a failure is not kept as
+    // an answer.
     google
+      ..now = google.now.add(GoogleMapsApi.hardPause)
       ..status = 200
       ..body = _answer(1);
     await google.search();
@@ -175,13 +186,13 @@ void main() {
       _Google()..failure = TimeoutException('slow'),
       _Google()..body = '<html>sign in</html>',
     ]) {
-      await expectLater(google.search(), throwsA(isA<MosqueSourceException>()));
+      await expectLater(google.search(), throwsA(isA<GoogleUnavailable>()));
     }
   });
 
   test('a build with no key sends nothing', () async {
     final google = _Google()..access = null;
-    await expectLater(google.search(), throwsA(isA<MosqueSourceException>()));
+    await expectLater(google.search(), throwsA(isA<GoogleUnavailable>()));
     expect(google.requests, isEmpty);
   });
 

@@ -2,13 +2,28 @@ import 'package:flutter/widgets.dart';
 import 'package:geocoding/geocoding.dart';
 
 import '../../../core/diagnostics/app_logger.dart';
+import '../../../core/maps/google_storage.dart';
+import '../../../core/maps/place_label.dart';
 import '../domain/prayer_times.dart';
+
+/// What a place is called, and who said so.
+@immutable
+class PlaceName {
+  /// Creates the name.
+  const PlaceName(this.text, this.source);
+
+  /// The name, such as "Nasr City, Cairo, Egypt".
+  final String text;
+
+  /// Who gave it: «Google Maps» is shown beside a name Google gave.
+  final PlaceSource source;
+}
 
 /// Finds what a place is called, from its coordinates.
 abstract interface class PlaceNameSource {
-  /// The name of [place] in [locale], such as "Cairo, Egypt", or null when it
-  /// cannot be found (offline, or no geocoder on the phone).
-  Future<String?> nameOf(PrayerPlace place, Locale locale);
+  /// The name of [place] in [locale], such as "Nasr City, Cairo, Egypt", or
+  /// null when it cannot be found (offline, or no geocoder on the phone).
+  Future<PlaceName?> nameOf(PrayerPlace place, Locale locale);
 }
 
 /// Asks [primary] first, and [fallback] only when it has no answer (it failed,
@@ -24,7 +39,7 @@ class FallbackPlaceNameSource implements PlaceNameSource {
   final PlaceNameSource? fallback;
 
   @override
-  Future<String?> nameOf(PrayerPlace place, Locale locale) async =>
+  Future<PlaceName?> nameOf(PrayerPlace place, Locale locale) async =>
       await primary.nameOf(place, locale) ??
       await fallback?.nameOf(place, locale);
 }
@@ -35,7 +50,7 @@ class PlatformPlaceNameSource implements PlaceNameSource {
   const PlatformPlaceNameSource();
 
   @override
-  Future<String?> nameOf(PrayerPlace place, Locale locale) async {
+  Future<PlaceName?> nameOf(PrayerPlace place, Locale locale) async {
     try {
       final marks = await Geocoding()
           .placemarkFromCoordinates(
@@ -45,8 +60,8 @@ class PlatformPlaceNameSource implements PlaceNameSource {
           )
           .timeout(const Duration(seconds: 8));
       for (final mark in marks) {
-        final label = labelOf(mark);
-        if (label != null) return label;
+        final label = labelOf(mark, locale);
+        if (label != null) return PlaceName(label, PlaceSource.device);
       }
       return null;
     } on Object catch (error) {
@@ -55,20 +70,20 @@ class PlatformPlaceNameSource implements PlaceNameSource {
     }
   }
 
-  /// "City, Country" from [mark]: the nearest named area (the city, else its
-  /// district or region) and the country. Null when it names neither.
-  static String? labelOf(Placemark mark) {
-    String? clean(String? value) {
-      final text = value?.trim();
-      return text == null || text.isEmpty ? null : text;
-    }
+  /// "District, City, Country" from [mark], as every screen names a place
+  /// ([PlaceLabel]). Null when it names none of them.
+  static String? labelOf(Placemark mark, Locale locale) => PlaceLabel.name(
+    PlaceParts(
+      district: _clean(mark.subLocality),
+      city: _clean(mark.locality) ?? _clean(mark.subAdministrativeArea),
+      region: _clean(mark.administrativeArea),
+      country: _clean(mark.country),
+    ),
+    locale,
+  );
 
-    final area =
-        clean(mark.locality) ??
-        clean(mark.subAdministrativeArea) ??
-        clean(mark.administrativeArea);
-    final country = clean(mark.country);
-    final parts = [?area, if (country != area) ?country];
-    return parts.isEmpty ? null : parts.join(', ');
+  static String? _clean(String? value) {
+    final text = value?.trim();
+    return text == null || text.isEmpty ? null : text;
   }
 }

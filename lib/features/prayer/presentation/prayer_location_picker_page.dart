@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/maps/google_storage.dart';
 import '../../../core/maps/place_search.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_card.dart';
@@ -44,8 +45,13 @@ class _PrayerLocationPickerPageState
   /// it, which takes a moment, and the page says so rather than seem stuck.
   bool _saving = false;
 
-  /// What the chosen place is called, found in the background as it is chosen.
+  /// What the chosen place is called, found in the background as it is chosen,
+  /// the language it is in, who gave it, and whether it may be saved with the
+  /// place (a suggestion's Google text is shown but never saved: D-184).
   String? _selectedName;
+  String? _selectedLanguage;
+  PlaceSource? _selectedSource;
+  bool _selectedNameKept = false;
   PrayerPlace? _selectedNameFor;
   Timer? _nameTimer;
 
@@ -85,12 +91,14 @@ class _PrayerLocationPickerPageState
           formatPrayerCoordinate(point.latitude, formatDigits),
           formatPrayerCoordinate(point.longitude, formatDigits),
         ),
-        nameOf: (point) => ref
-            .read(placeNameSourceProvider)
-            .nameOf(
-              PrayerPlace(point.latitude, point.longitude),
-              Localizations.localeOf(context),
-            ),
+        nameOf: (point) async =>
+            (await ref
+                    .read(placeNameSourceProvider)
+                    .nameOf(
+                      PrayerPlace(point.latitude, point.longitude),
+                      Localizations.localeOf(context),
+                    ))
+                ?.text,
         onPicked: _selectSuggestion,
         child: LayoutBuilder(
           builder: (context, constraints) => Column(
@@ -240,7 +248,10 @@ class _PrayerLocationPickerPageState
           .nameOf(place, locale);
       if (!mounted || _selected != place || name == null) return;
       setState(() {
-        _selectedName = name;
+        _selectedName = name.text;
+        _selectedLanguage = locale.languageCode;
+        _selectedSource = name.source;
+        _selectedNameKept = true;
         _selectedNameFor = place;
       });
     });
@@ -261,26 +272,31 @@ class _PrayerLocationPickerPageState
   }
 
   Future<void> _selectSuggestion(PlaceSuggestion suggestion) async {
-    final place = PrayerPlace(
-      suggestion.point.latitude,
-      suggestion.point.longitude,
-    );
+    final point = suggestion.point;
+    if (point == null) return;
+    final place = PrayerPlace(point.latitude, point.longitude);
     final name = suggestion.label;
+    final kept = suggestion.storableLabel != null;
     setState(() {
       _selected = place;
       _deviceFix = null;
-      _cameraTarget = suggestion.point;
+      _cameraTarget = point;
       if (name != null) {
         _selectedName = name;
+        _selectedLanguage = Localizations.localeOf(context).languageCode;
+        _selectedSource = suggestion.source;
+        _selectedNameKept = kept;
         _selectedNameFor = place;
       }
     });
-    if (name == null) {
-      _nameSelected(place);
-    } else {
+    // A text that may not be saved (Google's suggestions) is shown, and the
+    // point is named again, which may be.
+    if (kept) {
       _nameTimer?.cancel();
+    } else {
+      _nameSelected(place);
     }
-    await _animateTo(suggestion.point);
+    await _animateTo(point);
   }
 
   Future<void> _animateTo(MapPoint target) =>
@@ -299,8 +315,15 @@ class _PrayerLocationPickerPageState
     if (selected == null || _saving) return;
     setState(() => _saving = true);
     // Keep the name found for it, so the prayer page can say it at once.
-    final named = selected.name == null && _selectedNameFor == selected
-        ? selected.withName(_selectedName)
+    final named =
+        selected.name == null &&
+            _selectedNameFor == selected &&
+            _selectedNameKept
+        ? selected.withName(
+            _selectedName,
+            language: _selectedLanguage,
+            source: _selectedSource,
+          )
         : selected;
     try {
       await ref

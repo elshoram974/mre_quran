@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/core/config/app_config.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/core/links/link_opener.dart';
+import 'package:mre_quran/core/maps/google_storage.dart';
 import 'package:mre_quran/core/maps/place_search.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/core/widgets/app_pin_map.dart';
@@ -15,8 +16,16 @@ import 'package:mre_quran/l10n/generated/app_localizations.dart';
 
 class _Source implements PlaceSuggestionSource {
   final List<String> asked = [];
+  final List<String> picks = [];
   bool fails = false;
   int found = 8;
+
+  /// Whether the places are Google's: with no point until picked.
+  bool google = false;
+
+  /// While set, a pick waits for it; and whether a pick fails.
+  Completer<void>? holdPick;
+  bool pickFails = false;
 
   @override
   Future<List<PlaceSuggestion>> suggest(
@@ -30,11 +39,27 @@ class _Source implements PlaceSuggestionSource {
     return [
       for (var i = 0; i < found; i++)
         PlaceSuggestion(
-          (latitude: 30, longitude: 31),
+          google ? null : (latitude: 30, longitude: 31),
           name: 'Place $i',
           detail: 'Egypt',
+          source: google ? PlaceSource.google : PlaceSource.openStreetMap,
+          placeId: google ? 'id$i' : null,
         ),
     ];
+  }
+
+  @override
+  Future<PlaceSuggestion> pick(
+    PlaceSuggestion suggestion, {
+    required Locale locale,
+    MapPoint? near,
+  }) async {
+    picks.add(suggestion.name ?? '');
+    await holdPick?.future;
+    if (pickFails) throw const SocketException('offline');
+    return suggestion.point == null
+        ? suggestion.at((latitude: 30, longitude: 31))
+        : suggestion;
   }
 }
 
@@ -233,6 +258,91 @@ void main() {
         tester.getRect(find.byKey(_panel)).bottom,
         lessThanOrEqualTo(size.height - keyboard),
       );
+    });
+  }
+
+  group('Google\'s suggestions', () {
+    Future<void> search(WidgetTester tester) async {
+      await open(tester);
+      await type(tester, 'cairo');
+    }
+
+    testWidgets('are credited «Google Maps», not OpenStreetMap', (
+      tester,
+    ) async {
+      source
+        ..google = true
+        ..found = 2;
+      await search(tester);
+      expect(find.text('Place 0'), findsOneWidget);
+      expect(find.text(AppConfig.googleMapsName), findsOneWidget);
+      expect(find.byIcon(Icons.info_outline), findsNothing);
+    });
+
+    testWidgets('OpenStreetMap\'s keep their own credit', (tester) async {
+      source.found = 2;
+      await search(tester);
+      expect(find.text(AppConfig.googleMapsName), findsNothing);
+      expect(find.byIcon(Icons.info_outline), findsOneWidget);
+    });
+
+    testWidgets('get their point when one is tapped, and the list waits for '
+        'it', (tester) async {
+      source
+        ..google = true
+        ..holdPick = Completer<void>();
+      await search(tester);
+      await tester.tap(find.text('Place 2'));
+      await tester.pump();
+      expect(picked, isEmpty);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(find.byKey(_panel), findsOneWidget);
+      source.holdPick!.complete();
+      await tester.pumpAndSettle();
+      expect(source.picks, ['Place 2']);
+      expect(picked.single.point, (latitude: 30.0, longitude: 31.0));
+      expect(picked.single.name, 'Place 2');
+      expect(find.byKey(_panel), findsNothing);
+    });
+
+    testWidgets('a pick that cannot get the point says so and keeps '
+        'the search', (tester) async {
+      source
+        ..google = true
+        ..pickFails = true;
+      await search(tester);
+      await tester.tap(find.text('Place 0'));
+      await tester.pumpAndSettle();
+      expect(picked, isEmpty);
+      expect(
+        find.text("Couldn't search. Check your internet connection."),
+        findsOneWidget,
+      );
+      expect(find.text('Retry'), findsOneWidget);
+    });
+  });
+
+  for (final (name, locale, size, scale, theme) in [
+    ('Arabic', 'ar', const Size(390, 844), 1.0, AppTheme.light),
+    ('dark', 'en', const Size(390, 844), 1.0, AppTheme.dark),
+    ('large text', 'ar', const Size(320, 640), 2.0, AppTheme.light),
+  ]) {
+    testWidgets('Google\'s suggestions and their credit fit: $name', (
+      tester,
+    ) async {
+      source
+        ..google = true
+        ..found = 2;
+      await open(
+        tester,
+        locale: locale,
+        size: size,
+        textScale: scale,
+        theme: theme,
+      );
+      await type(tester, 'cairo');
+      expect(tester.takeException(), isNull);
+      expect(find.text(AppConfig.googleMapsName), findsOneWidget);
     });
   }
 }

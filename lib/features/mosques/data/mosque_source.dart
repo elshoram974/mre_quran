@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import '../../../core/config/app_config.dart';
 import '../../../core/diagnostics/app_logger.dart';
 import '../../../core/maps/osm_http.dart';
+import '../../../core/maps/place_label.dart';
 import '../domain/mosque.dart';
 
 /// Why mosques could not be found or a mosque could not be told of.
@@ -373,12 +374,8 @@ class OsmMosqueSource implements MosqueSource {
       names: details is Map<String, Object?> ? details : const {},
       street: address is Map<String, Object?> ? address['road'] : null,
       number: address is Map<String, Object?> ? address['house_number'] : null,
-      suburb: address is Map<String, Object?>
-          ? address['suburb'] ?? address['neighbourhood']
-          : null,
-      city: address is Map<String, Object?>
-          ? address['city'] ?? address['town'] ?? address['village']
-          : null,
+      suburb: PlaceParts.nominatim(address).district,
+      city: PlaceParts.nominatim(address).city,
     );
   }
 
@@ -438,12 +435,12 @@ class OsmMosqueSource implements MosqueSource {
   }) {
     String? text(Object? value) =>
         value is String && value.trim().isNotEmpty ? value.trim() : null;
-    final road = [text(street), text(number)].nonNulls.join(' ');
-    final address = [
-      if (road.isNotEmpty) road,
-      ?text(suburb),
-      ?text(city),
-    ].join(', ');
+    final address = PlaceLabel.address(
+      street: text(street),
+      number: text(number),
+      district: text(suburb),
+      city: text(city),
+    );
     return Mosque(
       id: id,
       latitude: latitude,
@@ -453,7 +450,7 @@ class OsmMosqueSource implements MosqueSource {
         'en': ?text(names['name:en']),
         '': ?text(names['name']),
       },
-      address: address.isEmpty ? null : address,
+      address: address,
       facilities: MosqueFacility.fromTags(tags),
       phone: text(tags['phone'] ?? tags['contact:phone']),
       website: text(tags['website'] ?? tags['contact:website']),

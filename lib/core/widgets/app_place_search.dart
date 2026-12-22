@@ -4,7 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_fields/mre_fields.dart';
 
+import '../config/app_config.dart';
+import '../diagnostics/app_logger.dart';
 import '../l10n/l10n.dart';
+import '../maps/google_storage.dart';
 import '../maps/place_search.dart';
 import '../maps/place_suggestions_provider.dart';
 import '../theme/app_tokens.dart';
@@ -59,6 +62,11 @@ class _AppPlaceSearchState extends ConsumerState<AppPlaceSearch> {
   final TextEditingController _text = TextEditingController();
   bool _open = false;
 
+  /// Whether the point of a place that was tapped is being fetched (Google's
+  /// suggestions have none until picked), and whether that failed.
+  bool _picking = false;
+  bool _pickFailed = false;
+
   /// The text the list was closed on: a pending debounce does not reopen it.
   String? _settled;
 
@@ -75,7 +83,10 @@ class _AppPlaceSearchState extends ConsumerState<AppPlaceSearch> {
   }
 
   void _search(String text, {int? shortest}) {
-    setState(() => _open = true);
+    setState(() {
+      _open = true;
+      _pickFailed = false;
+    });
     ref
         .read(placeSuggestionsProvider.notifier)
         .search(
@@ -193,7 +204,7 @@ class _AppPlaceSearchState extends ConsumerState<AppPlaceSearch> {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final places = state.places ?? const <PlaceSuggestion>[];
-    final Widget? message = state.failed
+    final Widget? message = state.failed || _pickFailed
         ? Column(
             children: [
               AppNotice(l10n.placeSearchFailed, error: true),
@@ -223,7 +234,7 @@ class _AppPlaceSearchState extends ConsumerState<AppPlaceSearch> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (state.loading) const LinearProgressIndicator(),
+            if (state.loading || _picking) const LinearProgressIndicator(),
             Flexible(
               child: ListView(
                 shrinkWrap: true,
@@ -238,10 +249,11 @@ class _AppPlaceSearchState extends ConsumerState<AppPlaceSearch> {
                     )
                   else
                     for (final place in places) _tile(context, place),
-                  // The map data's licence asks for its credit here too.
-                  const Align(
+                  // Who gave the places: OpenStreetMap's licence and Google's
+                  // terms each ask for their credit here too.
+                  Align(
                     alignment: AlignmentDirectional.centerEnd,
-                    child: AppMapCredit(),
+                    child: _credit(context, places),
                   ),
                 ],
               ),
@@ -252,17 +264,79 @@ class _AppPlaceSearchState extends ConsumerState<AppPlaceSearch> {
     );
   }
 
+  Widget _credit(BuildContext context, List<PlaceSuggestion> places) {
+    final google = places.any((place) => place.source == PlaceSource.google);
+    final others =
+        places.isEmpty || places.any((p) => p.source != PlaceSource.google);
+    final theme = Theme.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (google)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(
+              end: AppTokens.spaceSmall,
+            ),
+            child: Text(
+              AppConfig.googleMapsName,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              maxLines: 1,
+              softWrap: false,
+            ),
+          ),
+        if (others) const Flexible(child: AppMapCredit()),
+      ],
+    );
+  }
+
+  /// Chooses [place]: a suggestion with no point yet (Google's) is asked for
+  /// it first, and the list stays until it comes.
+  Future<void> _pick(PlaceSuggestion place) async {
+    if (_picking) return;
+    if (place.point != null) {
+      _close();
+      widget.onPicked(place);
+      return;
+    }
+    setState(() {
+      _picking = true;
+      _pickFailed = false;
+    });
+    try {
+      final picked = await ref
+          .read(placeSuggestionSourceProvider)
+          .pick(
+            place,
+            locale: Localizations.localeOf(context),
+            near: widget.near?.call(),
+          );
+      if (!mounted) return;
+      setState(() => _picking = false);
+      _close();
+      widget.onPicked(picked);
+    } on Object catch (error) {
+      AppLogger.debug('Place pick failed: ${error.runtimeType}');
+      if (mounted) {
+        setState(() {
+          _picking = false;
+          _pickFailed = true;
+        });
+      }
+    }
+  }
+
   Widget _tile(BuildContext context, PlaceSuggestion place) {
-    final coordinates = widget.coordinatesLabel(place.point);
+    final point = place.point;
+    final coordinates = point == null ? null : widget.coordinatesLabel(point);
+    final title = place.name ?? coordinates;
     final subtitle = place.name == null ? null : place.detail ?? coordinates;
     return ListTile(
       leading: const Icon(Icons.place_outlined),
-      title: Text(place.name ?? coordinates),
+      title: Text(title ?? ''),
       subtitle: subtitle == null ? null : Text(subtitle),
-      onTap: () {
-        _close();
-        widget.onPicked(place);
-      },
+      onTap: () => _pick(place),
     );
   }
 }

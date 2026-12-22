@@ -1,11 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import '../../../core/config/app_config.dart';
-import '../../../core/maps/map_services.dart';
+import '../../../core/maps/google_maps_api.dart';
 import '../domain/mosque.dart';
-import 'mosque_source.dart' show MosqueSourceException;
 
 /// Finds mosques on Google Maps. Used only where the app draws Google's map,
 /// as Google's terms ask (D-142).
@@ -13,8 +11,8 @@ abstract interface class GoogleMosqueSource {
   /// The mosques Google Maps knows within [radius] metres of [latitude],
   /// [longitude], the nearest first and at most
   /// [PlacesMosqueSource.maxResults] of them, named in [language] where
-  /// Google has the name in it. Throws [MosqueSourceException] when they
-  /// cannot be had.
+  /// Google has the name in it. Throws [GoogleUnavailable] when they cannot
+  /// be had (Google is off, over its quota, slow, or gave nothing usable).
   Future<List<Mosque>> around(
     double latitude,
     double longitude,
@@ -22,14 +20,6 @@ abstract interface class GoogleMosqueSource {
     required String language,
   });
 }
-
-/// Sends a POST of [body] to [uri] with [headers]; returns the status and
-/// text of the answer.
-typedef PlacesPost = Future<(int, String)> Function(
-  Uri uri,
-  Map<String, String> headers,
-  String body,
-);
 
 /// [GoogleMosqueSource] over the Places API (New) Nearby Search.
 ///
@@ -41,15 +31,12 @@ typedef PlacesPost = Future<(int, String)> Function(
 /// What is sent: the place searched around (rounded by the caller), the
 /// radius, the app's language, and the app's Maps key and identity.
 class PlacesMosqueSource implements GoogleMosqueSource {
-  /// Creates the source; [post], [access] and [clock] for tests.
-  PlacesMosqueSource({
-    PlacesPost? post,
-    this._access = readPlacesAccess,
-    this._clock = DateTime.now,
-  }) : _post = post ?? _send;
+  /// Creates the source over [api], the one door to Google that every
+  /// service shares; [clock] for tests.
+  PlacesMosqueSource(this._api, {DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now;
 
-  final PlacesPost _post;
-  final Future<PlacesAccess?> Function() _access;
+  final GoogleMapsApi _api;
   final DateTime Function() _clock;
 
   /// The answers kept, the newest last.
@@ -66,9 +53,6 @@ class PlacesMosqueSource implements GoogleMosqueSource {
 
   /// How many answers are held at once.
   static const int _held = 8;
-
-  /// How long Google is waited on: the list from OpenStreetMap waits with it.
-  static const Duration _wait = Duration(seconds: 10);
 
   /// The fields asked for, which set the price of a request.
   static const String fieldMask =
@@ -126,62 +110,28 @@ class PlacesMosqueSource implements GoogleMosqueSource {
     double longitude,
     int radius,
     String language,
-  ) async {
-    final access = await _access();
-    if (access == null) throw const MosqueSourceException('no Maps key');
-    try {
-      final (status, text) = await _post(
-        Uri.parse(AppConfig.placesNearbySearch),
-        {
-          ...access.headers,
-          'Content-Type': 'application/json; charset=utf-8',
-          'X-Goog-Api-Key': access.key,
-          'X-Goog-FieldMask': fieldMask,
+  ) => _api.ask(
+    GoogleService.places,
+    method: 'POST',
+    uri: Uri.parse(AppConfig.placesNearbySearch),
+    headers: const {
+      'Content-Type': 'application/json; charset=utf-8',
+      'X-Goog-FieldMask': fieldMask,
+    },
+    body: jsonEncode({
+      'includedTypes': ['mosque'],
+      'maxResultCount': maxResults,
+      'rankPreference': 'DISTANCE',
+      'languageCode': language,
+      'locationRestriction': {
+        'circle': {
+          'center': {'latitude': latitude, 'longitude': longitude},
+          'radius': radius,
         },
-        jsonEncode({
-          'includedTypes': ['mosque'],
-          'maxResultCount': maxResults,
-          'rankPreference': 'DISTANCE',
-          'languageCode': language,
-          'locationRestriction': {
-            'circle': {
-              'center': {'latitude': latitude, 'longitude': longitude},
-              'radius': radius,
-            },
-          },
-        }),
-      ).timeout(_wait);
-      if (status != HttpStatus.ok) {
-        throw MosqueSourceException('HTTP $status ${_reason(text)}');
-      }
-      return parse(text, language: language);
-    } on IOException catch (error) {
-      throw MosqueSourceException('${error.runtimeType}', offline: true);
-    } on TimeoutException catch (error) {
-      throw MosqueSourceException('${error.runtimeType}');
-    } on FormatException catch (error) {
-      throw MosqueSourceException('${error.runtimeType}');
-    }
-  }
-
-  /// Why Google refused, as its error names it (`SERVICE_DISABLED`,
-  /// `BILLING_DISABLED`, …), for the log.
-  static String _reason(String text) {
-    try {
-      if (jsonDecode(text) case {'error': final Map<String, Object?> error}) {
-        final details = error['details'];
-        if (details is List) {
-          for (final detail in details) {
-            if (detail case {'reason': final String reason}) return reason;
-          }
-        }
-        return '${error['status']}';
-      }
-    } on FormatException {
-      // Not Google's JSON: the status says enough.
-    }
-    return '';
-  }
+      },
+    }),
+    parse: (text) => parse(text, language: language),
+  );
 
   /// Reads the mosques out of a Nearby Search answer, which holds no `places`
   /// when there are none. A place with no id or point is left out.
@@ -234,24 +184,6 @@ class PlacesMosqueSource implements GoogleMosqueSource {
       );
     }
     return null;
-  }
-
-  static Future<(int, String)> _send(
-    Uri uri,
-    Map<String, String> headers,
-    String body,
-  ) async {
-    final client = HttpClient()..connectionTimeout = _wait;
-    try {
-      final request = await client.postUrl(uri);
-      headers.forEach(request.headers.set);
-      request.add(utf8.encode(body));
-      final response = await request.close().timeout(_wait);
-      final text = await response.transform(utf8.decoder).join().timeout(_wait);
-      return (response.statusCode, text);
-    } finally {
-      client.close(force: true);
-    }
   }
 }
 

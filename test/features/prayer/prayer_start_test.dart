@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mre_quran/core/maps/google_storage.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler_provider.dart';
 import 'package:mre_quran/core/time/ticking_clock.dart';
 import 'package:mre_quran/features/prayer/application/place_search_provider.dart';
@@ -38,14 +39,22 @@ class _SlowLocation implements LocationSource {
   }
 }
 
-final _saved = PrayerPlace(30.0444, 31.2357, name: 'Cairo, Egypt');
+final _saved = PrayerPlace(
+  30.0444,
+  31.2357,
+  name: 'Cairo, Egypt',
+  nameLanguage: 'ar',
+);
 
 /// Names a place only when the test says so.
 class _SlowNames implements PlaceNameSource {
   final Completer<String?> name = Completer<String?>();
 
   @override
-  Future<String?> nameOf(PrayerPlace place, Locale locale) => name.future;
+  Future<PlaceName?> nameOf(PrayerPlace place, Locale locale) async {
+    final text = await name.future;
+    return text == null ? null : PlaceName(text, PlaceSource.openStreetMap);
+  }
 }
 
 void main() {

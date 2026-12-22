@@ -9,6 +9,7 @@ import '../../../core/features/app_feature.dart';
 import '../../../core/features/features_provider.dart';
 import '../../../core/hints/hints.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/maps/google_storage.dart' show PlaceSource;
 import '../../../core/widgets/app_hint_sheet.dart';
 import '../../adhan/application/adhan_providers.dart';
 import '../../../core/layout/adaptive_layout.dart';
@@ -21,6 +22,7 @@ import '../../../core/widgets/app_icon_badge.dart';
 import '../../../core/widgets/app_inert.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../../core/widgets/app_notice.dart';
+import '../../../core/widgets/place_name_credit.dart';
 import '../../../core/widgets/app_select_field.dart';
 import '../../../core/widgets/app_switch_tile.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -580,26 +582,35 @@ class _Content extends ConsumerWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: AppTokens.spaceSmall,
             children: [
-              Text(
-                // What the place is called, once it is known; the numbers
-                // only until then.
-                place == null
-                    ? ''
-                    : place.name != null
-                    ? l10n.prayerPlaceNamed(place.name!)
-                    : l10n.prayerPlaceLine(
-                        formatPrayerCoordinate(
-                          place.latitude,
-                          formatDisplayDigits,
-                        ),
-                        formatPrayerCoordinate(
-                          place.longitude,
-                          formatDisplayDigits,
-                        ),
-                      ),
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    // What the place is called, once it is known; the numbers
+                    // only until then.
+                    place == null
+                        ? ''
+                        : place.name != null
+                        ? l10n.prayerPlaceNamed(place.name!)
+                        : l10n.prayerPlaceLine(
+                            formatPrayerCoordinate(
+                              place.latitude,
+                              formatDisplayDigits,
+                            ),
+                            formatPrayerCoordinate(
+                              place.longitude,
+                              formatDisplayDigits,
+                            ),
+                          ),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  // A name Google gave is shown with Google's name (D-184).
+                  if (place?.nameSource == PlaceSource.google)
+                    const PlaceNameCredit(),
+                ],
               ),
               _LocateButton(onLocate: () => onRun(notifier.locate)),
             ],

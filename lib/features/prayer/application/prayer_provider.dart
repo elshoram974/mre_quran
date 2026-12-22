@@ -357,15 +357,20 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
   }
 
   /// Finds [place]'s name in the background and keeps it with the place, so
-  /// the screens can say "Cairo, Egypt" rather than numbers. Nothing waits
-  /// for it; without a name the numbers still show.
+  /// the screens can say "Nasr City, Cairo, Egypt" rather than numbers. Nothing
+  /// waits for it; without a name the numbers still show. A name in the app's
+  /// language stays; one in another language (the person changed it) is asked
+  /// for again, and the old one stays until the new one comes.
   void _nameLater(PrayerPlace place) {
-    if (place.name != null) return;
+    if (place.name != null && place.nameLanguage == _languageCode) return;
     unawaited(_name(place));
   }
 
+  String get _languageCode =>
+      ref.read(settingsProvider).value?.localeCode ?? 'ar';
+
   Future<void> _name(PrayerPlace place) async {
-    final code = ref.read(settingsProvider).value?.localeCode ?? 'ar';
+    final code = _languageCode;
     final name = await ref
         .read(placeNameSourceProvider)
         .nameOf(place, Locale(code));
@@ -374,8 +379,14 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
     final current = state.value;
     // Still the place asked about, and not named meanwhile.
     if (name == null || current == null || current.place != place) return;
-    if (current.place?.name != null) return;
-    final named = place.withName(name);
+    if (current.place?.name != null && current.place?.nameLanguage == code) {
+      return;
+    }
+    final named = place.withName(
+      name.text,
+      language: code,
+      source: name.source,
+    );
     state = AsyncData(PrayerState(settings: current.settings, place: named));
     unawaited(_repository.savePlace(named));
   }
