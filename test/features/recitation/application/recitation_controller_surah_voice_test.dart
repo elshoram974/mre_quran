@@ -339,6 +339,25 @@ void main() {
     expect(engine.playlist, hasLength(count));
   });
 
+  test('a resume in the second half of a split ayah stays in it', () async {
+    build(map: _map('qalon', timings));
+    // Hafs 2:255 is two ayahs of Qalun's.
+    await controller().playHafsAyah(2, 255);
+    await _pump();
+    engine.stepTo(1);
+    await _pump();
+    expect(current().item!.half, AyahHalf.second);
+    await controller().pause();
+    await _pump();
+    final saved = lastPlayedRepo.value!;
+    expect(saved.secondHalf, isTrue);
+    await controller().stop();
+    await controller().resumeLastPlayed();
+    await _pump();
+    expect(current().item!.ayahRef, const AyahRef(2, 255));
+    expect(current().item!.half, AyahHalf.second);
+  });
+
   group('changing the voice on the same Mushaf', () {
     test('from a Hafs voice to Qalun, in the same place', () async {
       build(reciterId: 'alafasy', qiraa: 'hafs');

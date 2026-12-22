@@ -62,6 +62,19 @@ void main() {
     expect(loaded.title, isNull);
   });
 
+  test('the second part of an ayah is kept', () async {
+    const half = LastPlayed(
+      reciterId: 'qalon-husary',
+      kind: LastPlayedKind.surah,
+      surah: 2,
+      ayah: 255,
+      secondHalf: true,
+    );
+    await repository.save(half);
+    expect(await repository.load(), half);
+    expect((await repository.load())!.secondHalf, isTrue);
+  });
+
   test('a playlist record comes back whole', () async {
     const playlist = LastPlayed(
       reciterId: 'alafasy',

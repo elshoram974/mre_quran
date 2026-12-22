@@ -31,6 +31,7 @@ class LastPlayed {
     this.title,
     this.playlistId,
     this.entryId,
+    this.secondHalf = false,
   });
 
   /// The record of the recitation [queue] is playing at [item], [position]
@@ -41,6 +42,8 @@ class LastPlayed {
     Duration position,
   ) {
     if (queue.isEmpty) return null;
+    final secondHalf =
+        item.reciter.isSurahRecording && item.half == AyahHalf.second;
     final playlistId = queue.playlistId;
     if (playlistId != null) {
       // A playlist: where it was, and which entry, to rebuild it from the
@@ -54,6 +57,7 @@ class LastPlayed {
         title: queue.title,
         playlistId: playlistId,
         entryId: item.entryId,
+        secondHalf: secondHalf,
       );
     }
     if (!_isOneRun(queue)) {
@@ -65,6 +69,7 @@ class LastPlayed {
         surah: item.surah,
         ayah: item.ayah,
         positionMs: position.inMilliseconds,
+        secondHalf: secondHalf,
       );
     }
     final first = queue.items.first;
@@ -81,6 +86,7 @@ class LastPlayed {
       endSurah: bounded && last.surah != item.surah ? last.surah : null,
       positionMs: position.inMilliseconds,
       title: queue.title,
+      secondHalf: secondHalf,
     );
   }
 
@@ -131,6 +137,10 @@ class LastPlayed {
   /// record from before entries had ids).
   final String? entryId;
 
+  /// Whether it was in the second part of an ayah that a recording of a whole
+  /// surah says as two, so [positionMs] counts from that part.
+  final bool secondHalf;
+
   /// The same place without the playlist: what is left when the playlist was
   /// deleted or changed (its surah and ayah, with no name).
   LastPlayed withoutPlaylist() => LastPlayed(
@@ -141,6 +151,7 @@ class LastPlayed {
     endAyah: endAyah,
     endSurah: endSurah,
     positionMs: positionMs,
+    secondHalf: secondHalf,
   );
 
   /// How far into the recording it was.
@@ -216,7 +227,8 @@ class LastPlayed {
       other.positionMs == positionMs &&
       other.title == title &&
       other.playlistId == playlistId &&
-      other.entryId == entryId;
+      other.entryId == entryId &&
+      other.secondHalf == secondHalf;
 
   @override
   int get hashCode => Object.hash(
@@ -230,6 +242,7 @@ class LastPlayed {
     title,
     playlistId,
     entryId,
+    secondHalf,
   );
 
   @override

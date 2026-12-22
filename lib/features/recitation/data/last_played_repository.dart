@@ -49,6 +49,7 @@ class LocalLastPlayedRepository implements LastPlayedRepository {
     'title': value.title,
     'playlist': value.playlistId,
     'entry': value.entryId,
+    if (value.secondHalf) 'secondHalf': true,
   });
 
   /// The record in [raw], or null when it is not a whole, sane one.
@@ -101,6 +102,7 @@ class LocalLastPlayedRepository implements LastPlayedRepository {
         // An old record holds the entry's index: it names no entry, so the
         // playlist is not rebuilt (the surah and ayah are played).
         entryId: entry is String ? entry : null,
+        secondHalf: json['secondHalf'] == true,
       );
     } on FormatException {
       return null;

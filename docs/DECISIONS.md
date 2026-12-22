@@ -3031,3 +3031,5 @@ the same cache.
   nothing planned, after a day. iOS still decides when it runs. Type-checked against the iOS SDK only; not seen run.
 - **A split ayah is said once:** changing from a surah-recording voice to a Hafs voice queued both halves of an ayah
   the Mushaf counts as two, and a voice with no measured cut played its whole file twice. The two are now one item.
+- **Resume keeps the half:** the saved place now notes the second part of an ayah a surah recording says as two, so
+  going on does not return to the first part.

@@ -790,6 +790,7 @@ class RecitationController extends Notifier<RecitationState>
           built.index,
           generation,
           seek: saved.position > _restartBeyond ? saved.position : null,
+          secondHalf: saved.secondHalf,
         );
         return;
       }
@@ -855,6 +856,7 @@ class RecitationController extends Notifier<RecitationState>
       saved.indexIn(queue),
       generation,
       seek: saved.position > _restartBeyond ? saved.position : null,
+      secondHalf: saved.secondHalf,
     );
   }
 
@@ -885,6 +887,7 @@ class RecitationController extends Notifier<RecitationState>
     int wantedStart,
     int generation, {
     Duration? seek,
+    bool secondHalf = false,
     int repeatQueue = RecitationState.defaultRepeatQueue,
     int? repeatEach,
   }) async {
@@ -916,7 +919,14 @@ class RecitationController extends Notifier<RecitationState>
         return;
       }
     }
-    final start = startIndex.clamp(0, queue.length - 1);
+    var start = startIndex.clamp(0, queue.length - 1);
+    // A resume into the second part of an ayah: its unit follows the first.
+    if (secondHalf &&
+        start + 1 < queue.length &&
+        queue.items[start + 1].half == AyahHalf.second &&
+        queue.items[start + 1].ayahRef == queue.items[start].ayahRef) {
+      start++;
+    }
     _resolver.cancelPrefetch();
     _recovered.clear();
     _reachedSurah = 0;
