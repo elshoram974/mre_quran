@@ -44,7 +44,7 @@ dependencies:
   path_provider: ^2.1.6
   sensors_plus: ^7.1.1
   shared_preferences: ^2.5.3
-  timezone: ^0.11.1
+  timezone: ^0.11.2
   vibration: ^3.2.1
   wakelock_plus: ^1.5.2
   xml: ^7.0.0

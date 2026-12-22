@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler.dart';
-import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 void main() {
@@ -105,6 +105,30 @@ void main() {
         (2027, 1, 3, 1, 0),
       );
     });
+  });
+
+  test('a one-time notice is handed the moment itself, whatever the zone', () {
+    for (final at in [
+      DateTime(2026, 4, 24, 12),
+      DateTime.utc(2026, 11, 5, 3, 30),
+      tz.TZDateTime(berlin, 2026, 3, 29, 9),
+    ]) {
+      final moment = LocalReminderScheduler.momentOf(at);
+      expect(moment.location.name, tz.UTC.name);
+      expect(moment.millisecondsSinceEpoch, at.millisecondsSinceEpoch);
+    }
+  });
+
+  test('the zones the phones of the Gulf and Asia name are known', () {
+    for (final name in [
+      'Asia/Kuwait',
+      'Asia/Bahrain',
+      'Asia/Muscat',
+      'Asia/Kuala_Lumpur',
+      'Europe/Copenhagen',
+    ]) {
+      expect(tz.getLocation(name).name, name);
+    }
   });
 
   group('when the device cannot say its time zone', () {

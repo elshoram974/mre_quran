@@ -3084,3 +3084,8 @@ the same cache.
   streamed: each ayah would download the 32 MB file up to its place again. Tested in units only, not heard on a device.
 - **The three Warsh reads were checked the same way** (2026-12-22): all 342 files are of one bit rate, none has a Xing
   header. Only read 270 surah 39 needs exact seeking.
+- **Time zones:** a one-time notice is now handed to the phone as a UTC instant, so a zone rule newer on the phone than
+  in the app no longer moves it. `timezone` is 0.11.2 (2026e) and the full database (`latest_all.dart`) is loaded: the
+  short one lacks 106 of the 418 zones of `zone.tab`, Kuwait, Bahrain, Muscat and Kuala Lumpur among them, where each
+  start of planning reported an unreadable zone and used a look-alike. The full one adds about 180 KB and a few
+  milliseconds. Repeating reminders are still given in the device's zone; only Havana differs from macOS's database.

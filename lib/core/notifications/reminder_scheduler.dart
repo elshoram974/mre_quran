@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
-import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../diagnostics/app_logger.dart';
@@ -656,7 +656,6 @@ class LocalReminderScheduler implements ReminderScheduler {
     String? settingsLabel,
   }) async {
     if (await _refusedByIos()) return;
-    await _ensureZone();
     await _ensureSounds();
     final (importance, priority) = _showing(channel);
     final urgent =
@@ -668,7 +667,7 @@ class LocalReminderScheduler implements ReminderScheduler {
       id: id,
       title: title,
       body: body,
-      scheduledDate: tz.TZDateTime.from(at, tz.local),
+      scheduledDate: momentOf(at),
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           channel.id,
@@ -718,6 +717,13 @@ class LocalReminderScheduler implements ReminderScheduler {
     for (final request in await _plugin.pendingNotificationRequests())
       request.id,
   };
+
+  /// [at] as a one-time notice is handed to the phone: the moment itself, in
+  /// UTC. Given in the device's zone, the phone would read the hour with its
+  /// own rules for that zone, which may be newer than the app's database, and
+  /// ring at another moment.
+  @visibleForTesting
+  static tz.TZDateTime momentOf(DateTime at) => tz.TZDateTime.from(at, tz.UTC);
 
   /// Makes [tz.local] the device's time zone, read again for each planning
   /// pass: the person may have travelled, or changed the zone, since the last.
