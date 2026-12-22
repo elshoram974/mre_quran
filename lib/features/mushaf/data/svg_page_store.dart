@@ -635,7 +635,11 @@ class SvgPageStore {
     if (!await folder.exists()) return 0;
     var total = 0;
     await for (final entity in folder.list()) {
-      if (entity is File) total += await entity.length();
+      if (entity is! File) continue;
+      // A side file may be renamed or removed between the listing and here
+      // (a page arriving): `stat` says so instead of throwing.
+      final stat = await entity.stat();
+      if (stat.type != FileSystemEntityType.notFound) total += stat.size;
     }
     return total;
   }
@@ -660,7 +664,11 @@ class SvgPageStore {
       final file = File(
         '$folder/${SvgManifest.fileName(page, extension)}$_packed',
       );
-      if (await file.exists()) await file.delete();
+      try {
+        await file.delete();
+      } on PathNotFoundException {
+        // Not there, or another call removed it first.
+      }
     }
   }
 

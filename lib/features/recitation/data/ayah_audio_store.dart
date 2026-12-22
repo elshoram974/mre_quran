@@ -550,7 +550,11 @@ class FileAyahAudioStore implements AyahAudioStore {
       )) {
         continue;
       }
-      if ((await entity.lastModified()).isBefore(limit)) {
+      // Renamed to its ayah since it was listed: `stat` says so, where
+      // `lastModified` would throw.
+      final stat = await entity.stat();
+      if (stat.type != FileSystemEntityType.notFound &&
+          stat.modified.isBefore(limit)) {
         await _delete(entity);
       }
     }
@@ -558,15 +562,20 @@ class FileAyahAudioStore implements AyahAudioStore {
   }
 
   Future<void> _delete(File file) async {
-    if (await file.exists()) await file.delete();
+    try {
+      await file.delete();
+    } on PathNotFoundException {
+      // Not there, or another call removed it first.
+    }
   }
 
   Future<void> _removeEmptyFolders() async {
     final root = await _folder;
     if (!await root.exists()) return;
     await for (final entity in root.list()) {
-      if (entity is! Directory || !await entity.list().isEmpty) continue;
+      if (entity is! Directory) continue;
       try {
+        if (!await entity.list().isEmpty) continue;
         await entity.delete();
       } on FileSystemException {
         // A download put its file there meanwhile.
