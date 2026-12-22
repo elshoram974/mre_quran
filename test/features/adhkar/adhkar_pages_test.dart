@@ -8,6 +8,7 @@ import 'package:mre_quran/core/widgets/app_fold_header.dart';
 import 'package:mre_quran/core/widgets/app_tag.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mre_quran/core/haptics/haptics.dart';
+import 'package:mre_quran/core/sounds/count_sounds.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
@@ -32,6 +33,7 @@ import 'package:mre_quran/features/tools/presentation/tools_page.dart';
 import '../../helpers/adhkar_app.dart';
 import '../../helpers/memory_fasting_repository.dart';
 import '../../helpers/adhkar_fixtures.dart';
+import '../../helpers/recording_count_sounds.dart';
 
 /// The Friday reminder, on from the start, as the app's file makes it.
 const _kahfOn = WeeklyReminder(
@@ -853,16 +855,42 @@ void main() {
   group('vibration', () {
     final original = Haptics.backend;
     late RecordingHaptics recorder;
+    final originalSounds = CountSounds.backend;
+    late RecordingCountSounds sounds;
 
     setUp(() {
       recorder = RecordingHaptics();
       Haptics.backend = recorder;
       Haptics.enabled = true;
+      sounds = RecordingCountSounds();
+      CountSounds.backend = sounds;
+      CountSounds.enabled = false;
     });
 
     tearDown(() {
       Haptics.backend = original;
       Haptics.enabled = true;
+      CountSounds.backend = originalSounds;
+      CountSounds.enabled = false;
+    });
+
+    testWidgets('its sounds follow the same moments once they are on', (
+      tester,
+    ) async {
+      CountSounds.enabled = true;
+      await pumpAdhkarApp(tester);
+      await tapVisible(tester, find.text('ابدأ'));
+      await tester.pumpAndSettle();
+      for (final label in ['٠ من ١', '٠ من ٣', '١ من ٣', '٢ من ٣']) {
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+      }
+      expect(sounds.calls, [
+        CountSound.step,
+        CountSound.tick,
+        CountSound.tick,
+        CountSound.done,
+      ]);
     });
 
     testWidgets(
@@ -898,6 +926,7 @@ void main() {
       await tester.tap(find.text('٠ من ٣'));
       await tester.pumpAndSettle();
       expect(recorder.calls, isEmpty);
+      expect(sounds.calls, isEmpty, reason: 'off until turned on');
       // The count still went up.
       expect(find.text('١ من ٣'), findsOneWidget);
     });

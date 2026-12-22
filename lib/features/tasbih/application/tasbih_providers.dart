@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -20,14 +19,6 @@ final tasbihRepositoryProvider = Provider<TasbihRepository>(
 final tasbihDayProvider = Provider<String Function()>(
   (ref) =>
       () => dayKey(ref.read(clockProvider)()),
-);
-
-/// Plays the click of one count. The platform's own click: no sound file is
-/// carried for it, and a phone that has its touch sounds off stays quiet.
-/// Tests override it.
-final tasbihClickProvider = Provider<void Function()>(
-  (ref) =>
-      () => unawaited(SystemSound.play(SystemSoundType.click)),
 );
 
 /// The tasbih: a tap shows at once and is saved in the background.
@@ -77,7 +68,8 @@ class TasbihNotifier extends AsyncNotifier<TasbihState> {
   /// Keeps the screen on while the tasbih is open, or not.
   void setKeepAwake(bool value) => _change((s) => s.withKeepAwake(value));
 
-  /// Makes the soft click for each count, or not.
+  /// Makes the counting sounds in the tasbih, or not, whatever the setting
+  /// for all counting says.
   void setSound(bool value) => _change((s) => s.withSound(value));
 
   void _change(TasbihState Function(TasbihState) change) {

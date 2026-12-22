@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/features/features_provider.dart';
 import '../core/haptics/haptics.dart';
+import '../core/sounds/count_sounds.dart';
 import '../core/l10n/l10n.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets/app_system_bars.dart';
@@ -62,6 +63,12 @@ class QuranApp extends ConsumerWidget {
         if (enabled == null) return;
         Haptics.enabled = enabled;
         unawaited(Haptics.syncWidgetSetting(enabled));
+      },
+    );
+    ref.listen(
+      settingsProvider.select((value) => value.value?.countingSounds),
+      (_, enabled) {
+        if (enabled != null) CountSounds.enabled = enabled;
       },
     );
     // Keeps the reminder schedule in step with the saved choices and language

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/haptics/haptics.dart';
 import '../../../core/haptics/haptics_provider.dart';
+import '../../../core/sounds/count_sounds.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
@@ -198,6 +199,18 @@ class ViewSettingsPage extends ConsumerWidget {
                   subtitle: hapticsSupported
                       ? l10n.settingsHapticsHint
                       : l10n.settingsHapticsUnsupported,
+                ),
+                AppSwitchTile(
+                  value: settings.countingSounds,
+                  onChanged: (value) {
+                    notifier.save(settings.copyWith(countingSounds: value));
+                    // Let the person hear what they just turned on.
+                    CountSounds.enabled = value;
+                    if (value) CountSounds.step();
+                  },
+                  icon: Icons.volume_up_outlined,
+                  title: l10n.settingsCountingSounds,
+                  subtitle: l10n.settingsCountingSoundsHint,
                 ),
               ],
             ),

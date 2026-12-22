@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/config/store_links.dart';
 import '../../../core/haptics/haptics.dart';
+import '../../../core/sounds/count_sounds.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/sharing/app_share_text.dart';
@@ -318,15 +319,23 @@ class _CounterState extends ConsumerState<_Counter> {
   void _count() {
     final result = ref.read(tasbihProvider.notifier).tap();
     if (result == null) return;
-    if (widget.state.sound) ref.read(tasbihClickProvider)();
     // A tick for each count, a firmer pulse when a lap is done, and a double
-    // one when the day's goal is reached.
+    // one when the day's goal is reached; the sounds of the same three, when
+    // counting sounds are on in the settings or for the tasbih itself.
+    final here = widget.state.sound;
     unawaited(
       result.goalReached
           ? Haptics.celebrate()
           : result.lapDone
           ? Haptics.step()
           : Haptics.tick(),
+    );
+    unawaited(
+      result.goalReached
+          ? CountSounds.done(here: here)
+          : result.lapDone
+          ? CountSounds.step(here: here)
+          : CountSounds.tick(here: here),
     );
   }
 

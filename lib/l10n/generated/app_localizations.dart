@@ -3292,6 +3292,18 @@ abstract class AppLocalizations {
   /// **'A light tick for each count, a firmer one when a dhikr is done.'**
   String get settingsHapticsHint;
 
+  /// No description provided for @settingsCountingSounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Counting sounds'**
+  String get settingsCountingSounds;
+
+  /// No description provided for @settingsCountingSoundsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A soft tap for each count of the adhkar, duas and tasbih, and a chime when one is done. Follows the phone\'s silent and touch-sound settings.'**
+  String get settingsCountingSoundsHint;
+
   /// No description provided for @settingsWidgetSeconds.
   ///
   /// In en, this message translates to:
@@ -4596,8 +4608,14 @@ abstract class AppLocalizations {
   /// No description provided for @tasbihSoundHint.
   ///
   /// In en, this message translates to:
-  /// **'A soft click, with the phone\'s touch sounds on. The vibration is in Settings'**
+  /// **'A soft tap, and a chime when a lap or the goal is done. Follows the phone\'s silent and touch-sound settings'**
   String get tasbihSoundHint;
+
+  /// No description provided for @tasbihSoundFromSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'On for all counting, from the app\'s settings'**
+  String get tasbihSoundFromSettings;
 
   /// No description provided for @tasbihOnThisPhone.
   ///

@@ -19,6 +19,7 @@ class MainActivity : AudioServiceActivity() {
     private val homeWidgetsChannel = "net.mrecode.mre_quran/home_widgets"
     private var adhan: AdhanChannel? = null
     private var prayerAlarm: PrayerAlarmChannel? = null
+    private var countSounds: CountSounds? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -81,6 +82,7 @@ class MainActivity : AudioServiceActivity() {
         NetworkState.register(this, flutterEngine.dartExecutor.binaryMessenger)
         DownloadsJobService.register(this, flutterEngine.dartExecutor.binaryMessenger)
         ScreenTurns(this, flutterEngine.dartExecutor.binaryMessenger)
+        countSounds = CountSounds(applicationContext).also { it.register(flutterEngine.dartExecutor.binaryMessenger) }
         StartupTrace.mark(this, "engine")
         adhan = AdhanChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         // Takes the prayer alarms' channel over from SchedulingChannels, which
@@ -94,6 +96,8 @@ class MainActivity : AudioServiceActivity() {
         adhan = null
         prayerAlarm?.dispose()
         prayerAlarm = null
+        countSounds?.release()
+        countSounds = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

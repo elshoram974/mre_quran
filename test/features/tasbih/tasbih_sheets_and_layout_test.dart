@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mre_quran/core/widgets/app_switch_tile.dart';
 import 'package:mre_quran/core/config/store_links.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/features/tasbih/domain/tasbih_state.dart';
@@ -186,6 +187,30 @@ void main() {
       await tester.tap(find.text('Click for each count'));
       await tester.pumpAndSettle();
       expect(repository.state.sound, isFalse);
+    });
+
+    testWidgets('shows on, and says why, when counting sounds are on for '
+        'everything', (tester) async {
+      final repository = MemoryTasbihRepository();
+      await pumpTasbih(
+        tester,
+        repository: repository,
+        locale: 'en',
+        countingSounds: true,
+      );
+      await tester.tap(find.text('Statistics and options'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Click for each count'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text("On for all counting, from the app's settings"),
+        findsOneWidget,
+      );
+      final tile = tester.widget<AppSwitchTile>(
+        find.widgetWithText(AppSwitchTile, 'Click for each count'),
+      );
+      expect(tile.value, isTrue);
+      expect(tile.onChanged, isNull);
     });
   });
 

@@ -1,5 +1,6 @@
 import ActivityKit
 import AlarmKit
+import AudioToolbox
 import AVFoundation
 import BackgroundTasks
 import CoreMotion
@@ -42,6 +43,7 @@ import os
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     StartupTrace.mark("engine")
+    CountSounds.shared.register(engineBridge.applicationRegistrar.messenger())
     // What a request to Google's Places API carries (D-142).
     let mapsChannel = FlutterMethodChannel(
       name: "net.mrecode.mre_quran/maps",
@@ -779,5 +781,44 @@ enum PrayerAlarmClock {
     for alarm in (try? manager.alarms) ?? [] where matches(alarm.state) {
       try? manager.cancel(id: alarm.id)
     }
+  }
+}
+
+/// The sounds of counting adhkar, duas and tasbih, as system sounds: they
+/// start at once, leave a recitation playing and are quiet with the silent
+/// switch on. The files are the ones Android carries, bundled as assets.
+final class CountSounds {
+  static let shared = CountSounds()
+
+  private var sounds: [String: SystemSoundID] = [:]
+
+  func register(_ messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(
+      name: "net.mrecode.mre_quran/count_sounds",
+      binaryMessenger: messenger
+    )
+    channel.setMethodCallHandler { [weak self] call, callback in
+      guard call.method == "play", let name = call.arguments as? String else {
+        callback(FlutterMethodNotImplemented)
+        return
+      }
+      if let sound = self?.sound(named: name) {
+        AudioServicesPlaySystemSound(sound)
+      }
+      callback(nil)
+    }
+  }
+
+  /// Made at its first count, so a start of the app pays nothing.
+  private func sound(named name: String) -> SystemSoundID? {
+    if let made = sounds[name] { return made }
+    let asset = FlutterDartProject.lookupKey(
+      forAsset: "android/app/src/main/res/raw/count_\(name).wav")
+    guard let path = Bundle.main.path(forResource: asset, ofType: nil) else { return nil }
+    var sound: SystemSoundID = 0
+    let status = AudioServicesCreateSystemSoundID(URL(fileURLWithPath: path) as CFURL, &sound)
+    guard status == kAudioServicesNoError else { return nil }
+    sounds[name] = sound
+    return sound
   }
 }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/haptics/haptics.dart';
+import '../../../core/sounds/count_sounds.dart';
 import '../domain/adhkar_collection.dart';
 import '../domain/dhikr.dart';
 import 'adhkar_providers.dart';
@@ -27,8 +28,9 @@ enum CountOutcome {
 ///
 /// The feeling comes the moment the finger lands, before anything is saved: a
 /// light tick for a repeat, a firmer pulse when the dhikr is done and the next
-/// is due, a double pulse when the whole list is done. Both the list page and
-/// the steps sheet count through here, so they behave alike.
+/// is due, a double pulse when the whole list is done, each with its sound
+/// when counting sounds are on. Both the list page and the steps sheet count
+/// through here, so they behave alike.
 Future<CountOutcome> countDhikr(
   WidgetRef ref,
   AdhkarCollection collection,
@@ -60,6 +62,11 @@ Future<CountOutcome> countDhikr(
     CountOutcome.finishedList => Haptics.celebrate(),
     CountOutcome.finishedDhikr => Haptics.step(),
     _ => Haptics.tick(),
+  });
+  unawaited(switch (outcome) {
+    CountOutcome.finishedList => CountSounds.done(),
+    CountOutcome.finishedDhikr => CountSounds.step(),
+    _ => CountSounds.tick(),
   });
   await ref.read(adhkarProgressProvider.notifier).increment(collection, entry);
   return outcome;

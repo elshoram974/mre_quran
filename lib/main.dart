@@ -16,6 +16,7 @@ import 'core/diagnostics/app_logger.dart';
 import 'core/features/feature_store.dart';
 import 'core/features/features_provider.dart';
 import 'core/haptics/haptics.dart';
+import 'core/sounds/count_sounds.dart';
 import 'core/notifications/plan_gate.dart';
 import 'core/notifications/planned_reminder_scheduler.dart';
 import 'core/notifications/reminder_scheduler.dart';
@@ -149,6 +150,7 @@ Future<void> _start(
   _trace.mark('dart:services');
   final settings = storedSettings ?? const AppSettings();
   Haptics.enabled = settings.hapticsEnabled;
+  CountSounds.enabled = settings.countingSounds;
   unawaited(Haptics.syncWidgetSetting(settings.hapticsEnabled));
   final crashReporter = _crashReporter(firebase);
   // Breadcrumbs and recovered errors go with the next report.

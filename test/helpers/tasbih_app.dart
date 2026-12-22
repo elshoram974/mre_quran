@@ -10,6 +10,7 @@ import 'package:mre_quran/core/features/features_provider.dart';
 import 'package:mre_quran/core/haptics/haptics.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/core/sharing/sharer.dart';
+import 'package:mre_quran/core/sounds/count_sounds.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/core/time/ticking_clock.dart';
 import 'package:mre_quran/features/adhkar/application/adhkar_providers.dart';
@@ -25,6 +26,7 @@ import 'package:mre_quran/l10n/generated/app_localizations.dart';
 import 'adhkar_fixtures.dart';
 import 'arbaeen_app.dart' show RecordingSharer;
 import 'memory_settings_repository.dart';
+import 'recording_count_sounds.dart';
 
 /// The tasbih kept in memory.
 class MemoryTasbihRepository implements TasbihRepository {
@@ -74,13 +76,22 @@ class RecordingHaptics implements HapticsBackend {
 /// What a test of the tasbih holds on to.
 class TasbihHarness {
   /// Creates the harness.
-  TasbihHarness(this.repository, this.haptics, this.sharer, this.container);
+  TasbihHarness(
+    this.repository,
+    this.haptics,
+    this.sounds,
+    this.sharer,
+    this.container,
+  );
 
   /// What is kept on the phone.
   final MemoryTasbihRepository repository;
 
   /// The feedback asked for.
   final RecordingHaptics haptics;
+
+  /// The counting sounds asked for.
+  final RecordingCountSounds sounds;
 
   /// What was shared.
   final RecordingSharer sharer;
@@ -104,6 +115,7 @@ Future<TasbihHarness> pumpTasbih(
   AdhkarCatalog? catalog,
   List<Override> overrides = const [],
   bool settle = true,
+  bool countingSounds = false,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -114,10 +126,21 @@ Future<TasbihHarness> pumpTasbih(
   Haptics.backend = haptics;
   Haptics.enabled = true;
   addTearDown(() => Haptics.backend = original);
+  final sounds = RecordingCountSounds();
+  final originalSounds = CountSounds.backend;
+  CountSounds.backend = sounds;
+  CountSounds.enabled = countingSounds;
+  addTearDown(() {
+    CountSounds.backend = originalSounds;
+    CountSounds.enabled = false;
+  });
   final memory = repository ?? MemoryTasbihRepository();
   final sharer = RecordingSharer();
   final settings = MemorySettingsRepository()
-    ..settings = AppSettings(localeCode: locale);
+    ..settings = AppSettings(
+      localeCode: locale,
+      countingSounds: countingSounds,
+    );
   final container = ProviderContainer(
     overrides: [
       tasbihRepositoryProvider.overrideWithValue(memory),
@@ -153,5 +176,5 @@ Future<TasbihHarness> pumpTasbih(
     ),
   );
   if (settle) await tester.pumpAndSettle();
-  return TasbihHarness(memory, haptics, sharer, container);
+  return TasbihHarness(memory, haptics, sounds, sharer, container);
 }

@@ -14,6 +14,7 @@ class AppSettings {
     this.localeCode = 'ar',
     this.reduceMotion = false,
     this.hapticsEnabled = true,
+    this.countingSounds = false,
     this.useArabicDigits = true,
     this.crashReportsEnabled = true,
     this.startupBehavior = StartupBehavior.reader,
@@ -92,6 +93,10 @@ class AppSettings {
 
   /// Whether the app vibrates for counts and finished steps.
   final bool hapticsEnabled;
+
+  /// Whether counting adhkar, duas and tasbih makes its sounds. Off until
+  /// turned on: people count in mosques.
+  final bool countingSounds;
   final bool useArabicDigits;
   final bool crashReportsEnabled;
 
@@ -145,6 +150,7 @@ class AppSettings {
     String? localeCode,
     bool? reduceMotion,
     bool? hapticsEnabled,
+    bool? countingSounds,
     bool? useArabicDigits,
     bool? crashReportsEnabled,
     StartupBehavior? startupBehavior,
@@ -167,6 +173,7 @@ class AppSettings {
     localeCode: localeCode ?? this.localeCode,
     reduceMotion: reduceMotion ?? this.reduceMotion,
     hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
+    countingSounds: countingSounds ?? this.countingSounds,
     useArabicDigits: useArabicDigits ?? this.useArabicDigits,
     crashReportsEnabled: crashReportsEnabled ?? this.crashReportsEnabled,
     startupBehavior: startupBehavior ?? this.startupBehavior,

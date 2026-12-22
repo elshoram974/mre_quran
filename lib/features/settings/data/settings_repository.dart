@@ -23,6 +23,7 @@ class LocalSettingsRepository implements SettingsRepository {
   static const _localeKey = 'settings.locale';
   static const _reduceMotionKey = 'settings.reduce_motion';
   static const _hapticsKey = 'settings.haptics';
+  static const _countingSoundsKey = 'settings.counting_sounds';
   static const _arabicDigitsKey = 'settings.arabic_digits';
   static const _crashReportsKey = 'settings.crash_reports';
   static const _startupKey = 'settings.startup_behavior';
@@ -69,12 +70,13 @@ class LocalSettingsRepository implements SettingsRepository {
         _preferences.getBool(_textUntilOnlineKey),
       ).wait,
       (
+        _preferences.getBool(_countingSoundsKey),
         _preferences.getInt(_mosqueRadiusKey),
         _preferences.getBool(_toolsFeaturesOpenKey),
         _preferences.getString(_tafsirBookKey),
       ).wait,
     ).wait;
-    final (mosqueRadius, toolsFeaturesOpen, tafsirBook) = tools;
+    final (countingSounds, mosqueRadius, toolsFeaturesOpen, tafsirBook) = tools;
     final (
       theme,
       locale,
@@ -109,6 +111,7 @@ class LocalSettingsRepository implements SettingsRepository {
       localeCode: locale == 'en' ? 'en' : 'ar',
       reduceMotion: reduceMotion ?? false,
       hapticsEnabled: haptics ?? true,
+      countingSounds: countingSounds ?? false,
       useArabicDigits: useArabicDigits ?? true,
       crashReportsEnabled: crashReports ?? true,
       startupBehavior: StartupBehavior.values.firstWhere(
@@ -178,6 +181,8 @@ class LocalSettingsRepository implements SettingsRepository {
         _preferences.setBool(_reduceMotionKey, settings.reduceMotion),
       if (changed((value) => value.hapticsEnabled))
         _preferences.setBool(_hapticsKey, settings.hapticsEnabled),
+      if (changed((value) => value.countingSounds))
+        _preferences.setBool(_countingSoundsKey, settings.countingSounds),
       if (changed((value) => value.widgetSeconds))
         _preferences.setBool(_widgetSecondsKey, settings.widgetSeconds),
       if (changed((value) => value.widgetLocaleCode))

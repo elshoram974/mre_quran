@@ -11,6 +11,7 @@ import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/app_stepper.dart';
 import '../../../core/widgets/app_switch_tile.dart';
 import '../../settings/application/digits_provider.dart';
+import '../../settings/application/settings_provider.dart';
 import '../application/tasbih_providers.dart';
 import '../domain/tasbih_state.dart';
 
@@ -39,6 +40,10 @@ class _StatsSheet extends ConsumerWidget {
     final today = ref.watch(tasbihDayProvider)();
     final total = state.today(today);
     final streak = state.streak(today);
+    // On for all counting: the tasbih's own switch then has nothing to add.
+    final soundsEverywhere = ref.watch(
+      settingsProvider.select((value) => value.value?.countingSounds ?? false),
+    );
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(
         AppTokens.gutterCompact,
@@ -100,10 +105,12 @@ class _StatsSheet extends ConsumerWidget {
           ),
           const SizedBox(height: AppTokens.spaceLarge),
           AppSwitchTile(
-            value: state.sound,
-            onChanged: notifier.setSound,
+            value: state.sound || soundsEverywhere,
+            onChanged: soundsEverywhere ? null : notifier.setSound,
             title: l10n.tasbihSound,
-            subtitle: l10n.tasbihSoundHint,
+            subtitle: soundsEverywhere
+                ? l10n.tasbihSoundFromSettings
+                : l10n.tasbihSoundHint,
             icon: Icons.volume_up_outlined,
           ),
           const SizedBox(height: AppTokens.spaceLarge),

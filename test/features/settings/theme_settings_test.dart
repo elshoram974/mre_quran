@@ -76,11 +76,12 @@ void main() {
             .load();
         try {
           await Future<void>.delayed(Duration.zero);
-          expect(platform.started, hasLength(21));
+          expect(platform.started, hasLength(22));
           expect(
             platform.started,
             containsAll([
               'settings.haptics',
+              'settings.counting_sounds',
               'settings.surah_frame',
               'settings.widget_seconds',
               'settings.widget_locale',

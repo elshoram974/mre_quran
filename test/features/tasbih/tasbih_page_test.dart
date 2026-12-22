@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mre_quran/core/sounds/count_sounds.dart';
 import 'package:mre_quran/features/tasbih/application/tasbih_providers.dart';
 import 'package:mre_quran/features/tasbih/domain/tasbih_state.dart';
 import 'package:mre_quran/features/tasbih/presentation/tasbih_page.dart';
@@ -65,20 +66,32 @@ void main() {
     testWidgets('a click for each count only when the person asked for it', (
       tester,
     ) async {
-      var clicks = 0;
       final h = await pumpTasbih(
         tester,
         repository: MemoryTasbihRepository(const TasbihState(sound: true)),
-        overrides: [tasbihClickProvider.overrideWithValue(() => clicks++)],
       );
       await _tapArea(tester, 3);
-      expect(clicks, 3);
+      expect(h.sounds.calls, List.filled(3, CountSound.tick));
       expect(h.haptics.calls, ['tick', 'tick', 'tick']);
       h.container.read(tasbihProvider.notifier).setSound(false);
       await tester.pump();
       await _tapArea(tester, 2);
-      expect(clicks, 3, reason: 'switched off, it is quiet');
+      expect(h.sounds.calls, hasLength(3), reason: 'switched off, it is quiet');
       expect(h.haptics.calls, hasLength(5), reason: 'the vibration goes on');
+    });
+
+    testWidgets('counting sounds from the settings sound here too, once for '
+        'each count, a chime for a lap', (tester) async {
+      final h = await pumpTasbih(
+        tester,
+        repository: MemoryTasbihRepository(const TasbihState(sound: true)),
+        countingSounds: true,
+      );
+      await _tapArea(tester, 33);
+      expect(h.sounds.calls, [
+        ...List.filled(32, CountSound.tick),
+        CountSound.step,
+      ]);
     });
 
     testWidgets('English, left to right, Western digits', (tester) async {

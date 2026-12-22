@@ -1899,6 +1899,13 @@ class AppLocalizationsAr extends AppLocalizations {
       'نبضة خفيفة مع كل عدّة، وأقوى عند اكتمال الذكر.';
 
   @override
+  String get settingsCountingSounds => 'أصوات العدّ';
+
+  @override
+  String get settingsCountingSoundsHint =>
+      'نقرة خفيفة مع كل عدّة في الأذكار والأدعية والمسبحة، ونغمة عند الاكتمال. تتبع إعدادات الصامت وأصوات اللمس في الهاتف.';
+
+  @override
   String get settingsWidgetSeconds => 'الثواني في أداة المواقيت';
 
   @override
@@ -2714,7 +2721,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get tasbihSoundHint =>
-      'نقرة خفيفة إن كانت أصوات اللمس في الهاتف مفعّلة. الاهتزاز من الإعدادات';
+      'نقرة خفيفة، ونغمة عند اكتمال الدورة أو الهدف. تتبع إعدادات الصامت وأصوات اللمس في الهاتف';
+
+  @override
+  String get tasbihSoundFromSettings => 'مفعّلة لكل العدّ من إعدادات التطبيق';
 
   @override
   String get tasbihOnThisPhone => 'العدّ محفوظ على هذا الهاتف وحده.';

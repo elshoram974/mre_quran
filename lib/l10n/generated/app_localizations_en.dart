@@ -1915,6 +1915,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'A light tick for each count, a firmer one when a dhikr is done.';
 
   @override
+  String get settingsCountingSounds => 'Counting sounds';
+
+  @override
+  String get settingsCountingSoundsHint =>
+      'A soft tap for each count of the adhkar, duas and tasbih, and a chime when one is done. Follows the phone\'s silent and touch-sound settings.';
+
+  @override
   String get settingsWidgetSeconds => 'Seconds on the prayer widgets';
 
   @override
@@ -2729,7 +2736,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tasbihSoundHint =>
-      'A soft click, with the phone\'s touch sounds on. The vibration is in Settings';
+      'A soft tap, and a chime when a lap or the goal is done. Follows the phone\'s silent and touch-sound settings';
+
+  @override
+  String get tasbihSoundFromSettings =>
+      'On for all counting, from the app\'s settings';
 
   @override
   String get tasbihOnThisPhone => 'Counts are kept on this phone only.';

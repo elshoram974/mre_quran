@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/haptics/haptics.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/sounds/count_sounds.dart';
 import '../application/adhkar_providers.dart';
 import '../domain/adhkar_collection.dart';
 
@@ -33,6 +34,7 @@ class AdhkarFinishButton extends ConsumerWidget {
     return TextButton.icon(
       onPressed: () async {
         unawaited(Haptics.celebrate());
+        unawaited(CountSounds.done());
         await ref.read(adhkarProgressProvider.notifier).finish(collection);
         onFinished?.call();
       },
