@@ -268,8 +268,10 @@ abstract interface class AdhanPlatform {
   /// out.
   Future<AudioPick?> pickAudioFile();
 
-  /// What the adhan's notice pointed at when it opened the app, if it did.
-  /// Call once, at start-up; after that taps arrive on [taps].
+  /// What a tapped notice pointed at, when the platform still holds it: the
+  /// tap that opened the app, or one that came to a screen made anew. Each is
+  /// given once. Ask at start-up and at each return to the app; other taps
+  /// arrive on [taps].
   Future<String?> takeLaunchPayload();
 
   /// Payloads of taps on the adhan's notice while the app is running.

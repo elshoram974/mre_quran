@@ -173,7 +173,9 @@ internal class AdhanChannel(private val activity: Activity, messenger: BinaryMes
 
     /**
      * Passes on that the notice was tapped, so Dart can open what it points at:
-     * at once if Dart is listening, else when it asks at start-up.
+     * at once if Dart is listening, else when it asks, at start-up or on coming
+     * back to the app. This object is new with each activity, so over an engine
+     * already running it does not know that Dart is listening until asked.
      */
     fun deliver(payload: String) {
         if (dartListening) channel.invokeMethod("tapped", payload) else pendingPayload = payload

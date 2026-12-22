@@ -21,6 +21,9 @@ class MainActivity : AudioServiceActivity() {
     private var prayerAlarm: PrayerAlarmChannel? = null
     private var countSounds: CountSounds? = null
 
+    /** Whether this activity was made again from a saved state. */
+    private var restored = false
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         // Holds no reference to the activity: the engine outlives it, and Stop
@@ -89,7 +92,9 @@ class MainActivity : AudioServiceActivity() {
         // Takes the prayer alarms' channel over from SchedulingChannels, which
         // it still answers the planning calls through.
         prayerAlarm = PrayerAlarmChannel(this, flutterEngine.dartExecutor.binaryMessenger)
-        deliverAdhanTap(intent)
+        // A restored activity holds the intent it was first started with, a
+        // tap answered long ago; a new tap comes to onNewIntent.
+        if (!restored) deliverAdhanTap(intent)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -107,6 +112,8 @@ class MainActivity : AudioServiceActivity() {
         // Let Flutter draw its first frame. Holding Android's pre-draw until
         // Flutter paints can make the two wait for each other indefinitely.
         installSplashScreen()
+        // Before super, which configures the engine.
+        restored = savedInstanceState != null
         super.onCreate(savedInstanceState)
     }
 
@@ -158,7 +165,10 @@ class MainActivity : AudioServiceActivity() {
 
     /** A tap on the adhan's notice carries what it should open. */
     private fun deliverAdhanTap(intent: Intent?) {
-        val payload = intent?.getStringExtra(AdhanService.EXTRA_PAYLOAD)
+        // Opened again from the recent apps, the intent is the one that
+        // started the task: its tap was answered then.
+        if (intent == null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        val payload = intent.getStringExtra(AdhanService.EXTRA_PAYLOAD)
         if (!payload.isNullOrEmpty()) adhan?.deliver(payload)
     }
 }

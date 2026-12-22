@@ -3304,3 +3304,13 @@ for each prayer stand.
 - **Not verified:** on a phone. It rests on how Android merges the maker's options with the shade's. A PendingIntent
   made before the update keeps its old options until Android lets go of it, at the latest at a restart.
 
+## D-200: A tapped notice reaches a screen made anew, and an old tap is not replayed (2026-12-22)
+
+- **Found** in a review of the hadith's tap (D-198); both older than it, both Android.
+- **A tap lost:** with the app alive without its screen (a recitation playing, then the app swiped away), a tap on a
+  notice opened the app and not what the notice was about. Each new screen holds the tap until Dart asks, and Dart asked
+  once, at start. It now asks again at each return to the app, and Android gives each tap once.
+- **A tap replayed:** opened again from the recent apps, or restored after Android ended it, the app jumped to the page of
+  a notice answered long before, as the screen keeps the intent that started it. Such an intent is no longer read.
+- **Not covered:** the notices the notifications plugin shows (adhkar, fasting, the person's own) still lose the tap in
+  the first case: the plugin passes only its buttons' taps to a new screen, and the app reads what opened it at start.

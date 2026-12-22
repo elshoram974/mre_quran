@@ -159,7 +159,9 @@ class FakeAdhanPlatform implements AdhanPlatform {
   FakeAdhanPlatform({this.supported = true, this.launch});
 
   bool supported;
-  final String? launch;
+
+  /// The tap the platform holds until it is asked for.
+  String? launch;
   List<AdhanAlarm> alarms = [];
   AdhanAlertConfig? config;
   int cancels = 0;
@@ -253,8 +255,13 @@ class FakeAdhanPlatform implements AdhanPlatform {
     return pick;
   }
 
+  // Given once, as the platform does.
   @override
-  Future<String?> takeLaunchPayload() async => launch;
+  Future<String?> takeLaunchPayload() async {
+    final taken = launch;
+    launch = null;
+    return taken;
+  }
 
   @override
   Stream<String> get taps => tapController.stream;

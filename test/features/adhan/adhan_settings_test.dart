@@ -13,6 +13,9 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 import '../../helpers/adhan_fixtures.dart';
 
 void main() {
+  // The tap listener hears the app's return, which needs the binding.
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('LocalAdhanRepository', () {
     setUp(() {
       SharedPreferencesAsyncPlatform.instance =

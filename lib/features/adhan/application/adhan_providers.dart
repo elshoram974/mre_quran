@@ -59,6 +59,10 @@ final adhanLaunchProvider = FutureProvider<String?>(
 
 /// What the adhan's notice opens when it is tapped: the one that started the
 /// app (if any), then each tap while the app runs.
+///
+/// A screen made anew over an app already running (the recitation keeps it
+/// alive with its screen gone) cannot tell that the app is listening: it keeps
+/// the tap until asked, so it is asked again at each return to the app.
 final adhanTapsProvider = StreamProvider<ReminderTap>((ref) async* {
   final platform = ref.watch(adhanPlatformProvider);
   // Subscribe before asking for the launch payload: a new intent can arrive
@@ -68,11 +72,20 @@ final adhanTapsProvider = StreamProvider<ReminderTap>((ref) async* {
     (payload) => pending.add(ReminderTap(payload)),
     onError: pending.addError,
   );
+  Future<void> takeHeld() async {
+    final held = await platform.takeLaunchPayload();
+    if (held != null && !pending.isClosed) pending.add(ReminderTap(held));
+  }
+
+  AppLifecycleListener? returns;
   try {
     final launch = await ref.watch(adhanLaunchProvider.future);
+    // After the first answer, which the launch screen is waiting for.
+    returns = AppLifecycleListener(onResume: () => unawaited(takeHeld()));
     if (launch != null) yield ReminderTap(launch);
     yield* pending.stream;
   } finally {
+    returns?.dispose();
     await subscription.cancel();
     await pending.close();
   }
