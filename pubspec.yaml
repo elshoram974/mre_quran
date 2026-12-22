@@ -97,6 +97,8 @@ flutter:
     # Each printed reading's manifest and file list.
     - assets/quran/svg/
     - assets/quran/riwayat/
+    # The start of each ayah in the recordings that are one for each surah.
+    - assets/recitation/timings/
     # By name: the font beside it is declared under `fonts`.
     - assets/fonts/amiri_quran/OFL.txt
     - assets/adhkar/

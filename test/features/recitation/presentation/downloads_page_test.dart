@@ -11,6 +11,7 @@ import 'package:mre_quran/features/recitation/domain/audio_download.dart';
 import 'package:mre_quran/features/recitation/presentation/downloads_page.dart';
 
 import '../../../helpers/fake_audio_downloader.dart';
+import '../../../helpers/fake_ayah_audio_store.dart';
 import '../../../helpers/playlists_app.dart';
 
 void main() {
@@ -64,6 +65,37 @@ void main() {
         find.text(locale == 'ar' ? 'المصحف كامل' : 'The whole Mushaf'),
         findsOneWidget,
       );
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final (name, locale, want) in [
+    ('Arabic', 'ar', '٤٠ ميجا'),
+    ('English', 'en', '40 MB'),
+  ]) {
+    testWidgets('a surah recording says what it keeps: $name', (tester) async {
+      final store = FakeAyahAudioStore()
+        ..bytesPerFile = 40 * 1024 * 1024
+        ..saved.add(FakeAyahAudioStore.key('qalon-hudhaify', 112, 0));
+      await pumpPlaylistsApp(
+        tester,
+        locale: Locale(locale),
+        home: const DownloadsPage(),
+        store: store,
+        overrides: faked(
+          entries: [
+            DownloadEntry(
+              id: 'q',
+              reciterId: 'qalon-hudhaify',
+              from: const AyahRef(112, 1),
+              to: const AyahRef(112, 4),
+              createdAt: DateTime(2026),
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining(want), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

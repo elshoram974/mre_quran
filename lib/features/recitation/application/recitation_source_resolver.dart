@@ -12,14 +12,27 @@ import '../domain/clip_skip.dart';
 import '../domain/recitation_item.dart';
 import 'recitation_engine.dart';
 
+/// Where an item lies in the recording of its surah: from [start] to [end],
+/// null for the recording's end.
+typedef SurahClip = ({Duration start, Duration? end});
+
 /// Chooses where each item is played from, and keeps what is heard.
 ///
 /// A saved file is always preferred. Otherwise the item streams, and the same
 /// download is kept in the background so the next time it is local. The items
 /// after the current one are saved ahead of time.
+///
+/// A reciter whose recordings are one for each surah (D-180) is the other way:
+/// the recording is tens of megabytes, so it is played from the phone when the
+/// person saved it, else streamed, and never kept or fetched ahead unasked.
 class RecitationSourceResolver {
-  /// Creates a resolver over [store].
-  RecitationSourceResolver(this._store);
+  /// Creates a resolver over [store]. [clipOf] says where an item lies in its
+  /// surah's recording.
+  RecitationSourceResolver(this._store, {this.clipOf});
+
+  /// Where [item] lies in its surah's recording, for a reciter whose
+  /// recordings are one for each surah.
+  final Future<SurahClip?> Function(RecitationItem item)? clipOf;
 
   /// How many items after the current one are saved ahead.
   static const int prefetchCount = 3;
@@ -62,6 +75,7 @@ class RecitationSourceResolver {
     RecitationItem item, {
     bool basmala = false,
   }) async {
+    if (item.reciter.isSurahRecording) return _resolveSurah(item);
     final (surah, ayah) = storeKey(item, basmala: basmala);
     // What is cut or stepped over belongs to the ayah's file, never to a
     // basmala.
@@ -94,9 +108,41 @@ class RecitationSourceResolver {
     return NetworkRecitationSource(uri, skips: skips, start: start, end: end);
   }
 
+  Future<RecitationSource> _resolveSurah(RecitationItem item) async {
+    final clip = await clipOf?.call(item);
+    if (clip == null) {
+      // The reciter counts no ayah there (the Basmala of Al-Fatiha).
+      throw const AyahAudioException(AyahAudioFailure.notFound);
+    }
+    final (surah, ayah) = storeKey(item);
+    final file = await _store.fileOf(item.reciterId, surah, ayah);
+    if (file != null) {
+      unawaited(
+        _store
+            .markUsed(item.reciterId, surah, ayah)
+            .catchError(
+              (Object e, StackTrace s) => AppLogger.debug(
+                'Recitation: markUsed failed (${e.runtimeType})',
+              ),
+            ),
+      );
+      return FileRecitationSource(file.path, start: clip.start, end: clip.end);
+    }
+    return NetworkRecitationSource(
+      recitationItemUri(item),
+      start: clip.start,
+      end: clip.end,
+    );
+  }
+
   /// Saves [item] and returns its file, or throws an [AyahAudioException]:
-  /// the reason a stream could not be played.
-  Future<File> recover(RecitationItem item, {bool basmala = false}) {
+  /// the reason a stream could not be played. For a recording of a whole
+  /// surah only the answer of the server is asked for, which is that reason:
+  /// the recording is saved when the person asks for it, not to recover.
+  Future<void> recover(RecitationItem item, {bool basmala = false}) {
+    if (item.reciter.isSurahRecording) {
+      return _store.probe(recitationItemUri(item));
+    }
     final (surah, ayah) = storeKey(item, basmala: basmala);
     return _store.save(
       item.reciterId,
@@ -112,6 +158,7 @@ class RecitationSourceResolver {
     cancelPrefetch();
     final token = _prefetchToken = AyahAudioToken();
     for (final item in upcoming.take(prefetchCount)) {
+      if (item.reciter.isSurahRecording) continue;
       unawaited(_prefetchOne(item, token));
     }
   }

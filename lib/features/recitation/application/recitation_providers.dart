@@ -4,6 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/network/network_status.dart';
 import '../../../core/remote_config/remote_values_provider.dart';
 import '../../mushaf/application/svg_page_providers.dart';
+import '../../mushaf/domain/mushaf_edition.dart';
+import '../../quran_text/application/ayah_texts_provider.dart';
 import '../../quran_text/application/tafsir_provider.dart';
 import '../data/audio_host_health.dart';
 import '../data/ayah_audio_fetcher.dart';
@@ -11,10 +13,15 @@ import '../data/ayah_audio_store.dart';
 import '../data/fallback_ayah_audio_fetcher.dart';
 import '../data/recitation_prefs_repository.dart';
 import '../data/reciters_catalogue.dart';
+import '../data/surah_timings_source.dart';
 import '../domain/clip_map.dart';
 import '../domain/qiraa.dart';
 import '../domain/recitation_prefs.dart';
 import '../domain/reciter.dart';
+import '../domain/surah_timings.dart';
+import '../domain/recitation_item.dart';
+import '../domain/voice_units.dart';
+import 'recitation_source_resolver.dart';
 
 /// Which mirrors failed lately.
 final audioHostHealthProvider = Provider<AudioHostHealth>(
@@ -135,5 +142,52 @@ final currentReciterProvider = Provider<Reciter>(
 /// recordings are numbered by, and back.
 final clipMapProvider = FutureProvider<ClipMap>((ref) async {
   final edition = ref.watch(printedEditionProvider);
-  return ClipMap(await ref.watch(hafsMapProvider(edition).future));
+  final map = await ref.watch(hafsMapProvider(edition).future);
+  if (map.isEmpty) return ClipMap.identity;
+  // The ayahs the map does not list are counted from the reading's own text.
+  final texts = await ref.watch(editionTextsProvider(edition).future);
+  return ClipMap(map, ayahCount: texts?.ayahCount);
 });
+
+/// Where each ayah begins in the recordings of [reciter], whose recordings are
+/// one for each surah. Tests override it.
+final surahTimingsProvider = FutureProvider.family<SurahTimings, Reciter>(
+  (ref, reciter) => readSurahTimings(reciter),
+);
+
+/// How [reciter] divides a queue of Hafs ayahs: by the count of his own
+/// reading when his recordings are one for each surah, else every Hafs ayah is
+/// one (see [VoiceUnits]).
+final voiceUnitsProvider = FutureProvider.family<VoiceUnits, Reciter>((
+  ref,
+  reciter,
+) async {
+  if (!reciter.isSurahRecording) return VoiceUnits.identity;
+  final edition = MushafEditions.byId(Qiraa.byId(reciter.qiraaId).editionId);
+  if (edition == null) return VoiceUnits.identity;
+  final map = await ref.watch(hafsMapProvider(edition).future);
+  if (map.isEmpty) return VoiceUnits.identity;
+  final timings = await ref.watch(surahTimingsProvider(reciter).future);
+  return VoiceUnits(ClipMap(map, ayahCount: timings.ayahCount));
+});
+
+/// Where an item lies in the recording of its surah, for a reciter whose
+/// recordings are one for each surah; null for another reciter's item, or one
+/// the reciter's reading counts no ayah for.
+final surahClipOfProvider =
+    Provider<Future<SurahClip?> Function(RecitationItem item)>(
+      (ref) => (item) async {
+        if (!item.reciter.isSurahRecording) return null;
+        final units = await ref.read(voiceUnitsProvider(item.reciter).future);
+        final own = units.ayahOf(item);
+        if (own == null) return null;
+        final timings = await ref.read(
+          surahTimingsProvider(item.reciter).future,
+        );
+        if (!timings.has(own.surah, own.ayah)) return null;
+        return (
+          start: timings.start(own.surah, own.ayah),
+          end: timings.end(own.surah, own.ayah),
+        );
+      },
+    );

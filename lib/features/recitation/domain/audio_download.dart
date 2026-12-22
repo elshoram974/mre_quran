@@ -11,8 +11,17 @@ typedef AudioFile = ({String reciterId, int surah, int ayah});
 
 /// The key the recording of [item] (or with [basmala] the basmala that opens
 /// it) is kept under: the basmala is Al-Fatiha 1 when the reciter uses that
-/// recording, else the reserved basmala key.
+/// recording, else the reserved basmala key. For a reciter whose recordings are
+/// one for each surah it is the surah's whole recording, which every ayah of
+/// the surah is played from, so one file holds them all (D-180).
 AudioFile audioFileOf(RecitationItem item, {bool basmala = false}) {
+  if (item.reciter.isSurahRecording) {
+    return (
+      reciterId: item.reciterId,
+      surah: item.surah,
+      ayah: AyahClip.surahRecordingAyah,
+    );
+  }
   var surah = item.surah;
   var ayah = item.ayah;
   if (basmala) {
@@ -129,12 +138,27 @@ const double _secondsPerAyah = 15;
 const double _secondsPerLetter = 0.28;
 
 /// About how many bytes [items] are in their reciters' bit rate.
+///
+/// A reciter whose recordings are one for each surah saves the whole recording
+/// of each surah the items touch, once: [recordingLength] says how long it is
+/// (null when not known, then the items' own lengths stand in).
 int estimateBytes(
   Iterable<RecitationItem> items, {
   int? Function(AyahRef ayah)? lettersOf,
+  Duration? Function(Reciter reciter, int surah)? recordingLength,
 }) {
   var bytes = 0.0;
+  final recordings = <(String, int)>{};
   for (final item in items) {
+    if (item.reciter.isSurahRecording && recordingLength != null) {
+      final length = recordingLength(item.reciter, item.surah);
+      if (length != null) {
+        if (recordings.add((item.reciterId, item.surah))) {
+          bytes += length.inMilliseconds / 1000 * item.reciter.kbps * 125;
+        }
+        continue;
+      }
+    }
     final letters = lettersOf?.call(item.ayahRef);
     final seconds = letters == null || letters <= 0
         ? _secondsPerAyah

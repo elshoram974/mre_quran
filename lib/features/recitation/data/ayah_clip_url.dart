@@ -8,6 +8,13 @@ import 'reciters_catalogue.dart';
 Uri ayahClipUri(Reciter reciter, AyahClip clip) =>
     Uri.parse('${AppConfig.recitationBase}${reciter.folder}/${clip.fileName}');
 
+/// Where the recording of the whole of [surah] by [reciter], whose recordings
+/// are one for each surah, is on the server.
+Uri surahRecordingUri(Reciter reciter, int surah) => Uri.parse(
+  '${AppConfig.surahRecordingBase}${reciter.folder}/'
+  '${surah.toString().padLeft(3, '0')}.mp3',
+);
+
 /// Where the basmala of [reciter] is on the server. Throws [StateError] when
 /// the reciter has none.
 Uri basmalaClipUri(Reciter reciter) {
@@ -17,10 +24,16 @@ Uri basmalaClipUri(Reciter reciter) {
 }
 
 /// Where [item] is on the server: its ayah, or with [basmala] the basmala
-/// that opens it.
-Uri recitationItemUri(RecitationItem item, {bool basmala = false}) => basmala
-    ? basmalaClipUri(item.reciter)
-    : ayahClipUri(item.reciter, item.clip);
+/// that opens it; for a reciter whose recordings are one for each surah, the
+/// recording of its surah.
+Uri recitationItemUri(RecitationItem item, {bool basmala = false}) {
+  if (item.reciter.isSurahRecording) {
+    return surahRecordingUri(item.reciter, item.surah);
+  }
+  return basmala
+      ? basmalaClipUri(item.reciter)
+      : ayahClipUri(item.reciter, item.clip);
+}
 
 /// Every address of the recording at [url]: [url] itself, then the same
 /// reciter's mirrors. Just [url] when it is not a reciter's file.

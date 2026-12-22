@@ -489,6 +489,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sourcesAudio => 'أصوات الأذان والدعاء';
 
   @override
+  String get sourcesRecitation => 'التلاوات';
+
+  @override
+  String get creditsRecitation =>
+      'تلاوات حفص وورش: EveryAyah (everyayah.com)، تسجيل لكل آية. تلاوات شعبة وقالون والدوري: mp3quran.net (https://mp3quran.net)، تسجيل لكل سورة مع وقت بداية كل آية، وقد ضبطه التطبيق على وقفات التلاوة دون تغيير الصوت.';
+
+  @override
   String get sourcesAdhkar => 'الأذكار والأدعية';
 
   @override
@@ -4554,6 +4561,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get recStorageBasmalaNote => 'تُحذف مع القارئ كله فقط';
 
   @override
+  String recStorageRecordings(int count, String formatted) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$formatted تسجيل سورة',
+      few: '$formatted تسجيلات سور',
+      two: 'تسجيلا سورتين',
+      one: 'تسجيل سورة واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recStorageSurahWhole => 'السورة كاملة، تسجيل واحد';
+
+  @override
   String get recStorageOtherReading => 'أخرى';
 
   @override
@@ -4763,6 +4786,15 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get dlConfirmLarge =>
       'هذا تحميل كبير، ويمكنك إيقافه مؤقتًا في أي وقت.';
+
+  @override
+  String dlStartedSurahs(String size) {
+    return 'جارٍ التحميل، نحو $size. هذا الصوت محفوظ تسجيلًا واحدًا لكل سورة كاملة، فتُحمَّل السورة كلها.';
+  }
+
+  @override
+  String get dlConfirmSurahs =>
+      'هذا الصوت محفوظ تسجيلًا واحدًا لكل سورة كاملة، فتُحمَّل السورة كلها ولو طلبت آيات قليلة.';
 
   @override
   String dlStatusDownloading(String at, String of, String percent) {

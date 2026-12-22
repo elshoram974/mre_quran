@@ -33,8 +33,29 @@ class Qiraa {
     names: const {'ar': 'ورش عن نافع', 'en': "Warsh from Nafi'"},
   );
 
-  /// Every qiraa that has reciters.
-  static final List<Qiraa> all = [hafs, warsh];
+  /// Shu'bah from Asim.
+  static final Qiraa shubah = Qiraa(
+    id: 'shubah',
+    editionId: MushafEditions.shubah.id,
+    names: const {'ar': 'شعبة عن عاصم', 'en': "Shu'bah from Asim"},
+  );
+
+  /// Qalun from Nafi.
+  static final Qiraa qalon = Qiraa(
+    id: 'qalon',
+    editionId: MushafEditions.qalon.id,
+    names: const {'ar': 'قالون عن نافع', 'en': "Qalun from Nafi'"},
+  );
+
+  /// Al-Duri from Abu Amr.
+  static final Qiraa douri = Qiraa(
+    id: 'douri',
+    editionId: MushafEditions.douri.id,
+    names: const {'ar': 'الدوري عن أبي عمرو', 'en': 'Al-Duri from Abu Amr'},
+  );
+
+  /// Every qiraa that has reciters, in the order of the Mushaf editions.
+  static final List<Qiraa> all = [hafs, shubah, warsh, qalon, douri];
 
   /// The qiraa read with [editionId], or null when it has no reciters.
   static Qiraa? forEdition(String editionId) {

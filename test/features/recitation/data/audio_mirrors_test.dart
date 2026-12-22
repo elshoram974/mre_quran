@@ -103,9 +103,18 @@ void main() {
       expect(RecitersCatalogue.byId(id)!.mirrors, isEmpty, reason: id);
     }
     expect(
-      RecitersCatalogue.all.where((r) => r.mirrors.isEmpty),
+      RecitersCatalogue.all.where(
+        (r) => r.mirrors.isEmpty && !r.isSurahRecording,
+      ),
       hasLength(13),
     );
+    // A surah recording is mp3quran.net's own and has no mirror: its address
+    // is never taken for one of EveryAyah's.
+    for (final r in RecitersCatalogue.all.where((r) => r.isSurahRecording)) {
+      expect(r.mirrors, isEmpty, reason: r.id);
+      final own = surahRecordingUri(r, 2);
+      expect(clipUriCandidates(own), [own], reason: r.id);
+    }
     final other = Uri.parse('https://example.test/001001.mp3');
     expect(clipUriCandidates(other), [other]);
   });

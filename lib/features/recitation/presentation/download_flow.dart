@@ -16,6 +16,7 @@ import '../application/recitation_providers.dart';
 import '../domain/audio_download.dart';
 import '../domain/recitation_item.dart';
 import '../domain/reciter.dart';
+import '../domain/surah_timings.dart';
 import 'recitation_storage_format.dart';
 
 /// A run to download and who says it.
@@ -53,11 +54,40 @@ Future<List<RecitationItem>> _unsaved(
   ProviderContainer container,
   List<RecitationItem> items,
   int? Function(AyahRef)? letters,
+  Duration? Function(Reciter reciter, int surah)? recordingLength,
 ) {
   final l10n = context.l10n;
   final digits = container.read(displayDigitsFormatterProvider);
-  final bytes = estimateBytes(items, lettersOf: letters);
+  final bytes = estimateBytes(
+    items,
+    lettersOf: letters,
+    recordingLength: recordingLength,
+  );
   return (bytes, formatStorageSize(l10n, bytes, digits));
+}
+
+/// How long the recording of a surah is, for a reciter whose recordings are
+/// one for each surah: the whole recording is what is downloaded, however few
+/// ayahs were asked for. Their timings are loaded here.
+Future<Duration? Function(Reciter reciter, int surah)> _recordingLengths(
+  ProviderContainer container,
+  Iterable<RecitationItem> items,
+) async {
+  final timings = <String, SurahTimings>{};
+  for (final reciter in {
+    for (final item in items)
+      if (item.reciter.isSurahRecording) item.reciter,
+  }) {
+    try {
+      timings[reciter.id] = await container.read(
+        surahTimingsProvider(reciter).future,
+      );
+    } on Object {
+      // The size is then rougher.
+    }
+  }
+  return (Reciter reciter, int surah) =>
+      timings[reciter.id]?.estimatedLength(surah);
 }
 
 void _say(ScaffoldMessengerState? messenger, String message) => messenger
@@ -88,6 +118,7 @@ Future<void> startDownload(
       ),
   ];
   final missing = await _unsaved(container, items);
+  final wholeSurahs = missing.any((item) => item.reciter.isSurahRecording);
   var size = '';
   if (missing.isNotEmpty) {
     final network = await container.read(networkKindProvider)();
@@ -101,8 +132,9 @@ Future<void> startDownload(
     } on Object {
       // The size is then rougher.
     }
+    final lengths = await _recordingLengths(container, missing);
     if (!context.mounted) return;
-    final (bytes, words) = _size(context, container, missing, letters);
+    final (bytes, words) = _size(context, container, missing, letters, lengths);
     size = words;
     final mobile =
         network == NetworkKind.mobile && bytes >= mobileDownloadBytes;
@@ -111,7 +143,10 @@ Future<void> startDownload(
       final sure = await AppConfirmSheet.show(
         context: context,
         title: l10n.dlConfirmTitle(size),
-        message: mobile ? l10n.dlConfirmMobile : l10n.dlConfirmLarge,
+        message: [
+          mobile ? l10n.dlConfirmMobile : l10n.dlConfirmLarge,
+          if (wholeSurahs) l10n.dlConfirmSurahs,
+        ].join('\n'),
         confirmLabel: l10n.dlDownload,
         cancelLabel: l10n.dlCancel,
       );
@@ -123,7 +158,10 @@ Future<void> startDownload(
   if (missing.isEmpty) {
     _say(messenger, l10n.dlAlready);
   } else if (announce) {
-    _say(messenger, l10n.dlStarted(size));
+    _say(
+      messenger,
+      wholeSurahs ? l10n.dlStartedSurahs(size) : l10n.dlStarted(size),
+    );
   }
 }
 
@@ -163,12 +201,15 @@ Future<void> changeReciterWithNotice(
   final messenger = ScaffoldMessenger.maybeOf(context);
   final name = reciter.name(l10n.localeName);
   final offline = network == NetworkKind.offline;
+  final lengths = await _recordingLengths(container, missing);
+  if (!context.mounted) return;
   // Playing has loaded the text already.
   final (_, size) = _size(
     context,
     container,
     missing,
     container.read(recitationLettersProvider).value,
+    lengths,
   );
   final choice = await AppSheet.show<_VoiceChoice>(
     context: context,
@@ -188,7 +229,12 @@ Future<void> changeReciterWithNotice(
     await _add(container, [
       for (final span in spans) (reciter: reciter, span: span),
     ]);
-    _say(messenger, l10n.dlStarted(size));
+    _say(
+      messenger,
+      reciter.isSurahRecording
+          ? l10n.dlStartedSurahs(size)
+          : l10n.dlStarted(size),
+    );
   }
   await controller.changeReciter(reciter);
 }

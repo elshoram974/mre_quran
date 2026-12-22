@@ -43,8 +43,11 @@ class ReciterStorageTile extends ConsumerWidget {
     final digits = ref.watch(displayDigitsFormatterProvider);
     final now = ref.watch(clockProvider)();
     final stored = reciter.stored;
+    final wholeSurahs =
+        RecitersCatalogue.byId(reciter.reciterId)?.isSurahRecording ?? false;
+    final count = digits('${stored.files}');
     final subtitle = [
-      '${l10n.ayahCount(stored.files, digits('${stored.files}'))} · '
+      '${wholeSurahs ? l10n.recStorageRecordings(stored.files, count) : l10n.ayahCount(stored.files, count)} · '
           '${formatStorageSize(l10n, stored.bytes, digits)}',
       l10n.recStorageLastUsed(
         formatStorageAgo(l10n, stored.lastUsed, now, digits),
@@ -102,6 +105,8 @@ class ReciterStorageSheet extends ConsumerWidget {
     final metadata = ref.watch(quranMetadataProvider).value;
     final now = ref.watch(clockProvider)();
     final list = surahs.value;
+    final wholeSurahs =
+        RecitersCatalogue.byId(reciterId)?.isSurahRecording ?? false;
     // Everything was deleted from here: nothing is left to show.
     if (list != null && list.isEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -177,7 +182,9 @@ class ReciterStorageSheet extends ConsumerWidget {
                     final name = isBasmala
                         ? l10n.basmalaName
                         : info?.nameIn(l10n.localeName) ?? digits('$number');
-                    final saved = isBasmala || info == null
+                    final saved = wholeSurahs
+                        ? l10n.recStorageSurahWhole
+                        : isBasmala || info == null
                         ? l10n.ayahCount(surah.files, digits('${surah.files}'))
                         : l10n.recStorageSurahSaved(
                             digits('${surah.files}'),

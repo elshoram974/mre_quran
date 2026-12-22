@@ -116,6 +116,68 @@ void main() {
     expect(find.byIcon(Icons.delete_outline), findsNWidgets(3));
   });
 
+  group('a reciter whose recording is one for each surah', () {
+    FakeAyahAudioStore recordings() {
+      final now = DateTime.now();
+      return FakeAyahAudioStore()
+        ..now = now
+        ..bytesPerFile = 40 * _mb
+        ..saved.addAll([
+          FakeAyahAudioStore.key('qalon-hudhaify', 112, 0),
+          FakeAyahAudioStore.key('qalon-hudhaify', 113, 0),
+        ]);
+    }
+
+    testWidgets('counts recordings of surahs, not ayahs', (tester) async {
+      await _pump(tester, store: recordings());
+      expect(_text('تسجيلا سورتين · ٨٠ ميجا'), findsOneWidget);
+      expect(_text('ayah'), findsNothing);
+    });
+
+    testWidgets('English counts them the same way', (tester) async {
+      await _pump(tester, store: recordings(), locale: const Locale('en'));
+      expect(_text('2 surah recordings · 80 MB'), findsOneWidget);
+    });
+
+    testWidgets('each surah is said to be whole, and can be deleted', (
+      tester,
+    ) async {
+      final store = recordings();
+      await _pump(tester, store: store);
+      await tester.tap(_text('الحذيفي'));
+      await settle(tester);
+      expect(_text('السورة كاملة، تسجيل واحد'), findsNWidgets(2));
+      await tester.tap(find.byIcon(Icons.delete_outline).first);
+      await settle(tester);
+      expect(_text('سيتحرر ٤٠ ميجا'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, 'حذف'));
+      await settle(tester);
+      expect(store.deletedSurahs, hasLength(1));
+      expect(store.deletedSurahs.single, startsWith('qalon-hudhaify/11'));
+    });
+
+    for (final (name, theme, size, scale) in [
+      ('dark', AppTheme.dark, const Size(390, 844), 1.0),
+      ('large text', AppTheme.light, const Size(390, 844), 2.0),
+      ('expanded', AppTheme.light, const Size(1200, 900), 1.0),
+    ]) {
+      testWidgets('lays out without overflow: $name', (tester) async {
+        await _pump(
+          tester,
+          store: recordings(),
+          theme: theme,
+          size: size,
+          textScale: scale,
+        );
+        await _reveal(tester, _text('الحذيفي'));
+        await tester.tap(_text('الحذيفي'));
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+        expect(_text('السورة كاملة، تسجيل واحد'), findsWidgets);
+      });
+    }
+  });
+
   testWidgets('deleting a surah asks first and says what it frees', (
     tester,
   ) async {

@@ -222,4 +222,86 @@ void main() {
       ),
     );
   });
+
+  group('a reciter whose recording is one for each surah', () {
+    final qalon = RecitersCatalogue.byId('qalon-hudhaify')!;
+    RecitationItem unit(int a) =>
+        RecitationItem(reciter: qalon, surah: 2, ayah: a);
+    const clip = (
+      start: Duration(milliseconds: 4000),
+      end: Duration(milliseconds: 9500) as Duration?,
+    );
+
+    RecitationSourceResolver clipped([SurahClip? of = clip]) =>
+        RecitationSourceResolver(store, clipOf: (_) async => of);
+
+    test('streams the clip of the surah file, and keeps nothing', () async {
+      final source = await clipped().resolve(unit(3));
+      expect(source, isA<NetworkRecitationSource>());
+      expect(
+        (source as NetworkRecitationSource).uri.toString(),
+        'https://cdn.mp3quran.net/audio/ali-hudhaifi/r2/002.mp3',
+      );
+      expect(source.start, clip.start);
+      expect(source.end, clip.end);
+      await Future<void>.delayed(Duration.zero);
+      expect(store.saves, isEmpty);
+    });
+
+    test('plays the same clip from the saved surah file', () async {
+      store.saved.add('qalon-hudhaify/2/0');
+      final source = await clipped().resolve(unit(3));
+      expect(source, isA<FileRecitationSource>());
+      expect(source.start, clip.start);
+      expect(source.end, clip.end);
+      await Future<void>.delayed(Duration.zero);
+      expect(store.used, ['qalon-hudhaify/2/0']);
+      expect(await clipped().isSaved(unit(7)), isTrue);
+    });
+
+    test('every ayah of a surah is the one file', () {
+      expect(RecitationSourceResolver.storeKey(unit(1)), (2, 0));
+      expect(RecitationSourceResolver.storeKey(unit(200)), (2, 0));
+    });
+
+    test('the last ayah of a surah has no end', () async {
+      final source = await clipped((
+        start: const Duration(seconds: 90),
+        end: null,
+      )).resolve(unit(286));
+      expect(source.end, isNull);
+    });
+
+    test('an ayah the reading does not count is not found', () async {
+      await expectLater(
+        clipped(null).resolve(unit(1)),
+        throwsA(
+          isA<AyahAudioException>().having(
+            (e) => e.failure,
+            'failure',
+            AyahAudioFailure.notFound,
+          ),
+        ),
+      );
+    });
+
+    test('is never prefetched', () async {
+      clipped().prefetch([unit(1), unit(2)]);
+      await Future<void>.delayed(Duration.zero);
+      expect(store.saves, isEmpty);
+    });
+
+    test('is checked, not downloaded, to see why it cannot play', () async {
+      await clipped().recover(unit(2));
+      expect(store.probes, [
+        'https://cdn.mp3quran.net/audio/ali-hudhaifi/r2/002.mp3',
+      ]);
+      expect(store.saves, isEmpty);
+      store.failure = AyahAudioFailure.network;
+      await expectLater(
+        clipped().recover(unit(2)),
+        throwsA(isA<AyahAudioException>()),
+      );
+    });
+  });
 }

@@ -6,10 +6,16 @@ import 'package:mre_quran/features/recitation/domain/recitation_item.dart';
 /// An empty map is the identity (Hafs itself).
 class ClipMap {
   /// Builds a map from edition ayah to its Hafs ayahs.
-  ClipMap(Map<AyahRef, List<AyahRef>> map)
+  ///
+  /// The map lists only the ayahs that are not their Hafs namesakes, so a Hafs
+  /// ayah the edition counts as two, whose second ayah is not listed, is seen
+  /// only when [ayahCount] says how many ayahs each surah has in the edition:
+  /// the ayah the map leaves out is then its Hafs namesake (Al-Fatiha 1:7 is
+  /// Qalun's 1:6 and 1:7).
+  ClipMap(Map<AyahRef, List<AyahRef>> map, {int Function(int surah)? ayahCount})
     : _forward = map,
       _reverse = _invert(map),
-      _split = _twice(map);
+      _split = _twice(map, ayahCount);
 
   /// The identity map.
   static final ClipMap identity = ClipMap(const <AyahRef, List<AyahRef>>{});
@@ -20,11 +26,25 @@ class ClipMap {
   /// The Hafs ayahs the edition counts as more than one, with its ayahs.
   final Map<AyahRef, List<AyahRef>> _split;
 
-  static Map<AyahRef, List<AyahRef>> _twice(Map<AyahRef, List<AyahRef>> map) {
+  static Map<AyahRef, List<AyahRef>> _twice(
+    Map<AyahRef, List<AyahRef>> map,
+    int Function(int surah)? ayahCount,
+  ) {
     final voiced = <AyahRef, List<AyahRef>>{};
     for (final AyahRef key in map.keys.toList()..sort()) {
       for (final AyahRef hafs in map[key]!) {
         (voiced[hafs] ??= <AyahRef>[]).add(key);
+      }
+    }
+    if (ayahCount != null) {
+      for (final AyahRef hafs in voiced.keys) {
+        // The edition ayah of the same number, which the map does not list,
+        // says these words too.
+        if (!map.containsKey(hafs) && hafs.ayah <= ayahCount(hafs.surah)) {
+          voiced[hafs]!
+            ..add(hafs)
+            ..sort();
+        }
       }
     }
     return voiced..removeWhere((_, ayahs) => ayahs.length < 2);
@@ -52,6 +72,16 @@ class ClipMap {
     if (voiced == null) return null;
     if (editionAyah == voiced.first) return AyahHalf.first;
     return editionAyah == voiced.last ? AyahHalf.second : null;
+  }
+
+  /// Every ayah of the edition that says the words of [hafsAyah]: two when the
+  /// edition counts it as two, none where it counts none (the Basmala of
+  /// Al-Fatiha, for Warsh, Qalun and Ad-Douri).
+  List<AyahRef> editionAyahsOf(AyahRef hafsAyah) {
+    final voiced = _split[hafsAyah];
+    if (voiced != null) return voiced;
+    final one = editionOf(hafsAyah);
+    return one == null ? const <AyahRef>[] : <AyahRef>[one];
   }
 
   /// The edition ayah that contains [hafsAyah], or its [half] of it, or null

@@ -105,4 +105,55 @@ void main() {
     expect(s.name('en'), 'Maher Al-Muaiqly');
     expect(s.name('fr'), s.name('ar'));
   });
+
+  group('the readings with a recording of each surah', () {
+    final recordings = RecitersCatalogue.all
+        .where((Reciter r) => r.isSurahRecording)
+        .toList();
+
+    test('Qalun, Ad-Douri and Shu\'ba each have a voice of their own', () {
+      expect(
+        {for (final Reciter r in recordings) r.qiraaId},
+        {'qalon', 'douri', 'shubah'},
+      );
+      expect(RecitersCatalogue.defaultOf('qalon').id, 'qalon-hudhaify');
+      expect(RecitersCatalogue.defaultOf('douri').id, 'douri-saltani');
+      expect(RecitersCatalogue.defaultOf('shubah').id, 'shubah-hudhaify');
+      expect(RecitersCatalogue.sheikhsOf('qalon').map((Sheikh s) => s.id), [
+        'qalon-hudhaify',
+        'qalon-husary',
+      ]);
+      expect(RecitersCatalogue.sheikhsOf('douri').map((Sheikh s) => s.id), [
+        'douri-saltani',
+        'douri-husary',
+      ]);
+    });
+
+    test('none opens with a basmala recording or has a mirror', () {
+      for (final Reciter r in recordings) {
+        expect(r.basmalaFile, isNull, reason: r.id);
+        expect(r.mirrors, isEmpty, reason: r.id);
+        expect(r.recording!.timingsSha256, hasLength(64), reason: r.id);
+      }
+    });
+
+    test('their folders hold the reader and the read, as the host does', () {
+      expect(
+        recordings.map((Reciter r) => r.folder),
+        containsAll(<String>[
+          'ali-hudhaifi/r2',
+          'ali-hudhaifi/r3',
+          'mahmoud-husary/r4',
+          'mahmoud-husary/r5',
+          'muftah-saltani/r1',
+        ]),
+      );
+    });
+
+    test('the two voices of one sheikh are of different readings', () {
+      expect(RecitersCatalogue.byId('qalon-husary')!.sheikhId, 'qalon-husary');
+      expect(RecitersCatalogue.byId('douri-husary')!.sheikhId, 'douri-husary');
+      expect(RecitersCatalogue.byId('husary')!.isSurahRecording, isFalse);
+    });
+  });
 }

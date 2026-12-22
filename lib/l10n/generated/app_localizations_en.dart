@@ -495,6 +495,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sourcesAudio => 'Adhan and dua recordings';
 
   @override
+  String get sourcesRecitation => 'Recitations';
+
+  @override
+  String get creditsRecitation =>
+      'The recitations of Hafs and of Warsh: EveryAyah (everyayah.com), one recording for each ayah. The recitations of Shu\'bah, Qalun and Al-Duri: mp3quran.net (https://mp3quran.net), one recording for each surah, with the time at which each ayah begins, which the app adjusted to the pauses of the recitation without changing the sound.';
+
+  @override
   String get sourcesAdhkar => 'Adhkar and duas';
 
   @override
@@ -4569,6 +4576,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recStorageBasmalaNote => 'Removed only with the whole reciter';
 
   @override
+  String recStorageRecordings(int count, String formatted) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$formatted surah recordings',
+      one: '1 surah recording',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recStorageSurahWhole => 'The whole surah, one recording';
+
+  @override
   String get recStorageOtherReading => 'Other';
 
   @override
@@ -4780,6 +4801,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get dlConfirmLarge =>
       'This is a large download. It can be paused at any time.';
+
+  @override
+  String dlStartedSurahs(String size) {
+    return 'Downloading, about $size. This voice is kept as one recording for each whole surah, so the whole surah is saved.';
+  }
+
+  @override
+  String get dlConfirmSurahs =>
+      'This voice is kept as one recording for each whole surah, so the whole surah is downloaded even for a few ayahs.';
 
   @override
   String dlStatusDownloading(String at, String of, String percent) {

@@ -80,6 +80,71 @@ void main() {
     expect(state.activeId, isNull);
   });
 
+  group('a reciter whose recording is one for each surah', () {
+    final qalon = RecitersCatalogue.byId('qalon-hudhaify')!;
+    const whole = (file: (reciterId: 'qalon-hudhaify', surah: 112, ayah: 0));
+
+    test(
+      'fetches the recording of the surah once, whatever the span',
+      () async {
+        final c = container();
+        final notifier = c.read(downloadsProvider.notifier);
+        await notifier.add(qalon, [
+          (from: const AyahRef(112, 2), to: const AyahRef(112, 3)),
+        ]);
+        await settle();
+        expect(downloader.queued, hasLength(1));
+        expect(downloader.queued.single.file, whole.file);
+        expect(
+          downloader.queued.single.url.toString(),
+          'https://cdn.mp3quran.net/audio/ali-hudhaifi/r2/112.mp3',
+        );
+      },
+    );
+
+    test('counts the bytes that came, and ends saved', () async {
+      final c = container();
+      final notifier = c.read(downloadsProvider.notifier);
+      await notifier.add(qalon, [surah(112, 4)]);
+      await settle();
+      final id = repo.entries.single.id;
+      downloader.advance(whole.file, 0.4);
+      await settle();
+      expect(
+        c.read(downloadsProvider).requireValue.progress[id]!.fraction,
+        0.4,
+      );
+      downloader.advance(whole.file, 0.8);
+      await settle();
+      expect(
+        c.read(downloadsProvider).requireValue.progress[id]!.fraction,
+        0.8,
+      );
+      downloader.finish();
+      await settle();
+      final state = c.read(downloadsProvider).requireValue;
+      expect(state.statusOf(state.entries.single), DownloadStatus.saved);
+      expect(state.progress[id]!.fraction, 1);
+    });
+
+    test('two surahs are two files, one request after the other', () async {
+      final c = container();
+      final notifier = c.read(downloadsProvider.notifier);
+      await notifier.add(qalon, [surah(112, 4), surah(113, 5)]);
+      await settle();
+      downloader.finish();
+      await settle();
+      downloader.finish();
+      await settle();
+      final files = [
+        for (final b in downloader.batches) ...b.map((t) => t.file),
+      ];
+      expect(files.map((f) => f.surah).toSet(), {112, 113});
+      expect(files.every((f) => f.ayah == 0), isTrue);
+      expect(files, hasLength(2));
+    });
+  });
+
   test('asking twice keeps one entry', () async {
     final c = container();
     final notifier = c.read(downloadsProvider.notifier);

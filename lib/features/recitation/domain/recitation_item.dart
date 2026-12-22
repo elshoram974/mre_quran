@@ -151,6 +151,15 @@ class RecitationQueue {
   /// Whether there is nothing to play.
   bool get isEmpty => items.isEmpty;
 
+  /// The same queue (name, playlist, lesson) with [other] as its items.
+  RecitationQueue withItems(List<RecitationItem> other) => RecitationQueue(
+    other,
+    title: title,
+    continuesToNextSurah: continuesToNextSurah,
+    playlistId: playlistId,
+    lesson: lesson,
+  );
+
   /// The queue with [more] after its items.
   RecitationQueue extendedWith(List<RecitationItem> more) => RecitationQueue(
     <RecitationItem>[...items, ...more],

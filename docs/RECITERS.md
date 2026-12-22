@@ -1,6 +1,7 @@
 # Reciters: how they are grouped, ordered and checked
 
-Decision: `docs/DECISIONS.md` D-164. The recordings are EveryAyah's, one MP3 per ayah (D-120, mirrors D-135).
+Decision: `docs/DECISIONS.md` D-164. The recordings are EveryAyah's, one MP3 per ayah (D-120, mirrors D-135), except
+the voices of Qalun, Ad-Douri and Shu'ba, which are mp3quran.net's, one MP3 per surah (D-180, below).
 Everything below is for the person who adds or removes a reciter.
 
 ## Sheikhs and recordings
@@ -34,8 +35,34 @@ sources only. **No neutral survey exists**, so the order is an estimate:
 
 Well-listened recitations that are **not** in the app, because EveryAyah has no ayah-by-ayah set of them: a
 better take of Saad Al-Ghamdi, Idris Abkar, Islam Sobhi, Khalid Al-Jalil, Al-Kazabri and Al-Kouchi exist
-only as a file per surah (mp3quran, quran.com, with timings). Adding them needs a second kind of source (a
-surah file cut by its timings), which the player does not have. Not started.
+only as a file per surah (mp3quran, quran.com, with timings). The player now has that second kind of source
+(`SurahRecording`, D-180); they are not added, and a reciter of one of them needs only a `Reciter`, a timings file and
+the checks below.
+
+## Voices that are one recording for each surah (D-180)
+
+Qalun, Ad-Douri and Shu'ba have no EveryAyah set. Their voices are mp3quran.net's files, `https://cdn.mp3quran.net/audio/<folder>/<surah as 001>.mp3`
+(`AppConfig.surahRecordingBase`), with the time each ayah begins, in the reading's own count, in
+`assets/recitation/timings/<reciterId>.txt` (`surah|ayah|startMs`). Both parts of the work are checked by tests:
+every file has exactly the reading's ayahs for every surah, each later than the one before, and its SHA-256 is the
+one in `reciters_catalogue.dart`.
+
+| id | Reading | Sheikh | mp3quran read | folder | kb/s | timings SHA-256 |
+|---|---|---|---|---|---|---|
+| `qalon-hudhaify` | Qalun | Ali Al-Hudhaify | 75 | `ali-hudhaifi/r2` | 128 | `3b2f305ea79b50fe66293e8da6b0edc5daaf5b625d3c990a781ed539499000b3` |
+| `qalon-husary` | Qalun | Mahmoud Khalil Al-Husary | 270 | `mahmoud-husary/r5` | 128 | `df203e7ac29e4c583c2ef3432ff37f2d25fbde35a47e5233175a73891d20e4f6` |
+| `douri-saltani` | Ad-Douri | Muftah As-Sultany | 129 | `muftah-saltani/r1` | 128 | `cd3fc0cc181a86ccc55fc1b75dc13de23e24478758c6b0dfe2b3647948fb258c` |
+| `douri-husary` | Ad-Douri | Mahmoud Khalil Al-Husary | 269 | `mahmoud-husary/r4` | 128 | `b7764952c56c6b59d0d714eca64b17d9e36d5e214238c5a04d1fddf0c3b690af` |
+| `shubah-hudhaify` | Shu'ba | Ali Al-Hudhaify | 305 | `ali-hudhaifi/r3` | 96 (22.05 kHz) | `3e18ed6edf39b4f269bf69c710f72ffd870dacb66404c03d7b601f2a7a87d41c` |
+
+How the timings were made: mp3quran's start of each ayah, moved to the centre of the nearest real pause within 0.6 s,
+otherwise to the quietest point within 0.3 s, measured on the decoded audio. The sound is not changed.
+
+Checks before a read is added: (1) every surah's ayah count equals the reading's text; (2) the first frames of every
+file are one bit rate, and `size × 8 / duration` is near it: Android seeks a constant-bitrate MP3 by its byte rate and
+a file with a Xing header (variable bit rate) by a table of 100 points, which is off by seconds (read 270's surah 39
+is such a file: see D-180); (3) the host answers `206` to a range request; (4) the largest file (surah 2) is 100 to
+168 MB, which is why these are never kept in the background. They have no basmala recording and no mirror.
 
 ## The recordings added with the picker (2026-12-17)
 
@@ -95,7 +122,7 @@ no `basmalaFile`, so it is the one place a double basmala may be heard. Not list
 
 ## Licences
 
-Nothing is hosted by this project; the audio is streamed and kept on the person's phone (D-120).
+Nothing is hosted by this project; the audio is streamed and kept on the person's phone (D-120, D-180).
 
 | Source | What it says |
 |---|---|
@@ -103,7 +130,7 @@ Nothing is hosted by this project; the audio is streamed and kept on the person'
 | QuranicAudio | personal use, not commercial |
 | Islamic Network (alquran.cloud) | personal and educational use; the reciters may ask a commercial product to remove them |
 | Quran Foundation API | not to be redistributed |
-| mp3quran | none found |
+| mp3quran.net (`cdn.mp3quran.net`) | none found on the site, its API pages or its docs (2026-12-21); "No API key is needed" is all it says |
 
 Copies hosted by us need the owner's permission first: `docs/PERMISSION_LETTERS_TO_SEND.md` (letter B) covers
 EveryAyah. A reciter added to the list is **unknown** until that is answered.

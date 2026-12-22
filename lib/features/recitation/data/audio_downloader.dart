@@ -15,6 +15,10 @@ typedef AudioTask = ({Uri url, AudioFile file});
 /// reason a mirror answers for ([BackgroundAudioDownloader.isHostFailure]).
 typedef AudioTaskResult = ({AudioFile file, bool ok, bool hostFailed});
 
+/// How far a recording being fetched has come, 0 to 1. Only recordings of a
+/// whole surah report it: they are large, and one file is one download.
+typedef AudioTaskProgress = ({AudioFile file, double fraction});
+
 /// The words of the download's notification.
 typedef AudioNotificationText = ({
   String title,
@@ -28,6 +32,9 @@ typedef AudioNotificationText = ({
 abstract interface class AudioDownloader {
   /// Every file that ends, as it ends.
   Stream<AudioTaskResult> get results;
+
+  /// How far a recording of a whole surah has come, while it is fetched.
+  Stream<AudioTaskProgress> get progress;
 
   /// Asks to show the notification; called when the person starts a download.
   Future<void> requestNotifications();
@@ -76,10 +83,15 @@ class BackgroundAudioDownloader implements AudioDownloader {
   final FileDownloader _downloader = FileDownloader();
   final StreamController<AudioTaskResult> _results =
       StreamController<AudioTaskResult>.broadcast();
+  final StreamController<AudioTaskProgress> _progress =
+      StreamController<AudioTaskProgress>.broadcast();
   Future<void>? _configured;
 
   @override
   Stream<AudioTaskResult> get results => _results.stream;
+
+  @override
+  Stream<AudioTaskProgress> get progress => _progress.stream;
 
   // A group with its own callback stays out of the downloader's one stream,
   // which the Mushaf's packs listen to.
@@ -87,9 +99,24 @@ class BackgroundAudioDownloader implements AudioDownloader {
     await _downloader.configure(
       globalConfig: [(Config.excludeFromCloudBackup, true)],
     );
-    _downloader.registerCallbacks(group: _group, taskStatusCallback: _onStatus);
+    _downloader.registerCallbacks(
+      group: _group,
+      taskStatusCallback: _onStatus,
+      taskProgressCallback: _onProgress,
+    );
     await _downloader.resumeFromBackground();
   }();
+
+  void _onProgress(TaskProgressUpdate update) {
+    final reciterId = update.task.directory.split('/').last;
+    final clip = AyahClip.parseFileName(reciterId, update.task.filename);
+    // A negative progress is a failed, cancelled or paused task.
+    if (clip == null || update.progress < 0) return;
+    _progress.add((
+      file: (reciterId: reciterId, surah: clip.surah, ayah: clip.ayah),
+      fraction: update.progress.clamp(0.0, 1.0),
+    ));
+  }
 
   Future<void> _onStatus(TaskStatusUpdate update) async {
     final status = update.status;
@@ -152,7 +179,10 @@ class BackgroundAudioDownloader implements AudioDownloader {
           ).fileName,
           baseDirectory: BaseDirectory.applicationSupport,
           headers: {'User-Agent': HttpAyahAudioFetcher.userAgent},
-          updates: Updates.status,
+          // Only a whole surah is large enough to show how far it has come.
+          updates: task.file.ayah == AyahClip.surahRecordingAyah
+              ? Updates.statusAndProgress
+              : Updates.status,
           retries: 3,
         ),
     ]);

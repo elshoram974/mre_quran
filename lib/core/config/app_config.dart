@@ -24,6 +24,11 @@ abstract final class AppConfig {
   /// owner's choice (D-120); change it here to point at a mirror.
   static const String recitationBase = 'https://everyayah.com/data/';
 
+  /// Where the recitations that are one MP3 for each surah come from:
+  /// mp3quran.net's CDN, `<folder>/SSS.mp3` under each reciter's folder. Not
+  /// hosted in [mediaBase], for the reason of [recitationBase] (D-180).
+  static const String surahRecordingBase = 'https://cdn.mp3quran.net/audio/';
+
   /// QuranicAudio's copy of [recitationBase], asked when that one cannot
   /// give a recording (D-135).
   static const String quranicAudioBase =

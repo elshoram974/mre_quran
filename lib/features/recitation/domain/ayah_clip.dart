@@ -18,6 +18,11 @@ class AyahClip {
   /// The reserved ayah number that goes with [basmalaSurah].
   static const int basmalaAyah = 0;
 
+  /// The ayah number under which the store keeps a surah's whole recording,
+  /// for a reciter whose recordings are one for each surah (D-180). It is
+  /// never a real ayah.
+  static const int surahRecordingAyah = 0;
+
   /// The [Reciter.id] that recites it.
   final String reciterId;
 

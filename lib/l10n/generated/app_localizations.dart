@@ -952,6 +952,18 @@ abstract class AppLocalizations {
   /// **'Adhan and dua recordings'**
   String get sourcesAudio;
 
+  /// No description provided for @sourcesRecitation.
+  ///
+  /// In en, this message translates to:
+  /// **'Recitations'**
+  String get sourcesRecitation;
+
+  /// No description provided for @creditsRecitation.
+  ///
+  /// In en, this message translates to:
+  /// **'The recitations of Hafs and of Warsh: EveryAyah (everyayah.com), one recording for each ayah. The recitations of Shu\'bah, Qalun and Al-Duri: mp3quran.net (https://mp3quran.net), one recording for each surah, with the time at which each ayah begins, which the app adjusted to the pauses of the recitation without changing the sound.'**
+  String get creditsRecitation;
+
   /// No description provided for @sourcesAdhkar.
   ///
   /// In en, this message translates to:
@@ -7513,6 +7525,18 @@ abstract class AppLocalizations {
   /// **'Removed only with the whole reciter'**
   String get recStorageBasmalaNote;
 
+  /// No description provided for @recStorageRecordings.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 surah recording} other{{formatted} surah recordings}}'**
+  String recStorageRecordings(int count, String formatted);
+
+  /// No description provided for @recStorageSurahWhole.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole surah, one recording'**
+  String get recStorageSurahWhole;
+
   /// No description provided for @recStorageOtherReading.
   ///
   /// In en, this message translates to:
@@ -7854,6 +7878,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This is a large download. It can be paused at any time.'**
   String get dlConfirmLarge;
+
+  /// No description provided for @dlStartedSurahs.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading, about {size}. This voice is kept as one recording for each whole surah, so the whole surah is saved.'**
+  String dlStartedSurahs(String size);
+
+  /// No description provided for @dlConfirmSurahs.
+  ///
+  /// In en, this message translates to:
+  /// **'This voice is kept as one recording for each whole surah, so the whole surah is downloaded even for a few ayahs.'**
+  String get dlConfirmSurahs;
 
   /// No description provided for @dlStatusDownloading.
   ///

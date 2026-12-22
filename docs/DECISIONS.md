@@ -2597,3 +2597,90 @@ the same cache.
   before. A plan the plugin holds from an older build goes at the first plan made in the app.
 - **Not done:** the prayer alarms' "upcoming alarm" notice (`prayer_alarms_provider.dart`) has the same shape (the
   plugin gets it when its channel is absent) and is left as it is.
+
+## D-180: Qalun, Ad-Douri and Shu'ba have voices of their own, from mp3quran.net's recording of each surah
+
+- **Asked** (2026-12-21): a Mushaf of Qalun, Ad-Douri or Shu'ba had no voice, so it played a Hafs reciter's ayahs by
+  Hafs's count: the wrong words wherever the readings count differently, and words said twice.
+- **Source:** mp3quran.net has, for these readings, one MP3 per surah and the time each ayah begins, in the reading's
+  own count. Five reads were chosen (every surah's ayah count equals the reading's text, and each start is later than
+  the one before): Qalun, read 75 Ali Al-Hudhaify (`qalon-hudhaify`, `ali-hudhaifi/r2`, 128 kbps) and read 270
+  Mahmoud Al-Husary (`qalon-husary`, `mahmoud-husary/r5`, 128); Ad-Douri, read 129 Muftah As-Sultany (`douri-saltani`,
+  `muftah-saltani/r1`, 128) and read 269 Al-Husary (`douri-husary`, `mahmoud-husary/r4`, 128); Shu'ba, read 305
+  Al-Hudhaify (`shubah-hudhaify`, `ali-hudhaifi/r3`, 22.05 kHz, 96). The files stay at
+  `https://cdn.mp3quran.net/audio/` (`AppConfig.surahRecordingBase`), streamed like EveryAyah's (D-120), not copied to
+  `mre_quran_global` (AGENTS.md asks for hosted copies of what is downloaded; it needs the owner's permission first,
+  as `docs/RECITERS.md` says). **No terms of use, licence or permission statement was found** on mp3quran.net, its API
+  pages or its docs (only "No API key is needed"); the same position as EveryAyah (`docs/STORE_COMPLIANCE.md`).
+- **Timings:** `assets/recitation/timings/<reciterId>.txt`, lines `surah|ayah|startMs`, parsed by `SurahTimings`
+  (refuses a line that does not go forward, a gap or a repeat) and read by `readSurahTimings`, which refuses a file
+  whose SHA-256 is not the one in the reciter's `SurahRecording.timingsSha256`. The start times were mp3quran's, each
+  moved to the centre of the nearest real pause within 0.6 s, else to the quietest point within 0.3 s, measured on
+  the decoded audio (the sound is not changed). Adding a read is one `Reciter`, one `Sheikh` if the person is new and
+  one timings file with its SHA-256 (the files test prints the SHA to copy):
+
+  | reciter | read | lines | SHA-256 of the file |
+  |---|---|---|---|
+  | `qalon-hudhaify` | 75 | 6,214 | `3b2f305e…499000b3` |
+  | `qalon-husary` | 270 | 6,214 | `df203e7a…1d20e4f6` |
+  | `douri-saltani` | 129 | 6,217 | `cd3fc0cc…fb258c` |
+  | `douri-husary` | 269 | 6,217 | `b7764952…c3b690af` |
+  | `shubah-hudhaify` | 305 | 6,236 | `3e18ed6e…a87d41c` |
+
+  (the whole SHA-256 is in `reciters_catalogue.dart`).
+- **Numbering:** a queue keeps holding **Hafs** ayahs (`RecitationItem.ayah`, with `half` where a Hafs ayah is cut):
+  playlists, the saved place, the downloads and the juz are all numbered that way. `VoiceUnits` (domain) turns a
+  Hafs queue into one item for each ayah of the voice's own reading, named by the first Hafs ayah it holds: a Hafs
+  ayah the reading joins with the one before adds none (Qalun 2:1 is Hafs 2:1 and 2:2, played once), one it counts
+  as two becomes the reading's first and second (`half`), and Hafs 1:1, the Basmala, which these readings do not
+  count, is dropped. The division is made where a queue starts or grows (`_play`, `_openSurah`, `_extendQueue`) and
+  when the voice changes (`changeReciter`), so no builder knew of it. Shu'ba counts as Hafs (6,236) and divides
+  nothing. The ayah a unit says is `VoiceUnits.ayahOf`, which is where its timing is looked up.
+- **Splits:** the map of a reading (`riwayat/*_hafs.txt`) lists only the ayahs that are not their Hafs namesakes, so
+  a Hafs ayah counted as two whose second ayah is not listed was missed: D-175 counted 20 for Warsh, Qalun and
+  Ad-Douri each, and there are **57 (Warsh), 57 (Qalun) and 53 (Ad-Douri)**, e.g. Hafs 1:7 is Qalun's 1:6 and 1:7, and
+  Hafs 3:4 is Qalun's 3:3 and 3:4. With the 20 only, 37 ayahs of Qalun and 33 of Ad-Douri would never have been
+  played, and the highlight would sit on the wrong ayah. `ClipMap` now takes the number of ayahs each surah has in
+  the reading (`ayahCount`; `clipMapProvider` takes it from the reading's text, `voiceUnitsProvider` from the
+  timings) and counts the ayah the map leaves out as its Hafs namesake. A test checks, for Qalun and Ad-Douri,
+  that every ayah of the reading's text is one unit once and every Hafs ayah but 1:1 is heard.
+- **Playing:** the item's source is the clip `[start, end)` of the surah file (`RecitationSource.start/end`, as
+  D-175), streamed from the host or played from the saved file. Ayah 1 begins where its timing says, after the
+  recording's own opening (the isti'adha and basmala), so the app plays no Basmala clip for these voices
+  (`basmalaFile` is null), as for Warsh. The last ayah has no end. The length of a clip is the difference of two
+  timings (`ClipLengths` measures it exactly, with no estimate). The place kept for a resume is the place inside
+  the clip, because a resume rebuilds the same unit; for a Hafs voice it is the place in the file, as before.
+  `LastPlayed` is built from the queue expanded back to Hafs items.
+- **Keeping:** the file of a surah is one file for every ayah of it, kept under `(reciterId, surah, 0)`
+  (`AyahClip.surahRecordingAyah`, `audioFileOf`), so the store, the cap, the pins, the sizes and the deleting need
+  nothing new. Because a file is up to 168 MB (surah 2), the app **never keeps one in the background, prefetches one
+  or downloads one to find out why it cannot play**: `recover` only opens and drops the request
+  (`AyahAudioStore.probe`). A surah is saved when the person asks for a download, and the confirmation says it is
+  the whole surah and how big it is (`estimateBytes(recordingLength:)`, from the timings). The downloader reports
+  the bytes that came for these files only (`Updates.statusAndProgress`), so the card shows a real fraction while
+  a large file is fetched. The storage page counts «recordings of surahs», and each surah row says it is whole.
+- **Changing voice** on one Mushaf, both ways, keeps the ayah: the queue is expanded to Hafs pieces, said by the new
+  reciter and divided by his count. A place in a recording is carried only between two recordings counted alike,
+  else the ayah restarts. Where the Mushaf cannot tell two parts of a Hafs ayah apart, one clip is played, not two.
+- **Sizes** of the five reads (all 114 files each): 1.54 GB (26.8 h), 2.24 GB (38.9 h), 1.53 GB (26.5 h), 2.25 GB
+  (38.1 h) and 1.29 GB (29.9 h); the largest file of each is surah 2 (100 to 168 MB).
+- **Seeking:** Android (ExoPlayer) seeks a constant-bitrate MP3 by its byte rate and the host answers `206` to a
+  range request, so a clip starts exactly (checked for all five reads: the first frames of each of the 570 files are
+  one bit rate, and `size × 8 / duration` is within 3 % of it except in short surahs, where a 7 to 40 KB picture in the
+  ID3 tag is a large part of the file). **One file is not constant bitrate: read 270's surah 39 (`039.mp3`) has a Xing
+  header and frames of 32 to 224 kbps.** Android seeks it by the header's table of 100 points, which for its 72 ayahs
+  is off by up to 6.8 s (2.4 s on average, computed from the table and the real frame positions). It is not
+  corrected here (see "Not covered"). Read 269's surah 17 is 48 kHz 320 kbps, constant (frames of 960 bytes): exact.
+- **Douri's Al-Mulk (67):** the text counts 30 ayahs and the printed pages 31 (`unmatchedSurahs`). The timings follow
+  the text, so past the place where the two differ the ayah highlighted on the page, and playing from an ayah chosen
+  on the page, can be one off. No text is given for that surah, as before.
+- **Credit:** the licences page has a «Recitations» section crediting EveryAyah and mp3quran.net; `docs/RECITERS.md`,
+  `docs/STORE_COMPLIANCE.md` and `docs/STORE_SUBMISSION.md` name the new host. The privacy policy's list of hosts
+  (`assets/legal/privacy.html` and its hosted copy) does not name `cdn.mp3quran.net` yet: it needs the hosted copy
+  changed and `privacyPolicyVersion` raised first (D-132).
+- **Not covered:** (1) read 270 surah 39 (above): replace the file with a constant-bitrate copy hosted in
+  `mre_quran_global` (the timings would need measuring again against it), or drop read 270. (2) Resuming in the second
+  half of one of the split ayahs resumes at its first half (`LastPlayed` has no half). (3) A Hafs reciter heard on a
+  Qalun, Ad-Douri or Warsh Mushaf still plays a split ayah's whole file for each half: `ClipCuts` has the 20 cuts
+  of D-175 for two Warsh reciters only, and 37 (Qalun), 33 (Ad-Douri) and 37 (Warsh) more splits now show as halves
+  with no cut. (4) A range request is made for each clip that does not start the file, which mp3quran answers with `206`.

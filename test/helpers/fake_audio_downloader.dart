@@ -28,6 +28,16 @@ class FakeAudioDownloader implements AudioDownloader {
   @override
   Stream<AudioTaskResult> get results => _results.stream;
 
+  final StreamController<AudioTaskProgress> _progress =
+      StreamController<AudioTaskProgress>.broadcast(sync: true);
+
+  @override
+  Stream<AudioTaskProgress> get progress => _progress.stream;
+
+  /// Says how far the queued [file] has come, 0 to 1.
+  void advance(AudioFile file, double fraction) =>
+      _progress.add((file: file, fraction: fraction));
+
   @override
   Future<void> requestNotifications() async => notificationAsks++;
 

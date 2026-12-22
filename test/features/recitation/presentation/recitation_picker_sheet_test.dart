@@ -209,6 +209,36 @@ void main() {
     expect(h.container.read(printedEditionProvider), MushafEditions.hafs);
   });
 
+  testWidgets('every reading is offered, with the sheikhs of its own', (
+    tester,
+  ) async {
+    final h = await _open(tester);
+    for (final name in ['حفص', 'شعبة', 'ورش', 'قالون', 'الدوري']) {
+      expect(find.text(name), findsOneWidget, reason: name);
+    }
+    await tester.tap(find.text('قالون'));
+    await _settle(tester);
+    expect(h.container.read(listeningQiraaProvider), Qiraa.qalon);
+    expect(_sheikh('qalon-hudhaify'), findsOneWidget);
+    expect(_sheikh('qalon-husary'), findsOneWidget);
+    expect(_sheikh('alafasy'), findsNothing);
+    // A voice of Qalun is heard with the Hafs Mushaf in front, and says so.
+    expect(find.text(note), findsOneWidget);
+    await tester.tap(_sheikh('qalon-husary'));
+    await _settle(tester);
+    expect(h.prefs.prefs.lastReciterByQiraa['qalon'], 'qalon-husary');
+    expect(h.container.read(printedEditionProvider), MushafEditions.hafs);
+  });
+
+  testWidgets('the Mushaf of Qalun opens on the sheikhs of Qalun', (
+    tester,
+  ) async {
+    final h = await _open(tester, edition: MushafEditions.qalon);
+    expect(_sheikh('qalon-hudhaify'), findsOneWidget);
+    expect(find.text(note), findsNothing);
+    expect(h.container.read(listeningQiraaProvider), Qiraa.qalon);
+  });
+
   testWidgets('a Warsh Mushaf listens in Warsh and says so when Hafs is '
       'chosen', (tester) async {
     final h = await _open(tester, edition: MushafEditions.warsh);

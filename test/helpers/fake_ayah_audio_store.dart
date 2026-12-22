@@ -51,6 +51,16 @@ class FakeAyahAudioStore implements AyahAudioStore {
     return File('/saved/$k.mp3');
   }
 
+  /// Every [probe], as the address asked.
+  final List<String> probes = <String>[];
+
+  @override
+  Future<void> probe(Uri url) async {
+    probes.add(url.toString());
+    final fail = failure;
+    if (fail != null) throw AyahAudioException(fail);
+  }
+
   /// Every [delete], as `reciter/surah/ayah`.
   final List<String> deleted = <String>[];
 

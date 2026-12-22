@@ -14,6 +14,8 @@ import '../../../core/widgets/empty_state.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/downloads_providers.dart';
 import '../application/recitation_controller.dart';
+import '../application/recitation_storage_providers.dart';
+import '../data/reciters_catalogue.dart';
 import '../domain/audio_download.dart';
 import 'add_to_playlist_sheet.dart';
 import 'download_words.dart';
@@ -117,6 +119,17 @@ class _DownloadCard extends ConsumerWidget {
       DownloadStatus.paused => l10n.dlStatusPaused(percent),
       DownloadStatus.failed => l10n.dlStatusFailed(percent),
     };
+    // A surah's recording is tens of megabytes: what the entry keeps is said.
+    final keptBytes =
+        (RecitersCatalogue.byId(entry.reciterId)?.isSurahRecording ?? false)
+        ? ref
+              .watch(reciterSurahsProvider(entry.reciterId))
+              .value
+              ?.where(
+                (s) => s.surah >= entry.from.surah && s.surah <= entry.to.surah,
+              )
+              .fold<int>(0, (sum, s) => sum + s.bytes)
+        : null;
     final when = formatStorageAgo(
       l10n,
       entry.createdAt,
@@ -213,7 +226,14 @@ class _DownloadCard extends ConsumerWidget {
                   ),
                   const SizedBox(width: AppTokens.spaceSmall),
                 ],
-                Expanded(child: Text(line, style: theme.textTheme.bodySmall)),
+                Expanded(
+                  child: Text(
+                    keptBytes == null || keptBytes == 0
+                        ? line
+                        : '$line · ${formatStorageSize(l10n, keptBytes, digits)}',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
               ],
             ),
           ],

@@ -35,6 +35,14 @@ abstract final class AppAssets {
   static String svgIndex(String id) =>
       '$svgManifestFolder/${id.replaceAll('-', '_')}_index.json';
 
+  /// The folder of the ayah start times of the reciters whose recordings are
+  /// one for each surah, a file `<reciter id>.txt` for each.
+  static const String surahTimingsFolder = 'assets/recitation/timings';
+
+  /// The ayah start times of the reciter with id [reciterId].
+  static String surahTimings(String reciterId) =>
+      '$surahTimingsFolder/$reciterId.txt';
+
   /// The privacy policy as hosted at `AppConfig.privacyPolicy`, bundled so it
   /// can be read, and agreed to, with no network.
   static const String privacyPolicy = 'assets/legal/privacy.html';

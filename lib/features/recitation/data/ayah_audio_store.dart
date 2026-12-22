@@ -70,6 +70,11 @@ abstract interface class AyahAudioStore {
     void Function(double progress)? onProgress,
   });
 
+  /// Asks for [url] and drops the answer at once: says whether the server
+  /// would give it, without keeping or downloading anything. Completes when it
+  /// would; throws an [AyahAudioException] saying why not.
+  Future<void> probe(Uri url);
+
   /// Removes the saved file of the ayah, for example a broken one.
   Future<void> delete(String reciterId, int surah, int ayah);
 
@@ -350,6 +355,21 @@ class FileAyahAudioStore implements AyahAudioStore {
       throw error is TimeoutException || error is FileSystemException
           ? const AyahAudioException(AyahAudioFailure.network)
           : error;
+    }
+  }
+
+  @override
+  Future<void> probe(Uri url) async {
+    final token = AyahAudioToken();
+    try {
+      final response = await fetcher
+          .open(url, token: token)
+          .timeout(idleTimeout);
+      await response.body.listen(null).cancel();
+    } on TimeoutException {
+      throw const AyahAudioException(AyahAudioFailure.network);
+    } finally {
+      token.cancel();
     }
   }
 

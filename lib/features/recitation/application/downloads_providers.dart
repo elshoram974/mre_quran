@@ -170,10 +170,15 @@ class DownloadProgress {
     required this.total,
     this.surahAt = 1,
     this.surahs = 1,
+    this.partial = 0,
   });
 
   /// Recordings on the phone.
   final int done;
+
+  /// How far the recording being fetched has come, 0 to 1: known only for the
+  /// recording of a whole surah, which is one download of many megabytes.
+  final double partial;
 
   /// Recordings in all.
   final int total;
@@ -188,7 +193,8 @@ class DownloadProgress {
   bool get complete => total > 0 && done >= total;
 
   /// 0 to 1.
-  double get fraction => total == 0 ? 0 : done / total;
+  double get fraction =>
+      total == 0 ? 0 : ((done + partial) / total).clamp(0.0, 1.0);
 }
 
 /// Where an entry stands.
@@ -297,7 +303,11 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
   int _counter = 0;
   Future<void> _queue = Future<void>.value();
   StreamSubscription<AudioTaskResult>? _results;
+  StreamSubscription<AudioTaskProgress>? _bytes;
   QuranMetadata? _metadata;
+
+  /// How far each recording of a whole surah being fetched has come.
+  final Map<AudioFile, double> _partials = {};
 
   DownloadsState get _now => state.value ?? const DownloadsState();
 
@@ -305,7 +315,10 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
 
   @override
   Future<DownloadsState> build() async {
-    ref.onDispose(() => unawaited(_results?.cancel()));
+    ref.onDispose(() {
+      unawaited(_results?.cancel());
+      unawaited(_bytes?.cancel());
+    });
     // Turned off, the downloads kept stay kept, and nothing more is fetched.
     ref.listen(featuresProvider, (_, features) {
       if (features.has(AppFeature.recitationDownloads)) {
@@ -571,6 +584,7 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
 
   Future<void> _stopActive() async {
     _waiting.clear();
+    _partials.clear();
     state = AsyncData(_now.copyWith(activeId: () => null));
     await _downloader.cancel();
     ref.read(ayahAudioStoreProvider).refresh();
@@ -607,6 +621,7 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
         );
         continue;
       }
+      _partials.clear();
       _waiting
         ..clear()
         ..addAll(batch);
@@ -614,6 +629,7 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
         _now.copyWith(progress: progress, activeId: () => entry.id),
       );
       _results ??= _downloader.results.listen(_onResult);
+      _bytes ??= _downloader.progress.listen(_onProgress);
       try {
         await _downloader.enqueue([
           for (final f in batch)
@@ -646,7 +662,9 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
   bool get _mirrorsOn => ref.read(remoteValuesProvider).recitationMirrors;
 
   static Uri _url(Reciter reciter, AudioFile file) =>
-      file.surah == AyahClip.basmalaSurah
+      file.ayah == AyahClip.surahRecordingAyah && reciter.isSurahRecording
+      ? surahRecordingUri(reciter, file.surah)
+      : file.surah == AyahClip.basmalaSurah
       ? basmalaClipUri(reciter)
       : ayahClipUri(
           reciter,
@@ -685,7 +703,36 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
     if (!_mirrorsOn || _mirrors(reciter, file).isEmpty) _missed.add(file);
   }
 
+  /// A recording of a whole surah has come this far: shown on the bar of the
+  /// entry being fetched, when it moved visibly.
+  void _onProgress(AudioTaskProgress update) {
+    if (!_waiting.contains(update.file)) return;
+    final before = _partials[update.file] ?? 0;
+    if (update.fraction - before < 0.005 && update.fraction < 1) return;
+    _partials[update.file] = update.fraction;
+    final id = _now.activeId;
+    final p = id == null ? null : _now.progress[id];
+    if (p == null) return;
+    state = AsyncData(
+      _now.copyWith(
+        progress: {
+          ..._now.progress,
+          id!: DownloadProgress(
+            done: p.done,
+            total: p.total,
+            surahs: p.surahs,
+            surahAt: p.surahAt,
+            partial: _partialSum(),
+          ),
+        },
+      ),
+    );
+  }
+
+  double _partialSum() => _partials.values.fold(0.0, (sum, f) => sum + f);
+
   void _onResult(AudioTaskResult result) {
+    _partials.remove(result.file);
     if (!_waiting.remove(result.file)) return;
     final id = _now.activeId;
     final entry = _now.entries.where((e) => e.id == id).firstOrNull;
@@ -704,6 +751,7 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
               total: p.total,
               surahs: p.surahs,
               surahAt: surahAt,
+              partial: _partialSum(),
             ),
           },
         ),

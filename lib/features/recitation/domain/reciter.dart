@@ -69,7 +69,32 @@ class Sheikh {
   String toString() => 'Sheikh($id)';
 }
 
-/// A reciter whose per-ayah audio is hosted on everyayah.com.
+/// A reciter whose recordings are one MP3 for each surah, with the time at
+/// which each ayah begins in it (D-180).
+///
+/// The times are in the count of the reciter's own reading, which is the count
+/// of the reading's Mushaf, so an ayah of the Mushaf is one stretch of the
+/// recording, with no Hafs ayah numbered in between.
+@immutable
+class SurahRecording {
+  /// Describes the timings of the reciter, kept in the bundled text file
+  /// `AppAssets.surahTimings(reciter id)` as a line `surah|ayah|startMs` for
+  /// every ayah.
+  const SurahRecording({required this.timingsSha256});
+
+  /// SHA-256 of that file, checked before it is used.
+  final String timingsSha256;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SurahRecording && other.timingsSha256 == timingsSha256;
+
+  @override
+  int get hashCode => timingsSha256.hashCode;
+}
+
+/// A reciter whose audio is hosted as one MP3 for each ayah on everyayah.com,
+/// or, with a [recording], as one MP3 for each surah on mp3quran.net.
 @immutable
 class Reciter {
   /// Creates a reciter.
@@ -83,6 +108,7 @@ class Reciter {
     this.style = ReciterStyle.murattal,
     this.basmalaFile,
     this.mirrors = const <ClipMirror>[],
+    this.recording,
   });
 
   /// Stable identifier, for example `alafasy`.
@@ -100,7 +126,9 @@ class Reciter {
   /// Display names keyed by language code (`ar`, `en`).
   final Map<String, String> names;
 
-  /// The everyayah folder, for example `Alafasy_128kbps`.
+  /// The folder of the recordings on their host: EveryAyah's, for example
+  /// `Alafasy_128kbps`, or with a [recording] mp3quran.net's, for example
+  /// `ali-hudhaifi/r2`.
   final String folder;
 
   /// Bit rate of the files in kilobits per second.
@@ -113,6 +141,13 @@ class Reciter {
   /// Where else the recordings are, in the order to ask. Empty when no other
   /// host was found to carry them.
   final List<ClipMirror> mirrors;
+
+  /// Set when the recordings are one for each surah (D-180): where each ayah
+  /// begins in them. Null for one recording for each ayah.
+  final SurahRecording? recording;
+
+  /// Whether the recordings are one for each surah.
+  bool get isSurahRecording => recording != null;
 
   /// The name in [languageCode], falling back to Arabic.
   String name(String languageCode) => names[languageCode] ?? names['ar']!;

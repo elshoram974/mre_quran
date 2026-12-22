@@ -15,7 +15,8 @@ import 'package:mre_quran/features/recitation/domain/reciter.dart';
 /// recording of Al-Fatiha's first ayah, as for most of the others).
 /// `docs/RECITERS.md` says where each comes from.
 abstract final class RecitersCatalogue {
-  /// Every reciter, Hafs first, then Warsh.
+  /// Every reciter, Hafs first, then Warsh, then the readings whose
+  /// recordings are one for each surah.
   static const List<Reciter> all = [
     Reciter(
       id: 'alafasy',
@@ -331,6 +332,70 @@ abstract final class RecitersCatalogue {
       folder: 'warsh/warsh_yassin_al_jazaery_64kbps',
       kbps: 64,
     ),
+    // The recordings of the other readings are one for each surah, from
+    // mp3quran.net, with the start of each ayah in the reading's own count
+    // (D-180, `docs/RECITERS.md`). They have no basmala recording: a surah
+    // opens with its first ayah, as the Warsh recitations do.
+    Reciter(
+      id: 'shubah-hudhaify',
+      sheikhId: 'shubah-hudhaify',
+      qiraaId: 'shubah',
+      names: {'ar': 'علي بن عبدالرحمن الحذيفي', 'en': 'Ali Al-Hudhaify'},
+      folder: 'ali-hudhaifi/r3',
+      kbps: 96,
+      recording: SurahRecording(
+        timingsSha256:
+            '3e18ed6edf39b4f269bf69c710f72ffd870dacb66404c03d7b601f2a7a87d41c',
+      ),
+    ),
+    Reciter(
+      id: 'qalon-hudhaify',
+      sheikhId: 'qalon-hudhaify',
+      qiraaId: 'qalon',
+      names: {'ar': 'علي بن عبدالرحمن الحذيفي', 'en': 'Ali Al-Hudhaify'},
+      folder: 'ali-hudhaifi/r2',
+      kbps: 128,
+      recording: SurahRecording(
+        timingsSha256:
+            '3b2f305ea79b50fe66293e8da6b0edc5daaf5b625d3c990a781ed539499000b3',
+      ),
+    ),
+    Reciter(
+      id: 'qalon-husary',
+      sheikhId: 'qalon-husary',
+      qiraaId: 'qalon',
+      names: {'ar': 'محمود خليل الحصري', 'en': 'Mahmoud Khalil Al-Husary'},
+      folder: 'mahmoud-husary/r5',
+      kbps: 128,
+      recording: SurahRecording(
+        timingsSha256:
+            'df203e7ac29e4c583c2ef3432ff37f2d25fbde35a47e5233175a73891d20e4f6',
+      ),
+    ),
+    Reciter(
+      id: 'douri-saltani',
+      sheikhId: 'douri-saltani',
+      qiraaId: 'douri',
+      names: {'ar': 'مفتاح السلطني', 'en': 'Muftah As-Sultany'},
+      folder: 'muftah-saltani/r1',
+      kbps: 128,
+      recording: SurahRecording(
+        timingsSha256:
+            'cd3fc0cc181a86ccc55fc1b75dc13de23e24478758c6b0dfe2b3647948fb258c',
+      ),
+    ),
+    Reciter(
+      id: 'douri-husary',
+      sheikhId: 'douri-husary',
+      qiraaId: 'douri',
+      names: {'ar': 'محمود خليل الحصري', 'en': 'Mahmoud Khalil Al-Husary'},
+      folder: 'mahmoud-husary/r4',
+      kbps: 128,
+      recording: SurahRecording(
+        timingsSha256:
+            'b7764952c56c6b59d0d714eca64b17d9e36d5e214238c5a04d1fddf0c3b690af',
+      ),
+    ),
   ];
 
   /// Every sheikh, in the order the picker lists them: the most listened to
@@ -461,6 +526,31 @@ abstract final class RecitersCatalogue {
       id: 'warsh-jazaery',
       qiraaId: 'warsh',
       names: {'ar': 'ياسين الجزائري', 'en': 'Yassin Al-Jazaery'},
+    ),
+    Sheikh(
+      id: 'shubah-hudhaify',
+      qiraaId: 'shubah',
+      names: {'ar': 'علي بن عبدالرحمن الحذيفي', 'en': 'Ali Al-Hudhaify'},
+    ),
+    Sheikh(
+      id: 'qalon-hudhaify',
+      qiraaId: 'qalon',
+      names: {'ar': 'علي بن عبدالرحمن الحذيفي', 'en': 'Ali Al-Hudhaify'},
+    ),
+    Sheikh(
+      id: 'qalon-husary',
+      qiraaId: 'qalon',
+      names: {'ar': 'محمود خليل الحصري', 'en': 'Mahmoud Khalil Al-Husary'},
+    ),
+    Sheikh(
+      id: 'douri-saltani',
+      qiraaId: 'douri',
+      names: {'ar': 'مفتاح السلطني', 'en': 'Muftah As-Sultany'},
+    ),
+    Sheikh(
+      id: 'douri-husary',
+      qiraaId: 'douri',
+      names: {'ar': 'محمود خليل الحصري', 'en': 'Mahmoud Khalil Al-Husary'},
     ),
   ];
 

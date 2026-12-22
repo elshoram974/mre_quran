@@ -125,6 +125,8 @@ void main() {
     ].join('\n');
     for (final words in [
       'tanzil.net',
+      'everyayah.com',
+      'mp3quran.net',
       'qurancomplex.gov.sa',
       'quran.ws',
       'ملفات المطوّرين',

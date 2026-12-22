@@ -118,6 +118,10 @@ class LicencesPage extends ConsumerWidget {
                 ],
               ),
               _Section(
+                title: l10n.sourcesRecitation,
+                entries: [_Entry(l10n.creditsRecitation)],
+              ),
+              _Section(
                 title: l10n.sourcesAudio,
                 // The voices come from the catalogue: when it cannot be
                 // read, the card says so instead of leaving them out unseen.

@@ -16,6 +16,7 @@ import '../../quran_text/application/quran_text_providers.dart';
 import '../../settings/application/digits_provider.dart';
 import '../../settings/application/settings_provider.dart';
 import '../data/ayah_audio_fetcher.dart';
+import '../domain/clip_map.dart';
 import '../domain/last_played.dart';
 import '../domain/playlist.dart';
 import '../domain/queue_timeline.dart';
@@ -25,6 +26,7 @@ import '../domain/qiraa.dart';
 import '../domain/reciter.dart';
 import '../domain/sleep_timer.dart';
 import '../domain/surah_bar.dart';
+import '../domain/voice_units.dart';
 import '../data/clip_cuts.dart';
 import '../data/reciters_catalogue.dart';
 import 'clip_lengths.dart';
@@ -217,7 +219,10 @@ final recitationEngineProvider = Provider<RecitationEngine>((ref) {
 
 /// The saving and choosing of sources. Tests override it.
 final recitationSourceResolverProvider = Provider<RecitationSourceResolver>(
-  (ref) => RecitationSourceResolver(ref.watch(ayahAudioStoreProvider)),
+  (ref) => RecitationSourceResolver(
+    ref.watch(ayahAudioStoreProvider),
+    clipOf: ref.watch(surahClipOfProvider),
+  ),
 );
 
 /// The notification words, in the app's current language and digits. The
@@ -876,14 +881,41 @@ class RecitationController extends Notifier<RecitationState>
         );
 
   Future<void> _play(
-    RecitationQueue queue,
-    int startIndex,
+    RecitationQueue wanted,
+    int wantedStart,
     int generation, {
     Duration? seek,
     int repeatQueue = RecitationState.defaultRepeatQueue,
     int? repeatEach,
   }) async {
-    if (queue.isEmpty || !ref.read(featuresProvider).recites) return;
+    if (wanted.isEmpty || !ref.read(featuresProvider).recites) return;
+    var queue = wanted;
+    var startIndex = wantedStart;
+    if (wanted.items.any((item) => item.reciter.isSurahRecording)) {
+      try {
+        (:queue, start: startIndex) = await _divided(wanted, wantedStart);
+      } on Object catch (e, s) {
+        AppLogger.recovered(e, s, 'Recitation could not divide the queue');
+        if (_stale(generation)) return;
+        state = RecitationState(
+          queue: wanted,
+          index: wantedStart.clamp(0, wanted.length - 1),
+          status: RecitationStatus.loading,
+          repeatEach: _each,
+          repeatQueue: repeatQueue,
+        );
+        _fail(RecitationErrorKind.other);
+        return;
+      }
+      if (_stale(generation)) return;
+      if (queue.isEmpty) {
+        // The reading counts no ayah in what was asked.
+        if (state.queue.isEmpty && state.status == RecitationStatus.loading) {
+          state = _fresh();
+        }
+        return;
+      }
+    }
     final start = startIndex.clamp(0, queue.length - 1);
     _resolver.cancelPrefetch();
     _recovered.clear();
@@ -918,6 +950,55 @@ class RecitationController extends Notifier<RecitationState>
     _rebuildTimeline();
     unawaited(_probeSaved());
     await _startAt(_first(start, 0, 0), generation, seek: seek);
+  }
+
+  /// How [reciter] divides a queue of Hafs ayahs, once loaded (see
+  /// [VoiceUnits]); a Hafs reciter's every ayah is one.
+  VoiceUnits _unitsOf(Reciter reciter) => reciter.isSurahRecording
+      ? ref.read(voiceUnitsProvider(reciter)).value ?? VoiceUnits.identity
+      : VoiceUnits.identity;
+
+  /// [items] as the ayahs each reciter says: for a reciter whose recordings
+  /// are one for each surah, one item for each ayah of his own reading, so no
+  /// word is played twice. The units of those reciters are loaded already.
+  ({List<RecitationItem> items, List<int> indexOf}) _divide(
+    List<RecitationItem> items,
+  ) {
+    final out = <RecitationItem>[];
+    final indexOf = <int>[];
+    var i = 0;
+    while (i < items.length) {
+      final reciter = items[i].reciter;
+      var j = i;
+      while (j < items.length && items[j].reciter == reciter) {
+        j++;
+      }
+      final run = _unitsOf(reciter).divide(items.sublist(i, j));
+      for (final at in run.indexOf) {
+        indexOf.add(out.length + at);
+      }
+      out.addAll(run.items);
+      i = j;
+    }
+    return (items: out, indexOf: indexOf);
+  }
+
+  /// [queue] divided (see [_divide]), and the place [start] has in it.
+  Future<({RecitationQueue queue, int start})> _divided(
+    RecitationQueue queue,
+    int start,
+  ) async {
+    for (final reciter in {
+      for (final item in queue.items)
+        if (item.reciter.isSurahRecording) item.reciter,
+    }) {
+      await ref.read(voiceUnitsProvider(reciter).future);
+    }
+    final divided = _divide(queue.items);
+    final at = divided.indexOf.isEmpty
+        ? 0
+        : divided.indexOf[start.clamp(0, divided.indexOf.length - 1)];
+    return (queue: queue.withItems(divided.items), start: at);
   }
 
   /// The first place of the item at [index]: its basmala when it has one.
@@ -1110,12 +1191,13 @@ class RecitationController extends Notifier<RecitationState>
       return;
     }
     final autoplay = !_paused;
-    final queue = RecitationQueue.forSurah(
+    final whole = RecitationQueue.forSurah(
       item.reciter,
       surah,
       (s) => metadata.surahs[s - 1].ayahCount,
       continueIntoNext: true,
     );
+    final queue = whole.withItems(_divide(whole.items).items);
     final generation = ++_generation;
     // What is loaded belongs to the old queue.
     _slots = <_Slot>[];
@@ -1354,14 +1436,17 @@ class RecitationController extends Notifier<RecitationState>
     final spec = state.sleep?.spec;
     final metadata = _metadata;
     if (!_endKind(spec) || metadata == null) return false;
-    final last = item.ayah >= metadata.surahs[item.surah - 1].ayahCount;
+    // The last Hafs ayah of the item: a unit of another count may hold more
+    // than one.
+    final through = _unitsOf(item.reciter).hafsItemsOf(item).last.ayahRef;
+    final last = through.ayah >= metadata.surahs[item.surah - 1].ayahCount;
     if (spec!.kind == SleepTimerKind.endOfSurah) return last;
     final AyahRef? next = last
         ? (item.surah < metadata.surahs.length
               ? AyahRef(item.surah + 1, 1)
               : null)
-        : AyahRef(item.surah, item.ayah + 1);
-    return next == null || metadata.juzOf(next) != metadata.juzOf(item.ayahRef);
+        : AyahRef(item.surah, through.ayah + 1);
+    return next == null || metadata.juzOf(next) != metadata.juzOf(through);
   }
 
   void _sleepTick() {
@@ -1542,8 +1627,13 @@ class RecitationController extends Notifier<RecitationState>
   }
 
   /// The queue as it would be in the voice of [reciter]; null with nothing
-  /// queued.
-  Future<List<RecitationItem>?> _revoiced(Reciter reciter) async {
+  /// queued. With it, the place each item of the queue has in it: a reciter
+  /// whose recordings are one for each surah counts the ayahs of his own
+  /// reading, so the queue may hold more or fewer items in his voice (see
+  /// [VoiceUnits]).
+  Future<({List<RecitationItem> items, List<int> indexOf})?> _revoiced(
+    Reciter reciter,
+  ) async {
     final playlistId = state.queue.playlistId;
     final playlist = playlistId == null
         ? null
@@ -1554,25 +1644,78 @@ class RecitationController extends Notifier<RecitationState>
       for (final entry in playlist?.entries ?? const <PlaylistEntry>[])
         if (entry.reciterId != null) entry.id,
     };
-    return <RecitationItem>[
-      for (final item in state.queue.items)
+    bool changes(RecitationItem item) =>
         item.reciter != reciter &&
-                (item.reciter == current.reciter ||
-                    !pinned.contains(item.entryId))
-            ? item.recitedBy(reciter)
-            : item,
-    ];
+        (item.reciter == current.reciter || !pinned.contains(item.entryId));
+    final items = state.queue.items;
+    final fromUnits = items.any(
+      (item) => changes(item) && item.reciter.isSurahRecording,
+    );
+    final toUnits = reciter.isSurahRecording;
+    // What the Mushaf counts, to cut a Hafs recording where it divides.
+    final ClipMap? mushaf = fromUnits && !toUnits
+        ? await ref.read(clipMapProvider.future)
+        : null;
+    final VoiceUnits into = toUnits
+        ? await ref.read(voiceUnitsProvider(reciter).future)
+        : VoiceUnits.identity;
+    final out = <RecitationItem>[];
+    final indexOf = <int>[];
+    var i = 0;
+    while (i < items.length) {
+      if (!changes(items[i])) {
+        indexOf.add(out.length);
+        out.add(items[i++]);
+        continue;
+      }
+      // The items of one entry that change voice together.
+      var j = i;
+      while (j < items.length &&
+          changes(items[j]) &&
+          items[j].entryId == items[i].entryId) {
+        j++;
+      }
+      final pieces = <RecitationItem>[];
+      final pieceOf = <int>[];
+      for (var k = i; k < j; k++) {
+        pieceOf.add(pieces.length);
+        var first = true;
+        for (final piece in _unitsOf(items[k].reciter).hafsItemsOf(items[k])) {
+          final said = piece.recitedBy(reciter);
+          final part = mushaf != null && items[k].reciter.isSurahRecording
+              ? said.only(_mushafHalf(mushaf, piece))
+              : said;
+          // Two parts the Mushaf does not tell apart are one ayah, once.
+          if (!first && pieces.last == part) continue;
+          pieces.add(part);
+          first = false;
+        }
+      }
+      final run = into.divide(pieces);
+      for (final at in pieceOf) {
+        indexOf.add(out.length + run.indexOf[at]);
+      }
+      out.addAll(run.items);
+      i = j;
+    }
+    return (items: out, indexOf: indexOf);
+  }
+
+  /// Which part of its Hafs ayah the Mushaf's reading counts [piece] as.
+  static AyahHalf? _mushafHalf(ClipMap mushaf, RecitationItem piece) {
+    final ayah = mushaf.editionOf(piece.ayahRef, half: piece.half);
+    return ayah == null ? null : mushaf.halfOf(ayah, piece.ayahRef);
   }
 
   /// What [changeReciter] to [reciter] would say anew, in that voice; empty
   /// with nothing queued or nothing to change.
   Future<List<RecitationItem>> itemsRevoicedBy(Reciter reciter) async {
-    final items = await _revoiced(reciter);
-    if (items == null) return const <RecitationItem>[];
-    final before = state.queue.items;
+    final revoiced = await _revoiced(reciter);
+    if (revoiced == null) return const <RecitationItem>[];
+    final before = state.queue.items.toSet();
     return <RecitationItem>[
-      for (var i = 0; i < items.length; i++)
-        if (items[i] != before[i]) items[i],
+      for (final item in revoiced.items)
+        if (!before.contains(item)) item,
     ];
   }
 
@@ -1590,19 +1733,18 @@ class RecitationController extends Notifier<RecitationState>
   Future<void> changeReciter(Reciter reciter) async {
     await ref.read(recitationPrefsProvider.future);
     await ref.read(recitationPrefsProvider.notifier).setReciter(reciter);
-    final items = await _revoiced(reciter);
+    final revoiced = await _revoiced(reciter);
     final current = state.item;
-    if (items == null || current == null) return;
+    if (revoiced == null || current == null || revoiced.items.isEmpty) return;
+    final items = revoiced.items;
     final queue = state.queue;
     if (listEquals(items, queue.items)) return;
-    final rebuilt = RecitationQueue(
-      items,
-      title: queue.title,
-      continuesToNextSurah: queue.continuesToNextSurah,
-      playlistId: queue.playlistId,
-      lesson: queue.lesson,
-    );
-    final index = state.index;
+    final rebuilt = queue.withItems(items);
+    final index = revoiced.indexOf[state.index].clamp(0, items.length - 1);
+    // A place in a recording is kept only between recordings counted alike:
+    // from one count to another the same ayah is not the same stretch.
+    final keepPlace =
+        !current.reciter.isSurahRecording && !reciter.isSurahRecording;
     if (state.status == RecitationStatus.error) {
       state = state.copyWith(queue: rebuilt);
       _rebuildTimeline();
@@ -1634,7 +1776,9 @@ class RecitationController extends Notifier<RecitationState>
     final round = _slots.isEmpty ? 0 : _slots[_slot].round;
     await _startAt(_first(index, round), generation, autoplay: !_paused);
     if (_stale(generation) || state.item == null) return;
-    if (position > _restartBeyond) await _seekWithinItem(position);
+    if (keepPlace && position > _restartBeyond) {
+      await _seekWithinItem(position);
+    }
   }
 
   // ---- inside -----------------------------------------------------------
@@ -1814,11 +1958,13 @@ class RecitationController extends Notifier<RecitationState>
     if (last.surah >= metadata.surahs.length) return false;
     state = state.copyWith(
       queue: queue.extendedWith(
-        RecitationQueue.surahItems(
-          last.reciter,
-          last.surah + 1,
-          (s) => metadata.surahs[s - 1].ayahCount,
-        ),
+        _divide(
+          RecitationQueue.surahItems(
+            last.reciter,
+            last.surah + 1,
+            (s) => metadata.surahs[s - 1].ayahCount,
+          ),
+        ).items,
       ),
     );
     _rebuildTimeline();
@@ -2101,6 +2247,23 @@ class RecitationController extends Notifier<RecitationState>
     }
   }
 
+  /// Takes the length of [item], an ayah of a surah recording, from where its
+  /// ayah ends: the last ayah plays to the end of the recording, which only the
+  /// player knows. Returns 1 when it learnt one.
+  Future<int> _planLength(RecitationItem item) async {
+    if (_lengths.exact(item) != null) return 0;
+    try {
+      final clip = await ref.read(surahClipOfProvider)(item);
+      final end = clip?.end;
+      if (clip == null || end == null) return 0;
+      _lengths.measured(item, basmala: false, length: end - clip.start);
+      return 1;
+    } on Object {
+      // The length is then estimated.
+      return 0;
+    }
+  }
+
   /// Measures the saved recordings of the queue by their size, in the
   /// background, so the lengths of what is already on the phone are exact.
   Future<void> _probeSaved() async {
@@ -2109,6 +2272,12 @@ class RecitationController extends Notifier<RecitationState>
     _probedQueue = queue;
     var changed = 0;
     for (final item in queue.items) {
+      if (item.reciter.isSurahRecording) {
+        // Its ayah is a part of a recording of the surah: the length is the
+        // timings', not the saved file's.
+        changed += await _planLength(item);
+        continue;
+      }
       for (final basmala in <bool>[if (item.hasBasmala) true, false]) {
         if (_disposed || !identical(state.queue, queue)) return;
         if (_lengths.exact(item, basmala: basmala) != null) continue;
@@ -2326,11 +2495,15 @@ class RecitationController extends Notifier<RecitationState>
         now.difference(last).abs() < lastPlayedSaveEvery) {
       return;
     }
-    // Kept as a place in the whole file, which is what a resume plays.
+    // Kept as a place in the whole file, which is what a resume plays. A
+    // resume plays an ayah of a surah recording as the same part of it, so
+    // there it is the place in that part.
     final record = LastPlayed.ofQueue(
-      state.queue,
+      _hafsQueue(state.queue),
       item,
-      state.position + (ClipCuts.of(item).start ?? Duration.zero),
+      item.reciter.isSurahRecording
+          ? state.position
+          : state.position + (ClipCuts.of(item).start ?? Duration.zero),
     );
     if (record == null) return;
     _lastSaved = now;
@@ -2344,6 +2517,16 @@ class RecitationController extends Notifier<RecitationState>
                 AppLogger.recovered(e, s, 'Last played could not be saved'),
           ),
     );
+  }
+
+  /// [queue] as the Hafs ayahs it says, which is what a saved place and a
+  /// playlist are made of; [queue] itself unless a reciter counts otherwise.
+  RecitationQueue _hafsQueue(RecitationQueue queue) {
+    if (!queue.items.any((item) => item.reciter.isSurahRecording)) return queue;
+    return queue.withItems(<RecitationItem>[
+      for (final item in queue.items)
+        ..._unitsOf(item.reciter).hafsItemsOf(item),
+    ]);
   }
 
   /// The surah being heard, laid out for the notification's bar; null while
