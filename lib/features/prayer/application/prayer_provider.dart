@@ -1200,6 +1200,7 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
         channel: notice.channel.id,
         channelName: notice.channelName,
         sound: notice.channel.sound,
+        calm: notice.channel.calm,
         // The iqama stops an adhan still playing.
         endsAdhan: notice.channel == ReminderChannel.iqama,
         silent: notice.silent,

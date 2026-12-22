@@ -16,12 +16,13 @@ import 'core/diagnostics/app_logger.dart';
 import 'core/features/feature_store.dart';
 import 'core/features/features_provider.dart';
 import 'core/haptics/haptics.dart';
-import 'core/sounds/count_sounds.dart';
 import 'core/notifications/plan_gate.dart';
 import 'core/notifications/planned_reminder_scheduler.dart';
 import 'core/notifications/reminder_scheduler.dart';
+import 'core/sounds/count_sounds.dart';
 import 'core/theme/app_tokens.dart';
 import 'firebase_options.dart';
+import 'features/adhan/data/ios_adhan_sounds.dart';
 import 'features/prayer/application/prayer_provider.dart';
 import 'features/prayer/data/prayer_soon_platform.dart';
 import 'features/privacy/application/consent_gate.dart';
@@ -144,6 +145,7 @@ Future<void> _start(
       skipAlarmLabel: () async => lookupAppLocalizations(
         Locale((await loadSettings)?.localeCode ?? 'ar'),
       ).alarmUpcomingSkip,
+      installSounds: const LibraryIosAdhanSounds().install,
     ),
   ).wait;
   final features = await loadFeatures;

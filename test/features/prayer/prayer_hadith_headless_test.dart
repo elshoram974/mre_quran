@@ -136,6 +136,9 @@ void main() {
     );
     for (final alarm in hadith) {
       expect(alarm.channel, ReminderChannel.prayerHadith.id);
+      // Its own soft tone, with no banner.
+      expect(alarm.sound, ReminderChannel.prayerHadith.sound);
+      expect(alarm.toMap()['calm'], isTrue);
       expect(alarm.countdown, isFalse);
       expect(alarm.silent, isFalse);
       expect(ReminderPayload.hadithId(alarm.payload!), isNotNull);

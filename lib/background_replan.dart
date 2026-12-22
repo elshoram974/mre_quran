@@ -13,6 +13,7 @@ import 'core/notifications/plan_gate.dart';
 import 'core/notifications/planned_reminder_scheduler.dart';
 import 'core/notifications/reminder_scheduler.dart';
 import 'core/notifications/reminder_scheduler_provider.dart';
+import 'features/adhan/data/ios_adhan_sounds.dart';
 import 'features/adhkar/application/reminders_provider.dart';
 import 'features/fasting/application/fasting_reminders_provider.dart';
 import 'features/prayer/application/prayer_alarms_provider.dart';
@@ -41,7 +42,9 @@ Future<void> backgroundReplan() async {
   DartPluginRegistrant.ensureInitialized();
   try {
     final scheduler = PlannedReminderScheduler.forDevice(
-      await LocalReminderScheduler.create(),
+      await LocalReminderScheduler.create(
+        installSounds: const LibraryIosAdhanSounds().install,
+      ),
       renewalIds: {PrayerAlertPlan.renewId},
     );
     await replanWithSavedPlace([

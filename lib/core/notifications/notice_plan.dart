@@ -219,7 +219,12 @@ class NoticeEntry {
   /// same stamp means the phone already holds this entry as it is.
   String get stamp {
     var hash = 0x811c9dc5;
-    for (final unit in jsonEncode(toJson()).codeUnits) {
+    // The channel's id too: a notice the phone holds for a channel since
+    // replaced would bring the old one back.
+    for (final unit in jsonEncode({
+      ...toJson(),
+      'channelId': channel.id,
+    }).codeUnits) {
       hash = ((hash ^ unit) * 0x01000193) & 0x7fffffff;
     }
     return hash.toRadixString(36);

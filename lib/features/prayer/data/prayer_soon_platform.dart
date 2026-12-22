@@ -19,6 +19,7 @@ class PrayerSoonAlarm {
     required this.sound,
   }) : countdown = true,
        endsAdhan = false,
+       calm = false,
        silent = null,
        payload = null,
        settingsPayload = null;
@@ -35,6 +36,7 @@ class PrayerSoonAlarm {
     required this.channelName,
     required this.sound,
     this.endsAdhan = false,
+    this.calm = false,
     required bool this.silent,
     required String this.payload,
     required String this.settingsPayload,
@@ -61,6 +63,9 @@ class PrayerSoonAlarm {
 
   /// Whether it stops an adhan still playing when it comes: the iqama's.
   final bool endsAdhan;
+
+  /// Whether it shows no banner (`ReminderChannel.calm`).
+  final bool calm;
 
   /// Whether it comes without sound; null leaves it to the config.
   final bool? silent;
@@ -105,6 +110,7 @@ class PrayerSoonAlarm {
     'channelName': channelName,
     'sound': ?sound,
     if (endsAdhan) 'endsAdhan': true,
+    if (calm) 'calm': true,
     'silent': ?silent,
     'payload': ?payload,
     'settingsPayload': ?settingsPayload,

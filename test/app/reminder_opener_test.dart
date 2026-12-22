@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -264,15 +265,13 @@ void main() {
       expect(find.text('Prayer alarms'), findsOneWidget);
     });
 
-    test('the reminder before each prayer, the iqama and sunrise have a '
-        'sound of their own; no other channel does', () {
+    test('every notification but the alarm has a sound of its own, bundled '
+        'for Android and iOS', () {
       final soon = ReminderChannel.values
           .where((channel) => channel.isPrayerSoon)
           .toList();
       // Fajr, Dhuhr, the Friday prayer, Asr, Maghrib and Isha.
       expect(soon, hasLength(6));
-      expect(soon.map((channel) => channel.id).toSet(), hasLength(6));
-      expect(soon.map((channel) => channel.sound).toSet(), hasLength(6));
       for (final channel in soon) {
         expect(channel.sound, startsWith('prayer_near_'));
         // A channel keeps the sound it was made with: the old id is not reused.
@@ -280,15 +279,49 @@ void main() {
       }
       expect(ReminderChannel.iqama.sound, 'iqama_phrase');
       expect(ReminderChannel.sunrise.sound, 'sunrise_birds');
-      // The channels made at default importance (no banner) are not reused:
-      // a channel keeps its importance.
+      // An alarm set before or after a prayer rings as before.
+      expect(ReminderChannel.alarm.sound, isNull);
+
+      // Told apart by ear: no two kinds share a sound.
+      final sounding = ReminderChannel.values
+          .where((channel) => channel != ReminderChannel.alarm)
+          .toList();
+      expect({
+        for (final channel in sounding) channel.sound!,
+      }, hasLength(sounding.length));
+      final kept = File('android/app/src/main/res/raw/keep.xml')
+          .readAsStringSync();
+      final raw = Directory('android/app/src/main/res/raw')
+          .listSync()
+          .map((file) => file.uri.pathSegments.last.split('.').first)
+          .toSet();
+      for (final channel in sounding) {
+        expect(raw, contains(channel.sound), reason: channel.name);
+        expect(
+          File('assets/adhan/ios/${channel.iosSound}').existsSync(),
+          isTrue,
+          reason: channel.name,
+        );
+        // Resource shrinking cannot see a sound asked for by name.
+        final rules = RegExp(r'@raw/([a-z_]+)(\*?)')
+            .allMatches(kept)
+            .where(
+              (rule) => rule[2] == '*'
+                  ? channel.sound!.startsWith(rule[1]!)
+                  : channel.sound == rule[1],
+            );
+        expect(rules, isNotEmpty, reason: '${channel.name} in keep.xml');
+      }
+
+      // The channels replaced are removed, and no live id is one of them: a
+      // channel keeps its sound and importance.
       final live = {for (final channel in ReminderChannel.values) channel.id};
+      expect(live, hasLength(ReminderChannel.values.length));
       expect(live.intersection(ReminderChannel.legacyIds.toSet()), isEmpty);
       for (final channel in ReminderChannel.values) {
-        if (!channel.isPrayerSoon &&
-            channel != ReminderChannel.iqama &&
-            channel != ReminderChannel.sunrise) {
-          expect(channel.sound, isNull, reason: channel.name);
+        final replaces = channel.replaces;
+        if (replaces != null) {
+          expect(ReminderChannel.legacyIds, contains(replaces));
         }
       }
     });
@@ -371,7 +404,9 @@ void main() {
         ReminderChannel.prayerHadith.settings,
         ReminderPayload.prayerSettings,
       );
-      expect(ReminderChannel.prayerHadith.id, 'prayer_hadith_v1');
+      expect(ReminderChannel.prayerHadith.id, 'prayer_hadith_v2');
+      // A calm one: no banner.
+      expect(ReminderChannel.prayerHadith.calm, isTrue);
       expect(
         ReminderChannel.values.map((channel) => channel.id).toSet(),
         hasLength(ReminderChannel.values.length),

@@ -6,8 +6,9 @@ import 'package:path_provider/path_provider.dart';
 import '../../../core/notifications/reminder_scheduler.dart'
     show ReminderChannel;
 
-/// The opening of the adhan as an iOS notification sound, and the short
-/// sounds of the iqama and of the reminder before a prayer. iOS lets no app
+/// The opening of the adhan as an iOS notification sound, the short sounds of
+/// the iqama and of the reminder before a prayer, and the app's own tones of
+/// the other notices. iOS lets no app
 /// start a long sound by itself; a notification may play up to 30 seconds
 /// of a sound in the app's `Library/Sounds`. So the first 29.5 seconds of
 /// the bundled adhan, and of the Fajr adhan, ring with the prayer's alert
@@ -34,10 +35,8 @@ class LibraryIosAdhanSounds implements IosAdhanSounds {
   static String of({required bool fajr}) =>
       fajr ? 'adhan_fajr.caf' : 'adhan_regular.caf';
 
-  /// The sound of the notices of [channel] (the iqama's, or a reminder before
-  /// a prayer's); null for a channel with none.
-  static String? forChannel(ReminderChannel channel) =>
-      channel.sound == null ? null : '${channel.sound}.caf';
+  /// The sound of the notices of [channel]; null for a channel with none.
+  static String? forChannel(ReminderChannel channel) => channel.iosSound;
 
   /// The takbir the prayer alarms ring with (`PrayerAlarmClock` in the iOS
   /// app, through AlarmKit).
@@ -48,8 +47,7 @@ class LibraryIosAdhanSounds implements IosAdhanSounds {
     'adhan_regular.caf',
     'adhan_fajr.caf',
     alarmTakbir,
-    for (final channel in ReminderChannel.values)
-      if (channel.sound != null) '${channel.sound}.caf',
+    for (final channel in ReminderChannel.values) ?channel.iosSound,
   ];
 
   @override
