@@ -4,6 +4,11 @@ import 'package:mre_quran/features/mushaf/data/pack_downloader.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('a group\'s notification goes by the id the plugin posts it under', () {
+    // As Java's `"groupNotification$group".hashCode()` has it.
+    expect(BackgroundPackDownloader.groupNotificationId(''), -1637479158);
+  });
+
   test('its two streams can each be listened to, and again later: the '
       "plugin's own stream allows a single listener", () async {
     final downloader = BackgroundPackDownloader();

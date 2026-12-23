@@ -3483,4 +3483,8 @@ for each prayer stand.
   notification (of the current request, with a connection) stops the download as the app's button does, with the app
   open or closed. The background job re-checks the request before and after it queues parts. iOS notification cancels
   are not read, since iOS also reports system drops as cancelled.
-- **Open:** not checked on a phone. Android's notification may still say the download is complete after a stop.
+- **The notification:** Android counts cancelled parts as ended and says the download is complete, so the app takes
+  the notification down three seconds after a stop, by the id the plugin posts it under.
+- **Open:** not checked on a phone. A stop from the notification with the app closed leaves its words up. Android can
+  also call a part cancelled when the system itself stops it; with a connection that now ends the download, and the
+  person carries it on from its tile.

@@ -291,6 +291,12 @@ class MushafPack extends AsyncNotifier<PackProgress> {
   @visibleForTesting
   static Duration settleDelay = const Duration(milliseconds: 1200);
 
+  /// How long after a stop its notification is taken down.
+  @visibleForTesting
+  static Duration dismissDelay = const Duration(seconds: 3);
+
+  Timer? _dismissing;
+
   /// How often the pages on the device are counted while archives are
   /// being unpacked.
   @visibleForTesting
@@ -365,6 +371,7 @@ class MushafPack extends AsyncNotifier<PackProgress> {
       stops.cancel();
       lifecycle.dispose();
       _timer?.cancel();
+      _dismissing?.cancel();
     });
     // Before the downloader is first asked anything, which has it try again
     // what failed while the app was closed.
@@ -861,6 +868,19 @@ class MushafPack extends AsyncNotifier<PackProgress> {
       _run++;
       _stopping = null;
       done.complete();
+    }
+    _dismissing?.cancel();
+    _dismissing = Timer(dismissDelay, () => unawaited(_dismiss()));
+  }
+
+  /// The system posts the notification's last words a moment after the parts
+  /// are taken back. A download asked for again meanwhile keeps its own.
+  Future<void> _dismiss() async {
+    try {
+      if (_handing != null || await _store.wantedRequest() != null) return;
+      if (ref.mounted) await _downloader.dismissNotification(group);
+    } on Object catch (error) {
+      AppLogger.debug('Pack notification kept: ${error.runtimeType}');
     }
   }
 }

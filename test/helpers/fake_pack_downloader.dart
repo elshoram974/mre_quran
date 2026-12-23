@@ -89,6 +89,12 @@ class FakePackDownloader implements PackDownloader {
   @override
   Future<void> requestNotifications() async => notificationRequests++;
 
+  /// Groups whose notification was taken down.
+  final List<String> dismissed = [];
+
+  @override
+  Future<void> dismissNotification(String group) async => dismissed.add(group);
+
   /// When set, [enqueue] does not finish until it completes: a phone takes
   /// seconds to take a whole reading's parts.
   Completer<void>? handOver;

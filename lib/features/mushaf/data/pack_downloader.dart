@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:background_downloader/background_downloader.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:meta/meta.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -137,6 +138,11 @@ abstract interface class PackDownloader {
     PackNotificationText text, {
     String request = '',
   });
+
+  /// Takes [group]'s notification off the screen. On Android a stopped
+  /// download's counts its cancelled parts as ended, and so says it is
+  /// complete.
+  Future<void> dismissNotification(String group);
 
   /// Gives [group]'s notification its words. [enqueue] does it; a new run of
   /// the app must too, before a part it held is tried again, or that try is
@@ -354,6 +360,25 @@ class BackgroundPackDownloader implements PackDownloader {
     return [
       for (final task in await _downloader.allTasks(group: group)) _path(task),
     ];
+  }
+
+  @override
+  Future<void> dismissNotification(String group) async {
+    if (!Platform.isAndroid) return;
+    await FlutterLocalNotificationsPlugin().cancel(
+      id: groupNotificationId(group),
+    );
+  }
+
+  /// The id the plugin posts [group]'s notification under: Java's
+  /// `String.hashCode` of its own name for it (`Notifications.kt`, 9.6.3).
+  @visibleForTesting
+  static int groupNotificationId(String group) {
+    var hash = 0;
+    for (final unit in 'groupNotification$group'.codeUnits) {
+      hash = (hash * 31 + unit) & 0xFFFFFFFF;
+    }
+    return hash.toSigned(32);
   }
 
   /// The most times [cancel] goes over a group. The plugin cancels one part

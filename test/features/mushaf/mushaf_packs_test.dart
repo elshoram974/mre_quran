@@ -85,6 +85,7 @@ void main() {
     deadEnd = false;
     job = _CountingJob();
     MushafPack.settleDelay = const Duration(milliseconds: 10);
+    MushafPack.dismissDelay = const Duration(milliseconds: 50);
     root = Directory.systemTemp.createTempSync('mushaf_pack');
     downloader = FakePackDownloader();
     container = open();
@@ -985,6 +986,20 @@ void main() {
     handOver.complete();
     await carried;
     expect(downloader.running[group], isNull);
+  });
+
+  test('a stopped download\'s notification is taken down, but not one asked '
+      'for again meanwhile', () async {
+    await progress();
+    await pack().start(_text);
+    await pack().pause();
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    expect(downloader.dismissed, [group]);
+    await pack().start(_text);
+    await pack().cancel();
+    await pack().start(_text);
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    expect(downloader.dismissed, [group]);
   });
 
   for (final stop in ['pause', 'cancel']) {
