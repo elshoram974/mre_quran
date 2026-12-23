@@ -95,6 +95,8 @@ dependencies {
     // the Flutter plugins.
     implementation(platform("com.google.firebase:firebase-bom:${rootProject.project(":firebase_core").properties["FirebaseSDKVersion"]}"))
     implementation("com.google.firebase:firebase-messaging")
+    // Whether Google's services work here (FcmPushTransport).
+    implementation("com.google.android.gms:play-services-base:18.9.0")
     // Push messages on phones without Google's services (D-222). Set up by the
     // app id in gradle.properties alone: no Huawei Gradle plugin, no config file.
     implementation("com.huawei.hms:push:6.13.0.302")
