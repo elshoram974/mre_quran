@@ -887,12 +887,6 @@ abstract class AppLocalizations {
   /// **'Icons: Material Icons by Google (Apache License 2.0). The app icon and the launch star are the app\'s own design.'**
   String get creditsIcons;
 
-  /// No description provided for @creditsBrandFont.
-  ///
-  /// In en, this message translates to:
-  /// **'The \"made by MRECode\" mark on the launch screen: drawn in Marcellus (Brian J. Bonislawsky, Astigmatic) and Cormorant Garamond Italic (the Cormorant Project), both SIL Open Font License 1.1, from Google Fonts.'**
-  String get creditsBrandFont;
-
   /// No description provided for @creditsPrayer.
   ///
   /// In en, this message translates to:

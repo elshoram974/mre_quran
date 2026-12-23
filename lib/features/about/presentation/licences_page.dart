@@ -186,7 +186,6 @@ class LicencesPage extends ConsumerWidget {
                 entries: [
                   _Entry(l10n.creditsQuranFont, _Terms.open, 'OFL 1.1'),
                   _Entry(l10n.creditsIcons, _Terms.open, 'Apache 2.0'),
-                  _Entry(l10n.creditsBrandFont, _Terms.open, 'OFL 1.1'),
                 ],
               ),
               const SizedBox(height: AppTokens.spaceMedium),

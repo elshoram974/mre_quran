@@ -444,10 +444,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'الأيقونات: Material Icons من Google (رخصة Apache 2.0). أيقونة التطبيق ونجمة شاشة البدء من تصميم التطبيق نفسه.';
 
   @override
-  String get creditsBrandFont =>
-      'شعار «made by MRECode» على شاشة البدء: مرسوم بخطَّي Marcellus (براين بونيسلافسكي، Astigmatic) وCormorant Garamond المائل (مشروع Cormorant)، كلاهما برخصة SIL المفتوحة للخطوط 1.1، من Google Fonts.';
-
-  @override
   String get creditsPrayer =>
       'تُحسب المواقيت على جهازك بمكتبة adhan (رخصة MIT)، والتاريخ الهجري بمكتبة hijri (رخصة BSD). البحث عن الأماكن وتسميتها من بيانات OpenStreetMap (© المساهمون في OpenStreetMap، رخصة ODbL) عبر Photon من komoot وNominatim، وبخدمة نظام جهازك إن تعذّر ذلك. والخريطة من Google Maps، أو من OpenStreetMap حيث لا تعمل خرائط Google. لا يُرسل موقعك إلى أي خادم لنا.';
 

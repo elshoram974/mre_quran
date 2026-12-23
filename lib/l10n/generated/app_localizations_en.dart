@@ -450,10 +450,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Icons: Material Icons by Google (Apache License 2.0). The app icon and the launch star are the app\'s own design.';
 
   @override
-  String get creditsBrandFont =>
-      'The \"made by MRECode\" mark on the launch screen: drawn in Marcellus (Brian J. Bonislawsky, Astigmatic) and Cormorant Garamond Italic (the Cormorant Project), both SIL Open Font License 1.1, from Google Fonts.';
-
-  @override
   String get creditsPrayer =>
       'Times are worked out on your device with the adhan library (MIT licence), and the Hijri date with the hijri library (BSD licence). Places are searched and named with OpenStreetMap data (© OpenStreetMap contributors, ODbL) through Photon by komoot and Nominatim, and by your device\'s own service when those cannot answer. The map is Google Maps, or OpenStreetMap where Google Maps cannot run. Your location is never sent to any server of ours.';
 

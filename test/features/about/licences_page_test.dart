@@ -152,7 +152,7 @@ void main() {
     // A licence or the publisher's terms are named on a tag.
     expect(find.text('CC BY 3.0'), findsOneWidget);
     expect(find.text('بشروط الناشر'), findsWidgets);
-    expect(find.text('OFL 1.1'), findsNWidgets(2));
+    expect(find.text('OFL 1.1'), findsOneWidget);
     // The magnetic model is US Government material: the notice says so.
     expect(find.text('ملك عام'), findsOneWidget);
     expect(all, contains('حكومة الولايات المتحدة'));

@@ -151,7 +151,6 @@
   "licencePublicDomain": "ملك عام",
   "creditsLibraries": "تراخيص المكتبات البرمجية",
   "creditsIcons": "الأيقونات: Material Icons من Google (رخصة Apache 2.0). أيقونة التطبيق ونجمة شاشة البدء من تصميم التطبيق نفسه.",
-  "creditsBrandFont": "شعار «made by MRECode» على شاشة البدء: مرسوم بخطَّي Marcellus (براين بونيسلافسكي، Astigmatic) وCormorant Garamond المائل (مشروع Cormorant)، كلاهما برخصة SIL المفتوحة للخطوط 1.1، من Google Fonts.",
   "creditsPrayer": "تُحسب المواقيت على جهازك بمكتبة adhan (رخصة MIT)، والتاريخ الهجري بمكتبة hijri (رخصة BSD). البحث عن الأماكن وتسميتها من بيانات OpenStreetMap (© المساهمون في OpenStreetMap، رخصة ODbL) عبر Photon من komoot وNominatim، وبخدمة نظام جهازك إن تعذّر ذلك. والخريطة من Google Maps، أو من OpenStreetMap حيث لا تعمل خرائط Google. لا يُرسل موقعك إلى أي خادم لنا.",
   "creditsMagneticModel": "الشمال الحقيقي في بوصلة القبلة من النموذج المغناطيسي العالمي 2025 (World Magnetic Model)، من إعداد المراكز الوطنية للمعلومات البيئية التابعة لـ NOAA الأمريكية وهيئة المسح الجيولوجي البريطانية، https://www.ncei.noaa.gov/products/world-magnetic-model. معاملاته مضمَّنة كما نُشرت ويُتحقق منها بالبصمة. وهي من مواد حكومة الولايات المتحدة، ملك عام لا تخضع لحماية حقوق النشر.",
   "@creditsAudioVoice": {
