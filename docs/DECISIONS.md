@@ -3344,3 +3344,18 @@ for each prayer stand.
   answered. «Don't remind me again» still ends it, and it is not offered while a widget is on the home screen. A clock
   set back does not hold it away. The other hints are as they were.
 
+
+## D-203: The Mushaf closes on its cover (2026-12-23)
+
+- **Asked:** the owner: a binding for the Mushaf that closes with an animation, each reading with its own colour and
+  look.
+- **Decision:** pulling the first page on to the left folds it over onto the front cover. Pulling the last page to the
+  right folds it onto the back cover, and the book then turns over to its front. The front names the Book and the
+  reading; all of it is drawn in code. A tap, a swipe or Back opens it where it was, and so does a page asked for from
+  elsewhere.
+- **Choices made here:** after closing at the end it reopens on the last page, not on Al-Fatihah, so the reading
+  position is never moved. The closed state is not saved. It does not close while ayahs are being chosen.
+- **How:** `ClosingBook` sits around `BookFlip` and animates a picture of the open pages; `BookFlip` only hands it the
+  drags that start past an end (`BookEdges`), so the page positions know nothing of covers. Its geometry is physical,
+  as the book opens the same way in every language.
+- **A new edition** takes an entry in `AppPalette.mushafBindings` and `coverOrnamentOf`, or wears Hafs's.

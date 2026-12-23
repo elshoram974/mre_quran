@@ -1,0 +1,481 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/l10n/l10n.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../domain/mushaf_edition.dart';
+import 'flip/book_flip.dart';
+import 'mushaf_cover.dart';
+
+/// The Mushaf closing on its cover and opening again.
+///
+/// Pulling the first page on past the start folds it over onto the front
+/// cover; pulling the last page past the end folds it onto the back cover,
+/// and the closed book then turns over to show its front. A tap or a swipe
+/// opens it where it was. Nothing of this is saved, and the reading position
+/// never moves.
+///
+/// The book's geometry is physical: an Arabic book opens the same way in
+/// every app language, so this renderer alone places things by left and top.
+class ClosingBook extends StatefulWidget {
+  /// Wraps the book made by [builder].
+  const ClosingBook({
+    super.key,
+    required this.edition,
+    required this.spread,
+    required this.page,
+    required this.builder,
+    required this.canClose,
+    required this.onClose,
+  });
+
+  /// The reading on the cover.
+  final MushafEdition edition;
+
+  /// Whether two pages face each other.
+  final bool spread;
+
+  /// The page the book is on. A change from elsewhere opens a closed book.
+  final int page;
+
+  /// Builds the open book, which hands its ends to [BookEdges].
+  final Widget Function(BookEdges edges) builder;
+
+  /// Whether the book may be closed now.
+  final bool Function() canClose;
+
+  /// Called when the book begins to close.
+  final VoidCallback onClose;
+
+  @override
+  State<ClosingBook> createState() => _ClosingBookState();
+}
+
+class _ClosingBookState extends State<ClosingBook>
+    with TickerProviderStateMixin
+    implements BookEdges {
+  /// 0 open, 1 closed.
+  late final AnimationController _closing = AnimationController(vsync: this);
+
+  /// After the back cover closed: 0 shows it, 1 the front.
+  late final AnimationController _over = AnimationController(vsync: this);
+
+  final GlobalKey _live = GlobalKey();
+
+  /// The end closed or closing, null while the book is open.
+  BookEnd? _end;
+
+  /// The open pages as they were when the closing began.
+  ui.Image? _pages;
+
+  /// Whether the live book is painted under the cover, to be pictured again.
+  bool _peeking = false;
+
+  /// Whether an opening is under way, so a second tap does not start another.
+  bool _opening = false;
+
+  /// Where the finger took hold of the closed front cover, while it holds it.
+  double? _held;
+
+  @override
+  void didUpdateWidget(ClosingBook old) {
+    super.didUpdateWidget(old);
+    if (old.page != widget.page && _end != null) _reset();
+  }
+
+  @override
+  void dispose() {
+    _closing.dispose();
+    _over.dispose();
+    _pages?.dispose();
+    super.dispose();
+  }
+
+  /// Puts the book back open at once.
+  void _reset() {
+    _closing
+      ..stop()
+      ..value = 0;
+    _over
+      ..stop()
+      ..value = 0;
+    _end = null;
+    _peeking = false;
+    _opening = false;
+    _held = null;
+    _drop();
+  }
+
+  void _drop() {
+    final image = _pages;
+    _pages = null;
+    // The frame being built may still draw it.
+    if (image != null) {
+      SchedulerBinding.instance.addPostFrameCallback((_) => image.dispose());
+    }
+  }
+
+  void _picture() {
+    _drop();
+    final render = _live.currentContext?.findRenderObject();
+    if (render is! RenderRepaintBoundary || !render.hasSize) return;
+    try {
+      _pages = render.toImageSync(
+        pixelRatio: MediaQuery.devicePixelRatioOf(context).clamp(1.0, 2.0),
+      );
+    } on Object {
+      // Not painted yet: the pages show as blank paper while it moves.
+    }
+  }
+
+  bool _begin(BookEnd end) {
+    if (_end == end) return true;
+    if (_end != null || !widget.canClose()) return false;
+    _picture();
+    widget.onClose();
+    setState(() => _end = end);
+    return true;
+  }
+
+  @override
+  bool pull(BookEnd end, double amount) {
+    if (!_begin(end)) return false;
+    _closing
+      ..stop()
+      ..value = amount;
+    return true;
+  }
+
+  @override
+  void release(double velocity) {
+    if (_end == null) return;
+    _settle(_closing.value + velocity * 0.2 > 0.35, released: true);
+  }
+
+  @override
+  void close(BookEnd end) {
+    if (_begin(end)) _settle(true);
+  }
+
+  /// Carries [controller] to [target], at once when animations are off.
+  /// A leaf let go of ([released]) is already moving, so it only slows down.
+  Future<void> _move(
+    AnimationController controller,
+    double target, {
+    bool released = false,
+  }) async {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      controller.value = target;
+      return;
+    }
+    final part = (target - controller.value).abs();
+    try {
+      await controller
+          .animateTo(
+            target,
+            duration: AppTokens.motionBook * math.max(part, 0.35),
+            curve: released ? Curves.easeOutCubic : Curves.easeInOutCubic,
+          )
+          .orCancel;
+    } on TickerCanceled {
+      // A hand or another move took over.
+    }
+  }
+
+  Future<void> _settle(bool closed, {bool released = false}) async {
+    final end = _end;
+    await _move(_closing, closed ? 1 : 0, released: released);
+    if (!mounted || _end != end) return;
+    if (!closed && _closing.value == 0) {
+      setState(_reset);
+    } else if (closed && _closing.value == 1 && end == BookEnd.back) {
+      await _move(_over, 1);
+    }
+    if (mounted) setState(() {});
+  }
+
+  /// Pictures the open pages afresh: the screen, theme or reading may have
+  /// changed while the book lay closed. The live book is painted for a frame
+  /// under the cover to be pictured.
+  Future<void> _repicture() async {
+    setState(() => _peeking = true);
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted || _end == null) return;
+    _picture();
+    setState(() => _peeking = false);
+  }
+
+  /// Opens a closed book where it was.
+  Future<void> _open() async {
+    if (_end == null || _opening || _closing.isAnimating) return;
+    _opening = true;
+    try {
+      await _repicture();
+      if (!mounted || _end == null) return;
+      if (_over.value > 0) await _move(_over, 0);
+      if (!mounted || _end == null) return;
+      await _settle(false);
+    } finally {
+      _opening = false;
+    }
+  }
+
+  /// A closed front cover is opened by hand, following the finger. A book
+  /// closed at its back has to turn over first, so a swipe just opens it.
+  void _take(DragStartDetails details) {
+    if (_end == null || _opening || _closing.isAnimating) return;
+    if (_end == BookEnd.back) {
+      _open();
+      return;
+    }
+    _held = details.globalPosition.dx;
+    _repicture();
+  }
+
+  void _lift(DragUpdateDetails details, double leafWidth) {
+    final held = _held;
+    if (held == null) return;
+    // A drag to the right opens an Arabic book's front cover.
+    final opened = (details.globalPosition.dx - held) / leafWidth;
+    _closing.value = (1 - opened).clamp(0.0, 1.0);
+  }
+
+  void _letGo(double velocity) {
+    if (_held == null) return;
+    _held = null;
+    _settle(_closing.value - velocity * 0.2 > 0.65, released: true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final end = _end;
+    final open = end == null;
+    final live = IgnorePointer(
+      ignoring: !open,
+      child: ExcludeSemantics(
+        excluding: !open,
+        child: Opacity(
+          opacity: open || _peeking ? 1 : 0,
+          child: RepaintBoundary(key: _live, child: widget.builder(this)),
+        ),
+      ),
+    );
+    return PopScope(
+      canPop: open || !TickerMode.valuesOf(context).enabled,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _open();
+      },
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          live,
+          if (end != null)
+            Semantics(
+              button: true,
+              label: context.l10n.mushafCoverOpen,
+              value: widget.edition.name(
+                Localizations.localeOf(context).languageCode,
+              ),
+              onTap: _open,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final leafWidth = widget.spread
+                      ? constraints.maxWidth / 2
+                      : constraints.maxWidth;
+                  return GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _open,
+                    onHorizontalDragStart: _take,
+                    onHorizontalDragUpdate: (d) => _lift(d, leafWidth),
+                    onHorizontalDragEnd: (d) =>
+                        _letGo(d.velocity.pixelsPerSecond.dx / leafWidth),
+                    onHorizontalDragCancel: () => _letGo(0),
+                    child: AnimatedBuilder(
+                      animation: Listenable.merge([_closing, _over]),
+                      builder: (context, _) => _book(constraints.biggest, end),
+                    ),
+                  );
+                },
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// The book [_closing] of the way shut in a room of [size].
+  Widget _book(Size size, BookEnd end) {
+    final scheme = Theme.of(context).colorScheme;
+    final front = end == BookEnd.front;
+    final progress = _closing.value;
+    final eased = Curves.easeInOutSine.transform(progress);
+    final openLeaf = Size(
+      widget.spread ? size.width / 2 : size.width,
+      size.height,
+    );
+    final closedWidth = math.min(
+      openLeaf.width * AppTokens.closedBookRoom,
+      size.height * AppTokens.closedBookRoom / AppTokens.closedBookTallness,
+    );
+    final leaf = Size.lerp(
+      openLeaf,
+      Size(closedWidth, closedWidth * AppTokens.closedBookTallness),
+      eased,
+    )!;
+    // Open, the spine is between two pages, or at the single page's side.
+    final openSpine = widget.spread
+        ? size.width / 2
+        : (front ? 0.0 : size.width);
+    final closedSpine = size.width / 2 + (front ? 1 : -1) * closedWidth / 2;
+    final spine = ui.lerpDouble(openSpine, closedSpine, eased)!;
+    final top = (size.height - leaf.height) / 2;
+    // The first page lies right of the spine, the last left of it.
+    final turningLeft = front ? spine : spine - leaf.width;
+    final stillLeft = front ? spine - leaf.width : spine;
+    final angle = progress * math.pi * (front ? 1 : -1);
+    final lip = AppTokens.closedBookLip * eased;
+    final shadow = [
+      BoxShadow(
+        color: scheme.shadow.withValues(alpha: 0.35 * eased),
+        blurRadius: 24,
+        offset: const Offset(0, 12),
+      ),
+    ];
+
+    // Physical on purpose, as the book is (see the class): its slots are
+    // rectangles measured from the left of the room.
+    Widget at(double left, Widget child) =>
+        Positioned.fromRect(rect: Offset(left, top) & leaf, child: child);
+    // The board under the pages and the covers, a little past them.
+    final board = DecoratedBox(
+      decoration: BoxDecoration(
+        color: mushafBindingOf(widget.edition).leatherDeep,
+        borderRadius: BorderRadius.circular(2 * lip),
+        boxShadow: shadow,
+      ),
+    );
+
+    final turnedOver = _over.value;
+    if (turnedOver > 0) {
+      // The whole closed book turning about its own middle.
+      final turn = turnedOver * math.pi;
+      final showsFront = turnedOver >= 0.5;
+      return ColoredBox(
+        color: scheme.surface,
+        child: Stack(
+          children: [
+            at(
+              spine - leaf.width * (front ? 1 : 0),
+              Transform(
+                alignment: Alignment.center,
+                transform: _turned(showsFront ? turn - math.pi : turn, leaf),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned.fromRect(
+                      rect: (Offset.zero & leaf).inflate(lip),
+                      child: board,
+                    ),
+                    Positioned.fill(
+                      child: MushafCover(
+                        edition: widget.edition,
+                        front: showsFront,
+                        spineOnRight: showsFront,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final past = progress > 0.5;
+    return ColoredBox(
+      color: scheme.surface,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          // The pages that stay, on their board.
+          Positioned.fromRect(
+            rect: (Offset(stillLeft, top) & leaf).inflate(lip),
+            child: board,
+          ),
+          at(stillLeft, _half(left: front, scheme: scheme)),
+          // The leaf in the air: its page until it stands, then the cover.
+          at(
+            turningLeft,
+            Transform(
+              // Hinged on the spine: its left side or its right.
+              alignment: FractionalOffset(front ? 0 : 1, 0.5),
+              transform: _turned(angle, leaf),
+              child: past
+                  // Seen from behind, so drawn mirrored to read the right way.
+                  ? Transform.flip(
+                      flipX: true,
+                      child: MushafCover(
+                        edition: widget.edition,
+                        front: front,
+                        spineOnRight: front,
+                      ),
+                    )
+                  : DecoratedBox(
+                      position: DecorationPosition.foreground,
+                      decoration: BoxDecoration(
+                        color: scheme.shadow.withValues(
+                          alpha: 0.25 * math.sin(progress * math.pi),
+                        ),
+                      ),
+                      child: _half(left: !front, scheme: scheme),
+                    ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// A turn of [angle] about an upright axis, with some depth.
+  Matrix4 _turned(double angle, Size leaf) => Matrix4.identity()
+    ..setEntry(3, 2, 1 / (4 * math.max(leaf.width, 1)))
+    ..rotateY(angle);
+
+  /// One side of the open book as pictured: the [left] page or the right one.
+  /// A single page is the side that turns; the other was out of sight.
+  Widget _half({required bool left, required ColorScheme scheme}) {
+    final image = _pages;
+    final end = _end;
+    final shown = widget.spread || left == (end == BookEnd.back);
+    return ColoredBox(
+      color: scheme.surface,
+      child: image == null || !shown
+          ? null
+          : FittedBox(
+              child: SizedBox(
+                width: image.width / (widget.spread ? 2 : 1),
+                height: image.height.toDouble(),
+                child: ClipRect(
+                  child: OverflowBox(
+                    maxWidth: image.width.toDouble(),
+                    alignment: FractionalOffset(
+                      widget.spread && !left ? 1 : 0,
+                      0.5,
+                    ),
+                    child: RawImage(
+                      image: image,
+                      width: image.width.toDouble(),
+                      height: image.height.toDouble(),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+    );
+  }
+}

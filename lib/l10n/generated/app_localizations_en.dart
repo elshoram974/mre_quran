@@ -5805,4 +5805,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get alarmsBatteryNote =>
       'Battery saving can stop an alarm or hold it back. Open the app\'s settings, then Battery, and choose Unrestricted (on some phones: No restrictions, or turn on Auto-start).';
+
+  @override
+  String get mushafCoverTitle => 'The Noble Quran';
+
+  @override
+  String get mushafCoverOpen => 'Open the Mushaf';
 }

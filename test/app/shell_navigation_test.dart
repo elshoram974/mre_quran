@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mre_quran/core/widgets/app_confirm_sheet.dart';
+import 'package:mre_quran/features/mushaf/presentation/mushaf_cover.dart';
 import 'package:mre_quran/features/mushaf/presentation/flip/book_flip.dart';
 import 'package:mre_quran/app/shell/expanding_nav_rail.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -127,6 +129,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('العرض').hitTestable(), findsOneWidget);
     semantics.dispose();
+  });
+
+  testWidgets('back on the closed Mushaf opens it, and asks nothing', (
+    tester,
+  ) async {
+    await _pump(tester, const Size(390, 844));
+    await tester.fling(find.byType(BookFlip), const Offset(-500, 0), 1500);
+    await tester.pumpAndSettle();
+    expect(find.byType(MushafCover), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(MushafCover), findsNothing);
+    expect(find.byType(AppConfirmSheet), findsNothing);
   });
 
   testWidgets('a phone gets the floating bar', (tester) async {

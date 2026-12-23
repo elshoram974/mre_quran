@@ -13,6 +13,7 @@ import 'package:mre_quran/features/mushaf/application/ayah_selection_provider.da
 import 'package:mre_quran/features/mushaf/application/reader_immersive_provider.dart';
 import 'package:mre_quran/features/mushaf/application/reading_position_provider.dart';
 import 'package:mre_quran/features/mushaf/presentation/flip/book_flip.dart';
+import 'package:mre_quran/features/mushaf/presentation/mushaf_cover.dart';
 import 'package:mre_quran/features/mushaf/presentation/mushaf_page_furniture.dart';
 import 'package:mre_quran/features/mushaf/presentation/reader_bar.dart';
 import 'package:mre_quran/features/mushaf/presentation/reader_page_labels.dart';
@@ -1176,5 +1177,36 @@ void main() {
       const AyahRange(AyahRef(1, 1), AyahRef(1, 3)),
     );
     expect(container.read(readerImmersiveProvider), bars);
+  });
+
+  testWidgets('the first page closes on the chosen reading\'s cover, and the '
+      'reading position stays', (tester) async {
+    final (container, positions) = await _pump(tester);
+    await tester.fling(find.byType(BookFlip), const Offset(-500, 0), 1500);
+    await tester.pumpAndSettle();
+    expect(find.byType(MushafCover), findsOneWidget);
+    expect(find.text('حفص عن عاصم'), findsOneWidget);
+    expect(container.read(readerImmersiveProvider), isTrue);
+    expect(container.read(readingPositionProvider).value, 1);
+    expect(positions.page, anyOf(isNull, 1));
+    await tester.tap(find.byType(MushafCover));
+    await tester.pumpAndSettle();
+    expect(find.byType(MushafCover), findsNothing);
+  });
+
+  testWidgets('the book stays open while ayahs are being chosen', (
+    tester,
+  ) async {
+    final (container, _) = await _pump(tester);
+    final texts = await tester.runAsync(
+      () => container.read(editionTextsProvider(MushafEditions.hafs).future),
+    );
+    container
+        .read(ayahSelectionProvider.notifier)
+        .start(MushafEditions.hafs, texts!, const AyahRef(1, 3));
+    await tester.pumpAndSettle();
+    await tester.fling(find.byType(BookFlip), const Offset(-500, 0), 1500);
+    await tester.pumpAndSettle();
+    expect(find.byType(MushafCover), findsNothing);
   });
 }

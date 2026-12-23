@@ -13,6 +13,28 @@ import 'paper_shade_painter.dart';
 /// Builds one page of the book.
 typedef BookPageBuilder = Widget Function(BuildContext context, int page);
 
+/// An end of the book, past which there is only its cover.
+enum BookEnd {
+  /// Before the first page.
+  front,
+
+  /// After the last page.
+  back,
+}
+
+/// What takes a turn past either end of a [BookFlip]: its covers.
+abstract interface class BookEdges {
+  /// The hand has pulled [amount] page widths past [end]. False when the
+  /// book cannot be closed now.
+  bool pull(BookEnd end, double amount);
+
+  /// The hand let go, moving [velocity] page widths a second toward closing.
+  void release(double velocity);
+
+  /// Closes past [end] without a hand (a screen reader action).
+  void close(BookEnd end);
+}
+
 /// A book that turns its pages like paper.
 ///
 /// The book opens right to left. A drag to the right turns forward. In spread
@@ -65,6 +87,7 @@ class BookFlip extends StatefulWidget {
     this.nextLabel,
     this.previousLabel,
     this.onTurnStart,
+    this.edges,
   });
 
   /// Number of pages.
@@ -98,6 +121,9 @@ class BookFlip extends StatefulWidget {
   /// Called when a turn begins, by a drag or an action, before anything moves.
   final VoidCallback? onTurnStart;
 
+  /// Takes a turn past either end. Without it the book stops there.
+  final BookEdges? edges;
+
   @override
   State<BookFlip> createState() => _BookFlipState();
 }
@@ -117,6 +143,10 @@ class _BookFlipState extends State<BookFlip>
   late BookGeometry _geometry = _makeGeometry();
   late double _position = _geometry.stepOfPage(widget.page).toDouble();
   bool _dragging = false;
+
+  /// The end the drag in hand is pulling past, and how far.
+  BookEnd? _pulling;
+  double _pulled = 0;
   late int _dragStartStep = _position.round();
   int _reportedStep = 0;
 
@@ -329,6 +359,8 @@ class _BookFlipState extends State<BookFlip>
   void _dragStart(DragStartDetails details, double height) {
     _settle.stop();
     _dragging = true;
+    _pulling = null;
+    _pulled = 0;
     _dragStartStep = _position.round();
     // Held high on the edge the top corner leads, held low the bottom one.
     _nextGrip = height > 0
@@ -337,7 +369,34 @@ class _BookFlipState extends State<BookFlip>
     widget.onTurnStart?.call();
   }
 
+  /// Gives the drag to the cover when it starts past an end of the book. Once
+  /// given it stays there; a drag that started inside never closes the book.
+  bool _pullPast(DragUpdateDetails details, double width) {
+    final edges = widget.edges;
+    if (edges == null) return false;
+    final leafWidth = _geometry.spread ? width / 2 : width;
+    var end = _pulling;
+    if (end == null) {
+      if ((_position - _dragStartStep).abs() > _rest) return false;
+      if (_dragStartStep == 0 && details.delta.dx < 0) {
+        end = BookEnd.front;
+      } else if (_dragStartStep == _geometry.stepCount - 1 &&
+          details.delta.dx > 0) {
+        end = BookEnd.back;
+      } else {
+        return false;
+      }
+    }
+    final toward = end == BookEnd.front ? -details.delta.dx : details.delta.dx;
+    final pulled = _pulled + toward / leafWidth;
+    if (!edges.pull(end, pulled.clamp(0.0, 1.0))) return false;
+    _pulling = end;
+    _pulled = pulled;
+    return true;
+  }
+
   void _dragUpdate(DragUpdateDetails details, double width) {
+    if (_pullPast(details, width)) return;
     // A drag to the right turns forward. A leaf is light under the finger:
     // a full width of travel is a bit more than a full turn. Two facing
     // pages sliding past keep exactly to the finger.
@@ -356,6 +415,15 @@ class _BookFlipState extends State<BookFlip>
 
   void _dragEnd(DragEndDetails details, double width) {
     _dragging = false;
+    final end = _pulling;
+    if (end != null) {
+      _pulling = null;
+      final speed =
+          details.velocity.pixelsPerSecond.dx /
+          (_geometry.spread ? width / 2 : width);
+      widget.edges?.release(end == BookEnd.front ? -speed : speed);
+      return;
+    }
     final velocity = details.velocity.pixelsPerSecond.dx / (width * 0.7);
     final projected = _position + velocity * 0.18;
     final target = _geometry.clampPosition(
@@ -400,6 +468,10 @@ class _BookFlipState extends State<BookFlip>
     _dragStartStep = base;
     _nextGrip = _actionGrip;
     final target = _geometry.clampPosition((base + by).toDouble());
+    if (target == base && widget.edges != null) {
+      widget.edges!.close(by < 0 ? BookEnd.front : BookEnd.back);
+      return;
+    }
     _animateTo(target);
   }
 
@@ -633,6 +705,11 @@ class _BookFlipState extends State<BookFlip>
             onHorizontalDragStart: (d) => _dragStart(d, height),
             onHorizontalDragUpdate: (d) => _dragUpdate(d, width),
             onHorizontalDragEnd: (d) => _dragEnd(d, width),
+            onHorizontalDragCancel: () {
+              if (_pulling == null) return;
+              _pulling = null;
+              widget.edges?.release(0);
+            },
             // The book opens right to left in every app language.
             child: Directionality(
               textDirection: TextDirection.rtl,

@@ -5784,4 +5784,10 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get alarmsBatteryNote =>
       'قد يمنع توفير البطارية المنبه أو يؤخّره. افتح إعدادات التطبيق، ثم «البطارية»، واختر «غير مقيّد» (وفي بعض الهواتف: «بلا قيود»، أو فعّل «التشغيل التلقائي»).';
+
+  @override
+  String get mushafCoverTitle => 'القرآن الكريم';
+
+  @override
+  String get mushafCoverOpen => 'افتح المصحف';
 }

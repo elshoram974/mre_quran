@@ -54,6 +54,26 @@ enum AppAccent {
   brown,
 }
 
+/// The colours of a closed Mushaf: its leather and the foil pressed into it.
+@immutable
+class MushafBinding {
+  /// Creates a binding.
+  const MushafBinding({
+    required this.leather,
+    required this.leatherDeep,
+    required this.foil,
+  });
+
+  /// The leather where the light falls.
+  final Color leather;
+
+  /// The leather in shadow, and the spine.
+  final Color leatherDeep;
+
+  /// The pressed ornament and lettering.
+  final Color foil;
+}
+
 /// Hand-authored colours for every paper and accent.
 ///
 /// This file is the only place a raw colour literal may live. A theme is one
@@ -61,6 +81,36 @@ enum AppAccent {
 /// dark, each chosen so its text pairs meet WCAG AA on every paper of that
 /// brightness. `test/core/theme/app_palette_test.dart` checks every pair.
 abstract final class AppPalette {
+  /// The bindings of the closed Mushaf, by edition id. A new edition takes
+  /// Hafs's until it is given its own.
+  static const Map<String, MushafBinding> mushafBindings = {
+    'hafs-kfqc': MushafBinding(
+      leather: Color(0xFF14503A),
+      leatherDeep: Color(0xFF0A2E21),
+      foil: Color(0xFFE5C472),
+    ),
+    'shubah-kfqc': MushafBinding(
+      leather: Color(0xFF10505A),
+      leatherDeep: Color(0xFF072C33),
+      foil: Color(0xFFDDD3B0),
+    ),
+    'warsh-kfqc': MushafBinding(
+      leather: Color(0xFF6E1F2B),
+      leatherDeep: Color(0xFF3E0E17),
+      foil: Color(0xFFEBCB85),
+    ),
+    'qalon-kfqc': MushafBinding(
+      leather: Color(0xFF1C2F5E),
+      leatherDeep: Color(0xFF0D1836),
+      foil: Color(0xFFD9BE7A),
+    ),
+    'douri-kfqc': MushafBinding(
+      leather: Color(0xFF6A4322),
+      leatherDeep: Color(0xFF3A230F),
+      foil: Color(0xFFF0D595),
+    ),
+  };
+
   /// Google's map in the dark themes, in the style its JSON asks for: a light
   /// map in a dark app glares.
   static const String darkMapStyle = '''

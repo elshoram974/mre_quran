@@ -9498,6 +9498,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Battery saving can stop an alarm or hold it back. Open the app\'s settings, then Battery, and choose Unrestricted (on some phones: No restrictions, or turn on Auto-start).'**
   String get alarmsBatteryNote;
+
+  /// No description provided for @mushafCoverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The Noble Quran'**
+  String get mushafCoverTitle;
+
+  /// No description provided for @mushafCoverOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the Mushaf'**
+  String get mushafCoverOpen;
 }
 
 class _AppLocalizationsDelegate

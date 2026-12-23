@@ -43,6 +43,18 @@ abstract final class AppTokens {
   /// large text keeps the full width of the row.
   static const double stackTextScale = 1.5;
 
+  /// Closing, opening or turning over the whole Mushaf.
+  static const Duration motionBook = Duration(milliseconds: 750);
+
+  /// How much of the reader's room the closed Mushaf takes, at most.
+  static const double closedBookRoom = 0.74;
+
+  /// The closed Mushaf's height for its width.
+  static const double closedBookTallness = 1.45;
+
+  /// How far the closed Mushaf's boards reach past its pages.
+  static const double closedBookLip = 5;
+
   /// Duration of state changes on cards (highlight, completion).
   static const Duration motionMedium = Duration(milliseconds: 250);
 
