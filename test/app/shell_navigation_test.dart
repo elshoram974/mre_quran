@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/core/widgets/app_confirm_sheet.dart';
 import 'package:mre_quran/features/mushaf/presentation/mushaf_cover.dart';
@@ -142,6 +143,43 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(MushafCover), findsNothing);
     expect(find.byType(AppConfirmSheet), findsNothing);
+  });
+
+  testWidgets('the arrows turn the reader\'s page, and keys change tabs', (
+    tester,
+  ) async {
+    await _pump(tester, const Size(390, 844));
+    Future<void> command(LogicalKeyboardKey key) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+      await tester.sendKeyEvent(key);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+      await tester.pumpAndSettle();
+    }
+
+    int? page() =>
+        ProviderScope.containerOf(tester.element(find.byType(QuranApp)))
+            .read(readingPositionProvider)
+            .value;
+
+    Future<void> onward() async {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.pumpAndSettle();
+    }
+
+    await onward();
+    expect(page(), 2);
+    // To another tab and back: the arrows are the reader's again.
+    await command(LogicalKeyboardKey.digit5);
+    expect(find.text('العرض').hitTestable(), findsOneWidget);
+    await onward();
+    expect(page(), 2);
+    await command(LogicalKeyboardKey.digit1);
+    await onward();
+    expect(page(), 3);
+    // Under the search they are its own.
+    await command(LogicalKeyboardKey.keyF);
+    await onward();
+    expect(page(), 3);
   });
 
   testWidgets('a phone gets the floating bar', (tester) async {

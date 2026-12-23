@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
@@ -51,8 +52,9 @@ class ClosingBook extends StatefulWidget {
   /// Places the closing hint over the book; at its foot when not given.
   final Widget Function(Widget hint)? placeHint;
 
-  /// Builds the open book, which hands its ends to [BookEdges].
-  final Widget Function(BookEdges edges) builder;
+  /// Builds the open book, which hands its ends to [BookEdges] and is turned
+  /// by the keyboard through the [BookController].
+  final Widget Function(BookEdges edges, BookController keys) builder;
 
   /// Whether the book may be closed now.
   final bool Function() canClose;
@@ -74,6 +76,11 @@ class _ClosingBookState extends State<ClosingBook>
   late final AnimationController _over = AnimationController(vsync: this);
 
   final GlobalKey _live = GlobalKey();
+
+  /// Holds the keyboard while the reader is on screen.
+  final FocusNode _focus = FocusNode(debugLabel: 'Mushaf');
+  final BookController _keys = BookController();
+  bool _onScreen = true;
 
   /// The time of the hint shown on reaching either end.
   late final AnimationController _hint = AnimationController(
@@ -129,10 +136,61 @@ class _ClosingBookState extends State<ClosingBook>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final onScreen = TickerMode.valuesOf(context).enabled;
+    // Back on the reader's tab: the keys are its again.
+    if (onScreen && !_onScreen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _focus.requestFocus();
+      });
+    }
+    _onScreen = onScreen;
+  }
+
+  /// The arrows turn pages the way an Arabic book goes, in every language:
+  /// left on, right back. Space and Page Down go on, Page Up back. A closed
+  /// book opens on Enter, Space, Escape or the arrow that goes back into it.
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is KeyUpEvent) return KeyEventResult.ignored;
+    final keyboard = HardwareKeyboard.instance;
+    if (keyboard.isMetaPressed ||
+        keyboard.isControlPressed ||
+        keyboard.isAltPressed) {
+      return KeyEventResult.ignored;
+    }
+    final key = event.logicalKey;
+    final step = switch (key) {
+      LogicalKeyboardKey.arrowLeft ||
+      LogicalKeyboardKey.pageDown ||
+      LogicalKeyboardKey.space => 1,
+      LogicalKeyboardKey.arrowRight || LogicalKeyboardKey.pageUp => -1,
+      _ => 0,
+    };
+    final opens =
+        key == LogicalKeyboardKey.enter ||
+        key == LogicalKeyboardKey.space ||
+        key == LogicalKeyboardKey.escape;
+    final end = _end;
+    // A held key turns pages, but only a fresh press closes or opens.
+    final pressed = event is KeyDownEvent;
+    if (end != null) {
+      final back = step == (end == BookEnd.front ? 1 : -1);
+      if (!opens && !back) return KeyEventResult.ignored;
+      if (pressed) _open();
+      return KeyEventResult.handled;
+    }
+    if (step == 0) return KeyEventResult.ignored;
+    _keys.turn(step, close: pressed);
+    return KeyEventResult.handled;
+  }
+
+  @override
   void dispose() {
     _closing.dispose();
     _over.dispose();
     _hint.dispose();
+    _focus.dispose();
     _pages?.dispose();
     super.dispose();
   }
@@ -307,8 +365,11 @@ class _ClosingBookState extends State<ClosingBook>
             key: _live,
             // A touch on the book puts the hint away.
             child: Listener(
-              onPointerDown: (_) => _hint.value = 0,
-              child: widget.builder(this),
+              onPointerDown: (_) {
+                _hint.value = 0;
+                _focus.requestFocus();
+              },
+              child: widget.builder(this, _keys),
             ),
           ),
         ),
@@ -319,43 +380,49 @@ class _ClosingBookState extends State<ClosingBook>
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _open();
       },
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          live,
-          if (open)
-            if (_endAt(widget.page, spread: widget.spread) case final at?)
-              (widget.placeHint ?? _atFoot)(CloseHint(end: at, life: _hint)),
-          if (end != null)
-            Semantics(
-              button: true,
-              label: context.l10n.mushafCoverOpen,
-              value: widget.edition.name(
-                Localizations.localeOf(context).languageCode,
+      child: Focus(
+        focusNode: _focus,
+        autofocus: true,
+        onKeyEvent: _onKey,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            live,
+            if (open)
+              if (_endAt(widget.page, spread: widget.spread) case final at?)
+                (widget.placeHint ?? _atFoot)(CloseHint(end: at, life: _hint)),
+            if (end != null)
+              Semantics(
+                button: true,
+                label: context.l10n.mushafCoverOpen,
+                value: widget.edition.name(
+                  Localizations.localeOf(context).languageCode,
+                ),
+                onTap: _open,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final leafWidth = widget.spread
+                        ? constraints.maxWidth / 2
+                        : constraints.maxWidth;
+                    return GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: _open,
+                      onHorizontalDragStart: _take,
+                      onHorizontalDragUpdate: (d) => _lift(d, leafWidth),
+                      onHorizontalDragEnd: (d) =>
+                          _letGo(d.velocity.pixelsPerSecond.dx / leafWidth),
+                      onHorizontalDragCancel: () => _letGo(0),
+                      child: AnimatedBuilder(
+                        animation: Listenable.merge([_closing, _over]),
+                        builder: (context, _) =>
+                            _book(constraints.biggest, end),
+                      ),
+                    );
+                  },
+                ),
               ),
-              onTap: _open,
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final leafWidth = widget.spread
-                      ? constraints.maxWidth / 2
-                      : constraints.maxWidth;
-                  return GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: _open,
-                    onHorizontalDragStart: _take,
-                    onHorizontalDragUpdate: (d) => _lift(d, leafWidth),
-                    onHorizontalDragEnd: (d) =>
-                        _letGo(d.velocity.pixelsPerSecond.dx / leafWidth),
-                    onHorizontalDragCancel: () => _letGo(0),
-                    child: AnimatedBuilder(
-                      animation: Listenable.merge([_closing, _over]),
-                      builder: (context, _) => _book(constraints.biggest, end),
-                    ),
-                  );
-                },
-              ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

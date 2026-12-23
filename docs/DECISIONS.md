@@ -3384,3 +3384,11 @@ for each prayer stand.
 - **Decision:** `CloseHint`, a small opaque pill at the page's foot (above the controls while they show) that takes no
   touches, fades after `closeHintLife` and goes at a touch. It is not an `AppHint`: it comes every time and asks
   nothing.
+
+## D-207: The keyboard (2026-12-23)
+
+- **Asked:** the owner, on a Mac: simple, pleasant shortcuts, and the arrows turning the Mushaf.
+- **Decision:** in the reader the left arrow, Page Down and Space go on, the right arrow and Page Up back, the same in
+  every language as the book opens right to left. Past an end they close it; the arrow back, Enter, Space or Escape
+  open it. A held key turns pages and never closes. Command (or Control) with 1, 2, 3… opens a tab, with F the search
+  from the reader.

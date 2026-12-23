@@ -583,8 +583,9 @@ class _PagerBodyState extends ConsumerState<_PagerBody> {
         placeHint: (hint) => _HintPlace(child: hint),
         canClose: () => ref.read(ayahSelectionProvider) == null,
         onClose: () => ref.read(readerImmersiveProvider.notifier).hide(),
-        builder: (edges) => BookFlip(
+        builder: (edges, keys) => BookFlip(
           edges: edges,
+          controller: keys,
           key: ValueKey<bool>(spread),
           pageCount: _pageCount,
           spread: spread,

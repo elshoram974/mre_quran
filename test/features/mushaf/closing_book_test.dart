@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/features/mushaf/domain/mushaf_edition.dart';
@@ -41,7 +42,8 @@ class _BookState extends State<_Book> {
     pageCount: _count,
     canClose: () => widget.canClose,
     onClose: () {},
-    builder: (edges) => BookFlip(
+    builder: (edges, keys) => BookFlip(
+      controller: keys,
       pageCount: _count,
       spread: widget.spread,
       realistic: widget.realistic,
@@ -162,6 +164,49 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(MushafCover), findsNothing);
     expect(_page(tester), _count);
+  });
+
+  Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {
+    await tester.sendKeyEvent(key);
+    await tester.pumpAndSettle();
+  }
+
+  for (final language in ['ar', 'en']) {
+    testWidgets('the arrows turn as an Arabic book goes, and close and open it '
+        'at the ends ($language)', (tester) async {
+      const left = LogicalKeyboardKey.arrowLeft;
+      const right = LogicalKeyboardKey.arrowRight;
+      await _pump(tester, const _Book(page: 1), language: language);
+      await press(tester, left);
+      expect(_page(tester), 2);
+      await press(tester, right);
+      expect(_page(tester), 1);
+      await press(tester, right);
+      expect(find.byType(MushafCover), findsOneWidget);
+      await press(tester, left);
+      expect(find.byType(MushafCover), findsNothing);
+      for (var page = 1; page < _count; page++) {
+        await press(tester, left);
+      }
+      expect(_page(tester), _count);
+      await press(tester, left);
+      expect(find.byType(MushafCover), findsOneWidget);
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(find.byType(MushafCover), findsNothing);
+    });
+  }
+
+  testWidgets('a held key stops at the first page instead of closing', (
+    tester,
+  ) async {
+    await _pump(tester, const _Book(page: 2));
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    await tester.sendKeyRepeatEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowRight);
+    expect(_page(tester), 1);
+    expect(find.byType(MushafCover), findsNothing);
   });
 
   testWidgets('each arrival at an end tells which way closes it, then goes', (

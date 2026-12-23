@@ -35,6 +35,15 @@ abstract interface class BookEdges {
   void close(BookEnd end);
 }
 
+/// Turns a [BookFlip] without a hand, for the keyboard.
+class BookController {
+  void Function(int by, bool close)? _turn;
+
+  /// Turns [by] steps: one on, or minus one back. Past an end it closes the
+  /// book, unless [close] is false. A turn already under way is let finish.
+  void turn(int by, {bool close = true}) => _turn?.call(by, close);
+}
+
 /// A book that turns its pages like paper.
 ///
 /// The book opens right to left. A drag to the right turns forward. In spread
@@ -88,6 +97,7 @@ class BookFlip extends StatefulWidget {
     this.previousLabel,
     this.onTurnStart,
     this.edges,
+    this.controller,
   });
 
   /// Number of pages.
@@ -120,6 +130,9 @@ class BookFlip extends StatefulWidget {
 
   /// Called when a turn begins, by a drag or an action, before anything moves.
   final VoidCallback? onTurnStart;
+
+  /// Turns the book from outside.
+  final BookController? controller;
 
   /// Takes a turn past either end. Without it the book stops there.
   final BookEdges? edges;
@@ -198,6 +211,12 @@ class _BookFlipState extends State<BookFlip>
   void initState() {
     super.initState();
     _reportedStep = _position.round();
+    widget.controller?._turn = _byController;
+  }
+
+  void _byController(int by, bool close) {
+    if (_dragging || _settle.isAnimating) return;
+    _turn(by, close: close);
   }
 
   @override
@@ -210,6 +229,7 @@ class _BookFlipState extends State<BookFlip>
   @override
   void didUpdateWidget(BookFlip old) {
     super.didUpdateWidget(old);
+    widget.controller?._turn = _byController;
     // A new builder may build different pages.
     _pages.clear();
     final geometry = _makeGeometry();
@@ -462,14 +482,14 @@ class _BookFlipState extends State<BookFlip>
     _report();
   }
 
-  void _turn(int by) {
+  void _turn(int by, {bool close = true}) {
     widget.onTurnStart?.call();
     final base = _position.round();
     _dragStartStep = base;
     _nextGrip = _actionGrip;
     final target = _geometry.clampPosition((base + by).toDouble());
     if (target == base && widget.edges != null) {
-      widget.edges!.close(by < 0 ? BookEnd.front : BookEnd.back);
+      if (close) widget.edges!.close(by < 0 ? BookEnd.front : BookEnd.back);
       return;
     }
     _animateTo(target);

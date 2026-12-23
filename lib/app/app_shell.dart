@@ -5,7 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/features/app_feature.dart';
 import '../core/features/features_provider.dart';
+import '../core/input/app_keys.dart';
 import '../core/l10n/l10n.dart';
 import '../core/layout/adaptive_layout.dart';
 import '../core/theme/app_platform.dart';
@@ -16,6 +18,7 @@ import '../core/widgets/keep_screen_awake.dart';
 import '../features/mushaf/application/mushaf_packs.dart';
 import '../features/mushaf/application/reader_immersive_provider.dart';
 import '../features/mushaf/presentation/offline_packs_section.dart';
+import '../features/mushaf/presentation/reader_navigation.dart';
 import '../features/prayer/application/prayer_provider.dart';
 import '../features/recitation/presentation/listen_head_card.dart';
 import '../features/startup/application/startup_providers.dart';
@@ -24,6 +27,16 @@ import 'shell/glass_shell.dart';
 import 'shell/material_shell.dart';
 import 'shell/mini_player_layer.dart';
 import 'shell/shell_destination.dart';
+
+/// The number keys, for the tabs in their order.
+const List<LogicalKeyboardKey> _digits = [
+  LogicalKeyboardKey.digit1,
+  LogicalKeyboardKey.digit2,
+  LogicalKeyboardKey.digit3,
+  LogicalKeyboardKey.digit4,
+  LogicalKeyboardKey.digit5,
+  LogicalKeyboardKey.digit6,
+];
 
 /// Top-level scaffold. Picks native chrome for the current platform.
 class AppShell extends ConsumerWidget {
@@ -102,6 +115,14 @@ class AppShell extends ConsumerWidget {
               );
       }
 
+      final shortcuts = <LogicalKeyboardKey, VoidCallback>{
+        for (final (i, _) in shownTabs.indexed.take(_digits.length))
+          _digits[i]: () => _goBranch(ref, shownTabs[i]),
+        if (reader && features.has(AppFeature.quranSearch))
+          LogicalKeyboardKey.keyF: () =>
+              unawaited(openReaderRoute(context, ref, AppRoute.quranSearch)),
+      };
+
       return PopScope(
         // Back never closes the app by accident. Sheets and pushed routes sit
         // above the shell and dismiss normally. At the shell: immersive
@@ -120,7 +141,10 @@ class AppShell extends ConsumerWidget {
         },
         child: KeepScreenAwake(
           enabled: reader,
-          child: SnackBarsAboveMiniPlayer(builder: chrome),
+          child: AppKeys(
+            bindings: shortcuts,
+            child: SnackBarsAboveMiniPlayer(builder: chrome),
+          ),
         ),
       );
     },
