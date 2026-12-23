@@ -426,7 +426,10 @@ class SvgPageStore {
   /// download's notification ([text]), until it is stopped or every page is
   /// on the device (null). The system can drop a download it holds (iOS does
   /// when the app is swiped away); this is what it is asked again from.
-  Future<void> setWanted(PackNotificationText? text) async {
+  ///
+  /// Returns the name given to this request (see [wantedRequest]); empty
+  /// when the request is forgotten.
+  Future<String> setWanted(PackNotificationText? text) async {
     final file = await _asked();
     if (text == null) {
       try {
@@ -434,10 +437,35 @@ class SvgPageStore {
       } on PathNotFoundException {
         // Never asked for, or forgotten already by another part of the app.
       }
-      return;
+      return '';
     }
+    final request =
+        '${DateTime.now().microsecondsSinceEpoch}-${_random.nextInt(1 << 32)}';
     await file.parent.create(recursive: true);
-    await file.writeAsString(jsonEncode(text.toJson()), flush: true);
+    await file.writeAsString(
+      jsonEncode({...text.toJson(), _requestKey: request}),
+      flush: true,
+    );
+    return request;
+  }
+
+  static const String _requestKey = 'request';
+
+  /// The name of the request the download was last asked for with, which its
+  /// parts carry, so a part's end is told from one of an earlier request.
+  /// Null when no reading is asked for; empty for one kept without a name.
+  Future<String?> wantedRequest() async {
+    final file = await _asked();
+    try {
+      final kept = jsonDecode(await file.readAsString());
+      return kept is Map && kept[_requestKey] is String
+          ? kept[_requestKey] as String
+          : '';
+    } on PathNotFoundException {
+      return null;
+    } on FormatException {
+      return '';
+    }
   }
 
   /// The notification's words of a download asked for and not stopped; null

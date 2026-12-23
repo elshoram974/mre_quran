@@ -30,6 +30,29 @@ class FakePackDownloader implements PackDownloader {
   /// Cancelled groups.
   final List<String> cancelled = [];
 
+  /// The request each group's parts were enqueued with.
+  final Map<String, String> requests = {};
+
+  final StreamController<PackStop> _stops = StreamController.broadcast();
+
+  @override
+  Stream<PackStop> get stops => _stops.stream;
+
+  /// Cancels [group] without the app asking, as the notification's Cancel
+  /// button does: the parts in [left] are not ones it knows of, so stay.
+  void stopFromNotification(
+    String group, {
+    String? request,
+    List<String> left = const [],
+  }) {
+    running[group] = left;
+    _stops.add((group: group, request: request ?? requests[group] ?? ''));
+  }
+
+  /// When set, [cancel] does not finish until it completes, and the parts
+  /// stay listed: a phone takes them back one after another.
+  Completer<void>? takingBack;
+
   /// Reports that [path] of [group] ended; [noInternet] when the connection
   /// failed it.
   void finish(
@@ -74,9 +97,11 @@ class FakePackDownloader implements PackDownloader {
   Future<void> enqueue(
     String group,
     Iterable<PackFile> files,
-    PackNotificationText text,
-  ) async {
+    PackNotificationText text, {
+    String request = '',
+  }) async {
     await handOver?.future;
+    requests[group] = request;
     enqueued[group] = files.toList();
     texts[group] = text;
     running[group] = [for (final file in enqueued[group]!) file.path];
@@ -97,6 +122,7 @@ class FakePackDownloader implements PackDownloader {
   @override
   Future<void> cancel(String group) async {
     cancelled.add(group);
+    await takingBack?.future;
     running.remove(group);
   }
 }

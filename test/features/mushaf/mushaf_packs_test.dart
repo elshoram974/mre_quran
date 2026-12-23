@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:background_downloader/background_downloader.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/core/features/app_feature.dart';
@@ -12,6 +13,7 @@ import 'package:mre_quran/features/mushaf/data/download_job.dart';
 import 'package:mre_quran/features/settings/domain/app_settings.dart';
 import 'package:mre_quran/features/mushaf/application/svg_page_providers.dart';
 import 'package:mre_quran/features/mushaf/data/pack_downloader.dart';
+import 'package:mre_quran/features/mushaf/data/pack_unpacker.dart';
 import 'package:mre_quran/features/mushaf/data/svg_page_store.dart';
 
 import '../../helpers/fake_pack_downloader.dart';
@@ -844,6 +846,145 @@ void main() {
     await until(() => downloader.enqueued.isNotEmpty);
     expect(parts(), hasLength(2));
     expect(downloader.notificationRequests, 1);
+  });
+
+  for (final stop in ['pause', 'cancel']) {
+    test('$stop is seen at once, while the system still takes the parts '
+        'back', () async {
+      await progress();
+      await pack().start(_text);
+      final takingBack = downloader.takingBack = Completer<void>();
+      final stopping = stop == 'pause' ? pack().pause() : pack().cancel();
+      await until(() => downloader.cancelled.isNotEmpty);
+      expect((await progress()).active, isFalse);
+      // A look at the disk meanwhile does not bring the download back.
+      final looked = pack().refresh();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect((await progress()).active, isFalse);
+      takingBack.complete();
+      await stopping;
+      await looked;
+      expect((await progress()).active, isFalse);
+      expect(downloader.running[group], isNull);
+    });
+  }
+
+  test('carried on while a stop is still taking the parts back, the new '
+      'parts are kept', () async {
+    await progress();
+    await pack().start(_text);
+    final takingBack = downloader.takingBack = Completer<void>();
+    final stopping = pack().cancel();
+    await until(() => downloader.cancelled.isNotEmpty);
+    downloader.enqueued.clear();
+    final started = pack().start(_text);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(downloader.enqueued, isEmpty);
+    takingBack.complete();
+    await stopping;
+    await started;
+    expect(downloader.running[group], isNotEmpty);
+    expect((await progress()).active, isTrue);
+  });
+
+  test("stopped from the notification, the download stays stopped", () async {
+    await progress();
+    await pack().start(_text);
+    // One part the system did not know the notification by.
+    downloader.stopFromNotification(group, left: [parts().last.path]);
+    await until(() => downloader.cancelled.isNotEmpty);
+    await until(() => downloader.running[group] == null);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect((await progress()).active, isFalse);
+    expect(await wantedStore().wanted(), isNull);
+    downloader.enqueued.clear();
+    expect(await carryOnDownloads(container), isFalse);
+    container.dispose();
+    container = open();
+    await progress();
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(downloader.enqueued, isEmpty);
+  });
+
+  test('a late cancel of an earlier request, or one for want of a '
+      'connection, stops nothing', () async {
+    await progress();
+    await pack().start(_text);
+    final running = [...downloader.running[group]!];
+    downloader.stopFromNotification(group, request: 'earlier', left: running);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    server.offline = true;
+    downloader.stopFromNotification(group, left: running);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(downloader.cancelled, isEmpty);
+    expect((await progress()).active, isTrue);
+    expect(await wantedStore().wanted(), isNotNull);
+  });
+
+  test('with the app closed, a part cancelled by the notification forgets the '
+      'request', () async {
+    await progress();
+    await pack().start(_text);
+    TaskStatusUpdate cancelled(String request) => TaskStatusUpdate(
+      DownloadTask(
+        url: 'https://example.com/part',
+        directory: 'mushaf/svg/hafs-kfqc/pack',
+        displayName: request,
+      ),
+      TaskStatus.canceled,
+    );
+    Future<void> heard(String request, {bool reachable = true}) =>
+        forgetStoppedPart(
+          cancelled(request),
+          root,
+          reachable: (_) async => reachable,
+        );
+    await heard('earlier');
+    await heard(downloader.requests[group]!, reachable: false);
+    expect(await wantedStore().wanted(), isNotNull);
+    // Carried on while the server is looked up: the new request stays.
+    await forgetStoppedPart(
+      cancelled(downloader.requests[group]!),
+      root,
+      reachable: (_) async {
+        await wantedStore().setWanted(_text);
+        return true;
+      },
+    );
+    expect(await wantedStore().wanted(), isNotNull);
+    await heard((await wantedStore().wantedRequest())!);
+    expect(await wantedStore().wanted(), isNull);
+  });
+
+  test('a part that fails while the download is being stopped is no '
+      'failure', () async {
+    await progress();
+    await pack().start(_text);
+    final part = parts().first.path;
+    final takingBack = downloader.takingBack = Completer<void>();
+    final stopping = pack().cancel();
+    await until(() => downloader.cancelled.isNotEmpty);
+    downloader.finish(group, part, ok: false);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    takingBack.complete();
+    await stopping;
+    await settled();
+    expect((await progress()).failed, isFalse);
+  });
+
+  test('stopped while the background works out what is missing, nothing is '
+      'asked for', () async {
+    await progress();
+    await pack().start(_text);
+    downloader.running.clear();
+    downloader.enqueued.clear();
+    final handOver = downloader.handOver = Completer<void>();
+    final carried = carryOnDownloads(container);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await wantedStore().setWanted(null);
+    handOver.complete();
+    await carried;
+    expect(downloader.running[group], isNull);
   });
 
   for (final stop in ['pause', 'cancel']) {

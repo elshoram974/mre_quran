@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:background_downloader/background_downloader.dart';
 import 'package:meta/meta.dart';
@@ -33,6 +34,10 @@ typedef PackFileResult = ({
   bool ok,
   bool noInternet,
 });
+
+/// A part of [group] that was cancelled, of the download asked for as
+/// [request] (see [PackDownloader.enqueue]).
+typedef PackStop = ({String group, String request});
 
 /// The words of a download's one notification.
 @immutable
@@ -108,6 +113,11 @@ abstract interface class PackDownloader {
   /// How far each running file has come, as it moves.
   Stream<PackTransfer> get transfers;
 
+  /// Every part that was cancelled. The notification's own Cancel button
+  /// cancels parts without the app asking, and this is how it is heard; the
+  /// app's own cancels are told here too.
+  Stream<PackStop> get stops;
+
   /// Asks the person for permission to show the download's notification, if
   /// the platform wants it. Called when a download starts, never at launch.
   Future<void> requestNotifications();
@@ -119,12 +129,14 @@ abstract interface class PackDownloader {
   /// Starts downloading [files] as one [group], several at a time, under one
   /// notification: its progress bar counts the files that have ended (on
   /// Android), and it says the download is complete only when the last one
-  /// has arrived, or that it failed when one could not be fetched.
+  /// has arrived, or that it failed when one could not be fetched. Each part
+  /// carries [request], the name of what asked for it.
   Future<void> enqueue(
     String group,
     Iterable<PackFile> files,
-    PackNotificationText text,
-  );
+    PackNotificationText text, {
+    String request = '',
+  });
 
   /// Gives [group]'s notification its words. [enqueue] does it; a new run of
   /// the app must too, before a part it held is tried again, or that try is
@@ -228,6 +240,20 @@ class BackgroundPackDownloader implements PackDownloader {
       ).hasMatch(error?.description ?? '');
 
   @override
+  Stream<PackStop> get stops => _updates
+      .where((update) => update is TaskStatusUpdate)
+      .cast<TaskStatusUpdate>()
+      // Only Android has the button; iOS also reports what the system drops
+      // when the app is swiped away as cancelled.
+      .where(
+        (update) => Platform.isAndroid && update.status == TaskStatus.canceled,
+      )
+      .map(
+        (update) =>
+            (group: update.task.group, request: update.task.displayName),
+      );
+
+  @override
   Stream<PackTransfer> get transfers => _updates
       .where((update) => update is TaskProgressUpdate)
       .cast<TaskProgressUpdate>()
@@ -277,12 +303,12 @@ class BackgroundPackDownloader implements PackDownloader {
   Future<void> enqueue(
     String group,
     Iterable<PackFile> files,
-    PackNotificationText text,
-  ) async {
-    await _configure();
+    PackNotificationText text, {
+    String request = '',
+  }) async {
     // What is still on the books is dropped, so the same file is never
     // fetched twice at once.
-    await _downloader.cancelAll(group: group);
+    await cancel(group);
     describe(group, text);
     // Where the parts go, for unpacking them where no plugin can say.
     final support = (await getApplicationSupportDirectory()).path;
@@ -302,6 +328,7 @@ class BackgroundPackDownloader implements PackDownloader {
           updates: Updates.statusAndProgress,
           retries: 3,
           metaData: support,
+          displayName: request,
           options: TaskOptions(onTaskFinished: unpackArrivedPart),
         ),
     ]);
@@ -329,9 +356,20 @@ class BackgroundPackDownloader implements PackDownloader {
     ];
   }
 
+  /// The most times [cancel] goes over a group. The plugin cancels one part
+  /// after another and gives up at the first it cannot, leaving the rest to
+  /// run.
+  static const int _cancelRounds = 5;
+
   @override
   Future<void> cancel(String group) async {
     await _configure();
-    await _downloader.cancelAll(group: group);
+    for (var round = 0; round < _cancelRounds; round++) {
+      await _downloader.cancelAll(group: group);
+      if ((await _downloader.allTasks(group: group)).isEmpty) break;
+    }
+    // The plugin's reset goes by the group, over every part the system holds,
+    // so none is left behind by the rounds above.
+    await _downloader.reset(group: group);
   }
 }

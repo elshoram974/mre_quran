@@ -208,6 +208,8 @@ Future<bool> carryOnDownloads(ProviderContainer container) async {
       final asked = await store.wanted();
       if (asked == null) continue;
       final group = MushafPack.groupOf(edition);
+      final request = await store.wantedRequest();
+      if (request == null) continue;
       // What the system still holds goes on by itself.
       if ((await downloader.pending(group)).isEmpty) {
         await store.install(keepUnlisted: true);
@@ -216,8 +218,15 @@ Future<bool> carryOnDownloads(ProviderContainer container) async {
           continue;
         }
         final missing = await store.missing();
+        // Stopped while what is missing was worked out, or while the system
+        // took the parts: this runs beside the app.
+        if (await store.wantedRequest() != request) continue;
         if (missing.isNotEmpty) {
-          await downloader.enqueue(group, missing, asked);
+          await downloader.enqueue(group, missing, asked, request: request);
+          if (await store.wantedRequest() == null) {
+            await downloader.cancel(group);
+            continue;
+          }
         }
       }
       waiting = true;
@@ -321,6 +330,11 @@ class MushafPack extends AsyncNotifier<PackProgress> {
   /// then would find none running yet; it waits for the hand-over instead.
   Future<void>? _handing;
 
+  /// Set while a stop is taking the parts back from the system, which takes
+  /// one after another. They are still listed meanwhile, so a reading of the
+  /// disk, and a new hand-over, wait for it.
+  Future<void>? _stopping;
+
   /// Counts the times the download was paused, stopped or deleted. A hand-over
   /// begun before one is left undone, however far it had got.
   int _stops = 0;
@@ -338,6 +352,7 @@ class MushafPack extends AsyncNotifier<PackProgress> {
     _noInternet = false;
     final results = _downloader.results.listen(_onResult);
     final transfers = _downloader.transfers.listen(_onTransfer);
+    final stops = _downloader.stops.listen((stop) => unawaited(_onStop(stop)));
     // The system goes on downloading while the app is away. Whatever screen
     // shows the pack, what finished meanwhile is collected when the app
     // comes back.
@@ -347,6 +362,7 @@ class MushafPack extends AsyncNotifier<PackProgress> {
     ref.onDispose(() {
       results.cancel();
       transfers.cancel();
+      stops.cancel();
       lifecycle.dispose();
       _timer?.cancel();
     });
@@ -495,13 +511,15 @@ class MushafPack extends AsyncNotifier<PackProgress> {
   /// again.
   Future<void> _show() async {
     while (ref.mounted) {
-      if (_handing case final handing?) {
-        await handing;
+      if (_handing ?? _stopping case final busy?) {
+        await busy;
         continue;
       }
       final run = _run;
       final progress = await _read();
-      if (run == _run && _handing == null) return _set(progress);
+      if (run == _run && _handing == null && _stopping == null) {
+        return _set(progress);
+      }
     }
   }
 
@@ -520,6 +538,27 @@ class MushafPack extends AsyncNotifier<PackProgress> {
     }
   }
 
+  /// A part was cancelled. When the app did not ask for it, the person
+  /// pressed Cancel on the notification: that stops the download as the
+  /// app's own button does. The system takes back only the parts it knows the
+  /// notification by, so the rest is stopped here.
+  Future<void> _onStop(PackStop stop) async {
+    if (stop.group != group || !(state.value?.active ?? false)) return;
+    final stops = _stops;
+    try {
+      final request = await _store.wantedRequest();
+      // With no request kept, it was forgotten already, unless the next one
+      // is just being handed over.
+      if (request == null ? _handing != null : request != stop.request) return;
+      // A connection that dropped can end a part as cancelled too.
+      if (!ref.mounted || await _offline()) return;
+      if (!ref.mounted || stops != _stops) return;
+      if (state.value?.active ?? false) await cancel();
+    } on Object catch (error) {
+      AppLogger.debug('Pack stop failed: ${error.runtimeType}');
+    }
+  }
+
   /// A part waits to be tried again: without a connection, the download says
   /// it is waiting for one.
   Future<void> _showHeld() async {
@@ -533,6 +572,8 @@ class MushafPack extends AsyncNotifier<PackProgress> {
   /// A file ended: note it, and read the disk once things have settled.
   void _onResult(PackFileResult result) {
     if (result.group != group) return;
+    // A part that fails while the download is being stopped is no failure.
+    if (!result.ok && _stopping != null) return;
     if (result.ok) {
       _transfers[result.path] = 1;
       _unanswered = false;
@@ -701,8 +742,8 @@ class MushafPack extends AsyncNotifier<PackProgress> {
     bool stopped() => stops != _stops;
     // One hand-over at a time: one being undone must not take back the parts
     // of the next.
-    while (_handing != null) {
-      await _handing;
+    while (_handing != null || _stopping != null) {
+      await (_handing ?? _stopping);
     }
     if (stopped()) return null;
     final handed = Completer<void>();
@@ -715,7 +756,7 @@ class MushafPack extends AsyncNotifier<PackProgress> {
       if (stopped()) return null;
       // Kept before the hand-over, which takes seconds for a whole reading:
       // closing the app meanwhile does not lose the request.
-      await _store.setWanted(text);
+      final request = await _store.setWanted(text);
       if (stopped()) {
         await _store.setWanted(null);
         return null;
@@ -726,7 +767,7 @@ class MushafPack extends AsyncNotifier<PackProgress> {
           onWaiting?.call();
         }
         _sizes.addAll({for (final file in missing) file.path: file.bytes});
-        await _downloader.enqueue(group, missing, text);
+        await _downloader.enqueue(group, missing, text, request: request);
         // Stopped while the system was taking the parts: taken back.
         if (stopped()) {
           await _downloader.cancel(group);
@@ -753,23 +794,8 @@ class MushafPack extends AsyncNotifier<PackProgress> {
     _run++;
     _stops++;
     _paused = true;
-    await _store.setWanted(null);
-    await _downloader.cancel(group);
-    _run++;
-    _transfers.clear();
-    _sizes.clear();
-    _ended.clear();
-    // Said at once, even while arrived parts are still being unpacked; the
-    // progress falls back to the pages kept, which is where carrying on
-    // starts from.
-    _set(
-      (state.value ?? current).copyWith(
-        active: false,
-        paused: true,
-        transfer: 0,
-        waiting: false,
-      ),
-    );
+    _showStopped(paused: true);
+    await _takeBack();
     await _install();
   }
 
@@ -780,9 +806,8 @@ class MushafPack extends AsyncNotifier<PackProgress> {
     _paused = false;
     _failed = false;
     _noInternet = false;
-    await _store.setWanted(null);
-    await _downloader.cancel(group);
-    _run++;
+    _showStopped(paused: false);
+    await _takeBack();
     await _show();
   }
 
@@ -793,9 +818,49 @@ class MushafPack extends AsyncNotifier<PackProgress> {
     _paused = false;
     _failed = false;
     _noInternet = false;
-    await _downloader.cancel(group);
+    _showStopped(paused: false);
+    await _takeBack();
     await _store.deleteAll();
     _run++;
     await _show();
+  }
+
+  /// Says at once that nothing is downloading: taking a whole reading's parts
+  /// back takes the system a while, and the button pressed must be seen to
+  /// work. The progress falls back to the pages kept, which is where carrying
+  /// on starts from.
+  void _showStopped({required bool paused}) {
+    _transfers.clear();
+    _sizes.clear();
+    _ended.clear();
+    final current = state.value;
+    if (current == null) return;
+    _set(
+      current.copyWith(
+        active: false,
+        paused: paused,
+        failed: false,
+        noInternet: false,
+        transfer: 0,
+        waiting: false,
+      ),
+    );
+  }
+
+  /// Forgets the request and takes its parts back from the system.
+  Future<void> _takeBack() async {
+    while (_stopping != null) {
+      await _stopping;
+    }
+    final done = Completer<void>();
+    _stopping = done.future;
+    try {
+      await _store.setWanted(null);
+      await _downloader.cancel(group);
+    } finally {
+      _run++;
+      _stopping = null;
+      done.complete();
+    }
   }
 }

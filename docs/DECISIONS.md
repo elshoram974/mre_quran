@@ -3472,3 +3472,15 @@ for each prayer stand.
 - **Cause:** once the middle of the night or the start of its last third had passed, its text vanished and left the bare
   icon.
 - **Decision:** a passed moment says its name and time until Fajr. A passed sunrise removes its whole row.
+
+## D-216: Stopping a Mushaf download is immediate and lasting (2026-12-23)
+
+- **Asked:** the owner: cancelling the download does not stop it.
+- **Cause:** the screen changed only after the system had taken every part back, one by one; the notification's own
+  Cancel was ignored, so the next launch or the background job asked for the download again.
+- **Decision:** stop, pause and delete show their state before the parts are taken back, and a new start waits until
+  they are. Each request is named in `wanted.json` and in its parts. On Android, a part cancelled from the
+  notification (of the current request, with a connection) stops the download as the app's button does, with the app
+  open or closed. The background job re-checks the request before and after it queues parts. iOS notification cancels
+  are not read, since iOS also reports system drops as cancelled.
+- **Open:** not checked on a phone. Android's notification may still say the download is complete after a stop.
