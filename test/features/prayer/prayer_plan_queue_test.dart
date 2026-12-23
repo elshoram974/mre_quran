@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler_provider.dart';
 import 'package:mre_quran/core/time/ticking_clock.dart';
-import 'package:mre_quran/features/prayer/application/place_search_provider.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_alerts.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
@@ -13,6 +12,8 @@ import 'package:mre_quran/features/settings/application/settings_provider.dart';
 import '../../helpers/adhkar_fixtures.dart';
 import '../../helpers/memory_settings_repository.dart';
 import '../../helpers/prayer_soon_fixtures.dart';
+
+import 'package:mre_quran/core/maps/place_name_provider.dart';
 
 /// Counts the plans made (each starts by reading what is pending), and holds
 /// the first one until [release] completes.

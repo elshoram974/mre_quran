@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/core/maps/map_services.dart';
@@ -27,7 +29,7 @@ void main() {
     google = FakeGoogleMosqueSource()..mosques = [googleOnly, googleNear];
   });
 
-  Future<NearbyMosques> search({bool maps = true, int radius = 0}) async {
+  ProviderContainer containerFor({bool maps = true}) {
     final container = ProviderContainer(
       retry: (_, _) => null,
       overrides: [
@@ -40,13 +42,26 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
-    final provider = nearbyMosquesProvider((
-      latitude: 30.04,
-      longitude: 31.24,
-      radius: radius,
-    ));
-    container.listen(provider, (_, _) {});
-    return container.read(provider.future);
+    return container;
+  }
+
+  Future<NearbyMosques> search({bool maps = true, int radius = 0}) =>
+      completeSearch(containerFor(maps: maps), (
+        latitude: 30.04,
+        longitude: 31.24,
+        radius: radius,
+      ));
+
+  /// Every list the automatic search gives, as it gives it.
+  List<NearbyMosques> watch() {
+    final given = <NearbyMosques>[];
+    containerFor().listen(
+      nearbyMosquesProvider((latitude: 30.04, longitude: 31.24, radius: 0)),
+      (_, next) {
+        if (next.value case final found?) given.add(found);
+      },
+    );
+    return given;
   }
 
   List<String> ids(NearbyMosques nearby) => [
@@ -112,5 +127,80 @@ void main() {
     osm.failure = const MosqueSourceException('down', offline: true);
     google.failure = const MosqueSourceException('down', offline: true);
     await expectLater(search(), throwsA(isA<MosqueSourceException>()));
+  });
+
+  test('lists Google\'s at once while the map is slow, then merges', () async {
+    final hold = Completer<void>();
+    osm.hold = hold.future;
+    final given = watch();
+    await pumpEventQueue();
+    expect(given.single.complete, isFalse);
+    expect(ids(given.single), ['google/b', 'google/a']);
+    hold.complete();
+    await pumpEventQueue();
+    expect(given.last.complete, isTrue);
+    expect(ids(given.last), ['google/b', 'google/a', 'way/2']);
+    expect(google.asked, hasLength(1));
+    expect(osm.asked.map((asked) => asked.$3), [500, 1000, 3000]);
+  });
+
+  test('lists the map\'s at once while Google is slow, then merges', () async {
+    final hold = Completer<void>();
+    google.hold = hold.future;
+    osm.byRadius = {
+      500: [near],
+    };
+    final given = watch();
+    await pumpEventQueue();
+    expect(given.single.complete, isFalse);
+    expect(ids(given.single), ['node/1']);
+    // Google is waited for before a wider circle is asked.
+    expect(osm.asked, hasLength(1));
+    google.mosques = [
+      googleOnly,
+      googleNear,
+      googleMosqueAt('c', 30.043, 31.24, name: 'مسجد ثالث'),
+    ];
+    hold.complete();
+    await pumpEventQueue();
+    expect(given.last.complete, isTrue);
+    expect(ids(given.last), ['google/b', 'google/a', 'google/c']);
+    expect(given.last.mosques[1].mapEntry, near);
+    expect(given.last.radius, 500);
+    expect(osm.asked, hasLength(1));
+  });
+
+  test('keeps Google\'s list when the map fails after it', () async {
+    final hold = Completer<void>();
+    osm
+      ..hold = hold.future
+      ..failure = const MosqueSourceException('down');
+    final given = watch();
+    await pumpEventQueue();
+    hold.complete();
+    await pumpEventQueue();
+    expect(given.last.complete, isTrue);
+    expect(ids(given.last), ['google/b', 'google/a']);
+  });
+
+  test('finishes with what it has when the map fails after listing', () async {
+    final hold = Completer<void>();
+    google
+      ..hold = hold.future
+      ..failure = const MosqueSourceException('down');
+    osm
+      ..byRadius = {
+        500: [near],
+      }
+      ..failingRadii = {1000};
+    final given = watch();
+    await pumpEventQueue();
+    hold.complete();
+    await pumpEventQueue();
+    expect(given.last.complete, isTrue);
+    expect(ids(given.last), ['node/1']);
+    // Only what was searched is claimed.
+    expect(given.last.radius, 500);
+    expect(osm.asked.map((asked) => asked.$3), [500, 1000]);
   });
 }

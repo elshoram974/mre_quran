@@ -9,13 +9,12 @@ import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/links/link_opener.dart';
 import '../../../core/layout/adaptive_layout.dart';
-import '../../../core/maps/google_storage.dart';
+import '../../../core/maps/google_storage.dart' show PlaceSource;
 import '../../../core/maps/map_services.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_icon_badge.dart';
 import '../../../core/widgets/app_late.dart';
-import '../../../core/widgets/app_map_credit.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_section_header.dart';
@@ -24,7 +23,6 @@ import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/app_tag.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../../core/widgets/empty_state.dart';
-import '../../../core/widgets/place_name_credit.dart';
 import '../../prayer/application/prayer_provider.dart';
 import '../../settings/application/digits_provider.dart';
 import '../../settings/application/settings_provider.dart';
@@ -132,7 +130,12 @@ class _MosquesPageState extends ConsumerState<MosquesPage> {
     }
     return AppPageScaffold(
       title: l10n.mosquesTitle,
-      loading: prayer.isLoading || (nearby?.isLoading ?? false) || locating,
+      loading:
+          prayer.isLoading ||
+          (nearby?.isLoading ?? false) ||
+          // One source is listed and the other still awaited.
+          nearby?.value?.complete == false ||
+          locating,
       body: body,
     );
   }
@@ -168,8 +171,11 @@ class _Mosques extends ConsumerWidget {
     final error = nearby.error;
     // Whether the search asks Google too, which the privacy note says.
     final google = ref.watch(googleMapsAvailableProvider).value ?? false;
+    final namedByGoogle =
+        place.name != null && place.nameSource == PlaceSource.google;
     void retry() => ref.invalidate(nearbyMosquesProvider(search));
-    final notes = found == null
+    // Asked for the radius the search settles on, not for one still growing.
+    final notes = found == null || !found.complete
         ? const <MapNote>[]
         : ref
                   .watch(
@@ -228,14 +234,29 @@ class _Mosques extends ConsumerWidget {
               ),
             )
           else ...[
-            if (found.mosques.any((mosque) => mosque.fromGoogle)) ...[
-              MosqueAttribution(mosques: found.mosques),
-              const SizedBox(height: AppTokens.spaceSmall),
-            ],
             for (final mosque in found.mosques) ...[
               _MosqueTile(mosque: mosque, nearby: found),
               const SizedBox(height: AppTokens.spaceSmall),
             ],
+          ],
+          // One line for every source on the page: the mosques', and the
+          // place name's where Google gave it.
+          if (found != null || error != null || namedByGoogle) ...[
+            const SizedBox(height: AppTokens.spaceMedium),
+            Center(
+              child: MosqueAttribution(
+                mosques: found?.mosques ?? const [],
+                google: namedByGoogle,
+                openStreetMap:
+                    (place.name != null &&
+                        place.nameSource == PlaceSource.openStreetMap) ||
+                    found == null ||
+                    found.mosques.isEmpty ||
+                    notes.isNotEmpty ||
+                    found.mosques.any((mosque) => mosque.onOpenStreetMap),
+                copyright: true,
+              ),
+            ),
           ],
           if (found != null && notes.isNotEmpty) ...[
             const SizedBox(height: AppTokens.spaceLarge),
@@ -254,8 +275,6 @@ class _Mosques extends ConsumerWidget {
               google ? l10n.mosquesPrivacyNoteGoogle : l10n.mosquesPrivacyNote,
               icon: Icons.info_outline,
             ),
-            const SizedBox(height: AppTokens.spaceMedium),
-            const Center(child: AppMapCredit()),
           ],
         ],
       ),
@@ -324,18 +343,9 @@ class _PlaceCard extends ConsumerWidget {
               const AppIconBadge(Icons.my_location, emphasized: true),
               const SizedBox(width: AppTokens.spaceMedium),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name == null
-                          ? l10n.mosquesNearYou
-                          : l10n.mosquesNear(name),
-                      style: theme.textTheme.titleMedium,
-                    ),
-                    if (name != null && place.nameSource == PlaceSource.google)
-                      const PlaceNameCredit(),
-                  ],
+                child: Text(
+                  name == null ? l10n.mosquesNearYou : l10n.mosquesNear(name),
+                  style: theme.textTheme.titleMedium,
                 ),
               ),
             ],
@@ -388,7 +398,9 @@ class _PlaceCard extends ConsumerWidget {
           ],
           const SizedBox(height: AppTokens.spaceMedium),
           _RadiusField(radius: radius),
-          if (result != null && result.mosques.isNotEmpty) ...[
+          if (result != null &&
+              result.complete &&
+              result.mosques.isNotEmpty) ...[
             const SizedBox(height: AppTokens.spaceMedium),
             Wrap(
               spacing: AppTokens.spaceSmall,
@@ -504,11 +516,7 @@ class _MosqueTile extends ConsumerWidget {
       icon: Icons.mosque_outlined,
       title: mosqueName(context, mosque),
       subtitle: mosque.address,
-      footer: MosqueAttribution(
-        mosques: [mosque],
-        openStreetMap: mosque.onOpenStreetMap,
-        links: false,
-      ),
+      footer: MosqueSourceMarks(mosque: mosque),
       trailing: AppTag(
         distance,
         icon: Icons.near_me_outlined,

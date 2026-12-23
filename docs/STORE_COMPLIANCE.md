@@ -32,12 +32,12 @@ the store sees no location foreground service.
   the words typed in the map's search (from three letters, after a pause in typing, or on the search key) go first to
   Google's Places API (Autocomplete) with the app's language, the middle of the map rounded to about 1 km when a place is
   on it, a random session token that is not tied to the person, and the app's Maps key and identity; the id of the place
-  picked goes to Place Details for its point. A chosen or detected place, rounded to about 100 m, goes first to Google's
-  Geocoding API to be named, with the app's language and the same key and identity. Only when Google gives nothing
-  (not enabled, over its quota, slow, or no answer for the words) do the same things go to OpenStreetMap: the typed
-  words to Photon (photon.komoot.io, run by komoot) and the place to Nominatim, as before D-184, with the app's name
-  in the request and the IP address any server sees. The phone's own geocoder (Google's or Apple's) gets them only when
-  these cannot answer. Nothing says who the person is. What is kept: the saved place's name (the Geocoding API's
+  picked goes to Place Details for its point. Only when Google gives nothing for the words (not enabled, over its
+  quota, slow, no result) do they go to Photon (photon.komoot.io, run by komoot). A chosen or detected place, rounded to
+  about 100 m, is **always** sent to OpenStreetMap's Nominatim to be named (D-225), with the app's language, the app's
+  name in the request and the IP address any server sees; where the app draws Google's map it is sent at the same time
+  to Google's Geocoding API, with the same key and identity, and Google's name is preferred. The phone's own geocoder
+  (Google's or Apple's) gets the place only when neither answers. Nothing says who the person is. What is kept: the saved place's name (the Geocoding API's
   address text may be kept for the person's own screens, Service Specific Terms 6.3.2), shown with «Google Maps» when it
   is Google's; the text of Google's suggestions is never kept. Declare approximate location as shared with third
   parties for app functionality, and review whether the typed words must be declared as "search history"
@@ -79,7 +79,7 @@ the store sees no location foreground service.
 
 ## Apple App Privacy
 
-- **Location:** review both coarse and precise location and Google Maps SDK data handling in App Privacy before release; the nearest mosques send an approximate place to OpenStreetMap (D-112) and to Google's Places API (D-142), opening one of Google's mosques sends its place ID to Google, and the map's search and the place's name send the typed words and an approximate place first to Google's Places and Geocoding APIs and, when Google gives nothing, to Photon (komoot) and Nominatim (D-128, D-184). The `NSLocationWhenInUseUsageDescription` text is in `ios/Runner/Info.plist`.
+- **Location:** review both coarse and precise location and Google Maps SDK data handling in App Privacy before release; the nearest mosques send an approximate place to OpenStreetMap (D-112) and to Google's Places API (D-142), opening one of Google's mosques sends its place ID to Google, the map's search sends the typed words first to Google's Places API and, when Google gives nothing, to Photon (komoot) (D-128, D-184), and naming a place sends an approximate place to Nominatim and, at the same time, to Google's Geocoding API (D-225). The `NSLocationWhenInUseUsageDescription` text is in `ios/Runner/Info.plist`.
 - **Motion:** the `NSMotionUsageDescription` text is in `ios/Runner/Info.plist`. Nothing from the sensors is collected, so nothing is declared for it.
 - **Crash data (Crashlytics):** "Crash Data" and "Other Diagnostic Data", used for App Functionality, not
   linked to the person, not used for tracking.
@@ -108,8 +108,11 @@ Google Maps Platform terms that the mosques' list must keep to; check after any 
 
 - Places results are shown only where the app draws Google's map (never on a Huawei phone or another without Google
   services), and a place of Google's opens in Google Maps, never Apple Maps or another map app.
-- «Google Maps», untranslated and on one line, stands with the list, each of Google's rows, a mosque's sheet and the
-  block of what Google says it has, and so does any other provider Google names in `attributions`.
+- «Google Maps», untranslated and on one line, stands in the one line of sources at the end of the list (also when
+  only the place's name on that page is Google's), on a mosque's sheet and on the block of what Google says it has,
+  and so does any other provider Google names in `attributions`. Each row shows which sources have the mosque with
+  two plain Material Icons glyphs, the same ones that line names in words, each with a spoken label; no logo of
+  Google's or OpenStreetMap's is drawn (D-226).
 - What Google says of a mosque is shown apart from what OpenStreetMap says, each under its own name.
 - Toilets and parking are billed as Place Details Enterprise + Atmosphere (1,000 free a month, then US$25 per 1,000,
   checked 2026-12-23): asked only when a mosque is opened. The daily quota is per method and project, so

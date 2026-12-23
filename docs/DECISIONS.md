@@ -3588,6 +3588,61 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
   shows nothing; a kept copy above the version asked and above the bundled one is fetched again; where agreement comes
   first, push is joined only once this app's policy is agreed to.
 
+## D-225: A place is named by Google and OpenStreetMap asked together (2026-12-23)
+
+- **Asked:** the owner: the place's name on the map debounced; when Google's lookup does not work, something that is not
+  Google Cloud answers, or both are asked at once so the other answer is ready. Amends D-184 and D-128 for **naming
+  only**: the search's suggestions and the mosques are as they were.
+- **One lookup, in core:** `placeNameSourceProvider` (`lib/core/maps/place_name_provider.dart`) is what every screen
+  uses (prayer place, map picker, mosques). `PlaceNameSource` takes coordinates and can be told the answer is no longer
+  wanted (`place_name.dart`; the services in `place_name_sources.dart`).
+- **The race (`ParallelPlaceNameSource`):** Google's Geocoding API and OpenStreetMap's Nominatim are asked together.
+  Google's name is used when it comes within 1.5 seconds; after that, the first name either gives. A Google that fails
+  at once costs no waiting. The phone's own geocoder is asked only when neither has a name. Without Google Play
+  services Nominatim is asked alone, as before. A slow Google is not cancelled, so its circuit breaker still counts it.
+- **The moving pin (`PlaceNamer`):** looked up 500 ms after the pin stops; only the latest question is answered, and the
+  one before it is dropped. When no one can name the point, the card shows the coordinates and says so.
+- **Nominatim's policy:** at most one request a second, now also when callers ask together (`OsmHttp.spaceNominatim`
+  had let two waiting callers through at once); the app's name in the User-Agent, nothing about the person; names found
+  are kept in memory. 
+- **Credit (amends D-184):** no label stands under a place's name. The prayer page, the calculation settings and the
+  picker's card carry one quiet line naming the source of the name shown (`PlaceNameCredit`, the mosques page's
+  glyphs): «Google Maps», or OpenStreetMap's attribution with its link.
+- **Cost and limit:** Nominatim is now asked for every naming, not only when Google fails. Its policy limits the whole
+  application, all phones together, to about one request a second: if the app grows past that, it needs its own
+  server or a paid provider, or this goes back to asking Nominatim only after Google has been slow or has failed.
+- **What leaves the phone (changed):** the point, rounded to about 100 m, and the app's language now go to Nominatim
+  every time a place is named, and to Google at the same time where its map is drawn. `assets/legal/privacy.html` and
+  `docs/STORE_COMPLIANCE.md` say so. The policy is 4, the same text in the app
+  and in `mre_quran_global/privacy/`. **The owner still has to:** commit and push that page before a build with it goes
+  out.
+
+## D-226: The nearest mosques are listed as each source answers, marked by glyphs (2026-12-23)
+
+- **Asked:** the owner: ask Google and OpenStreetMap side by side, show on each card a small mark of each source that
+  has the mosque, drop the bare «Google Maps» lines, and never word it as if Google were the only source. Amends D-142
+  and D-220.
+- **As they answer:** the first answer is listed at once and the other merged in when it comes; the list is always made
+  from both raw answers, never merged into a partial one. A list that came from OpenStreetMap first never narrows. One
+  that came from Google first may lose its farthest rows, when OpenStreetMap shows that a smaller circle holds enough.
+  Counts, the radius tag and the pending notes wait for both. If
+  OpenStreetMap fails after something was listed, the list is finished with what has come. The requests are those of D-142 and D-191: Google once a
+  search, OpenStreetMap the same circles.
+- **Merge:** a match by name wins over one by closeness. Closeness alone joins only an entry of Google's to one of
+  OpenStreetMap's, and one only: two unnamed neighbours stay two.
+- **Marks:** two plain Material Icons (Apache 2.0, in the licences already): a pin (`place_outlined`) for Google Maps
+  and a globe (`public`) for OpenStreetMap, each spoken by name («من …»). No logo of either is drawn: the OSMF
+  [trademark policy](https://osmfoundation.org/wiki/Trademark_Policy) needs a licence for theirs, and Google's
+  [attribution](https://developers.google.com/maps/documentation/places/web-service/policies) asks for its official
+  logo or the words «Google Maps» (its page says nothing of other marks), so the words stay on the page and the glyphs
+  only tell the rows apart. Google's official logo file is an option not taken.
+- **The words:** one line right after the last mosque names the sources shown, each after its glyph: «Google Maps» (also
+  when only the place's name is Google's, D-184), Google's other providers, and «Map data © OpenStreetMap
+  contributors», which opens the copyright page. It takes the place of the credit under the title, above the list and
+  behind the ⓘ on this page. Google asks to «position
+  attribution near the top or bottom of the content, and within the same visual container».
+- **Privacy:** nothing new leaves the phone for the mosques.
+
 ## D-227: Every download goes on when the app is closed, and can be stopped (2026-12-23)
 
 - **Asked:** the owner: every download goes on when the app is closed, can be stopped, and simply works.

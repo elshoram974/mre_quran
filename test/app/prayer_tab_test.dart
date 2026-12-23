@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/app/quran_app.dart';
 import 'package:mre_quran/app/router.dart';
+import 'package:mre_quran/core/maps/place_name_provider.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler_provider.dart';
 import 'package:mre_quran/core/theme/app_tokens.dart';
 import 'package:mre_quran/core/widgets/app_inert.dart';
@@ -63,6 +64,7 @@ Future<ProviderContainer> _pump(
         MemoryPrayerAlarmsRepository(),
       ),
       prayerAlarmPlatformProvider.overrideWithValue(FakePrayerAlarmPlatform()),
+      placeNameSourceProvider.overrideWithValue(FakePlaceNameSource()),
       prayerRepositoryProvider.overrideWithValue(
         MemoryPrayerRepository()
           ..place = place

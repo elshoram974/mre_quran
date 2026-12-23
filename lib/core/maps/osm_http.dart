@@ -27,15 +27,21 @@ class OsmHttp {
   /// When Nominatim was last asked.
   static DateTime? _lastAsked;
 
-  /// Waits until Nominatim may be asked again.
-  static Future<void> spaceNominatim() async {
-    final last = _lastAsked;
-    if (last != null) {
+  /// Waits until Nominatim may be asked again. Callers waiting together are
+  /// let through one a second. False when [unwanted] says so, which leaves
+  /// the turn to the next.
+  static Future<bool> spaceNominatim({bool Function()? unwanted}) async {
+    while (true) {
+      if (unwanted?.call() ?? false) return false;
+      final last = _lastAsked;
+      if (last == null) break;
       // Either way round: the phone's clock may have been set back.
       final since = DateTime.now().difference(last).abs();
-      if (since < _spacing) await Future<void>.delayed(_spacing - since);
+      if (since >= _spacing) break;
+      await Future<void>.delayed(_spacing - since);
     }
     _lastAsked = DateTime.now();
+    return true;
   }
 
   /// Sends [method] to [uri], with [body] of [type] when given; returns the

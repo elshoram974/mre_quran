@@ -7,10 +7,8 @@ import 'package:mre_quran/core/maps/google_storage.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler_provider.dart';
 import 'package:mre_quran/core/time/ticking_clock.dart';
-import 'package:mre_quran/features/prayer/application/place_search_provider.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
 import 'package:mre_quran/features/prayer/data/location_source.dart';
-import 'package:mre_quran/features/prayer/data/place_name_source.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_alerts.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_tuning.dart';
@@ -21,6 +19,9 @@ import 'package:mre_quran/features/settings/domain/app_settings.dart';
 import '../../helpers/adhkar_fixtures.dart';
 import '../../helpers/prayer_soon_fixtures.dart';
 import '../../helpers/memory_settings_repository.dart';
+
+import 'package:mre_quran/core/maps/place_name_provider.dart';
+import 'package:mre_quran/core/maps/place_name_sources.dart';
 
 final _cairo = PrayerPlace(30.0444, 31.2357);
 final _now = DateTime(2026, 10, 8, 3);

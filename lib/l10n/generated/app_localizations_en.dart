@@ -451,7 +451,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get creditsPrayer =>
-      'Times are worked out on your device with the adhan library (MIT licence), and the Hijri date with the hijri library (BSD licence). Places are searched and named with OpenStreetMap data (© OpenStreetMap contributors, ODbL) through Photon by komoot and Nominatim, and by your device\'s own service when those cannot answer. The map is Google Maps, or OpenStreetMap where Google Maps cannot run. Your location is never sent to any server of ours.';
+      'Times are worked out on your device with the adhan library (MIT licence), and the Hijri date with the hijri library (BSD licence). Places are searched with Google Maps where it runs, and with OpenStreetMap data (© OpenStreetMap contributors, ODbL) through Photon by komoot. A place is named by Google Maps and by OpenStreetMap\'s Nominatim, and by your device\'s own service when neither can answer. The map is Google Maps, or OpenStreetMap where Google Maps cannot run. The nearest mosques come from OpenStreetMap, and from Google Maps too where it is available. Your location is never sent to any server of ours.';
 
   @override
   String get creditsMagneticModel =>
@@ -893,6 +893,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get prayerMapHint =>
       'Move the map until the tip of the pin points at your place';
+
+  @override
+  String get prayerMapNameFailed =>
+      'Couldn\'t find the name of this place. You can still use this point.';
 
   @override
   String get prayerMapOnline => 'The map and search need the internet.';
@@ -3959,7 +3963,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mosquesPrivacyNoteGoogle =>
-      'To find mosques, your place, rounded to about 100 m, is sent to the free OpenStreetMap service and to Google Maps, with nothing that says who you are. Opening a mosque from Google Maps asks Google what it has.';
+      'To find mosques, your place, rounded to about 100 m, is sent to OpenStreetMap and to Google Maps, with nothing that says who you are.\nOpening a mosque that Google Maps has also asks it what that mosque offers.';
 
   @override
   String get mosquesNearYou => 'Mosques near you';
@@ -3990,6 +3994,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mosquesAttribution => 'Map data © OpenStreetMap contributors';
+
+  @override
+  String mosqueFromSource(String source) {
+    return 'From $source';
+  }
 
   @override
   String get mosqueUnnamed => 'Mosque';

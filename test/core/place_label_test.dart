@@ -5,7 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/core/maps/place_label.dart';
 import 'package:mre_quran/core/maps/place_search.dart';
-import 'package:mre_quran/features/prayer/data/osm_places.dart';
+import 'package:mre_quran/core/maps/place_name_sources.dart';
 
 /// Nominatim's real answers (reverse, zoom 14, in each language), recorded on
 /// 2026-12-21 for twelve places and trimmed to what a name is made of.

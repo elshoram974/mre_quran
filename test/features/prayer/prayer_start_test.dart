@@ -6,10 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/core/maps/google_storage.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler_provider.dart';
 import 'package:mre_quran/core/time/ticking_clock.dart';
-import 'package:mre_quran/features/prayer/application/place_search_provider.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
 import 'package:mre_quran/features/prayer/data/location_source.dart';
-import 'package:mre_quran/features/prayer/data/place_name_source.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_alerts.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
@@ -17,6 +15,10 @@ import 'package:mre_quran/features/settings/application/settings_provider.dart';
 import '../../helpers/adhkar_fixtures.dart';
 import '../../helpers/memory_settings_repository.dart';
 import '../../helpers/prayer_soon_fixtures.dart';
+
+import 'package:mre_quran/core/maps/place_name_provider.dart';
+import 'package:mre_quran/core/maps/place_name.dart';
+import 'package:mre_quran/core/widgets/app_pin_map.dart';
 
 /// A phone whose quiet fix comes only when the test says so.
 class _SlowLocation implements LocationSource {
@@ -51,7 +53,11 @@ class _SlowNames implements PlaceNameSource {
   final Completer<String?> name = Completer<String?>();
 
   @override
-  Future<PlaceName?> nameOf(PrayerPlace place, Locale locale) async {
+  Future<PlaceName?> nameOf(
+    MapPoint place,
+    Locale locale, {
+    Future<void>? cancel,
+  }) async {
     final text = await name.future;
     return text == null ? null : PlaceName(text, PlaceSource.openStreetMap);
   }

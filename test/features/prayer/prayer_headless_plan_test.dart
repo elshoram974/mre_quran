@@ -4,7 +4,6 @@ import 'package:mre_quran/core/notifications/plan_gate.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler_provider.dart';
 import 'package:mre_quran/core/time/ticking_clock.dart';
 import 'package:mre_quran/features/adhan/application/adhan_providers.dart';
-import 'package:mre_quran/features/prayer/application/place_search_provider.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
 import 'package:mre_quran/features/prayer/data/prayer_soon_platform.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_alerts.dart';
@@ -17,6 +16,8 @@ import '../../helpers/adhan_fixtures.dart';
 import '../../helpers/adhkar_fixtures.dart';
 import '../../helpers/memory_settings_repository.dart';
 import '../../helpers/prayer_soon_fixtures.dart';
+
+import 'package:mre_quran/core/maps/place_name_provider.dart';
 
 /// The engine the audio service starts without a screen (when the system
 /// resumes the media session after a restart or an update) runs the app's

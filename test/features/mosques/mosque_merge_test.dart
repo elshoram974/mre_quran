@@ -57,6 +57,28 @@ void main() {
       }
     });
 
+    test('a match by name is preferred to one that is only close', () {
+      final merged = MosqueMerge.merge(
+        [
+          googleMosqueAt('latin', _north(10), 31, name: 'Al-Huda Mosque'),
+          googleMosqueAt('arabic', _north(20), 31, name: 'مسجد النور'),
+        ],
+        [mosqueAt('node/1', 30, 31, name: 'مسجد النور')],
+      );
+      expect(merged.map((m) => m.onOpenStreetMap), [false, true]);
+    });
+
+    test('takes one unnamed neighbour by closeness, not two', () {
+      final merged = MosqueMerge.merge(
+        [googleMosqueAt('a', 30, 31, name: 'مسجد النور')],
+        [
+          mosqueAt('node/1', _north(10), 31),
+          mosqueAt('node/2', _north(25), 31),
+        ],
+      );
+      expect(merged.map((m) => m.id), ['google/a', 'node/2']);
+    });
+
     test('never merges clearly different names, however close', () {
       for (final (google, osm) in [
         ('مسجد النور', 'مسجد النصر'),

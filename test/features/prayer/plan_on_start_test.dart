@@ -8,7 +8,6 @@ import 'package:mre_quran/features/adhan/application/adhan_providers.dart';
 import 'package:mre_quran/features/adhkar/application/adhkar_providers.dart';
 import 'package:mre_quran/features/adhkar/application/reminders_provider.dart';
 import 'package:mre_quran/features/fasting/application/fasting_reminders_provider.dart';
-import 'package:mre_quran/features/prayer/application/place_search_provider.dart';
 import 'package:mre_quran/features/prayer/application/prayer_alarms_provider.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_alarm.dart';
@@ -26,6 +25,8 @@ import '../../helpers/memory_fasting_repository.dart';
 import '../../helpers/memory_settings_repository.dart';
 import '../../helpers/prayer_alarm_fixtures.dart';
 import '../../helpers/prayer_soon_fixtures.dart';
+
+import 'package:mre_quran/core/maps/place_name_provider.dart';
 
 /// Counts what is handed to the notifications plugin or taken back from it.
 class _Phone extends FakeReminderScheduler {

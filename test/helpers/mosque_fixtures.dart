@@ -1,6 +1,27 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mre_quran/features/mosques/application/mosque_providers.dart';
 import 'package:mre_quran/features/mosques/data/google_mosque_source.dart';
 import 'package:mre_quran/features/mosques/data/mosque_source.dart';
 import 'package:mre_quran/features/mosques/domain/mosque.dart';
+
+/// The list of [search] once every source has answered.
+Future<NearbyMosques> completeSearch(
+  ProviderContainer container,
+  MosqueSearch search,
+) {
+  final done = Completer<NearbyMosques>();
+  container.listen(nearbyMosquesProvider(search), (_, next) {
+    if (done.isCompleted) return;
+    if (next.error case final error?) {
+      done.completeError(error);
+    } else if (next.value case final found? when found.complete) {
+      done.complete(found);
+    }
+  }, fireImmediately: true);
+  return done.future;
+}
 
 /// A mosque named [name] (else unnamed) at [latitude], [longitude].
 Mosque mosqueAt(
@@ -44,6 +65,9 @@ class FakeGoogleMosqueSource implements GoogleMosqueSource {
   /// When set, every search fails with it.
   Object? failure;
 
+  /// When set, a search answers only once it completes.
+  Future<void>? hold;
+
   /// The searches asked for: latitude, longitude, radius, language.
   final List<(double, double, int, String)> asked = [];
 
@@ -55,6 +79,7 @@ class FakeGoogleMosqueSource implements GoogleMosqueSource {
     required String language,
   }) async {
     asked.add((latitude, longitude, radius, language));
+    await hold;
     if (failure case final failure?) throw failure;
     return mosques;
   }
@@ -85,6 +110,12 @@ class FakeMosqueSource implements MosqueSource {
   /// When set, every search fails with it.
   MosqueSourceException? failure;
 
+  /// When set, a search answers only once it completes.
+  Future<void>? hold;
+
+  /// The radii whose search fails.
+  Set<int> failingRadii = {};
+
   /// When set, every report fails with it.
   MosqueSourceException? reportFailure;
 
@@ -110,7 +141,11 @@ class FakeMosqueSource implements MosqueSource {
     int radius,
   ) async {
     asked.add((latitude, longitude, radius));
+    await hold;
     if (failure case final failure?) throw failure;
+    if (failingRadii.contains(radius)) {
+      throw const MosqueSourceException('down');
+    }
     final found = byRadius[radius] ?? const <Mosque>[];
     return (mosques: found, full: found.length >= limit);
   }

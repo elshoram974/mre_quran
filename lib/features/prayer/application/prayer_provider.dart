@@ -32,9 +32,9 @@ import '../data/prayer_soon_platform.dart';
 import '../domain/awaited_moment.dart';
 import '../domain/eid.dart';
 import '../domain/prayer_alerts.dart';
-import 'place_search_provider.dart';
 import '../domain/prayer_times.dart';
 import '../domain/prayer_tuning.dart';
+import '../../../core/maps/place_name_provider.dart';
 
 /// Provides the prayer store.
 final prayerRepositoryProvider = Provider<PrayerRepository>(
@@ -385,9 +385,10 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
 
   Future<void> _name(PrayerPlace place) async {
     final code = _languageCode;
-    final name = await ref
-        .read(placeNameSourceProvider)
-        .nameOf(place, Locale(code));
+    final name = await ref.read(placeNameSourceProvider).nameOf((
+      latitude: place.latitude,
+      longitude: place.longitude,
+    ), Locale(code));
     // The name can come after the provider was rebuilt or closed.
     if (!ref.mounted) return;
     final current = state.value;

@@ -9,7 +9,6 @@ import '../../../core/features/app_feature.dart';
 import '../../../core/features/features_provider.dart';
 import '../../../core/hints/hints.dart';
 import '../../../core/l10n/l10n.dart';
-import '../../../core/maps/google_storage.dart' show PlaceSource;
 import '../../../core/widgets/app_hint_sheet.dart';
 import '../../adhan/application/adhan_providers.dart';
 import '../../../core/layout/adaptive_layout.dart';
@@ -684,9 +683,6 @@ class _Content extends ConsumerWidget {
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  // A name Google gave is shown with Google's name (D-184).
-                  if (place?.nameSource == PlaceSource.google)
-                    const PlaceNameCredit(),
                 ],
               ),
               _LocateButton(onLocate: () => onRun(notifier.locate)),
@@ -705,6 +701,11 @@ class _Content extends ConsumerWidget {
               padding: const EdgeInsets.only(top: 8),
               child: LocationProblemNotice(fallback: l10n.adhkarLocationDenied),
             ),
+          // One quiet line says who gave the place's name (D-184, D-225).
+          if (place?.name != null) ...[
+            const SizedBox(height: AppTokens.spaceSmall),
+            PlaceNameCredit(source: place?.nameSource),
+          ],
         ],
       ),
     );

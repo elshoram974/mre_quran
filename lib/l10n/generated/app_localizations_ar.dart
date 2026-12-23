@@ -445,7 +445,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get creditsPrayer =>
-      'تُحسب المواقيت على جهازك بمكتبة adhan (رخصة MIT)، والتاريخ الهجري بمكتبة hijri (رخصة BSD). البحث عن الأماكن وتسميتها من بيانات OpenStreetMap (© المساهمون في OpenStreetMap، رخصة ODbL) عبر Photon من komoot وNominatim، وبخدمة نظام جهازك إن تعذّر ذلك. والخريطة من Google Maps، أو من OpenStreetMap حيث لا تعمل خرائط Google. لا يُرسل موقعك إلى أي خادم لنا.';
+      'تُحسب المواقيت على جهازك بمكتبة adhan (رخصة MIT)، والتاريخ الهجري بمكتبة hijri (رخصة BSD). البحث عن الأماكن من Google Maps حيث تعمل، ومن بيانات OpenStreetMap (© المساهمون في OpenStreetMap، رخصة ODbL) عبر Photon من komoot. ويُسمّى المكان من Google Maps ومن Nominatim التابعة لـ OpenStreetMap، وبخدمة نظام جهازك إن تعذّر الاثنان. والخريطة من Google Maps، أو من OpenStreetMap حيث لا تعمل خرائط Google. والمساجد القريبة من OpenStreetMap، ومن Google Maps أيضًا حيث تتوفر. لا يُرسل موقعك إلى أي خادم لنا.';
 
   @override
   String get creditsMagneticModel =>
@@ -883,6 +883,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get prayerMapHint => 'حرّك الخريطة حتى يشير رأس العلامة إلى مكانك';
+
+  @override
+  String get prayerMapNameFailed =>
+      'تعذّرت معرفة اسم المكان، ويمكنك استخدام هذه النقطة.';
 
   @override
   String get prayerMapOnline => 'الخريطة والبحث يحتاجان إلى الإنترنت.';
@@ -3942,7 +3946,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get mosquesPrivacyNoteGoogle =>
-      'للبحث عن المساجد يُرسَل مكانك تقريبيًا (في حدود ١٠٠ متر) إلى خدمة OpenStreetMap المجانية وإلى خرائط Google، دون أي شيء يدل عليك. وعند فتح مسجد من Google Maps يُسأل Google عن مرافقه.';
+      'للبحث عن المساجد يُرسَل مكانك تقريبيًا (في حدود ١٠٠ متر) إلى OpenStreetMap وإلى Google Maps، دون أي شيء يدل عليك.\nوعند فتح مسجد موجود في Google Maps تُسأل عن مرافقه أيضًا.';
 
   @override
   String get mosquesNearYou => 'المساجد القريبة منك';
@@ -3972,6 +3976,11 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get mosquesAttribution =>
       'بيانات الخريطة © المساهمون في OpenStreetMap';
+
+  @override
+  String mosqueFromSource(String source) {
+    return 'من $source';
+  }
 
   @override
   String get mosqueUnnamed => 'مسجد';

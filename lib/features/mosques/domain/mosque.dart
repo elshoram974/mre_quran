@@ -433,7 +433,12 @@ class NearbyMosques {
     required this.longitude,
     required this.radius,
     required this.mosques,
+    this.complete = true,
   });
+
+  /// Whether every source has answered; while false, one is still awaited
+  /// and the list may grow.
+  final bool complete;
 
   /// Where they were looked for around: the person's place, rounded.
   final double latitude;

@@ -890,7 +890,7 @@ abstract class AppLocalizations {
   /// No description provided for @creditsPrayer.
   ///
   /// In en, this message translates to:
-  /// **'Times are worked out on your device with the adhan library (MIT licence), and the Hijri date with the hijri library (BSD licence). Places are searched and named with OpenStreetMap data (© OpenStreetMap contributors, ODbL) through Photon by komoot and Nominatim, and by your device\'s own service when those cannot answer. The map is Google Maps, or OpenStreetMap where Google Maps cannot run. Your location is never sent to any server of ours.'**
+  /// **'Times are worked out on your device with the adhan library (MIT licence), and the Hijri date with the hijri library (BSD licence). Places are searched with Google Maps where it runs, and with OpenStreetMap data (© OpenStreetMap contributors, ODbL) through Photon by komoot. A place is named by Google Maps and by OpenStreetMap\'s Nominatim, and by your device\'s own service when neither can answer. The map is Google Maps, or OpenStreetMap where Google Maps cannot run. The nearest mosques come from OpenStreetMap, and from Google Maps too where it is available. Your location is never sent to any server of ours.'**
   String get creditsPrayer;
 
   /// Licences page: where the magnetic model behind the Qibla compass's true north comes from, with the notice that it is US Government material in the public domain.
@@ -1629,6 +1629,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Move the map until the tip of the pin points at your place'**
   String get prayerMapHint;
+
+  /// Under the coordinates of a chosen point that could not be named.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t find the name of this place. You can still use this point.'**
+  String get prayerMapNameFailed;
 
   /// No description provided for @prayerMapOnline.
   ///
@@ -6552,7 +6558,7 @@ abstract class AppLocalizations {
   /// No description provided for @mosquesPrivacyNoteGoogle.
   ///
   /// In en, this message translates to:
-  /// **'To find mosques, your place, rounded to about 100 m, is sent to the free OpenStreetMap service and to Google Maps, with nothing that says who you are. Opening a mosque from Google Maps asks Google what it has.'**
+  /// **'To find mosques, your place, rounded to about 100 m, is sent to OpenStreetMap and to Google Maps, with nothing that says who you are.\nOpening a mosque that Google Maps has also asks it what that mosque offers.'**
   String get mosquesPrivacyNoteGoogle;
 
   /// No description provided for @mosquesNearYou.
@@ -6602,6 +6608,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Map data © OpenStreetMap contributors'**
   String get mosquesAttribution;
+
+  /// No description provided for @mosqueFromSource.
+  ///
+  /// In en, this message translates to:
+  /// **'From {source}'**
+  String mosqueFromSource(String source);
 
   /// No description provided for @mosqueUnnamed.
   ///

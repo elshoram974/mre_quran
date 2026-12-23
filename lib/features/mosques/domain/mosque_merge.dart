@@ -10,7 +10,9 @@ import 'mosque.dart';
 /// other («عمر مكرم», «السيد عمر مكرم»). Where names cannot be compared (an
 /// entry has none but «مسجد», or one is written in Arabic and the other not)
 /// they are one only when one is Google's and they stand [onTop] of each
-/// other. Different names are never merged.
+/// other. Different names are never merged. A match by name is preferred
+/// to one by closeness alone, which is also not taken for an entry that already
+/// has its OpenStreetMap one: a second unnamed neighbour stays apart.
 abstract final class MosqueMerge {
   /// How far apart two entries with the same name may be, in metres.
   static const double sameName = 100;
@@ -29,6 +31,7 @@ abstract final class MosqueMerge {
     final kept = <Mosque>[];
     for (final mosque in [...google, ...osm]) {
       var best = -1;
+      var bestRank = 2;
       var bestMetres = double.infinity;
       for (var i = 0; i < kept.length; i++) {
         // A wide search in a city holds thousands: most are passed without
@@ -37,8 +40,11 @@ abstract final class MosqueMerge {
           continue;
         }
         final metres = kept[i].metresFrom(mosque.latitude, mosque.longitude);
-        if (metres < bestMetres && _same(kept[i], mosque, metres)) {
+        final rank = _rank(kept[i], mosque, metres);
+        if (rank == null) continue;
+        if (rank < bestRank || (rank == bestRank && metres < bestMetres)) {
           best = i;
+          bestRank = rank;
           bestMetres = metres;
         }
       }
@@ -51,8 +57,10 @@ abstract final class MosqueMerge {
     return kept;
   }
 
-  static bool _same(Mosque a, Mosque b, double metres) {
-    if (metres > sameName) return false;
+  /// 0 when [a] and [b] are one by their names, 1 when only by closeness,
+  /// null when they are two.
+  static int? _rank(Mosque a, Mosque b, double metres) {
+    if (metres > sameName) return null;
     var comparable = false;
     var similar = false;
     final others = _names(b);
@@ -60,12 +68,14 @@ abstract final class MosqueMerge {
       for (final y in others) {
         if (x.arabic != y.arabic) continue;
         comparable = true;
-        if (x.bare == y.bare || x.whole == y.whole) return true;
+        if (x.bare == y.bare || x.whole == y.whole) return 0;
         similar |= x.words.containsAll(y.words) || y.words.containsAll(x.words);
       }
     }
-    if (comparable) return similar && metres <= similarName;
-    return (a.fromGoogle || b.fromGoogle) && metres <= onTop;
+    if (comparable) return similar && metres <= similarName ? 0 : null;
+    final close =
+        a.fromGoogle != b.fromGoogle && a.osmEntry == null && metres <= onTop;
+    return close ? 1 : null;
   }
 
   /// [kept] with what [other], the same mosque, says beyond it.

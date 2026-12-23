@@ -7,7 +7,6 @@ import 'package:mre_quran/core/haptics/haptics.dart';
 import 'package:mre_quran/features/adhkar/data/adhkar_progress_repository.dart';
 import 'package:mre_quran/features/adhkar/data/adhkar_source.dart';
 import 'package:mre_quran/features/adhkar/data/favorites_repository.dart';
-import 'package:mre_quran/features/prayer/data/place_name_source.dart';
 import 'package:mre_quran/features/prayer/data/location_source.dart';
 import 'package:mre_quran/features/prayer/data/prayer_repository.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler.dart';
@@ -19,6 +18,8 @@ import 'package:mre_quran/features/prayer/domain/prayer_alerts.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
 import 'package:mre_quran/features/adhkar/domain/quran_passage.dart';
 import 'package:mre_quran/features/adhkar/domain/reminder_setting.dart';
+import 'package:mre_quran/core/maps/place_name.dart';
+import 'package:mre_quran/core/widgets/app_pin_map.dart';
 
 /// The two groups the fixtures use.
 const AdhkarGroup kDaily = AdhkarGroup(
@@ -454,8 +455,12 @@ class FakePlaceNameSource implements PlaceNameSource {
   final List<PrayerPlace> asked = [];
 
   @override
-  Future<PlaceName?> nameOf(PrayerPlace place, Locale locale) async {
-    asked.add(place);
+  Future<PlaceName?> nameOf(
+    MapPoint place,
+    Locale locale, {
+    Future<void>? cancel,
+  }) async {
+    asked.add(PrayerPlace(place.latitude, place.longitude));
     final text = name;
     return text == null ? null : PlaceName(text, PlaceSource.openStreetMap);
   }

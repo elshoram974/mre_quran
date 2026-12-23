@@ -164,7 +164,7 @@
   },
   "creditsLibraries": "Licences of the software libraries",
   "creditsIcons": "Icons: Material Icons by Google (Apache License 2.0). The app icon and the launch star are the app's own design.",
-  "creditsPrayer": "Times are worked out on your device with the adhan library (MIT licence), and the Hijri date with the hijri library (BSD licence). Places are searched and named with OpenStreetMap data (© OpenStreetMap contributors, ODbL) through Photon by komoot and Nominatim, and by your device's own service when those cannot answer. The map is Google Maps, or OpenStreetMap where Google Maps cannot run. Your location is never sent to any server of ours.",
+  "creditsPrayer": "Times are worked out on your device with the adhan library (MIT licence), and the Hijri date with the hijri library (BSD licence). Places are searched with Google Maps where it runs, and with OpenStreetMap data (© OpenStreetMap contributors, ODbL) through Photon by komoot. A place is named by Google Maps and by OpenStreetMap's Nominatim, and by your device's own service when neither can answer. The map is Google Maps, or OpenStreetMap where Google Maps cannot run. The nearest mosques come from OpenStreetMap, and from Google Maps too where it is available. Your location is never sent to any server of ours.",
   "creditsMagneticModel": "True north on the Qibla compass comes from the World Magnetic Model 2025, made by NOAA's National Centers for Environmental Information and the British Geological Survey, https://www.ncei.noaa.gov/products/world-magnetic-model. Its coefficients are bundled as published and verified by checksum. They are United States Government material, in the public domain and not subject to copyright protection.",
   "@creditsMagneticModel": {
     "description": "Licences page: where the magnetic model behind the Qibla compass's true north comes from, with the notice that it is US Government material in the public domain."
@@ -489,6 +489,8 @@
   "prayerChooseMapHint": "Set the place of your prayer times and adhan on the map",
   "prayerMapTitle": "Choose your place",
   "prayerMapHint": "Move the map until the tip of the pin points at your place",
+  "prayerMapNameFailed": "Couldn't find the name of this place. You can still use this point.",
+  "@prayerMapNameFailed": {"description": "Under the coordinates of a chosen point that could not be named."},
   "prayerMapOnline": "The map and search need the internet.",
   "prayerMapNoPlace": "No place chosen yet",
   "prayerMapNaming": "Finding the place's name…",
@@ -2822,7 +2824,7 @@
   "alarmsKeywords": "alarm, alarms, wake, wake up, prayer, fajr",
   "prayerCalendarKeywords": "calendar, month, monthly, timetable, schedule, hijri, imsakiya, ramadan",
   "mosquesPrivacyNote": "To find mosques, your place, rounded to about 100 m, is sent to the free OpenStreetMap service, with nothing that says who you are.",
-  "mosquesPrivacyNoteGoogle": "To find mosques, your place, rounded to about 100 m, is sent to the free OpenStreetMap service and to Google Maps, with nothing that says who you are. Opening a mosque from Google Maps asks Google what it has.",
+  "mosquesPrivacyNoteGoogle": "To find mosques, your place, rounded to about 100 m, is sent to OpenStreetMap and to Google Maps, with nothing that says who you are.\nOpening a mosque that Google Maps has also asks it what that mosque offers.",
   "mosquesNearYou": "Mosques near you",
   "mosquesNear": "Mosques near {place}",
   "@mosquesNear": {
@@ -2845,6 +2847,14 @@
     }
   },
   "mosquesAttribution": "Map data © OpenStreetMap contributors",
+  "mosqueFromSource": "From {source}",
+  "@mosqueFromSource": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
   "mosqueUnnamed": "Mosque",
   "mosqueDistanceMetres": "{distance} m",
   "@mosqueDistanceMetres": {

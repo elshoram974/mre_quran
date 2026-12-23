@@ -17,7 +17,6 @@ import 'package:mre_quran/features/adhan/data/ios_adhan_sounds.dart';
 import 'package:mre_quran/features/adhkar/application/adhkar_providers.dart';
 import 'package:mre_quran/features/adhkar/application/reminders_provider.dart';
 import 'package:mre_quran/features/fasting/application/fasting_reminders_provider.dart';
-import 'package:mre_quran/features/prayer/application/place_search_provider.dart';
 import 'package:mre_quran/features/prayer/application/prayer_alarms_provider.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
 import 'package:mre_quran/features/prayer/data/prayer_alarm_platform.dart';
@@ -40,6 +39,8 @@ import 'memory_settings_repository.dart';
 import 'prayer_alarm_fixtures.dart';
 import 'prayer_hadith_fixtures.dart';
 import 'prayer_soon_fixtures.dart';
+
+import 'package:mre_quran/core/maps/place_name_provider.dart';
 
 /// The kinds of notice the prayer plan makes, read back from an id.
 enum Kind { after, atTime, before, iqama, sunrise, renew }

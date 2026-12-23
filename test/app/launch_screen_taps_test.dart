@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mre_quran/core/downloads/system_downloader.dart';
 import 'package:mre_quran/features/mushaf/domain/mushaf_edition.dart';
 
 /// Android decides the launch screen of a tap from the options its
@@ -35,11 +36,12 @@ void main() {
         .firstMatch(read('$kotlin/PluginTaps.kt'))![1]!;
     expect(
       {for (final match in RegExp('"([^"]+)"').allMatches(list)) match[1]},
-      {for (final e in MushafEditions.all) e.downloadGroup, 'recitation'},
-    );
-    expect(
-      read('lib/features/recitation/data/audio_downloader.dart'),
-      contains("_group = 'recitation'"),
+      {
+        for (final e in MushafEditions.all) e.downloadGroup,
+        SystemDownloader.recitationGroup,
+        SystemDownloader.voiceGroup,
+        SystemDownloader.tafsirGroup,
+      },
     );
   });
 

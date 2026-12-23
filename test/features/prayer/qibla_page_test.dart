@@ -18,7 +18,6 @@ import 'package:mre_quran/core/widgets/app_shimmer.dart';
 import 'package:mre_quran/features/mushaf/application/reader_orientation_provider.dart';
 import 'package:mre_quran/features/mushaf/presentation/reader_orientation.dart';
 import 'package:mre_quran/features/prayer/application/compass_provider.dart';
-import 'package:mre_quran/features/prayer/application/place_search_provider.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
 import 'package:mre_quran/features/prayer/data/location_source.dart';
 import 'package:mre_quran/features/prayer/data/prayer_repository.dart';
@@ -34,6 +33,8 @@ import 'package:mre_quran/l10n/generated/app_localizations.dart';
 
 import '../../helpers/adhkar_fixtures.dart';
 import '../../helpers/memory_settings_repository.dart';
+
+import 'package:mre_quran/core/maps/place_name_provider.dart';
 
 final _cairo = PrayerPlace(30.04, 31.24);
 

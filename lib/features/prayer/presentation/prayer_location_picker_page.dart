@@ -7,18 +7,20 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/maps/google_storage.dart';
+import '../../../core/maps/place_name.dart';
 import '../../../core/maps/place_search.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_icon_badge.dart';
 import '../../../core/widgets/app_pin_map.dart';
 import '../../../core/widgets/app_place_search.dart';
+import '../../../core/widgets/place_name_credit.dart';
 import '../../settings/application/digits_provider.dart';
-import '../application/place_search_provider.dart';
 import '../application/prayer_provider.dart';
 import '../domain/prayer_times.dart';
 import 'prayer_labels.dart';
 import 'location_problem_notice.dart';
+import '../../../core/maps/place_name_provider.dart';
 
 /// Lets a person choose a place on the map without asking for device-location
 /// permission: the place of the prayer times, which is saved, or a place to
@@ -65,10 +67,13 @@ class _PrayerLocationPickerPageState
   PlaceSource? _selectedSource;
   bool _selectedNameKept = false;
   PrayerPlace? _selectedNameFor;
-  Timer? _nameTimer;
+  final PlaceNamer _namer = PlaceNamer();
 
   /// The place whose name is being looked up.
   PrayerPlace? _namingFor;
+
+  /// The place no one could name.
+  PrayerPlace? _unnamed;
 
   /// What was picked in the search, in its own words, where those may not be
   /// saved (D-184): it heads the card, over the name that will be.
@@ -82,7 +87,7 @@ class _PrayerLocationPickerPageState
 
   @override
   void dispose() {
-    _nameTimer?.cancel();
+    _namer.cancel();
     super.dispose();
   }
 
@@ -105,6 +110,12 @@ class _PrayerLocationPickerPageState
         ? null
         : selected.name ??
               (_selectedNameFor == selected ? _selectedName : null);
+    // Who gave the name shown.
+    final nameSource = selected?.name != null
+        ? selected?.nameSource
+        : _selectedNameFor == selected
+        ? _selectedSource
+        : null;
     final coordinates = selected == null
         ? null
         : l10n.prayerPlaceLine(
@@ -123,12 +134,20 @@ class _PrayerLocationPickerPageState
         l10n.prayerMapNaming,
         coordinates,
       ),
+      (final chosen?, _, final coordinates?) when _unnamed == chosen => (
+        coordinates,
+        l10n.prayerMapNameFailed,
+      ),
       (_, _, final coordinates?) => (coordinates, null),
       _ => (l10n.prayerMapNoPlace, null),
     };
     final panel = _PlacePanel(
       headline: headline,
       detail: detail,
+      // OpenStreetMap is credited for a name it gave (ODbL, D-225).
+      credit: nameSource == PlaceSource.openStreetMap
+          ? const PlaceNameCredit(source: PlaceSource.openStreetMap)
+          : null,
       chosen: selected != null,
       note: widget.searchOnly ? l10n.mosquePlaceNote : l10n.prayerMapOnline,
       saveLabel: widget.searchOnly
@@ -171,10 +190,7 @@ class _PrayerLocationPickerPageState
       nameOf: (point) async =>
           (await ref
                   .read(placeNameSourceProvider)
-                  .nameOf(
-                    PrayerPlace(point.latitude, point.longitude),
-                    Localizations.localeOf(context),
-                  ))
+                  .nameOf(point, Localizations.localeOf(context)))
               ?.text,
       onPicked: _selectSuggestion,
       child: LayoutBuilder(
@@ -307,25 +323,32 @@ class _PrayerLocationPickerPageState
   /// Looks up what [place] is called, a moment after the map stops moving, so
   /// panning does not ask for a name at every step.
   void _nameSelected(PrayerPlace place) {
-    _nameTimer?.cancel();
+    _namer.cancel();
+    _unnamed = null;
+    _namingFor = null;
     if (place.name != null) return;
     setState(() => _namingFor = place);
-    _nameTimer = Timer(const Duration(milliseconds: 500), () async {
-      final locale = Localizations.localeOf(context);
-      final name = await ref
-          .read(placeNameSourceProvider)
-          .nameOf(place, locale);
-      if (!mounted || _selected != place) return;
-      setState(() {
-        _namingFor = null;
-        if (name == null) return;
-        _selectedName = name.text;
-        _selectedLanguage = locale.languageCode;
-        _selectedSource = name.source;
-        _selectedNameKept = true;
-        _selectedNameFor = place;
-      });
-    });
+    final locale = Localizations.localeOf(context);
+    _namer.ask(
+      ref.read(placeNameSourceProvider),
+      (latitude: place.latitude, longitude: place.longitude),
+      locale,
+      (name) {
+        if (!mounted || _selected != place) return;
+        setState(() {
+          _namingFor = null;
+          if (name == null) {
+            _unnamed = place;
+            return;
+          }
+          _selectedName = name.text;
+          _selectedLanguage = locale.languageCode;
+          _selectedSource = name.source;
+          _selectedNameKept = true;
+          _selectedNameFor = place;
+        });
+      },
+    );
   }
 
   Future<void> _restore(PrayerPlace place) async {
@@ -365,7 +388,7 @@ class _PrayerLocationPickerPageState
     // A text that may not be saved (Google's suggestions) is shown, and the
     // point is named again, which may be.
     if (kept) {
-      _nameTimer?.cancel();
+      _namer.cancel();
       _namingFor = null;
     } else {
       _nameSelected(place);
@@ -435,6 +458,7 @@ class _PlacePanel extends StatelessWidget {
   const _PlacePanel({
     required this.headline,
     required this.detail,
+    required this.credit,
     required this.chosen,
     required this.note,
     required this.saveLabel,
@@ -448,6 +472,9 @@ class _PlacePanel extends StatelessWidget {
 
   /// The rest of the name, or the numbers while it is looked up.
   final String? detail;
+
+  /// Who gave the name, where the map does not say; null when nothing is due.
+  final Widget? credit;
   final bool chosen;
 
   /// What is worth knowing before choosing.
@@ -510,6 +537,7 @@ class _PlacePanel extends StatelessWidget {
           ),
           const SizedBox(height: AppTokens.spaceSmall),
           Text(note, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+          ?credit,
           if (notice case final notice?) ...[
             const SizedBox(height: AppTokens.spaceSmall),
             notice,

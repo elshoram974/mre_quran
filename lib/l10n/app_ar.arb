@@ -151,7 +151,7 @@
   "licencePublicDomain": "ملك عام",
   "creditsLibraries": "تراخيص المكتبات البرمجية",
   "creditsIcons": "الأيقونات: Material Icons من Google (رخصة Apache 2.0). أيقونة التطبيق ونجمة شاشة البدء من تصميم التطبيق نفسه.",
-  "creditsPrayer": "تُحسب المواقيت على جهازك بمكتبة adhan (رخصة MIT)، والتاريخ الهجري بمكتبة hijri (رخصة BSD). البحث عن الأماكن وتسميتها من بيانات OpenStreetMap (© المساهمون في OpenStreetMap، رخصة ODbL) عبر Photon من komoot وNominatim، وبخدمة نظام جهازك إن تعذّر ذلك. والخريطة من Google Maps، أو من OpenStreetMap حيث لا تعمل خرائط Google. لا يُرسل موقعك إلى أي خادم لنا.",
+  "creditsPrayer": "تُحسب المواقيت على جهازك بمكتبة adhan (رخصة MIT)، والتاريخ الهجري بمكتبة hijri (رخصة BSD). البحث عن الأماكن من Google Maps حيث تعمل، ومن بيانات OpenStreetMap (© المساهمون في OpenStreetMap، رخصة ODbL) عبر Photon من komoot. ويُسمّى المكان من Google Maps ومن Nominatim التابعة لـ OpenStreetMap، وبخدمة نظام جهازك إن تعذّر الاثنان. والخريطة من Google Maps، أو من OpenStreetMap حيث لا تعمل خرائط Google. والمساجد القريبة من OpenStreetMap، ومن Google Maps أيضًا حيث تتوفر. لا يُرسل موقعك إلى أي خادم لنا.",
   "creditsMagneticModel": "الشمال الحقيقي في بوصلة القبلة من النموذج المغناطيسي العالمي 2025 (World Magnetic Model)، من إعداد المراكز الوطنية للمعلومات البيئية التابعة لـ NOAA الأمريكية وهيئة المسح الجيولوجي البريطانية، https://www.ncei.noaa.gov/products/world-magnetic-model. معاملاته مضمَّنة كما نُشرت ويُتحقق منها بالبصمة. وهي من مواد حكومة الولايات المتحدة، ملك عام لا تخضع لحماية حقوق النشر.",
   "@creditsAudioVoice": {
     "placeholders": {
@@ -395,6 +395,7 @@
   "prayerChooseMapHint": "حدّد مكان مواقيت الصلاة والأذان على الخريطة",
   "prayerMapTitle": "اختر موقعك",
   "prayerMapHint": "حرّك الخريطة حتى يشير رأس العلامة إلى مكانك",
+  "prayerMapNameFailed": "تعذّرت معرفة اسم المكان، ويمكنك استخدام هذه النقطة.",
   "prayerMapOnline": "الخريطة والبحث يحتاجان إلى الإنترنت.",
   "prayerMapNoPlace": "لم تختر مكانًا بعد",
   "prayerMapNaming": "جارٍ معرفة اسم المكان…",
@@ -2415,7 +2416,7 @@
   "alarmsKeywords": "منبه، منبهات، تنبيه، استيقاظ، صحيان، صلاة، فجر",
   "prayerCalendarKeywords": "تقويم، إمساكية، شهر، شهرية، هجري، جدول، مواقيت، رمضان",
   "mosquesPrivacyNote": "للبحث عن المساجد يُرسَل مكانك تقريبيًا (في حدود ١٠٠ متر) إلى خدمة OpenStreetMap المجانية، دون أي شيء يدل عليك.",
-  "mosquesPrivacyNoteGoogle": "للبحث عن المساجد يُرسَل مكانك تقريبيًا (في حدود ١٠٠ متر) إلى خدمة OpenStreetMap المجانية وإلى خرائط Google، دون أي شيء يدل عليك. وعند فتح مسجد من Google Maps يُسأل Google عن مرافقه.",
+  "mosquesPrivacyNoteGoogle": "للبحث عن المساجد يُرسَل مكانك تقريبيًا (في حدود ١٠٠ متر) إلى OpenStreetMap وإلى Google Maps، دون أي شيء يدل عليك.\nوعند فتح مسجد موجود في Google Maps تُسأل عن مرافقه أيضًا.",
   "mosquesNearYou": "المساجد القريبة منك",
   "mosquesNear": "المساجد القريبة من {place}",
   "mosquesLoadError": "تعذّر جلب المساجد",
@@ -2424,6 +2425,7 @@
   "mosquesNoneTitle": "لا يوجد مسجد على الخريطة قربك",
   "mosquesNoneBody": "لم نجد مسجدًا في حدود {distance}. إن كان قربك مسجد فأضِفه إلى الخريطة.",
   "mosquesAttribution": "بيانات الخريطة © المساهمون في OpenStreetMap",
+  "mosqueFromSource": "من {source}",
   "mosqueUnnamed": "مسجد",
   "mosqueDistanceMetres": "{distance} م",
   "mosqueDistanceKm": "{distance} كم",

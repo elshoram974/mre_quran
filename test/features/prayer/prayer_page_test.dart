@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mre_quran/core/widgets/place_name_credit.dart';
 import 'package:mre_quran/core/widgets/app_hero_card.dart';
 import 'package:mre_quran/core/widgets/app_prompt.dart';
 import 'package:mre_quran/core/features/app_feature.dart';
@@ -19,7 +20,6 @@ import 'package:mre_quran/core/widgets/app_inert.dart';
 import 'package:mre_quran/core/widgets/app_shimmer.dart';
 import 'package:mre_quran/core/time/ticking_clock.dart';
 import 'package:mre_quran/features/adhan/application/adhan_providers.dart';
-import 'package:mre_quran/features/prayer/application/place_search_provider.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
 import 'package:mre_quran/features/prayer/data/location_source.dart';
 import 'package:mre_quran/features/prayer/data/prayer_soon_platform.dart';
@@ -39,6 +39,8 @@ import '../../helpers/prayer_hadith_fixtures.dart';
 import '../../helpers/prayer_pages.dart';
 import '../../helpers/prayer_soon_fixtures.dart';
 import '../../helpers/adhan_fixtures.dart';
+
+import 'package:mre_quran/core/maps/place_name_provider.dart';
 
 final _cairo = PrayerPlace(30.04, 31.24);
 
@@ -406,7 +408,7 @@ void main() {
       );
       await _pump(tester, place: google);
       await _reveal(tester, find.text('الموقع: مدينة نصر، القاهرة، مصر'));
-      expect(find.text('Google Maps'), findsOneWidget);
+      await _reveal(tester, find.text('Google Maps'));
     });
 
     testWidgets('a name from OpenStreetMap has no Google credit', (
@@ -420,6 +422,7 @@ void main() {
       await _pump(tester, place: osm);
       await _reveal(tester, find.text('الموقع: مدينة نصر، القاهرة، مصر'));
       expect(find.text('Google Maps'), findsNothing);
+      await _reveal(tester, find.byIcon(openStreetMapSourceIcon));
     });
 
     testWidgets('a place with no name yet shows its numbers', (tester) async {

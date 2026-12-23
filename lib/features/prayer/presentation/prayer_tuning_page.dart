@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mre_fields/mre_fields.dart';
 
 import '../../../core/l10n/l10n.dart';
-import '../../../core/maps/google_storage.dart' show PlaceSource;
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/time/ticking_clock.dart';
@@ -84,6 +83,9 @@ class PrayerTuningPage extends ConsumerWidget {
                 _ElevationSection(state: data),
                 const SizedBox(height: 24),
                 _HijriSection(shift: settings.hijriShift),
+                // One quiet line says who gave the place's name (D-225).
+                if (data?.place case final place? when place.name != null)
+                  PlaceNameCredit(source: place.nameSource),
               ],
             ),
           ),
@@ -174,7 +176,6 @@ class _SummaryCard extends ConsumerWidget {
             ),
             style: theme.textTheme.titleSmall,
           ),
-          if (place.nameSource == PlaceSource.google) const PlaceNameCredit(),
           const SizedBox(height: 8),
           if (changes.isEmpty)
             Text(

@@ -53,7 +53,7 @@ abstract final class AppConfig {
   /// The version of the privacy policy the app carries
   /// (`assets/legal/privacy.html`, the hosted page's `policy-version`), and
   /// Remote Config's default for it (D-132).
-  static const int privacyPolicyVersion = 3;
+  static const int privacyPolicyVersion = 4;
 
   /// Google's Places API (New) Nearby Search, asked for the mosques Google
   /// Maps knows where the app draws Google's map (D-142). It takes the app's
@@ -95,8 +95,8 @@ abstract final class AppConfig {
   /// suggestions (D-128).
   static const String photonSearch = 'https://photon.komoot.io/api/';
 
-  /// OpenStreetMap's Nominatim reverse search, which names a place when
-  /// Google cannot; the phone's own geocoder is asked last (D-128, D-184).
+  /// OpenStreetMap's Nominatim reverse search, which names a place, at the
+  /// same time as Google's Geocoding API where that is asked (D-225).
   static const String nominatimReverse =
       'https://nominatim.openstreetmap.org/reverse';
 

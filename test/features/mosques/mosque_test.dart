@@ -383,13 +383,11 @@ void main() {
         overrides: [mosqueSourceProvider.overrideWithValue(source)],
       );
       addTearDown(container.dispose);
-      final found = await container.read(
-        nearbyMosquesProvider((
-          latitude: 30.00012,
-          longitude: 31.00049,
-          radius: 0,
-        )).future,
-      );
+      final found = await completeSearch(container, (
+        latitude: 30.00012,
+        longitude: 31.00049,
+        radius: 0,
+      ));
       expect(source.asked, [
         (30.0, 31.0, 500),
         (30.0, 31.0, 1000),
@@ -405,9 +403,11 @@ void main() {
         overrides: [mosqueSourceProvider.overrideWithValue(source)],
       );
       addTearDown(container.dispose);
-      final found = await container.read(
-        nearbyMosquesProvider((latitude: 30, longitude: 31, radius: 0)).future,
-      );
+      final found = await completeSearch(container, (
+        latitude: 30,
+        longitude: 31,
+        radius: 0,
+      ));
       expect(
         source.asked.map(((double, double, int) a) => a.$3),
         NearbyMosques.radii,
@@ -436,10 +436,11 @@ void main() {
             mosqueAt('node/3', 30.04, 31.04),
           ],
         };
-      final found = await containerFor(source).read(
-        nearbyMosquesProvider((latitude: 30, longitude: 31, radius: 5000))
-            .future,
-      );
+      final found = await completeSearch(containerFor(source), (
+        latitude: 30,
+        longitude: 31,
+        radius: 5000,
+      ));
       expect(source.asked.map(((double, double, int) a) => a.$3), [5000]);
       expect(found.radius, 5000);
       expect(found.mosques.map((m) => m.id), ['node/1', 'node/2']);
@@ -458,10 +459,11 @@ void main() {
             1000: [mosqueAt('node/1', 30.001, 31)],
             3000: [mosqueAt('node/2', 30.02, 31)],
           };
-        final found = await containerFor(source).read(
-          nearbyMosquesProvider((latitude: 30, longitude: 31, radius: 10000))
-              .future,
-        );
+        final found = await completeSearch(containerFor(source), (
+          latitude: 30,
+          longitude: 31,
+          radius: 10000,
+        ));
         expect(source.asked.map(((double, double, int) a) => a.$3), [
           10000,
           500,

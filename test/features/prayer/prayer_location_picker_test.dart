@@ -13,11 +13,10 @@ import 'package:mre_quran/core/notifications/reminder_scheduler_provider.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/core/widgets/app_pin_map.dart';
 import 'package:mre_quran/core/widgets/pinch_zoom.dart';
+import 'package:mre_quran/core/widgets/place_name_credit.dart';
 import 'package:mre_quran/core/time/ticking_clock.dart';
 import 'package:mre_quran/features/adhan/application/adhan_providers.dart';
-import 'package:mre_quran/features/prayer/application/place_search_provider.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
-import 'package:mre_quran/features/prayer/data/place_name_source.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
 import 'package:mre_quran/features/prayer/presentation/location_problem_notice.dart';
 import 'package:mre_quran/features/prayer/presentation/prayer_location_picker_page.dart';
@@ -31,13 +30,19 @@ import '../../helpers/adhkar_fixtures.dart';
 import '../../helpers/fake_maps.dart';
 import '../../helpers/memory_settings_repository.dart';
 
+import 'package:mre_quran/core/maps/place_name_provider.dart';
+import 'package:mre_quran/core/maps/place_name.dart';
+
 class _Names implements PlaceNameSource {
   @override
-  Future<PlaceName?> nameOf(PrayerPlace place, Locale locale) async =>
-      PlaceName(
-        place.latitude > 40 ? 'Istanbul, Türkiye' : 'القاهرة، مصر',
-        PlaceSource.openStreetMap,
-      );
+  Future<PlaceName?> nameOf(
+    MapPoint place,
+    Locale locale, {
+    Future<void>? cancel,
+  }) async => PlaceName(
+    place.latitude > 40 ? 'Istanbul, Türkiye' : 'القاهرة، مصر',
+    PlaceSource.openStreetMap,
+  );
 }
 
 class _Search implements PlaceSuggestionSource {
@@ -121,6 +126,7 @@ void main() {
     List<PrayerPlace> found = const [],
     PlaceSuggestionSource? search,
     FakeLocationSource? location,
+    PlaceNameSource? names,
     PrayerLocationPickerPage page = const PrayerLocationPickerPage(),
     ValueChanged<PrayerPlace?>? popped,
   }) async {
@@ -156,7 +162,7 @@ void main() {
             location ?? FakeLocationSource(),
           ),
           clockProvider.overrideWithValue(() => DateTime(2026, 10, 8, 9)),
-          placeNameSourceProvider.overrideWithValue(_Names()),
+          placeNameSourceProvider.overrideWithValue(names ?? _Names()),
           placeSuggestionSourceProvider.overrideWithValue(
             search ?? _Search(found),
           ),
@@ -265,6 +271,35 @@ void main() {
     expect(repository.place?.name, 'القاهرة، مصر');
     // Back where it came from.
     expect(find.text('open'), findsOneWidget);
+  });
+
+  testWidgets('a point no one can name shows its numbers and says so', (
+    tester,
+  ) async {
+    await open(tester, names: FakePlaceNameSource());
+    maps.pan(const LatLng(30.04, 31.24));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump();
+    expect(find.text('جارٍ معرفة اسم المكان…'), findsNothing);
+    expect(find.textContaining('الإحداثيات'), findsOneWidget);
+    expect(
+      find.text('تعذّرت معرفة اسم المكان، ويمكنك استخدام هذه النقطة.'),
+      findsOneWidget,
+    );
+    expect(saveButton(tester).onPressed, isNotNull);
+  });
+
+  testWidgets('a saved name OpenStreetMap gave is credited in the card', (
+    tester,
+  ) async {
+    repository.place = _cairo.withName(
+      'القاهرة، مصر',
+      language: 'ar',
+      source: PlaceSource.openStreetMap,
+    );
+    await open(tester);
+    expect(find.byType(PlaceNameCredit), findsOneWidget);
   });
 
   testWidgets('a search that finds several places lists them by name', (

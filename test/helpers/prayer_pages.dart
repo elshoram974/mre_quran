@@ -12,7 +12,6 @@ import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/core/time/ticking_clock.dart';
 import 'package:mre_quran/features/adhan/application/adhan_providers.dart';
 import 'package:mre_quran/features/prayer/application/prayer_alarms_provider.dart';
-import 'package:mre_quran/features/prayer/application/place_search_provider.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_alarm.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_alerts.dart';
@@ -30,6 +29,8 @@ import 'no_hints_repository.dart';
 import 'prayer_alarm_fixtures.dart';
 import 'prayer_soon_fixtures.dart';
 import 'adhan_fixtures.dart';
+
+import 'package:mre_quran/core/maps/place_name_provider.dart';
 
 /// What a prayer page test can look at after [pumpPrayerPage].
 class PrayerPageHarness {

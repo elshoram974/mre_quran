@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mre_quran/features/mosques/presentation/mosque_attribution.dart';
 import 'package:mre_quran/features/mosques/presentation/mosque_sheet.dart';
 import 'package:mre_quran/core/widgets/app_tile_card.dart';
 import 'package:mre_quran/core/maps/google_maps_api.dart';
@@ -42,18 +43,18 @@ class _Links implements LinkOpener {
   }
 }
 
-/// The sources the row of the mosque [name] says it came from: Google Maps,
+/// The sources the row of the mosque [name] is marked with: Google Maps,
 /// OpenStreetMap.
 (bool, bool) _sources(String name) {
   final row = find.ancestor(
     of: find.text(name),
     matching: find.byType(AppTileCard),
   );
-  bool says(String source) => find
-      .descendant(of: row, matching: find.text(source))
+  bool marks(IconData icon) => find
+      .descendant(of: row, matching: find.byIcon(icon))
       .evaluate()
       .isNotEmpty;
-  return (says('Google Maps'), says('OpenStreetMap'));
+  return (marks(googleMapsSourceIcon), marks(openStreetMapSourceIcon));
 }
 
 void main() {
@@ -247,7 +248,12 @@ void main() {
     expect(find.text('شارع النيل'), findsOneWidget);
     // A kilometre and more is told in kilometres.
     expect(find.text('١.١ كم'), findsOneWidget);
-    expect(find.textContaining('OpenStreetMap'), findsWidgets);
+    // Each row marked, and the source named once in words, after the list.
+    expect(_sources('مسجد القريب'), (false, true));
+    await revealOnPage(
+      tester,
+      find.text('بيانات الخريطة © المساهمون في OpenStreetMap'),
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -577,24 +583,65 @@ void main() {
       await revealOnPage(tester, find.text('مسجد القريب'));
       expect(find.text('مسجد قوقل'), findsOneWidget);
       expect(find.text('مسجد القريب'), findsOneWidget);
-      // Never translated, above the list, with whoever else Google names,
-      // and on each row with the sources it came from.
-      final credit = find.text('Google Maps').first;
-      expect(tester.widget<Text>(credit).maxLines, 1);
-      expect(
-        tester.getTopLeft(credit).dy,
-        lessThan(tester.getTopLeft(find.text('مسجد قوقل')).dy),
-      );
-      // Above the list and on the row of the mosque it is named for.
-      expect(find.text('دليل آخر'), findsNWidgets(2));
+      // Each row is marked with the sources that have it, in no words.
       // Google alone, both, and the map alone.
       expect(_sources('مسجد قوقل'), (true, false));
       expect(_sources('مسجد القريب'), (true, true));
       expect(_sources('جامع البعيد'), (false, true));
+      // Each mark is heard by name.
+      expect(find.bySemanticsLabel(RegExp('من Google Maps')), findsWidgets);
+      expect(find.bySemanticsLabel(RegExp('من OpenStreetMap')), findsWidgets);
+      // The words stand once, after the list, never translated, on one line,
+      // with whoever else Google names.
+      final credit = find.text('Google Maps');
+      await revealOnPage(tester, credit);
+      expect(credit, findsOneWidget);
+      expect(tester.widget<Text>(credit).maxLines, 1);
+      expect(find.text('دليل آخر'), findsOneWidget);
+      expect(
+        find.text('بيانات الخريطة © المساهمون في OpenStreetMap'),
+        findsOneWidget,
+      );
       // Nothing is asked of one mosque until it is opened.
       expect(google.opened, isEmpty);
-      await revealOnPage(tester, find.textContaining('إلى خرائط Google'));
+      await revealOnPage(tester, find.textContaining('وإلى Google Maps'));
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('shows the map\'s while Google is awaited, then merges', (
+      tester,
+    ) async {
+      final hold = Completer<void>();
+      google.hold = hold.future;
+      source.byRadius = {
+        500: [near],
+      };
+      await pump(tester, hold: Future.value());
+      // Not settled: the loading bar runs while Google is awaited.
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(_sources('مسجد القريب'), (false, true));
+      expect(find.byIcon(Icons.radar), findsNothing);
+      expect(source.notesAsked, isEmpty);
+      hold.complete();
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.radar), findsOneWidget);
+      expect(source.notesAsked, hasLength(1));
+      await revealOnPage(tester, find.text('مسجد القريب'));
+      expect(_sources('مسجد القريب'), (true, true));
+    });
+
+    testWidgets('in English, the marks are heard by name', (tester) async {
+      await pump(tester, locale: 'en');
+      await revealOnPage(tester, find.text('مسجد القريب'));
+      expect(_sources('مسجد القريب'), (true, true));
+      expect(find.bySemanticsLabel(RegExp('From Google Maps')), findsWidgets);
+      await revealOnPage(
+        tester,
+        find.text('Map data © OpenStreetMap contributors'),
+      );
+      expect(find.text('Google Maps'), findsOneWidget);
     });
 
     testWidgets('a place of Google\'s opens on Google\'s map only', (
@@ -748,8 +795,13 @@ void main() {
           textScale: scale,
           theme: dark ? AppTheme.dark : AppTheme.light,
         );
-        await revealOnPage(tester, find.text('مسجد قوقل'));
-        expect(find.text('Google Maps'), findsWidgets);
+        await revealOnPage(tester, find.text('Google Maps'));
+        await tester.scrollUntilVisible(
+          find.text('مسجد قوقل'),
+          -200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
         await tester.tap(find.text('مسجد قوقل'));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
