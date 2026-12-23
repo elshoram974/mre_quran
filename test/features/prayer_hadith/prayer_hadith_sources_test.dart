@@ -63,7 +63,7 @@ void main() {
   });
 
   test('every number an entry cites is a record of the source', () {
-    expect(entries.length, inInclusiveRange(40, 60));
+    expect(entries.length, inInclusiveRange(40, 70));
     var cited = 0;
     for (final entry in entries) {
       final refs = entry['refs']! as List<Object?>;

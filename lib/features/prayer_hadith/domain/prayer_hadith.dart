@@ -113,8 +113,10 @@ class PrayerHadith {
   /// When it suits being read.
   final HadithMoment moment;
 
-  /// The prayer it is shown at, one of [suits].
-  final HadithSlot slot;
+  /// The prayer it is shown at, one of [suits]; null for one that is in no
+  /// prayer's round, kept so a notice already on a phone still opens it
+  /// (D-212).
+  final HadithSlot? slot;
 }
 
 /// The hadith the prayer reminders choose from, and how they choose.

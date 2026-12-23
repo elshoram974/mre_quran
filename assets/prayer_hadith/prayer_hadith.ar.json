@@ -18,7 +18,7 @@
     "all"
    ],
    "when": "before",
-   "slot": "fajr"
+   "slot": null
   },
   {
    "id": "wudu-forgiven-until-prayer",
@@ -64,7 +64,7 @@
     "all"
    ],
    "when": "before",
-   "slot": "asr"
+   "slot": null
   },
   {
    "id": "wudu-ribat",
@@ -102,7 +102,7 @@
     "all"
    ],
    "when": "before",
-   "slot": "isha"
+   "slot": null
   },
   {
    "id": "wudu-gates-of-paradise",
@@ -121,7 +121,7 @@
     "all"
    ],
    "when": "before",
-   "slot": "fajr"
+   "slot": null
   },
   {
    "id": "purity-half-faith",
@@ -140,7 +140,7 @@
     "all"
    ],
    "when": "before",
-   "slot": "dhuhr"
+   "slot": null
   },
   {
    "id": "no-prayer-without-wudu",
@@ -163,7 +163,7 @@
     "all"
    ],
    "when": "before",
-   "slot": "asr"
+   "slot": null
   },
   {
    "id": "prayer-expiates-what-came-before",
@@ -182,7 +182,7 @@
     "all"
    ],
    "when": "before",
-   "slot": "maghrib"
+   "slot": "dhuhr"
   },
   {
    "id": "walk-one-step-lifts-one-step-erases",
@@ -201,7 +201,7 @@
     "all"
    ],
    "when": "before",
-   "slot": "isha"
+   "slot": "maghrib"
   },
   {
    "id": "wudu-then-mosque-step-by-step",
@@ -224,7 +224,7 @@
     "all"
    ],
    "when": "before",
-   "slot": "fajr"
+   "slot": "isha"
   },
   {
    "id": "morning-and-evening-to-the-mosque",
@@ -247,7 +247,7 @@
     "all"
    ],
    "when": "before",
-   "slot": "dhuhr"
+   "slot": "fajr"
   },
   {
    "id": "congregation-twenty-seven",
@@ -270,7 +270,7 @@
     "all"
    ],
    "when": "before",
-   "slot": "asr"
+   "slot": "dhuhr"
   },
   {
    "id": "farthest-walker-greatest-reward",
@@ -293,7 +293,7 @@
     "all"
    ],
    "when": "before",
-   "slot": "maghrib"
+   "slot": "asr"
   },
   {
    "id": "dearest-places-to-allah",
@@ -312,7 +312,7 @@
     "all"
    ],
    "when": "before",
-   "slot": "isha"
+   "slot": "maghrib"
   },
   {
    "id": "adhan-and-first-row",
@@ -335,7 +335,7 @@
     "all"
    ],
    "when": "before",
-   "slot": "fajr"
+   "slot": "isha"
   },
   {
    "id": "straight-rows",
@@ -358,7 +358,7 @@
     "all"
    ],
    "when": "before",
-   "slot": "dhuhr"
+   "slot": null
   },
   {
    "id": "rows-like-the-angels",
@@ -377,7 +377,7 @@
     "all"
    ],
    "when": "before",
-   "slot": "asr"
+   "slot": null
   },
   {
    "id": "walk-to-prayer-with-calm",
@@ -400,7 +400,7 @@
     "all"
    ],
    "when": "before",
-   "slot": "maghrib"
+   "slot": null
   },
   {
    "id": "two-rakahs-on-entering",
@@ -423,7 +423,7 @@
     "all"
    ],
    "when": "before",
-   "slot": "isha"
+   "slot": null
   },
   {
    "id": "between-the-two-calls",
@@ -469,7 +469,7 @@
     "all"
    ],
    "when": "before",
-   "slot": "dhuhr"
+   "slot": null
   },
   {
    "id": "dua-after-the-adhan",
@@ -488,7 +488,7 @@
     "all"
    ],
    "when": "before",
-   "slot": "asr"
+   "slot": null
   },
   {
    "id": "blessings-and-wasila",
@@ -507,7 +507,7 @@
     "all"
    ],
    "when": "before",
-   "slot": "maghrib"
+   "slot": null
   },
   {
    "id": "best-deed-prayer-on-time",
@@ -530,7 +530,7 @@
     "all"
    ],
    "when": "before",
-   "slot": "isha"
+   "slot": "dhuhr"
   },
   {
    "id": "nearest-in-prostration",
@@ -549,7 +549,7 @@
     "all"
    ],
    "when": "before",
-   "slot": "fajr"
+   "slot": null
   },
   {
    "id": "pray-as-you-saw-me",
@@ -568,7 +568,7 @@
     "all"
    ],
    "when": "before",
-   "slot": "dhuhr"
+   "slot": null
   },
   {
    "id": "five-prayers-like-a-river",
@@ -633,7 +633,7 @@
     "all"
    ],
    "when": "after",
-   "slot": "isha"
+   "slot": null
   },
   {
    "id": "waiting-counts-as-prayer",
@@ -656,7 +656,7 @@
     "all"
    ],
    "when": "after",
-   "slot": "fajr"
+   "slot": null
   },
   {
    "id": "tasbih-after-prayer",
@@ -675,7 +675,7 @@
     "all"
    ],
    "when": "after",
-   "slot": "dhuhr"
+   "slot": null
   },
   {
    "id": "istighfar-after-the-salam",
@@ -694,7 +694,7 @@
     "all"
    ],
    "when": "after",
-   "slot": "asr"
+   "slot": null
   },
   {
    "id": "words-that-do-not-disappoint",
@@ -713,7 +713,7 @@
     "all"
    ],
    "when": "after",
-   "slot": "maghrib"
+   "slot": null
   },
   {
    "id": "twelve-rakahs-a-house-in-paradise",
@@ -755,12 +755,11 @@
    ],
    "prayers": [
     "fajr",
-    "dhuhr",
     "maghrib",
     "isha"
    ],
    "when": "after",
-   "slot": "isha"
+   "slot": "maghrib"
   },
   {
    "id": "witr-last-of-the-night-prayer",
@@ -783,7 +782,7 @@
     "isha"
    ],
    "when": "after",
-   "slot": "isha"
+   "slot": null
   },
   {
    "id": "last-third-of-the-night",
@@ -806,7 +805,7 @@
     "isha"
    ],
    "when": "after",
-   "slot": "isha"
+   "slot": null
   },
   {
    "id": "isha-in-congregation-half-the-night",
@@ -868,7 +867,7 @@
     "isha"
    ],
    "when": "before",
-   "slot": "fajr"
+   "slot": "isha"
   },
   {
    "id": "two-rakahs-of-fajr-better-than-the-world",
@@ -887,7 +886,7 @@
     "fajr"
    ],
    "when": "before",
-   "slot": "fajr"
+   "slot": null
   },
   {
    "id": "fajr-sunnah-kept-most",
@@ -1021,6 +1020,147 @@
    ],
    "when": "before",
    "slot": "asr"
+  },
+  {
+   "id": "dhuhr-hasten-early",
+   "text": "لَوْ يَعْلَمُونَ مَا فِي التَّهْجِيرِ لاَسْتَبَقُوا إِلَيْهِ",
+   "narrator": {
+    "ar": "أبو هريرة رضي الله عنه",
+    "en": "Abu Hurayra"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 615
+    },
+    {
+     "book": "muslim",
+     "number": 437
+    }
+   ],
+   "prayers": [
+    "dhuhr"
+   ],
+   "when": "before",
+   "slot": "dhuhr"
+  },
+  {
+   "id": "isha-and-fajr-even-crawling",
+   "text": "لَوْ يَعْلَمُونَ مَا فِي الْعَتَمَةِ وَالصُّبْحِ لأَتَوْهُمَا وَلَوْ حَبْوًا",
+   "narrator": {
+    "ar": "أبو هريرة رضي الله عنه",
+    "en": "Abu Hurayra"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 615
+    },
+    {
+     "book": "muslim",
+     "number": 437
+    }
+   ],
+   "prayers": [
+    "isha"
+   ],
+   "when": "before",
+   "slot": "isha"
+  },
+  {
+   "id": "asr-left-deeds-lost",
+   "text": "مَنْ تَرَكَ صَلاَةَ الْعَصْرِ فَقَدْ حَبِطَ عَمَلُهُ",
+   "narrator": {
+    "ar": "بريدة بن الحصيب رضي الله عنه",
+    "en": "Burayda ibn al-Husayb"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 553
+    }
+   ],
+   "prayers": [
+    "asr"
+   ],
+   "when": "before",
+   "slot": "asr"
+  },
+  {
+   "id": "dhuhr-four-before-never-left",
+   "text": "أَنَّ النَّبِيَّ صلى الله عليه وسلم كَانَ لاَ يَدَعُ أَرْبَعًا قَبْلَ الظُّهْرِ وَرَكْعَتَيْنِ قَبْلَ الْغَدَاةِ",
+   "narrator": {
+    "ar": "عائشة رضي الله عنها",
+    "en": "Aisha"
+   },
+   "refs": [
+    {
+     "book": "bukhari",
+     "number": 1182
+    }
+   ],
+   "prayers": [
+    "dhuhr"
+   ],
+   "when": "before",
+   "slot": "dhuhr"
+  },
+  {
+   "id": "leaving-prayer",
+   "text": "إِنَّ بَيْنَ الرَّجُلِ وَبَيْنَ الشِّرْكِ وَالْكُفْرِ تَرْكَ الصَّلاَةِ",
+   "narrator": {
+    "ar": "جابر بن عبد الله رضي الله عنهما",
+    "en": "Jabir ibn Abd Allah"
+   },
+   "refs": [
+    {
+     "book": "muslim",
+     "number": 82
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "before",
+   "slot": "isha"
+  },
+  {
+   "id": "blind-man-answer-the-call",
+   "text": "أَتَى النَّبِيَّ صلى الله عليه وسلم رَجُلٌ أَعْمَى فَقَالَ يَا رَسُولَ اللَّهِ إِنَّهُ لَيْسَ لِي قَائِدٌ يَقُودُنِي إِلَى الْمَسْجِدِ. فَسَأَلَ رَسُولَ اللَّهِ صلى الله عليه وسلم أَنْ يُرَخِّصَ لَهُ فَيُصَلِّيَ فِي بَيْتِهِ فَرَخَّصَ لَهُ فَلَمَّا وَلَّى دَعَاهُ فَقَالَ هَلْ تَسْمَعُ النِّدَاءَ بِالصَّلاَةِ. فَقَالَ نَعَمْ. قَالَ فَأَجِبْ",
+   "narrator": {
+    "ar": "أبو هريرة رضي الله عنه",
+    "en": "Abu Hurayra"
+   },
+   "refs": [
+    {
+     "book": "muslim",
+     "number": 653
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "before",
+   "slot": "fajr"
+  },
+  {
+   "id": "wudu-walk-to-the-obligatory",
+   "text": "مَنْ تَوَضَّأَ لِلصَّلاَةِ فَأَسْبَغَ الْوُضُوءَ ثُمَّ مَشَى إِلَى الصَّلاَةِ الْمَكْتُوبَةِ فَصَلاَّهَا مَعَ النَّاسِ أَوْ مَعَ الْجَمَاعَةِ أَوْ فِي الْمَسْجِدِ غَفَرَ اللَّهُ لَهُ ذُنُوبَهُ",
+   "narrator": {
+    "ar": "عثمان بن عفان رضي الله عنه",
+    "en": "Uthman ibn Affan"
+   },
+   "refs": [
+    {
+     "book": "muslim",
+     "number": 232
+    }
+   ],
+   "prayers": [
+    "all"
+   ],
+   "when": "before",
+   "slot": "dhuhr"
   },
   {
    "id": "friday-bath-and-early-going",

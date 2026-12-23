@@ -19,19 +19,38 @@ void main() {
   DateTime day(int offset) => DateTime(2026, 12, 21 + offset, 13);
 
   group('the list', () {
-    test('has between forty and sixty hadith, each with its own id', () {
-      expect(book.hadiths.length, inInclusiveRange(40, 60));
+    test('has between forty and seventy hadith, each with its own id', () {
+      expect(book.hadiths.length, inInclusiveRange(40, 70));
       expect(
         book.hadiths.map((hadith) => hadith.id).toSet().length,
         book.hadiths.length,
       );
     });
 
+    test('rotates only what urges to pray, and still opens the rest', () {
+      const resting = [
+        'tasbih-after-prayer',
+        'straight-rows',
+        'wudu-sins-leave',
+        'two-rakahs-of-fajr-better-than-the-world',
+      ];
+      for (final id in resting) {
+        expect(book.byId(id), isNotNull, reason: id);
+        expect(book.byId(id)!.slot, isNull, reason: id);
+      }
+      final shown = {
+        for (var i = 0; i < 100; i++)
+          for (final prayer in DailyPrayer.values)
+            book.forPrayer(prayer, day(i))!.id,
+      };
+      expect(shown.intersection(resting.toSet()), isEmpty);
+    });
+
     test('gives every prayer, and the Friday prayer, enough of its own', () {
       for (final slot in HadithSlot.values) {
         expect(
           book.of(slot).length,
-          greaterThanOrEqualTo(slot == HadithSlot.jumuah ? 6 : 7),
+          greaterThanOrEqualTo(slot == HadithSlot.jumuah ? 6 : 5),
           reason: slot.name,
         );
       }
@@ -41,14 +60,16 @@ void main() {
           0,
           (sum, slot) => sum + book.of(slot).length,
         ),
-        book.hadiths.length,
+        book.hadiths.where((hadith) => hadith.slot != null).length,
       );
     });
 
     test('shows each hadith only where it suits, with its narrator and '
         'where it is collected', () {
       for (final hadith in book.hadiths) {
-        expect(hadith.suits, contains(hadith.slot), reason: hadith.id);
+        if (hadith.slot case final slot?) {
+          expect(hadith.suits, contains(slot), reason: hadith.id);
+        }
         expect(hadith.narratorAr, isNotEmpty);
         expect(hadith.narratorEn, isNotEmpty);
         expect(hadith.refs, isNotEmpty);

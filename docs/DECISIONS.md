@@ -3434,3 +3434,15 @@ for each prayer stand.
   the facing page with a shade in the gutter and gives once as it lands, and the closed book comes to the middle. The
   facing page is built on arriving at an end, hidden under the open one, and pictured with it. Replaces D-208's thud
   after landing.
+
+## D-212: The adhan's hadith urges to pray (2026-12-23)
+
+- **Asked:** the owner: the hadith at the adhan should be about urging to pray; for Fajr and Dhuhr, which have a sunnah,
+  the sunnah first, then a hadith that suits.
+- **Found:** the notice already put the sunnah before the hadith. The hadith dealt out to all five prayers included ones
+  about wudu's rulings, the rows, the adhan's answer and the dhikr after the salam.
+- **Decision:** 23 of them no longer rotate (`"rotates": false`), and stay only to be opened from an earlier notice;
+  the hadith that repeats the words of Fajr's sunnah line is one. Seven from the Sahihs were added, for Dhuhr (early
+  going, four before it), Asr (who leaves it), Isha (even crawling) and any prayer (leaving it, answering the call,
+  walking to it). Each pool now has 6 or 7, the Friday pool is unchanged, and the fewest allowed is 5: a shorter round
+  is better than hadith that do not ask one to pray. The list still waits for a scholar's review.

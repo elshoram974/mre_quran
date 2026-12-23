@@ -37,7 +37,7 @@ class PrayerHadithSource {
   /// SHA-256 of the list. The build tool rewrites it. It is also the list's
   /// version: a plan made from another one is made again.
   static const String sha256Hex =
-      '62d6b97b418ce4c48ee973e2ec94632061dca143d64f3f62541354183c1c0c01';
+      '245310c63e0aa2524412e16ee2f90da4f33b23d151e4214eb93d2f243c409880';
 
   final AssetBundle _bundle;
 

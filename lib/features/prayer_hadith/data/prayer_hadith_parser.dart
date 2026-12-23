@@ -47,7 +47,7 @@ abstract final class PrayerHadithParser {
         refs.isEmpty ||
         refs.length > 2 ||
         moment == null ||
-        slot == null) {
+        (slot == null && entry['slot'] != null)) {
       throw FormatException('The hadith $id is not whole');
     }
     final ar = narrator['ar'];
@@ -63,7 +63,8 @@ abstract final class PrayerHadithParser {
           ]
         : prayers;
     final suits = {for (final name in names) ?HadithSlot.tryParse(name)};
-    if (suits.length != names.length || !suits.contains(slot)) {
+    if (suits.length != names.length ||
+        (slot != null && !suits.contains(slot))) {
       throw FormatException('The hadith $id is shown where it does not suit');
     }
     return PrayerHadith(

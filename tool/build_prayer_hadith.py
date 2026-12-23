@@ -51,8 +51,9 @@ DART = ROOT / "lib" / "features" / "prayer_hadith" / "data" / "prayer_hadith_sou
 BOOKS = ("bukhari", "muslim")
 PRAYERS = ("fajr", "dhuhr", "asr", "maghrib", "isha")
 MOMENTS = ("before", "after")
-# Fewest hadith a prayer must have to itself, so a week does not repeat one.
-MIN_POOL = 7
+# Fewest hadith a prayer must have to itself. Only those that urge to pray
+# rotate (D-212), so a round is shorter than a week for some.
+MIN_POOL = 5
 MIN_FRIDAY = 6
 
 
@@ -112,22 +113,30 @@ def read_source(spec, editions):
 
 
 def assigned(entries):
-    """The prayer each entry is shown at: the only one it names, or, of the
-    several it suits, the one its turn falls on, so the pools do not overlap
-    and no hadith comes twice on one day. Friday's are alone."""
-    turn = 0
-    out = {}
+    """The prayer each entry is shown at: the only one it names; else, of the
+    several it suits, the one with the fewest so far, so the pools do not
+    overlap and no hadith comes twice on one day. Friday's are alone. An entry
+    that does not rotate has none."""
+    out = {entry["id"]: None for entry in entries}
+    sizes = dict.fromkeys(PRAYERS, 0)
+    several = []
     for entry in entries:
+        if not entry["rotates"]:
+            continue
         prayers = entry["prayers"]
+        names = list(PRAYERS) if prayers == ["all"] else prayers
         if prayers == ["jumuah"]:
             out[entry["id"]] = "jumuah"
-            continue
-        names = list(PRAYERS) if prayers == ["all"] else prayers
-        if len(names) == 1:
+        elif len(names) == 1:
             out[entry["id"]] = names[0]
+            sizes[names[0]] += 1
         else:
-            out[entry["id"]] = names[turn % len(names)]
-            turn += 1
+            several.append((entry["id"], names))
+    # The choosiest first, so those that suit anything even out the rest.
+    for ident, names in sorted(several, key=lambda pair: len(pair[1])):
+        name = min(names, key=sizes.__getitem__)
+        out[ident] = name
+        sizes[name] += 1
     return out
 
 
@@ -184,6 +193,7 @@ def build_entries(spec, source):
                 "refs": refs,
                 "prayers": prayers,
                 "when": item["when"],
+                "rotates": item.get("rotates", True),
                 "slot": None,
             }
         )
@@ -192,6 +202,7 @@ def build_entries(spec, source):
     slots = assigned(entries)
     for entry in entries:
         entry["slot"] = slots[entry["id"]]
+        del entry["rotates"]
     for prayer in slots.values():
         pools[prayer] = pools.get(prayer, 0) + 1
     for prayer in PRAYERS:
