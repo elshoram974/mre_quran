@@ -3500,3 +3500,14 @@ for each prayer stand.
   mosque with no photos kept their gap.
 - **Decision:** the card's rule and rows are one widget that decides together; the photos carry their own gap. UI_RULES
   5.10 to 5.12. A test walks the card round the clock.
+
+## D-218: Every notice the app can reach opens with the star (2026-12-23)
+
+- **Asked:** the owner: whatever notification opens the app, the launch screen with the moving star shows.
+- **Cause:** the shade asks for the background alone, which beats the theme; only the options a PendingIntent was made
+  with beat it (AOSP 13 to main). The download and recitation notices and the system clock's next-alarm tap had none.
+- **Decision:** the app's code opens `MainActivity` only through `openAppIntent`. `PluginTaps` makes the downloader's
+  and media service's tap intents first, at each process start. A test holds the callers, the download groups and the
+  plugin versions to this.
+- **Not covered:** Android 12 and 12L (D-176); a new plugin or an immediate plugin `show()`, and a notice another SDK
+  draws itself, without their own handling. iOS shows its still launch screen (D-032).

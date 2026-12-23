@@ -466,12 +466,11 @@ internal object PrayerAlarmScheduler {
     private fun snoozePreferences(context: Context) = BootSafeStorage.preferences(context, SNOOZE_PREFERENCES)
 
     /** What tapping the next alarm in the system's clock opens: the app. */
-    fun show(context: Context): PendingIntent = PendingIntent.getActivity(
+    fun show(context: Context): PendingIntent = openAppIntent(
         context,
         SHOW_ID,
         Intent(context, MainActivity::class.java)
             .putExtra(AdhanService.EXTRA_PAYLOAD, chain.config(context)?.optString("payload").orEmpty())
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 }

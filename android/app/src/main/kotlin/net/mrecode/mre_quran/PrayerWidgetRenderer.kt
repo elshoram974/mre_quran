@@ -498,8 +498,7 @@ internal object PrayerWidgetRenderer {
         val next = model?.nextAfter(now)
         val day = model?.dayAt(now)
         if (day == null || next == null) {
-            return PendingIntent.getActivity(context, root, appIntent(context),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE, launchWithEmblem())
+            return openAppIntent(context, root, appIntent(context))
         }
         val minuteEnd = if (countdown && !model.seconds) now - now % MINUTE + MINUTE else Long.MAX_VALUE
         val intent = Intent(context, WidgetTapActivity::class.java)

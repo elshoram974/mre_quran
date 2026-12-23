@@ -116,6 +116,12 @@
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
+        <!-- Makes the taps of the download and recitation notices first, so
+             they open with the launch screen's star; see PluginTaps.kt. -->
+        <provider
+            android:name=".PluginTaps"
+            android:authorities="${applicationId}.plugintaps"
+            android:exported="false" />
         <!-- Plans the prayers again without the app open, when the plan runs
              low or the time zone changed; see Replan.kt. -->
         <service

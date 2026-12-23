@@ -46,9 +46,9 @@ class ReminderReceiver : ScheduledNotificationReceiver() {
     }
 
     private fun hold(context: Context, requestCode: Int, action: String) {
-        val options = launchWithEmblem() ?: return
+        if (launchWithEmblem() == null) return
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
         launch.action = action
-        held += PendingIntent.getActivity(context, requestCode, launch, PendingIntent.FLAG_IMMUTABLE, options)
+        held += openAppIntent(context, requestCode, launch, PendingIntent.FLAG_IMMUTABLE)
     }
 }

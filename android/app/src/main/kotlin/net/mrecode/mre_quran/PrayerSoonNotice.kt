@@ -168,14 +168,12 @@ internal object PrayerSoonNotice {
     }
 
     /** Opens the app at what [payload] names (see the reminder payloads in Dart). */
-    private fun open(context: Context, requestCode: Int, payload: String): PendingIntent = PendingIntent.getActivity(
+    private fun open(context: Context, requestCode: Int, payload: String): PendingIntent = openAppIntent(
         context,
         requestCode,
         Intent(context, MainActivity::class.java)
             .putExtra(AdhanService.EXTRA_PAYLOAD, payload)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        launchWithEmblem(),
     )
 
     private fun dismiss(context: Context, id: Int): PendingIntent = PendingIntent.getBroadcast(

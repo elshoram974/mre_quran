@@ -281,14 +281,12 @@ class PrayerAlarmService : Service() {
                     ).apply { setSound(null, null) },
                 )
             }
-            val open = PendingIntent.getActivity(
+            val open = openAppIntent(
                 context,
                 alarm.optInt("id", NOTICE_ID),
                 Intent(context, MainActivity::class.java)
                     .putExtra(AdhanService.EXTRA_PAYLOAD, config.optString("payload"))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-                launchWithEmblem(),
             )
             val builder = NotificationCompat.Builder(context, channel)
                 .setSmallIcon(R.drawable.ic_stat_mre)
