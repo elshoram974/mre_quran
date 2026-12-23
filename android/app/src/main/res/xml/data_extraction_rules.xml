@@ -4,8 +4,16 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="mushaf" />
+        <exclude domain="sharedpref" path="push_record.xml" />
+        <exclude domain="sharedpref" path="push_notice.xml" />
+        <exclude domain="sharedpref" path="com.google.firebase.messaging.xml" />
+        <exclude domain="sharedpref" path="com.google.android.gms.appid.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="mushaf" />
+        <exclude domain="sharedpref" path="push_record.xml" />
+        <exclude domain="sharedpref" path="push_notice.xml" />
+        <exclude domain="sharedpref" path="com.google.firebase.messaging.xml" />
+        <exclude domain="sharedpref" path="com.google.android.gms.appid.xml" />
     </device-transfer>
 </data-extraction-rules>

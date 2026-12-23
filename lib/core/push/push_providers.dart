@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_android/shared_preferences_android.dart';
 
 import '../notifications/reminder_tap.dart';
 import 'push_platform.dart';
@@ -13,8 +16,20 @@ final pushPlatformProvider = Provider<PushPlatform>(
 );
 
 /// Where what was joined is kept.
+/// On Android in a file of its own, which backups leave out (backup_rules.xml):
+/// a restored phone must not think it has joined anything.
 final pushRecordStoreProvider = Provider<PushRecordStore>(
-  (ref) => LocalPushRecordStore(SharedPreferencesAsync()),
+  (ref) => LocalPushRecordStore(
+    SharedPreferencesAsync(
+      options: defaultTargetPlatform == TargetPlatform.android
+          ? const SharedPreferencesAsyncAndroidOptions(
+              backend: SharedPreferencesAndroidBackendLibrary.SharedPreferences,
+              originalSharedPreferencesOptions:
+                  AndroidSharedPreferencesStoreOptions(fileName: 'push_record'),
+            )
+          : const SharedPreferencesOptions(),
+    ),
+  ),
 );
 
 /// Whether this is a debug build, which joins only the test topic.
@@ -39,8 +54,16 @@ final pushAvailableProvider = FutureProvider<bool>(
 final pushTapsProvider = StreamProvider<ReminderTap>((ref) async* {
   final platform = ref.watch(pushPlatformProvider);
   // Listened to first: a tap may come while the held one is asked for.
-  final taps = platform.taps;
+  final pending = StreamController<ReminderTap>();
+  final subscription = platform.taps.listen(
+    (route) => pending.add(ReminderTap(route)),
+    onError: pending.addError,
+  );
+  ref.onDispose(() {
+    unawaited(subscription.cancel());
+    unawaited(pending.close());
+  });
   final held = await platform.takeTap();
   if (held != null) yield ReminderTap(held);
-  yield* taps.map(ReminderTap.new);
+  yield* pending.stream;
 });

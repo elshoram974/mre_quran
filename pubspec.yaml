@@ -69,6 +69,7 @@ dependencies:
   flutter_widget_from_html_core: ^0.17.4
   html: ^0.15.7
   firebase_messaging: ^16.7.1
+  shared_preferences_android: ^2.4.28
 dev_dependencies:
   flutter_driver:
     sdk: flutter

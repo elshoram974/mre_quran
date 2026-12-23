@@ -3,4 +3,9 @@
      out of device backups. Android 11 and older. -->
 <full-backup-content>
     <exclude domain="file" path="mushaf" />
+    <!-- The push service's: a restored phone has joined nothing (D-221). -->
+    <exclude domain="sharedpref" path="push_record.xml" />
+    <exclude domain="sharedpref" path="push_notice.xml" />
+    <exclude domain="sharedpref" path="com.google.firebase.messaging.xml" />
+    <exclude domain="sharedpref" path="com.google.android.gms.appid.xml" />
 </full-backup-content>

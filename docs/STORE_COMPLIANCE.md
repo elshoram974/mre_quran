@@ -68,7 +68,9 @@ the store sees no location foreground service.
   token is sent to any server of ours, and FCM's delivery-metrics export stays off. Declare under *Device or other
   IDs* (already declared), purpose App functionality, and also *Developer communications*. Collected: Yes. Shared:
   No. Required: No. Switched off, or never allowed, nothing is sent; switching off leaves the topics and deletes
-  the token.
+  the token. Android backups leave out the push service's files and the app's push record, so a restored phone has
+  joined nothing. iOS cannot leave them out: a restored iPhone with notifications not allowed may reach the service
+  once, to leave.
 - **No analytics, no ads, no accounts.**
 - **Downloads** (`background_downloader`): its `UIDTJobService` (user-initiated data transfer) and the
   `FOREGROUND_SERVICE` permission come from the Mushaf pack downloads. Play may ask for a foreground-service
