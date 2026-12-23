@@ -2,6 +2,10 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        // Huawei's Push Kit (D-222). Only Huawei's own groups are taken from it.
+        maven("https://developer.huawei.com/repo/") {
+            content { includeGroupByRegex("com\\.huawei.*") }
+        }
     }
 }
 
