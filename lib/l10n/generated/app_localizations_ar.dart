@@ -801,8 +801,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get prayerTimeLeft => 'متبقٍ';
 
   @override
-  String prayerSunriseIn(String left, String time) {
-    return 'الشروق بعد $left ($time)، وبه ينتهي وقت الفجر';
+  String get prayerFajrEnds => 'ينتهي وقت الفجر';
+
+  @override
+  String prayerThenIn(String prayer, String left, String time) {
+    return '$prayer بعد $left ($time)';
   }
 
   @override

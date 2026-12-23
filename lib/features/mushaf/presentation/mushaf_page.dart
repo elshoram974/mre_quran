@@ -6,6 +6,7 @@ import '../../../core/widgets/app_snack_bar.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
@@ -415,7 +416,7 @@ class _ReaderToolbarLayer extends ConsumerWidget {
   }
 }
 
-/// The next prayer and the time left to it, centred under the toolbar while
+/// What is awaited and the time left to it, centred under the toolbar while
 /// the bars show and no ayahs are being chosen (whose bar may sit up here).
 /// Nothing at all while there is no place to count prayers for. Its clock
 /// stops while it is hidden, so nothing ticks while the page is read.
@@ -424,21 +425,25 @@ class _ReaderPrayerLayer extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final next = ref.watch(nextPrayerProvider);
-    if (next == null) return const SizedBox.shrink();
+    final awaited = ref.watch(awaitedMomentProvider);
+    if (awaited == null) return const SizedBox.shrink();
+    final opens = ref.watch(
+      featuresProvider.select((f) => f.has(AppFeature.prayerTimes)),
+    );
     final immersive = ref.watch(readerImmersiveProvider);
     final choosing = ref.watch(ayahSelectionProvider.select((s) => s != null));
     final shown = !immersive && !choosing;
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(top: AppTokens.spaceSmall),
-      child: Align(
-        alignment: AlignmentDirectional.center,
-        child: _Appear(
-          shown: shown,
-          from: const Offset(0, -0.4),
-          child: TickerMode(
-            enabled: shown,
-            child: ReaderPrayerPill(next: next),
+    // No room above: the pill's own 48dp of touch keeps it off the toolbar.
+    return Align(
+      alignment: AlignmentDirectional.center,
+      child: _Appear(
+        shown: shown,
+        from: const Offset(0, -0.4),
+        child: TickerMode(
+          enabled: shown,
+          child: ReaderPrayerPill(
+            awaited: awaited,
+            onTap: opens ? () => context.go(AppRoute.prayerTimes.path) : null,
           ),
         ),
       ),

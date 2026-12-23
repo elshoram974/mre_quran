@@ -33,6 +33,7 @@ import '../domain/eid.dart';
 import '../domain/prayer_alerts.dart';
 import '../domain/prayer_times.dart';
 import 'location_problem_notice.dart';
+import 'moment_passed.dart';
 import 'prayer_labels.dart';
 import 'prayer_no_place.dart';
 import 'second_clock.dart';
@@ -747,32 +748,47 @@ class _NextCard extends ConsumerWidget {
     final digits = ref.watch(digitsFormatterProvider);
     final formatDisplayDigits = ref.watch(displayDigitsFormatterProvider);
     final marks = ref.watch(dayMarksProvider);
+    // While Fajr's time runs, sunrise leads the card and the next prayer
+    // takes its line under it.
+    final sunrise = marks?.sunrise;
     final scale = MediaQuery.textScalerOf(context).scale(1);
     final next = this.next;
+    final to = sunrise ?? next?.at;
     final what = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
             AppIconBadge(
-              next == null ? Icons.mosque_outlined : prayerIcon(next.prayer),
+              sunrise != null
+                  ? sunriseIcon
+                  : next == null
+                  ? Icons.mosque_outlined
+                  : prayerIcon(next.prayer),
               size: AppIconBadgeSize.small,
               emphasized: true,
             ),
             const SizedBox(width: AppTokens.spaceMedium),
-            Flexible(child: Text(l10n.prayerNext, style: text.labelLarge)),
+            Flexible(
+              child: Text(
+                sunrise != null ? l10n.prayerFajrEnds : l10n.prayerNext,
+                style: text.labelLarge,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: AppTokens.spaceMedium),
         Text(
-          next == null ? '' : prayerNameOn(l10n, next.prayer, next.at),
+          sunrise != null
+              ? l10n.prayerSunrise
+              : next == null
+              ? ''
+              : prayerNameOn(l10n, next.prayer, next.at),
           style: text.headlineMedium,
         ),
         const SizedBox(height: 2),
         Text(
-          next == null
-              ? ''
-              : formatPrayerTime(context, next.at, formatDisplayDigits),
+          to == null ? '' : formatPrayerTime(context, to, formatDisplayDigits),
           style: text.bodyMedium,
         ),
       ],
@@ -783,14 +799,14 @@ class _NextCard extends ConsumerWidget {
           ? CrossAxisAlignment.start
           : CrossAxisAlignment.end,
       children: [
-        if (next == null)
+        if (to == null)
           Text(
             '',
             style: text.displaySmall?.copyWith(fontWeight: FontWeight.w700),
           )
         else
           _Countdown(
-            to: next.at,
+            to: to,
             digits: digits,
             format: (clock) => clock,
             style: text.displaySmall?.copyWith(fontWeight: FontWeight.w700),
@@ -839,7 +855,7 @@ class _NextCard extends ConsumerWidget {
               // What the app knows besides the prayers, for this hour: what no
               // widget or notice shows.
               if (marks != null && !marks.isEmpty)
-                _Marks(marks: marks, sunriseIcon: sunriseIcon),
+                _Marks(marks: marks, next: next),
             ],
           );
         },
@@ -911,11 +927,12 @@ class _IqamaCard extends ConsumerWidget {
 /// each icon and its words come and go together: with no moment left to name,
 /// nothing of them is drawn.
 class _Marks extends ConsumerWidget {
-  const _Marks({required this.marks, required this.sunriseIcon});
+  const _Marks({required this.marks, required this.next});
 
   final DayMarks marks;
 
-  final IconData sunriseIcon;
+  /// The next prayer, named here while sunrise leads the card.
+  final NextPrayer? next;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -926,8 +943,8 @@ class _Marks extends ConsumerWidget {
     final display = ref.watch(displayDigitsFormatterProvider);
     final digits = ref.watch(digitsFormatterProvider);
 
-    // A moment gone by says when it was, if it has words for that; a sunrise
-    // gone by has none. Worked out on each tick, so a clock moved back counts
+    // A moment gone by says when it was, if it has words for that; the next
+    // prayer's line has none. Worked out on each tick, so a clock moved back counts
     // down again.
     Widget? row(
       IconData icon,
@@ -960,8 +977,18 @@ class _Marks extends ConsumerWidget {
       );
     }
 
+    final next = marks.sunrise == null ? null : this.next;
     final rows = [
-      ?row(sunriseIcon, marks.sunrise, l10n.prayerSunriseIn),
+      if (next != null)
+        ?row(
+          prayerIcon(next.prayer),
+          next.at,
+          (left, time) => l10n.prayerThenIn(
+            prayerNameOn(l10n, next.prayer, next.at),
+            left,
+            time,
+          ),
+        ),
       ?row(
         Icons.bedtime_outlined,
         marks.midnight,
@@ -1007,6 +1034,7 @@ class _Countdown extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     SecondClock.watch(context);
+    refreshWhenPassed(context, ref, to);
     final left = to.difference(ref.read(clockProvider)());
     final seconds = left.isNegative ? 0 : left.inSeconds;
     String two(int value) => '${digits(value ~/ 10)}${digits(value % 10)}';

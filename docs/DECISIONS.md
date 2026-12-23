@@ -3511,3 +3511,13 @@ for each prayer stand.
   plugin versions to this.
 - **Not covered:** Android 12 and 12L (D-176); a new plugin or an immediate plugin `show()`, and a notice another SDK
   draws itself, without their own handling. iOS shows its still launch screen (D-032).
+
+## D-219: What is awaited takes the next prayer's place (2026-12-23)
+
+- **Asked:** the owner: the reader's prayer pill opens the prayer times; an iqama being waited for shows in place of the
+  next prayer, and sunrise likewise.
+- **Decision:** `awaitedMomentProvider` picks the iqama being waited for, else sunrise while Fajr's time runs, else the
+  next prayer. The reader pill and the adhkar tab's card both follow it. The pill is a 48 dp button that goes to the
+  prayer times tab. On the prayer page the iqama card stays on top; from Fajr to sunrise the card under it leads with
+  sunrise and names the next prayer on the line under it. A countdown that reaches its moment, or sees the clock set
+  back, reads the time again at once. The home-screen widgets are unchanged.

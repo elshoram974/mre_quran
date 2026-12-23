@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mre_quran/core/widgets/app_hero_card.dart';
 import 'package:mre_quran/core/widgets/app_prompt.dart';
 import 'package:mre_quran/core/features/app_feature.dart';
 import 'package:mre_quran/core/features/features_provider.dart';
@@ -183,7 +184,7 @@ void main() {
     expect(find.text('متبقٍ'), findsOneWidget);
     expect(find.textContaining('منتصف الليل بعد'), findsOneWidget);
     expect(find.textContaining('الثلث الأخير من الليل بعد'), findsOneWidget);
-    expect(find.textContaining('الشروق بعد'), findsNothing);
+    expect(find.text('الشروق'), findsOneWidget, reason: 'the list row only');
     expect(tester.takeException(), isNull);
   });
 
@@ -285,34 +286,82 @@ void main() {
           named++;
         }
       }
-      if (named == 0 && find.textContaining('الشروق بعد').evaluate().isEmpty) {
+      // Sunrise leading the card has the next prayer on a line under it.
+      if (find.text('ينتهي وقت الفجر').evaluate().isNotEmpty) {
+        expect(
+          find.textContaining(RegExp('(الظهر|الجمعة) بعد')),
+          findsOneWidget,
+          reason: '$time',
+        );
+      } else if (named == 0) {
         expect(rule, findsNothing, reason: '$time');
       }
       expect(tester.takeException(), isNull, reason: '$time');
     }
-    // The second sunrise passes, before the marks are read again: only the
-    // countdowns have ticked, and no rule is left over nothing.
+    // Sunrise passes between two half minutes: the next tick reads the time
+    // again, so it gives its place up at once and leaves no rule behind.
     now = day.sunrise.subtract(const Duration(seconds: 2));
     await tester.pump(const Duration(seconds: 31));
     await tester.pump();
-    expect(find.textContaining('الشروق بعد'), findsOneWidget);
+    expect(find.text('ينتهي وقت الفجر'), findsOneWidget);
     now = day.sunrise.add(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.textContaining('الشروق بعد'), findsNothing);
+    await tester.pump();
+    expect(find.text('ينتهي وقت الفجر'), findsNothing);
+    expect(find.text('الصلاة القادمة'), findsOneWidget);
     expect(find.byType(Divider), findsNothing);
   });
 
-  testWidgets('after Fajr, sunrise counts down: Fajr\'s time ends then', (
-    tester,
-  ) async {
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('after Fajr, sunrise leads the card in place of the next '
+        'prayer, which keeps a line under it, at text scale $scale', (
+      tester,
+    ) async {
+      await pumpPrayerPage(
+        tester,
+        home: const Scaffold(body: PrayerTimesPage()),
+        place: _cairo,
+        now: DateTime(2026, 10, 8, 5, 40),
+        textScale: scale,
+      );
+      expect(find.text('ينتهي وقت الفجر'), findsOneWidget);
+      expect(find.text('الصلاة القادمة'), findsNothing);
+      expect(find.textContaining('الظهر بعد'), findsOneWidget);
+      expect(find.textContaining('الشروق بعد'), findsNothing);
+      expect(find.textContaining('منتصف الليل بعد'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('just after Fajr with the iqama on, its card stands over '
+      'sunrise, and goes at once when the iqama comes', (tester) async {
+    const settings = PrayerSettings(iqamaReminder: true);
+    final day = PrayerDay.compute(
+      _cairo,
+      PrayerMethod.egyptian,
+      DateTime(2026, 10, 8),
+    );
+    final iqama = day.fajr.add(
+      Duration(minutes: settings.iqamaAfter(DailyPrayer.fajr)),
+    );
+    var now = iqama.subtract(const Duration(seconds: 2));
     await pumpPrayerPage(
       tester,
       home: const Scaffold(body: PrayerTimesPage()),
       place: _cairo,
-      now: DateTime(2026, 10, 8, 5, 40),
+      settings: settings,
+      now: now,
+      clock: () => now,
     );
-    expect(find.textContaining('الشروق بعد'), findsOneWidget);
-    expect(find.textContaining('منتصف الليل بعد'), findsNothing);
+    expect(find.byType(AppHeroCard), findsNWidgets(2));
+    expect(find.text('ينتهي وقت الفجر'), findsOneWidget);
+    expect(find.textContaining('الظهر بعد'), findsOneWidget);
+    now = iqama.add(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(find.byType(AppHeroCard), findsOneWidget);
+    expect(find.text('ينتهي وقت الفجر'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('on an Eid its prayer shows after sunrise', (tester) async {
@@ -972,6 +1021,19 @@ void main() {
       await _pump(tester, home: const Scaffold(body: PrayerTimesCard()));
       expect(find.text('مواقيت الصلاة'), findsOneWidget);
       expect(find.text('اعرف مواقيت الصلاة'), findsOneWidget);
+    });
+
+    testWidgets('between Fajr and sunrise it counts to sunrise', (
+      tester,
+    ) async {
+      await pumpPrayerPage(
+        tester,
+        home: const Scaffold(body: PrayerTimesCard()),
+        place: _cairo,
+        now: DateTime(2026, 10, 8, 5, 40),
+      );
+      expect(find.textContaining('الشروق ·'), findsOneWidget);
+      expect(find.textContaining('الظهر'), findsNothing);
     });
 
     testWidgets('shows the next prayer and opens the page', (tester) async {

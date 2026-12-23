@@ -396,9 +396,13 @@
   "prayerSunrise": "Sunrise",
   "prayerNext": "Next prayer",
   "prayerTimeLeft": "left",
-  "prayerSunriseIn": "Sunrise in {left} ({time}), when Fajr's time ends",
-  "@prayerSunriseIn": {
+  "prayerFajrEnds": "Fajr's time ends",
+  "prayerThenIn": "{prayer} in {left} ({time})",
+  "@prayerThenIn": {
     "placeholders": {
+      "prayer": {
+        "type": "String"
+      },
       "left": {
         "type": "String"
       },

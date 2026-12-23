@@ -809,8 +809,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get prayerTimeLeft => 'left';
 
   @override
-  String prayerSunriseIn(String left, String time) {
-    return 'Sunrise in $left ($time), when Fajr\'s time ends';
+  String get prayerFajrEnds => 'Fajr\'s time ends';
+
+  @override
+  String prayerThenIn(String prayer, String left, String time) {
+    return '$prayer in $left ($time)';
   }
 
   @override

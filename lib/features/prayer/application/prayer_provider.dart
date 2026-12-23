@@ -29,6 +29,7 @@ import '../../settings/application/settings_provider.dart';
 import '../data/location_source.dart';
 import '../data/prayer_repository.dart';
 import '../data/prayer_soon_platform.dart';
+import '../domain/awaited_moment.dart';
 import '../domain/eid.dart';
 import '../domain/prayer_alerts.dart';
 import 'place_search_provider.dart';
@@ -224,6 +225,16 @@ final iqamaWaitProvider = Provider<IqamaWait?>((ref) {
     now: ref.watch(tickingNowProvider),
   );
 });
+
+/// The one moment counted down to now: the iqama while one is waited for, else
+/// sunrise while Fajr's time runs, else the next prayer; null with no place.
+final awaitedMomentProvider = Provider<AwaitedMoment?>(
+  (ref) => AwaitedMoment.of(
+    next: ref.watch(nextPrayerProvider),
+    marks: ref.watch(dayMarksProvider),
+    iqama: ref.watch(iqamaWaitProvider),
+  ),
+);
 
 /// Days the person moved the Hijri date: the calendar's tables can differ by a
 /// day or two from the moon sighting where they are. Zero until it is loaded.

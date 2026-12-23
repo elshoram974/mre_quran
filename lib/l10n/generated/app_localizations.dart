@@ -1498,11 +1498,17 @@ abstract class AppLocalizations {
   /// **'left'**
   String get prayerTimeLeft;
 
-  /// No description provided for @prayerSunriseIn.
+  /// No description provided for @prayerFajrEnds.
   ///
   /// In en, this message translates to:
-  /// **'Sunrise in {left} ({time}), when Fajr\'s time ends'**
-  String prayerSunriseIn(String left, String time);
+  /// **'Fajr\'s time ends'**
+  String get prayerFajrEnds;
+
+  /// No description provided for @prayerThenIn.
+  ///
+  /// In en, this message translates to:
+  /// **'{prayer} in {left} ({time})'**
+  String prayerThenIn(String prayer, String left, String time);
 
   /// No description provided for @prayerMidnightIn.
   ///

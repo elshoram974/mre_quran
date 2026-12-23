@@ -8,6 +8,7 @@ import '../../../core/time/ticking_clock.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/prayer_provider.dart';
+import '../domain/awaited_moment.dart';
 import 'prayer_labels.dart';
 
 /// A card that shows the next prayer and opens the prayer times.
@@ -20,20 +21,25 @@ class PrayerTimesCard extends ConsumerWidget {
     final l10n = context.l10n;
     final digits = ref.watch(digitsFormatterProvider);
     final formatDisplayDigits = ref.watch(displayDigitsFormatterProvider);
-    final next = ref.watch(nextPrayerProvider);
     final now = ref.watch(tickingNowProvider);
-    final iqama = ref.watch(iqamaWaitProvider);
-    // From the adhan to the iqama, what the person waits for is the iqama.
-    final subtitle = iqama != null
-        ? l10n.iqamaCardSubtitle(
-            prayerNameOn(l10n, iqama.prayer, iqama.adhan),
-            formatUntil(l10n, iqama.at.difference(now), digits),
-          )
-        : next == null
-        ? l10n.prayerNoPlaceTitle
-        : '${prayerNameOn(l10n, next.prayer, next.at)} · '
-              '${formatPrayerTime(context, next.at, formatDisplayDigits)} · '
-              '${l10n.prayerIn(formatUntil(l10n, next.at.difference(now), digits))}';
+    // The same moment the reader's pill counts down to.
+    final awaited = ref.watch(awaitedMomentProvider);
+    final String subtitle;
+    if (awaited == null) {
+      subtitle = l10n.prayerNoPlaceTitle;
+    } else {
+      final name = prayerNameOn(l10n, awaited.prayer, awaited.day);
+      final left = formatUntil(l10n, awaited.at.difference(now), digits);
+      String timed(String what) =>
+          '$what · '
+          '${formatPrayerTime(context, awaited.at, formatDisplayDigits)} · '
+          '${l10n.prayerIn(left)}';
+      subtitle = switch (awaited.kind) {
+        AwaitedKind.iqama => l10n.iqamaCardSubtitle(name, left),
+        AwaitedKind.sunrise => timed(l10n.prayerSunrise),
+        AwaitedKind.prayer => timed(name),
+      };
+    }
     return AppTileCard(
       icon: Icons.access_time_rounded,
       title: l10n.prayerTimesTitle,

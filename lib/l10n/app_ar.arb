@@ -326,9 +326,13 @@
   "prayerSunrise": "الشروق",
   "prayerNext": "الصلاة القادمة",
   "prayerTimeLeft": "متبقٍ",
-  "prayerSunriseIn": "الشروق بعد {left} ({time})، وبه ينتهي وقت الفجر",
-  "@prayerSunriseIn": {
+  "prayerFajrEnds": "ينتهي وقت الفجر",
+  "prayerThenIn": "{prayer} بعد {left} ({time})",
+  "@prayerThenIn": {
     "placeholders": {
+      "prayer": {
+        "type": "String"
+      },
       "left": {
         "type": "String"
       },
