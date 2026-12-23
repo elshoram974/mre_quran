@@ -56,7 +56,7 @@ the store sees no location foreground service.
 - **Shorebird (D-148):** at each launch a store build asks api.shorebird.dev for a fix, sending the app id, release
   and patch numbers, platform and processor, and a random per-install id (used to count installs). In Google Play's
   Data safety form declare it under *Device or other IDs* (app functionality, not shared, no account), and likewise
-  under *Identifiers* in App Store privacy.
+  under *Identifiers* in App Store privacy. The privacy policy does not name it (the owner, 2026-12-23).
 - **Tafsir books (D-147):** opening a tab other than الميسر requests that surah's file from the app's GitHub Pages
   (`elshoram974.github.io`), which can see the IP address and which book and surah were asked for. No account,
   identifier or permission; nothing is requested for a surah already kept. The privacy policy names it.

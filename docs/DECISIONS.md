@@ -2122,6 +2122,7 @@ the same cache.
   Dart fixes go out with the patch workflow. The store listing is never uploaded: it is managed in the consoles.
 - **Why not production:** moving there is the owner's decision, made by setting one variable.
 - Setup and secrets: `docs/RELEASE.md`.
+- **Changed (2026-12-23, the owner):** the privacy policy does not name Shorebird; the updater stays on.
 
 ## D-149: Teaching children, after a teacher's recitation
 
