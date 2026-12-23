@@ -68,6 +68,21 @@ internal object HmsPushTransport : PushTransport {
         }
     }
 
+    /**
+     * Gives the token up, off the main thread; no message can reach a deleted
+     * one, so a topic still held by it is as good as left.
+     */
+    override fun stop(context: Context, done: (Boolean) -> Unit) {
+        val appId = appId(context) ?: return done(false)
+        val application = context.applicationContext
+        thread {
+            val deleted = runCatching {
+                HmsInstanceId.getInstance(application).deleteToken(appId, TOKEN_SCOPE)
+            }.onFailure(::report).isSuccess
+            main.post { done(deleted) }
+        }
+    }
+
     /** A token Push Kit handed to [HmsMessageService]. */
     fun tokenArrived(token: String) {
         main.post {
