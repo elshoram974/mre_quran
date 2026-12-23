@@ -3666,3 +3666,16 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
   keep or wake the app, or for it to be opened. A long recording handed over by the closed app may be stopped by
   Android after ten minutes and read as cancelled, which pauses it.
 - **Not verified:** nothing was run on a device, and the Kotlin change was not compiled.
+
+## D-228: Ayah starts of the surah recordings are checked by their words (2026-12-24)
+
+- **Asked:** no stutter and no word of a neighbouring ayah in any reciter's voice.
+- **Found:** the starts of D-180 were moved to the nearest pause, which in places is the wrong one: an ayah then
+  begins up to about 1.6 s early or late.
+- **Decision:** every boundary that is not in a clear, quiet pause, or whose ayahs' lengths do not fit their letters,
+  is checked against the reading's own text: the next ayah's first word is placed by forced alignment (torchaudio
+  MMS_FA), and a new start is taken only when Whisper, hearing each side on its own, finds the next ayah's words
+  after it and the last ayah's before it. Anything not proven is left as it was. The checking runs on the maker's
+  machine; nothing of it ships.
+- **Corrected so far:** `qalon-husary`, 14 starts (33 boundaries could not be proven either way).
+- **Not verified:** by ear.

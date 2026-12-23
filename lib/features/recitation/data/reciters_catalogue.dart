@@ -369,7 +369,7 @@ abstract final class RecitersCatalogue {
       kbps: 128,
       recording: SurahRecording(
         timingsSha256:
-            'df203e7ac29e4c583c2ef3432ff37f2d25fbde35a47e5233175a73891d20e4f6',
+            '099f13408397dc14482ccc13dacd4a824dc6d288aaab22d5796310e1c20bd650',
         hosted: {
           39: HostedSurah(
             kbps: 224,

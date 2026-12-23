@@ -50,7 +50,7 @@ one in `reciters_catalogue.dart`.
 | id | Reading | Sheikh | mp3quran read | folder | kb/s | timings SHA-256 |
 |---|---|---|---|---|---|---|
 | `qalon-hudhaify` | Qalun | Ali Al-Hudhaify | 75 | `ali-hudhaifi/r2` | 128 | `3b2f305ea79b50fe66293e8da6b0edc5daaf5b625d3c990a781ed539499000b3` |
-| `qalon-husary` | Qalun | Mahmoud Khalil Al-Husary | 270 | `mahmoud-husary/r5` | 128 | `df203e7ac29e4c583c2ef3432ff37f2d25fbde35a47e5233175a73891d20e4f6` |
+| `qalon-husary` | Qalun | Mahmoud Khalil Al-Husary | 270 | `mahmoud-husary/r5` | 128 | `099f13408397dc14482ccc13dacd4a824dc6d288aaab22d5796310e1c20bd650` |
 | `douri-saltani` | Ad-Douri | Muftah As-Sultany | 129 | `muftah-saltani/r1` | 128 | `cd3fc0cc181a86ccc55fc1b75dc13de23e24478758c6b0dfe2b3647948fb258c` |
 | `douri-husary` | Ad-Douri | Mahmoud Khalil Al-Husary | 269 | `mahmoud-husary/r4` | 128 | `b7764952c56c6b59d0d714eca64b17d9e36d5e214238c5a04d1fddf0c3b690af` |
 | `shubah-hudhaify` | Shu'ba | Ali Al-Hudhaify | 305 | `ali-hudhaifi/r3` | 96 (22.05 kHz) | `3e18ed6edf39b4f269bf69c710f72ffd870dacb66404c03d7b601f2a7a87d41c` |
