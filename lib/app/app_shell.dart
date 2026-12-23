@@ -29,13 +29,13 @@ import 'shell/mini_player_layer.dart';
 import 'shell/shell_destination.dart';
 
 /// The number keys, for the tabs in their order.
-const List<LogicalKeyboardKey> _digits = [
-  LogicalKeyboardKey.digit1,
-  LogicalKeyboardKey.digit2,
-  LogicalKeyboardKey.digit3,
-  LogicalKeyboardKey.digit4,
-  LogicalKeyboardKey.digit5,
-  LogicalKeyboardKey.digit6,
+const List<PhysicalKeyboardKey> _digits = [
+  PhysicalKeyboardKey.digit1,
+  PhysicalKeyboardKey.digit2,
+  PhysicalKeyboardKey.digit3,
+  PhysicalKeyboardKey.digit4,
+  PhysicalKeyboardKey.digit5,
+  PhysicalKeyboardKey.digit6,
 ];
 
 /// Top-level scaffold. Picks native chrome for the current platform.
@@ -115,11 +115,11 @@ class AppShell extends ConsumerWidget {
               );
       }
 
-      final shortcuts = <LogicalKeyboardKey, VoidCallback>{
+      final shortcuts = <PhysicalKeyboardKey, VoidCallback>{
         for (final (i, _) in shownTabs.indexed.take(_digits.length))
           _digits[i]: () => _goBranch(ref, shownTabs[i]),
         if (reader && features.has(AppFeature.quranSearch))
-          LogicalKeyboardKey.keyF: () =>
+          PhysicalKeyboardKey.keyF: () =>
               unawaited(openReaderRoute(context, ref, AppRoute.quranSearch)),
       };
 

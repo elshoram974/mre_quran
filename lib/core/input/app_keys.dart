@@ -7,8 +7,9 @@ class AppKeys extends StatefulWidget {
   /// Answers [bindings] around [child].
   const AppKeys({super.key, required this.bindings, required this.child});
 
-  /// What each key does when pressed with Command or Control.
-  final Map<LogicalKeyboardKey, VoidCallback> bindings;
+  /// What each key does when pressed with Command or Control, by its place
+  /// on the keyboard: an Arabic layout answers as a Latin one does.
+  final Map<PhysicalKeyboardKey, VoidCallback> bindings;
 
   /// The content.
   final Widget child;
@@ -36,7 +37,7 @@ class _AppKeysState extends State<AppKeys> {
         !(keyboard.isMetaPressed || keyboard.isControlPressed)) {
       return false;
     }
-    final action = widget.bindings[event.logicalKey];
+    final action = widget.bindings[event.physicalKey];
     // Not under a sheet, a dialog or a page pushed over this one.
     if (action == null || !(ModalRoute.of(context)?.isCurrent ?? true)) {
       return false;

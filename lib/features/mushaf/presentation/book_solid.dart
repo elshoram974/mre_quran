@@ -131,23 +131,38 @@ List<Widget> bookSolid({
   ];
 }
 
-/// The board or leaf in the air: hinged on the spine side of the block, over
-/// its face, swung [angle] from where it lay beyond the spine.
-Widget bookLeaf({
+/// The board in the air: hinged on the spine side of the block, over its
+/// face, swung [angle] from where it lay beyond the spine. Its [thickness]
+/// shows in the [edge] colour as it swings.
+List<Widget> bookLeaf({
   required Offset middle,
   required Size size,
   required double depth,
   required BookPose pose,
   required bool hingeOnRight,
   required double angle,
+  required Color edge,
+  required double thickness,
   required Widget child,
 }) {
   final way = hingeOnRight ? 1.0 : -1.0;
-  final place =
+  Matrix4 place(double under) =>
       Matrix4.translationValues(way * size.width / 2, 0, -depth / 2 - 0.5)
         ..rotateY(way * angle)
-        ..multiply(Matrix4.translationValues(way * size.width / 2, 0, 0));
-  return _side(middle, size, pose.see(place), child);
+        ..multiply(Matrix4.translationValues(way * size.width / 2, 0, under));
+  // Slices of the board behind its face, far one first.
+  const slices = 6;
+  return [
+    if (thickness >= 1)
+      for (var i = slices; i >= 1; i--)
+        _side(
+          middle,
+          size,
+          pose.see(place(thickness * i / slices)),
+          ColoredBox(color: edge),
+        ),
+    _side(middle, size, pose.see(place(0)), child),
+  ];
 }
 
 /// The edges of the pages, between the two boards.
@@ -219,7 +234,12 @@ class _Spine extends StatelessWidget {
             child: Text(
               title,
               textScaler: TextScaler.noScaling,
-              style: TextStyle(color: binding.foil, fontFamily: 'AmiriQuran'),
+              style: TextStyle(
+                color: binding.foil,
+                fontFamily: Localizations.localeOf(context).languageCode == 'ar'
+                    ? 'AmiriQuran'
+                    : null,
+              ),
             ),
           ),
         ),

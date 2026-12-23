@@ -176,10 +176,23 @@ void main() {
     await command(LogicalKeyboardKey.digit1);
     await onward();
     expect(page(), 3);
-    // Under the search they are its own.
+    // Under the search they are its own, and the reader's once it is closed.
     await command(LogicalKeyboardKey.keyF);
     await onward();
     expect(page(), 3);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await onward();
+    expect(page(), 4);
+    // An Arabic layout types another letter from the same key.
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+    await tester.sendKeyEvent(
+      LogicalKeyboardKey.keyA,
+      physicalKey: PhysicalKeyboardKey.digit5,
+    );
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+    await tester.pumpAndSettle();
+    expect(find.text('العرض').hitTestable(), findsOneWidget);
   });
 
   testWidgets('a phone gets the floating bar', (tester) async {

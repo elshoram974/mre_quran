@@ -72,10 +72,18 @@ class MushafCover extends StatelessWidget {
   static const double _medallionRadius = 62;
   static Offset _middle(Rect face) => face.center.translate(0, -8);
   static Rect _plate(Rect face) => Rect.fromCenter(
-    center: Offset(face.center.dx, face.bottom - 62),
-    width: face.width * 0.62,
-    height: 32,
+    center: Offset(face.center.dx, face.bottom - 56),
+    width: face.width * 0.42,
+    height: 30,
   );
+
+  /// [title] in two lines, its last word under the rest.
+  static String _stacked(String title) {
+    final at = title.lastIndexOf(' ');
+    return at < 0
+        ? title
+        : '${title.substring(0, at)}\n${title.substring(at + 1)}';
+  }
 
   static Rect _face(bool spineOnRight) =>
       Offset(spineOnRight ? 0 : _hinge, 0) &
@@ -126,9 +134,9 @@ class MushafCover extends StatelessWidget {
                       lettering(
                         Rect.fromCircle(
                           center: _middle(face),
-                          radius: _medallionRadius * 0.62,
+                          radius: _medallionRadius * 0.54,
                         ),
-                        context.l10n.mushafCoverTitle.replaceFirst(' ', '\n'),
+                        _stacked(context.l10n.mushafCoverTitle),
                         text.headlineSmall,
                       ),
                       lettering(
@@ -341,20 +349,20 @@ class _CoverPainter extends CustomPainter {
       inside.bottomLeft,
       inside.bottomRight,
     ]) {
-      final shape = _lobed(corner, 52, _lobes * 2, depth: 0.12);
+      final shape = _lobed(corner, 39, _lobes * 2, depth: 0.12);
       canvas
         ..drawPath(shape, _inlaid)
         ..drawPath(shape, _line(1.6))
-        ..drawPath(_lobed(corner, 39, _lobes * 2, depth: 0.14), _line(0.8));
+        ..drawPath(_lobed(corner, 29, _lobes * 2, depth: 0.14), _line(0.8));
       for (var i = 0; i < 16; i++) {
         final angle = i * math.pi / 8;
         canvas.drawCircle(
-          corner + Offset(math.cos(angle), math.sin(angle)) * 30,
+          corner + Offset(math.cos(angle), math.sin(angle)) * 22,
           i.isEven ? 3 : 1.6,
           _gold,
         );
       }
-      canvas.drawCircle(corner, 18, _line(1.2));
+      canvas.drawCircle(corner, 13, _line(1.2));
     }
     canvas.restore();
   }
@@ -468,7 +476,7 @@ class _CoverPainter extends CustomPainter {
     canvas
       ..drawPath(path, _inlaid)
       ..drawPath(path, _line(1.4));
-    for (final x in [rect.left - 7, rect.right + 7]) {
+    for (final x in [rect.left - 6, rect.right + 6]) {
       canvas.drawCircle(Offset(x, rect.center.dy), 2.6, _gold);
     }
   }

@@ -283,13 +283,17 @@ class _ClosingBookState extends State<ClosingBook>
     }
     final part = (target - controller.value).abs();
     try {
+      // Only the cover falling shut gathers speed; let go of, it already
+      // moves. Turning over and opening come to rest.
+      final falls = controller == _closing && target == 1;
       await controller
           .animateTo(
             target,
             duration: AppTokens.motionBook * math.max(part, 0.35),
-            // Gathering speed as a board falls shut; easing off as it opens.
-            curve: target == 1
-                ? (released ? Curves.easeIn : Curves.easeInCubic)
+            curve: falls
+                ? (released
+                      ? const Cubic(0.3, 0.2, 0.8, 0.7)
+                      : Curves.easeInCubic)
                 : (released ? Curves.easeOutCubic : Curves.easeInOutCubic),
           )
           .orCancel;
@@ -325,9 +329,12 @@ class _ClosingBookState extends State<ClosingBook>
     setState(() => _peeking = false);
   }
 
+  /// Whether the book is moving by itself, so a hand waits.
+  bool get _busy => _opening || _closing.isAnimating || _thud.isAnimating;
+
   /// Opens a closed book where it was.
   Future<void> _open() async {
-    if (_end == null || _opening || _closing.isAnimating) return;
+    if (_end == null || _busy) return;
     _opening = true;
     try {
       await _repicture();
@@ -343,7 +350,7 @@ class _ClosingBookState extends State<ClosingBook>
   /// A closed front cover is opened by hand, following the finger. A book
   /// closed at its back has to turn over first, so a swipe just opens it.
   void _take(DragStartDetails details) {
-    if (_end == null || _opening || _closing.isAnimating) return;
+    if (_end == null || _busy) return;
     if (_end == BookEnd.back) {
       _open();
       return;
@@ -502,7 +509,17 @@ class _ClosingBookState extends State<ClosingBook>
             front: front,
             spineOnRight: front,
           )
-        : _half(left: front, scheme: scheme);
+        : _half(
+            left: front,
+            scheme: scheme,
+            // Where no page was in sight, the block of pages shows as the
+            // book leaves the screen's own colour.
+            blank: Color.lerp(
+              scheme.surface,
+              scheme.surfaceContainerHighest,
+              eased,
+            )!,
+          );
 
     return ColoredBox(
       color: scheme.surface,
@@ -548,12 +565,14 @@ class _ClosingBookState extends State<ClosingBook>
               ),
             ),
             if (!landed)
-              bookLeaf(
+              ...bookLeaf(
                 middle: middle,
                 size: leaf,
                 depth: depth,
                 pose: pose,
                 hingeOnRight: front,
+                edge: mushafBindingOf(widget.edition).leatherDeep,
+                thickness: depth * 0.18,
                 angle: progress * math.pi,
                 // Its page until it stands, then the cover on its back.
                 child: progress > 0.5
@@ -584,12 +603,16 @@ class _ClosingBookState extends State<ClosingBook>
 
   /// One side of the open book as pictured: the [left] page or the right one.
   /// A single page is the side that turns; the other was out of sight.
-  Widget _half({required bool left, required ColorScheme scheme}) {
+  Widget _half({
+    required bool left,
+    required ColorScheme scheme,
+    Color? blank,
+  }) {
     final image = _pages;
     final end = _end;
     final shown = widget.spread || left == (end == BookEnd.back);
     return ColoredBox(
-      color: scheme.surface,
+      color: image == null || !shown ? blank ?? scheme.surface : scheme.surface,
       child: image == null || !shown
           ? null
           : FittedBox(
