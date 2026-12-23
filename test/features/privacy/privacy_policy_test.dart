@@ -100,6 +100,15 @@ void main() {
       expect(cache.page, page(2));
     });
 
+    test('asks again for a kept copy whose version was taken back', () async {
+      final cache = MemoryPolicyCache(page(3));
+      expect(await read(repository(cache, FakeFetcher(page(2))), required: 2), [
+        3,
+        2,
+      ]);
+      expect(cache.page, page(2));
+    });
+
     test('offline at first, gives the bundled text and keeps none', () async {
       final cache = MemoryPolicyCache();
       expect(await read(repository(cache, FakeFetcher(null))), [1]);

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -22,10 +24,25 @@ class _Source implements RemoteConfigSource {
   _Source(this.version);
 
   final int version;
+  late void Function(RemoteValues values) _onValues;
+
   @override
   Future<void> start(void Function(RemoteValues values) onValues) async {
-    onValues(RemoteValues(privacyPolicyVersion: version, received: true));
+    _onValues = onValues;
+    change(version);
   }
+
+  void change(int version) =>
+      _onValues(RemoteValues(privacyPolicyVersion: version, received: true));
+}
+
+class _SlowFetcher extends FakeFetcher {
+  _SlowFetcher() : super(null);
+
+  final answer = Completer<String>();
+
+  @override
+  Future<String> fetch(Uri address) => answer.future;
 }
 
 List<Override> _policy({
@@ -150,6 +167,8 @@ void main() {
       WidgetTester tester, {
       required int version,
       String? served,
+      FakeFetcher? fetcher,
+      _Source? source,
     }) async {
       final consent = MemoryConsentRepository(seen: 1);
       final router = GoRouter(
@@ -164,8 +183,13 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            ..._policy(fetcher: FakeFetcher(served), consent: consent),
-            remoteConfigSourceProvider.overrideWithValue(_Source(version)),
+            ..._policy(
+              fetcher: fetcher ?? FakeFetcher(served),
+              consent: consent,
+            ),
+            remoteConfigSourceProvider.overrideWithValue(
+              source ?? _Source(version),
+            ),
             routerProvider.overrideWithValue(router),
           ],
           child: MaterialApp.router(
@@ -197,6 +221,46 @@ void main() {
 
     testWidgets('is not shown before its text can be had', (tester) async {
       await pump(tester, version: 2, served: page(1));
+      expect(find.text('The privacy policy was updated'), findsNothing);
+    });
+
+    testWidgets('not had offline, is asked for again on return', (
+      tester,
+    ) async {
+      final fetcher = FakeFetcher(null);
+      await pump(tester, version: 2, fetcher: fetcher);
+      expect(find.text('The privacy policy was updated'), findsNothing);
+      fetcher.page = page(2);
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.text('The privacy policy was updated'), findsOneWidget);
+    });
+
+    testWidgets('goes when its version is taken back', (tester) async {
+      final source = _Source(2);
+      final consent = await pump(
+        tester,
+        version: 2,
+        served: page(2),
+        source: source,
+      );
+      expect(find.text('The privacy policy was updated'), findsOneWidget);
+      source.change(1);
+      await tester.pumpAndSettle();
+      expect(find.text('The privacy policy was updated'), findsNothing);
+      expect(consent.accepted, isNull);
+    });
+
+    testWidgets('taken back while it is fetched, is not shown', (tester) async {
+      final source = _Source(2);
+      final fetcher = _SlowFetcher();
+      await pump(tester, version: 2, fetcher: fetcher, source: source);
+      source.change(1);
+      await tester.pumpAndSettle();
+      fetcher.answer.complete(page(2));
+      await tester.pumpAndSettle();
       expect(find.text('The privacy policy was updated'), findsNothing);
     });
 

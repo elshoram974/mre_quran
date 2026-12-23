@@ -3,15 +3,18 @@ import 'dart:ui';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mre_quran/core/config/app_config.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler_provider.dart';
 import 'package:mre_quran/core/push/push_providers.dart';
+import 'package:mre_quran/features/privacy/application/privacy_providers.dart';
 import 'package:mre_quran/features/settings/application/push_sync_provider.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
 import 'package:mre_quran/features/settings/domain/app_settings.dart';
 
 import '../../../helpers/fake_push.dart';
 import '../../../helpers/memory_settings_repository.dart';
+import '../../../helpers/privacy_fakes.dart';
 
 void main() {
   testWidgets('follows the switch and the language, and each return', (
@@ -23,6 +26,7 @@ void main() {
         pushPlatformProvider.overrideWithValue(push),
         pushRecordStoreProvider.overrideWithValue(MemoryPushRecordStore()),
         pushDebugBuildProvider.overrideWithValue(false),
+        consentRepositoryProvider.overrideWithValue(MemoryConsentRepository()),
         // The default scheduler says notifications are allowed.
         settingsRepositoryProvider.overrideWithValue(
           MemorySettingsRepository()..settings = const AppSettings(),
@@ -57,6 +61,39 @@ void main() {
     expect(push.take(), ['-all', '-lang_en', 'stop']);
   });
 
+  testWidgets('where agreement comes first, joins only once this policy is '
+      'agreed to', (tester) async {
+    final push = FakePush();
+    final consent = MemoryConsentRepository(
+      accepted: AppConfig.privacyPolicyVersion - 1,
+    );
+    final container = ProviderContainer(
+      overrides: [
+        pushPlatformProvider.overrideWithValue(push),
+        pushRecordStoreProvider.overrideWithValue(MemoryPushRecordStore()),
+        pushDebugBuildProvider.overrideWithValue(false),
+        consentRepositoryProvider.overrideWithValue(consent),
+        settingsRepositoryProvider.overrideWithValue(
+          MemorySettingsRepository()..settings = const AppSettings(),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    await container.read(settingsProvider.future);
+    container.listen(pushSyncProvider, (_, _) {});
+    await tester.pump();
+    await tester.pump();
+    expect(push.take(), isEmpty);
+
+    consent.accepted = AppConfig.privacyPolicyVersion;
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    await tester.pump();
+    expect(push.take(), ['+all', '+lang_ar']);
+  });
+
   testWidgets('a slow answer does not bring back a switch turned off', (
     tester,
   ) async {
@@ -67,6 +104,7 @@ void main() {
         pushPlatformProvider.overrideWithValue(push),
         pushRecordStoreProvider.overrideWithValue(MemoryPushRecordStore()),
         pushDebugBuildProvider.overrideWithValue(false),
+        consentRepositoryProvider.overrideWithValue(MemoryConsentRepository()),
         reminderSchedulerProvider.overrideWithValue(scheduler),
         settingsRepositoryProvider.overrideWithValue(
           MemorySettingsRepository()..settings = const AppSettings(),

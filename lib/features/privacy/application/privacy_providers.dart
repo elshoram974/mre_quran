@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -73,21 +74,31 @@ class PendingPolicy extends Notifier<PrivacyPolicy?> {
       remoteValuesProvider.select((values) => values.privacyPolicyVersion),
     );
     // Nothing has arrived from Remote Config: nothing to ask.
-    if (wanted > 0) unawaited(_look(wanted));
+    if (wanted > 0) {
+      // This version's own ref: a call left over from one since taken back
+      // must not bring its screen up.
+      final current = ref;
+      unawaited(_look(current, wanted));
+      // Tried again on each return, for a text that could not be had.
+      final returns = AppLifecycleListener(
+        onResume: () => unawaited(_look(current, wanted)),
+      );
+      current.onDispose(returns.dispose);
+    }
     return null;
   }
 
-  Future<void> _look(int wanted) async {
+  Future<void> _look(Ref current, int wanted) async {
     try {
       final record = await ref.read(consentRepositoryProvider).load();
       final known =
           record.accepted ?? record.seen ?? AppConfig.privacyPolicyVersion;
-      if (!ref.mounted || wanted <= known) return;
+      if (!current.mounted || wanted <= known || state != null) return;
       await for (final policy
           in ref
               .read(policyRepositoryProvider)
               .watch(ref.read(privacyPolicyProvider), required: wanted)) {
-        if (!ref.mounted) return;
+        if (!current.mounted) return;
         if (policy.version >= wanted) state = policy;
       }
     } on Object catch (error) {
@@ -99,11 +110,12 @@ class PendingPolicy extends Notifier<PrivacyPolicy?> {
   Future<void> accept() async {
     final policy = state;
     if (policy == null) return;
-    state = null;
+    // Saved first: what waits for the agreement reads it once the screen goes.
     try {
       await ref.read(consentRepositoryProvider).saveAccepted(policy.version);
     } on Object catch (error) {
       AppLogger.debug('Agreement not saved: ${error.runtimeType}');
     }
+    state = null;
   }
 }

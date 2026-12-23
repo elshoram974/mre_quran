@@ -25,7 +25,9 @@ class PolicyRepository {
 
   /// The newest policy for [required]: first what the device has, then, when
   /// nothing was ever fetched or what it has is older than [required], what
-  /// [address] serves, if that is no older.
+  /// [address] serves, if that is no older. A copy newer than [required] and
+  /// than the bundled one may be a version published and taken back, so it is
+  /// asked for again.
   Stream<PrivacyPolicy> watch(Uri? address, {required int required}) async* {
     final kept = await _kept();
     final carried = PrivacyPolicy.parse(await bundled())!;
@@ -33,10 +35,14 @@ class PolicyRepository {
         ? kept
         : carried;
     yield local;
-    if (address == null || (kept != null && local.version >= required)) return;
+    final withdrawn =
+        kept != null && required >= carried.version && kept.version > required;
+    final held = kept != null && local.version >= required && !withdrawn;
+    if (address == null || held) return;
+    final oldest = withdrawn ? carried.version : local.version;
     try {
       final fetched = PrivacyPolicy.parse(await fetcher.fetch(address));
-      if (fetched == null || fetched.version < local.version) return;
+      if (fetched == null || fetched.version < oldest) return;
       // Kept before it is handed on: a listener may stop there.
       await _keep(fetched);
       yield fetched;

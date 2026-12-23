@@ -3577,3 +3577,12 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
 - **Decision:** policy 3 covers announcements (Firebase, Apple, Huawei) and the place ID sent when a Google mosque is
   opened. Push uses Firebase only when `GoogleApiAvailability` answers success, else Huawei where it can. Neither the
   brand nor the installing store is read. A notice written in the Firebase console is drawn with the app open too.
+
+## D-224: A policy raised in Remote Config is had and agreed to, unless taken back (2026-12-23)
+
+- **Asked:** the owner: a higher version in Remote Config than the one agreed to downloads the new policy and asks for
+  agreement, unless the number goes back down; handle it fully.
+- **Held already:** the fetch, the copy kept on the device, the screen over the app.
+- **Added:** a text that could not be had is asked for again on each return; a version taken back while it is fetched
+  shows nothing; a kept copy above the version asked and above the bundled one is fetched again; where agreement comes
+  first, push is joined only once this app's policy is agreed to.
