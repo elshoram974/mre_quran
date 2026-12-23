@@ -207,8 +207,8 @@ void main() {
 
   for (final (width, beside) in [(1194.0, false), (1366.0, true)]) {
     testWidgets(
-      'the rail names only the chosen tab, ${beside ? 'beside' : 'under'} '
-      'its icon, at width $width',
+      'the rail names ${beside ? 'every tab beside' : 'only the chosen tab '
+                'under'} its icon, at width $width',
       (tester) async {
         await _pump(tester, Size(width, 900));
         final rail = find.byType(ExpandingNavRail);
@@ -218,7 +218,7 @@ void main() {
         );
         expect(
           find.descendant(of: rail, matching: find.text('الإعدادات')),
-          findsNothing,
+          beside ? findsOneWidget : findsNothing,
         );
         final icon = tester.getCenter(
           find.descendant(

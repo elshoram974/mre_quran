@@ -8,11 +8,10 @@ import '../../core/theme/app_surface_style.dart';
 import '../../core/theme/app_tokens.dart';
 import 'shell_destination.dart';
 
-/// The side rail of a wide window, the phone's floating bar stood on end:
-/// the chosen destination names itself, the others show only their icon. On
-/// most wide windows the name goes under the icon, which suits a rail; on a
-/// large screen ([labelsBeside]) the chosen one is a chip with its name beside
-/// its icon, as on the phone's bar. Liquid glass on iOS (under the icon, the
+/// The side rail of a wide window, the phone's floating bar stood on end. On
+/// most wide windows only the chosen destination names itself, under its icon,
+/// which suits a rail; on a large screen ([labelsBeside]) every destination
+/// shows its name beside its icon, and the chosen one is a chip. Liquid glass on iOS (under the icon, the
 /// glass segmented control stood upright, with its glass indicator), a raised
 /// surface elsewhere. It floats, so it comes and goes beside the Mushaf
 /// without moving it.
@@ -35,8 +34,8 @@ class ExpandingNavRail extends StatelessWidget {
   /// Called when a destination is tapped.
   final ValueChanged<int> onSelected;
 
-  /// Whether the chosen destination's name goes beside its icon (a large
-  /// screen) rather than under it.
+  /// Whether every destination's name goes beside its icon (a large screen)
+  /// rather than the chosen one's under it.
   final bool labelsBeside;
 
   /// Whether a window [width] wide puts the names beside the icons.
@@ -222,7 +221,9 @@ class _RailItem extends StatelessWidget {
       overflow: TextOverflow.fade,
       softWrap: false,
       textAlign: TextAlign.center,
-      style: style?.copyWith(color: scheme.onPrimaryContainer),
+      style: style?.copyWith(
+        color: selected ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
+      ),
     );
     return Semantics(
       button: true,
@@ -272,15 +273,14 @@ class _RailItem extends StatelessWidget {
                   ? Row(
                       children: [
                         icon,
-                        if (selected)
-                          Flexible(
-                            child: Padding(
-                              padding: const EdgeInsetsDirectional.only(
-                                start: ExpandingNavRail._gap,
-                              ),
-                              child: label(theme.textTheme.labelLarge),
+                        Flexible(
+                          child: Padding(
+                            padding: const EdgeInsetsDirectional.only(
+                              start: ExpandingNavRail._gap,
                             ),
+                            child: label(theme.textTheme.labelLarge),
                           ),
+                        ),
                       ],
                     )
                   : Column(
