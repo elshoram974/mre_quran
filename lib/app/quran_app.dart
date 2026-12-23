@@ -7,6 +7,8 @@ import '../core/input/app_scroll_behavior.dart';
 import '../core/features/features_provider.dart';
 import '../core/haptics/haptics.dart';
 import '../core/l10n/l10n.dart';
+import '../core/notifications/reminder_payload.dart';
+import '../core/push/push_providers.dart';
 import '../core/sounds/count_sounds.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets/app_system_bars.dart';
@@ -29,6 +31,7 @@ import '../features/adhkar/application/reminders_provider.dart';
 import '../features/adhkar/application/weekly_reminders_provider.dart';
 import '../features/mushaf/application/mushaf_packs.dart';
 import '../features/rating/application/rating_providers.dart';
+import '../features/settings/application/push_sync_provider.dart';
 import '../features/settings/application/settings_provider.dart';
 import '../features/settings/domain/app_settings.dart';
 import '../l10n/generated/app_localizations.dart';
@@ -82,6 +85,21 @@ class QuranApp extends ConsumerWidget {
       ..listen(customRemindersProvider, (_, _) {})
       ..listen(prayerAlarmsProvider, (_, _) {})
       ..listen(reminderClockWatcherProvider, (_, _) {})
+      // Keeps the announcements' topics in step with the person's switch.
+      ..listen(pushSyncProvider, (_, _) {})
+      ..listen(pushTapsProvider, (_, next) {
+        final tap = next.value;
+        if (tap != null) {
+          final launch = ref.read(launchTargetProvider.notifier)
+            ..openedElsewhere();
+          unawaited(
+            openReminder(
+              ref.read(routerProvider),
+              ReminderPayload.push(tap.payload),
+            ).whenComplete(launch.opened),
+          );
+        }
+      })
       // Counts this open of the app towards asking for a rating.
       ..listen(ratingProvider, (_, _) {})
       ..listen(reminderTapsProvider, (_, next) {

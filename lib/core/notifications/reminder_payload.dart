@@ -15,6 +15,17 @@ abstract final class ReminderPayload {
   /// The notification category that carries [skipAlarmAction].
   static const String upcomingAlarmCategory = 'alarmUpcoming';
 
+  static const String _pushPrefix = 'push:';
+
+  /// Payload of a pushed notice that names [route] (docs/PUSH.md).
+  /// `PushNotice.kt` writes the same prefix.
+  static String push(String route) => '$_pushPrefix$route';
+
+  /// The route inside [payload], or null for any other payload.
+  static String? pushRoute(String payload) => payload.startsWith(_pushPrefix)
+      ? payload.substring(_pushPrefix.length)
+      : null;
+
   static const String _hadithPrefix = 'prayer-hadith:';
 
   /// Payload of the notification that shows the prayer hadith [id]. A tap

@@ -3535,3 +3535,19 @@ for each prayer stand.
   through Place Details with its own pause, and kept in memory for an hour.
 - **Cost:** Place Details Enterprise + Atmosphere, 1,000 free a month, then US$25 per 1,000; `GetPlaceRequest` capped
   at 32 a day, shared with the place search's picks.
+
+## D-221: Announcements by push, only for who allows notifications (2026-12-23)
+
+The app receives push messages (`docs/PUSH.md`); a sender app comes later. One switch, «App announcements» in
+Settings, Privacy, on by default. It works only once notifications are already allowed: nothing is asked for it, at
+launch or when switched. A phone that never joined and may not says nothing to the service: token auto-init is off in
+the manifest and `Info.plist`. Switched off, the phone leaves its topics and deletes its token. A debug build joins
+only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5.4).
+
+- Android draws the notice natively (`PushNotice`), with the app closed too; the `firebase_messaging` plugin's own
+  Android services are removed from the manifest.
+- Apple uses `firebase_messaging` for APNs and topics only. The system shows the alert; a tap's route comes from
+  `AppDelegate.swift`. The notification center's proxy says it is Flutter's life-cycle provider, or the plugin would
+  take the center and forward to it without end. It answers iOS once, with what all plugins asked together.
+- A tap may lead to a tab only.
+

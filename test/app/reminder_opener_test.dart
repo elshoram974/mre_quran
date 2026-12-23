@@ -77,6 +77,39 @@ void main() {
     expect(find.text('Alarms'), findsOneWidget);
   });
 
+  testWidgets('a pushed notice leads to a tab, and nowhere else', (
+    tester,
+  ) async {
+    final router = GoRouter(
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => const Scaffold()),
+        GoRoute(
+          path: AppRoute.listen.path,
+          builder: (_, _) => const Scaffold(body: Text('Listen')),
+        ),
+        GoRoute(
+          path: AppRoute.privacyPolicy.path,
+          builder: (_, _) => const Scaffold(body: Text('Policy')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    for (final route in [
+      AppRoute.privacyPolicy.path,
+      'https://example.test',
+      ReminderPayload.adhkarHome,
+      '',
+    ]) {
+      await openReminder(router, ReminderPayload.push(route));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/', reason: route);
+    }
+    await openReminder(router, ReminderPayload.push(AppRoute.listen.path));
+    await tester.pumpAndSettle();
+    expect(find.text('Listen'), findsOneWidget);
+  });
+
   testWidgets('the adhan\'s own notice opens the prayer times', (tester) async {
     final router = GoRouter(
       routes: [

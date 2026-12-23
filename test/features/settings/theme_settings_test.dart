@@ -76,7 +76,7 @@ void main() {
             .load();
         try {
           await Future<void>.delayed(Duration.zero);
-          expect(platform.started, hasLength(22));
+          expect(platform.started, hasLength(23));
           expect(
             platform.started,
             containsAll([
@@ -90,6 +90,7 @@ void main() {
               'settings.mosque_radius',
               'settings.tools_features_open',
               'settings.tafsir_book',
+              'settings.announcements',
             ]),
           );
         } finally {

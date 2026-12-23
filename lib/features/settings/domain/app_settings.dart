@@ -17,6 +17,7 @@ class AppSettings {
     this.countingSounds = false,
     this.useArabicDigits = true,
     this.crashReportsEnabled = true,
+    this.announcementsEnabled = true,
     this.startupBehavior = StartupBehavior.reader,
     this.readerFontScale = 1,
     this.adhkarFontScale = 1,
@@ -100,6 +101,10 @@ class AppSettings {
   final bool useArabicDigits;
   final bool crashReportsEnabled;
 
+  /// Whether the app's announcements are received (docs/PUSH.md). On until
+  /// switched off, and silent until the phone allows notifications.
+  final bool announcementsEnabled;
+
   /// Which tab the app opens on.
   final StartupBehavior startupBehavior;
 
@@ -153,6 +158,7 @@ class AppSettings {
     bool? countingSounds,
     bool? useArabicDigits,
     bool? crashReportsEnabled,
+    bool? announcementsEnabled,
     StartupBehavior? startupBehavior,
     double? readerFontScale,
     double? adhkarFontScale,
@@ -176,6 +182,7 @@ class AppSettings {
     countingSounds: countingSounds ?? this.countingSounds,
     useArabicDigits: useArabicDigits ?? this.useArabicDigits,
     crashReportsEnabled: crashReportsEnabled ?? this.crashReportsEnabled,
+    announcementsEnabled: announcementsEnabled ?? this.announcementsEnabled,
     startupBehavior: startupBehavior ?? this.startupBehavior,
     readerFontScale: readerFontScale ?? this.readerFontScale,
     adhkarFontScale: adhkarFontScale ?? this.adhkarFontScale,

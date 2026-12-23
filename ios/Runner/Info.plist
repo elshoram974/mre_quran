@@ -4,6 +4,9 @@
 <dict>
 	<key>FirebaseCrashlyticsCollectionEnabled</key>
 	<false/>
+	<!-- No push token until the person's switch and permission allow it. -->
+	<key>FirebaseMessagingAutoInitEnabled</key>
+	<false/>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

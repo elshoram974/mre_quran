@@ -26,6 +26,7 @@ class LocalSettingsRepository implements SettingsRepository {
   static const _countingSoundsKey = 'settings.counting_sounds';
   static const _arabicDigitsKey = 'settings.arabic_digits';
   static const _crashReportsKey = 'settings.crash_reports';
+  static const _announcementsKey = 'settings.announcements';
   static const _startupKey = 'settings.startup_behavior';
   static const _readerFontScaleKey = 'settings.reader_font_scale';
   static const _pageTurnKey = 'settings.page_turn';
@@ -74,9 +75,16 @@ class LocalSettingsRepository implements SettingsRepository {
         _preferences.getInt(_mosqueRadiusKey),
         _preferences.getBool(_toolsFeaturesOpenKey),
         _preferences.getString(_tafsirBookKey),
+        _preferences.getBool(_announcementsKey),
       ).wait,
     ).wait;
-    final (countingSounds, mosqueRadius, toolsFeaturesOpen, tafsirBook) = tools;
+    final (
+      countingSounds,
+      mosqueRadius,
+      toolsFeaturesOpen,
+      tafsirBook,
+      announcements,
+    ) = tools;
     final (
       theme,
       locale,
@@ -114,6 +122,7 @@ class LocalSettingsRepository implements SettingsRepository {
       countingSounds: countingSounds ?? false,
       useArabicDigits: useArabicDigits ?? true,
       crashReportsEnabled: crashReports ?? true,
+      announcementsEnabled: announcements ?? true,
       startupBehavior: StartupBehavior.values.firstWhere(
         (item) => item.name == startup,
         orElse: () => StartupBehavior.reader,
@@ -191,6 +200,8 @@ class LocalSettingsRepository implements SettingsRepository {
         _preferences.setBool(_arabicDigitsKey, settings.useArabicDigits),
       if (changed((value) => value.crashReportsEnabled))
         _preferences.setBool(_crashReportsKey, settings.crashReportsEnabled),
+      if (changed((value) => value.announcementsEnabled))
+        _preferences.setBool(_announcementsKey, settings.announcementsEnabled),
       if (changed((value) => value.startupBehavior))
         _preferences.setString(_startupKey, settings.startupBehavior.name),
       if (changed((value) => value.readerFontScale))

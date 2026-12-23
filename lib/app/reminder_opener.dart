@@ -50,6 +50,14 @@ Future<void> openReminder(
   Future<void> Function(String key, DateTime at)? skipAlarm,
   Features features = Features.all,
 }) async {
+  // A pushed notice comes from outside the app: it may name only these.
+  if (ReminderPayload.pushRoute(payload) case final route?) {
+    if (_pushRoutes.contains(route)) {
+      closeOpenSheets(router);
+      router.go(route);
+    }
+    return;
+  }
   var target = payload;
   final skipped = ReminderPayload.skippedRing(payload);
   if (skipped != null) {
@@ -126,6 +134,15 @@ Future<void> openReminder(
     unawaited(AdhkarSteps.show(context, collectionId: id));
   }
 }
+
+/// Where a pushed notice may lead (docs/PUSH.md): the app's tabs.
+final Set<String> _pushRoutes = {
+  AppRoute.reader.path,
+  AppRoute.listen.path,
+  AppRoute.tools.path,
+  AppRoute.prayerTimes.path,
+  AppRoute.settings.path,
+};
 
 /// The payloads that name a screen.
 const Set<String> _screens = {

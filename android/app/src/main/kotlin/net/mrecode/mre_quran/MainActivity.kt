@@ -84,6 +84,7 @@ class MainActivity : AudioServiceActivity() {
             }
         SchedulingChannels.register(this, flutterEngine.dartExecutor.binaryMessenger)
         MapServices.register(this, flutterEngine.dartExecutor.binaryMessenger)
+        PushChannel.register(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
         NetworkState.register(this, flutterEngine.dartExecutor.binaryMessenger)
         PhoneChannel.register(this, flutterEngine.dartExecutor.binaryMessenger)
         DownloadsJobService.register(this, flutterEngine.dartExecutor.binaryMessenger)

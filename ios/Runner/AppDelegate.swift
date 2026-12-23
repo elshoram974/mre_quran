@@ -171,6 +171,7 @@ import os
       callback(nil)
     }
     PrayerAlarmClock.register(messenger: engineBridge.applicationRegistrar.messenger(), withScreen: true)
+    PushTaps.register(messenger: engineBridge.applicationRegistrar.messenger())
     InAppAdhan.register(messenger: engineBridge.applicationRegistrar.messenger())
     // The Qibla compass (lib/features/prayer/data/compass_platform.dart).
     FlutterEventChannel(
@@ -237,24 +238,76 @@ enum InAppAdhan {
   }
 }
 
+/// The route of a tapped push (docs/PUSH.md), for Dart (`apple_push_platform.dart`).
+/// A tap that starts the app is kept until Dart asks for it.
+enum PushTaps {
+  private static var channel: FlutterMethodChannel?
+  private static var held: String?
+  private static var listening = false
+
+  static func register(messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: "net.mrecode.mre_quran/push", binaryMessenger: messenger)
+    channel.setMethodCallHandler { call, result in
+      guard call.method == "takeTap" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      listening = true
+      result(held)
+      held = nil
+    }
+    self.channel = channel
+    listening = false
+  }
+
+  fileprivate static func tapped(_ response: UNNotificationResponse) {
+    guard response.actionIdentifier == UNNotificationDefaultActionIdentifier,
+      let route = response.notification.request.content.userInfo["route"] as? String
+    else { return }
+    if listening, let channel {
+      channel.invokeMethod("tapped", arguments: route)
+    } else {
+      held = route
+    }
+  }
+}
+
 /// See [InAppAdhan.proxy].
-private final class NotificationProxy: NSObject, UNUserNotificationCenterDelegate {
+///
+/// It says it is the app's life-cycle provider so that firebase_messaging leaves
+/// it the notification center: a plugin that took it would forward to this proxy,
+/// which forwards to the plugins again, without end.
+private final class NotificationProxy: NSObject, FlutterAppLifeCycleProvider {
   private let next: UNUserNotificationCenterDelegate
 
   init(next: UNUserNotificationCenterDelegate) { self.next = next }
+
+  func add(_ delegate: FlutterApplicationLifeCycleDelegate) {
+    (next as? FlutterAppLifeCycleProvider)?.add(delegate)
+  }
 
   func userNotificationCenter(
     _ center: UNUserNotificationCenter,
     willPresent notification: UNNotification,
     withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
   ) {
+    // A push is shown as it is; the plugins have nothing to do with it.
+    if notification.request.trigger is UNPushNotificationTrigger {
+      completionHandler([.banner, .list, .sound])
+      return
+    }
     InAppAdhan.playedInApp(notification) { [next] played in
       if played {
         // The banner and the list, not the 30 seconds of sound.
         completionHandler([.banner, .list])
-      } else if next.userNotificationCenter?(center, willPresent: notification, withCompletionHandler: completionHandler) == nil {
-        completionHandler([])
+        return
       }
+      // Every plugin is asked: each answers for its own notices, and
+      // firebase_messaging answers "nothing" for all. What any of them asks
+      // for is shown, and iOS is answered once.
+      var shown: UNNotificationPresentationOptions = []
+      _ = next.userNotificationCenter?(center, willPresent: notification) { shown.formUnion($0) }
+      completionHandler(shown)
     }
   }
 
@@ -263,8 +316,20 @@ private final class NotificationProxy: NSObject, UNUserNotificationCenterDelegat
     didReceive response: UNNotificationResponse,
     withCompletionHandler completionHandler: @escaping () -> Void
   ) {
-    if next.userNotificationCenter?(center, didReceive: response, withCompletionHandler: completionHandler) == nil {
+    if response.notification.request.trigger is UNPushNotificationTrigger {
+      PushTaps.tapped(response)
       completionHandler()
+      return
+    }
+    // More than one plugin may answer; iOS is answered once.
+    var answered = false
+    let once = {
+      guard !answered else { return }
+      answered = true
+      completionHandler()
+    }
+    if next.userNotificationCenter?(center, didReceive: response, withCompletionHandler: once) == nil {
+      once()
     }
   }
 

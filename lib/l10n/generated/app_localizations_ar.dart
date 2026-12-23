@@ -136,6 +136,16 @@ class AppLocalizationsAr extends AppLocalizations {
       'تُرسَل تقارير أعطال تقنية لا تحتوي على بياناتك الشخصية، لنصلح الأخطاء بسرعة. يمكنك إيقافها.';
 
   @override
+  String get pushAnnouncements => 'إعلانات التطبيق';
+
+  @override
+  String get pushAnnouncementsDescription =>
+      'رسائل قليلة عن التطبيق والمناسبات. لا تظهر إلا إذا كانت الإشعارات مسموحة.';
+
+  @override
+  String get pushChannelName => 'الإعلانات';
+
+  @override
   String get retry => 'إعادة المحاولة';
 
   @override
