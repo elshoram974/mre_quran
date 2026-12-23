@@ -3560,7 +3560,8 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
   `android/gradle.properties`, handed to the SDK as manifest meta-data; while it is empty the build works and simply
   has no Huawei push. `HmsPushTransport` is available when the id is there and HMS Core answers that it is usable;
   the device's name is never read. Subscribing gets a token first. `HmsMessageService` hands data messages to
-  `PushNotice`. No HMS Core installer: the app never prompts an install.
+  `PushNotice`. No HMS Core installer: the app never prompts an install. Switched off, the phone leaves its topics
+  and deletes its Push Kit token.
 - **Not tried on a phone:** Huawei's guide sets the SDK up with the file. Its code takes the app id from the manifest,
   and reads the project id from the file for token and topic requests without requiring it. If a Huawei phone refuses
   either for want of it, pass the project id too.

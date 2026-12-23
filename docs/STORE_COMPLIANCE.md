@@ -149,7 +149,7 @@ The policy in `mre_quran_global` (ar and en) must say, before it ships, and `pri
 `AppConfig` and Remote Config's `privacy_policy_version`):
 
 - The app can receive announcements through Google's Firebase Cloud Messaging (Apple's push service on iPhone; Huawei
-  Push Kit on phones without Google services, once built).
+  Push Kit on phones without Google services).
 - Only while notifications are allowed and «App announcements» is on, which it is by default. Then a random push token
   is registered with that service and the phone joins a general topic and one for the app's language. We keep no list
   of tokens or people, and nothing says who the person is.
