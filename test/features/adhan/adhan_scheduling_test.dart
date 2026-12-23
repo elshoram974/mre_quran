@@ -353,7 +353,9 @@ void main() {
       h.scheduler,
       h.soon,
     )[PrayerAlertPlan.firstBeforeId]!;
-    expect(plain.body, 'باقي ٥ دقائق على الأذان');
+    // Then the hadith of what is done before the prayer (D-213).
+    expect(plain.body, startsWith('باقي ٥ دقائق على الأذان\n'));
+    expect(ReminderPayload.hadithId(plain.payload), isNotNull);
     expect(
       h.container.read(prayerProvider).value!.settings.beforeCountdown,
       isFalse,
@@ -458,7 +460,7 @@ void main() {
         h.soon,
       )[PrayerAlertPlan.firstBeforeId]!;
       expect(h.soon.countdowns, isEmpty);
-      expect(first.body, 'باقي ١٥ دقيقة على الأذان');
+      expect(first.body, startsWith('باقي ١٥ دقيقة على الأذان\n'));
     });
 
     test('the alert rings with the adhan\'s opening, the Fajr one at Fajr, '
@@ -484,7 +486,7 @@ void main() {
     });
 
     test('the alert at prayer time carries the notice that starts the whole '
-        'adhan in the app; the other notices keep their payload', () async {
+        'adhan in the app; the one before it opens its hadith', () async {
       final h = _harness(supported: false, iosSounds: true);
       await h.turnAllOn();
       final atTime = _atTimeNotifications(h).toList();
@@ -503,8 +505,10 @@ void main() {
         expect(named.hadith, isNotNull, reason: '$id');
       }
       expect(
-        h.scheduler.once[PrayerAlertPlan.firstBeforeId]!.payload,
-        ReminderPayload.prayerTimes,
+        ReminderPayload.hadithId(
+          h.scheduler.once[PrayerAlertPlan.firstBeforeId]!.payload,
+        ),
+        isNotNull,
       );
     });
 
