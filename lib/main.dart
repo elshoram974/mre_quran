@@ -20,6 +20,9 @@ import 'core/input/scroll_anchor.dart';
 import 'core/notifications/plan_gate.dart';
 import 'core/notifications/planned_reminder_scheduler.dart';
 import 'core/notifications/reminder_scheduler.dart';
+import 'core/push/apple_push_platform.dart';
+import 'core/push/channel_push_platform.dart';
+import 'core/push/push_providers.dart';
 import 'core/sounds/count_sounds.dart';
 import 'core/theme/app_tokens.dart';
 import 'features/adhan/data/ios_adhan_sounds.dart';
@@ -223,6 +226,11 @@ Future<void> _start(
           planGateProvider.overrideWithValue(SavedPlanGate.forDevice(notices)),
           prayerSoonPlatformProvider.overrideWithValue(
             const ChannelPrayerSoonPlatform(),
+          ),
+          pushPlatformProvider.overrideWithValue(
+            defaultTargetPlatform == TargetPlatform.iOS
+                ? ApplePushPlatform()
+                : const ChannelPushPlatform(),
           ),
           initialLocationProvider.overrideWithValue(initialLocation),
           initialFeaturesProvider.overrideWithValue(features),
