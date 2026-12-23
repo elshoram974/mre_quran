@@ -15,6 +15,12 @@ internal interface PushTransport {
 
     /** This install's token, to send a test to it alone; null when there is none. */
     fun token(context: Context, done: (String?) -> Unit)
+
+    /**
+     * The person wants no more: stops making tokens. [done] says whether every topic is
+     * thereby left; a service with nothing to add says no.
+     */
+    fun stop(context: Context, done: (Boolean) -> Unit) = done(false)
 }
 
 /** The one service this phone uses: never both, or a phone with both is told twice. */
