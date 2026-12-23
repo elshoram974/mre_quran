@@ -4,10 +4,12 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import com.huawei.hmf.tasks.Task
 import com.huawei.hms.aaid.HmsInstanceId
 import com.huawei.hms.api.ConnectionResult
 import com.huawei.hms.api.HuaweiApiAvailability
+import com.huawei.hms.common.ApiException
 import com.huawei.hms.push.HmsMessaging
 import kotlin.concurrent.thread
 
@@ -19,6 +21,7 @@ import kotlin.concurrent.thread
 internal object HmsPushTransport : PushTransport {
     private const val APP_ID = "com.huawei.hms.client.appid"
     private const val TOKEN_SCOPE = "HCM"
+    private const val TAG = "HmsPush"
     private const val TOKEN_WAIT_MILLIS = 15_000L
 
     private val main = Handler(Looper.getMainLooper())
@@ -54,7 +57,7 @@ internal object HmsPushTransport : PushTransport {
             // Anything thrown here would end the app: there is no caller.
             val token = runCatching {
                 HmsInstanceId.getInstance(application).getToken(appId, TOKEN_SCOPE).orEmpty()
-            }.getOrNull()
+            }.onFailure(::report).getOrNull()
             main.post {
                 when {
                     token == null -> done(null)
@@ -82,8 +85,21 @@ internal object HmsPushTransport : PushTransport {
 
     private fun change(done: (Boolean) -> Unit, request: () -> Task<Void>) {
         // A refused topic name or a missing service is thrown, not returned.
-        runCatching { request().addOnCompleteListener { done(it.isSuccessful) } }
-            .onFailure { done(false) }
+        runCatching {
+            request().addOnCompleteListener {
+                if (!it.isSuccessful) report(it.exception)
+                done(it.isSuccessful)
+            }
+        }.onFailure {
+            report(it)
+            done(false)
+        }
+    }
+
+    /** Huawei's status code tells a wrong certificate from no network; no token. */
+    private fun report(error: Throwable?) {
+        val code = (error as? ApiException)?.statusCode
+        Log.w(TAG, "Push Kit refused: ${code ?: error?.javaClass?.simpleName}")
     }
 
     /** The id the manifest hands the SDK; null when the build was given none. */
