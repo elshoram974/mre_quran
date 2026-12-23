@@ -76,12 +76,14 @@ void main() {
     final after = before.copyWith(
       readerFontScale: 1.4,
       crashReportsEnabled: false,
+      announcementsEnabled: false,
       localeCode: 'en',
     );
     await repository.save(after, previous: before);
     final loaded = await repository.load();
     expect(loaded.readerFontScale, 1.4);
     expect(loaded.crashReportsEnabled, isFalse);
+    expect(loaded.announcementsEnabled, isFalse);
     expect(loaded.localeCode, 'en');
   });
 }

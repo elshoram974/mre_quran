@@ -15,14 +15,17 @@ import 'settings_provider.dart';
 /// just given or taken is seen). It never asks for the permission.
 final pushSyncProvider = Provider<void>((ref) {
   Future<void> sync() async {
-    final settings = ref.read(settingsProvider).value;
-    if (settings == null) return;
+    if (ref.read(settingsProvider).value == null) return;
     try {
       // Nothing more is read on a phone that cannot receive.
       if (!await ref.read(pushPlatformProvider).available()) return;
       if (!ref.mounted) return;
       final allowed = await ref.read(reminderSchedulerProvider).isAllowed();
       if (!ref.mounted) return;
+      // Read after the waiting: an older call that ends last must not bring
+      // back a switch since turned off.
+      final settings = ref.read(settingsProvider).value;
+      if (settings == null) return;
       await ref
           .read(pushReconcilerProvider)
           .reconcile(

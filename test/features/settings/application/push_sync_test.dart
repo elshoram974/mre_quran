@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mre_quran/core/notifications/reminder_scheduler.dart';
+import 'package:mre_quran/core/notifications/reminder_scheduler_provider.dart';
 import 'package:mre_quran/core/push/push_providers.dart';
 import 'package:mre_quran/features/settings/application/push_sync_provider.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
@@ -53,4 +56,47 @@ void main() {
     await settle();
     expect(push.take(), ['-all', '-lang_en', 'stop']);
   });
+
+  testWidgets('a slow answer does not bring back a switch turned off', (
+    tester,
+  ) async {
+    final push = FakePush();
+    final scheduler = _SlowScheduler();
+    final container = ProviderContainer(
+      overrides: [
+        pushPlatformProvider.overrideWithValue(push),
+        pushRecordStoreProvider.overrideWithValue(MemoryPushRecordStore()),
+        pushDebugBuildProvider.overrideWithValue(false),
+        reminderSchedulerProvider.overrideWithValue(scheduler),
+        settingsRepositoryProvider.overrideWithValue(
+          MemorySettingsRepository()..settings = const AppSettings(),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    await container.read(settingsProvider.future);
+    container.listen(pushSyncProvider, (_, _) {});
+    await tester.pump();
+    await container
+        .read(settingsProvider.notifier)
+        .save(const AppSettings(announcementsEnabled: false));
+    await tester.pump();
+    // The switch's own call is answered first, the older one last.
+    for (final answer in scheduler.asked.reversed) {
+      answer.complete(true);
+      await tester.pump();
+    }
+    await tester.pump();
+    expect(push.take(), isEmpty);
+  });
+}
+
+class _SlowScheduler extends Fake implements ReminderScheduler {
+  final asked = <Completer<bool>>[];
+
+  @override
+  Future<bool> isAllowed() {
+    asked.add(Completer<bool>());
+    return asked.last.future;
+  }
 }
