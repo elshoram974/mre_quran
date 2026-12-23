@@ -5,22 +5,16 @@ import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../../domain/book_end.dart';
 import 'book_geometry.dart';
 import 'curl_mesh.dart';
 import 'page_curl_painter.dart';
 import 'paper_shade_painter.dart';
 
+export '../../domain/book_end.dart';
+
 /// Builds one page of the book.
 typedef BookPageBuilder = Widget Function(BuildContext context, int page);
-
-/// An end of the book, past which there is only its cover.
-enum BookEnd {
-  /// Before the first page.
-  front,
-
-  /// After the last page.
-  back,
-}
 
 /// What takes a turn past either end of a [BookFlip]: its covers.
 abstract interface class BookEdges {

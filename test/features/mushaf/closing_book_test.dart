@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/features/mushaf/domain/mushaf_edition.dart';
+import 'package:mre_quran/features/mushaf/presentation/close_hint.dart';
 import 'package:mre_quran/features/mushaf/presentation/closing_book.dart';
 import 'package:mre_quran/features/mushaf/presentation/flip/book_flip.dart';
 import 'package:mre_quran/features/mushaf/presentation/mushaf_cover.dart';
@@ -31,6 +32,7 @@ class _Book extends StatefulWidget {
 
 class _BookState extends State<_Book> {
   late int page = widget.page;
+  final List<BookEnd?> ends = [];
 
   void show(int number) => setState(() => page = number);
 
@@ -42,6 +44,7 @@ class _BookState extends State<_Book> {
     pageCount: _count,
     canClose: () => widget.canClose,
     onClose: () {},
+    onEnd: ends.add,
     builder: (edges, keys) => BookFlip(
       controller: keys,
       pageCount: _count,
@@ -209,34 +212,31 @@ void main() {
     expect(find.byType(MushafCover), findsNothing);
   });
 
-  testWidgets('each arrival at an end tells which way closes it, then goes', (
-    tester,
-  ) async {
-    const front = 'اسحب من اليمين للشمال لتغلق المصحف وترى غلافه';
-    const back = 'اسحب من الشمال لليمين لتغلق المصحف على ظهره';
+  testWidgets('the open book says which end it stands at', (tester) async {
+    await _pump(tester, const _Book(page: 3));
+    final book = tester.state<_BookState>(find.byType(_Book));
     Future<void> arrive(int page) async {
-      tester.state<_BookState>(find.byType(_Book)).show(page);
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
+      book.show(page);
+      await tester.pumpAndSettle();
     }
 
-    await _pump(tester, const _Book(page: 3));
-    expect(find.text(front), findsNothing);
+    expect(book.ends, isEmpty);
     await arrive(1);
-    expect(find.text(front), findsOneWidget);
-    await tester.pumpAndSettle();
-    expect(find.text(front), findsNothing);
     await arrive(_count);
-    expect(find.text(back), findsOneWidget);
     await arrive(3);
-    expect(find.text(back), findsNothing);
     await arrive(1);
-    expect(find.text(front), findsOneWidget);
-    // A touch on the page puts it away.
-    await tester.tapAt(const Offset(100, 100));
-    await tester.pump();
-    expect(find.text(front), findsNothing);
+    // Closed, it stands at none; opened, at the same one again.
+    await _swipe(tester, -500);
+    await tester.tap(find.byType(MushafCover));
     await tester.pumpAndSettle();
+    expect(book.ends, [
+      BookEnd.front,
+      BookEnd.back,
+      null,
+      BookEnd.front,
+      null,
+      BookEnd.front,
+    ]);
   });
 
   testWidgets('a short slow pull springs back', (tester) async {
@@ -302,5 +302,31 @@ void main() {
       ornaments.add(coverOrnamentOf(edition));
     }
     expect(ornaments, hasLength(MushafEditions.all.length));
+  });
+
+  testWidgets('the hint stays to be read, goes, and plays again when its tab '
+      'comes back', (tester) async {
+    const words = 'اسحب من اليمين للشمال لتغلق المصحف وترى غلافه';
+    Future<void> pump({required bool tab}) => tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ar'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: TickerMode(
+          enabled: tab,
+          child: const Scaffold(body: CloseHint(end: BookEnd.front)),
+        ),
+      ),
+    );
+
+    for (var visit = 0; visit < 2; visit++) {
+      await pump(tab: true);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 4));
+      expect(find.text(words), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.text(words), findsNothing);
+      await pump(tab: false);
+    }
   });
 }

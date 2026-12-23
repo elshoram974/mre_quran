@@ -10,7 +10,6 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../domain/mushaf_edition.dart';
 import 'book_solid.dart';
-import 'close_hint.dart';
 import 'flip/book_flip.dart';
 import 'mushaf_cover.dart';
 
@@ -32,7 +31,7 @@ class ClosingBook extends StatefulWidget {
     required this.spread,
     required this.page,
     required this.pageCount,
-    this.placeHint,
+    this.onEnd,
     required this.builder,
     required this.canClose,
     required this.onClose,
@@ -50,8 +49,9 @@ class ClosingBook extends StatefulWidget {
   /// Number of pages, to know the last one.
   final int pageCount;
 
-  /// Places the closing hint over the book; at its foot when not given.
-  final Widget Function(Widget hint)? placeHint;
+  /// Told, after the frame, which end the open book stands at: null inside
+  /// it, and while it closes or is closed.
+  final ValueChanged<BookEnd?>? onEnd;
 
   /// Builds the open book, which hands its ends to [BookEdges] and is turned
   /// by the keyboard through the [BookController].
@@ -89,12 +89,8 @@ class _ClosingBookState extends State<ClosingBook>
   final BookController _keys = BookController();
   bool _onScreen = true;
 
-  /// The time of the hint shown on reaching either end.
-  late final AnimationController _hint = AnimationController(
-    vsync: this,
-    duration: AppTokens.closeHintLife,
-    animationBehavior: AnimationBehavior.preserve,
-  );
+  /// The end last told to [ClosingBook.onEnd].
+  BookEnd? _told;
 
   /// The end closed or closing, null while the book is open.
   BookEnd? _end;
@@ -116,30 +112,18 @@ class _ClosingBookState extends State<ClosingBook>
       ? BookEnd.front
       : (page > widget.pageCount - (spread ? 2 : 1) ? BookEnd.back : null);
 
-  /// Tells how the book closes, each time the reader comes to an end of it.
-  void _tell() {
-    if (_endAt(widget.page, spread: widget.spread) != null &&
-        widget.canClose()) {
-      _hint.forward(from: 0);
-    } else {
-      _hint.value = 0;
-    }
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _tell();
+  void _tell(BookEnd? at) {
+    if (at == _told) return;
+    _told = at;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onEnd?.call(_told);
+    });
   }
 
   @override
   void didUpdateWidget(ClosingBook old) {
     super.didUpdateWidget(old);
     if (old.page != widget.page && _end != null) _reset();
-    if (_endAt(old.page, spread: old.spread) !=
-        _endAt(widget.page, spread: widget.spread)) {
-      _tell();
-    }
   }
 
   @override
@@ -197,7 +181,6 @@ class _ClosingBookState extends State<ClosingBook>
     _closing.dispose();
     _over.dispose();
     _thud.dispose();
-    _hint.dispose();
     _focus.dispose();
     _pages?.dispose();
     super.dispose();
@@ -245,7 +228,6 @@ class _ClosingBookState extends State<ClosingBook>
     if (_end != null || !widget.canClose()) return false;
     _picture();
     widget.onClose();
-    _hint.value = 0;
     setState(() => _end = end);
     return true;
   }
@@ -377,6 +359,7 @@ class _ClosingBookState extends State<ClosingBook>
   Widget build(BuildContext context) {
     final end = _end;
     final open = end == null;
+    _tell(open ? _endAt(widget.page, spread: widget.spread) : null);
     final live = IgnorePointer(
       ignoring: !open,
       child: ExcludeSemantics(
@@ -385,12 +368,9 @@ class _ClosingBookState extends State<ClosingBook>
           opacity: open || _peeking ? 1 : 0,
           child: RepaintBoundary(
             key: _live,
-            // A touch on the book puts the hint away.
+            // A touch on the book takes the keyboard back.
             child: Listener(
-              onPointerDown: (_) {
-                _hint.value = 0;
-                _focus.requestFocus();
-              },
+              onPointerDown: (_) => _focus.requestFocus(),
               child: widget.builder(this, _keys),
             ),
           ),
@@ -410,9 +390,6 @@ class _ClosingBookState extends State<ClosingBook>
           fit: StackFit.expand,
           children: [
             live,
-            if (open)
-              if (_endAt(widget.page, spread: widget.spread) case final at?)
-                (widget.placeHint ?? _atFoot)(CloseHint(end: at, life: _hint)),
             if (end != null)
               Semantics(
                 button: true,
@@ -448,9 +425,6 @@ class _ClosingBookState extends State<ClosingBook>
       ),
     );
   }
-
-  static Widget _atFoot(Widget hint) =>
-      Align(alignment: AlignmentDirectional.bottomCenter, child: hint);
 
   /// The book [_closing] of the way shut in a room of [size]: the block of
   /// the pages that stay, and the board or leaf still in the air over it, all

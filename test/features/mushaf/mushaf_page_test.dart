@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart';
+
 import 'dart:io';
 import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
@@ -14,6 +16,7 @@ import 'package:mre_quran/features/mushaf/application/reader_immersive_provider.
 import 'package:mre_quran/features/mushaf/application/reading_position_provider.dart';
 import 'package:mre_quran/features/mushaf/presentation/flip/book_flip.dart';
 import 'package:mre_quran/features/mushaf/presentation/mushaf_cover.dart';
+import 'package:mre_quran/features/mushaf/presentation/reader_controls.dart';
 import 'package:mre_quran/features/mushaf/presentation/mushaf_page_furniture.dart';
 import 'package:mre_quran/features/mushaf/presentation/reader_bar.dart';
 import 'package:mre_quran/features/mushaf/presentation/reader_page_labels.dart';
@@ -1208,5 +1211,47 @@ void main() {
     await tester.fling(find.byType(BookFlip), const Offset(-500, 0), 1500);
     await tester.pumpAndSettle();
     expect(find.byType(MushafCover), findsNothing);
+  });
+
+  const hintFront = 'اسحب من اليمين للشمال لتغلق المصحف وترى غلافه';
+
+  /// Turns from page 2 back to the first, and waits for the hint to arrive.
+  Future<void> toFirstPage(WidgetTester tester) async {
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  testWidgets('the closing hint stands over the controls, outlasts hiding '
+      'them, and goes after its time', (tester) async {
+    final (container, _) = await _pump(tester, savedPage: 2);
+    expect(find.text(hintFront), findsNothing);
+    await toFirstPage(tester);
+    // Turning hid the bars: bring them back.
+    container.read(readerImmersiveProvider.notifier).exit();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    final shownAt = tester.getRect(find.text(hintFront));
+    expect(
+      shownAt.bottom,
+      lessThan(tester.getRect(find.byType(ReaderControls)).top),
+    );
+    container.read(readerImmersiveProvider.notifier).hide();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.getRect(find.text(hintFront)).top, greaterThan(shownAt.top));
+    await tester.pumpAndSettle();
+    expect(find.text(hintFront), findsNothing);
+  });
+
+  testWidgets('the closing hint fits a narrow page with large text', (
+    tester,
+  ) async {
+    await _pump(tester, savedPage: 2, width: 320, textScale: 2);
+    await toFirstPage(tester);
+    expect(find.text(hintFront), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle();
   });
 }

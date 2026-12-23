@@ -3412,3 +3412,12 @@ for each prayer stand.
   words sitting low, the names falling out of their plate.
 - **Decision:** each lettering is raised by its measured sag (a fraction of the font size) in `MushafCover`.
   `mushaf_cover_test.dart` measures the foil of every reading's cover and fails if it leaves the middle.
+
+## D-210: The closing hint stands over the controls (2026-12-23)
+
+- **Asked:** the owner: the hint in the app's own design, animated, about four seconds to read, above the bottom tools,
+  every time the first or last page is opened.
+- **Decision:** `ReaderCloseHintLayer` in `MushafPage`, in one column with the controls and the player so it stands on
+  whatever is there and comes down when they go. A `ReaderFloatingSurface` that rises in, stays `closeHintLife` with
+  its hand nudging the way to pull, and fades. A touch no longer puts it away. It plays again on coming back to the
+  tab or from a page over the reader. Replaces D-206's pill and its place inside the pager.

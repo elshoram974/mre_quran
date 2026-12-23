@@ -32,6 +32,7 @@ import 'display_options_sheet.dart';
 import 'mushaf_pager.dart';
 import 'text_fallback_bar.dart';
 import 'printed_mushaf_reminder.dart';
+import 'close_hint.dart';
 import 'reader_bar.dart';
 import 'reader_controls.dart';
 import 'reader_navigation.dart';
@@ -206,19 +207,31 @@ class _Reader extends ConsumerWidget {
                       ],
                     ),
                   ),
+                  // The closing hint stands on the controls and the player,
+                  // and comes down with them when the bars go away.
                   PositionedDirectional(
                     bottom: bottom,
                     start: chromeStart,
                     end: chromeEnd,
-                    child: _ReaderControlsLayer(metadata: structure),
-                  ),
-                  // A recitation going on keeps its controls here once the
-                  // choosing is over, above the page controls.
-                  PositionedDirectional(
-                    bottom: bottom,
-                    start: chromeStart,
-                    end: chromeEnd,
-                    child: const ReaderPlaybackLayer(),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const ReaderCloseHintLayer(),
+                        _BarsRoom(
+                          child: Stack(
+                            alignment: AlignmentDirectional.bottomCenter,
+                            children: [
+                              _ReaderControlsLayer(metadata: structure),
+                              // A recitation going on keeps its controls here
+                              // once the choosing is over, above the page
+                              // controls.
+                              const ReaderPlaybackLayer(),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   // While ayahs are being chosen, their count and actions take
                   // the controls' place, and move out of the way of the ayahs
@@ -261,6 +274,30 @@ class _EndChoosingOnBack extends ConsumerWidget {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) ref.read(ayahSelectionProvider.notifier).clear();
       },
+      child: child,
+    );
+  }
+}
+
+/// Gives up [child]'s height while the bars are away, so what stands on it
+/// comes down. The child stays where it is and leaves by its own motion. The
+/// room comes back at once: nothing that returns may stand under the hint, or
+/// outside where it can be touched.
+class _BarsRoom extends ConsumerWidget {
+  const _BarsRoom({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final away = ref.watch(readerImmersiveProvider);
+    return AnimatedAlign(
+      alignment: AlignmentDirectional.bottomCenter,
+      heightFactor: away ? 0 : 1,
+      duration: !away || MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : AppTokens.motionReaderBars,
+      curve: Curves.easeOutCubic,
       child: child,
     );
   }
