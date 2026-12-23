@@ -439,7 +439,7 @@
   "prayerAlertTitle": "حان وقت صلاة {prayer}",
   "prayerAlertBody": "اضغط لعرض مواقيت الصلاة.",
   "prayerHadithSwitch": "حديث عن الصلاة",
-  "prayerHadithHint": "حديث من البخاري أو مسلم داخل إشعار دخول وقت الصلاة، واضغط على الإشعار لتقرأه: حديث واحد في اليوم لكل صلاة.",
+  "prayerHadithHint": "حديث من البخاري أو مسلم في وقته: عن الوضوء والمشي إلى المسجد في تذكير ما قبل الصلاة، وعن الصلاة مع الأذان، وعن الأذكار مع تذكير ما بعدها.",
   "prayerHadithNarrator": "الراوي: {name}",
   "@prayerHadithNarrator": {
     "placeholders": {

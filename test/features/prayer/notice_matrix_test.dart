@@ -48,8 +48,8 @@ final Map<String, Set<Kind>> _mayChange = {
   'iqama without sound': {Kind.iqama, ..._alwaysMoving},
   'adhkar after off': {Kind.after, ..._alwaysMoving},
   'adhkar after in 20 minutes': {Kind.after, ..._alwaysMoving},
-  // The hadith is in the words of the notice at a prayer's time.
-  'hadith off': {Kind.atTime, ..._alwaysMoving},
+  // The hadith is in the words of the notices at, before and after a prayer.
+  'hadith off': {Kind.atTime, Kind.before, Kind.after, ..._alwaysMoving},
   'birdsong off': {Kind.sunrise, ..._alwaysMoving},
   'adhan off': {Kind.atTime, ..._alwaysMoving},
   'adhan voice': _alwaysMoving,

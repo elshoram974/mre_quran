@@ -17,10 +17,11 @@ class PrayerSoonAlarm {
     required this.channel,
     required this.channelName,
     required this.sound,
+    this.detail,
+    this.payload,
   }) : countdown = true,
        endsAdhan = false,
        silent = null,
-       payload = null,
        settingsPayload = null;
 
   /// Creates a plain notice, not shown once [until] has passed.
@@ -39,6 +40,7 @@ class PrayerSoonAlarm {
     required String this.payload,
     required String this.settingsPayload,
   }) : adhan = until,
+       detail = null,
        countdown = false;
 
   /// Identifies the reminder.
@@ -77,6 +79,10 @@ class PrayerSoonAlarm {
   /// The line under the title, saying when the adhan is.
   final String body;
 
+  /// What the countdown shows besides when the notice is opened out, such as
+  /// a hadith about wudu.
+  final String? detail;
+
   /// The notification channel it comes in: one for each prayer, because its
   /// voice says that prayer's name.
   final String channel;
@@ -101,6 +107,7 @@ class PrayerSoonAlarm {
     },
     'title': title,
     'body': body,
+    'detail': ?detail,
     'channel': channel,
     'channelName': channelName,
     'sound': ?sound,

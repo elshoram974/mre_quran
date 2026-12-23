@@ -37,6 +37,7 @@ abstract final class PrayerHadithParser {
     final prayers = entry['prayers'];
     final moment = HadithMoment.values.asNameMap()[entry['when']];
     final slot = HadithSlot.tryParse(entry['slot']);
+    final occasion = HadithOccasion.values.asNameMap()[entry['at']];
     if (id is! String ||
         text is! String ||
         narrator is! Map<String, Object?> ||
@@ -47,7 +48,8 @@ abstract final class PrayerHadithParser {
         refs.isEmpty ||
         refs.length > 2 ||
         moment == null ||
-        (slot == null && entry['slot'] != null)) {
+        (slot == null && entry['slot'] != null) ||
+        (occasion == null && entry['at'] != null)) {
       throw FormatException('The hadith $id is not whole');
     }
     final ar = narrator['ar'];
@@ -76,6 +78,7 @@ abstract final class PrayerHadithParser {
       suits: suits,
       moment: moment,
       slot: slot,
+      occasion: occasion,
     );
   }
 

@@ -45,6 +45,18 @@ enum HadithSlot {
   }
 }
 
+/// The notice a hadith is shown in: each where it can be acted on (D-213).
+enum HadithOccasion {
+  /// The reminder before a prayer: wudu and going to the mosque.
+  before,
+
+  /// The notice at the adhan.
+  adhan,
+
+  /// The reminder after a prayer: the dhikr, and sitting after it.
+  after,
+}
+
 /// The collections the hadith are taken from: the two Sahihs, so no one has
 /// to ask how sound a hadith is.
 enum HadithCollection {
@@ -90,6 +102,7 @@ class PrayerHadith {
     required this.suits,
     required this.moment,
     required this.slot,
+    required this.occasion,
   });
 
   /// A name that stays the same between versions of the list.
@@ -113,10 +126,14 @@ class PrayerHadith {
   /// When it suits being read.
   final HadithMoment moment;
 
-  /// The prayer it is shown at, one of [suits]; null for one that is in no
-  /// prayer's round, kept so a notice already on a phone still opens it
-  /// (D-212).
+  /// The one prayer whose round it is in, one of [suits]: at the adhan each
+  /// has its own; before and after, only the Friday prayer and Isha do, and
+  /// null is in the round the five share.
   final HadithSlot? slot;
+
+  /// The notice it is shown in; null for one that is in none, kept so a
+  /// notice already on a phone still opens it (D-212).
+  final HadithOccasion? occasion;
 }
 
 /// The hadith the prayer reminders choose from, and how they choose.
@@ -135,7 +152,9 @@ class PrayerHadithBook {
         for (final slot in HadithSlot.values)
           slot: [
             for (final hadith in hadiths)
-              if (hadith.slot == slot) hadith,
+              if (hadith.occasion == HadithOccasion.adhan &&
+                  hadith.slot == slot)
+                hadith,
           ],
       };
 
@@ -152,16 +171,53 @@ class PrayerHadithBook {
     return null;
   }
 
-  /// The hadith shown at [slot], in the order they come round.
+  /// The hadith shown at [slot]'s adhan, in the order they come round.
   List<PrayerHadith> of(HadithSlot slot) => _pools[slot]!;
 
-  /// The hadith shown with [prayer] on [day] (a calendar day, whatever its
-  /// time), or null when the prayer has none.
+  /// The hadith shown at the adhan of [prayer] on [day] (a calendar day,
+  /// whatever its time), or null when the prayer has none.
   PrayerHadith? forPrayer(DailyPrayer prayer, DateTime day) {
     final slot = HadithSlot.of(prayer, day);
     final pool = _pools[slot]!;
     if (pool.isEmpty) return null;
     return pool[_turn(slot, dayNumber(day)) % pool.length];
+  }
+
+  /// The hadith of [occasion] for [prayer] on [day], or null.
+  PrayerHadith? shownAt(
+    HadithOccasion occasion,
+    DailyPrayer prayer,
+    DateTime day,
+  ) => switch (occasion) {
+    HadithOccasion.adhan => forPrayer(prayer, day),
+    HadithOccasion.before => _around(occasion, prayer, day),
+    HadithOccasion.after => _around(occasion, prayer, day),
+  };
+
+  /// Before or after a prayer the five share one round, but for the two that
+  /// have their own: the Friday prayer before it, and Isha after it, the
+  /// night prayer's.
+  PrayerHadith? _around(
+    HadithOccasion occasion,
+    DailyPrayer prayer,
+    DateTime day,
+  ) {
+    final own = HadithSlot.of(prayer, day);
+    List<PrayerHadith> from(HadithSlot? slot) => [
+      for (final hadith in hadiths)
+        if (hadith.occasion == occasion && hadith.slot == slot) hadith,
+    ];
+    final days = dayNumber(day);
+    final theirs = from(own);
+    if (theirs.isNotEmpty) return theirs[_turn(own, days) % theirs.length];
+    final pool = from(null);
+    if (pool.isEmpty) return null;
+    // Before a prayer the round steps five places a day, so it goes through
+    // them all; after it there are about as many as prayers, so one a day.
+    final step = occasion == HadithOccasion.before
+        ? DailyPrayer.values.length
+        : 1;
+    return pool[(days * step + prayer.index) % pool.length];
   }
 
   /// How many days since 1970-01-01, counted on the calendar.

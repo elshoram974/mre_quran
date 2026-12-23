@@ -930,14 +930,32 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
       final method = settings.method ?? PrayerMethod.forPlace(place);
       final tuning = settings.tuningAt(place);
 
-      // The day's hadith of the prayer of [alert], or null without hadith.
-      PrayerHadith? hadithOf(PrayerAlert alert) =>
-          hadith.book?.forPrayer(alert.prayer, alert.day);
+      // The day's hadith of [alert]'s notice, or null without hadith: before
+      // a prayer about getting ready for it, at its adhan about praying,
+      // after it about what is said then.
+      PrayerHadith? hadithOf(PrayerAlert alert) {
+        final occasion = switch (alert.kind) {
+          PrayerAlertKind.beforePrayer => HadithOccasion.before,
+          PrayerAlertKind.atTime => HadithOccasion.adhan,
+          PrayerAlertKind.afterPrayer => HadithOccasion.after,
+          PrayerAlertKind.iqama || PrayerAlertKind.sunrise => null,
+        };
+        return occasion == null
+            ? null
+            : hadith.book?.shownAt(occasion, alert.prayer, alert.day);
+      }
+
+      // [words] with the hadith of [alert]'s notice under them.
+      String withHadith(String words, PrayerAlert alert) => [
+        words,
+        if (hadithOf(alert) case final said?)
+          PrayerHadithText.body(l10n, said, number),
+      ].join('\n');
 
       // What the notice at a prayer's time says: on an Eid's morning, when
       // its prayer is; when Dhul-Hijjah's ten days begin, and on Eid al-Fitr's
       // eve, the takbeer; the sunnah prayed before the prayer; the day's hadith
-      // about it; else where tapping it leads.
+      // about praying it; else where tapping it leads.
       String atTimeBody(PrayerAlert alert) {
         final fajr = alert.prayer == DailyPrayer.fajr;
         final eid = fajr ? Eid.on(alert.day, shift: shift) : null;
@@ -963,8 +981,8 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
         return lines.isEmpty ? l10n.prayerAlertBody : lines.join('\n');
       }
 
-      // What a tap on that notice opens: its hadith's page, else the times.
-      String atTimeTarget(PrayerAlert alert) {
+      // What a tap on a notice opens: its hadith's page, else the times.
+      String hadithTarget(PrayerAlert alert) {
         final said = hadithOf(alert);
         return said == null
             ? ReminderPayload.prayerTimes
@@ -986,7 +1004,7 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
         l10n,
         alerts.where((alert) => alert.kind == PrayerAlertKind.atTime),
         atTimeBody,
-        atTimeTarget,
+        hadithTarget,
       );
       final notices = [
         for (final alert in alerts)
@@ -1023,6 +1041,11 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
           channel: channel.id,
           channelName: l10n.prayerSoonChannelNamed(_alertName(l10n, alert)),
           sound: channel.sound!,
+          detail: switch (hadithOf(alert)) {
+            final said? => PrayerHadithText.body(l10n, said, number),
+            null => null,
+          },
+          payload: hadithTarget(alert),
         );
       }
 
@@ -1031,10 +1054,13 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
         return switch (alert.kind) {
           PrayerAlertKind.beforePrayer => (
             title: l10n.prayerSoonTitle(prayer),
-            body: l10n.prayerSoonBody(minutes, number(minutes)),
+            body: withHadith(
+              l10n.prayerSoonBody(minutes, number(minutes)),
+              alert,
+            ),
             channel: _soonChannel(alert),
             channelName: l10n.prayerSoonChannelNamed(prayer),
-            payload: ReminderPayload.prayerTimes,
+            payload: hadithTarget(alert),
             exact: true,
             iosSound: iosSounds
                 ? LibraryIosAdhanSounds.forChannel(_soonChannel(alert))
@@ -1067,7 +1093,7 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
                     fajr: alert.prayer == DailyPrayer.fajr,
                     hadith: hadithOf(alert)?.id,
                   )
-                : atTimeTarget(alert),
+                : hadithTarget(alert),
             exact: true,
             iosSound: iosAdhan
                 ? LibraryIosAdhanSounds.of(
@@ -1092,7 +1118,7 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
           ),
           PrayerAlertKind.afterPrayer => (
             title: l10n.adhkarPrayerReminderTitle,
-            body: afterBody(alert),
+            body: withHadith(afterBody(alert), alert),
             channel: ReminderChannel.adhkar,
             channelName: l10n.adhkarReminderChannel,
             payload: ReminderPayload.forCollection(afterPrayerCollectionId),

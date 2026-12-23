@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The reminder before a prayer opened out: the countdown, and under it the
+     hadith that goes with getting ready. Android keeps it to 256dp; a long
+     one is cut and read whole on the page a tap opens. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/soon_big"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <include layout="@layout/prayer_soon_notice" />
+
+    <TextView
+        android:id="@+id/soon_detail"
+        style="@style/TextAppearance.Compat.Notification"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:ellipsize="end"
+        android:maxLines="8"
+        android:textAlignment="viewStart" />
+</LinearLayout>

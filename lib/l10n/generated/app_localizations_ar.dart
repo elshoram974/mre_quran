@@ -992,7 +992,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get prayerHadithHint =>
-      'حديث من البخاري أو مسلم داخل إشعار دخول وقت الصلاة، واضغط على الإشعار لتقرأه: حديث واحد في اليوم لكل صلاة.';
+      'حديث من البخاري أو مسلم في وقته: عن الوضوء والمشي إلى المسجد في تذكير ما قبل الصلاة، وعن الصلاة مع الأذان، وعن الأذكار مع تذكير ما بعدها.';
 
   @override
   String prayerHadithNarrator(String name) {

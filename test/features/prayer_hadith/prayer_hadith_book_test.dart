@@ -27,41 +27,52 @@ void main() {
       );
     });
 
-    test('rotates only what urges to pray, and still opens the rest', () {
-      const resting = [
-        'tasbih-after-prayer',
-        'straight-rows',
-        'wudu-sins-leave',
-        'two-rakahs-of-fajr-better-than-the-world',
-      ];
-      for (final id in resting) {
-        expect(book.byId(id), isNotNull, reason: id);
-        expect(book.byId(id)!.slot, isNull, reason: id);
+    test('shows each hadith in the notice where it can be acted on, and '
+        'still opens one that is in none', () {
+      for (final (id, occasion) in [
+        ('congregation-twenty-seven', HadithOccasion.adhan),
+        ('say-as-the-muadhdhin-says', HadithOccasion.adhan),
+        ('wudu-sins-leave', HadithOccasion.before),
+        ('walk-one-step-lifts-one-step-erases', HadithOccasion.before),
+        ('tasbih-after-prayer', HadithOccasion.after),
+        ('pray-as-you-saw-me', null),
+        ('two-rakahs-of-fajr-better-than-the-world', null),
+      ]) {
+        expect(book.byId(id)!.occasion, occasion, reason: id);
       }
-      final shown = {
-        for (var i = 0; i < 100; i++)
-          for (final prayer in DailyPrayer.values)
-            book.forPrayer(prayer, day(i))!.id,
-      };
-      expect(shown.intersection(resting.toSet()), isEmpty);
+      for (final occasion in HadithOccasion.values) {
+        final shown = <String>{};
+        for (var i = 0; i < 200; i++) {
+          final ids = [
+            for (final prayer in DailyPrayer.values)
+              book.shownAt(occasion, prayer, day(i))!.id,
+          ];
+          expect(ids.toSet(), hasLength(ids.length), reason: '$occasion $i');
+          shown.addAll(ids);
+        }
+        // Every one of the occasion's comes round, and no other.
+        expect(shown, {
+          for (final hadith in book.hadiths)
+            if (hadith.occasion == occasion) hadith.id,
+        }, reason: occasion.name);
+      }
     });
 
-    test('gives every prayer, and the Friday prayer, enough of its own', () {
-      for (final slot in HadithSlot.values) {
-        expect(
-          book.of(slot).length,
-          greaterThanOrEqualTo(slot == HadithSlot.jumuah ? 6 : 5),
-          reason: slot.name,
-        );
+    test('keeps the night prayer\'s for after Isha, and Friday\'s own for '
+        'before the Friday prayer', () {
+      for (var i = 0; i < 100; i++) {
+        for (final prayer in DailyPrayer.values) {
+          final after = book.shownAt(HadithOccasion.after, prayer, day(i))!;
+          if (after.slot != null) expect(prayer, DailyPrayer.isha);
+          final before = book.shownAt(HadithOccasion.before, prayer, day(i))!;
+          expect(
+            before.slot,
+            HadithSlot.of(prayer, day(i)) == HadithSlot.jumuah
+                ? HadithSlot.jumuah
+                : null,
+          );
+        }
       }
-      // Each hadith is in exactly one pool.
-      expect(
-        HadithSlot.values.fold<int>(
-          0,
-          (sum, slot) => sum + book.of(slot).length,
-        ),
-        book.hadiths.where((hadith) => hadith.slot != null).length,
-      );
     });
 
     test('shows each hadith only where it suits, with its narrator and '

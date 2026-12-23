@@ -51,10 +51,13 @@ DART = ROOT / "lib" / "features" / "prayer_hadith" / "data" / "prayer_hadith_sou
 BOOKS = ("bukhari", "muslim")
 PRAYERS = ("fajr", "dhuhr", "asr", "maghrib", "isha")
 MOMENTS = ("before", "after")
+OCCASIONS = ("adhan", "before", "after", "none")
 # Fewest hadith a prayer must have to itself. Only those that urge to pray
 # rotate (D-212), so a round is shorter than a week for some.
 MIN_POOL = 5
-MIN_FRIDAY = 6
+MIN_FRIDAY = 3
+# Fewest for the reminders before and after a prayer: five a day, no two alike.
+MIN_AROUND = 5
 
 
 PROBLEMS = []
@@ -113,17 +116,20 @@ def read_source(spec, editions):
 
 
 def assigned(entries):
-    """The prayer each entry is shown at: the only one it names; else, of the
-    several it suits, the one with the fewest so far, so the pools do not
-    overlap and no hadith comes twice on one day. Friday's are alone. An entry
-    that does not rotate has none."""
+    """The pool each entry is shown from. In the adhan's notice: the only
+    prayer it names; else, of the several it suits, the one with the fewest so
+    far, so the pools do not overlap and no hadith comes twice on one day.
+    Before and after a prayer the five share one round, so there is no pool
+    but Friday's own, and Isha's own after it."""
     out = {entry["id"]: None for entry in entries}
     sizes = dict.fromkeys(PRAYERS, 0)
     several = []
     for entry in entries:
-        if not entry["rotates"]:
-            continue
         prayers = entry["prayers"]
+        if entry["at"] != "adhan":
+            if entry["at"] != "none" and prayers in (["jumuah"], ["isha"]):
+                out[entry["id"]] = prayers[0]
+            continue
         names = list(PRAYERS) if prayers == ["all"] else prayers
         if prayers == ["jumuah"]:
             out[entry["id"]] = "jumuah"
@@ -162,6 +168,9 @@ def build_entries(spec, source):
         ):
             problem(f"{ident}: bad prayers {prayers}")
             continue
+        if item.get("at", "adhan") not in OCCASIONS:
+            problem(f"{ident}: bad occasion {item['at']!r}")
+            continue
         if item["when"] not in MOMENTS:
             problem(f"{ident}: bad moment {item['when']!r}")
             continue
@@ -193,24 +202,30 @@ def build_entries(spec, source):
                 "refs": refs,
                 "prayers": prayers,
                 "when": item["when"],
-                "rotates": item.get("rotates", True),
+                "at": item.get("at", "adhan"),
                 "slot": None,
             }
         )
     stop_on_problems()
-    pools = {}
     slots = assigned(entries)
+    pools = {}
     for entry in entries:
         entry["slot"] = slots[entry["id"]]
-        del entry["rotates"]
-    for prayer in slots.values():
-        pools[prayer] = pools.get(prayer, 0) + 1
-    for prayer in PRAYERS:
-        if pools.get(prayer, 0) < MIN_POOL:
-            fail(f"{prayer} has {pools.get(prayer, 0)} hadith, fewer than {MIN_POOL}")
-    if pools.get("jumuah", 0) < MIN_FRIDAY:
-        fail(f"the Friday prayer has {pools.get('jumuah', 0)} hadith, fewer than {MIN_FRIDAY}")
-    print("hadith for each prayer:", pools, file=sys.stderr)
+        if entry["at"] == "none":
+            entry["at"] = None
+            continue
+        pool = (entry["at"], entry["slot"])
+        pools[pool] = pools.get(pool, 0) + 1
+    for occasion, slot, least in [
+        *(("adhan", prayer, MIN_POOL) for prayer in PRAYERS),
+        ("adhan", "jumuah", MIN_FRIDAY),
+        ("before", "jumuah", MIN_FRIDAY),
+        ("before", None, MIN_AROUND),
+        ("after", None, MIN_AROUND),
+    ]:
+        if pools.get((occasion, slot), 0) < least:
+            fail(f"{occasion} {slot or ''} has {pools.get((occasion, slot), 0)} hadith, fewer than {least}")
+    print("hadith in each pool:", pools, file=sys.stderr)
     return entries
 
 

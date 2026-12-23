@@ -18,6 +18,7 @@
     "all"
    ],
    "when": "before",
+   "at": "before",
    "slot": null
   },
   {
@@ -41,7 +42,8 @@
     "all"
    ],
    "when": "before",
-   "slot": "dhuhr"
+   "at": "before",
+   "slot": null
   },
   {
    "id": "wudu-bright-limbs",
@@ -64,6 +66,7 @@
     "all"
    ],
    "when": "before",
+   "at": "before",
    "slot": null
   },
   {
@@ -83,7 +86,8 @@
     "all"
    ],
    "when": "before",
-   "slot": "maghrib"
+   "at": "before",
+   "slot": null
   },
   {
    "id": "wudu-limbs-sins",
@@ -102,6 +106,7 @@
     "all"
    ],
    "when": "before",
+   "at": "before",
    "slot": null
   },
   {
@@ -121,6 +126,7 @@
     "all"
    ],
    "when": "before",
+   "at": "before",
    "slot": null
   },
   {
@@ -140,6 +146,7 @@
     "all"
    ],
    "when": "before",
+   "at": "before",
    "slot": null
   },
   {
@@ -163,6 +170,7 @@
     "all"
    ],
    "when": "before",
+   "at": "before",
    "slot": null
   },
   {
@@ -182,6 +190,7 @@
     "all"
    ],
    "when": "before",
+   "at": "adhan",
    "slot": "dhuhr"
   },
   {
@@ -201,7 +210,8 @@
     "all"
    ],
    "when": "before",
-   "slot": "maghrib"
+   "at": "before",
+   "slot": null
   },
   {
    "id": "wudu-then-mosque-step-by-step",
@@ -224,7 +234,8 @@
     "all"
    ],
    "when": "before",
-   "slot": "isha"
+   "at": "before",
+   "slot": null
   },
   {
    "id": "morning-and-evening-to-the-mosque",
@@ -247,7 +258,8 @@
     "all"
    ],
    "when": "before",
-   "slot": "fajr"
+   "at": "before",
+   "slot": null
   },
   {
    "id": "congregation-twenty-seven",
@@ -270,7 +282,8 @@
     "all"
    ],
    "when": "before",
-   "slot": "dhuhr"
+   "at": "adhan",
+   "slot": "maghrib"
   },
   {
    "id": "farthest-walker-greatest-reward",
@@ -293,7 +306,8 @@
     "all"
    ],
    "when": "before",
-   "slot": "asr"
+   "at": "before",
+   "slot": null
   },
   {
    "id": "dearest-places-to-allah",
@@ -312,7 +326,8 @@
     "all"
    ],
    "when": "before",
-   "slot": "maghrib"
+   "at": "adhan",
+   "slot": "dhuhr"
   },
   {
    "id": "adhan-and-first-row",
@@ -335,7 +350,8 @@
     "all"
    ],
    "when": "before",
-   "slot": "isha"
+   "at": "adhan",
+   "slot": "maghrib"
   },
   {
    "id": "straight-rows",
@@ -358,6 +374,7 @@
     "all"
    ],
    "when": "before",
+   "at": "before",
    "slot": null
   },
   {
@@ -377,6 +394,7 @@
     "all"
    ],
    "when": "before",
+   "at": "before",
    "slot": null
   },
   {
@@ -400,6 +418,7 @@
     "all"
    ],
    "when": "before",
+   "at": "before",
    "slot": null
   },
   {
@@ -423,6 +442,7 @@
     "all"
    ],
    "when": "before",
+   "at": "before",
    "slot": null
   },
   {
@@ -446,7 +466,8 @@
     "all"
    ],
    "when": "before",
-   "slot": "fajr"
+   "at": "adhan",
+   "slot": "isha"
   },
   {
    "id": "say-as-the-muadhdhin-says",
@@ -469,7 +490,8 @@
     "all"
    ],
    "when": "before",
-   "slot": null
+   "at": "adhan",
+   "slot": "fajr"
   },
   {
    "id": "dua-after-the-adhan",
@@ -488,7 +510,8 @@
     "all"
    ],
    "when": "before",
-   "slot": null
+   "at": "adhan",
+   "slot": "dhuhr"
   },
   {
    "id": "blessings-and-wasila",
@@ -507,7 +530,8 @@
     "all"
    ],
    "when": "before",
-   "slot": null
+   "at": "adhan",
+   "slot": "asr"
   },
   {
    "id": "best-deed-prayer-on-time",
@@ -530,7 +554,8 @@
     "all"
    ],
    "when": "before",
-   "slot": "dhuhr"
+   "at": "adhan",
+   "slot": "maghrib"
   },
   {
    "id": "nearest-in-prostration",
@@ -549,6 +574,7 @@
     "all"
    ],
    "when": "before",
+   "at": null,
    "slot": null
   },
   {
@@ -568,6 +594,7 @@
     "all"
    ],
    "when": "before",
+   "at": null,
    "slot": null
   },
   {
@@ -591,7 +618,8 @@
     "all"
    ],
    "when": "after",
-   "slot": "asr"
+   "at": "adhan",
+   "slot": "isha"
   },
   {
    "id": "five-prayers-expiate",
@@ -610,7 +638,8 @@
     "all"
    ],
    "when": "after",
-   "slot": "maghrib"
+   "at": "adhan",
+   "slot": "fajr"
   },
   {
    "id": "angels-pray-for-the-sitter",
@@ -633,6 +662,7 @@
     "all"
    ],
    "when": "after",
+   "at": "after",
    "slot": null
   },
   {
@@ -656,6 +686,7 @@
     "all"
    ],
    "when": "after",
+   "at": "after",
    "slot": null
   },
   {
@@ -675,6 +706,7 @@
     "all"
    ],
    "when": "after",
+   "at": "after",
    "slot": null
   },
   {
@@ -694,6 +726,7 @@
     "all"
    ],
    "when": "after",
+   "at": "after",
    "slot": null
   },
   {
@@ -713,6 +746,7 @@
     "all"
    ],
    "when": "after",
+   "at": "after",
    "slot": null
   },
   {
@@ -734,6 +768,7 @@
     "isha"
    ],
    "when": "after",
+   "at": "adhan",
    "slot": "maghrib"
   },
   {
@@ -759,6 +794,7 @@
     "isha"
    ],
    "when": "after",
+   "at": "adhan",
    "slot": "maghrib"
   },
   {
@@ -782,7 +818,8 @@
     "isha"
    ],
    "when": "after",
-   "slot": null
+   "at": "after",
+   "slot": "isha"
   },
   {
    "id": "last-third-of-the-night",
@@ -805,7 +842,8 @@
     "isha"
    ],
    "when": "after",
-   "slot": null
+   "at": "after",
+   "slot": "isha"
   },
   {
    "id": "isha-in-congregation-half-the-night",
@@ -824,6 +862,7 @@
     "isha"
    ],
    "when": "before",
+   "at": "adhan",
    "slot": "isha"
   },
   {
@@ -843,6 +882,7 @@
     "fajr"
    ],
    "when": "before",
+   "at": "adhan",
    "slot": "fajr"
   },
   {
@@ -867,6 +907,7 @@
     "isha"
    ],
    "when": "before",
+   "at": "adhan",
    "slot": "isha"
   },
   {
@@ -886,6 +927,7 @@
     "fajr"
    ],
    "when": "before",
+   "at": null,
    "slot": null
   },
   {
@@ -909,6 +951,7 @@
     "fajr"
    ],
    "when": "before",
+   "at": "adhan",
    "slot": "fajr"
   },
   {
@@ -928,6 +971,7 @@
     "fajr"
    ],
    "when": "after",
+   "at": "adhan",
    "slot": "fajr"
   },
   {
@@ -952,6 +996,7 @@
     "asr"
    ],
    "when": "after",
+   "at": "adhan",
    "slot": "asr"
   },
   {
@@ -972,6 +1017,7 @@
     "asr"
    ],
    "when": "after",
+   "at": "adhan",
    "slot": "fajr"
   },
   {
@@ -996,6 +1042,7 @@
     "asr"
    ],
    "when": "after",
+   "at": "adhan",
    "slot": "asr"
   },
   {
@@ -1019,6 +1066,7 @@
     "asr"
    ],
    "when": "before",
+   "at": "adhan",
    "slot": "asr"
   },
   {
@@ -1042,6 +1090,7 @@
     "dhuhr"
    ],
    "when": "before",
+   "at": "adhan",
    "slot": "dhuhr"
   },
   {
@@ -1065,6 +1114,7 @@
     "isha"
    ],
    "when": "before",
+   "at": "adhan",
    "slot": "isha"
   },
   {
@@ -1084,6 +1134,7 @@
     "asr"
    ],
    "when": "before",
+   "at": "adhan",
    "slot": "asr"
   },
   {
@@ -1103,6 +1154,7 @@
     "dhuhr"
    ],
    "when": "before",
+   "at": "adhan",
    "slot": "dhuhr"
   },
   {
@@ -1122,7 +1174,8 @@
     "all"
    ],
    "when": "before",
-   "slot": "isha"
+   "at": "adhan",
+   "slot": "dhuhr"
   },
   {
    "id": "blind-man-answer-the-call",
@@ -1141,7 +1194,8 @@
     "all"
    ],
    "when": "before",
-   "slot": "fajr"
+   "at": "adhan",
+   "slot": "asr"
   },
   {
    "id": "wudu-walk-to-the-obligatory",
@@ -1160,7 +1214,8 @@
     "all"
    ],
    "when": "before",
-   "slot": "dhuhr"
+   "at": "before",
+   "slot": null
   },
   {
    "id": "friday-bath-and-early-going",
@@ -1183,6 +1238,7 @@
     "jumuah"
    ],
    "when": "before",
+   "at": "before",
    "slot": "jumuah"
   },
   {
@@ -1202,6 +1258,7 @@
     "jumuah"
    ],
    "when": "before",
+   "at": "before",
    "slot": "jumuah"
   },
   {
@@ -1225,6 +1282,7 @@
     "jumuah"
    ],
    "when": "after",
+   "at": "adhan",
    "slot": "jumuah"
   },
   {
@@ -1248,6 +1306,7 @@
     "jumuah"
    ],
    "when": "before",
+   "at": "before",
    "slot": "jumuah"
   },
   {
@@ -1267,6 +1326,7 @@
     "jumuah"
    ],
    "when": "before",
+   "at": "adhan",
    "slot": "jumuah"
   },
   {
@@ -1290,6 +1350,7 @@
     "jumuah"
    ],
    "when": "before",
+   "at": "adhan",
    "slot": "jumuah"
   },
   {
@@ -1309,6 +1370,7 @@
     "jumuah"
    ],
    "when": "before",
+   "at": "before",
    "slot": "jumuah"
   }
  ]

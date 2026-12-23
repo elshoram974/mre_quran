@@ -356,30 +356,37 @@ void main() {
       }
     });
 
-    test('turning the hadith on adds no notice: the same ones are held at '
-        'the same times, with the words at a prayer\'s time', () async {
-      final p = everything(TargetPlatform.iOS);
-      p.prayers.settings = p.prayers.settings.copyWith(hadithReminder: false);
-      await p.start(every: true);
-      final before = {for (final h in p.held()) h.id: h};
-      await p.notifier.setHadithReminder(true);
-      await p.settle();
-      final after = {for (final h in p.held()) h.id: h};
-      expect(p.everyDuplicate(), isEmpty);
-      expect(after.keys, unorderedEquals(before.keys));
-      var carried = 0;
-      for (final h in after.values) {
-        final was = before[h.id]!;
-        expect(h.at, was.at, reason: '#${h.id}');
-        if (h.kind != Kind.atTime) {
-          expect(h.look, was.look, reason: '#${h.id}');
-          continue;
+    test(
+      'turning the hadith on adds no notice: the same ones are held at '
+      'the same times, with the words at, before and after a prayer',
+      () async {
+        final p = everything(TargetPlatform.iOS);
+        p.prayers.settings = p.prayers.settings.copyWith(hadithReminder: false);
+        await p.start(every: true);
+        final before = {for (final h in p.held()) h.id: h};
+        await p.notifier.setHadithReminder(true);
+        await p.settle();
+        final after = {for (final h in p.held()) h.id: h};
+        expect(p.everyDuplicate(), isEmpty);
+        expect(after.keys, unorderedEquals(before.keys));
+        var carried = 0;
+        for (final h in after.values) {
+          final was = before[h.id]!;
+          expect(h.at, was.at, reason: '#${h.id}');
+          if (!{Kind.atTime, Kind.before, Kind.after}.contains(h.kind)) {
+            expect(h.look, was.look, reason: '#${h.id}');
+            continue;
+          }
+          expect(
+            h.body.length,
+            greaterThan(was.body.length),
+            reason: '#${h.id}',
+          );
+          carried++;
         }
-        expect(h.body.length, greaterThan(was.body.length), reason: '#${h.id}');
-        carried++;
-      }
-      expect(carried, greaterThan(0));
-    });
+        expect(carried, greaterThan(0));
+      },
+    );
   });
 
   group('exact alarms refused (Android)', () {

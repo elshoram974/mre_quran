@@ -1004,7 +1004,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get prayerHadithHint =>
-      'A hadith from al-Bukhari or Muslim inside the notice at each prayer time, and a tap on the notice opens it: one a day for each prayer.';
+      'A hadith from al-Bukhari or Muslim where it can be acted on: about wudu and going to the mosque in the reminder before a prayer, about praying at the adhan, and about the dhikr in the reminder after it.';
 
   @override
   String prayerHadithNarrator(String name) {

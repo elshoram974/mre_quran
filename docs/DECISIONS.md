@@ -3446,3 +3446,14 @@ for each prayer stand.
   going, four before it), Asr (who leaves it), Isha (even crawling) and any prayer (leaving it, answering the call,
   walking to it). Each pool now has 6 or 7, the Friday pool is unchanged, and the fewest allowed is 5: a shorter round
   is better than hadith that do not ask one to pray. The list still waits for a scholar's review.
+
+## D-213: Each hadith in the notice where it can be acted on (2026-12-23)
+
+- **Asked:** the owner: put the practical ones in the countdown notice that says how long is left, not in the adhan's;
+  each in its place, with any explanation on its page; practical, no filler.
+- **Decision:** `"at"` replaces `"rotates"` in the list: `before` (wudu, the walk, the rows, the Friday bath), the
+  default `adhan` (urging to pray, the adhan's answer and dua), `after` (dhikr, sitting, the night prayer), `none`.
+  Before and after a prayer the five share one round, the Friday prayer keeping its own before it and Isha its own
+  after it. The Android countdown opens out to the hadith (`prayer_soon_notice_big.xml`); a tap opens its page.
+- **Not done:** no explanations: the pinned editions hold none, and none is written here. The list still waits for a
+  scholar's review.

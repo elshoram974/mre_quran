@@ -57,6 +57,7 @@ class Held {
     this.countdown = false,
     this.silent,
     this.payload,
+    this.detail,
   });
 
   /// `plugin`: the notifications plugin; `native`: Android's own scheduler;
@@ -86,6 +87,9 @@ class Held {
 
   /// What a tap on it opens, when the notice says.
   final String? payload;
+
+  /// What it opens out to, when it says more than its body.
+  final String? detail;
 
   /// What the id says it is: the prayer plan's ids are `first + day * 5 +
   /// prayer`.
@@ -118,7 +122,7 @@ class Held {
   /// Everything about it but where it is held, as a line.
   String get look =>
       '${at.toIso8601String()}|$channel|$title|$body|$countdown|$silent|'
-      '$payload';
+      '$payload|$detail';
 }
 
 /// What `PrayerSoonPlatform.schedule` was asked, counted.
@@ -509,6 +513,7 @@ class NoticePhone {
         countdown: alarm.countdown,
         silent: alarm.silent,
         payload: alarm.payload,
+        detail: alarm.detail,
       ),
     for (final alarm in adhan.alarms)
       Held(

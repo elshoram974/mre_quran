@@ -42,14 +42,15 @@ internal object PrayerSoonNotice {
         ensureChannel(context, channel, alarm.optString("channelName", "Prayer"), alarm.optSound())
         val title = alarm.optString("title")
         val body = alarm.optString("body")
-        val view = RemoteViews(context.packageName, R.layout.prayer_soon_notice).apply {
+        val detail = alarm.optText("detail")
+        fun view(layout: Int, root: Int) = RemoteViews(context.packageName, layout).apply {
             setTextViewText(R.id.soon_title, title)
             setTextViewText(R.id.soon_body, body)
             setChronometer(R.id.soon_timer, SystemClock.elapsedRealtime() + left, null, true)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) setChronometerCountDown(R.id.soon_timer, true)
             // The notice follows the app's language, not the phone's.
             setInt(
-                R.id.soon_root,
+                root,
                 "setLayoutDirection",
                 if (config.optBoolean("rtl", true)) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR,
             )
@@ -60,7 +61,7 @@ internal object PrayerSoonNotice {
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
-            .setCustomContentView(view)
+            .setCustomContentView(view(R.layout.prayer_soon_notice, R.id.soon_root))
             .setShowWhen(false)
             .setOngoing(true)
             .setAutoCancel(false)
@@ -69,6 +70,12 @@ internal object PrayerSoonNotice {
             .setTimeoutAfter(left)
             .setContentIntent(open(context, id, payload(alarm, config)))
             .addAction(0, config.optString("dismissLabel", "Remove"), dismiss(context, id))
+        // Opened out, what goes with getting ready stands under the countdown.
+        if (detail != null) {
+            val opened = view(R.layout.prayer_soon_notice_big, R.id.soon_big)
+            opened.setTextViewText(R.id.soon_detail, detail)
+            builder.setCustomBigContentView(opened)
+        }
         addSettings(context, id, builder, alarm, config)
         notifications.notify(id, builder.build())
     }

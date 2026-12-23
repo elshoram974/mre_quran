@@ -49,6 +49,30 @@ void main() {
     }
   }
 
+  test(
+    'the reminders before and after a prayer carry what goes with them',
+    () async {
+      final p = phone();
+      await p.start();
+      for (final (kind, occasion) in [
+        (Kind.before, HadithOccasion.before),
+        (Kind.after, HadithOccasion.after),
+      ]) {
+        final held = p.held().where((h) => h.kind == kind);
+        expect(held, isNotEmpty);
+        for (final h in held) {
+          final said = book.shownAt(occasion, h.prayer, h.at)!;
+          // The countdown keeps its line and opens out to the hadith.
+          expect(
+            h.countdown ? h.detail : h.body,
+            contains(said.text),
+            reason: '#${h.id}',
+          );
+        }
+      }
+    },
+  );
+
   void expectBare(NoticePhone p) {
     expect(atTime(p), isNotEmpty);
     for (final h in atTime(p)) {
