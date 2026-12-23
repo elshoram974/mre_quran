@@ -3535,3 +3535,18 @@ for each prayer stand.
   through Place Details with its own pause, and kept in memory for an hour.
 - **Cost:** Place Details Enterprise + Atmosphere, 1,000 free a month, then US$25 per 1,000; `GetPlaceRequest` capped
   at 32 a day, shared with the place search's picks.
+
+## D-222: Huawei Push Kit receives without Huawei's Gradle plugin (2026-12-23)
+
+- **Asked:** push messages on Huawei phones without Google's services, beside Firebase (docs/PUSH.md).
+- **Decision:** `com.huawei.hms:push:6.13.0.302` from Huawei's Maven repository, which is limited to Huawei's groups.
+  No `agconnect` Gradle plugin and no `agconnect-services.json`: that file holds a client secret and an API key that
+  anyone could unzip from the app, and Push Kit needs only the app id, a public number. It is `huaweiAppId` in
+  `android/gradle.properties`, handed to the SDK as manifest meta-data; while it is empty the build works and simply
+  has no Huawei push. `HmsPushTransport` is available when the id is there and HMS Core answers that it is usable;
+  the device's name is never read. Subscribing gets a token first. `HmsMessageService` hands data messages to
+  `PushNotice`. No HMS Core installer: the app never prompts an install.
+- **Open:** Huawei does not promise a data message reaches an app that is not running ([message
+  types](https://developer.huawei.com/consumer/en/doc/HMSCore-Guides/funtion-description-0000001050148080)); it does
+  for a notification message, which the system draws. If tests on a Huawei phone show messages lost while the app is
+  closed, the sender and the contract must give Huawei a notification message instead.
