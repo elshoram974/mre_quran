@@ -59,7 +59,7 @@ one in `reciters_catalogue.dart`.
 | `qalon-husary` | Qalun | Mahmoud Khalil Al-Husary | 270 | `mahmoud-husary/r5` | 128 | `099f13408397dc14482ccc13dacd4a824dc6d288aaab22d5796310e1c20bd650` |
 | `douri-saltani` | Ad-Douri | Muftah As-Sultany | 129 | `muftah-saltani/r1` | 128 | `cd3fc0cc181a86ccc55fc1b75dc13de23e24478758c6b0dfe2b3647948fb258c` |
 | `douri-husary` | Ad-Douri | Mahmoud Khalil Al-Husary | 269 | `mahmoud-husary/r4` | 128 | `b7764952c56c6b59d0d714eca64b17d9e36d5e214238c5a04d1fddf0c3b690af` |
-| `shubah-hudhaify` | Shu'ba | Ali Al-Hudhaify | 305 | `ali-hudhaifi/r3` | 96 (22.05 kHz) | `3e18ed6edf39b4f269bf69c710f72ffd870dacb66404c03d7b601f2a7a87d41c` |
+| `shubah-hudhaify` | Shu'ba | Ali Al-Hudhaify | 305 | `ali-hudhaifi/r3` | 96 (22.05 kHz) | `e3b877d0cdea5a7d05c8970f7fa3be27dfc062d82b602e250ca6bf88e57e0250` |
 | `warsh-husary` | Warsh | Mahmoud Khalil Al-Husary | 120 | `mahmoud-husary/r3` | 64 | `c5b88d0237be54de4580b40c8ec66eee7b9169fcbf160222f66d7f8607990ce5` |
 | `warsh-abdulbasit-surah` | Warsh | Abdulbasit Abdulsamad | 52 | `abdulbasit-abdulsamad/r2` | 32 | `9801455a696e21029f18db111ad6fc045bfdda54ba9e49ef9a1cc5ea77569e5a` |
 | `warsh-dosary-surah` | Warsh | Ibrahim Al-Dosary | 178 | `ibrahim-dosari/r1` | 40 | `914719f065f2f781a07fe9473ac1b89750204c2f9e5480fbc0e94f75b75e2fc2` |

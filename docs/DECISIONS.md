@@ -3678,6 +3678,7 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
   after it and the last ayah's before it. Anything not proven is left as it was. The checking runs on the maker's
   machine; nothing of it ships.
 - **Corrected so far:** `qalon-husary`, 14 starts (33 boundaries could not be proven either way).
+- **Corrected:** `shubah-hudhaify`, 9 starts (15 boundaries could not be proven either way).
 - **Not verified:** by ear.
 
 ## D-229: The player's bar stands still; recording lengths ship with the app (2026-12-24)
