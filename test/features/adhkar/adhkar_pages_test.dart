@@ -57,6 +57,12 @@ Future<void> _scrollTo(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
+/// The switch of the reminder row named [title].
+Finder _switchOf(String title) => find.descendant(
+  of: find.ancestor(of: find.text(title), matching: find.byType(ListTile)),
+  matching: find.byType(Switch),
+);
+
 void main() {
   group('home', () {
     testWidgets('Arabic RTL leads with the list for the time of day', (
@@ -665,12 +671,14 @@ void main() {
       );
       expect(scheduler.once.keys.where(FastingPlan.owns), isNotEmpty);
 
-      await tapVisible(tester, find.text('الاثنين والخميس'));
+      await tapVisible(tester, _switchOf('الاثنين والخميس'));
       await tester.pumpAndSettle();
       expect(
         fasting.settings.fasts,
         isNot(contains(SunnahFast.mondayThursday)),
       );
+      await tapVisible(tester, find.text('الاثنين والخميس'));
+      await tester.pumpAndSettle();
       await _scrollTo(tester, find.text('وقت التذكير').last);
       // Nine in the evening, in the app's digits.
       expect(find.textContaining('٩:٠٠'), findsWidgets);
@@ -725,7 +733,7 @@ void main() {
 
       // The switch for the reminder after each prayer, under the fasts.
       await _scrollTo(tester, find.text('ذكّرني بعد كل صلاة'));
-      await tapVisible(tester, find.text('ذكّرني بعد كل صلاة'));
+      await tapVisible(tester, _switchOf('ذكّرني بعد كل صلاة'));
       await tester.pumpAndSettle();
       expect(location.requests, 1);
       expect(scheduler.once, isNotEmpty);
@@ -743,7 +751,7 @@ void main() {
       await tester.pumpAndSettle();
       // The switch for the reminder after each prayer, under the fasts.
       await _scrollTo(tester, find.text('ذكّرني بعد كل صلاة'));
-      await tapVisible(tester, find.text('ذكّرني بعد كل صلاة'));
+      await tapVisible(tester, _switchOf('ذكّرني بعد كل صلاة'));
       await tester.pumpAndSettle();
       expect(scheduler.once, isEmpty);
       expect(find.textContaining('الموقع متوقف'), findsOneWidget);

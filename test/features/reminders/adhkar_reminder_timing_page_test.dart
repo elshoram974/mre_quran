@@ -82,6 +82,8 @@ void main() {
       catalog: fixtureCatalogWithSleep(),
       reminders: repo,
     );
+    await tapVisible(tester, find.textContaining('minutes after Fajr'));
+    await tester.pumpAndSettle();
     final mode = find.text('Tied to a prayer').first;
     await tester.ensureVisible(mode);
     await tester.tap(mode);
@@ -94,7 +96,8 @@ void main() {
     expect(morning.usesDefault, isFalse);
     expect(morning.minutes, 330);
     expect(find.text('٥:٣٠ AM'), findsWidgets);
-    expect(find.text('Tied to a prayer'), findsNWidgets(2));
+    // The others stay folded.
+    expect(find.text('Tied to a prayer'), findsNothing);
   });
 
   for (final (name, size, scale, locale, theme) in [

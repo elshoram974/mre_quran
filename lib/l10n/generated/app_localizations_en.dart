@@ -5811,4 +5811,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mushafCoverOpen => 'Open the Mushaf';
+
+  @override
+  String get fastingTimeShared => 'One time for all the fasting reminders';
 }

@@ -9510,6 +9510,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open the Mushaf'**
   String get mushafCoverOpen;
+
+  /// No description provided for @fastingTimeShared.
+  ///
+  /// In en, this message translates to:
+  /// **'One time for all the fasting reminders'**
+  String get fastingTimeShared;
 }
 
 class _AppLocalizationsDelegate

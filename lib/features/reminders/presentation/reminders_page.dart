@@ -11,12 +11,12 @@ import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/widgets/app_directional_icon.dart';
+import '../../../core/widgets/app_fold_switch_tile.dart';
 import '../../../core/widgets/app_group_card.dart';
 import '../../../core/widgets/app_inert.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_section_header.dart';
-import '../../../core/widgets/app_switch_tile.dart';
 import '../../../core/widgets/app_time_picker.dart';
 import '../../adhkar/application/adhkar_providers.dart';
 import '../../adhkar/application/reminders_provider.dart';
@@ -58,6 +58,21 @@ class RemindersPage extends ConsumerStatefulWidget {
 class _RemindersPageState extends ConsumerState<RemindersPage> {
   _Notice? _notice;
 
+  /// The reminders whose settings are open. None when the page opens.
+  final Set<String> _open = {};
+
+  static const String _afterPrayer = 'after-prayer';
+
+  void _expand(String id, bool expanded) =>
+      setState(() => expanded ? _open.add(id) : _open.remove(id));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Left for another tab: it comes back folded.
+    if (!TickerMode.valuesOf(context).enabled) _open.clear();
+  }
+
   /// A switch stayed off for want of notifications: said under the title,
   /// and in a dialog with the way to allow them.
   void _denied() {
@@ -73,7 +88,8 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
         .setEnabled(collection, enabled);
     if (!mounted) return;
     if (result == ReminderToggleResult.permissionDenied) return _denied();
-    setState(() => _notice = null);
+    _notice = null;
+    _expand(collection.id, enabled);
   }
 
   Future<void> _togglePrayer(bool enabled) async {
@@ -83,7 +99,8 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
     if (!mounted) return;
     if (result == PrayerResult.notificationsDenied) return _denied();
     final location = result == PrayerResult.locationDenied;
-    setState(() => _notice = location ? _Notice.location : null);
+    _notice = location ? _Notice.location : null;
+    _expand(_afterPrayer, enabled && !location);
     if (location) {
       await warnLocation(context, ref, retry: () => _togglePrayer(enabled));
     }
@@ -95,7 +112,8 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
         .setEnabled(reminder, enabled);
     if (!mounted) return;
     if (result == ReminderToggleResult.permissionDenied) return _denied();
-    setState(() => _notice = null);
+    _notice = null;
+    _expand(reminder.id, enabled);
   }
 
   Future<void> _pickTime(int current, Future<void> Function(int) save) async {
@@ -185,7 +203,9 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
                 AppGroupCard(
                   children: [
                     for (final collection in collections) ...[
-                      AppSwitchTile(
+                      AppFoldSwitchTile(
+                        expanded: _open.contains(collection.id),
+                        onExpand: (open) => _expand(collection.id, open),
                         value: settings[collection.id]!.enabled,
                         onChanged: (value) => _toggle(collection, value),
                         title: collection.title(language),
@@ -196,38 +216,39 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
                           displayDigits,
                         ),
                         icon: Icons.notifications_outlined,
-                      ),
-                      if (settings[collection.id]!.enabled)
-                        ReminderTimingEditor(
-                          prayer: settings[collection.id]!.prayer,
-                          offset: settings[collection.id]!.offset,
-                          fallback:
-                              AdhkarReminderDefaults.of(collection.id) ??
-                              (prayer: DailyPrayer.fajr, offset: 0),
-                          formatNumber: digits,
-                          onPrayer: (prayer, offset) => ref
-                              .read(remindersProvider.notifier)
-                              .setAfterPrayer(collection, prayer, offset),
-                          onFixed: () => ref
-                              .read(remindersProvider.notifier)
-                              .setTime(
-                                collection,
+                        children: [
+                          ReminderTimingEditor(
+                            prayer: settings[collection.id]!.prayer,
+                            offset: settings[collection.id]!.offset,
+                            fallback:
+                                AdhkarReminderDefaults.of(collection.id) ??
+                                (prayer: DailyPrayer.fajr, offset: 0),
+                            formatNumber: digits,
+                            onPrayer: (prayer, offset) => ref
+                                .read(remindersProvider.notifier)
+                                .setAfterPrayer(collection, prayer, offset),
+                            onFixed: () => ref
+                                .read(remindersProvider.notifier)
+                                .setTime(
+                                  collection,
+                                  settings[collection.id]!.minutes,
+                                ),
+                            fixed: ReminderTimeRow(
+                              time: formatReminderTime(
+                                context,
                                 settings[collection.id]!.minutes,
+                                displayDigits,
                               ),
-                          fixed: ReminderTimeRow(
-                            time: formatReminderTime(
-                              context,
-                              settings[collection.id]!.minutes,
-                              displayDigits,
-                            ),
-                            onTap: () => _pickTime(
-                              settings[collection.id]!.minutes,
-                              (picked) => ref
-                                  .read(remindersProvider.notifier)
-                                  .setTime(collection, picked),
+                              onTap: () => _pickTime(
+                                settings[collection.id]!.minutes,
+                                (picked) => ref
+                                    .read(remindersProvider.notifier)
+                                    .setTime(collection, picked),
+                              ),
                             ),
                           ),
-                        ),
+                        ],
+                      ),
                     ],
                   ],
                 ),
@@ -239,7 +260,9 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
                   children: [
                     for (final reminder in weekly)
                       if (weeklySettings[reminder.id] case final setting?) ...[
-                        AppSwitchTile(
+                        AppFoldSwitchTile(
+                          expanded: _open.contains(reminder.id),
+                          onExpand: (open) => _expand(reminder.id, open),
                           value: setting.enabled,
                           onChanged: (value) => _toggleWeekly(reminder, value),
                           title: reminder.title(language),
@@ -253,14 +276,15 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
                             ),
                           ),
                           icon: Icons.event_repeat_outlined,
+                          children: [
+                            timeRow(
+                              setting.minutes,
+                              (picked) => ref
+                                  .read(weeklyRemindersProvider.notifier)
+                                  .setTime(reminder, picked),
+                            ),
+                          ],
                         ),
-                        if (setting.enabled)
-                          timeRow(
-                            setting.minutes,
-                            (picked) => ref
-                                .read(weeklyRemindersProvider.notifier)
-                                .setTime(reminder, picked),
-                          ),
                       ],
                   ],
                 ),
@@ -271,36 +295,41 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
                   formatTime: (minutes) =>
                       formatReminderTime(context, minutes, displayDigits),
                   onPermissionDenied: _denied,
+                  open: _open,
+                  onExpand: _expand,
                 ),
               ],
               const SizedBox(height: 24),
               AppSectionHeader(title: l10n.adhkarPrayerSection),
               AppGroupCard(
                 children: [
-                  AppSwitchTile(
+                  AppFoldSwitchTile(
+                    expanded: _open.contains(_afterPrayer),
+                    onExpand: (open) => _expand(_afterPrayer, open),
                     value: prayer.settings.adhkarReminder,
                     onChanged: _togglePrayer,
                     title: l10n.adhkarPrayerSwitch,
                     subtitle: l10n.adhkarPrayerSwitchHint,
                     icon: Icons.mosque_outlined,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsetsDirectional.fromSTEB(
+                          16,
+                          8,
+                          16,
+                          12,
+                        ),
+                        child: AfterPrayerAdhkarSetting(
+                          afterMinutes: prayer.settings.afterMinutes,
+                          settings: prayer.settings,
+                          digits: digits,
+                          onChanged: (value) => ref
+                              .read(prayerProvider.notifier)
+                              .setAfterMinutes(value),
+                        ),
+                      ),
+                    ],
                   ),
-                  if (prayer.settings.adhkarReminder)
-                    Padding(
-                      padding: const EdgeInsetsDirectional.fromSTEB(
-                        16,
-                        8,
-                        16,
-                        12,
-                      ),
-                      child: AfterPrayerAdhkarSetting(
-                        afterMinutes: prayer.settings.afterMinutes,
-                        settings: prayer.settings,
-                        digits: digits,
-                        onChanged: (value) => ref
-                            .read(prayerProvider.notifier)
-                            .setAfterMinutes(value),
-                      ),
-                    ),
                   ListTile(
                     leading: const Icon(Icons.access_time_rounded),
                     title: Text(l10n.prayerTimesTitle),

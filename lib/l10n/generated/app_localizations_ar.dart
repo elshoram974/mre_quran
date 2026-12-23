@@ -5790,4 +5790,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get mushafCoverOpen => 'افتح المصحف';
+
+  @override
+  String get fastingTimeShared => 'الوقت واحد لكل تذكيرات الصيام';
 }

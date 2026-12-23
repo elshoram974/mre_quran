@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_fold_switch_tile.dart';
 import '../../../core/widgets/app_group_card.dart';
+import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_section_header.dart';
-import '../../../core/widgets/app_switch_tile.dart';
 import '../../../core/widgets/app_time_picker.dart';
 import '../../adhkar/application/reminders_provider.dart';
 import '../../reminders/presentation/reminder_time_row.dart';
@@ -23,7 +25,15 @@ class FastingRemindersSection extends ConsumerWidget {
     super.key,
     required this.formatTime,
     required this.onPermissionDenied,
+    required this.open,
+    required this.onExpand,
   });
+
+  /// The page's open reminders.
+  final Set<String> open;
+
+  /// Opens or folds the reminder named.
+  final void Function(String id, bool expanded) onExpand;
 
   /// Writes minutes after midnight as a time of day.
   final String Function(int minutes) formatTime;
@@ -52,17 +62,41 @@ class FastingRemindersSection extends ConsumerWidget {
     Future<void> toggle(SunnahFast fast, bool on) async {
       final result = await notifier.setFast(fast, on);
       if (result == ReminderToggleResult.permissionDenied) {
-        onPermissionDenied();
+        return onPermissionDenied();
       }
+      onExpand('fast-${fast.name}', on);
     }
 
     Widget tile(SunnahFast fast, String title, IconData icon, {String? hint}) =>
-        AppSwitchTile(
+        AppFoldSwitchTile(
+          expanded: open.contains('fast-${fast.name}'),
+          onExpand: (expanded) => onExpand('fast-${fast.name}', expanded),
           value: settings.fasts.contains(fast),
           onChanged: (on) => toggle(fast, on),
           title: title,
           subtitle: [?hint, ?when(fast)].join('\n'),
           icon: icon,
+          children: [
+            ReminderTimeRow(
+              time: formatTime(settings.minutes),
+              onTap: () async {
+                final picked = await AppTimePicker.show(
+                  context: context,
+                  initialMinutes: settings.minutes,
+                );
+                if (picked != null) await notifier.setTime(picked);
+              },
+            ),
+            Padding(
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: AppTokens.spaceMedium,
+              ),
+              child: AppNotice(
+                l10n.fastingTimeShared,
+                icon: Icons.info_outline,
+              ),
+            ),
+          ],
         );
 
     return Column(
@@ -104,17 +138,6 @@ class FastingRemindersSection extends ConsumerWidget {
               l10n.fastingShawwalSwitch,
               Icons.date_range_outlined,
             ),
-            if (settings.fasts.isNotEmpty)
-              ReminderTimeRow(
-                time: formatTime(settings.minutes),
-                onTap: () async {
-                  final picked = await AppTimePicker.show(
-                    context: context,
-                    initialMinutes: settings.minutes,
-                  );
-                  if (picked != null) await notifier.setTime(picked);
-                },
-              ),
           ],
         ),
       ],

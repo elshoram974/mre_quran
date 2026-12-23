@@ -3368,3 +3368,12 @@ for each prayer stand.
 - **Decision:** `AppScrollBehavior` adds the mouse. On iOS the app runs on `IosBinding`, whose `ScrollAnchor` puts wheel
   events back where the mouse last was, the workaround given in the issue. Remove it once Flutter fixes it.
 - **Not verified:** on a Mac itself; the simulator does not show the fault.
+
+## D-205: A reminder's switch turns it on; its row opens its settings (2026-12-23)
+
+- **Asked:** the owner: the settings under a reminder that is on took the page. The switch should turn it on and off,
+  and a tap on the row should show the time and the prayer; turning it on opens them by itself; coming back to the page
+  they are folded.
+- **Decision:** `AppFoldSwitchTile` for the adhkar, weekly, fasting and after-prayer reminders. A row can be opened
+  while off, to set it before turning it on. Which are open is kept by the page only, never saved. The fasts share one
+  time, shown under each with a line saying so. The person's own reminders already open their form from the row.

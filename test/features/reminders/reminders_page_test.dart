@@ -428,6 +428,8 @@ void main() {
         'then one card holding the switches and the time', (tester) async {
       await pumpAdhkarApp(tester, fasting: MemoryFastingRepository());
       await _openPage(tester);
+      await tapVisible(tester, find.text('ست من شوال'));
+      await tester.pumpAndSettle();
       final heading = find.widgetWithText(AppSectionHeader, 'صيام السنة');
       await tester.scrollUntilVisible(
         find.text('وقت التذكير').last,
@@ -453,6 +455,56 @@ void main() {
         );
       }
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('a reminder\'s row', () {
+    Finder switchOf(String title) => find.descendant(
+      of: find.ancestor(of: find.text(title), matching: find.byType(ListTile)),
+      matching: find.byType(Switch),
+    );
+
+    testWidgets('starts folded, opens on a tap without switching, and follows '
+        'its switch', (tester) async {
+      final fasting = MemoryFastingRepository();
+      await pumpAdhkarApp(tester, fasting: fasting);
+      await _openPage(tester);
+      const title = 'ست من شوال';
+      await scrollToFind(tester, find.text(title));
+      await tester.ensureVisible(find.text(title));
+      await tester.pumpAndSettle();
+      final time = find.text('وقت التذكير');
+      final before = fasting.settings.fasts;
+      expect(time, findsNothing);
+
+      await tester.tap(find.text(title));
+      await tester.pumpAndSettle();
+      expect(time, findsOneWidget);
+      expect(fasting.settings.fasts, before);
+
+      await tester.tap(switchOf(title));
+      await tester.pumpAndSettle();
+      expect(fasting.settings.fasts, isNot(before));
+      expect(time, findsNothing);
+
+      await tapVisible(tester, switchOf(title));
+      await tester.pumpAndSettle();
+      expect(fasting.settings.fasts, before);
+      expect(time, findsOneWidget);
+    });
+
+    testWidgets('is folded again when the page is opened again', (
+      tester,
+    ) async {
+      await pumpAdhkarApp(tester, fasting: MemoryFastingRepository());
+      await _openPage(tester);
+      await tapVisible(tester, find.text('ست من شوال'));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await _openPage(tester);
+      await scrollToFind(tester, find.text('ست من شوال'));
+      expect(find.text('وقت التذكير'), findsNothing);
     });
   });
 
