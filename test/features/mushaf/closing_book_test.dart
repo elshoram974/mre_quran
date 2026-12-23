@@ -45,6 +45,7 @@ class _BookState extends State<_Book> {
     canClose: () => widget.canClose,
     onClose: () {},
     onEnd: ends.add,
+    facing: (_, number) => Center(child: Text('facing $number')),
     builder: (edges, keys) => BookFlip(
       controller: keys,
       pageCount: _count,
@@ -328,5 +329,31 @@ void main() {
       expect(find.text(words), findsNothing);
       await pump(tab: false);
     }
+  });
+
+  testWidgets('a single page has the one facing it ready at either end', (
+    tester,
+  ) async {
+    await _pump(tester, const _Book(page: 3));
+    final book = tester.state<_BookState>(find.byType(_Book));
+    Future<void> arrive(int page) async {
+      book.show(page);
+      await tester.pumpAndSettle();
+    }
+
+    expect(find.textContaining('facing'), findsNothing);
+    await arrive(1);
+    expect(find.text('facing 2'), findsOneWidget);
+    await arrive(_count);
+    expect(find.text('facing ${_count - 1}'), findsOneWidget);
+    // Still there while the book is closing and closed.
+    await _swipe(tester, 500);
+    expect(find.byType(MushafCover), findsWidgets);
+    expect(find.text('facing ${_count - 1}'), findsOneWidget);
+  });
+
+  testWidgets('two facing pages need no third', (tester) async {
+    await _pump(tester, const _Book(page: 1, spread: true));
+    expect(find.textContaining('facing'), findsNothing);
   });
 }

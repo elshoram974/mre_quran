@@ -572,6 +572,114 @@ class _PagerBodyState extends ConsumerState<_PagerBody> {
     ValueChanged<AyahRef>? tapOf(MushafEdition edition) =>
         selection == null ? null : (ayah) => _extend(edition, ayah);
 
+    // [beside] is the page facing the one read, there to be seen as the book
+    // closes: it carries no highlight and reports nothing.
+    Widget pageOf(
+      BuildContext context,
+      int number, {
+      bool beside = false,
+    }) => switch (mode) {
+      // The page waits for the text it is set in: the reader shows only
+      // once it is read.
+      // The reader shows once its reading's text is read (MushafPage).
+      ReaderMode.text when readingTexts == null => const SizedBox.expand(),
+      ReaderMode.text => MushafPageView(
+        texts: readingTexts!,
+        page: number,
+        fontScale: fontScale,
+        frame: frame,
+        digits: digits,
+        // The app's bookmarks and the ayah arrived at are Hafs numbers:
+        // another reading numbers its ayahs its own way.
+        bookmarked: ownText ? bookmarked : const {},
+        selected: beside
+            ? null
+            : _highlightOn(edition, selection, ownText ? highlighted : null),
+        onAyahLongPress: _actionsOf(edition),
+        onAyahTap: tapOf(edition),
+        onBasmalaLongPress: _basmalaActionsOf(edition),
+        selectedBasmala: beside ? null : basmala,
+        onFontScaleChanged: _saveFontScale,
+        onTap: _onTap,
+        spread: spread,
+      ),
+      ReaderMode.printed when !ownText => SvgPageView(
+        // Another reading: its ayahs are numbered its own way, so the
+        // app's bookmarks and highlights (Hafs numbers) are not tied to
+        // the page, and the app's text does not stand in for it. Its own
+        // text is copied and shared.
+        metadata: widget.metadata,
+        page: number,
+        digits: digits,
+        onPinchOut: _suggestBiggerText,
+        fillWidth: !spread,
+        spread: spread,
+        selected: beside ? null : _highlightOn(edition, selection, null),
+        onAyahLongPress: hasText ? _actionsOf(edition) : null,
+        onAyahTap: tapOf(edition),
+        onBasmalaLongPress: _basmalaActionsOf(edition),
+        selectedBasmala: beside ? null : basmala,
+        onTap: _onTap,
+        // Its page cannot be had: its own typeset text may be read in
+        // its place, if the person asks.
+        onReadText: edition.text == null
+            ? null
+            : (offline) => ref
+                  .read(printedFallbackProvider.notifier)
+                  .readTextInstead(offline: offline),
+        offlineExtras: (_) =>
+            PageElsewhereOptions(edition: edition, page: number),
+      ),
+      ReaderMode.printed => SvgPageView(
+        metadata: widget.metadata,
+        page: number,
+        digits: digits,
+        onPinchOut: _suggestBiggerText,
+        fillWidth: !spread,
+        spread: spread,
+        // Its ayahs are numbered as the metadata numbers them, so the
+        // quarters' starts can be marked beside their lines.
+        quarterMarks: true,
+        bookmarked: bookmarked,
+        selected: beside
+            ? null
+            : _highlightOn(MushafEditions.hafs, selection, highlighted),
+        // The typeset text and its stand-in are always Hafs.
+        onAyahLongPress: _actionsOf(MushafEditions.hafs),
+        onAyahTap: tapOf(MushafEditions.hafs),
+        onBasmalaLongPress: _basmalaActionsOf(MushafEditions.hafs),
+        selectedBasmala: beside ? null : basmala,
+        onTap: _onTap,
+        // Offline, the whole Mushaf turns to text, and says so.
+        onOffline: beside ? null : () => _printedOffline(number),
+        offlineExtras: (_) =>
+            PageElsewhereOptions(edition: edition, page: number),
+        // Without its artwork the page still reads, as text, once the
+        // text is read.
+        fallbackBuilder: hafsTexts == null
+            ? null
+            : (_) => MushafPageView(
+                texts: hafsTexts,
+                page: number,
+                fontScale: 1,
+                frame: frame,
+                digits: digits,
+                bookmarked: bookmarked,
+                selected: beside
+                    ? null
+                    : _highlightOn(MushafEditions.hafs, selection, highlighted),
+                // The typeset text and its stand-in are always Hafs.
+                onAyahLongPress: _actionsOf(MushafEditions.hafs),
+                onAyahTap: tapOf(MushafEditions.hafs),
+                onBasmalaLongPress: _basmalaActionsOf(MushafEditions.hafs),
+                selectedBasmala: beside ? null : basmala,
+                onTap: _onTap,
+                framed: false,
+                spread: spread,
+              ),
+      ),
+    };
+
     final book = Directionality(
       // The Mushaf turns right to left in every app language.
       textDirection: TextDirection.rtl,
@@ -583,6 +691,7 @@ class _PagerBodyState extends ConsumerState<_PagerBody> {
         onEnd: (end) => ref.read(readerBookEndProvider.notifier).report(end),
         canClose: () => ref.read(ayahSelectionProvider) == null,
         onClose: () => ref.read(readerImmersiveProvider.notifier).hide(),
+        facing: (context, number) => pageOf(context, number, beside: true),
         builder: (edges, keys) => BookFlip(
           edges: edges,
           controller: keys,
@@ -600,116 +709,7 @@ class _PagerBodyState extends ConsumerState<_PagerBody> {
           },
           onPageChanged: (turned) =>
               ref.read(readingPositionProvider.notifier).setPage(turned),
-          pageBuilder: (context, number) => switch (mode) {
-            // The page waits for the text it is set in: the reader shows only
-            // once it is read.
-            // The reader shows once its reading's text is read (MushafPage).
-            ReaderMode.text when readingTexts == null =>
-              const SizedBox.expand(),
-            ReaderMode.text => MushafPageView(
-              texts: readingTexts!,
-              page: number,
-              fontScale: fontScale,
-              frame: frame,
-              digits: digits,
-              // The app's bookmarks and the ayah arrived at are Hafs numbers:
-              // another reading numbers its ayahs its own way.
-              bookmarked: ownText ? bookmarked : const {},
-              selected: _highlightOn(
-                edition,
-                selection,
-                ownText ? highlighted : null,
-              ),
-              onAyahLongPress: _actionsOf(edition),
-              onAyahTap: tapOf(edition),
-              onBasmalaLongPress: _basmalaActionsOf(edition),
-              selectedBasmala: basmala,
-              onFontScaleChanged: _saveFontScale,
-              onTap: _onTap,
-              spread: spread,
-            ),
-            ReaderMode.printed when !ownText => SvgPageView(
-              // Another reading: its ayahs are numbered its own way, so the
-              // app's bookmarks and highlights (Hafs numbers) are not tied to
-              // the page, and the app's text does not stand in for it. Its own
-              // text is copied and shared.
-              metadata: widget.metadata,
-              page: number,
-              digits: digits,
-              onPinchOut: _suggestBiggerText,
-              fillWidth: !spread,
-              spread: spread,
-              selected: _highlightOn(edition, selection, null),
-              onAyahLongPress: hasText ? _actionsOf(edition) : null,
-              onAyahTap: tapOf(edition),
-              onBasmalaLongPress: _basmalaActionsOf(edition),
-              selectedBasmala: basmala,
-              onTap: _onTap,
-              // Its page cannot be had: its own typeset text may be read in
-              // its place, if the person asks.
-              onReadText: edition.text == null
-                  ? null
-                  : (offline) => ref
-                        .read(printedFallbackProvider.notifier)
-                        .readTextInstead(offline: offline),
-              offlineExtras: (_) =>
-                  PageElsewhereOptions(edition: edition, page: number),
-            ),
-            ReaderMode.printed => SvgPageView(
-              metadata: widget.metadata,
-              page: number,
-              digits: digits,
-              onPinchOut: _suggestBiggerText,
-              fillWidth: !spread,
-              spread: spread,
-              // Its ayahs are numbered as the metadata numbers them, so the
-              // quarters' starts can be marked beside their lines.
-              quarterMarks: true,
-              bookmarked: bookmarked,
-              selected: _highlightOn(
-                MushafEditions.hafs,
-                selection,
-                highlighted,
-              ),
-              // The typeset text and its stand-in are always Hafs.
-              onAyahLongPress: _actionsOf(MushafEditions.hafs),
-              onAyahTap: tapOf(MushafEditions.hafs),
-              onBasmalaLongPress: _basmalaActionsOf(MushafEditions.hafs),
-              selectedBasmala: basmala,
-              onTap: _onTap,
-              // Offline, the whole Mushaf turns to text, and says so.
-              onOffline: () => _printedOffline(number),
-              offlineExtras: (_) =>
-                  PageElsewhereOptions(edition: edition, page: number),
-              // Without its artwork the page still reads, as text, once the
-              // text is read.
-              fallbackBuilder: hafsTexts == null
-                  ? null
-                  : (_) => MushafPageView(
-                      texts: hafsTexts,
-                      page: number,
-                      fontScale: 1,
-                      frame: frame,
-                      digits: digits,
-                      bookmarked: bookmarked,
-                      selected: _highlightOn(
-                        MushafEditions.hafs,
-                        selection,
-                        highlighted,
-                      ),
-                      // The typeset text and its stand-in are always Hafs.
-                      onAyahLongPress: _actionsOf(MushafEditions.hafs),
-                      onAyahTap: tapOf(MushafEditions.hafs),
-                      onBasmalaLongPress: _basmalaActionsOf(
-                        MushafEditions.hafs,
-                      ),
-                      selectedBasmala: basmala,
-                      onTap: _onTap,
-                      framed: false,
-                      spread: spread,
-                    ),
-            ),
-          },
+          pageBuilder: pageOf,
         ),
       ),
     );

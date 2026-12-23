@@ -49,8 +49,18 @@ abstract final class AppTokens {
   /// How far the closing hint's hand nudges the way to pull.
   static const double closeHintNudge = 6;
 
-  /// Closing, opening or turning over the whole Mushaf.
-  static const Duration motionBook = Duration(milliseconds: 750);
+  /// The Mushaf closing on its cover, or opening: drawing back to both pages,
+  /// the board's swing, and the closed book coming to the middle.
+  static const Duration motionBook = Duration(milliseconds: 1300);
+
+  /// The closed Mushaf turning over to its front.
+  static const Duration motionBookTurn = Duration(milliseconds: 750);
+
+  /// The share of the room the two facing pages take while the book closes.
+  static const double facingPagesRoom = 0.94;
+
+  /// The leather showing round the open pages.
+  static const double openBookRim = 6;
 
   /// How much of the reader's room the closed Mushaf takes, at most.
   static const double closedBookRoom = 0.74;
@@ -67,9 +77,6 @@ abstract final class AppTokens {
 
   /// How far it is tipped to show its foot.
   static const double closedBookPitch = 0.18;
-
-  /// How long the closed Mushaf takes to settle once its cover lands.
-  static const Duration motionBookThud = Duration(milliseconds: 220);
 
   /// Duration of state changes on cards (highlight, completion).
   static const Duration motionMedium = Duration(milliseconds: 250);

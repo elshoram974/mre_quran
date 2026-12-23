@@ -3421,3 +3421,15 @@ for each prayer stand.
   whatever is there and comes down when they go. A `ReaderFloatingSurface` that rises in, stays `closeHintLife` with
   its hand nudging the way to pull, and fades. A touch no longer puts it away. It plays again on coming back to the
   tab or from a page over the reader. Replaces D-206's pill and its place inside the pager.
+
+## D-211: The Mushaf closes as an open book does (2026-12-23)
+
+- **Asked:** the owner: the closing does not feel real, the cover takes the page's place; the page should stay in sight
+  with the one beside it, as two facing pages.
+- **Cause:** a single page's spine was at the screen's edge, so the pages the board closed onto were off the screen and
+  blank.
+- **Decision:** one movement in three overlapping parts, all from the closing's progress, so a drag or a change of mind
+  runs it back: the eye draws back until both facing pages show with their leather round them, the board swings over
+  the facing page with a shade in the gutter and gives once as it lands, and the closed book comes to the middle. The
+  facing page is built on arriving at an end, hidden under the open one, and pictured with it. Replaces D-208's thud
+  after landing.
