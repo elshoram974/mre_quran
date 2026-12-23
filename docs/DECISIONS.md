@@ -3392,3 +3392,15 @@ for each prayer stand.
   every language as the book opens right to left. Past an end they close it; the arrow back, Enter, Space or Escape
   open it. A held key turns pages and never closes. Command (or Control) with 1, 2, 3… opens a tab, with F the search
   from the reader.
+
+## D-208: The closed Mushaf is a solid book (2026-12-23)
+
+- **Asked:** the owner: look at real Mushaf bindings for their thickness and what is written on them; feel the board
+  fall shut, and see one solid thing as it turns over.
+- **Seen:** green and blue printed bindings (archive.org's scan of the Madinah Mushaf of 1441, and two shop photos):
+  a wide gilt laced border, four corner pieces, a medallion with a pendant above and below holding «القرآن الكريم»,
+  the spine on the right.
+- **Decision:** the cover is drawn that way in code, its medallion's shape and leathers the reading's own. No press's
+  name or emblem is copied. The closed book is a box (`book_solid.dart`): boards, spine with the title, gilt page
+  edges, one eye over all of it, turned a little so its thickness shows. The cover gathers speed as it falls and the
+  book gives once as it lands. No vibration: the reader stays still (`Haptics`).

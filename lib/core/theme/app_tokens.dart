@@ -58,8 +58,18 @@ abstract final class AppTokens {
   /// The closed Mushaf's height for its width.
   static const double closedBookTallness = 1.45;
 
-  /// How far the closed Mushaf's boards reach past its pages.
-  static const double closedBookLip = 5;
+  /// The closed Mushaf's thickness for its width.
+  static const double closedBookDepth = 0.14;
+
+  /// How far the closed Mushaf is turned and tipped, in radians, so its
+  /// thickness shows.
+  static const double closedBookYaw = 0.36;
+
+  /// How far it is tipped to show its foot.
+  static const double closedBookPitch = 0.18;
+
+  /// How long the closed Mushaf takes to settle once its cover lands.
+  static const Duration motionBookThud = Duration(milliseconds: 220);
 
   /// Duration of state changes on cards (highlight, completion).
   static const Duration motionMedium = Duration(milliseconds: 250);

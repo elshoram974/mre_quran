@@ -297,7 +297,7 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await _pump(tester, _Book(page: 1, edition: edition));
       await _swipe(tester, -500);
-      expect(find.text('القرآن الكريم'), findsOneWidget);
+      expect(find.text('القرآن\nالكريم'), findsOneWidget);
       expect(find.text(edition.name('ar')), findsOneWidget);
       ornaments.add(coverOrnamentOf(edition));
     }

@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../domain/mushaf_edition.dart';
+import 'book_solid.dart';
 import 'close_hint.dart';
 import 'flip/book_flip.dart';
 import 'mushaf_cover.dart';
@@ -71,6 +72,12 @@ class _ClosingBookState extends State<ClosingBook>
     implements BookEdges {
   /// 0 open, 1 closed.
   late final AnimationController _closing = AnimationController(vsync: this);
+
+  /// The settling of the closed book once its cover lands.
+  late final AnimationController _thud = AnimationController(
+    vsync: this,
+    duration: AppTokens.motionBookThud,
+  );
 
   /// After the back cover closed: 0 shows it, 1 the front.
   late final AnimationController _over = AnimationController(vsync: this);
@@ -189,6 +196,7 @@ class _ClosingBookState extends State<ClosingBook>
   void dispose() {
     _closing.dispose();
     _over.dispose();
+    _thud.dispose();
     _hint.dispose();
     _focus.dispose();
     _pages?.dispose();
@@ -279,7 +287,10 @@ class _ClosingBookState extends State<ClosingBook>
           .animateTo(
             target,
             duration: AppTokens.motionBook * math.max(part, 0.35),
-            curve: released ? Curves.easeOutCubic : Curves.easeInOutCubic,
+            // Gathering speed as a board falls shut; easing off as it opens.
+            curve: target == 1
+                ? (released ? Curves.easeIn : Curves.easeInCubic)
+                : (released ? Curves.easeOutCubic : Curves.easeInOutCubic),
           )
           .orCancel;
     } on TickerCanceled {
@@ -293,8 +304,12 @@ class _ClosingBookState extends State<ClosingBook>
     if (!mounted || _end != end) return;
     if (!closed && _closing.value == 0) {
       setState(_reset);
-    } else if (closed && _closing.value == 1 && end == BookEnd.back) {
-      await _move(_over, 1);
+    } else if (closed && _closing.value == 1) {
+      if (!MediaQuery.disableAnimationsOf(context)) {
+        await _thud.forward(from: 0).orCancel.catchError((Object _) {});
+      }
+      if (!mounted || _end != end || _closing.value != 1) return;
+      if (end == BookEnd.back) await _move(_over, 1);
     }
     if (mounted) setState(() {});
   }
@@ -413,7 +428,7 @@ class _ClosingBookState extends State<ClosingBook>
                           _letGo(d.velocity.pixelsPerSecond.dx / leafWidth),
                       onHorizontalDragCancel: () => _letGo(0),
                       child: AnimatedBuilder(
-                        animation: Listenable.merge([_closing, _over]),
+                        animation: Listenable.merge([_closing, _over, _thud]),
                         builder: (context, _) =>
                             _book(constraints.biggest, end),
                       ),
@@ -430,7 +445,9 @@ class _ClosingBookState extends State<ClosingBook>
   static Widget _atFoot(Widget hint) =>
       Align(alignment: AlignmentDirectional.bottomCenter, child: hint);
 
-  /// The book [_closing] of the way shut in a room of [size].
+  /// The book [_closing] of the way shut in a room of [size]: the block of
+  /// the pages that stay, and the board or leaf still in the air over it, all
+  /// seen by one eye.
   Widget _book(Size size, BookEnd end) {
     final scheme = Theme.of(context).colorScheme;
     final front = end == BookEnd.front;
@@ -455,119 +472,115 @@ class _ClosingBookState extends State<ClosingBook>
         : (front ? 0.0 : size.width);
     final closedSpine = size.width / 2 + (front ? 1 : -1) * closedWidth / 2;
     final spine = ui.lerpDouble(openSpine, closedSpine, eased)!;
-    final top = (size.height - leaf.height) / 2;
-    // The first page lies right of the spine, the last left of it.
-    final turningLeft = front ? spine : spine - leaf.width;
-    final stillLeft = front ? spine - leaf.width : spine;
-    final angle = progress * math.pi * (front ? 1 : -1);
-    final lip = AppTokens.closedBookLip * eased;
-    final shadow = [
-      BoxShadow(
-        color: scheme.shadow.withValues(alpha: 0.35 * eased),
-        blurRadius: 24,
-        offset: const Offset(0, 12),
-      ),
-    ];
-
-    // Physical on purpose, as the book is (see the class): its slots are
-    // rectangles measured from the left of the room.
-    Widget at(double left, Widget child) =>
-        Positioned.fromRect(rect: Offset(left, top) & leaf, child: child);
-    // The board under the pages and the covers, a little past them.
-    final board = DecoratedBox(
-      decoration: BoxDecoration(
-        color: mushafBindingOf(widget.edition).leatherDeep,
-        borderRadius: BorderRadius.circular(2 * lip),
-        boxShadow: shadow,
-      ),
+    // The middle of the pages that stay: the first page lies right of the
+    // spine and closes onto what is left of it, the last the other way.
+    final middle = Offset(
+      spine + (front ? -1 : 1) * leaf.width / 2,
+      size.height / 2,
     );
 
-    final turnedOver = _over.value;
-    if (turnedOver > 0) {
-      // The whole closed book turning about its own middle.
-      final turn = turnedOver * math.pi;
-      final showsFront = turnedOver >= 0.5;
-      return ColoredBox(
-        color: scheme.surface,
+    // Closed, the book is turned and tipped a little so its thickness shows.
+    // After the back cover it turns over, spine first, to its front.
+    final side = front ? -1.0 : 1.0;
+    final turned = _over.value;
+    final rest = side * AppTokens.closedBookYaw;
+    final over = -math.pi - AppTokens.closedBookYaw;
+    final yaw = turned > 0 ? ui.lerpDouble(rest, over, turned)! : rest * eased;
+    final pose = BookPose(
+      yaw: yaw,
+      pitch: -AppTokens.closedBookPitch * eased,
+      // The eye stands as many widths away whatever the book's size.
+      eye: 6 * leaf.width,
+    );
+    final depth = closedWidth * AppTokens.closedBookDepth * eased;
+    final landed = progress >= 1;
+    final shut = 1 - 0.035 * math.sin(math.pi * _thud.value);
+
+    final Widget face = landed
+        ? MushafCover(
+            edition: widget.edition,
+            front: front,
+            spineOnRight: front,
+          )
+        : _half(left: front, scheme: scheme);
+
+    return ColoredBox(
+      color: scheme.surface,
+      child: Transform.scale(
+        scale: shut,
         child: Stack(
+          clipBehavior: Clip.none,
           children: [
-            at(
-              spine - leaf.width * (front ? 1 : 0),
-              Transform(
-                alignment: Alignment.center,
-                transform: _turned(showsFront ? turn - math.pi : turn, leaf),
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Positioned.fromRect(
-                      rect: (Offset.zero & leaf).inflate(lip),
-                      child: board,
-                    ),
-                    Positioned.fill(
-                      child: MushafCover(
-                        edition: widget.edition,
-                        front: showsFront,
-                        spineOnRight: showsFront,
-                      ),
+            // The shadow it throws on the table.
+            Positioned.fromRect(
+              rect: Rect.fromCenter(
+                center: middle.translate(0, 14 * eased),
+                // As wide as what the turned book shows.
+                width:
+                    leaf.width * math.cos(yaw).abs() +
+                    depth * math.sin(yaw).abs(),
+                height: leaf.height,
+              ),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  boxShadow: [
+                    BoxShadow(
+                      color: scheme.shadow.withValues(alpha: 0.45 * eased),
+                      blurRadius: 28,
                     ),
                   ],
                 ),
               ),
             ),
+            ...bookSolid(
+              middle: middle,
+              size: leaf,
+              depth: depth,
+              pose: pose,
+              binding: mushafBindingOf(widget.edition),
+              spineTitle: context.l10n.mushafCoverTitle,
+              spineOnRight: front,
+              face: face,
+              under: MushafCover(
+                edition: widget.edition,
+                front: !front,
+                spineOnRight: !front,
+              ),
+            ),
+            if (!landed)
+              bookLeaf(
+                middle: middle,
+                size: leaf,
+                depth: depth,
+                pose: pose,
+                hingeOnRight: front,
+                angle: progress * math.pi,
+                // Its page until it stands, then the cover on its back.
+                child: progress > 0.5
+                    // Seen from behind, so drawn mirrored to read right.
+                    ? Transform.flip(
+                        flipX: true,
+                        child: MushafCover(
+                          edition: widget.edition,
+                          front: front,
+                          spineOnRight: front,
+                        ),
+                      )
+                    : DecoratedBox(
+                        position: DecorationPosition.foreground,
+                        decoration: BoxDecoration(
+                          color: scheme.shadow.withValues(
+                            alpha: 0.25 * math.sin(progress * math.pi),
+                          ),
+                        ),
+                        child: _half(left: !front, scheme: scheme),
+                      ),
+              ),
           ],
         ),
-      );
-    }
-
-    final past = progress > 0.5;
-    return ColoredBox(
-      color: scheme.surface,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          // The pages that stay, on their board.
-          Positioned.fromRect(
-            rect: (Offset(stillLeft, top) & leaf).inflate(lip),
-            child: board,
-          ),
-          at(stillLeft, _half(left: front, scheme: scheme)),
-          // The leaf in the air: its page until it stands, then the cover.
-          at(
-            turningLeft,
-            Transform(
-              // Hinged on the spine: its left side or its right.
-              alignment: FractionalOffset(front ? 0 : 1, 0.5),
-              transform: _turned(angle, leaf),
-              child: past
-                  // Seen from behind, so drawn mirrored to read the right way.
-                  ? Transform.flip(
-                      flipX: true,
-                      child: MushafCover(
-                        edition: widget.edition,
-                        front: front,
-                        spineOnRight: front,
-                      ),
-                    )
-                  : DecoratedBox(
-                      position: DecorationPosition.foreground,
-                      decoration: BoxDecoration(
-                        color: scheme.shadow.withValues(
-                          alpha: 0.25 * math.sin(progress * math.pi),
-                        ),
-                      ),
-                      child: _half(left: !front, scheme: scheme),
-                    ),
-            ),
-          ),
-        ],
       ),
     );
   }
-
-  /// A turn of [angle] about an upright axis, with some depth.
-  Matrix4 _turned(double angle, Size leaf) => Matrix4.identity()
-    ..setEntry(3, 2, 1 / (4 * math.max(leaf.width, 1)))
-    ..rotateY(angle);
 
   /// One side of the open book as pictured: the [left] page or the right one.
   /// A single page is the side that turns; the other was out of sight.

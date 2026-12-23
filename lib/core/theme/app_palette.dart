@@ -62,6 +62,7 @@ class MushafBinding {
     required this.leather,
     required this.leatherDeep,
     required this.foil,
+    required this.inlay,
   });
 
   /// The leather where the light falls.
@@ -72,6 +73,9 @@ class MushafBinding {
 
   /// The pressed ornament and lettering.
   final Color foil;
+
+  /// The second leather set into the medallion and the corners.
+  final Color inlay;
 }
 
 /// Hand-authored colours for every paper and accent.
@@ -81,6 +85,12 @@ class MushafBinding {
 /// dark, each chosen so its text pairs meet WCAG AA on every paper of that
 /// brightness. `test/core/theme/app_palette_test.dart` checks every pair.
 abstract final class AppPalette {
+  /// The edges of the closed Mushaf's pages, and the gilt lines in them.
+  static const Color pageEdge = Color(0xFFF1E6C8);
+
+  /// The gilt on the pages' edges.
+  static const Color pageGilt = Color(0xFFC9A45A);
+
   /// The bindings of the closed Mushaf, by edition id. A new edition takes
   /// Hafs's until it is given its own.
   static const Map<String, MushafBinding> mushafBindings = {
@@ -88,26 +98,31 @@ abstract final class AppPalette {
       leather: Color(0xFF14503A),
       leatherDeep: Color(0xFF0A2E21),
       foil: Color(0xFFE5C472),
+      inlay: Color(0xFF6B1F24),
     ),
     'shubah-kfqc': MushafBinding(
       leather: Color(0xFF10505A),
       leatherDeep: Color(0xFF072C33),
       foil: Color(0xFFDDD3B0),
+      inlay: Color(0xFF5A2B18),
     ),
     'warsh-kfqc': MushafBinding(
       leather: Color(0xFF6E1F2B),
       leatherDeep: Color(0xFF3E0E17),
       foil: Color(0xFFEBCB85),
+      inlay: Color(0xFF153F33),
     ),
     'qalon-kfqc': MushafBinding(
       leather: Color(0xFF1C2F5E),
       leatherDeep: Color(0xFF0D1836),
       foil: Color(0xFFD9BE7A),
+      inlay: Color(0xFF5E1B2E),
     ),
     'douri-kfqc': MushafBinding(
       leather: Color(0xFF6A4322),
       leatherDeep: Color(0xFF3A230F),
       foil: Color(0xFFF0D595),
+      inlay: Color(0xFF1F4236),
     ),
   };
 
