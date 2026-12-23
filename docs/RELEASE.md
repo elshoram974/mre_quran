@@ -42,8 +42,12 @@
 الترتيب:
 
 1. **Apple Developer** ← Identifiers: `net.mrecode.mreQuran` (فعّل **App Groups** بالمجموعة
-   `group.net.mrecode.mreQuran`، و**Time Sensitive Notifications**)، و`net.mrecode.mreQuran.PrayerWidget` (**App Groups**
+   `group.net.mrecode.mreQuran`، و**Time Sensitive Notifications**
+   و**Push Notifications**)، و`net.mrecode.mreQuran.PrayerWidget` (**App Groups**
    بنفس المجموعة).
+   **الإشعارات الفورية (D-221):** بعد تفعيل Push Notifications امسح ملف التوزيع (App Store profile) القديم للتطبيق من
+   Profiles ليُنشأ من جديد، وإلا يفشل توقيع بناء iOS. ثم أنشئ مفتاح APNs من Keys (ملف `.p8`) وارفعه في Firebase
+   Console ← Project settings ← Cloud Messaging ← Apple app، مع Key ID و Team ID.
 2. **App Store Connect** ← تطبيق جديد بـ Bundle ID `net.mrecode.mreQuran`، واملأ الخصوصية والتقييم العمري والسعر والدول
    وبيانات المراجعة.
 3. **ارفع الكود على GitHub.** Codemagic بيقرا `codemagic.yaml` من المستودع.

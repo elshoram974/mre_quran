@@ -19,7 +19,19 @@ A **data** message on Android, so the app draws the notification itself and a ta
 
 Apple needs an ordinary alert beside the data (`aps.alert`), with the same `id` and `route`.
 
-Routes allowed: the app's top pages only, listed by the code that reads the message. No web addresses.
+Routes allowed: the app's top pages only, `/reader`, `/listen`, `/tools`, `/prayer-times` and `/settings`
+(`_pushRoutes` in `reminder_opener.dart`). No web addresses.
+
+## Sending
+
+- Android: data only, no `notification` block (the system would draw that one itself), `android.priority: high` so it
+  arrives in Doze, and only for a message that is shown (FCM lowers the priority of those that show nothing). Set
+  `android.ttl` no longer than `expires`. A phone whose app was force-stopped gets nothing until it is opened.
+- Apple: `aps.alert` with `sound`, `apns-priority: 10`, `apns-push-type: alert`, `apns-collapse-id` = `id`,
+  `apns-expiration` from `expires`, and `route` beside `aps`. The alert has one language, so send to `lang_ar` and
+  `lang_en` separately, each with its own alert; the data still carries both.
+- Never a promotion or advertising: the switch is on by default, and Apple 4.5.4 asks for an explicit opt-in for
+  those.
 
 ## Who gets it
 
@@ -30,7 +42,12 @@ never reach real people.
 
 `PushTransport` (Kotlin) is one service; `pushTransport(context)` picks the one this phone has. Dart talks to it over
 the channel `net.mrecode.mre_quran/push`: `available` → bool, `subscribe(topic)` → bool, `unsubscribe(topic)` →
-bool, `token` → string or null.
+bool, `token` → string or null, `configure({language, channelName, enabled})` (what `PushNotice` needs with the app
+closed) and `stop` → bool (no more tokens; true when every topic went with the token).
+
+On Apple, `ApplePushPlatform` uses `firebase_messaging`; the same channel name carries only a tap's route (`takeTap`,
+`tapped`). What a phone has joined is kept by `PushReconciler`, which says nothing to the service for a phone that
+never joined and may not.
 
 ## Rules
 

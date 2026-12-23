@@ -15,6 +15,7 @@ What the app asks for, when, and why. Check this list before each release.
 | Vibration (`VIBRATE`) | Android | Not asked (normal permission) | Counting adhkar, finishing a step | The person can switch it off in Settings |
 | Motion sensors (accelerometer, magnetometer; on iOS also Core Motion's device motion, for the calibrated magnetic field) | Android, iOS | Only while the Qibla page is open; no permission is asked | Shows which way the phone points and how it is tilted | Read on the device, never stored or sent. `sensors_plus` declares no permission on Android. On iOS `CMMotionManager` needs no authorisation, so no prompt appears; `NSMotionUsageDescription` is still in `ios/Runner/Info.plist` (Arabic · English), because `sensors_plus` also carries Core Motion's altimeter (its barometer), which iOS guards with that key and which ends the app if reached without it. The app never reads the barometer. The screen's rotation, read for the compass, needs no permission either |
 | Media playback (foreground service `mediaPlayback`, `WAKE_LOCK`) | Android | Not asked (normal permissions) | Only while a recitation plays | Keeps the recitation playing with the screen off and shows the media notification with its play, pause and skip buttons | **Google Play asks for a foreground-service declaration** for `mediaPlayback`. Use: "plays the Quran recitation the person starts". The service (audio_service) stops when playback ends. The adhan and the prayer alarms use their own `mediaPlayback` services |
+| Push messages (`com.google.android.c2dm.permission.RECEIVE`, `ACCESS_NETWORK_STATE`; iOS `aps-environment`) | Android with Google services, iOS | Nothing is asked. Messages come only once notifications are already allowed and «App announcements» (Settings, Privacy) is on, its default | Announcements from the app (`docs/PUSH.md`) | Apple 4.5.4: never required, no sensitive data, no promotion or marketing (that needs an explicit opt-in), and the switch is the opt-out |
 | Internet | Android | Normal permission | Downloading offline Mushaf packs, the ayahs of a recitation when one is played or the person downloads it, and a surah of a tafsir when it is read | |
 
 Each feature that needs a permission says why in a dialog when it is turned on, or opened while on, without it,
@@ -62,6 +63,12 @@ the store sees no location foreground service.
 - **Recitation (D-120):** playing an ayah that is not on the phone requests its MP3 from everyayah.com, which can see the phone's IP address and the reciter and ayah asked for. Nothing else is sent, there is no account or identifier, and nothing is sent for an ayah already kept. Downloads the person asks for (D-130) request the same files from the same host, in the background through the system downloader, with the app's user agent; they can be deleted in the app. The phone's connection type (Wi-Fi or mobile data) is read on the device to warn about data use and is not sent anywhere. Only when Remote Config's `use_recitation_mirrors` is on (off by default) and everyayah.com fails a request does the same request go to cdn.islamic.network or mirrors.quranicaudio.com (D-135); name them with it. Declare nothing new if the IP address alone is not collected by the app itself; mention the third party in the privacy policy.
 - **A surah the app serves itself (D-188):** one surah of one of those voices (Az-Zumar, Al-Husary in Qalun) is requested from the app's GitHub Pages (`elshoram974.github.io`) instead, a copy of mp3quran.net's file, which changes its bit rate. Same data as the tafsir books' host; nothing else is sent.
 - **Recitation of Qalun, Ad-Douri and Shu'ba (D-180):** playing one of these voices requests the MP3 of the whole surah (a range of it, for an ayah that does not begin the file) from `cdn.mp3quran.net`, which can see the phone's IP address and the reciter and surah asked for. Nothing else is sent, there is no account or identifier, and nothing is sent for a surah already kept. The app never keeps or downloads one in the background to play it: a surah (up to 168 MB) is requested in full only when the person asks for a download, in the background through the system downloader, and can be deleted in the app. mp3quran.net publishes no terms of use for its recordings (none found on the site, its API or its docs, 2026-12-21): the position is the one of everyayah.com above. The privacy policy's list of hosts must name `cdn.mp3quran.net` (hosted copy and `privacyPolicyVersion`, D-132) before the release.
+- **Push messages (Firebase Cloud Messaging, D-221):** while announcements are on and notifications allowed, the
+  app registers a messaging token with Google (through APNs on Apple) and joins topics that name the language. No
+  token is sent to any server of ours, and FCM's delivery-metrics export stays off. Declare under *Device or other
+  IDs* (already declared), purpose App functionality, and also *Developer communications*. Collected: Yes. Shared:
+  No. Required: No. Switched off, or never allowed, nothing is sent; switching off leaves the topics and deletes
+  the token.
 - **No analytics, no ads, no accounts.**
 - **Downloads** (`background_downloader`): its `UIDTJobService` (user-initiated data transfer) and the
   `FOREGROUND_SERVICE` permission come from the Mushaf pack downloads. Play may ask for a foreground-service
@@ -73,7 +80,10 @@ the store sees no location foreground service.
 - **Motion:** the `NSMotionUsageDescription` text is in `ios/Runner/Info.plist`. Nothing from the sensors is collected, so nothing is declared for it.
 - **Crash data (Crashlytics):** "Crash Data" and "Other Diagnostic Data", used for App Functionality, not
   linked to the person, not used for tracking.
-- **Notifications:** local only. No push. `UIBackgroundModes` holds `fetch` and `audio`: `fetch` for the background refresh
+- **Notifications:** local ones, and announcements pushed through APNs (FCM), see above. In App Privacy, review
+  "Device ID" and add the purpose "Developer's Advertising or Marketing" only if a sender ever does that, which
+  4.5.4 forbids without an opt-in. No `remote-notification` background mode: only visible alerts are sent.
+  `UIBackgroundModes` holds `fetch` and `audio`: `fetch` for the background refresh
   that plans the alerts again (D-106), `audio` so a recitation the person starts keeps playing with the screen
   off and shows in Now Playing and on the lock screen, and so the whole adhan, which the person starts by tapping
   its notification (a notification plays 30 seconds at most, D-182), is not cut when the screen locks.
@@ -130,6 +140,23 @@ Google Maps Platform terms that the mosques' list must keep to; check after any 
   button, and review the silent re-read at start above against the declaration.
 - Contact lines in the settings come from Remote Config (D-133) and are hidden when empty. Apple (1.5) wants an easy
   way to make contact: keep at least one set; the policy's own contact section is the fallback.
+
+## Before the release that carries push (D-221)
+
+The policy in `mre_quran_global` (ar and en) must say, before it ships, and `privacyPolicyVersion` must go up (in
+`AppConfig` and Remote Config's `privacy_policy_version`):
+
+- The app can receive announcements through Google's Firebase Cloud Messaging (Apple's push service on iPhone; Huawei
+  Push Kit on phones without Google services, once built).
+- Only while notifications are allowed and «App announcements» is on, which it is by default. Then a random push token
+  is registered with that service and the phone joins a general topic and one for the app's language. We keep no list
+  of tokens or people, and nothing says who the person is.
+- Who processes it: Google, Apple or Huawei, as the service that delivers, which sees the token, the topics and the IP
+  address.
+- How to stop: the switch in Settings, Privacy (the topics are left and the token deleted), or the phone's
+  notification setting.
+- Messages are information about the app and occasions, never advertising.
+- The «Notifications» section's "local, through no server" now holds for reminders and alarms only.
 
 ## Before a release
 
