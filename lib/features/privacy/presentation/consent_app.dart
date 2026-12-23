@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/input/app_scroll_behavior.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_system_bars.dart';
@@ -70,6 +71,7 @@ class _ConsentAppState extends State<ConsentApp> {
       onGenerateTitle: (context) =>
           systemAppTitle(WidgetsBinding.instance.platformDispatcher.locale),
       debugShowCheckedModeBanner: false,
+      scrollBehavior: const AppScrollBehavior(),
       locale: _settings.locale,
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: appLocalizationsDelegates,

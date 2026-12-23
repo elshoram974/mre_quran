@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/input/app_scroll_behavior.dart';
 import '../core/features/features_provider.dart';
 import '../core/haptics/haptics.dart';
 import '../core/l10n/l10n.dart';
@@ -150,6 +151,7 @@ class QuranApp extends ConsumerWidget {
       themeMode: look.themeMode,
       themeAnimationStyle: reduceMotion ? AnimationStyle.noAnimation : null,
       routerConfig: ref.watch(routerProvider),
+      scrollBehavior: const AppScrollBehavior(),
       // The native launch screen stays until the first screen is ready.
       builder: (context, child) => _ReduceMotion(
         reduce: look.reduceMotion,

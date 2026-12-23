@@ -3359,3 +3359,12 @@ for each prayer stand.
   drags that start past an end (`BookEdges`), so the page positions know nothing of covers. Its geometry is physical,
   as the book opens the same way in every language.
 - **A new edition** takes an entry in `AppPalette.mushafBindings` and `coverOrnamentOf`, or wears Hafs's.
+
+## D-204: The wheel and a mouse drag scroll on a Mac (2026-12-23)
+
+- **Asked:** the owner, on an Apple silicon Mac: neither the wheel nor dragging with the mouse scrolls.
+- **Cause:** two. Flutter's scroll behaviour leaves the mouse out of the devices that drag. And Flutter on iOS moves a
+  wheel event's position by the distance scrolled, so it leaves the list (flutter/flutter#190484, open).
+- **Decision:** `AppScrollBehavior` adds the mouse. On iOS the app runs on `IosBinding`, whose `ScrollAnchor` puts wheel
+  events back where the mouse last was, the workaround given in the issue. Remove it once Flutter fixes it.
+- **Not verified:** on a Mac itself; the simulator does not show the fault.

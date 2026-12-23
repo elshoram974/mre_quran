@@ -16,6 +16,7 @@ import 'core/diagnostics/app_logger.dart';
 import 'core/features/feature_store.dart';
 import 'core/features/features_provider.dart';
 import 'core/haptics/haptics.dart';
+import 'core/input/scroll_anchor.dart';
 import 'core/notifications/plan_gate.dart';
 import 'core/notifications/planned_reminder_scheduler.dart';
 import 'core/notifications/reminder_scheduler.dart';
@@ -56,7 +57,7 @@ final StartupTrace _trace = StartupTrace.platform();
 bool _appStarted = false;
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  IosBinding.start();
   // The launch hold's limit counts from here, not from after the start-up
   // services, so they are part of it.
   final sinceMain = Stopwatch()..start();
