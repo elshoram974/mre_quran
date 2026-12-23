@@ -3511,6 +3511,8 @@ for each prayer stand.
   plugin versions to this.
 - **Not covered:** Android 12 and 12L (D-176); a new plugin or an immediate plugin `show()`, and a notice another SDK
   draws itself, without their own handling. iOS shows its still launch screen (D-032).
+- **Checked on an Android 17 emulator:** the finished download's notice, tapped with the process killed, opened with
+  the star.
 
 ## D-219: What is awaited takes the next prayer's place (2026-12-23)
 
