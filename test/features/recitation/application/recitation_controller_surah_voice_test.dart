@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +15,7 @@ import 'package:mre_quran/features/recitation/application/recitation_controller.
 import 'package:mre_quran/features/recitation/application/recitation_engine.dart';
 import 'package:mre_quran/features/recitation/application/recitation_handler.dart';
 import 'package:mre_quran/features/recitation/application/recitation_providers.dart';
+import 'package:mre_quran/features/recitation/data/duration_table.dart';
 import 'package:mre_quran/features/recitation/data/reciters_catalogue.dart';
 import 'package:mre_quran/features/recitation/domain/clip_map.dart';
 import 'package:mre_quran/features/recitation/domain/last_played.dart';
@@ -71,6 +73,7 @@ void main() {
     String? qiraa,
     MushafEdition edition = MushafEditions.qalon,
     ClipMap? map,
+    DurationTable? table,
   }) {
     lastPlayedRepo = MemoryLastPlayedRepository(null);
     engine = FakeRecitationEngine();
@@ -79,6 +82,7 @@ void main() {
     container = ProviderContainer(
       overrides: [
         recitationEngineProvider.overrideWithValue(engine),
+        durationTableProvider.overrideWith((ref, _) => table),
         ayahAudioStoreProvider.overrideWithValue(store),
         recitationHandlerProvider.overrideWith((ref) async => handler),
         recitationLabelsProvider.overrideWith(
@@ -194,6 +198,22 @@ void main() {
           expectClip(engine.setCalls.last, ayah);
           expect(container.read(currentAyahProvider), ayah, reason: '$ayah');
         }
+      },
+    );
+
+    test(
+      'the last ayah ends where the shipped recording length says',
+      () async {
+        // Every recording is one hour long.
+        final ms = Uint32List(114)..fillRange(0, 114, 3600000);
+        build(table: DurationTable(ms.buffer.asUint8List(), surahs: true));
+        await controller().playSurah(113);
+        await _pump();
+        expect(
+          current().queueDuration,
+          const Duration(hours: 1) - timings.start(113, 1),
+        );
+        expect(current().queueEstimated, isFalse);
       },
     );
 

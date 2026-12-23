@@ -85,6 +85,7 @@ class RecitationState {
     this.repeatQueue = defaultRepeatQueue,
     this.sleep,
     this.basmalaPlaying = false,
+    this.basmalaLength,
   });
 
   /// The value of [repeatQueue] that plays the queue without end.
@@ -136,6 +137,10 @@ class RecitationState {
   /// reports).
   final bool basmalaPlaying;
 
+  /// How long the basmala that opens the current item is, once the player has
+  /// said; null before that and for an item without one.
+  final Duration? basmalaLength;
+
   /// The surah whose opening basmala is playing, or null.
   int? get basmalaSurah => basmalaPlaying ? item?.surah : null;
 
@@ -153,14 +158,17 @@ class RecitationState {
   /// Whether something is queued, playing or not.
   bool get isActive => status != RecitationStatus.idle;
 
-  /// Where the player is in the whole queue: the start of the current item
-  /// plus [position] in it (the basmala part included).
+  /// Where the player is on the whole queue's bar: the start of the current
+  /// item plus [position] in it (the basmala part included), stretched over
+  /// the item's place on the bar when its true length differs (D-229).
   Duration get queuePosition {
     if (timeline.isEmpty || index < 0 || index >= timeline.length) {
       return position;
     }
-    final at = timeline.positionOf(index, position);
-    return at > timeline.total ? timeline.total : at;
+    return timeline.positionOf(
+      index,
+      timeline.onBar(index, position, length: duration, head: basmalaLength),
+    );
   }
 
   /// Length of the whole queue, or null while nothing is known about it.
@@ -186,6 +194,7 @@ class RecitationState {
     SleepTimerState? sleep,
     bool clearSleep = false,
     bool? basmalaPlaying,
+    Duration? basmalaLength,
   }) => RecitationState(
     queue: queue ?? this.queue,
     index: index ?? this.index,
@@ -198,6 +207,7 @@ class RecitationState {
     repeatQueue: repeatQueue ?? this.repeatQueue,
     sleep: clearSleep ? null : (sleep ?? this.sleep),
     basmalaPlaying: basmalaPlaying ?? this.basmalaPlaying,
+    basmalaLength: basmalaLength ?? (clearDuration ? null : this.basmalaLength),
   );
 }
 
@@ -449,6 +459,12 @@ class RecitationController extends Notifier<RecitationState>
 
   /// What is known about how long the recordings are, for the timeline.
   final ClipLengths _lengths = ClipLengths();
+
+  /// The length each item of the queue was laid out with.
+  final HeldLengths _held = HeldLengths();
+
+  /// Whether the place waited for is one on the bar, not a time in the item.
+  bool _pendingOnBar = false;
   final SteadyLength _barLength = SteadyLength();
 
   /// The queue whose saved files were measured, so it is done once.
@@ -919,6 +935,8 @@ class RecitationController extends Notifier<RecitationState>
         return;
       }
     }
+    await _loadLengths(queue);
+    if (_stale(generation)) return;
     var start = startIndex.clamp(0, queue.length - 1);
     // A resume into the second part of an ayah: its unit follows the first.
     if (secondHalf &&
@@ -932,6 +950,7 @@ class RecitationController extends Notifier<RecitationState>
     _reachedSurah = 0;
     // A new queue started by the person cancels the sleep timer.
     _endSleep();
+    _held.clear();
     _ownRepeatEach = repeatEach?.clamp(
       RecitationPrefs.minRepeat,
       RecitationPrefs.maxRepeat,
@@ -1209,6 +1228,8 @@ class RecitationController extends Notifier<RecitationState>
     );
     final queue = whole.withItems(_divide(whole.items).items);
     final generation = ++_generation;
+    await _loadLengths(queue);
+    if (_stale(generation)) return;
     // What is loaded belongs to the old queue.
     _slots = <_Slot>[];
     _playlistEpoch++;
@@ -1221,13 +1242,22 @@ class RecitationController extends Notifier<RecitationState>
       index: 0,
       repeatQueue: RecitationState.defaultRepeatQueue,
     );
+    _held.clear();
     _rebuildTimeline();
     unawaited(_probeSaved());
     await _startAt(_first(0, 0, 0), generation, autoplay: autoplay);
   }
 
   @override
-  Future<void> skipBy(Duration by) => seekInQueue(state.queuePosition + by);
+  Future<void> skipBy(Duration by) {
+    // Inside the item it is that much of the recording, not of the bar.
+    final length = state.duration;
+    final at = state.position + by;
+    if (!_busy && length != null && at >= Duration.zero && at <= length) {
+      return _seekWithinItem(at);
+    }
+    return seekInQueue(state.queuePosition + by);
+  }
 
   /// Moves to [target] in the whole queue: clamped to it, then to the item it
   /// falls in and the place in that item (and, for an item that opens with the
@@ -1250,7 +1280,14 @@ class RecitationController extends Notifier<RecitationState>
     // While the item is still loading, a seek within it would be lost with the
     // old playlist, so it is loaded again with the new place.
     if (index == state.index && !_busy) {
-      await _seekWithinItem(inItem);
+      await _seekWithinItem(
+        timeline.timeAt(
+          index,
+          inItem,
+          length: state.duration,
+          head: state.basmalaLength,
+        ),
+      );
       return;
     }
     await _startAt(
@@ -1259,6 +1296,7 @@ class RecitationController extends Notifier<RecitationState>
       seek: inItem,
       clamp: true,
       shown: inItem,
+      onBar: true,
       autoplay: !_paused,
     );
   }
@@ -1355,6 +1393,7 @@ class RecitationController extends Notifier<RecitationState>
     _resolver.cancelPrefetch();
     _recovered.clear();
     _slots = <_Slot>[];
+    _held.clear();
     _dropPendingSeek();
     final engine = _engine;
     _ownRepeatEach = null;
@@ -1760,6 +1799,9 @@ class RecitationController extends Notifier<RecitationState>
     await ref.read(recitationPrefsProvider.future);
     await ref.read(recitationPrefsProvider.notifier).setReciter(reciter);
     final revoiced = await _revoiced(reciter);
+    if (revoiced != null) {
+      await _loadLengths(state.queue.withItems(revoiced.items));
+    }
     final current = state.item;
     if (revoiced == null || current == null || revoiced.items.isEmpty) return;
     final items = revoiced.items;
@@ -1855,6 +1897,7 @@ class RecitationController extends Notifier<RecitationState>
     Duration? seek,
     bool clamp = false,
     Duration? shown,
+    bool onBar = false,
     bool autoplay = true,
   }) async {
     final engine = _engine!;
@@ -1865,6 +1908,7 @@ class RecitationController extends Notifier<RecitationState>
     final epoch = ++_playlistEpoch;
     _dropPendingSeek();
     _pendingClamp = clamp;
+    _pendingOnBar = onBar;
     _lastLap = slot.lap;
     _basmalaLength = null;
     _ayahLength = null;
@@ -1967,6 +2011,12 @@ class RecitationController extends Notifier<RecitationState>
     return _extendQueue() ? _first(slot.item + 1, 0, slot.lap) : null;
   }
 
+  /// Whether nothing of the queue as it is comes after [slot].
+  bool _endsQueue(_Slot slot) =>
+      !slot.basmala &&
+      slot.round + 1 >= _each &&
+      slot.item + 1 >= state.queue.length;
+
   /// Adds the next surah to a queue that goes on; false when it does not.
   /// A queue to be played more than once, or without end, plays itself again
   /// instead.
@@ -2010,48 +2060,62 @@ class RecitationController extends Notifier<RecitationState>
     unawaited(_fillAhead());
   }
 
-  /// Appends the place after the last loaded one, unless the playlist was
-  /// replaced meanwhile. The slot is recorded before the append, because the
-  /// engine may report it as playing as soon as it is added.
+  /// How many places are loaded after the current one. The player buffers
+  /// the next recording while this one plays; with more than one in hand a
+  /// very short ayah does not leave the one after it too late (D-229).
+  static const int loadedAhead = 3;
+
+  /// Appends the places after the last loaded one until [loadedAhead] are
+  /// ahead, unless the playlist was replaced meanwhile. A slot is recorded
+  /// before its append, because the engine may report it as playing as soon
+  /// as it is added.
   Future<void> _fillAhead() async {
     final engine = _engine;
     final epoch = _playlistEpoch;
     final slots = _slots;
     if (engine == null || slots.isEmpty || _fillingEpoch == epoch) return;
-    if (slots.length - 1 > _slot) return;
+    bool wanted() =>
+        epoch == _playlistEpoch && slots.length - 1 - _slot < loadedAhead;
     _fillingEpoch = epoch;
     try {
-      final next = _after(slots.last);
-      if (next == null) return;
-      final source = await _resolver.resolve(
-        state.queue.items[next.item],
-        basmala: next.basmala,
-      );
-      // The append and the reload of what is ahead take turns; the check is
-      // made when it is this one's turn.
-      await _serial(() async {
-        if (epoch != _playlistEpoch || slots.length - 1 > _slot) return;
-        slots.add(next);
-        try {
-          await engine.append(source);
-        } on Object {
-          if (epoch == _playlistEpoch && slots.last == next) {
-            slots.removeLast();
+      while (wanted()) {
+        // Going past the queue's end (a next surah, another lap) waits until
+        // nothing is ahead, so a queue grows only when playback is there.
+        if (slots.length - 1 > _slot && _endsQueue(slots.last)) return;
+        final next = _after(slots.last);
+        if (next == null) return;
+        final source = await _resolver.resolve(
+          state.queue.items[next.item],
+          basmala: next.basmala,
+        );
+        // The append and the reload of what is ahead take turns; the check
+        // is made when it is this one's turn.
+        await _serial(() async {
+          if (!wanted()) return;
+          slots.add(next);
+          try {
+            await engine.append(source);
+          } on Object {
+            if (epoch == _playlistEpoch && slots.last == next) {
+              slots.removeLast();
+            }
+            rethrow;
           }
-          rethrow;
-        }
-        _applyPendingSeek();
-        // The playlist was replaced or reloaded while this was appended: the
-        // place is not wanted. If no load is under way (which would replace
-        // everything anyway) it is taken out again.
-        if (epoch != _playlistEpoch && !_busy && _slots.length - 1 <= _slot) {
-          await engine.removeAfter(_slot);
-        }
-      });
+          _applyPendingSeek();
+          // The playlist was replaced or reloaded while this was appended:
+          // the place is not wanted. If no load is under way (which would
+          // replace everything anyway) it is taken out again.
+          if (epoch != _playlistEpoch && !_busy && _slots.length - 1 <= _slot) {
+            await engine.removeAfter(_slot);
+          }
+        });
+      }
     } on Object catch (e) {
       AppLogger.debug('Recitation: next not loaded (${e.runtimeType})');
-      // A place waiting for this one can never be reached.
-      if (epoch == _playlistEpoch) _dropPendingSeek();
+      // A place waiting for the next one can never be reached.
+      if (epoch == _playlistEpoch && slots.length - 1 <= _slot) {
+        _dropPendingSeek();
+      }
     } finally {
       if (_fillingEpoch == epoch) _fillingEpoch = null;
     }
@@ -2088,6 +2152,7 @@ class RecitationController extends Notifier<RecitationState>
       basmalaPlaying: slot.basmala,
       position: Duration.zero,
       clearDuration: true,
+      basmalaLength: _basmalaLength,
       clearError: true,
       timeline: _timelineAt(slot.item),
     );
@@ -2145,6 +2210,8 @@ class RecitationController extends Notifier<RecitationState>
         basmala: slot.basmala,
         length: duration,
       );
+      // A basmala alone says little; its ayah's length follows.
+      _adoptLength(slot.item);
     }
     if (_pendingNearEndCheck && !_slots[_slot].basmala && length != null) {
       _pendingNearEndCheck = false;
@@ -2155,8 +2222,13 @@ class RecitationController extends Notifier<RecitationState>
         unawaited(_seekWithinItem(Duration.zero));
       }
     }
-    if (length != state.duration) {
-      state = state.copyWith(duration: length, clearDuration: length == null);
+    if (length != state.duration ||
+        (item.hasBasmala && _basmalaLength != state.basmalaLength)) {
+      state = state.copyWith(
+        duration: length,
+        clearDuration: length == null,
+        basmalaLength: _basmalaLength,
+      );
     }
     _rebuildTimeline();
     _publishItem();
@@ -2168,7 +2240,7 @@ class RecitationController extends Notifier<RecitationState>
   /// replaced. After a resume, a place within a second of the end of the item
   /// is dropped for the start; after a seek, it is kept inside the item.
   void _applyPendingSeek() {
-    final target = _pendingSeek;
+    var target = _pendingSeek;
     final item = state.item;
     final engine = _engine;
     if (target == null ||
@@ -2185,6 +2257,7 @@ class RecitationController extends Notifier<RecitationState>
       final length = state.duration;
       if (length == null) return;
       _pendingSeek = null;
+      target = _timeOfPending(slot.item, target, length);
       if (_pendingClamp) {
         final top = length - keepInside;
         final inside = top < Duration.zero ? Duration.zero : top;
@@ -2198,6 +2271,12 @@ class RecitationController extends Notifier<RecitationState>
     }
     final basmala = _basmalaLength;
     if (basmala == null) return;
+    final ayah = _lengths.exact(item);
+    target = _timeOfPending(
+      slot.item,
+      target,
+      state.duration ?? (ayah == null ? null : basmala + ayah),
+    );
     if (target < basmala) {
       _pendingSeek = null;
       unawaited(_seekWithinItem(target));
@@ -2212,6 +2291,61 @@ class RecitationController extends Notifier<RecitationState>
       _pendingSeek = null;
       state = state.copyWith(position: target);
       unawaited(engine.seek(target - basmala));
+    }
+  }
+
+  /// [target] as a time in the item [index], which is [length] long: a place
+  /// asked for on the bar is stretched back to the recording.
+  Duration _timeOfPending(int index, Duration target, Duration? length) {
+    if (!_pendingOnBar || index >= state.timeline.length) return target;
+    return state.timeline.timeAt(
+      index,
+      target,
+      length: length,
+      head: _basmalaLength,
+    );
+  }
+
+  /// How far the thumb may move, as a share of the bar, for the current item
+  /// to take its measured length.
+  static const double _unseenMove = 0.005;
+
+  /// Gives item [index], whose length the player has just said, that length on
+  /// the bar when the thumb would not visibly move (at the queue's start, or in
+  /// a long queue, so its total tightens as it is heard), or would move less
+  /// than by stretching the time already played over the old one (a length said
+  /// late). Else the item keeps its place and the time is stretched (D-229).
+  void _adoptLength(int index) {
+    final timeline = state.timeline;
+    // A place still waited for is one on the bar as it is now.
+    if (_pendingSeek != null ||
+        index != state.index ||
+        index >= timeline.length) {
+      return;
+    }
+    final item = state.queue.items[index];
+    final best = _lengths.lengthOf(item);
+    if (best == null || timeline.total <= Duration.zero) return;
+    final slot = timeline.lengthOf(index);
+    final total = timeline.total - slot + best.length;
+    if (total <= Duration.zero) return;
+    final at = timeline.offsetOf(index);
+    final within = state.position < best.length ? state.position : best.length;
+    double share(Duration place, Duration of) =>
+        place.inMicroseconds / of.inMicroseconds;
+    // Where the thumb was: the length just said was not yet laid over it.
+    final was = share(at + (within < slot ? within : slot), timeline.total);
+    final adopted = (share(at + within, total) - was).abs();
+    final kept = timeline.onBar(
+      index,
+      state.position,
+      length: best.length,
+      head: _basmalaLength,
+    );
+    final stretched = (share(at + kept, timeline.total) - was).abs();
+    final late = state.duration == null;
+    if (adopted <= _unseenMove || (late && adopted < stretched)) {
+      _held.replace(item, best);
     }
   }
 
@@ -2239,12 +2373,14 @@ class RecitationController extends Notifier<RecitationState>
       }
     }
     final lengths = <Duration?>[];
+    final heads = <Duration>[];
     var estimated = false;
     var known = Duration.zero;
     var knownCount = 0;
     for (final item in queue.items.take(count)) {
-      final length = _lengths.lengthOf(item);
+      final length = _laidLength(item);
       lengths.add(length?.length);
+      heads.add(length?.head ?? Duration.zero);
       if (length == null) continue;
       estimated = estimated || length.estimated;
       known += length.length;
@@ -2252,9 +2388,18 @@ class RecitationController extends Notifier<RecitationState>
     }
     if (knownCount == 0) return QueueTimeline.empty;
     final average = known ~/ knownCount;
-    return QueueTimeline([
-      for (final length in lengths) length ?? average,
-    ], estimated: estimated || knownCount < count);
+    return QueueTimeline(
+      [for (final length in lengths) length ?? average],
+      heads: heads,
+      estimated: estimated || knownCount < count,
+    );
+  }
+
+  /// The length [item] is laid out with: the first one known, kept still while
+  /// recordings are measured ([HeldLengths]).
+  ItemLength? _laidLength(RecitationItem item) {
+    final best = _lengths.lengthOf(item);
+    return best == null ? null : _held.of(item, best);
   }
 
   /// Gets the letters of each ayah, once, to estimate lengths with.
@@ -2265,6 +2410,8 @@ class RecitationController extends Notifier<RecitationState>
       _lengths
         ..lettersOf = lettersOf
         ..textReady();
+      // What was laid out without the text is laid out again, once.
+      _held.clear();
       _rebuildTimeline();
     } on Object catch (e) {
       AppLogger.debug(
@@ -2274,36 +2421,52 @@ class RecitationController extends Notifier<RecitationState>
   }
 
   /// Takes the length of [item], an ayah of a surah recording, from where its
-  /// ayah ends: the last ayah plays to the end of the recording, which only the
-  /// player knows. Returns 1 when it learnt one.
-  Future<int> _planLength(RecitationItem item) async {
-    if (_lengths.exact(item) != null) return 0;
+  /// ayah ends; the last one ends with the recording, whose length ships with
+  /// the app.
+  Future<void> _planLength(RecitationItem item) async {
+    if (_lengths.known(item) != null) return;
     try {
       final clip = await ref.read(surahClipOfProvider)(item);
-      final end = clip?.end;
-      if (clip == null || end == null) return 0;
-      _lengths.measured(item, basmala: false, length: end - clip.start);
-      return 1;
+      final end =
+          clip?.end ?? _lengths.tableOf(item.reciterId)?.surah(item.surah);
+      if (clip == null || end == null) return;
+      _lengths.planned(item, end - clip.start);
     } on Object {
       // The length is then estimated.
-      return 0;
     }
   }
 
-  /// Measures the saved recordings of the queue by their size, in the
-  /// background, so the lengths of what is already on the phone are exact.
+  /// Gets what the app knows of the lengths of [queue] before they are heard.
+  /// Awaited before a queue is shown, so it is laid out once. A length that
+  /// cannot be read is estimated.
+  Future<void> _loadLengths(RecitationQueue queue) async {
+    for (final reciter in {for (final item in queue.items) item.reciter}) {
+      try {
+        final table = await ref.read(durationTableProvider(reciter).future);
+        if (_disposed) return;
+        if (table != null) _lengths.addTable(reciter.id, table);
+      } on Object catch (e, s) {
+        AppLogger.recovered(e, s, 'Recitation lengths could not be read');
+      }
+    }
+    for (final item in queue.items) {
+      if (_disposed) return;
+      if (item.reciter.isSurahRecording) await _planLength(item);
+    }
+  }
+
+  /// Gets the lengths of the queue in the background: the app's own (of a
+  /// surah added to it), then the saved recordings' by their size.
   Future<void> _probeSaved() async {
     final queue = state.queue;
     if (queue.isEmpty || identical(_probedQueue, queue)) return;
     _probedQueue = queue;
+    await _loadLengths(queue);
+    if (_disposed || !identical(state.queue, queue)) return;
+    _rebuildTimeline();
     var changed = 0;
     for (final item in queue.items) {
-      if (item.reciter.isSurahRecording) {
-        // Its ayah is a part of a recording of the surah: the length is the
-        // timings', not the saved file's.
-        changed += await _planLength(item);
-        continue;
-      }
+      if (item.reciter.isSurahRecording) continue;
       for (final basmala in <bool>[if (item.hasBasmala) true, false]) {
         if (_disposed || !identical(state.queue, queue)) return;
         if (_lengths.exact(item, basmala: basmala) != null) continue;
@@ -2587,7 +2750,7 @@ class RecitationController extends Notifier<RecitationState>
         item.surah,
         (_) => items[first].ayah - 1,
       )) {
-        final known = _lengths.lengthOf(earlier);
+        final known = _laidLength(earlier);
         before += known?.length ?? average;
         estimated = estimated || (known?.estimated ?? true);
       }
@@ -2625,10 +2788,7 @@ class RecitationController extends Notifier<RecitationState>
       return (length: state.queueDuration, position: state.queuePosition);
     }
     var at =
-        bar.before +
-        state.timeline.offsetOf(state.index) -
-        state.timeline.offsetOf(bar.first) +
-        state.position;
+        bar.before + state.queuePosition - state.timeline.offsetOf(bar.first);
     if (at > bar.total) at = bar.total;
     final length = _shownLength(bar);
     return (

@@ -51,4 +51,47 @@ void main() {
     );
     expect(QueueTimeline([s(1)]), isNot(QueueTimeline([s(2)])));
   });
+
+  group('a place in an item whose true length differs from its place', () {
+    Duration s(int seconds) => Duration(seconds: seconds);
+    final timeline = QueueTimeline(
+      <Duration>[s(10), s(20)],
+      heads: <Duration>[Duration.zero, s(4)],
+    );
+
+    test('is stretched over it, and back', () {
+      expect(timeline.onBar(0, s(2), length: s(5)), s(4));
+      expect(timeline.timeAt(0, s(4), length: s(5)), s(2));
+    });
+
+    test('is itself while the length is not said, and never past it', () {
+      expect(timeline.onBar(0, s(2)), s(2));
+      expect(timeline.onBar(0, s(12)), s(10));
+    });
+
+    test('keeps the basmala and the ayah each on their own part', () {
+      // A 2 s basmala laid out as 4 s; then an ayah of 8 s laid out as 16 s.
+      expect(timeline.onBar(1, s(1), head: s(2)), s(2));
+      expect(timeline.onBar(1, s(2), head: s(2)), s(4));
+      expect(timeline.onBar(1, s(6), length: s(10), head: s(2)), s(12));
+      expect(timeline.timeAt(1, s(12), length: s(10), head: s(2)), s(6));
+      expect(timeline.timeAt(1, s(2), head: s(2)), s(1));
+    });
+  });
+
+  test('a held length gives way only to better knowledge', () {
+    ItemLength of(int seconds, int rank) => (
+      head: Duration.zero,
+      length: Duration(seconds: seconds),
+      estimated: rank == 0,
+      rank: rank,
+    );
+    final held = HeldLengths();
+    expect(held.of('a', of(10, 0)), of(10, 0));
+    expect(held.of('a', of(12, 0)), of(10, 0));
+    expect(held.of('a', of(8, 2)), of(8, 2));
+    expect(held.of('a', of(9, 1)), of(8, 2));
+    held.clear();
+    expect(held.of('a', of(9, 0)), of(9, 0));
+  });
 }

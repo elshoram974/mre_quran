@@ -85,6 +85,8 @@ Future<PlaylistsHarness> pumpPlaylistsApp(
   final container = ProviderContainer(
     overrides: [
       recitationEngineProvider.overrideWithValue(engine),
+      // The bar's lengths are what the fake player says.
+      durationTableProvider.overrideWith((ref, _) => null),
       ayahAudioStoreProvider.overrideWithValue(store ?? FakeAyahAudioStore()),
       recitationHandlerProvider.overrideWith(
         (ref) async => RecitationHandler(),

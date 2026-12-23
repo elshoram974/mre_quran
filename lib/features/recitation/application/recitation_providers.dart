@@ -7,6 +7,7 @@ import '../../mushaf/application/svg_page_providers.dart';
 import '../../mushaf/domain/mushaf_edition.dart';
 import '../../quran_text/application/ayah_texts_provider.dart';
 import '../../quran_text/application/tafsir_provider.dart';
+import '../data/duration_table.dart';
 import '../data/audio_host_health.dart';
 import '../data/ayah_audio_fetcher.dart';
 import '../data/ayah_audio_store.dart';
@@ -153,6 +154,12 @@ final clipMapProvider = FutureProvider<ClipMap>((ref) async {
 /// one for each surah. Tests override it.
 final surahTimingsProvider = FutureProvider.family<SurahTimings, Reciter>(
   (ref, reciter) => readSurahTimings(reciter),
+);
+
+/// The bundled lengths of [reciter]'s recordings, or null when the app ships
+/// none for him (D-229). Tests override it.
+final durationTableProvider = FutureProvider.family<DurationTable?, Reciter>(
+  (ref, reciter) => readDurationTable(reciter),
 );
 
 /// How [reciter] divides a queue of Hafs ayahs: by the count of his own

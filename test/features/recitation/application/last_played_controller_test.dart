@@ -47,6 +47,7 @@ void main() {
     container = ProviderContainer(
       overrides: [
         recitationEngineProvider.overrideWithValue(engine),
+        durationTableProvider.overrideWith((ref, _) => null),
         ayahAudioStoreProvider.overrideWithValue(store),
         recitationHandlerProvider.overrideWith(
           (ref) async => RecitationHandler(),

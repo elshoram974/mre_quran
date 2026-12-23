@@ -1,8 +1,12 @@
 import '../../quran_index/domain/quran_metadata.dart';
 import '../data/clip_cuts.dart';
+import '../data/duration_table.dart';
+import '../domain/audio_download.dart';
+import '../domain/queue_timeline.dart';
 import '../domain/recitation_item.dart';
 
-/// How long the recordings are: ones the player measured (exact), ones worked
+/// How long the recordings are: ones that ship with the app ([addTable] and
+/// [planned], D-229) or that the player measured (exact), ones worked
 /// out from a saved file's size (an estimate until the player confirms it:
 /// the size over the bit rate is right only for constant-bit-rate files with
 /// no tags), and estimates for the rest.
@@ -27,6 +31,8 @@ class ClipLengths {
   int? Function(AyahRef ayah)? lettersOf;
 
   final Map<String, Duration> _exact = <String, Duration>{};
+  final Map<String, Duration> _planned = <String, Duration>{};
+  final Map<String, DurationTable> _tables = <String, DurationTable>{};
   final Map<String, Duration> _sized = <String, Duration>{};
   final Map<String, Map<AyahRef, Duration>> _ayahsByReciter =
       <String, Map<AyahRef, Duration>>{};
@@ -47,6 +53,34 @@ class ClipLengths {
     _exact[_key(item, basmala)] = length;
     _sized.remove(_key(item, basmala));
     _sample(item, basmala, length);
+  }
+
+  /// Remembers that the ayah of [item] is [length] long as the app's own data
+  /// says, known before it is heard.
+  void planned(RecitationItem item, Duration length) {
+    if (length <= Duration.zero) return;
+    _planned[_key(item, false)] = length;
+    _sample(item, false, length);
+  }
+
+  /// The bundled lengths of [reciterId]'s recordings.
+  void addTable(String reciterId, DurationTable table) =>
+      _tables[reciterId] = table;
+
+  /// The bundled lengths of [reciterId]'s recordings, if added.
+  DurationTable? tableOf(String reciterId) => _tables[reciterId];
+
+  /// The length the app's own data gives [item]'s recording, or null.
+  Duration? known(RecitationItem item, {bool basmala = false}) {
+    final given = _planned[_key(item, basmala)];
+    if (given != null || item.reciter.isSurahRecording) return given;
+    final file = audioFileOf(item, basmala: basmala);
+    var length = _tables[item.reciterId]?.ayah(file.surah, file.ayah);
+    if (length == null || basmala) return length;
+    final (:start, :end) = ClipCuts.of(item);
+    if (end != null && end < length) length = end;
+    if (start != null) length -= start;
+    return length > Duration.zero ? length : null;
   }
 
   void _sample(RecitationItem item, bool basmala, Duration length) {
@@ -85,12 +119,14 @@ class ClipLengths {
   Duration? sized(RecitationItem item, {bool basmala = false}) =>
       _sized[_key(item, basmala)];
 
-  /// The length the player measured for the recording, or null.
+  /// The exact length of the recording: the app's own, else the one the
+  /// player measured; null when neither is known.
   Duration? exact(RecitationItem item, {bool basmala = false}) =>
-      _exact[_key(item, basmala)];
+      known(item, basmala: basmala) ?? _exact[_key(item, basmala)];
 
   /// Whether any recording of any item is known.
-  bool get anyKnown => _exact.isNotEmpty || _sized.isNotEmpty;
+  bool get anyKnown =>
+      _exact.isNotEmpty || _planned.isNotEmpty || _sized.isNotEmpty;
 
   /// Seconds per letter for [reciterId]: from their known recordings, else
   /// [defaultSecondsPerLetter].
@@ -120,43 +156,56 @@ class ClipLengths {
   /// The length of [item] (its basmala included) and whether it is an
   /// estimate. Null when nothing allows an estimate: the text is not loaded
   /// and the reciter has no known recording to go by.
-  ({Duration length, bool estimated})? lengthOf(RecitationItem item) {
+  ItemLength? lengthOf(RecitationItem item) {
     final ayah = _ayahLength(item);
     if (ayah == null) return null;
-    var length = ayah.length;
+    var head = Duration.zero;
     var estimated = ayah.estimated;
+    var rank = ayah.rank;
     if (item.hasBasmala) {
-      final known = exact(item, basmala: true);
-      final sized = known == null ? this.sized(item, basmala: true) : null;
-      if (known != null) {
-        length += known;
+      final heard = exact(item, basmala: true);
+      final sized = heard == null ? this.sized(item, basmala: true) : null;
+      if (heard != null) {
+        head = heard;
+        if (known(item, basmala: true) != null) rank += 2;
       } else if (sized != null) {
         estimated = true;
-        length += sized;
+        head = sized;
+        rank += 1;
       } else {
         estimated = true;
-        length += _seconds(basmalaLetters * secondsPerLetter(item.reciterId));
+        head = _seconds(basmalaLetters * secondsPerLetter(item.reciterId));
       }
     }
-    return (length: length, estimated: estimated);
+    return (
+      head: head,
+      length: head + ayah.length,
+      estimated: estimated,
+      rank: rank,
+    );
   }
 
-  ({Duration length, bool estimated})? _ayahLength(RecitationItem item) {
-    final known = exact(item);
-    if (known != null) return (length: known, estimated: false);
+  ({Duration length, bool estimated, int rank})? _ayahLength(
+    RecitationItem item,
+  ) {
+    final given = known(item);
+    if (given != null) return (length: given, estimated: false, rank: 2);
+    final heard = _exact[_key(item, false)];
+    if (heard != null) return (length: heard, estimated: false, rank: 0);
     final sized = this.sized(item);
-    if (sized != null) return (length: sized, estimated: true);
+    if (sized != null) return (length: sized, estimated: true, rank: 1);
     final letters = lettersOf?.call(item.ayahRef);
     if (letters != null && letters > 0) {
       return (
         length: _seconds(letters * secondsPerLetter(item.reciterId)),
         estimated: true,
+        rank: 0,
       );
     }
     final seen = _ayahsByReciter[item.reciterId];
     if (seen == null || seen.isEmpty) return null;
     final sum = seen.values.fold(Duration.zero, (a, b) => a + b);
-    return (length: sum ~/ seen.length, estimated: true);
+    return (length: sum ~/ seen.length, estimated: true, rank: 0);
   }
 
   static Duration _seconds(double seconds) =>

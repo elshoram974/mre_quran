@@ -73,6 +73,8 @@ Future<ListenPageHarness> pumpListenPage(
   final container = ProviderContainer(
     overrides: [
       recitationEngineProvider.overrideWithValue(engine),
+      // The bar's lengths are what the fake player says.
+      durationTableProvider.overrideWith((ref, _) => null),
       ayahAudioStoreProvider.overrideWithValue(audio),
       recitationHandlerProvider.overrideWith(
         (ref) async => RecitationHandler(),

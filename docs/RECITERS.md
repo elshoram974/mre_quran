@@ -39,6 +39,12 @@ only as a file per surah (mp3quran, quran.com, with timings). The player now has
 (`SurahRecording`, D-180); they are not added, and a reciter of one of them needs only a `Reciter`, a timings file and
 the checks below.
 
+## Recording lengths (D-229)
+
+After the audio audit finishes a reciter (or a file of theirs changes), run
+`python3 tool/build_audio_durations.py ../audio_audit/results` and commit `assets/recitation/durations/` with
+`lib/features/recitation/data/duration_tables.dart`.
+
 ## Voices that are one recording for each surah (D-180)
 
 Qalun, Ad-Douri and Shu'ba have no EveryAyah set. Their voices are mp3quran.net's files, `https://cdn.mp3quran.net/audio/<folder>/<surah as 001>.mp3`

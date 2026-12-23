@@ -47,6 +47,14 @@ abstract final class AppAssets {
   static String surahTimings(String reciterId) =>
       '$surahTimingsFolder/$reciterId.txt';
 
+  /// The folder of the bundled recording lengths, a file `<reciter id>.bin`
+  /// for each reciter measured (`tool/build_audio_durations.py`).
+  static const String audioDurationsFolder = 'assets/recitation/durations';
+
+  /// The recording lengths of the reciter with id [reciterId].
+  static String audioDurations(String reciterId) =>
+      '$audioDurationsFolder/$reciterId.bin';
+
   /// The privacy policy as hosted at `AppConfig.privacyPolicy`, bundled so it
   /// can be read, and agreed to, with no network.
   static const String privacyPolicy = 'assets/legal/privacy.html';

@@ -424,8 +424,8 @@ void main() {
         expect(elapsed(tester), target);
       });
 
-      testWidgets('the thumb keeps its share when the estimated total '
-          'changes under the finger', (tester) async {
+      testWidgets('neither the bar nor the thumb moves when another length is '
+          'heard under the finger', (tester) async {
         final h = await _openFive(tester, locale: locale);
         final box = tester.getRect(find.byType(Slider));
         final gesture = await tester.startGesture(at(box, 0.1));
@@ -433,10 +433,11 @@ void main() {
         await tester.pump();
         Slider slider() => tester.widget<Slider>(find.byType(Slider));
         final before = slider().value / slider().max;
-        // Another length is measured: the whole is now twice as long.
+        // The item is twice as long as it was laid out: the bar keeps its
+        // length.
         h.engine.length(const Duration(seconds: 40));
         await tester.pump();
-        expect(slider().max, 200000);
+        expect(slider().max, 100000);
         expect(slider().value / slider().max, closeTo(before, 0.001));
         await gesture.up();
         await _settle(tester);

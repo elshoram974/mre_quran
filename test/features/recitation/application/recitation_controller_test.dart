@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +16,7 @@ import 'package:mre_quran/features/recitation/application/recitation_engine.dart
 import 'package:mre_quran/features/recitation/application/recitation_handler.dart';
 import 'package:mre_quran/features/recitation/application/recitation_providers.dart';
 import 'package:mre_quran/features/recitation/data/ayah_audio_fetcher.dart';
+import 'package:mre_quran/features/recitation/data/duration_table.dart';
 import 'package:mre_quran/features/recitation/data/reciters_catalogue.dart';
 import 'package:mre_quran/features/recitation/application/playlists_providers.dart';
 import 'package:mre_quran/features/recitation/domain/clip_map.dart';
@@ -66,6 +68,7 @@ void main() {
     List<Playlist> playlists = const <Playlist>[],
     Random? random,
     LastPlayed? lastPlayed,
+    DurationTable? table,
   }) {
     lastPlayedRepo = MemoryLastPlayedRepository(lastPlayed);
     now = DateTime(2026, 1, 1, 22);
@@ -83,6 +86,8 @@ void main() {
     container = ProviderContainer(
       overrides: [
         recitationEngineProvider.overrideWithValue(engine),
+        // Lengths are what the engine reports, unless a test ships some.
+        durationTableProvider.overrideWith((ref, _) => table),
         ayahAudioStoreProvider.overrideWithValue(store),
         recitationHandlerProvider.overrideWith((ref) async {
           handlerBuilds++;
@@ -142,7 +147,7 @@ void main() {
     expect(current().status, RecitationStatus.playing);
     expect(current().index, 0);
     expect(engine.setCalls, hasLength(1));
-    expect(engine.playlist, hasLength(2));
+    expect(engine.playlist, hasLength(3));
     expect(handler.commands, controller());
 
     engine.stepTo(1);
@@ -361,7 +366,7 @@ void main() {
     build(initial: const RecitationPrefs(repeat: 2));
     await controller().playQueue(ayahs(2));
     await _pump();
-    expect(engine.playlist, hasLength(2));
+    expect(engine.playlist, hasLength(4));
 
     engine.stepTo(1);
     await _pump();
@@ -964,8 +969,8 @@ void main() {
         expect(current().queue.length, 5);
         expect(current().index, 0);
         expect(url(engine.setCalls.first), endsWith('/bismillah.mp3'));
-        expect(engine.playlist, hasLength(2));
-        expect(url(engine.playlist.last), endsWith('/113001.mp3'));
+        expect(engine.playlist, hasLength(4));
+        expect(url(engine.playlist[1]), endsWith('/113001.mp3'));
         expect(handler.mediaItem.value!.title, 'سورة س113');
 
         engine.stepTo(1);
@@ -1092,7 +1097,11 @@ void main() {
       build();
       await controller().playSurah(9);
       await _pump();
-      expect(engine.playlist, hasLength(2), reason: 'ayah 1 and ayah 2');
+      expect(
+        engine.playlist,
+        hasLength(4),
+        reason: 'basmala-less ayah 1 and the three after it',
+      );
       expect(url(engine.setCalls.first), endsWith('/009001.mp3'));
     });
   });
@@ -1136,24 +1145,76 @@ void main() {
       engine.stepTo(1);
       await _pump();
       engine.length(const Duration(seconds: 5));
-      // Item 0 is exact: basmala 3 s + ayah 5 s. One clip moves the rate only
-      // part of the way (5 s over 100 letters, weighed against 400 letters of
-      // the default), so the other four ayahs are 23.4 s each.
+      // Item 0, at the queue's start, takes its length: basmala 3 s + ayah
+      // 5 s. The other four keep the 28 s they were first laid out with.
       expect(current().timeline.lengthOf(0), const Duration(seconds: 8));
-      expect(
-        current().queueDuration!.inMilliseconds,
-        closeTo(8000 + 4 * 23400, 5),
-      );
+      expect(current().queueDuration, const Duration(seconds: 8 + 4 * 28));
       expect(current().queueEstimated, isTrue);
 
-      // Hearing the others makes it exact.
+      // Hearing the others, shorter than thought, does not move the bar.
       for (var i = 1; i < 5; i++) {
         engine.stepTo(i + 1);
         await _pump();
         engine.length(const Duration(seconds: 6));
+        expect(current().queueDuration, const Duration(seconds: 8 + 4 * 28));
       }
-      expect(current().queueDuration, const Duration(seconds: 8 + 4 * 6));
+    });
+
+    test('the bar stands still and never goes back while clips are heard '
+        'shorter and longer than thought', () async {
+      build();
+      await controller().playQueue(ayahs(6));
+      await _pump();
+      late final Duration total;
+      var last = Duration.zero;
+      for (var i = 0; i < 6; i++) {
+        if (i > 0) engine.stepTo(i);
+        await _pump();
+        // 40 percent off the estimate, one way and the other.
+        final length = Duration(seconds: i.isEven ? 17 : 39);
+        engine.length(length);
+        await _pump();
+        // The first takes its length at once, with the thumb at the start.
+        if (i == 0) total = current().queueDuration!;
+        expect(current().queueDuration, total);
+        for (var part = 0; part <= 4; part++) {
+          engine.tick(length * (part / 4));
+          final now = current().queuePosition;
+          if (i > 0) expect(now, greaterThanOrEqualTo(last));
+          expect(
+            now,
+            lessThanOrEqualTo(
+              current().timeline.offsetOf(i) + current().timeline.lengthOf(i),
+            ),
+          );
+          last = now;
+        }
+      }
+    });
+
+    test('shipped lengths are the layout, and it is no estimate', () async {
+      // 5 s for every ayah, in the table's 20 ms units.
+      final units = Uint16List(6236)..fillRange(0, 6236, 250);
+      build(table: DurationTable(units.buffer.asUint8List(), surahs: false));
+      await controller().playQueue(ayahs(3));
+      await _pump();
+      expect(current().queueDuration, const Duration(seconds: 15));
       expect(current().queueEstimated, isFalse);
+      engine.length(const Duration(seconds: 5));
+      engine.tick(const Duration(seconds: 2));
+      expect(current().queuePosition, const Duration(seconds: 2));
+    });
+
+    test('a jump of 15 seconds inside the item is 15 seconds of it', () async {
+      build();
+      await controller().playQueue(ayahs(3));
+      await _pump();
+      engine.stepTo(1);
+      await _pump();
+      engine.length(const Duration(seconds: 100));
+      engine.tick(const Duration(seconds: 20));
+      await controller().skipBy(const Duration(seconds: 15));
+      expect(engine.lastSeek, const Duration(seconds: 35));
     });
 
     test('is unknown only while nothing is known', () async {
@@ -1180,11 +1241,9 @@ void main() {
         await _pump();
         engine.length(const Duration(seconds: 10));
         engine.tick(const Duration(seconds: 4));
-        expect(current().queuePosition, const Duration(seconds: 14));
-        expect(
-          current().timeline.positionOf(current().index, current().position),
-          current().queuePosition,
-        );
+        // Item 1 keeps the 28 s it was laid out with: 4 of its 10 s are 11.2
+        // of them, after the 10 s of item 0.
+        expect(current().queuePosition, const Duration(milliseconds: 21200));
       },
     );
 
@@ -1199,6 +1258,60 @@ void main() {
       engine.tick(const Duration(seconds: 2));
       expect(current().queuePosition, const Duration(seconds: 5));
     });
+
+    test('a queue played again is laid out from what was heard', () async {
+      build();
+      await controller().playQueue(ayahs(3));
+      await _pump();
+      for (var i = 0; i < 3; i++) {
+        if (i > 0) engine.stepTo(i);
+        await _pump();
+        engine.length(const Duration(seconds: 7));
+      }
+      await controller().stop();
+      await controller().playQueue(ayahs(3));
+      await _pump();
+      expect(current().queueDuration, const Duration(seconds: 21));
+      expect(current().queueEstimated, isFalse);
+    });
+
+    test(
+      'shipped lengths are laid out once, from a start in the middle',
+      () async {
+        final units = Uint16List(6236)..fillRange(0, 6236, 250);
+        build(table: DurationTable(units.buffer.asUint8List(), surahs: false));
+        final seen = <Duration?>{};
+        container.listen(
+          recitationControllerProvider.select((s) => s.queueDuration),
+          (_, total) => seen.add(total),
+        );
+        await controller().playQueue(ayahs(4), startIndex: 2);
+        await _pump();
+        expect(seen.nonNulls, [const Duration(seconds: 20)]);
+        expect(current().queuePosition, const Duration(seconds: 10));
+        await controller().changeReciter(RecitersCatalogue.byId('husary')!);
+        await _pump();
+        expect(seen.nonNulls, [const Duration(seconds: 20)]);
+      },
+    );
+
+    test(
+      'a surah added to the queue leaves what was laid out as it was',
+      () async {
+        build();
+        await controller().playSurah(113);
+        await _pump();
+        final before = current().timeline;
+        for (var i = 1; i <= 6; i++) {
+          engine.stepTo(i);
+          await _pump();
+        }
+        expect(current().item!.surah, 114);
+        for (var i = 0; i < before.length; i++) {
+          expect(current().timeline.lengthOf(i), before.lengthOf(i));
+        }
+      },
+    );
 
     test('a saved file is measured by its size, not estimated', () async {
       build();
@@ -1229,14 +1342,16 @@ void main() {
         engine.length(const Duration(seconds: 10));
         await _pump();
         final timeline = current().timeline;
-        final target = timeline.offsetOf(2) + const Duration(seconds: 4);
+        // Two fifths into item 2.
+        final into = timeline.lengthOf(2) * 0.4;
+        final target = timeline.offsetOf(2) + into;
 
         engine.loadGate = Completer<void>();
         final seeking = controller().seekInQueue(target);
         await _pump();
         // The jump is under way, and the bar is already at the target.
         expect(current().index, 2);
-        expect(current().position, const Duration(seconds: 4));
+        expect(current().position, into);
         expect(current().queuePosition, target);
         engine.tick(Duration.zero);
         expect(current().queuePosition, target, reason: 'no snap back');
@@ -1244,14 +1359,10 @@ void main() {
         await seeking;
         engine.length(const Duration(seconds: 10));
         await _pump();
+        // It is 10 s long in truth: two fifths of it, and the bar stays.
         expect(engine.lastSeek, const Duration(seconds: 4));
-        // Hearing the clip refines the estimates before it: the place in the
-        // item is the same, and the bar follows the new layout.
         expect(current().position, const Duration(seconds: 4));
-        expect(
-          current().queuePosition,
-          current().timeline.offsetOf(2) + const Duration(seconds: 4),
-        );
+        expect(current().queuePosition, target);
       },
     );
 
@@ -1260,8 +1371,11 @@ void main() {
       await controller().playQueue(ayahs(4));
       await _pump();
       engine.length(const Duration(seconds: 10));
+      final timeline = current().timeline;
       await controller().seekInQueue(
-        current().timeline.offsetOf(2) + const Duration(seconds: 9),
+        timeline.offsetOf(2) +
+            timeline.lengthOf(2) -
+            const Duration(milliseconds: 1),
       );
       await _pump();
       // The item is 8 s long in truth: the place lands inside it.
@@ -1743,7 +1857,7 @@ void main() {
       build();
       await controller().playQueue(ayahs(4));
       await _pump();
-      expect(engine.playlist, hasLength(2));
+      expect(engine.playlist, hasLength(4));
       await controller().setRepeat(3);
       await _pump();
       expect(engine.removedAfter, [0]);
@@ -2000,11 +2114,11 @@ void main() {
         ]),
       );
       await _pump();
-      expect(engine.playlist, hasLength(2));
+      expect(engine.playlist, hasLength(3));
       await controller().setRepeat(2);
       await _pump();
       expect(engine.removedAfter, [0]);
-      expect(engine.playlist, hasLength(2));
+      expect(engine.playlist, hasLength(4));
       expect(
         path(engine.playlist[1]),
         matches(RegExp(r'(bismillah|0/0)\.mp3$')),
@@ -2031,7 +2145,7 @@ void main() {
         await reloading;
         await _pump();
         // The place now playing, then its own second play.
-        expect(engine.playlist, hasLength(3));
+        expect(engine.playlist, hasLength(5));
         expect(path(engine.playlist[2]), endsWith('/3/2.mp3'));
         engine.stepTo(2);
         await _pump();
@@ -2091,7 +2205,7 @@ void main() {
     expect(current().queue.length, greaterThan(5), reason: 'loaded ahead');
     expect(current().timeline.length, 5);
     expect(current().queueDuration, total);
-    expect(engine.playlist.length, 7, reason: 'gapless into the next');
+    expect(engine.playlist.length, 9, reason: 'gapless into the next');
 
     engine.stepTo(6);
     await _pump();
@@ -2774,14 +2888,18 @@ void main() {
         await playSurahEnd();
         await controller().jumpTo(1);
         await _pump();
-        expect(engine.playlist, hasLength(2), reason: 'the next one is loaded');
+        expect(
+          engine.playlist,
+          hasLength(4),
+          reason: 'the next ones are loaded',
+        );
         await controller().startSleepTimer(SleepTimerSpec.endOfSurah);
         await _pump();
         expect(engine.playlist, hasLength(1));
         // Cancelled, the places ahead come back.
         controller().cancelSleepTimer();
         await _pump();
-        expect(engine.playlist, hasLength(2));
+        expect(engine.playlist, hasLength(4));
       },
     );
 
