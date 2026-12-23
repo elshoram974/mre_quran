@@ -84,6 +84,19 @@ void main() {
     },
   );
 
+  test('a token not deleted is tried again', () async {
+    await run();
+    push.take();
+    push.stops = false;
+    await run(wanted: false);
+    expect(push.take(), ['-all', '-lang_ar', 'stop']);
+    push.stops = true;
+    await run(wanted: false);
+    expect(push.take(), ['stop']);
+    await run(wanted: false);
+    expect(push.calls, isEmpty);
+  });
+
   test('a join that fails is tried again', () async {
     push.online = false;
     await run();

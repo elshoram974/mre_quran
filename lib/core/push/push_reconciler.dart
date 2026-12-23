@@ -60,7 +60,10 @@ class PushReconciler {
     final topics = wanted && allowed
         ? pushTopics(language: language, debugBuild: debugBuild)
         : const <String>{};
-    if (topics.isEmpty && record.asked.isEmpty) return;
+    // A kept token hash with nothing asked is a token still to be deleted.
+    if (topics.isEmpty && record.asked.isEmpty && record.tokenHash == null) {
+      return;
+    }
 
     final asked = {...record.asked};
     final joined = {...record.joined};
@@ -95,8 +98,12 @@ class PushReconciler {
       if (await platform.unsubscribe(topic)) asked.remove(topic);
     }
     if (topics.isEmpty) {
-      if (await platform.stop()) asked.clear();
-      tokenHash = null;
+      if (await platform.stop()) {
+        asked.clear();
+        tokenHash = null;
+      } else {
+        tokenHash ??= '';
+      }
     }
     await keep();
   }

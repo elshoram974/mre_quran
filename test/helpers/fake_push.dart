@@ -10,6 +10,8 @@ class FakePush implements PushPlatform {
   /// Whether joining, leaving and stopping are answered with success.
   bool online = true;
 
+  bool stops = true;
+
   String? currentToken = 'token-1';
   String? held;
   final calls = <String>[];
@@ -46,7 +48,7 @@ class FakePush implements PushPlatform {
   @override
   Future<bool> stop() async {
     calls.add('stop');
-    return online;
+    return online && stops;
   }
 
   @override
