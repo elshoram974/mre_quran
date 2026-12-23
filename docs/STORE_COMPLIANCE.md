@@ -15,7 +15,7 @@ What the app asks for, when, and why. Check this list before each release.
 | Vibration (`VIBRATE`) | Android | Not asked (normal permission) | Counting adhkar, finishing a step | The person can switch it off in Settings |
 | Motion sensors (accelerometer, magnetometer; on iOS also Core Motion's device motion, for the calibrated magnetic field) | Android, iOS | Only while the Qibla page is open; no permission is asked | Shows which way the phone points and how it is tilted | Read on the device, never stored or sent. `sensors_plus` declares no permission on Android. On iOS `CMMotionManager` needs no authorisation, so no prompt appears; `NSMotionUsageDescription` is still in `ios/Runner/Info.plist` (Arabic · English), because `sensors_plus` also carries Core Motion's altimeter (its barometer), which iOS guards with that key and which ends the app if reached without it. The app never reads the barometer. The screen's rotation, read for the compass, needs no permission either |
 | Media playback (foreground service `mediaPlayback`, `WAKE_LOCK`) | Android | Not asked (normal permissions) | Only while a recitation plays | Keeps the recitation playing with the screen off and shows the media notification with its play, pause and skip buttons | **Google Play asks for a foreground-service declaration** for `mediaPlayback`. Use: "plays the Quran recitation the person starts". The service (audio_service) stops when playback ends. The adhan and the prayer alarms use their own `mediaPlayback` services |
-| Push messages (`com.google.android.c2dm.permission.RECEIVE`, `ACCESS_NETWORK_STATE`; iOS `aps-environment`) | Android with Google services, iOS | Nothing is asked. Messages come only once notifications are already allowed and «App announcements» (Settings, Privacy) is on, its default | Announcements from the app (`docs/PUSH.md`) | Apple 4.5.4: never required, no sensitive data, no promotion or marketing (that needs an explicit opt-in), and the switch is the opt-out |
+| Push messages (`com.google.android.c2dm.permission.RECEIVE`, `ACCESS_NETWORK_STATE`; iOS `aps-environment`) | Android with Google services, iOS | Nothing is asked. Messages come only once notifications are already allowed and «App news notifications» (Settings, Privacy) is on, its default | Announcements from the app (`docs/PUSH.md`) | Apple 4.5.4: never required, no sensitive data, no promotion or marketing (that needs an explicit opt-in), and the switch is the opt-out |
 | Internet | Android | Normal permission | Downloading offline Mushaf packs, the ayahs of a recitation when one is played or the person downloads it, and a surah of a tafsir when it is read | |
 
 Each feature that needs a permission says why in a dialog when it is turned on, or opened while on, without it,
@@ -150,7 +150,7 @@ release is live. It says:
 
 - The app can receive announcements through Google's Firebase Cloud Messaging (Apple's push service on iPhone; Huawei
   Push Kit on phones without Google services).
-- Only while notifications are allowed and «App announcements» is on, which it is by default. Then a random push token
+- Only while notifications are allowed and «App news notifications» is on, which it is by default. Then a random push token
   is registered with that service and the phone joins a general topic and one for the app's language. We keep no list
   of tokens or people, and nothing says who the person is.
 - Who processes it: Google, Apple or Huawei, as the service that delivers, which sees the token, the topics and the IP

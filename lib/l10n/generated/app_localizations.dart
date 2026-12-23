@@ -344,19 +344,19 @@ abstract class AppLocalizations {
   /// No description provided for @pushAnnouncements.
   ///
   /// In en, this message translates to:
-  /// **'App announcements'**
+  /// **'App news notifications'**
   String get pushAnnouncements;
 
   /// No description provided for @pushAnnouncementsDescription.
   ///
   /// In en, this message translates to:
-  /// **'Occasional notices about the app and special days. Shown only while notifications are allowed.'**
+  /// **'Occasional notices about the app and special days; prayer and adhkar alerts are not affected. Shown only while notifications are allowed.'**
   String get pushAnnouncementsDescription;
 
   /// No description provided for @pushChannelName.
   ///
   /// In en, this message translates to:
-  /// **'Announcements'**
+  /// **'App news'**
   String get pushChannelName;
 
   /// No description provided for @retry.

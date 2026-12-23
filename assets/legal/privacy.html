@@ -46,10 +46,17 @@
     color: var(--gold); text-decoration: none; border: 1px solid var(--line);
     border-radius: 999px; padding: 4px 16px; background: var(--card);
   }
-  section {
+  section { margin-top: 24px; scroll-margin-top: 12px; }
+  .card, .contents {
     background: var(--card); border: 1px solid var(--line); border-radius: 20px;
-    padding: 8px 24px 20px; margin-top: 16px;
+    padding: 4px 22px 14px; margin-top: 14px; scroll-margin-top: 12px;
   }
+  .contents { padding-block: 16px; }
+  .contents ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .contents a { display: block; text-decoration: none; border: 1px solid var(--line);
+    border-radius: 999px; padding: 4px 14px; font-size: .95rem; }
+  h3 { font-size: 1rem; margin: 18px 0 4px; }
+  li { margin-bottom: 6px; }
   section[lang="en"] { direction: ltr; text-align: left; }
   ul { padding-inline-start: 1.2em; }
   a { color: var(--gold); }
@@ -77,7 +84,22 @@
 
   <section id="ar" lang="ar">
     <h2>باختصار</h2>
-    <p>مصحفي يعمل على جهازك. لا حسابات، ولا إعلانات تجارية، ولا أدوات تحليل أو تتبّع، ولا نبيع بياناتك. لكن بعض الأمور تخرج من هاتفك: تقارير الأعطال (ويمكنك إيقافها)، واتصال الإعدادات عن بُعد من Google، واشتراك هاتفك في إعلانات التطبيق (ويمكنك إيقافه)، وفحص الإصلاحات السريعة، وما تحتاجه ميزات تستخدمها أنت (الموقع والخرائط والبحث والتنزيلات والبلاغات). كل ذلك مفصّل أدناه مع من يستقبله. وكل الاتصالات التي يجريها التطبيق مشفّرة (HTTPS).</p>
+    <p>مصحفي يعمل على جهازك.</p>
+    <ul>
+      <li>لا حسابات، ولا إعلانات تجارية.</li>
+      <li>لا أدوات تحليل أو تتبّع.</li>
+      <li>لا نبيع بياناتك.</li>
+      <li>كل الاتصالات التي يجريها التطبيق مشفّرة (HTTPS).</li>
+    </ul>
+    <h3>ما يخرج من هاتفك</h3>
+    <ul>
+      <li>تقارير الأعطال (ويمكنك إيقافها).</li>
+      <li>اتصال الإعدادات عن بُعد من Google.</li>
+      <li>اشتراك هاتفك في إشعارات أخبار التطبيق (ويمكنك إيقافه).</li>
+      <li>فحص الإصلاحات السريعة.</li>
+      <li>ما تحتاجه ميزات تستخدمها أنت: الموقع والخرائط والبحث والتنزيلات والبلاغات.</li>
+    </ul>
+    <p>كل ذلك مفصّل أدناه مع من يستقبله.</p>
 
     <h2>ما يُحفَظ على جهازك</h2>
     <ul>
@@ -88,9 +110,20 @@
     <p>تبقى على جهازك، وقد يدخل بعضها (ومنه مكانك المحفوظ) في النسخ الاحتياطي الذي يجريه نظام هاتفك لحسابك لدى Google أو Apple أو غيرهما إن فعّلته. وتُحذف بحذف التطبيق أو بمسح بياناته.</p>
 
     <h2>الموقع</h2>
-    <p><strong>لماذا الموقع الدقيق:</strong> لترتيب أقرب المساجد إليك ومعرفة الطريق إليها يلزم مكانك الفعلي (الموقع التقريبي يحدّده ضمن مساحة نحو ٣ كيلومترات مربعة)، ولتكون مواقيت الصلاة وبداية الصوم ونهايته (الإمساك والمغرب) واتجاه القبلة لمكانك أنت. تُحسب المواقيت على جهازك.</p>
-    <p><strong>متى يُقرأ:</strong> لا يُطلب إذن الموقع إلا حين تضغط أنت ما يحتاجه (مثل «استخدم موقعي»، أو تفعيل تنبيه صلاة قبل اختيار مكان). ولك أن تمنح الموقع التقريبي فقط، أو أن تختار مكانك على الخريطة أو بالمدينة دون أي إذن. وإذا استخدمت موقع هاتفك، يقرؤه التطبيق من جديد عند فتحه، دون أي نافذة، ما دام الإذن قائمًا، لتبقى المواقيت لمكانك. لا يُقرأ الموقع في الخلفية. ويمكنك سحب الإذن من إعدادات الهاتف في أي وقت.</p>
-    <p><strong>ما يخرج من الهاتف:</strong></p>
+    <h3>لماذا الموقع الدقيق</h3>
+    <ul>
+      <li>لترتيب أقرب المساجد إليك ومعرفة الطريق إليها يلزم مكانك الفعلي (الموقع التقريبي يحدّده ضمن مساحة نحو ٣ كيلومترات مربعة).</li>
+      <li>لتكون مواقيت الصلاة وبداية الصوم ونهايته (الإمساك والمغرب) واتجاه القبلة لمكانك أنت. تُحسب المواقيت على جهازك.</li>
+    </ul>
+    <h3>متى يُقرأ</h3>
+    <ul>
+      <li>لا يُطلب إذن الموقع إلا حين تضغط أنت ما يحتاجه (مثل «استخدم موقعي»، أو تفعيل تنبيه صلاة قبل اختيار مكان).</li>
+      <li>لك أن تمنح الموقع التقريبي فقط، أو أن تختار مكانك على الخريطة أو بالمدينة دون أي إذن.</li>
+      <li>إذا استخدمت موقع هاتفك، يقرؤه التطبيق من جديد عند فتحه، دون أي نافذة، ما دام الإذن قائمًا، لتبقى المواقيت لمكانك.</li>
+      <li>لا يُقرأ الموقع في الخلفية.</li>
+      <li>يمكنك سحب الإذن من إعدادات الهاتف في أي وقت.</li>
+    </ul>
+    <h3>ما يخرج من الهاتف</h3>
     <ul>
       <li><strong>تسمية المكان:</strong> يُرسَل مكانك مقرَّبًا إلى نحو ١٠٠ متر، ومعه لغة التطبيق، حين تحدّد مكانًا، وكذلك عند فتح التطبيق إن كنت انتقلت وأنت تستخدم موقع هاتفك. وحيث تتوفر خرائط Google (على iOS، وعلى أندرويد الذي فيه خدمات Google Play) يُرسَل أولًا إلى Geocoding API من Google (geocode.googleapis.com) ويحمل الطلب مفتاح خرائط التطبيق ومعرّف التطبيق ولا يحمل أي معرّف لك، وإن لم يردّ أو لم يتوفر يُرسَل إلى خدمة Nominatim التابعة لـ OpenStreetMap. وإن تعذّر الرد تُسأل خدمة تسمية الأماكن المدمجة في هاتفك (من Google على أندرويد ومن Apple على iOS) بالمكان كما حُفِظ (نحو ١٠ أمتار). يُحفَظ الاسم على جهازك مع مكانك، وتظهر «Google Maps» بجانبه إن كان من Google.</li>
       <li><strong>أقرب مسجد:</strong> يُرسَل مكانك، أو المكان الذي اخترته، مقرَّبًا إلى نحو ١٠٠ متر إلى خدمتَي Nominatim وOverpass لخرائط OpenStreetMap (خوادم overpass-api.de وprivate.coffee)، وإلى خدمة ملاحظات OpenStreetMap (api.openstreetmap.org) لعرض ما أبلغ عنه الناس حولك. وحيث تتوفر خرائط Google (على iOS، وعلى أندرويد الذي فيه خدمات Google Play) يُرسَل المكان المقرَّب نفسه، ومعه نطاق البحث ولغة التطبيق، إلى Places API من Google (places.googleapis.com) لعرض المساجد التي تعرفها خرائط Google. يحمل الطلب مفتاح خرائط التطبيق ومعرّف التطبيق، ولا يحمل أي معرّف لك. تبقى نتائج Google في الذاكرة ما دام التطبيق يعمل، ولا تُحفَظ على الجهاز. وحين تفتح مسجدًا من نتائج Google يُرسَل معرّفه في خرائط Google إلى Places API لمعرفة دورات المياه ومواقف السيارات فيه، بمفتاح خرائط التطبيق ومعرّفه، بلا أي معرّف لك.</li>
@@ -100,7 +133,12 @@
     <p>لا يُرسَل مع أي من ذلك اسم أو حساب، لكن كل خادم يرى عنوان IP الخاص بجهازك، وتخضع البيانات لديه لسياسته.</p>
 
     <h2>المساجد: الصور والبلاغات والاتجاهات</h2>
-    <p>حين تفتح مسجدًا قد يجلب التطبيق صورته من Wikidata وWikimedia Commons أو Panoramax إن أشارت إليها خريطة OpenStreetMap. وإن أبلغت عن مسجد ناقص أو أضفت تفاصيله، تُرسَل النقطة التي اخترتها واسم المسجد والتفاصيل وملاحظتك <strong>ملاحظةً علنية دائمة</strong> على OpenStreetMap بلا اسمك، يراها أي أحد، فلا تكتب فيها ما يخصّك. وحين تطلب الطريق، يُفتح Google Maps أو Apple Maps أو تطبيق الخرائط الذي تختاره بموقع المسجد، ويعمل وفق سياسته.</p>
+    <h3>الصور</h3>
+    <p>حين تفتح مسجدًا قد يجلب التطبيق صورته من Wikidata وWikimedia Commons أو Panoramax إن أشارت إليها خريطة OpenStreetMap.</p>
+    <h3>البلاغات</h3>
+    <p>إن أبلغت عن مسجد ناقص أو أضفت تفاصيله، تُرسَل النقطة التي اخترتها واسم المسجد والتفاصيل وملاحظتك <strong>ملاحظةً علنية دائمة</strong> على OpenStreetMap بلا اسمك، يراها أي أحد، فلا تكتب فيها ما يخصّك.</p>
+    <h3>الاتجاهات</h3>
+    <p>حين تطلب الطريق، يُفتح Google Maps أو Apple Maps أو تطبيق الخرائط الذي تختاره بموقع المسجد، ويعمل وفق سياسته.</p>
 
     <h2>ما يُنزَّل من الإنترنت</h2>
     <ul>
@@ -113,10 +151,26 @@
     <p>هذه تنزيلات ملفات: لا نرسل فيها معرّفًا لك، ويرى كل خادم عنوان IP الخاص بجهازك.</p>
 
     <h2>الإصلاحات السريعة (Shorebird)</h2>
-    <p>ليصل إصلاح الأخطاء دون انتظار المتجر، يسأل التطبيق عند فتحه خدمة Shorebird (api.shorebird.dev) إن كان لنسخته إصلاح، وينزّله إن وُجد. يُرسَل مع السؤال: معرّف التطبيق، ونسخته ورقم الإصلاح المثبّت، والمنصة ونوع المعالج، ومعرّف عشوائي لهذا التثبيت ينشئه Shorebird ولا يُشتق من جهازك، ويُستعمل لعدّ النسخ المثبّتة. ويرى الخادم عنوان IP. يزول المعرّف بحذف التطبيق أو بمسح بياناته. انظر <a href="https://shorebird.dev/privacy/">خصوصية Shorebird</a>.</p>
+    <p>ليصل إصلاح الأخطاء دون انتظار المتجر، يسأل التطبيق عند فتحه خدمة Shorebird (api.shorebird.dev) إن كان لنسخته إصلاح، وينزّله إن وُجد.</p>
+    <h3>ما يُرسَل مع السؤال</h3>
+    <ul>
+      <li>معرّف التطبيق، ونسخته ورقم الإصلاح المثبّت.</li>
+      <li>المنصة ونوع المعالج.</li>
+      <li>معرّف عشوائي لهذا التثبيت ينشئه Shorebird ولا يُشتق من جهازك، ويُستعمل لعدّ النسخ المثبّتة.</li>
+      <li>ويرى الخادم عنوان IP.</li>
+    </ul>
+    <p>يزول المعرّف بحذف التطبيق أو بمسح بياناته. انظر <a href="https://shorebird.dev/privacy/">خصوصية Shorebird</a>.</p>
 
     <h2>الإعدادات عن بُعد (Firebase Remote Config)</h2>
-    <p>يتصل التطبيق عند تشغيله بخدمة Firebase Remote Config من Google ليعرف إن كان تحديث مطلوبًا، وأي الميزات متاحة، وعنوان التواصل، ونسخة هذه السياسة. تُرسَل معه معرّف تثبيت Firebase (رقم عشوائي لهذا التثبيت)، ونسخة التطبيق، والمنصة ونسختها، واللغة، والدولة، والمنطقة الزمنية، وعنوان IP. لا يرتبط باسمك، ولا يُستخدم للإعلانات. تحتفظ Google بالمعرّف حتى يُطلب حذفه، ثم تزيله خلال مدة تصل إلى ١٨٠ يومًا. وفي هواتف هواوي والهواتف التي لا تتوفر فيها خدمات Google لا يبدأ هذا الاتصال قبل موافقتك على هذه السياسة. انظر <a href="https://firebase.google.com/support/privacy">خصوصية Firebase</a>.</p>
+    <p>يتصل التطبيق عند تشغيله بخدمة Firebase Remote Config من Google ليعرف إن كان تحديث مطلوبًا، وأي الميزات متاحة، وعنوان التواصل، ونسخة هذه السياسة.</p>
+    <h3>ما يُرسَل معه</h3>
+    <ul>
+      <li>معرّف تثبيت Firebase (رقم عشوائي لهذا التثبيت).</li>
+      <li>نسخة التطبيق، والمنصة ونسختها.</li>
+      <li>اللغة، والدولة، والمنطقة الزمنية، وعنوان IP.</li>
+    </ul>
+    <p>لا يرتبط باسمك، ولا يُستخدم للإعلانات. تحتفظ Google بالمعرّف حتى يُطلب حذفه، ثم تزيله خلال مدة تصل إلى ١٨٠ يومًا.</p>
+    <p>وفي هواتف هواوي والهواتف التي لا تتوفر فيها خدمات Google لا يبدأ هذا الاتصال قبل موافقتك على هذه السياسة. انظر <a href="https://firebase.google.com/support/privacy">خصوصية Firebase</a>.</p>
 
     <h2>تقارير الأعطال</h2>
     <p>مفعّلة افتراضيًا، ويمكنك إيقافها في أي وقت من الإعدادات (تقارير الأعطال). حين يتعطل التطبيق أو يقع فيه خطأ، يُرسَل تقرير إلى Firebase Crashlytics من Google لنعرف المشكلة ونصلحها. وفي هواتف هواوي والهواتف التي لا تتوفر فيها خدمات Google لا يُجمع شيء قبل موافقتك.</p>
@@ -130,12 +184,33 @@
     <p>حين تشارك آية نصًا أو صورة، تُصنع على جهازك وتذهب إلى التطبيق الذي تختاره أنت. وعلى iOS، إن اخترت «حفظ الصورة» يُضاف إلى مكتبة صورك؛ إذن الإضافة فقط، ولا يقرأ التطبيق صورك.</p>
 
     <h2>الإشعارات والأدوات والحساسات</h2>
-    <p><strong>إعلانات التطبيق:</strong> رسائل قليلة عن التطبيق والمناسبات، وليست إعلانات تجارية. تصلك فقط إن كانت الإشعارات مسموحة وكان «إعلانات التطبيق» مفعّلًا، وهو مفعّل افتراضيًا. عندها يُسجَّل لهاتفك رمز عشوائي (push token) لدى خدمة التوصيل: Firebase Cloud Messaging من Google (ومعها خدمة إشعارات Apple على iPhone)، أو Huawei Push Kit على الهواتف التي لا تتوفر فيها خدمات Google، ويشترك في موضوع عام وآخر للغة التطبيق. لا نحتفظ بقائمة بالرموز أو بالأشخاص. ترى الخدمة الرمز والمواضيع وعنوان IP. وحيث تُستخدم Huawei Push Kit تعالج Huawei أيضًا معرّفًا للتثبيت (AAID)، ومعرّف التطبيق ونسخته، ونوع الجهاز وطرازه ونسخة نظامه، ورمز الدولة، وأحداث الرسائل، وإحصاءات نجاح طلبات حزمتها التي تحتفظ بها ٥ سنوات (<a href="https://developer.huawei.com/consumer/en/doc/HMSCore-Guides/personal-data-0000001050166427">تفاصيل Huawei</a>).</p>
-    <p>التذكيرات والمنبهات إشعارات محلية يجدولها جهازك، ولا تمر بأي خادم. أدوات الشاشة الرئيسية تقرأ من بيانات التطبيق على الجهاز. وبوصلة القبلة تقرأ حساسات الحركة، ولا تغادر قراءاتها جهازك.</p>
+    <h3>إشعارات أخبار التطبيق</h3>
+    <p>رسائل قليلة عن التطبيق والمناسبات، وليست إعلانات تجارية.</p>
+    <ul>
+      <li>تصلك فقط إن كانت الإشعارات مسموحة وكان «إشعارات أخبار التطبيق» مفعّلًا، وهو مفعّل افتراضيًا.</li>
+      <li>عندها يُسجَّل لهاتفك رمز عشوائي (push token) لدى خدمة التوصيل: Firebase Cloud Messaging من Google (ومعها خدمة إشعارات Apple على iPhone)، أو Huawei Push Kit على الهواتف التي لا تتوفر فيها خدمات Google.</li>
+      <li>ويشترك في موضوع عام وآخر للغة التطبيق.</li>
+      <li>لا نحتفظ بقائمة بالرموز أو بالأشخاص.</li>
+      <li>ترى الخدمة الرمز والمواضيع وعنوان IP.</li>
+    </ul>
+    <h3>على هواتف Huawei Push Kit</h3>
+    <p>تعالج Huawei أيضًا:</p>
+    <ul>
+      <li>معرّفًا للتثبيت (AAID).</li>
+      <li>معرّف التطبيق ونسخته.</li>
+      <li>نوع الجهاز وطرازه ونسخة نظامه، ورمز الدولة.</li>
+      <li>أحداث الرسائل.</li>
+      <li>إحصاءات نجاح طلبات حزمتها، وتحتفظ بها ٥ سنوات.</li>
+    </ul>
+    <p><a href="https://developer.huawei.com/consumer/en/doc/HMSCore-Guides/personal-data-0000001050166427">تفاصيل Huawei</a></p>
+    <h3>التذكيرات والمنبهات</h3>
+    <p>إشعارات محلية يجدولها جهازك، ولا تمر بأي خادم.</p>
+    <h3>الأدوات والحساسات</h3>
+    <p>أدوات الشاشة الرئيسية تقرأ من بيانات التطبيق على الجهاز. وبوصلة القبلة تقرأ حساسات الحركة، ولا تغادر قراءاتها جهازك.</p>
 
     <h2>الاحتفاظ وسحب الموافقة والحذف</h2>
     <ul>
-      <li>أوقف تقارير الأعطال من الإعدادات، وأوقف إعلانات التطبيق من الإعدادات ثم الخصوصية (فيُلغى الاشتراك ويُحذف الرمز)، واسحب إذن الموقع أو الإشعارات من إعدادات الهاتف.</li>
+      <li>أوقف تقارير الأعطال من الإعدادات، وأوقف إشعارات أخبار التطبيق من الإعدادات ثم الخصوصية (فيُلغى الاشتراك ويُحذف الرمز)، واسحب إذن الموقع أو الإشعارات من إعدادات الهاتف.</li>
       <li>لسحب موافقتك على هذه السياسة كلها: احذف التطبيق، فيتوقف كل جمع وتُحذف بياناته من جهازك (ونسخ النظام الاحتياطية تديرها من حسابك).</li>
       <li>لطلب حذف ما يتصل بتثبيتك لدى Google، أو ما أرسلته إلينا برسالة، راسلنا. تقارير الأعطال تُحذف تلقائيًا بعد ٩٠ يومًا. ملاحظات OpenStreetMap علنية ويُطلب حذفها من OpenStreetMap.</li>
     </ul>
@@ -151,7 +226,22 @@
 
   <section id="en" lang="en">
     <h2>In short</h2>
-    <p>Mushafi works on your device. There are no accounts, no advertising, no analytics or tracking, and we do not sell your data. Some things do leave your phone: crash reports (you can turn them off), Google's remote settings connection, your phone's registration for app announcements (you can turn it off), the check for quick fixes, and what the features you use need (location, maps, search, downloads, reports). Each is set out below with who receives it. Every connection the app makes is encrypted (HTTPS).</p>
+    <p>Mushafi works on your device.</p>
+    <ul>
+      <li>No accounts, and no advertising.</li>
+      <li>No analytics or tracking.</li>
+      <li>We do not sell your data.</li>
+      <li>Every connection the app makes is encrypted (HTTPS).</li>
+    </ul>
+    <h3>What leaves your phone</h3>
+    <ul>
+      <li>Crash reports (you can turn them off).</li>
+      <li>Google's remote settings connection.</li>
+      <li>Your phone's registration for app news notifications (you can turn it off).</li>
+      <li>The check for quick fixes.</li>
+      <li>What the features you use need: location, maps, search, downloads, reports.</li>
+    </ul>
+    <p>Each is set out below with who receives it.</p>
 
     <h2>Kept on your device</h2>
     <ul>
@@ -162,9 +252,20 @@
     <p>These stay on your device. Some, including the saved place, may be part of the backup your phone's system makes to your Google, Apple or other account if you turned that on. They are removed when you delete the app or clear its data.</p>
 
     <h2>Location</h2>
-    <p><strong>Why precise location:</strong> listing the nearest mosques in the right order and showing the way to them needs your actual position (approximate location only places you within an area of about 3 square kilometres), and it keeps prayer times, the start and end of the fast (imsak and maghrib) and the Qibla direction those of your own place. Prayer times are worked out on your device.</p>
-    <p><strong>When it is read:</strong> the location permission is asked only when you press something that needs it (such as “Use my location”, or turning a prayer alert on before a place is chosen). You may grant approximate location only, or choose your place on the map or by city with no permission at all. Once you use your phone's location, the app reads it again when it opens, with no dialog, while the permission stands, so the times stay right for where you are. Location is never read in the background. You can withdraw the permission in the phone's settings at any time.</p>
-    <p><strong>What leaves the phone:</strong></p>
+    <h3>Why precise location</h3>
+    <ul>
+      <li>Listing the nearest mosques in the right order and showing the way to them needs your actual position (approximate location only places you within an area of about 3 square kilometres).</li>
+      <li>It keeps prayer times, the start and end of the fast (imsak and maghrib) and the Qibla direction those of your own place. Prayer times are worked out on your device.</li>
+    </ul>
+    <h3>When it is read</h3>
+    <ul>
+      <li>The location permission is asked only when you press something that needs it (such as “Use my location”, or turning a prayer alert on before a place is chosen).</li>
+      <li>You may grant approximate location only, or choose your place on the map or by city with no permission at all.</li>
+      <li>Once you use your phone's location, the app reads it again when it opens, with no dialog, while the permission stands, so the times stay right for where you are.</li>
+      <li>Location is never read in the background.</li>
+      <li>You can withdraw the permission in the phone's settings at any time.</li>
+    </ul>
+    <h3>What leaves the phone</h3>
     <ul>
       <li><strong>Naming the place:</strong> your place, rounded to about 100 m, with the app's language, is sent when you set a place, and also when the app opens after you have moved, if you use your phone's location. Where Google Maps is available (on iOS, and on Android with Google Play services) it is sent first to Google's Geocoding API (geocode.googleapis.com); the request carries the app's Maps key and app identifier, and no identifier of you. When Google does not answer, or is not available, it is sent to OpenStreetMap's Nominatim service. When that cannot answer either, your phone's built-in place naming (Google's on Android, Apple's on iOS) is asked with the place as saved (about 10 m). The name is saved on your device with your place, and «Google Maps» is shown beside it when Google gave it.</li>
       <li><strong>Nearest mosque:</strong> your place, or the one you chose, rounded to about 100 m, is sent to OpenStreetMap's Nominatim and Overpass services (the overpass-api.de and private.coffee servers), and to OpenStreetMap's notes service (api.openstreetmap.org) to show what people have reported around you. Where Google Maps is available (on iOS, and on Android with Google Play services), the same rounded place, with the search distance and the app's language, is also sent to Google's Places API (places.googleapis.com) to list the mosques Google Maps knows. The request carries the app's Maps key and app identifier, and no identifier of you. Google's results stay in memory while the app runs and are not saved on the device. When you open a mosque found by Google, its Google Maps identifier is sent to the Places API to learn about its toilets and parking, with the app's Maps key and identifier and no identifier of you.</li>
@@ -174,7 +275,12 @@
     <p>No name or account goes with any of this, but every server sees your device's IP address, and what it receives is covered by its own policy.</p>
 
     <h2>Mosques: photos, reports and directions</h2>
-    <p>When you open a mosque, the app may fetch its photo from Wikidata and Wikimedia Commons or Panoramax if OpenStreetMap points to one. If you report a missing mosque or add its details, the point you chose, the name, the details and your comment are sent as a <strong>public, lasting note</strong> on OpenStreetMap without your name, which anyone can see, so write nothing about yourself in it. When you ask for the way, Google Maps, Apple Maps or the maps app you choose opens at the mosque, under its own policy.</p>
+    <h3>Photos</h3>
+    <p>When you open a mosque, the app may fetch its photo from Wikidata and Wikimedia Commons or Panoramax if OpenStreetMap points to one.</p>
+    <h3>Reports</h3>
+    <p>If you report a missing mosque or add its details, the point you chose, the name, the details and your comment are sent as a <strong>public, lasting note</strong> on OpenStreetMap without your name, which anyone can see, so write nothing about yourself in it.</p>
+    <h3>Directions</h3>
+    <p>When you ask for the way, Google Maps, Apple Maps or the maps app you choose opens at the mosque, under its own policy.</p>
 
     <h2>What is downloaded</h2>
     <ul>
@@ -187,10 +293,26 @@
     <p>These are file downloads: we send nothing that identifies you, and each server sees your device's IP address.</p>
 
     <h2>Quick fixes (Shorebird)</h2>
-    <p>So that a fix can reach you without waiting for the store, the app asks Shorebird (api.shorebird.dev) when it opens whether its version has a fix, and downloads it if there is one. The request carries the app's identifier, its version and installed fix number, the platform and processor type, and a random identifier of this installation, made by Shorebird and not derived from your device, which is used to count installations. The server sees your IP address. The identifier goes when you delete the app or clear its data. See <a href="https://shorebird.dev/privacy/">Shorebird's privacy policy</a>.</p>
+    <p>So that a fix can reach you without waiting for the store, the app asks Shorebird (api.shorebird.dev) when it opens whether its version has a fix, and downloads it if there is one.</p>
+    <h3>What goes with the request</h3>
+    <ul>
+      <li>The app's identifier, its version and installed fix number.</li>
+      <li>The platform and processor type.</li>
+      <li>A random identifier of this installation, made by Shorebird and not derived from your device, which is used to count installations.</li>
+      <li>The server sees your IP address.</li>
+    </ul>
+    <p>The identifier goes when you delete the app or clear its data. See <a href="https://shorebird.dev/privacy/">Shorebird's privacy policy</a>.</p>
 
     <h2>Remote settings (Firebase Remote Config)</h2>
-    <p>When the app starts it asks Google's Firebase Remote Config whether an update is needed, which features are available, the contact address and this policy's version. With that go a Firebase installation ID (a random number for this install), the app version, the platform and its version, the language, country, time zone, and your IP address. It is not tied to your name and is not used for ads. Google keeps the ID until its deletion is asked for, then removes it within up to 180 days. On Huawei phones and phones without Google services this connection does not start before you agree to this policy. See <a href="https://firebase.google.com/support/privacy">Firebase privacy</a>.</p>
+    <p>When the app starts it asks Google's Firebase Remote Config whether an update is needed, which features are available, the contact address and this policy's version.</p>
+    <h3>What goes with it</h3>
+    <ul>
+      <li>A Firebase installation ID (a random number for this install).</li>
+      <li>The app version, the platform and its version.</li>
+      <li>The language, country, time zone, and your IP address.</li>
+    </ul>
+    <p>It is not tied to your name and is not used for ads. Google keeps the ID until its deletion is asked for, then removes it within up to 180 days.</p>
+    <p>On Huawei phones and phones without Google services this connection does not start before you agree to this policy. See <a href="https://firebase.google.com/support/privacy">Firebase privacy</a>.</p>
 
     <h2>Crash reports</h2>
     <p>On by default; you can turn them off at any time in the settings (Crash reports). When the app crashes or hits an error, a report goes to Google's Firebase Crashlytics so we can find and fix the problem. On Huawei phones and phones without Google services nothing is collected before you agree.</p>
@@ -204,12 +326,33 @@
     <p>When you share an ayah as text or as a picture, it is made on your device and goes to the app you pick. On iOS, if you choose “Save Image” it is added to your photo library; the permission is to add only, and the app never reads your photos.</p>
 
     <h2>Notifications, widgets and sensors</h2>
-    <p><strong>App announcements:</strong> a few messages about the app and occasions, never commercial advertising. They reach you only while notifications are allowed and “App announcements” is on, which it is by default. Your phone then gets a random push token from the delivering service: Google's Firebase Cloud Messaging (with Apple's push service on iPhone), or Huawei Push Kit on phones without Google services, and joins a general topic and one for the app's language. We keep no list of tokens or people. The service sees the token, the topics and your IP address. Where Huawei Push Kit is used, Huawei also processes an installation ID (AAID), the app's identifier and version, the device type, model and system version, the country code, message events, and statistics on the success of its SDK's calls, which it keeps for 5 years (<a href="https://developer.huawei.com/consumer/en/doc/HMSCore-Guides/personal-data-0000001050166427">Huawei's details</a>).</p>
-    <p>Reminders and alarms are local notifications scheduled by your device; they go through no server. Home-screen widgets read the app's data on the device. The Qibla compass reads the motion sensors, and the readings never leave your device.</p>
+    <h3>App news notifications</h3>
+    <p>A few messages about the app and occasions, never commercial advertising.</p>
+    <ul>
+      <li>They reach you only while notifications are allowed and “App news notifications” is on, which it is by default.</li>
+      <li>Your phone then gets a random push token from the delivering service: Google's Firebase Cloud Messaging (with Apple's push service on iPhone), or Huawei Push Kit on phones without Google services.</li>
+      <li>It joins a general topic and one for the app's language.</li>
+      <li>We keep no list of tokens or people.</li>
+      <li>The service sees the token, the topics and your IP address.</li>
+    </ul>
+    <h3>Where Huawei Push Kit is used</h3>
+    <p>Huawei also processes:</p>
+    <ul>
+      <li>An installation ID (AAID).</li>
+      <li>The app's identifier and version.</li>
+      <li>The device type, model and system version, and the country code.</li>
+      <li>Message events.</li>
+      <li>Statistics on the success of its SDK's calls, which it keeps for 5 years.</li>
+    </ul>
+    <p><a href="https://developer.huawei.com/consumer/en/doc/HMSCore-Guides/personal-data-0000001050166427">Huawei's details</a></p>
+    <h3>Reminders and alarms</h3>
+    <p>Local notifications scheduled by your device; they go through no server.</p>
+    <h3>Widgets and sensors</h3>
+    <p>Home-screen widgets read the app's data on the device. The Qibla compass reads the motion sensors, and the readings never leave your device.</p>
 
     <h2>Keeping, withdrawing and deleting</h2>
     <ul>
-      <li>Turn crash reports off in the settings, turn app announcements off under Settings, Privacy (the topics are left and the token deleted), and withdraw the location or notification permission in the phone's settings.</li>
+      <li>Turn crash reports off in the settings, turn app news notifications off under Settings, Privacy (the topics are left and the token deleted), and withdraw the location or notification permission in the phone's settings.</li>
       <li>To withdraw your agreement to this policy as a whole, delete the app: all collection stops and its data leaves your device (system backups are managed from your account).</li>
       <li>To ask for deletion of what is tied to your install at Google, or of what you sent us in a message, write to us. Crash reports are deleted on their own after 90 days. OpenStreetMap notes are public, and their removal is asked of OpenStreetMap.</li>
     </ul>
@@ -223,5 +366,29 @@
     <p>Or by email: <a href="mailto:riyadm2001@gmail.com">riyadm2001@gmail.com</a></p>
   </section>
 </main>
+<!-- On the web only: the app reads the headings itself. -->
+<script>
+  document.querySelectorAll('section[lang]').forEach(function (section) {
+    var contents = document.createElement('nav');
+    var list = document.createElement('ul');
+    contents.className = 'contents';
+    contents.appendChild(list);
+    var card;
+    Array.from(section.childNodes).forEach(function (node) {
+      if (node.nodeName === 'H2') {
+        card = document.createElement('div');
+        card.className = 'card';
+        card.id = section.lang + '-' + (list.children.length + 1);
+        section.appendChild(card);
+        var link = document.createElement('a');
+        link.href = '#' + card.id;
+        link.textContent = node.textContent;
+        list.appendChild(document.createElement('li')).appendChild(link);
+      }
+      if (card) card.appendChild(node);
+    });
+    section.insertBefore(contents, section.firstChild);
+  });
+</script>
 </body>
 </html>

@@ -3538,7 +3538,7 @@ for each prayer stand.
 
 ## D-221: Announcements by push, only for who allows notifications (2026-12-23)
 
-The app receives push messages (`docs/PUSH.md`); a sender app comes later. One switch, «App announcements» in
+The app receives push messages (`docs/PUSH.md`); a sender app comes later. One switch, «App news notifications» in
 Settings, Privacy, on by default. It works only once notifications are already allowed: nothing is asked for it, at
 launch or when switched. A phone that never joined and may not says nothing to the service: token auto-init is off in
 the manifest and `Info.plist`. Switched off, the phone leaves its topics and deletes its token. A debug build joins

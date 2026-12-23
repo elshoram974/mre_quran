@@ -645,7 +645,7 @@ void main() {
         overrides: [pushPlatformProvider.overrideWithValue(FakePush())],
       );
       expect(repository.settings.announcementsEnabled, isTrue);
-      await tester.tap(find.text('إعلانات التطبيق'));
+      await tester.tap(find.text('إشعارات أخبار التطبيق'));
       await tester.pumpAndSettle();
       expect(repository.settings.announcementsEnabled, isFalse);
     });
@@ -654,7 +654,7 @@ void main() {
       tester,
     ) async {
       await _pump(tester, const PrivacySettingsPage());
-      expect(find.text('إعلانات التطبيق'), findsNothing);
+      expect(find.text('إشعارات أخبار التطبيق'), findsNothing);
     });
 
     testWidgets('opens the policy inside the app', (tester) async {

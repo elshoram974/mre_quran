@@ -89,8 +89,11 @@ class _Markup extends ConsumerWidget {
         color: theme.colorScheme.onSurface,
         height: AppTokens.policyLineHeight,
       ),
-      customStylesBuilder: (element) =>
-          element.localName == 'a' ? {'color': link} : null,
+      customStylesBuilder: (element) => switch (element.localName) {
+        'h3' => {'color': link, 'font-size': '1em', 'margin': '1em 0 0.25em'},
+        'a' => {'color': link},
+        _ => null,
+      },
       onTapUrl: (url) async {
         final uri = Uri.tryParse(url);
         if (uri != null && uri.hasScheme) {
