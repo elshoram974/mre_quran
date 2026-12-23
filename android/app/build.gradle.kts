@@ -59,6 +59,8 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         manifestPlaceholders["ANDROID_MAPS_API_KEY"] = mapsApiKey
+        manifestPlaceholders["HUAWEI_APP_ID"] =
+            providers.gradleProperty("huaweiAppId").orNull.orEmpty()
     }
 
     signingConfigs {
@@ -93,6 +95,9 @@ dependencies {
     // the Flutter plugins.
     implementation(platform("com.google.firebase:firebase-bom:${rootProject.project(":firebase_core").properties["FirebaseSDKVersion"]}"))
     implementation("com.google.firebase:firebase-messaging")
+    // Push messages on phones without Google's services (D-222). Set up by the
+    // app id in gradle.properties alone: no Huawei Gradle plugin, no config file.
+    implementation("com.huawei.hms:push:6.13.0.302")
     // The plain Kotlin rules (MissedRings) are tested on the computer.
     testImplementation("junit:junit:4.13.2")
 }

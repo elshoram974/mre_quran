@@ -127,6 +127,18 @@
             android:name=".PluginTaps"
             android:authorities="${applicationId}.plugintaps"
             android:exported="false" />
+        <!-- Huawei's push messages; see HmsMessageService.kt (D-222). The SDK
+             reads the app's id here. -->
+        <meta-data
+            android:name="com.huawei.hms.client.appid"
+            android:value="appid=${HUAWEI_APP_ID}" />
+        <service
+            android:name=".HmsMessageService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.huawei.push.action.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
         <!-- Plans the prayers again without the app open, when the plan runs
              low or the time zone changed; see Replan.kt. -->
         <service

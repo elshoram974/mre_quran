@@ -160,6 +160,21 @@ The policy in `mre_quran_global` (ar and en) must say, before it ships, and `pri
 - Messages are information about the app and occasions, never advertising.
 - The «Notifications» section's "local, through no server" now holds for reminders and alarms only.
 
+## Huawei Push Kit (D-222)
+
+The SDK (`com.huawei.hms:push`) is in the one Android build both stores get. The app calls it only on a phone without
+Firebase Cloud Messaging, in a build that was given `huaweiAppId`. Two of the SDK's content providers
+(`AGConnectInitializeProvider`, `aaid.InitProvider`) still start with the app on every phone; automatic token
+registration is off (no `push_kit_auto_init_enabled`). When used, Huawei processes an app instance id (AAID), the push
+token, the topic names, app id, package and versions, device type and model, system version, country code, message
+events, and statistics on the success of the SDK's calls, which it keeps 5 years ([Huawei's
+list](https://developer.huawei.com/consumer/en/doc/HMSCore-Guides/personal-data-0000001050166427)).
+Before the first release that carries the id: name Push Kit, its provider and these data in the privacy policy and
+AppGallery's privacy form; in Google Play's Data safety form check *Device or other IDs* still covers it. The manifest
+gains no permission the person sees: only the app's own signature permissions for Push Kit's receivers and provider.
+The SDK's `HmsMsgService` is exported without a permission; its handler takes messages only from HMS Core's package.
+The app never asks HMS Core to install or update itself (Google Play forbids an app fetching an APK).
+
 ## Before a release
 
 1. `aapt dump permissions` on the release APK must list only the rows above (plus plugin normal permissions).
