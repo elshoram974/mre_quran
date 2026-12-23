@@ -145,8 +145,8 @@ Google Maps Platform terms that the mosques' list must keep to; check after any 
 
 ## Before the release that carries push (D-221)
 
-The policy in `mre_quran_global` (ar and en) must say, before it ships, and `privacyPolicyVersion` must go up (in
-`AppConfig` and Remote Config's `privacy_policy_version`):
+Policy version 3 says it (published 23 December 2026). Set Remote Config's `privacy_policy_version` to 3 when the
+release is live. It says:
 
 - The app can receive announcements through Google's Firebase Cloud Messaging (Apple's push service on iPhone; Huawei
   Push Kit on phones without Google services).

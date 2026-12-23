@@ -3569,3 +3569,11 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
   types](https://developer.huawei.com/consumer/en/doc/HMSCore-Guides/funtion-description-0000001050148080)); it does
   for a notification message, which the system draws. If tests on a Huawei phone show messages lost while the app is
   closed, the sender and the contract must give Huawei a notification message instead.
+
+## D-223: Privacy policy 3, and Google's services asked before Firebase is used for push (2026-12-23)
+
+- **Asked:** the owner: publish the policy for push and raise its version; tell a phone with Google's services from
+  one without, whatever its brand says; be able to send an announcement now.
+- **Decision:** policy 3 covers announcements (Firebase, Apple, Huawei) and the place ID sent when a Google mosque is
+  opened. Push uses Firebase only when `GoogleApiAvailability` answers success, else Huawei where it can. Neither the
+  brand nor the installing store is read. A notice written in the Firebase console is drawn with the app open too.
