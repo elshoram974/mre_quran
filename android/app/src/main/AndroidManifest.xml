@@ -54,6 +54,13 @@
         <meta-data
             android:name="firebase_messaging_auto_init_enabled"
             android:value="false" />
+        <!-- How the system draws a notice written in the Firebase console. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_mre" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="announcements" />
         <meta-data
             android:name="com.google.android.geo.API_KEY"
             android:value="${ANDROID_MAPS_API_KEY}" />

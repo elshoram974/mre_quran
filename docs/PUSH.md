@@ -33,6 +33,12 @@ Routes allowed: the app's top pages only, `/reader`, `/listen`, `/tools`, `/pray
 - Never a promotion or advertising: the switch is on by default, and Apple 4.5.4 asks for an explicit opt-in for
   those.
 
+## Before the sender app: the consoles
+
+A notice written in the Firebase console (Messaging, to a topic) reaches Android and iPhone without the contract: one
+language, no route, and the system draws it while the app is closed. On Android with the app open,
+`PushMessagingService` draws it from its title and body. Huawei phones are sent to from AppGallery Connect.
+
 ## Who gets it
 
 Topics, so no token is stored anywhere: `all`, `lang_ar`, `lang_en`. A debug build joins only `debug`, so tests
