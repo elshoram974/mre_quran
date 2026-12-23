@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../domain/mushaf_edition.dart';
+import 'close_hint.dart';
 import 'flip/book_flip.dart';
 import 'mushaf_cover.dart';
 
@@ -28,6 +29,8 @@ class ClosingBook extends StatefulWidget {
     required this.edition,
     required this.spread,
     required this.page,
+    required this.pageCount,
+    this.placeHint,
     required this.builder,
     required this.canClose,
     required this.onClose,
@@ -41,6 +44,12 @@ class ClosingBook extends StatefulWidget {
 
   /// The page the book is on. A change from elsewhere opens a closed book.
   final int page;
+
+  /// Number of pages, to know the last one.
+  final int pageCount;
+
+  /// Places the closing hint over the book; at its foot when not given.
+  final Widget Function(Widget hint)? placeHint;
 
   /// Builds the open book, which hands its ends to [BookEdges].
   final Widget Function(BookEdges edges) builder;
@@ -66,6 +75,13 @@ class _ClosingBookState extends State<ClosingBook>
 
   final GlobalKey _live = GlobalKey();
 
+  /// The time of the hint shown on reaching either end.
+  late final AnimationController _hint = AnimationController(
+    vsync: this,
+    duration: AppTokens.closeHintLife,
+    animationBehavior: AnimationBehavior.preserve,
+  );
+
   /// The end closed or closing, null while the book is open.
   BookEnd? _end;
 
@@ -81,16 +97,42 @@ class _ClosingBookState extends State<ClosingBook>
   /// Where the finger took hold of the closed front cover, while it holds it.
   double? _held;
 
+  /// The end [page] is at, or null inside the book.
+  BookEnd? _endAt(int page, {required bool spread}) => page <= (spread ? 2 : 1)
+      ? BookEnd.front
+      : (page > widget.pageCount - (spread ? 2 : 1) ? BookEnd.back : null);
+
+  /// Tells how the book closes, each time the reader comes to an end of it.
+  void _tell() {
+    if (_endAt(widget.page, spread: widget.spread) != null &&
+        widget.canClose()) {
+      _hint.forward(from: 0);
+    } else {
+      _hint.value = 0;
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _tell();
+  }
+
   @override
   void didUpdateWidget(ClosingBook old) {
     super.didUpdateWidget(old);
     if (old.page != widget.page && _end != null) _reset();
+    if (_endAt(old.page, spread: old.spread) !=
+        _endAt(widget.page, spread: widget.spread)) {
+      _tell();
+    }
   }
 
   @override
   void dispose() {
     _closing.dispose();
     _over.dispose();
+    _hint.dispose();
     _pages?.dispose();
     super.dispose();
   }
@@ -137,6 +179,7 @@ class _ClosingBookState extends State<ClosingBook>
     if (_end != null || !widget.canClose()) return false;
     _picture();
     widget.onClose();
+    _hint.value = 0;
     setState(() => _end = end);
     return true;
   }
@@ -260,7 +303,14 @@ class _ClosingBookState extends State<ClosingBook>
         excluding: !open,
         child: Opacity(
           opacity: open || _peeking ? 1 : 0,
-          child: RepaintBoundary(key: _live, child: widget.builder(this)),
+          child: RepaintBoundary(
+            key: _live,
+            // A touch on the book puts the hint away.
+            child: Listener(
+              onPointerDown: (_) => _hint.value = 0,
+              child: widget.builder(this),
+            ),
+          ),
         ),
       ),
     );
@@ -273,6 +323,9 @@ class _ClosingBookState extends State<ClosingBook>
         fit: StackFit.expand,
         children: [
           live,
+          if (open)
+            if (_endAt(widget.page, spread: widget.spread) case final at?)
+              (widget.placeHint ?? _atFoot)(CloseHint(end: at, life: _hint)),
           if (end != null)
             Semantics(
               button: true,
@@ -306,6 +359,9 @@ class _ClosingBookState extends State<ClosingBook>
       ),
     );
   }
+
+  static Widget _atFoot(Widget hint) =>
+      Align(alignment: AlignmentDirectional.bottomCenter, child: hint);
 
   /// The book [_closing] of the way shut in a room of [size].
   Widget _book(Size size, BookEnd end) {

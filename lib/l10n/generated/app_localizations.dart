@@ -9516,6 +9516,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'One time for all the fasting reminders'**
   String get fastingTimeShared;
+
+  /// No description provided for @mushafCloseHintFront.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe right to left to close the Mushaf and see its cover'**
+  String get mushafCloseHintFront;
+
+  /// No description provided for @mushafCloseHintBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe left to right to close the Mushaf on its back'**
+  String get mushafCloseHintBack;
 }
 
 class _AppLocalizationsDelegate

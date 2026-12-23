@@ -5793,4 +5793,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get fastingTimeShared => 'الوقت واحد لكل تذكيرات الصيام';
+
+  @override
+  String get mushafCloseHintFront =>
+      'اسحب من اليمين للشمال لتغلق المصحف وترى غلافه';
+
+  @override
+  String get mushafCloseHintBack =>
+      'اسحب من الشمال لليمين لتغلق المصحف على ظهره';
 }

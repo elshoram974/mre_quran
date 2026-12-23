@@ -3377,3 +3377,10 @@ for each prayer stand.
 - **Decision:** `AppFoldSwitchTile` for the adhkar, weekly, fasting and after-prayer reminders. A row can be opened
   while off, to set it before turning it on. Which are open is kept by the page only, never saved. The fasts share one
   time, shown under each with a line saying so. The person's own reminders already open their form from the row.
+
+## D-206: The ends of the Mushaf say how it closes (2026-12-23)
+
+- **Asked:** the owner: a hint on the first and the last page, each time one is reached, saying which way to pull.
+- **Decision:** `CloseHint`, a small opaque pill at the page's foot (above the controls while they show) that takes no
+  touches, fades after `closeHintLife` and goes at a touch. It is not an `AppHint`: it comes every time and asks
+  nothing.

@@ -5814,4 +5814,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fastingTimeShared => 'One time for all the fasting reminders';
+
+  @override
+  String get mushafCloseHintFront =>
+      'Swipe right to left to close the Mushaf and see its cover';
+
+  @override
+  String get mushafCloseHintBack =>
+      'Swipe left to right to close the Mushaf on its back';
 }

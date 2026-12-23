@@ -38,6 +38,7 @@ class _BookState extends State<_Book> {
     edition: widget.edition,
     spread: widget.spread,
     page: page,
+    pageCount: _count,
     canClose: () => widget.canClose,
     onClose: () {},
     builder: (edges) => BookFlip(
@@ -161,6 +162,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(MushafCover), findsNothing);
     expect(_page(tester), _count);
+  });
+
+  testWidgets('each arrival at an end tells which way closes it, then goes', (
+    tester,
+  ) async {
+    const front = 'اسحب من اليمين للشمال لتغلق المصحف وترى غلافه';
+    const back = 'اسحب من الشمال لليمين لتغلق المصحف على ظهره';
+    Future<void> arrive(int page) async {
+      tester.state<_BookState>(find.byType(_Book)).show(page);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    await _pump(tester, const _Book(page: 3));
+    expect(find.text(front), findsNothing);
+    await arrive(1);
+    expect(find.text(front), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text(front), findsNothing);
+    await arrive(_count);
+    expect(find.text(back), findsOneWidget);
+    await arrive(3);
+    expect(find.text(back), findsNothing);
+    await arrive(1);
+    expect(find.text(front), findsOneWidget);
+    // A touch on the page puts it away.
+    await tester.tapAt(const Offset(100, 100));
+    await tester.pump();
+    expect(find.text(front), findsNothing);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('a short slow pull springs back', (tester) async {

@@ -3920,5 +3920,7 @@
   "alarmsBatteryNote": "Battery saving can stop an alarm or hold it back. Open the app's settings, then Battery, and choose Unrestricted (on some phones: No restrictions, or turn on Auto-start).",
   "mushafCoverTitle": "The Noble Quran",
   "mushafCoverOpen": "Open the Mushaf",
-  "fastingTimeShared": "One time for all the fasting reminders"
+  "fastingTimeShared": "One time for all the fasting reminders",
+  "mushafCloseHintFront": "Swipe right to left to close the Mushaf and see its cover",
+  "mushafCloseHintBack": "Swipe left to right to close the Mushaf on its back"
 }

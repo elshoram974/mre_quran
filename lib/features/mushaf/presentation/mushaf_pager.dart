@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import '../../../core/widgets/app_snack_bar.dart';
 
@@ -578,6 +579,8 @@ class _PagerBodyState extends ConsumerState<_PagerBody> {
         edition: edition,
         spread: spread,
         page: page,
+        pageCount: _pageCount,
+        placeHint: (hint) => _HintPlace(child: hint),
         canClose: () => ref.read(ayahSelectionProvider) == null,
         onClose: () => ref.read(readerImmersiveProvider.notifier).hide(),
         builder: (edges) => BookFlip(
@@ -757,5 +760,39 @@ class _PagerBodyState extends ConsumerState<_PagerBody> {
       for (final turn in turns)
         for (var i = 0; i < shown; i++) first + turn * shown + i,
     ].where((near) => near >= 1 && near <= _pageCount);
+  }
+}
+
+/// Keeps the closing hint at the page's foot, above the reader's controls
+/// while they show. Only this follows the bars.
+class _HintPlace extends ConsumerWidget {
+  const _HintPlace({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final immersive = ref.watch(readerImmersiveProvider);
+    // The system's inset is already kept clear around the pages; what is left
+    // over it is the tab bar.
+    final view = View.of(context);
+    final bar = math.max(
+      0.0,
+      MediaQuery.paddingOf(context).bottom -
+          view.viewPadding.bottom / view.devicePixelRatio,
+    );
+    return Align(
+      alignment: AlignmentDirectional.bottomCenter,
+      child: Padding(
+        padding: EdgeInsetsDirectional.only(
+          start: AppTokens.spaceMedium,
+          end: AppTokens.spaceMedium,
+          bottom: immersive
+              ? AppTokens.spaceTiny
+              : bar + AppTokens.readerControlsLift + AppTokens.closeHintLift,
+        ),
+        child: child,
+      ),
+    );
   }
 }

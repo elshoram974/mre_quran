@@ -43,6 +43,12 @@ abstract final class AppTokens {
   /// large text keeps the full width of the row.
   static const double stackTextScale = 1.5;
 
+  /// How long the closing hint stays at an end of the Mushaf.
+  static const Duration closeHintLife = Duration(seconds: 5);
+
+  /// How far over the reader's controls the closing hint stands.
+  static const double closeHintLift = 72;
+
   /// Closing, opening or turning over the whole Mushaf.
   static const Duration motionBook = Duration(milliseconds: 750);
 
