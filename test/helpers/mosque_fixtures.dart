@@ -58,6 +58,23 @@ class FakeGoogleMosqueSource implements GoogleMosqueSource {
     if (failure case final failure?) throw failure;
     return mosques;
   }
+
+  /// What the details of each place say; nothing for a place not in it.
+  Map<String, GoogleMosqueDetails> byPlace = {};
+
+  /// When set, every details request fails with it.
+  Object? detailsFailure;
+
+  /// The places whose details were asked for.
+  final List<String> opened = [];
+
+  @override
+  Future<GoogleMosqueDetails> details(String placeId) async {
+    opened.add(placeId);
+    if (detailsFailure case final failure?) throw failure;
+    const GoogleMosqueDetails none = (facilities: {}, attributions: []);
+    return byPlace[placeId] ?? none;
+  }
 }
 
 /// A mosque source that answers from [byRadius] and keeps what it was asked.

@@ -16,6 +16,7 @@ class Mosque {
     this.names = const {},
     this.address,
     this.facilities = const {},
+    this.googleFacilities = const {},
     this.phone,
     this.website,
     this.openingHours,
@@ -59,6 +60,11 @@ class Mosque {
   /// says nothing of is left out.
   final Map<MosqueFacility, bool> facilities;
 
+  /// The same as Google Maps says it, kept apart from [facilities]: Google's
+  /// terms ask that its content is never mixed with another source's, and
+  /// nothing of it may go to OpenStreetMap (D-142).
+  final Map<MosqueFacility, bool> googleFacilities;
+
   /// Its telephone number, as the map writes it.
   final String? phone;
 
@@ -92,6 +98,9 @@ class Mosque {
   /// Whether its name and place are Google's, which are shown only with
   /// Google's name and on Google's map.
   bool get fromGoogle => placeId != null;
+
+  /// Whether OpenStreetMap has it, alone or with Google Maps ([fromGoogle]).
+  bool get onOpenStreetMap => mapEntry != null;
 
   /// Its entry on OpenStreetMap, which is what a report may be about: what
   /// Google says of a mosque is never sent there. Null when only Google has
@@ -227,6 +236,9 @@ enum MosqueFacility {
   /// Toilets.
   toilets,
 
+  /// Water to drink.
+  drinkingWater,
+
   /// A place where women pray.
   womenArea,
 
@@ -241,16 +253,22 @@ enum MosqueFacility {
 
   /// Reads the facilities from a mosque's OpenStreetMap [tags]. Only the
   /// ones the map has a settled tag for are read: `wudu` or `ablution`,
-  /// `toilets`, `wheelchair` (`limited` counts as yes).
+  /// `toilets` (or an accessible one, `toilets:wheelchair`), `drinking_water`,
+  /// `female` (women are served there) and `wheelchair` (`limited` counts as
+  /// yes). Any other value says nothing.
   static Map<MosqueFacility, bool> fromTags(Map<String, Object?> tags) {
     bool? yesNo(Object? value) => switch (value) {
       'yes' || 'limited' || 'designated' => true,
       'no' => false,
       _ => null,
     };
+    // No accessible toilet is not the same as no toilet.
+    final accessible = yesNo(tags['toilets:wheelchair']) ?? false;
     return {
       wudu: ?(yesNo(tags['wudu']) ?? yesNo(tags['ablution'])),
-      toilets: ?yesNo(tags['toilets']),
+      toilets: ?(yesNo(tags['toilets']) ?? (accessible ? true : null)),
+      drinkingWater: ?yesNo(tags['drinking_water']),
+      womenArea: ?yesNo(tags['female']),
       wheelchair: ?yesNo(tags['wheelchair']),
     };
   }
@@ -260,7 +278,8 @@ enum MosqueFacility {
   String get noteWords => switch (this) {
     wudu => 'ablution (wudu) facilities',
     toilets => 'toilets (toilets=yes)',
-    womenArea => "women's prayer area",
+    drinkingWater => 'drinking water (drinking_water=yes)',
+    womenArea => "women's prayer area (female=yes)",
     wheelchair => 'wheelchair access (wheelchair=yes)',
     parking => 'parking',
     friday => 'Friday prayer (jumu\'ah)',

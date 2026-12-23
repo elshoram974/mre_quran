@@ -10,8 +10,12 @@ import 'map_services.dart';
 /// The Google services the app asks. Each is paused on its own: the owner may
 /// enable one and not the other, and a refusal of one must not stop the other.
 enum GoogleService {
-  /// Places API (New): Nearby Search, Autocomplete and Place Details.
+  /// Places API (New): Nearby Search, Autocomplete and a picked place's point.
   places('Places'),
+
+  /// Places API (New) Place Details of an opened mosque: dearer, with a quota
+  /// of its own, which must not stop the searches.
+  placeDetails('Place Details'),
 
   /// Geocoding API: a point's name.
   geocoding('Geocoding');

@@ -19,7 +19,17 @@ abstract interface class GoogleMosqueSource {
     int radius, {
     required String language,
   });
+
+  /// What Google Maps says the place [placeId] has, asked for the one mosque
+  /// the person opened. Throws [GoogleUnavailable] when it cannot be had.
+  Future<GoogleMosqueDetails> details(String placeId);
 }
+
+/// What Google Maps says of one mosque, and who besides Google says it.
+typedef GoogleMosqueDetails = ({
+  Map<MosqueFacility, bool> facilities,
+  List<PlaceAttribution> attributions,
+});
 
 /// [GoogleMosqueSource] over the Places API (New) Nearby Search.
 ///
@@ -28,8 +38,14 @@ abstract interface class GoogleMosqueSource {
 /// memory only and for [keep], and serves the searches made within
 /// [reuseMetres] of it.
 ///
+/// Toilets and parking would raise every search to the dearest price, with
+/// only 1,000 free a month. So they are asked for one mosque, when it is
+/// opened (Place Details Enterprise + Atmosphere, a billed call of its own),
+/// and that answer is kept the same way.
+///
 /// What is sent: the place searched around (rounded by the caller), the
-/// radius, the app's language, and the app's Maps key and identity.
+/// radius and the app's language, or the id of the mosque opened, and the
+/// app's Maps key and identity.
 class PlacesMosqueSource implements GoogleMosqueSource {
   /// Creates the source over [api], the one door to Google that every
   /// service shares; [clock] for tests.
@@ -41,6 +57,10 @@ class PlacesMosqueSource implements GoogleMosqueSource {
 
   /// The answers kept, the newest last.
   final List<_Answer> _answers = [];
+
+  /// The details of the mosques opened, by place id, the oldest first.
+  final Map<String, ({DateTime at, Future<GoogleMosqueDetails> details})>
+  _details = {};
 
   /// The most places one Nearby Search gives.
   static const int maxResults = 20;
@@ -57,7 +77,73 @@ class PlacesMosqueSource implements GoogleMosqueSource {
   /// The fields asked for, which set the price of a request.
   static const String fieldMask =
       'places.id,places.displayName,places.location,'
-      'places.shortFormattedAddress,places.attributions';
+      'places.shortFormattedAddress,places.attributions,'
+      'places.accessibilityOptions';
+
+  /// The fields asked of the one mosque opened.
+  static const String detailsMask = 'restroom,parkingOptions,attributions';
+
+  /// How many mosques' details are held at once.
+  static const int _heldDetails = 32;
+
+  @override
+  Future<GoogleMosqueDetails> details(String placeId) async {
+    final now = _clock();
+    _details.removeWhere((_, kept) => now.difference(kept.at).abs() >= keep);
+    final kept = _details[placeId];
+    if (kept != null) return kept.details;
+    final asked = _api.ask(
+      GoogleService.placeDetails,
+      method: 'GET',
+      uri: Uri.parse(
+        '${AppConfig.placesDetails}${Uri.encodeComponent(placeId)}',
+      ),
+      headers: const {'X-Goog-FieldMask': detailsMask},
+      parse: parseDetails,
+    );
+    _details[placeId] = (at: now, details: asked);
+    if (_details.length > _heldDetails) _details.remove(_details.keys.first);
+    try {
+      return await asked;
+    } on Object {
+      // Ignored: the entry holds the failed request itself.
+      unawaited(_details.remove(placeId)?.details);
+      rethrow;
+    }
+  }
+
+  /// Reads a Place Details answer. A field Google does not have is left out,
+  /// and so is parking when no kind of it is said to be there: the kinds it
+  /// names are not all there are.
+  static GoogleMosqueDetails parseDetails(String text) {
+    final json = jsonDecode(text);
+    if (json is! Map<String, Object?>) {
+      throw const FormatException('Not a Places answer');
+    }
+    final restroom = json['restroom'];
+    final parking = json['parkingOptions'];
+    return (
+      facilities: {
+        if (restroom is bool) MosqueFacility.toilets: restroom,
+        if (parking is Map && parking.values.contains(true))
+          MosqueFacility.parking: true,
+      },
+      attributions: _attributions(json['attributions']),
+    );
+  }
+
+  static List<PlaceAttribution> _attributions(Object? sources) => [
+    if (sources is List)
+      for (final source in sources)
+        if (source case {'provider': final String provider})
+          (
+            provider: provider,
+            uri: switch (source) {
+              {'providerUri': final String uri} => Uri.tryParse(uri),
+              _ => null,
+            },
+          ),
+  ];
 
   @override
   Future<List<Mosque>> around(
@@ -161,7 +247,6 @@ class PlacesMosqueSource implements GoogleMosqueSource {
         _ => '',
       };
       final address = place['shortFormattedAddress'];
-      final attributions = place['attributions'];
       return Mosque(
         id: 'google/$id',
         placeId: id,
@@ -169,18 +254,13 @@ class PlacesMosqueSource implements GoogleMosqueSource {
         longitude: longitude.toDouble(),
         names: name.isEmpty ? const {} : {language: name, '': name},
         address: address is String && address.isNotEmpty ? address : null,
-        attributions: [
-          if (attributions is List)
-            for (final source in attributions)
-              if (source case {'provider': final String provider})
-                (
-                  provider: provider,
-                  uri: switch (source) {
-                    {'providerUri': final String uri} => Uri.tryParse(uri),
-                    _ => null,
-                  },
-                ),
-        ],
+        googleFacilities: {
+          if (place['accessibilityOptions'] case {
+            'wheelchairAccessibleEntrance': final bool entrance,
+          })
+            MosqueFacility.wheelchair: entrance,
+        },
+        attributions: _attributions(place['attributions']),
       );
     }
     return null;

@@ -35,6 +35,7 @@ String mosqueFacilityName(AppLocalizations l10n, MosqueFacility facility) =>
     switch (facility) {
       MosqueFacility.wudu => l10n.mosqueFacilityWudu,
       MosqueFacility.toilets => l10n.mosqueFacilityToilets,
+      MosqueFacility.drinkingWater => l10n.mosqueFacilityDrinkingWater,
       MosqueFacility.womenArea => l10n.mosqueFacilityWomen,
       MosqueFacility.wheelchair => l10n.mosqueFacilityWheelchair,
       MosqueFacility.parking => l10n.mosqueFacilityParking,
@@ -45,6 +46,7 @@ String mosqueFacilityName(AppLocalizations l10n, MosqueFacility facility) =>
 IconData mosqueFacilityIcon(MosqueFacility facility) => switch (facility) {
   MosqueFacility.wudu => Icons.water_drop_outlined,
   MosqueFacility.toilets => Icons.wc_outlined,
+  MosqueFacility.drinkingWater => Icons.local_drink_outlined,
   MosqueFacility.womenArea => Icons.woman_outlined,
   MosqueFacility.wheelchair => Icons.accessible_outlined,
   MosqueFacility.parking => Icons.local_parking_outlined,

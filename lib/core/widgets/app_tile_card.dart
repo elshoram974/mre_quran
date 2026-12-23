@@ -17,6 +17,7 @@ class AppTileCard extends StatelessWidget {
     super.key,
     required this.title,
     this.subtitle,
+    this.footer,
     this.icon,
     this.leading,
     this.trailing,
@@ -28,6 +29,9 @@ class AppTileCard extends StatelessWidget {
 
   /// The line under [title].
   final String? subtitle;
+
+  /// Anything small under [subtitle], such as where the row comes from.
+  final Widget? footer;
 
   /// Icon at the start, shown in a badge.
   final IconData? icon;
@@ -50,7 +54,7 @@ class AppTileCard extends StatelessWidget {
     final stacked =
         (start != null || end != null) &&
         MediaQuery.textScalerOf(context).scale(1) >= AppTokens.stackTextScale;
-    final text = _TileText(title: title, subtitle: subtitle);
+    final text = _TileText(title: title, subtitle: subtitle, footer: footer);
     return AppCard(
       padding: const EdgeInsetsDirectional.symmetric(
         horizontal: AppTokens.cardPadding,
@@ -97,10 +101,15 @@ class AppTileCard extends StatelessWidget {
 }
 
 class _TileText extends StatelessWidget {
-  const _TileText({required this.title, required this.subtitle});
+  const _TileText({
+    required this.title,
+    required this.subtitle,
+    required this.footer,
+  });
 
   final String title;
   final String? subtitle;
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -118,6 +127,10 @@ class _TileText extends StatelessWidget {
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
+        ],
+        if (footer != null) ...[
+          const SizedBox(height: AppTokens.spaceTiny),
+          footer!,
         ],
       ],
     );

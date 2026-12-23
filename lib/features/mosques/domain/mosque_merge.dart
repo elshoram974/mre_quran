@@ -79,6 +79,7 @@ abstract final class MosqueMerge {
       names: unnamed ? other.names : {...other.names, ...kept.names},
       address: kept.address ?? other.address,
       facilities: {...other.facilities, ...kept.facilities},
+      googleFacilities: {...other.googleFacilities, ...kept.googleFacilities},
       phone: kept.phone ?? other.phone,
       website: kept.website ?? other.website,
       openingHours: kept.openingHours ?? other.openingHours,

@@ -642,4 +642,26 @@ void main() {
       ]);
     });
   });
+
+  test('reads water, women and an accessible toilet; unknown stays out', () {
+    expect(
+      MosqueFacility.fromTags(const {
+        'drinking_water': 'yes',
+        'female': 'no',
+        'toilets:wheelchair': 'yes',
+      }),
+      {
+        MosqueFacility.toilets: true,
+        MosqueFacility.drinkingWater: true,
+        MosqueFacility.womenArea: false,
+      },
+    );
+    expect(
+      MosqueFacility.fromTags(const {
+        'toilets:wheelchair': 'no',
+        'female': 'conditional',
+      }),
+      isEmpty,
+    );
+  });
 }

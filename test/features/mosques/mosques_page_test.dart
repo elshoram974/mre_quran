@@ -4,6 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mre_quran/features/mosques/presentation/mosque_sheet.dart';
+import 'package:mre_quran/core/widgets/app_tile_card.dart';
+import 'package:mre_quran/core/maps/google_maps_api.dart';
 import 'package:mre_quran/core/widgets/app_prompt.dart';
 import 'package:mre_quran/app/router.dart';
 import 'package:mre_quran/core/config/app_config.dart';
@@ -37,6 +40,20 @@ class _Links implements LinkOpener {
     opened.add(uri);
     return true;
   }
+}
+
+/// The sources the row of the mosque [name] says it came from: Google Maps,
+/// OpenStreetMap.
+(bool, bool) _sources(String name) {
+  final row = find.ancestor(
+    of: find.text(name),
+    matching: find.byType(AppTileCard),
+  );
+  bool says(String source) => find
+      .descendant(of: row, matching: find.text(source))
+      .evaluate()
+      .isNotEmpty;
+  return (says('Google Maps'), says('OpenStreetMap'));
 }
 
 void main() {
@@ -560,15 +577,22 @@ void main() {
       await revealOnPage(tester, find.text('مسجد القريب'));
       expect(find.text('مسجد قوقل'), findsOneWidget);
       expect(find.text('مسجد القريب'), findsOneWidget);
-      // Never translated, above the list, with whoever else Google names.
-      final credit = find.text('Google Maps');
-      expect(credit, findsOneWidget);
+      // Never translated, above the list, with whoever else Google names,
+      // and on each row with the sources it came from.
+      final credit = find.text('Google Maps').first;
       expect(tester.widget<Text>(credit).maxLines, 1);
       expect(
         tester.getTopLeft(credit).dy,
         lessThan(tester.getTopLeft(find.text('مسجد قوقل')).dy),
       );
-      expect(find.text('دليل آخر'), findsOneWidget);
+      // Above the list and on the row of the mosque it is named for.
+      expect(find.text('دليل آخر'), findsNWidgets(2));
+      // Google alone, both, and the map alone.
+      expect(_sources('مسجد قوقل'), (true, false));
+      expect(_sources('مسجد القريب'), (true, true));
+      expect(_sources('جامع البعيد'), (false, true));
+      // Nothing is asked of one mosque until it is opened.
+      expect(google.opened, isEmpty);
       await revealOnPage(tester, find.textContaining('إلى خرائط Google'));
       expect(tester.takeException(), isNull);
     });
@@ -580,8 +604,15 @@ void main() {
       await revealOnPage(tester, find.text('مسجد قوقل'));
       await tester.tap(find.text('مسجد قوقل'));
       await tester.pumpAndSettle();
-      // In the list behind and in the sheet.
-      expect(find.text('Google Maps'), findsNWidgets(2));
+      // In the sheet too, without OpenStreetMap's name.
+      final sheet = find.byType(MosqueSheet);
+      Finder inSheet(String text) =>
+          find.descendant(of: sheet, matching: find.text(text));
+      expect(inSheet('Google Maps'), findsOneWidget);
+      expect(inSheet('OpenStreetMap'), findsNothing);
+      expect(google.opened, ['ChIJnew']);
+      // With nothing known, nothing is said.
+      expect(inSheet('عن المسجد'), findsNothing);
       // Nothing of Google's can be told to OpenStreetMap.
       expect(find.text('أضِف تفاصيل عن المسجد'), findsNothing);
       await tester.tap(find.text('الطريق سيرًا على الأقدام'));
@@ -617,6 +648,62 @@ void main() {
       final report = source.reported.single;
       expect(report.existing!.id, 'node/1');
       expect((report.latitude, report.longitude), (30.042, 31.24));
+    });
+
+    testWidgets('each source says what it has under its own name', (
+      tester,
+    ) async {
+      source.byRadius = {
+        3000: [
+          Mosque(
+            id: near.id,
+            latitude: near.latitude,
+            longitude: near.longitude,
+            names: near.names,
+            facilities: const {MosqueFacility.toilets: true},
+          ),
+        ],
+      };
+      google.byPlace = {
+        'ChIJnear': (
+          facilities: const {MosqueFacility.toilets: false},
+          attributions: const [],
+        ),
+      };
+      await pump(tester);
+      await revealOnPage(tester, find.text('مسجد القريب'));
+      await tester.tap(find.text('مسجد القريب'));
+      await tester.pumpAndSettle();
+      expect(find.text('دورات مياه'), findsOneWidget);
+      expect(find.text('دورات مياه: لا'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('دورات مياه')).dy,
+        lessThan(tester.getTopLeft(find.text('دورات مياه: لا')).dy),
+      );
+      // A report is made of the person's own ticks: nothing of Google's.
+      await tester.ensureVisible(find.text('أضِف تفاصيل عن المسجد'));
+      await tester.tap(find.text('أضِف تفاصيل عن المسجد'));
+      await tester.pumpAndSettle();
+      final send = find.widgetWithText(FilledButton, 'أرسِل');
+      await tester.ensureVisible(send);
+      await tester.pumpAndSettle();
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      expect(source.reported.single.facilities, isEmpty);
+      expect(source.reported.single.existing!.googleFacilities, isEmpty);
+    });
+
+    testWidgets('a failed details request leaves the sheet as it was', (
+      tester,
+    ) async {
+      google.detailsFailure = const GoogleUnavailable('HTTP 429');
+      await pump(tester);
+      await revealOnPage(tester, find.text('مسجد قوقل'));
+      await tester.tap(find.text('مسجد قوقل'));
+      await tester.pumpAndSettle();
+      expect(find.text('افتحه في خرائط Google'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('without them, the list is OpenStreetMap\'s alone', (
@@ -661,8 +748,8 @@ void main() {
           textScale: scale,
           theme: dark ? AppTheme.dark : AppTheme.light,
         );
-        await revealOnPage(tester, find.text('Google Maps'));
         await revealOnPage(tester, find.text('مسجد قوقل'));
+        expect(find.text('Google Maps'), findsWidgets);
         await tester.tap(find.text('مسجد قوقل'));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);

@@ -2820,7 +2820,7 @@
   "alarmsKeywords": "alarm, alarms, wake, wake up, prayer, fajr",
   "prayerCalendarKeywords": "calendar, month, monthly, timetable, schedule, hijri, imsakiya, ramadan",
   "mosquesPrivacyNote": "To find mosques, your place, rounded to about 100 m, is sent to the free OpenStreetMap service, with nothing that says who you are.",
-  "mosquesPrivacyNoteGoogle": "To find mosques, your place, rounded to about 100 m, is sent to the free OpenStreetMap service and to Google Maps, with nothing that says who you are.",
+  "mosquesPrivacyNoteGoogle": "To find mosques, your place, rounded to about 100 m, is sent to the free OpenStreetMap service and to Google Maps, with nothing that says who you are. Opening a mosque from Google Maps asks Google what it has.",
   "mosquesNearYou": "Mosques near you",
   "mosquesNear": "Mosques near {place}",
   "@mosquesNear": {
@@ -2919,6 +2919,7 @@
   "mosqueCommentHint": "Anything else (optional)",
   "mosqueFacilityWudu": "Place for wudu",
   "mosqueFacilityToilets": "Toilets",
+  "mosqueFacilityDrinkingWater": "Drinking water",
   "mosqueFacilityWomen": "Women's prayer area",
   "mosqueFacilityWheelchair": "Wheelchair access",
   "mosqueFacilityParking": "Parking",

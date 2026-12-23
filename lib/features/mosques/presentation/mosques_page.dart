@@ -504,6 +504,11 @@ class _MosqueTile extends ConsumerWidget {
       icon: Icons.mosque_outlined,
       title: mosqueName(context, mosque),
       subtitle: mosque.address,
+      footer: MosqueAttribution(
+        mosques: [mosque],
+        openStreetMap: mosque.onOpenStreetMap,
+        links: false,
+      ),
       trailing: AppTag(
         distance,
         icon: Icons.near_me_outlined,

@@ -81,6 +81,9 @@ abstract final class AppConfig {
   /// language.
   static const String googleMapsName = 'Google Maps';
 
+  /// The name shown beside what comes from OpenStreetMap.
+  static const String openStreetMapName = 'OpenStreetMap';
+
   /// OpenStreetMap's Nominatim search, where the nearest mosques are looked
   /// up first: free and public, with no key. See D-112.
   static const String nominatimSearch =

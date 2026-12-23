@@ -3521,3 +3521,15 @@ for each prayer stand.
   prayer times tab. On the prayer page the iqama card stays on top; from Fajr to sunrise the card under it leads with
   sunrise and names the next prayer on the line under it. A countdown that reaches its moment, or sees the clock set
   back, reads the time again at once. The home-screen widgets are unchanged.
+
+## D-220: Each mosque says where it came from, and what each source says it has (2026-12-23)
+
+- **Asked:** the owner: a Google mark on Google's mosques, an OpenStreetMap mark on the map's, both on one found in
+  both, and the mosque's facilities such as wudu and a women's area.
+- **Decision:** each row and sheet names its sources in text. Facilities are shown under the source that said them and
+  never blended; what a source does not know is left out. OpenStreetMap adds `female`, `drinking_water` and
+  `toilets:wheelchair` to the tags read (amends D-112). Google's list search adds `accessibilityOptions`, still Nearby
+  Search Pro (amends D-142's field mask); `restroom` and `parkingOptions` are asked only when a mosque is opened,
+  through Place Details with its own pause, and kept in memory for an hour.
+- **Cost:** Place Details Enterprise + Atmosphere, 1,000 free a month, then US$25 per 1,000; `GetPlaceRequest` capped
+  at 32 a day, shared with the place search's picks.

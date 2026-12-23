@@ -222,3 +222,20 @@ final mosquePhotosProvider = FutureProvider.autoDispose
       }
       return photos;
     });
+
+/// What Google Maps says one of its mosques has, asked only when the person
+/// opens it; empty when it cannot be had, or where Google's map is not drawn.
+final mosqueGoogleDetailsProvider = FutureProvider.autoDispose
+    .family<GoogleMosqueDetails, String>((ref, placeId) async {
+      const GoogleMosqueDetails none = (facilities: {}, attributions: []);
+      final source = ref.watch(googleMosqueSourceProvider);
+      try {
+        if (!await ref.watch(googleMapsAvailableProvider.future)) return none;
+        return await source.details(placeId);
+      } on GoogleUnavailable {
+        return none;
+      } on Object catch (error) {
+        AppLogger.debug('Google mosque details failed: ${error.runtimeType}');
+        return none;
+      }
+    });

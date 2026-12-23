@@ -6540,7 +6540,7 @@ abstract class AppLocalizations {
   /// No description provided for @mosquesPrivacyNoteGoogle.
   ///
   /// In en, this message translates to:
-  /// **'To find mosques, your place, rounded to about 100 m, is sent to the free OpenStreetMap service and to Google Maps, with nothing that says who you are.'**
+  /// **'To find mosques, your place, rounded to about 100 m, is sent to the free OpenStreetMap service and to Google Maps, with nothing that says who you are. Opening a mosque from Google Maps asks Google what it has.'**
   String get mosquesPrivacyNoteGoogle;
 
   /// No description provided for @mosquesNearYou.
@@ -6776,6 +6776,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Toilets'**
   String get mosqueFacilityToilets;
+
+  /// No description provided for @mosqueFacilityDrinkingWater.
+  ///
+  /// In en, this message translates to:
+  /// **'Drinking water'**
+  String get mosqueFacilityDrinkingWater;
 
   /// No description provided for @mosqueFacilityWomen.
   ///

@@ -26,7 +26,7 @@ the store sees no location foreground service.
 
 ## Google Play Data safety
 
-- **Location:** review both approximate and precise location disclosures and Google Maps SDK data handling before release. Prayer calculations run locally and rounded coordinates are saved in app preferences, which may be included in operating-system backups. Loading a map sends the viewed map area to Google Maps. Opening «أقرب مسجد» sends the saved place (or where the phone is, once «use my current location» is pressed, or a place picked on the map for the search; neither saved, D-192, D-196), rounded to about 100 m, to OpenStreetMap's Nominatim, Overpass and notes services, and a reported mosque is a public, anonymous OpenStreetMap note (D-112). Where Google's maps are drawn (never on a phone without Google services), the same rounded place, the search radius and the app's language also go to Google's Places API with the app's Maps key and identity (D-142): declare approximate location as collected for app functionality, not linked to the person, and shared with Google. Do not reuse the previous coarse-only declaration without review.
+- **Location:** review both approximate and precise location disclosures and Google Maps SDK data handling before release. Prayer calculations run locally and rounded coordinates are saved in app preferences, which may be included in operating-system backups. Loading a map sends the viewed map area to Google Maps. Opening «أقرب مسجد» sends the saved place (or where the phone is, once «use my current location» is pressed, or a place picked on the map for the search; neither saved, D-192, D-196), rounded to about 100 m, to OpenStreetMap's Nominatim, Overpass and notes services, and a reported mosque is a public, anonymous OpenStreetMap note (D-112). Where Google's maps are drawn (never on a phone without Google services), the same rounded place, the search radius and the app's language also go to Google's Places API with the app's Maps key and identity (D-142), and opening a mosque of Google's sends its place ID the same way (Place Details, for toilets and parking): declare approximate location as collected for app functionality, not linked to the person, and shared with Google. Do not reuse the previous coarse-only declaration without review.
 - **Place search and names (D-128, D-184):** where Google's maps are drawn (never on a phone without Google services),
   the words typed in the map's search (from three letters, after a pause in typing, or on the search key) go first to
   Google's Places API (Autocomplete) with the app's language, the middle of the map rounded to about 1 km when a place is
@@ -69,7 +69,7 @@ the store sees no location foreground service.
 
 ## Apple App Privacy
 
-- **Location:** review both coarse and precise location and Google Maps SDK data handling in App Privacy before release; the nearest mosques send an approximate place to OpenStreetMap (D-112) and to Google's Places API (D-142), and the map's search and the place's name send the typed words and an approximate place first to Google's Places and Geocoding APIs and, when Google gives nothing, to Photon (komoot) and Nominatim (D-128, D-184). The `NSLocationWhenInUseUsageDescription` text is in `ios/Runner/Info.plist`.
+- **Location:** review both coarse and precise location and Google Maps SDK data handling in App Privacy before release; the nearest mosques send an approximate place to OpenStreetMap (D-112) and to Google's Places API (D-142), opening one of Google's mosques sends its place ID to Google, and the map's search and the place's name send the typed words and an approximate place first to Google's Places and Geocoding APIs and, when Google gives nothing, to Photon (komoot) and Nominatim (D-128, D-184). The `NSLocationWhenInUseUsageDescription` text is in `ios/Runner/Info.plist`.
 - **Motion:** the `NSMotionUsageDescription` text is in `ios/Runner/Info.plist`. Nothing from the sensors is collected, so nothing is declared for it.
 - **Crash data (Crashlytics):** "Crash Data" and "Other Diagnostic Data", used for App Functionality, not
   linked to the person, not used for tracking.
@@ -95,8 +95,12 @@ Google Maps Platform terms that the mosques' list must keep to; check after any 
 
 - Places results are shown only where the app draws Google's map (never on a Huawei phone or another without Google
   services), and a place of Google's opens in Google Maps, never Apple Maps or another map app.
-- «Google Maps», untranslated and on one line, stands with the list and with a mosque's sheet, and so does any other
-  provider Google names in `attributions`.
+- «Google Maps», untranslated and on one line, stands with the list, each of Google's rows, a mosque's sheet and the
+  block of what Google says it has, and so does any other provider Google names in `attributions`.
+- What Google says of a mosque is shown apart from what OpenStreetMap says, each under its own name.
+- Toilets and parking are billed as Place Details Enterprise + Atmosphere (1,000 free a month, then US$25 per 1,000,
+  checked 2026-12-23): asked only when a mosque is opened. The daily quota is per method and project, so
+  `GetPlaceRequest` is shared with the place search's picks (`docs/GOOGLE_MAPS_SETUP.md`).
 - Nothing from Places is saved on the device: it is held in memory only (answers to reuse for an hour, the list shown
   while the app runs). Nothing from Places is sent to OpenStreetMap: a note is about OpenStreetMap's own entry, and a
   mosque only Google has offers none.

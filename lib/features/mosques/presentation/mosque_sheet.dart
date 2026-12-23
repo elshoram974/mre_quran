@@ -10,6 +10,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/links/link_opener.dart';
 import '../../../core/links/map_links.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_late.dart';
 import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/app_sheet_title.dart';
@@ -92,10 +93,11 @@ class MosqueSheet extends ConsumerWidget {
               ),
             ),
           ],
-          if (mosque.fromGoogle) ...[
-            const SizedBox(height: AppTokens.spaceSmall),
-            MosqueAttribution(mosques: [mosque]),
-          ],
+          const SizedBox(height: AppTokens.spaceSmall),
+          MosqueAttribution(
+            mosques: [mosque],
+            openStreetMap: mosque.onOpenStreetMap,
+          ),
           const SizedBox(height: AppTokens.spaceLarge),
           Wrap(
             spacing: AppTokens.spaceSmall,
@@ -130,7 +132,10 @@ class MosqueSheet extends ConsumerWidget {
           ),
           if (mapEntry != null) ...[
             const SizedBox(height: AppTokens.spaceLarge),
-            AppSectionHeader(title: l10n.mosqueAbout),
+            AppSectionHeader(
+              title: l10n.mosqueAbout,
+              subtitle: AppConfig.openStreetMapName,
+            ),
             _Details(mosque: mosque, open: open),
             const SizedBox(height: AppTokens.spaceSmall),
             if (ref.watch(featuresProvider).has(AppFeature.mosqueReports))
@@ -146,6 +151,8 @@ class MosqueSheet extends ConsumerWidget {
                 ),
               ),
           ],
+          // Last, so an answer that comes late moves nothing.
+          if (mosque.fromGoogle) _GoogleDetails(mosque: mosque),
         ],
       ),
     );
@@ -320,30 +327,7 @@ class _Details extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (mosque.facilities.isNotEmpty)
-          Wrap(
-            spacing: AppTokens.spaceSmall,
-            runSpacing: AppTokens.spaceSmall,
-            children: [
-              for (final MapEntry(key: facility, value: has)
-                  in mosque.facilities.entries)
-                Chip(
-                  avatar: Icon(
-                    has ? Icons.check_circle_outline : Icons.cancel_outlined,
-                    size: AppTokens.iconSmall,
-                    color: has
-                        ? theme.colorScheme.primary
-                        : theme.colorScheme.error,
-                  ),
-                  label: Text(
-                    has
-                        ? mosqueFacilityName(l10n, facility)
-                        : l10n.mosqueFacilityMissing(
-                            mosqueFacilityName(l10n, facility),
-                          ),
-                  ),
-                ),
-            ],
-          ),
+          _Facilities(facilities: mosque.facilities),
         if (hours != null) _Line(Icons.schedule, hours),
         if (capacity != null)
           _Line(Icons.groups_outlined, l10n.mosqueCapacity(digits(capacity))),
@@ -361,6 +345,90 @@ class _Details extends ConsumerWidget {
               Uri.parse(
                 website.startsWith('http') ? website : 'https://$website',
               ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// What Google Maps says the mosque has, apart from what OpenStreetMap says
+/// and under its own name. Toilets and parking are asked when the sheet
+/// opens; with nothing to say, the whole block is left out.
+class _GoogleDetails extends ConsumerWidget {
+  const _GoogleDetails({required this.mosque});
+
+  final Mosque mosque;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final asked = ref.watch(mosqueGoogleDetailsProvider(mosque.placeId!));
+    final details = asked.value;
+    final facilities = {...mosque.googleFacilities, ...?details?.facilities};
+    if (facilities.isEmpty) {
+      if (!asked.isLoading) return const SizedBox.shrink();
+      return const AppLate(
+        child: Padding(
+          padding: EdgeInsetsDirectional.only(top: AppTokens.spaceLarge),
+          child: Center(child: CircularProgressIndicator.adaptive()),
+        ),
+      );
+    }
+    final others = {...mosque.attributions, ...?details?.attributions};
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(top: AppTokens.spaceLarge),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // With no block of OpenStreetMap's above, this one is «about».
+          if (!mosque.onOpenStreetMap)
+            AppSectionHeader(title: context.l10n.mosqueAbout),
+          MosqueAttribution(
+            mosques: [
+              Mosque(
+                id: mosque.id,
+                placeId: mosque.placeId,
+                latitude: mosque.latitude,
+                longitude: mosque.longitude,
+                attributions: others.toList(),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppTokens.spaceSmall),
+          _Facilities(facilities: facilities),
+        ],
+      ),
+    );
+  }
+}
+
+/// Facilities as chips: each there, or said to be missing.
+class _Facilities extends StatelessWidget {
+  const _Facilities({required this.facilities});
+
+  final Map<MosqueFacility, bool> facilities;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    return Wrap(
+      spacing: AppTokens.spaceSmall,
+      runSpacing: AppTokens.spaceSmall,
+      children: [
+        for (final MapEntry(key: facility, value: has) in facilities.entries)
+          Chip(
+            avatar: Icon(
+              has ? Icons.check_circle_outline : Icons.cancel_outlined,
+              size: AppTokens.iconSmall,
+              color: has ? scheme.primary : scheme.error,
+            ),
+            label: Text(
+              has
+                  ? mosqueFacilityName(l10n, facility)
+                  : l10n.mosqueFacilityMissing(
+                      mosqueFacilityName(l10n, facility),
+                    ),
             ),
           ),
       ],

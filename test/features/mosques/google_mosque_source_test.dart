@@ -8,6 +8,7 @@ import 'package:mre_quran/core/config/app_config.dart';
 import 'package:mre_quran/core/maps/google_maps_api.dart';
 import 'package:mre_quran/core/maps/map_services.dart';
 import 'package:mre_quran/features/mosques/data/google_mosque_source.dart';
+import 'package:mre_quran/features/mosques/domain/mosque.dart';
 
 /// A Nearby Search answer of [count] mosques.
 String _answer(int count) => jsonEncode({
@@ -36,7 +37,11 @@ class _Google {
   late final PlacesMosqueSource source = PlacesMosqueSource(
     GoogleMapsApi(
       http: (method, uri, headers, sent, abort) async {
-        requests.add((uri, headers, jsonDecode(sent!) as Map<String, Object?>));
+        requests.add((
+          uri,
+          headers,
+          jsonDecode(sent ?? '{}') as Map<String, Object?>,
+        ));
         if (failure case final failure?) throw failure;
         return (status, body);
       },
@@ -56,6 +61,73 @@ class _Google {
 }
 
 void main() {
+  test('asks one mosque for toilets and parking, once', () async {
+    final google = _Google()
+      ..body = jsonEncode({
+        'restroom': false,
+        'parkingOptions': {'freeParkingLot': false, 'valetParking': true},
+        'attributions': [
+          {'provider': 'Someone'},
+        ],
+      });
+    final details = await google.source.details('ChIJ1');
+    await google.source.details('ChIJ1');
+    final (uri, headers, _) = google.requests.single;
+    expect(uri.toString(), '${AppConfig.placesDetails}ChIJ1');
+    expect(headers['X-Goog-FieldMask'], 'restroom,parkingOptions,attributions');
+    expect(details.facilities, {
+      MosqueFacility.toilets: false,
+      MosqueFacility.parking: true,
+    });
+    expect(details.attributions.single.provider, 'Someone');
+    google.now = google.now.add(PlacesMosqueSource.keep);
+    await google.source.details('ChIJ1');
+    expect(google.requests, hasLength(2));
+  });
+
+  test('what Google does not know is left out, never «no»', () {
+    expect(PlacesMosqueSource.parseDetails('{}').facilities, isEmpty);
+    expect(
+      PlacesMosqueSource.parseDetails(
+        '{"parkingOptions":{"freeParkingLot":false}}',
+      ).facilities,
+      isEmpty,
+    );
+    final mosque = PlacesMosqueSource.parse(
+      jsonEncode({
+        'places': [
+          {
+            'id': 'a',
+            'location': {'latitude': 30.0, 'longitude': 31.0},
+            'accessibilityOptions': {'wheelchairAccessibleEntrance': true},
+          },
+          {
+            'id': 'b',
+            'location': {'latitude': 30.0, 'longitude': 31.0},
+            'accessibilityOptions': {'wheelchairAccessibleParking': false},
+          },
+        ],
+      }),
+      language: 'ar',
+    );
+    expect(mosque.first.googleFacilities, {MosqueFacility.wheelchair: true});
+    expect(mosque.first.facilities, isEmpty);
+    expect(mosque.last.googleFacilities, isEmpty);
+  });
+
+  test('a refused details request leaves the searches alone', () async {
+    final google = _Google()..status = 429;
+    await expectLater(
+      google.source.details('ChIJ1'),
+      throwsA(isA<GoogleUnavailable>()),
+    );
+    google
+      ..status = 200
+      ..body = _answer(1);
+    await google.search();
+    expect(google.requests, hasLength(2));
+  });
+
   test('asks for the nearest mosques, and only what is shown', () async {
     final google = _Google();
     await google.search();
@@ -63,11 +135,13 @@ void main() {
     expect(uri.toString(), AppConfig.placesNearbySearch);
     expect(headers['X-Goog-Api-Key'], 'test-key');
     expect(headers['X-Ios-Bundle-Identifier'], 'test.bundle');
-    // Every field here is priced as Nearby Search Pro; none dearer.
+    // Every field here is priced as Nearby Search Pro; none dearer
+    // (accessibility is; toilets and parking are not).
     expect(
       headers['X-Goog-FieldMask'],
       'places.id,places.displayName,places.location,'
-      'places.shortFormattedAddress,places.attributions',
+      'places.shortFormattedAddress,places.attributions,'
+      'places.accessibilityOptions',
     );
     expect(body['includedTypes'], ['mosque']);
     expect(body['rankPreference'], 'DISTANCE');
