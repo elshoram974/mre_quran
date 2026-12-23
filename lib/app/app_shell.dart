@@ -12,6 +12,7 @@ import '../core/l10n/l10n.dart';
 import '../core/layout/adaptive_layout.dart';
 import '../core/theme/app_platform.dart';
 import '../core/theme/app_tokens.dart';
+import '../core/widgets/app_bar_action.dart';
 import '../core/widgets/app_confirm_sheet.dart';
 import '../core/widgets/app_snack_bar.dart';
 import '../core/widgets/keep_screen_awake.dart';
@@ -78,6 +79,17 @@ class AppShell extends ConsumerWidget {
       final listenCard =
           tab == AppRoute.listen && !ref.watch(listenHeadHiddenProvider);
       final theme = Theme.of(context);
+      // What Listen keeps on the phone is reached from its bar, wherever the
+      // page is scrolled.
+      final actions = <Widget>[
+        if (tab == AppRoute.listen)
+          AppBarAction(
+            key: const ValueKey('listenStorageLink'),
+            icon: Icons.storage_outlined,
+            label: context.l10n.recStorageLink,
+            onPressed: () => context.push(AppRoute.recitationStorage.path),
+          ),
+      ];
 
       Widget chrome(ValueChanged<double> onRoom) {
         // The tabs keep the app's own theme: only the Scaffolds around them
@@ -98,6 +110,7 @@ class AppShell extends ConsumerWidget {
                 onSelected: (index) => _goBranch(ref, shownTabs[index]),
                 showAppBar: !reader,
                 loading: loading,
+                actions: actions,
                 showNavigation: !immersive,
                 overContent: reader,
                 child: tabs,
@@ -109,6 +122,7 @@ class AppShell extends ConsumerWidget {
                 onSelected: (index) => _goBranch(ref, shownTabs[index]),
                 showAppBar: !reader,
                 loading: loading,
+                actions: actions,
                 showNavigation: !immersive,
                 overContent: reader,
                 child: tabs,

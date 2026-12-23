@@ -429,6 +429,22 @@
       }
     }
   },
+  "prayerMidnightPassed": "The middle of the night was at {time}",
+  "@prayerMidnightPassed": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "prayerLastThirdBegun": "The last third of the night began at {time} and runs until Fajr",
+  "@prayerLastThirdBegun": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "prayerIn": "in {duration}",
   "@prayerIn": {
     "placeholders": {

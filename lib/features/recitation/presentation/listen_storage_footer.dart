@@ -1,14 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
 import '../application/recitation_storage_providers.dart';
 
-/// The line at the foot of the Listen page about what is kept on the phone,
-/// with the way to the storage page. The first time the page shows, the cap
-/// on that storage begins to be kept.
+/// The line at the foot of the Listen page about what is kept on the phone;
+/// the way to the storage page is in the app bar. The first time the page
+/// shows, the cap on that storage begins to be kept.
 class ListenStorageFooter extends ConsumerStatefulWidget {
   /// Creates the footer.
   const ListenStorageFooter({super.key});
@@ -33,22 +31,12 @@ class _ListenStorageFooterState extends ConsumerState<ListenStorageFooter> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    return Column(
-      children: [
-        Text(
-          l10n.listenStorage,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        TextButton.icon(
-          key: const ValueKey('listenStorageLink'),
-          icon: const Icon(Icons.storage_outlined),
-          label: Text(l10n.recStorageLink),
-          onPressed: () => context.push(AppRoute.recitationStorage.path),
-        ),
-      ],
+    return Text(
+      l10n.listenStorage,
+      textAlign: TextAlign.center,
+      style: theme.textTheme.bodySmall?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
     );
   }
 }

@@ -3457,3 +3457,18 @@ for each prayer stand.
   after it. The Android countdown opens out to the hadith (`prayer_soon_notice_big.xml`); a tap opens its page.
 - **Not done:** no explanations: the pinned editions hold none, and none is written here. The list still waits for a
   scholar's review.
+
+## D-214: Storage is in the Listen tab's app bar (2026-12-23)
+
+- **Asked:** the owner: the way to the storage page sits under all the surahs; put it on top or where it is seen and
+  easy to reach.
+- **Decision:** a named button (icon and «التخزين») at the end of the Listen tab's app bar (`AppBarAction`), reachable
+  at any scroll position on Android and iOS. The line saying what is kept on the phone stays at the foot of the list,
+  and showing it still starts the storage cap keeper.
+
+## D-215: The night's moments stay named after they pass (2026-12-23)
+
+- **Asked:** the owner: two moon icons with no words on the next prayer's card.
+- **Cause:** once the middle of the night or the start of its last third had passed, its text vanished and left the bare
+  icon.
+- **Decision:** a passed moment says its name and time until Fajr. A passed sunrise removes its whole row.

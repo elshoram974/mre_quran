@@ -359,6 +359,22 @@
       }
     }
   },
+  "prayerMidnightPassed": "انتصف الليل في {time}",
+  "@prayerMidnightPassed": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "prayerLastThirdBegun": "بدأ الثلث الأخير من الليل في {time}، ويمتد إلى الفجر",
+  "@prayerLastThirdBegun": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "prayerIn": "بعد {duration}",
   "prayerDuration": "{hours} س {minutes} د",
   "prayerDurationMinutes": "{minutes} د",

@@ -22,6 +22,7 @@ class GlassShell extends StatelessWidget {
     required this.child,
     this.showAppBar = true,
     this.loading = false,
+    this.actions = const [],
     this.showNavigation = true,
     this.overContent = false,
   });
@@ -48,6 +49,9 @@ class GlassShell extends StatelessWidget {
   /// Whether the tab is drawn inert while its data loads; the bar then says
   /// so with [AppBarLoading].
   final bool loading;
+
+  /// The tab's own buttons at the end of the app bar.
+  final List<Widget> actions;
 
   /// Whether the tab bar or rail is shown. False in immersive reading.
   final bool showNavigation;
@@ -78,7 +82,9 @@ class GlassShell extends StatelessWidget {
         appBar: showAppBar
             ? AppGlassBar(
                 title: destinations[index].label,
-                actions: loading ? const [AppBarLoading()] : null,
+                actions: loading || actions.isNotEmpty
+                    ? [if (loading) const AppBarLoading(), ...actions]
+                    : null,
               )
             : null,
         bottomBar: bottomBar

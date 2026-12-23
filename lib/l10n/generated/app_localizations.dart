@@ -1516,6 +1516,18 @@ abstract class AppLocalizations {
   /// **'Last third of the night in {left} ({time})'**
   String prayerLastThirdIn(String left, String time);
 
+  /// No description provided for @prayerMidnightPassed.
+  ///
+  /// In en, this message translates to:
+  /// **'The middle of the night was at {time}'**
+  String prayerMidnightPassed(String time);
+
+  /// No description provided for @prayerLastThirdBegun.
+  ///
+  /// In en, this message translates to:
+  /// **'The last third of the night began at {time} and runs until Fajr'**
+  String prayerLastThirdBegun(String time);
+
   /// No description provided for @prayerIn.
   ///
   /// In en, this message translates to:

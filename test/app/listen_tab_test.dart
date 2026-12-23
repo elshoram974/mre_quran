@@ -33,6 +33,7 @@ import 'package:mre_quran/features/recitation/domain/clip_map.dart';
 import 'package:mre_quran/features/recitation/presentation/listen_page.dart';
 import 'package:mre_quran/features/recitation/presentation/playlist_detail_page.dart';
 import 'package:mre_quran/features/recitation/presentation/playlists_page.dart';
+import 'package:mre_quran/features/recitation/presentation/recitation_storage_page.dart';
 import 'package:mre_quran/features/recitation/presentation/mini_player.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
 import 'package:mre_quran/features/startup/application/startup_providers.dart';
@@ -298,6 +299,45 @@ void main() {
   testWidgets('the app opens on the saved Listen tab', (tester) async {
     await _pump(tester, start: AppRoute.listen.path);
     expect(find.byType(ListenPage).hitTestable(), findsOneWidget);
+  });
+
+  for (final (name, ios, locale, label, scale) in [
+    ('Material', false, 'ar', 'التخزين', 1.0),
+    ('Material en large text', false, 'en', 'Storage', 2.0),
+    ('glass', true, 'ar', 'التخزين', 1.0),
+    ('glass large text', true, 'ar', 'التخزين', 2.0),
+  ]) {
+    testWidgets('storage is named in the Listen bar at any scroll: $name', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        start: AppRoute.listen.path,
+        ios: ios,
+        locale: locale,
+        textScale: scale,
+      );
+      final storage = find.byKey(const ValueKey('listenStorageLink'));
+      expect(storage.hitTestable(), findsOneWidget);
+      expect(
+        find.descendant(of: storage, matching: find.text(label)),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel(label), findsOneWidget);
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -3000));
+      await tester.pumpAndSettle();
+      expect(storage.hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.tap(storage);
+      await tester.pumpAndSettle();
+      expect(find.byType(RecitationStoragePage), findsOneWidget);
+      debugDefaultTargetPlatformOverride = null;
+    });
+  }
+
+  testWidgets('storage is only on the Listen bar', (tester) async {
+    await _pump(tester, start: AppRoute.tools.path);
+    expect(find.byKey(const ValueKey('listenStorageLink')), findsNothing);
   });
 
   testWidgets('back from Listen returns to the Mushaf', (tester) async {

@@ -187,6 +187,49 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('once the middle of the night has gone by it says when it '
+      'was, and the last third still counts down', (tester) async {
+    await pumpPrayerPage(
+      tester,
+      home: const Scaffold(body: PrayerTimesPage()),
+      place: _cairo,
+      now: DateTime(2026, 12, 23, 0, 30),
+    );
+    expect(find.textContaining('انتصف الليل في'), findsOneWidget);
+    expect(find.textContaining('الثلث الأخير من الليل بعد'), findsOneWidget);
+    expect(find.textContaining('منتصف الليل بعد'), findsNothing);
+  });
+
+  for (final scale in [1.0, 1.3, 2.0]) {
+    testWidgets('after midnight, with both gone by, both are still named with '
+        'their times at text scale $scale', (tester) async {
+      await pumpPrayerPage(
+        tester,
+        home: const Scaffold(body: PrayerTimesPage()),
+        place: _cairo,
+        now: DateTime(2026, 12, 23, 1, 20),
+        size: const Size(392, 850),
+        textScale: scale,
+      );
+      for (final (icon, words, time) in [
+        (Icons.bedtime_outlined, 'انتصف الليل في', '١١:٠٧'),
+        (Icons.nights_stay_outlined, 'بدأ الثلث الأخير من الليل في', '١:١٠'),
+      ]) {
+        final line = find.textContaining(words);
+        expect(line, findsOneWidget);
+        expect(tester.widget<Text>(line).data, contains(time));
+        expect(tester.getSize(line).height, greaterThan(0));
+        // Its icon stands on its own line, not on another.
+        final row = find.ancestor(of: line, matching: find.byType(Row)).first;
+        expect(
+          find.descendant(of: row, matching: find.byIcon(icon)),
+          findsOneWidget,
+        );
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('after Fajr, sunrise counts down: Fajr\'s time ends then', (
     tester,
   ) async {

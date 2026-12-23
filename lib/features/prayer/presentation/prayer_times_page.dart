@@ -842,38 +842,25 @@ class _NextCard extends ConsumerWidget {
                 const SizedBox(height: AppTokens.spaceMedium),
                 const Divider(height: 1),
                 const SizedBox(height: AppTokens.spaceSmall),
-                for (final (icon, at, format) in [
-                  if (marks.sunrise case final at?)
-                    (sunriseIcon, at, l10n.prayerSunriseIn),
-                  if (marks.midnight case final at?)
-                    (Icons.bedtime_outlined, at, l10n.prayerMidnightIn),
-                  if (marks.lastThird case final at?)
-                    (Icons.nights_stay_outlined, at, l10n.prayerLastThirdIn),
-                ])
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: Row(
-                      children: [
-                        Icon(icon, size: 18),
-                        const SizedBox(width: AppTokens.spaceSmall),
-                        Expanded(
-                          child: _Countdown(
-                            to: at,
-                            digits: digits,
-                            format: (clock) => format(
-                              clock,
-                              formatPrayerTime(
-                                context,
-                                at,
-                                formatDisplayDigits,
-                              ),
-                            ),
-                            style: text.bodyMedium,
-                            hideWhenPast: true,
-                          ),
-                        ),
-                      ],
-                    ),
+                if (marks.sunrise case final at?)
+                  _MarkRow(
+                    icon: sunriseIcon,
+                    at: at,
+                    coming: l10n.prayerSunriseIn,
+                  ),
+                if (marks.midnight case final at?)
+                  _MarkRow(
+                    icon: Icons.bedtime_outlined,
+                    at: at,
+                    coming: l10n.prayerMidnightIn,
+                    passed: l10n.prayerMidnightPassed,
+                  ),
+                if (marks.lastThird case final at?)
+                  _MarkRow(
+                    icon: Icons.nights_stay_outlined,
+                    at: at,
+                    coming: l10n.prayerLastThirdIn,
+                    passed: l10n.prayerLastThirdBegun,
                   ),
               ],
             ],
@@ -943,6 +930,61 @@ class _IqamaCard extends ConsumerWidget {
   }
 }
 
+/// One moment of the day under the next prayer: how long until it, and once
+/// it has gone by (the middle of the night, while the night still runs) when
+/// it was. Worked out again on each tick, so a clock moved back counts down
+/// again.
+class _MarkRow extends ConsumerWidget {
+  const _MarkRow({
+    required this.icon,
+    required this.at,
+    required this.coming,
+    this.passed,
+  });
+
+  final IconData icon;
+  final DateTime at;
+
+  /// Words the time left and the time of day.
+  final String Function(String left, String time) coming;
+
+  /// Words the time of day once it has gone by; null drops the row then.
+  final String Function(String time)? passed;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    SecondClock.watch(context);
+    final gone = at.isBefore(ref.read(clockProvider)());
+    final passed = this.passed;
+    if (gone && passed == null) return const SizedBox.shrink();
+    final style = Theme.of(context).textTheme.bodyMedium;
+    final time = formatPrayerTime(
+      context,
+      at,
+      ref.watch(displayDigitsFormatterProvider),
+    );
+    return Padding(
+      padding: const EdgeInsetsDirectional.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Icon(icon, size: 18),
+          const SizedBox(width: AppTokens.spaceSmall),
+          Expanded(
+            child: gone
+                ? Text(passed!(time), style: style)
+                : _Countdown(
+                    to: at,
+                    digits: ref.watch(digitsFormatterProvider),
+                    format: (clock) => coming(clock, time),
+                    style: style,
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// The time left until [to], to the second: `بعد ٢:٠٥:٠٩`, worded by
 /// [format]. It follows the page's [SecondClock], so it ticks only while it
 /// can be seen.
@@ -952,7 +994,6 @@ class _Countdown extends ConsumerWidget {
     required this.digits,
     required this.format,
     this.style,
-    this.hideWhenPast = false,
   });
 
   final DateTime to;
@@ -960,15 +1001,10 @@ class _Countdown extends ConsumerWidget {
   final String Function(String) format;
   final TextStyle? style;
 
-  /// Whether nothing shows once [to] has passed (a moment of the night that
-  /// has gone) instead of a zero.
-  final bool hideWhenPast;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     SecondClock.watch(context);
     final left = to.difference(ref.read(clockProvider)());
-    if (left.isNegative && hideWhenPast) return const SizedBox.shrink();
     final seconds = left.isNegative ? 0 : left.inSeconds;
     String two(int value) => '${digits(value ~/ 10)}${digits(value % 10)}';
     final hours = seconds ~/ 3600;

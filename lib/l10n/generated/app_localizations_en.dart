@@ -824,6 +824,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String prayerMidnightPassed(String time) {
+    return 'The middle of the night was at $time';
+  }
+
+  @override
+  String prayerLastThirdBegun(String time) {
+    return 'The last third of the night began at $time and runs until Fajr';
+  }
+
+  @override
   String prayerIn(String duration) {
     return 'in $duration';
   }

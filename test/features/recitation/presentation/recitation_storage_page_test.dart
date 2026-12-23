@@ -300,23 +300,20 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-    'the Listen page footer leads to the page and starts the keeper',
-    (tester) async {
-      final h = await pumpListenPage(tester, store: _store());
-      final link = find.byKey(const ValueKey('listenStorageLink'));
-      await tester.scrollUntilVisible(
-        link,
-        400,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.descendant(of: link, matching: _text('التخزين')), findsOne);
-      expect(h.container.read(recitationStorageKeeperProvider).started, isTrue);
-      expect(h.store.trims, isNotEmpty);
-      expect(h.store.trims.first.$2, {'alafasy'});
-      expect(find.byType(ListenPage), findsOneWidget);
-    },
-  );
+  testWidgets('the Listen page says what is kept and starts the keeper', (
+    tester,
+  ) async {
+    final h = await pumpListenPage(tester, store: _store());
+    await tester.scrollUntilVisible(
+      _text('ما تستمع إليه يُحفظ'),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(h.container.read(recitationStorageKeeperProvider).started, isTrue);
+    expect(h.store.trims, isNotEmpty);
+    expect(h.store.trims.first.$2, {'alafasy'});
+    expect(find.byType(ListenPage), findsOneWidget);
+  });
 
   for (final (name, theme, size, scale) in [
     ('dark', AppTheme.dark, const Size(390, 844), 1.0),
