@@ -72,10 +72,7 @@ class MosqueSheet extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (mosque.mayHavePhoto) ...[
-            _Photos(mosque: mosque),
-            const SizedBox(height: AppTokens.spaceMedium),
-          ],
+          if (mosque.mayHavePhoto) ...[_Photos(mosque: mosque)],
           AppSheetTitle(name, icon: Icons.mosque_outlined),
           const SizedBox(height: AppTokens.spaceSmall),
           Align(
@@ -167,33 +164,37 @@ class _Photos extends ConsumerWidget {
     final photos = ref.watch(mosquePhotosProvider(mosque));
     final shown = photos.value ?? mosque.photos;
     if (photos.hasValue && shown.isEmpty) return const SizedBox.shrink();
-    return SizedBox(
-      height: AppTokens.photoStripHeight,
-      child: shown.isEmpty
-          ? const _PhotoBox(child: null)
-          : ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: shown.length,
-              separatorBuilder: (_, _) =>
-                  const SizedBox(width: AppTokens.spaceSmall),
-              itemBuilder: (context, index) {
-                final photo = shown[index];
-                return AspectRatio(
-                  aspectRatio: shown.length == 1 ? 16 / 9 : 4 / 3,
-                  child: Semantics(
-                    button: true,
-                    image: true,
-                    label: context.l10n.mosquePhoto(
-                      mosqueName(context, mosque),
+    // The room under the photos goes when they do.
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(bottom: AppTokens.spaceMedium),
+      child: SizedBox(
+        height: AppTokens.photoStripHeight,
+        child: shown.isEmpty
+            ? const _PhotoBox(child: null)
+            : ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: shown.length,
+                separatorBuilder: (_, _) =>
+                    const SizedBox(width: AppTokens.spaceSmall),
+                itemBuilder: (context, index) {
+                  final photo = shown[index];
+                  return AspectRatio(
+                    aspectRatio: shown.length == 1 ? 16 / 9 : 4 / 3,
+                    child: Semantics(
+                      button: true,
+                      image: true,
+                      label: context.l10n.mosquePhoto(
+                        mosqueName(context, mosque),
+                      ),
+                      child: _PhotoBox(
+                        onTap: () => _PhotoViewer.show(context, photo),
+                        child: _NetworkPhoto(photo.image),
+                      ),
                     ),
-                    child: _PhotoBox(
-                      onTap: () => _PhotoViewer.show(context, photo),
-                      child: _NetworkPhoto(photo.image),
-                    ),
-                  ),
-                );
-              },
-            ),
+                  );
+                },
+              ),
+      ),
     );
   }
 }

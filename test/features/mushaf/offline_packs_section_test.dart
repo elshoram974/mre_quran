@@ -216,6 +216,23 @@ void main() {
     expect(inHafs(find.text('تحميل')), findsOneWidget);
   });
 
+  testWidgets('the question whether to stop goes with the download it asks '
+      'about', (tester) async {
+    await pump(tester);
+    await startDownload(tester);
+    await tester.tap(find.byTooltip('إلغاء'));
+    await tester.pumpAndSettle();
+    expect(find.text('إيقاف تحميل حفص عن عاصم؟'), findsOneWidget);
+    // It ends while the question stands.
+    downloader.stopFromNotification(hafsGroup);
+    await until(
+      tester,
+      () => find.text('إيقاف تحميل حفص عن عاصم؟').evaluate().isEmpty,
+    );
+    expect(find.text('إيقاف تحميل حفص عن عاصم؟'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a failed download offers a retry', (tester) async {
     await pump(tester);
     await startDownload(tester);

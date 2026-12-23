@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../core/widgets/app_snack_bar.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -115,8 +117,14 @@ class PackTile extends ConsumerWidget {
     final notifier = ref.read(mushafPackProvider(edition).notifier);
     final progress = ref.read(mushafPackProvider(edition)).value;
     if (progress == null) return;
+    // A download that ends while this is asked leaves nothing to stop.
+    final over = Completer<void>();
+    final watch = ref.listenManual(mushafPackProvider(edition), (_, next) {
+      if (next.value?.active == false && !over.isCompleted) over.complete();
+    });
     final confirmed = await AppConfirmSheet.show(
       context: context,
+      moot: over.future,
       title: l10n.packStopTitle(edition.name(l10n.localeName)),
       message: l10n.packStopBody(
         digits(progress.done),
@@ -127,6 +135,7 @@ class PackTile extends ConsumerWidget {
       icon: Icons.stop_circle_outlined,
       destructive: true,
     );
+    watch.close();
     if (confirmed) await notifier.cancel();
   }
 

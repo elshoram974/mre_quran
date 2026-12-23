@@ -838,31 +838,8 @@ class _NextCard extends ConsumerWidget {
                 ),
               // What the app knows besides the prayers, for this hour: what no
               // widget or notice shows.
-              if (marks != null && !marks.isEmpty) ...[
-                const SizedBox(height: AppTokens.spaceMedium),
-                const Divider(height: 1),
-                const SizedBox(height: AppTokens.spaceSmall),
-                if (marks.sunrise case final at?)
-                  _MarkRow(
-                    icon: sunriseIcon,
-                    at: at,
-                    coming: l10n.prayerSunriseIn,
-                  ),
-                if (marks.midnight case final at?)
-                  _MarkRow(
-                    icon: Icons.bedtime_outlined,
-                    at: at,
-                    coming: l10n.prayerMidnightIn,
-                    passed: l10n.prayerMidnightPassed,
-                  ),
-                if (marks.lastThird case final at?)
-                  _MarkRow(
-                    icon: Icons.nights_stay_outlined,
-                    at: at,
-                    coming: l10n.prayerLastThirdIn,
-                    passed: l10n.prayerLastThirdBegun,
-                  ),
-              ],
+              if (marks != null && !marks.isEmpty)
+                _Marks(marks: marks, sunriseIcon: sunriseIcon),
             ],
           );
         },
@@ -930,57 +907,83 @@ class _IqamaCard extends ConsumerWidget {
   }
 }
 
-/// One moment of the day under the next prayer: how long until it, and once
-/// it has gone by (the middle of the night, while the night still runs) when
-/// it was. Worked out again on each tick, so a clock moved back counts down
-/// again.
-class _MarkRow extends ConsumerWidget {
-  const _MarkRow({
-    required this.icon,
-    required this.at,
-    required this.coming,
-    this.passed,
-  });
+/// The day's other moments under the next prayer, below a rule. The rule,
+/// each icon and its words come and go together: with no moment left to name,
+/// nothing of them is drawn.
+class _Marks extends ConsumerWidget {
+  const _Marks({required this.marks, required this.sunriseIcon});
 
-  final IconData icon;
-  final DateTime at;
+  final DayMarks marks;
 
-  /// Words the time left and the time of day.
-  final String Function(String left, String time) coming;
-
-  /// Words the time of day once it has gone by; null drops the row then.
-  final String Function(String time)? passed;
+  final IconData sunriseIcon;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     SecondClock.watch(context);
-    final gone = at.isBefore(ref.read(clockProvider)());
-    final passed = this.passed;
-    if (gone && passed == null) return const SizedBox.shrink();
+    final l10n = context.l10n;
+    final now = ref.read(clockProvider)();
     final style = Theme.of(context).textTheme.bodyMedium;
-    final time = formatPrayerTime(
-      context,
-      at,
-      ref.watch(displayDigitsFormatterProvider),
-    );
-    return Padding(
-      padding: const EdgeInsetsDirectional.symmetric(vertical: 2),
-      child: Row(
-        children: [
-          Icon(icon, size: 18),
-          const SizedBox(width: AppTokens.spaceSmall),
-          Expanded(
-            child: gone
-                ? Text(passed!(time), style: style)
-                : _Countdown(
-                    to: at,
-                    digits: ref.watch(digitsFormatterProvider),
-                    format: (clock) => coming(clock, time),
-                    style: style,
-                  ),
-          ),
-        ],
+    final display = ref.watch(displayDigitsFormatterProvider);
+    final digits = ref.watch(digitsFormatterProvider);
+
+    // A moment gone by says when it was, if it has words for that; a sunrise
+    // gone by has none. Worked out on each tick, so a clock moved back counts
+    // down again.
+    Widget? row(
+      IconData icon,
+      DateTime? at,
+      String Function(String left, String time) coming, [
+      String Function(String time)? passed,
+    ]) {
+      if (at == null) return null;
+      final gone = at.isBefore(now);
+      if (gone && passed == null) return null;
+      final time = formatPrayerTime(context, at, display);
+      return Padding(
+        padding: const EdgeInsetsDirectional.symmetric(vertical: 2),
+        child: Row(
+          children: [
+            Icon(icon, size: 18),
+            const SizedBox(width: AppTokens.spaceSmall),
+            Expanded(
+              child: gone
+                  ? Text(passed!(time), style: style)
+                  : _Countdown(
+                      to: at,
+                      digits: digits,
+                      format: (clock) => coming(clock, time),
+                      style: style,
+                    ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final rows = [
+      ?row(sunriseIcon, marks.sunrise, l10n.prayerSunriseIn),
+      ?row(
+        Icons.bedtime_outlined,
+        marks.midnight,
+        l10n.prayerMidnightIn,
+        l10n.prayerMidnightPassed,
       ),
+      ?row(
+        Icons.nights_stay_outlined,
+        marks.lastThird,
+        l10n.prayerLastThirdIn,
+        l10n.prayerLastThirdBegun,
+      ),
+    ];
+    if (rows.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: AppTokens.spaceMedium),
+        const Divider(height: 1),
+        const SizedBox(height: AppTokens.spaceSmall),
+        ...rows,
+      ],
     );
   }
 }

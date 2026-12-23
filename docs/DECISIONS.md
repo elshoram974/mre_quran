@@ -3484,7 +3484,19 @@ for each prayer stand.
   open or closed. The background job re-checks the request before and after it queues parts. iOS notification cancels
   are not read, since iOS also reports system drops as cancelled.
 - **The notification:** Android counts cancelled parts as ended and says the download is complete, so the app takes
-  the notification down three seconds after a stop, by the id the plugin posts it under.
-- **Open:** not checked on a phone. A stop from the notification with the app closed leaves its words up. Android can
-  also call a part cancelled when the system itself stops it; with a connection that now ends the download, and the
-  person carries it on from its tile.
+  the notification down, by the id the plugin posts it under. The system posts one update for each part taken back,
+  for half a minute, so it is taken down every three seconds for a minute, unless the download is asked for again.
+- **The question:** the sheet asking whether to stop closes itself when the download ends.
+- **Checked on an Android 17 emulator:** a stop from the app at 75% left the saved pages as they were and no request,
+  and the notification went.
+- **Open:** not checked on a phone, nor the notification's own Cancel. A stop from the notification with the app
+  closed leaves its words up. Android can also call a part cancelled when the system itself stops it; with a
+  connection that now ends the download, and the person carries it on from its tile.
+
+## D-217: What hides goes whole (2026-12-23)
+
+- **Asked:** the owner: make sure nothing else disappears on its own, and keep it from happening again.
+- **Found:** between a passed sunrise and the next half minute, the next prayer's card kept a rule over nothing. A
+  mosque with no photos kept their gap.
+- **Decision:** the card's rule and rows are one widget that decides together; the photos carry their own gap. UI_RULES
+  5.10 to 5.12. A test walks the card round the clock.

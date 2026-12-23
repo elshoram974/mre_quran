@@ -988,18 +988,19 @@ void main() {
     expect(downloader.running[group], isNull);
   });
 
-  test('a stopped download\'s notification is taken down, but not one asked '
-      'for again meanwhile', () async {
+  test('a stopped download\'s notification is taken down again and again, '
+      'until it is asked for once more', () async {
     await progress();
     await pack().start(_text);
     await pack().pause();
-    await Future<void>.delayed(const Duration(milliseconds: 150));
-    expect(downloader.dismissed, [group]);
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    // The system goes on posting it for a while.
+    expect(downloader.dismissed.length, greaterThan(2));
+    expect(downloader.dismissed.toSet(), {group});
     await pack().start(_text);
-    await pack().cancel();
-    await pack().start(_text);
-    await Future<void>.delayed(const Duration(milliseconds: 150));
-    expect(downloader.dismissed, [group]);
+    final taken = downloader.dismissed.length;
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(downloader.dismissed, hasLength(taken));
   });
 
   for (final stop in ['pause', 'cancel']) {

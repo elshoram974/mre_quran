@@ -85,6 +85,8 @@ Future<PrayerPageHarness> pumpPrayerPage(
   double textScale = 1,
   ThemeData? theme,
   DateTime? now,
+  // A clock the test moves, in place of [now].
+  DateTime Function()? clock,
   bool use24Hour = false,
   bool exact = true,
   Future<void>? hold,
@@ -160,7 +162,9 @@ Future<PrayerPageHarness> pumpPrayerPage(
         prayerRepositoryProvider.overrideWithValue(harness.repository),
         prayerAlarmsRepositoryProvider.overrideWithValue(harness.alarms),
         prayerAlarmPlatformProvider.overrideWithValue(harness.alarmClock),
-        clockProvider.overrideWithValue(() => now ?? DateTime(2026, 10, 8, 9)),
+        clockProvider.overrideWithValue(
+          clock ?? () => now ?? DateTime(2026, 10, 8, 9),
+        ),
         settingsRepositoryProvider.overrideWithValue(harness.appSettings),
         ...overrides,
       ],

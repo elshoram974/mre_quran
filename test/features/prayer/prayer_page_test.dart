@@ -230,6 +230,78 @@ void main() {
     });
   }
 
+  testWidgets('round the clock no moment\'s icon stands without its words, '
+      'and no rule without a moment under it', (tester) async {
+    var now = DateTime(2026, 12, 24);
+    await pumpPrayerPage(
+      tester,
+      home: const Scaffold(body: PrayerTimesPage()),
+      place: _cairo,
+      now: now,
+      clock: () => now,
+    );
+    final day = PrayerDay.compute(_cairo, PrayerMethod.egyptian, now);
+    final night = DayMarks.at(_cairo, PrayerMethod.egyptian, now);
+    // Every half hour of a Thursday and a Friday, and a second either side
+    // of each moment the card changes at.
+    final times = [
+      for (var i = 0; i < 96; i++) DateTime(2026, 12, 24, 0, i * 30),
+      for (final at in [
+        day.fajr,
+        day.sunrise,
+        day.maghrib,
+        night.midnight!,
+        night.lastThird!,
+      ]) ...[
+        at.subtract(const Duration(seconds: 1)),
+        at.add(const Duration(seconds: 1)),
+      ],
+    ];
+    // Both orders: the person may set the clock back.
+    for (final time in [...times, ...times.reversed]) {
+      now = time;
+      // Past the half minute the marks are read at.
+      await tester.pump(const Duration(seconds: 31));
+      await tester.pump();
+      final rule = find.byType(Divider);
+      var named = 0;
+      for (final icon in [Icons.bedtime_outlined, Icons.nights_stay_outlined]) {
+        // The list of prayers has moons of its own: a mark's is the small one.
+        final mark = find.byWidgetPredicate(
+          (w) => w is Icon && w.icon == icon && w.size == 18,
+        );
+        for (final element in mark.evaluate()) {
+          final row = find
+              .ancestor(
+                of: find.byWidget(element.widget),
+                matching: find.byType(Row),
+              )
+              .first;
+          final words = tester.widgetList<Text>(
+            find.descendant(of: row, matching: find.byType(Text)),
+          );
+          expect(words, isNotEmpty, reason: '$time');
+          expect(words.first.data, isNotEmpty, reason: '$time');
+          named++;
+        }
+      }
+      if (named == 0 && find.textContaining('الشروق بعد').evaluate().isEmpty) {
+        expect(rule, findsNothing, reason: '$time');
+      }
+      expect(tester.takeException(), isNull, reason: '$time');
+    }
+    // The second sunrise passes, before the marks are read again: only the
+    // countdowns have ticked, and no rule is left over nothing.
+    now = day.sunrise.subtract(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 31));
+    await tester.pump();
+    expect(find.textContaining('الشروق بعد'), findsOneWidget);
+    now = day.sunrise.add(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining('الشروق بعد'), findsNothing);
+    expect(find.byType(Divider), findsNothing);
+  });
+
   testWidgets('after Fajr, sunrise counts down: Fajr\'s time ends then', (
     tester,
   ) async {
