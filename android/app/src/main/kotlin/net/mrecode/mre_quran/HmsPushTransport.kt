@@ -1,14 +1,96 @@
 package net.mrecode.mre_quran
 
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Handler
+import android.os.Looper
+import com.huawei.hmf.tasks.Task
+import com.huawei.hms.aaid.HmsInstanceId
+import com.huawei.hms.api.ConnectionResult
+import com.huawei.hms.api.HuaweiApiAvailability
+import com.huawei.hms.push.HmsMessaging
+import kotlin.concurrent.thread
 
-/** Not built yet. */
+/**
+ * Huawei Push Kit. It works where HMS Core is installed and usable and the
+ * build names the app's AppGallery Connect id (`huaweiAppId` in
+ * gradle.properties); without the id no Huawei API is called (D-222).
+ */
 internal object HmsPushTransport : PushTransport {
-    override fun isAvailable(context: Context): Boolean = false
+    private const val APP_ID = "com.huawei.hms.client.appid"
+    private const val TOKEN_SCOPE = "HCM"
+    private const val TOKEN_WAIT_MILLIS = 15_000L
 
-    override fun subscribe(context: Context, topic: String, done: (Boolean) -> Unit) = done(false)
+    private val main = Handler(Looper.getMainLooper())
 
-    override fun unsubscribe(context: Context, topic: String, done: (Boolean) -> Unit) = done(false)
+    /** Callers whose token comes later, through [tokenArrived]; main thread. */
+    private val waiting = mutableListOf<(String?) -> Unit>()
 
-    override fun token(context: Context, done: (String?) -> Unit) = done(null)
+    override fun isAvailable(context: Context): Boolean =
+        appId(context) != null &&
+            HuaweiApiAvailability.getInstance().isHuaweiMobileServicesAvailable(context) ==
+            ConnectionResult.SUCCESS
+
+    /** Registers with Push Kit first: a topic is joined by a token. */
+    override fun subscribe(context: Context, topic: String, done: (Boolean) -> Unit) =
+        token(context) { token ->
+            if (token == null) {
+                done(false)
+            } else {
+                change(done) { HmsMessaging.getInstance(context).subscribe(topic) }
+            }
+        }
+
+    override fun unsubscribe(context: Context, topic: String, done: (Boolean) -> Unit) {
+        if (appId(context) == null) return done(false)
+        change(done) { HmsMessaging.getInstance(context).unsubscribe(topic) }
+    }
+
+    /** Asked off the main thread, as Push Kit requires; answered on it. */
+    override fun token(context: Context, done: (String?) -> Unit) {
+        val appId = appId(context) ?: return done(null)
+        val application = context.applicationContext
+        thread {
+            // Anything thrown here would end the app: there is no caller.
+            val token = runCatching {
+                HmsInstanceId.getInstance(application).getToken(appId, TOKEN_SCOPE).orEmpty()
+            }.getOrNull()
+            main.post {
+                when {
+                    token == null -> done(null)
+                    token.isEmpty() -> await(done)
+                    else -> done(token)
+                }
+            }
+        }
+    }
+
+    /** A token Push Kit handed to [HmsMessageService]. */
+    fun tokenArrived(token: String) {
+        main.post {
+            val callers = waiting.toList()
+            waiting.clear()
+            callers.forEach { it(token) }
+        }
+    }
+
+    /** EMUI before 10 answers empty and sends the token afterwards. */
+    private fun await(done: (String?) -> Unit) {
+        waiting.add(done)
+        main.postDelayed({ if (waiting.remove(done)) done(null) }, TOKEN_WAIT_MILLIS)
+    }
+
+    private fun change(done: (Boolean) -> Unit, request: () -> Task<Void>) {
+        // A refused topic name or a missing service is thrown, not returned.
+        runCatching { request().addOnCompleteListener { done(it.isSuccessful) } }
+            .onFailure { done(false) }
+    }
+
+    /** The id the manifest hands the SDK; null when the build was given none. */
+    private fun appId(context: Context): String? = context.packageManager
+        .getApplicationInfo(context.packageName, PackageManager.GET_META_DATA)
+        .metaData
+        ?.getString(APP_ID)
+        ?.removePrefix("appid=")
+        ?.ifEmpty { null }
 }
