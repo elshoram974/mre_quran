@@ -8491,10 +8491,28 @@ abstract class AppLocalizations {
   /// **'Download surahs, a juz or the whole Mushaf to listen without internet.'**
   String get dlEmptyMessage;
 
+  /// No description provided for @voiceNoticeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading the adhan voice'**
+  String get voiceNoticeTitle;
+
+  /// No description provided for @tafsirNoticeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading the tafsir'**
+  String get tafsirNoticeTitle;
+
+  /// No description provided for @fileNoticeFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The download stopped'**
+  String get fileNoticeFailedTitle;
+
   /// No description provided for @dlBackgroundNote.
   ///
   /// In en, this message translates to:
-  /// **'A large download goes on while the app is open, and carries on from where it stopped when you return.'**
+  /// **'Downloads go on when you leave the app. If the app is force-closed, they carry on when you open it again.'**
   String get dlBackgroundNote;
 
   /// No description provided for @dlStorageHint.

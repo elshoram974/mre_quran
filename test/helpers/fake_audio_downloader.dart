@@ -34,6 +34,26 @@ class FakeAudioDownloader implements AudioDownloader {
   @override
   Stream<AudioTaskProgress> get progress => _progress.stream;
 
+  final StreamController<String> _stops = StreamController<String>.broadcast(
+    sync: true,
+  );
+
+  @override
+  Stream<String> get stops => _stops.stream;
+
+  /// The request of the last batch handed over.
+  String request = '';
+
+  /// Cancels what is queued, as the notification's button does.
+  void cancelFromNotification() {
+    queued = [];
+    _stops.add(request);
+  }
+
+  /// A Cancel pressed while the app was closed: told, as the system tells it,
+  /// when the queue is next read.
+  String? cancelledWhileClosed;
+
   /// Says how far the queued [file] has come, 0 to 1.
   void advance(AudioFile file, double fraction) =>
       _progress.add((file: file, fraction: fraction));
@@ -44,8 +64,10 @@ class FakeAudioDownloader implements AudioDownloader {
   @override
   Future<void> enqueue(
     List<AudioTask> tasks,
-    AudioNotificationText text,
-  ) async {
+    AudioNotificationText text, {
+    required String request,
+  }) async {
+    this.request = request;
     batches.add(tasks);
     queued = [...tasks];
   }
@@ -57,7 +79,12 @@ class FakeAudioDownloader implements AudioDownloader {
   }
 
   @override
-  Future<int> pending() async => queued.length;
+  Future<Map<AudioFile, Uri>> pending() async {
+    final request = cancelledWhileClosed;
+    cancelledWhileClosed = null;
+    if (request != null) _stops.add(request);
+    return {for (final task in queued) task.file: task.url};
+  }
 
   /// Drops what is queued without a word, as a system that let the files go
   /// while the app was away.
@@ -82,6 +109,14 @@ class MemoryDownloadsRepository implements DownloadsRepository {
     : entries = [...entries];
 
   List<DownloadEntry> entries;
+
+  String? request;
+
+  @override
+  Future<String?> loadRequest() async => request;
+
+  @override
+  Future<void> saveRequest(String? next) async => request = next;
 
   @override
   Future<List<DownloadEntry>> load() async => entries;

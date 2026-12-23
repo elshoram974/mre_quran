@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show Locale;
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -7,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/diagnostics/app_logger.dart';
+import '../../../core/downloads/checked_downloads.dart';
+import '../../../core/downloads/wanted_downloads.dart';
 import '../../../core/notifications/reminder_payload.dart';
 import '../../../core/notifications/reminder_scheduler.dart';
 import '../../../core/notifications/reminder_scheduler_provider.dart';
@@ -16,6 +19,7 @@ import '../data/adhan_catalog.dart';
 import '../data/adhan_platform.dart';
 import '../data/adhan_repository.dart';
 import '../data/ios_adhan_sounds.dart';
+import '../../settings/application/settings_provider.dart';
 import '../data/voice_store.dart';
 import '../domain/adhan_settings.dart';
 import '../domain/adhan_voice.dart';
@@ -43,7 +47,20 @@ final voiceFetcherProvider = Provider<VoiceFetcher>(
 
 /// Provides the saved recordings. Tests override it.
 final voiceStoreProvider = Provider<VoiceStore>(
-  (ref) => FileVoiceStore(fetcher: ref.watch(voiceFetcherProvider)),
+  (ref) => FileVoiceStore(
+    downloads: ref.watch(checkedDownloadsProvider),
+    wanted: ref.watch(wantedDownloadsProvider),
+    notice: () async {
+      final settings = await ref.read(settingsProvider.future);
+      final l10n = lookupAppLocalizations(Locale(settings.localeCode));
+      return (
+        title: l10n.voiceNoticeTitle,
+        body: l10n.dlNoticeBody,
+        errorTitle: l10n.fileNoticeFailedTitle,
+        errorBody: l10n.dlNoticeFailedBody,
+      );
+    },
+  ),
 );
 
 /// Provides what only the platform can do. Tests override it.
@@ -339,11 +356,6 @@ final adhanVoicesProvider =
 class AdhanVoicesNotifier extends AsyncNotifier<VoicesState> {
   final Map<String, VoiceDownloadToken> _tokens = {};
 
-  /// Counts the times the app left the screen. A download is made by the
-  /// app itself, and a phone that puts the app to sleep (iOS does, soon after
-  /// it leaves) can drop its connection.
-  int _left = 0;
-
   VoiceStore get _store => ref.read(voiceStoreProvider);
   AdhanPlatform get _platform => ref.read(adhanPlatformProvider);
 
@@ -351,10 +363,14 @@ class AdhanVoicesNotifier extends AsyncNotifier<VoicesState> {
   Future<VoicesState> build() async {
     final voices = await ref.watch(adhanCatalogProvider.future);
     final ready = await _store.downloaded(voices);
+    // What was asked for before is still on its way, and is followed again.
+    final store = _store;
+    final coming = await store.downloading([
+      for (final voice in voices)
+        if (!ready.contains(voice.id)) voice,
+    ]);
     // Taken now: a provider cannot be read inside the callbacks below.
     final platform = _platform;
-    final tokens = _tokens;
-    final lifecycle = AppLifecycleListener(onHide: () => _left++);
     final ended = platform.previewEnded.listen(
       (_) => _update((state) => state.copyWith(clearListening: true)),
     );
@@ -366,18 +382,27 @@ class AdhanVoicesNotifier extends AsyncNotifier<VoicesState> {
         ),
       ),
     );
+    // A download goes on when the page is left.
     ref.onDispose(() {
-      lifecycle.dispose();
       unawaited(ended.cancel());
       unawaited(failed.cancel());
-      for (final token in tokens.values) {
-        token.cancel();
-      }
       unawaited(platform.stopPreview());
     });
+    if (coming.isNotEmpty) {
+      // After this state is in place.
+      Future<void>.delayed(Duration.zero, () {
+        if (!ref.mounted) return;
+        for (final voice in voices) {
+          if (coming.contains(voice.id)) unawaited(_follow(voice));
+        }
+      });
+    }
     return VoicesState(
       voices: voices,
-      statuses: {for (final id in ready) id: const VoiceReady()},
+      statuses: {
+        for (final id in coming) id: const VoiceDownloading(0),
+        for (final id in ready) id: const VoiceReady(),
+      },
     );
   }
 
@@ -394,35 +419,24 @@ class AdhanVoicesNotifier extends AsyncNotifier<VoicesState> {
     (state) => state.copyWith(statuses: {...state.statuses, id: status}),
   );
 
-  /// Downloads [voice]. Leaving the page cancels it.
+  /// Downloads [voice]. It carries on when the page or the app is left.
   Future<void> download(AdhanVoice voice) async {
     if (state.value?.statusOf(voice.id) is VoiceDownloading) return;
-    final token = _tokens[voice.id] = VoiceDownloadToken();
     _setStatus(voice.id, const VoiceDownloading(0));
+    await _follow(voice);
+  }
+
+  /// Follows the download of [voice] to its end.
+  Future<void> _follow(AdhanVoice voice) async {
+    final token = _tokens[voice.id] = VoiceDownloadToken();
     final store = _store;
-    Future<void> fetch() => store.download(
-      voice,
-      token: token,
-      onProgress: (progress) =>
-          _setStatus(voice.id, VoiceDownloading(progress)),
-    );
     try {
-      final left = _left;
-      try {
-        await fetch();
-      } on VoiceDownloadException catch (error) {
-        // Cut off while the app was away, it starts once more by itself:
-        // the person did nothing to stop it.
-        final away = _left != left;
-        if (!away ||
-            error.failure != VoiceDownloadFailure.network ||
-            token.isCancelled ||
-            !ref.mounted) {
-          rethrow;
-        }
-        _setStatus(voice.id, const VoiceDownloading(0));
-        await fetch();
-      }
+      await store.download(
+        voice,
+        token: token,
+        onProgress: (progress) =>
+            _setStatus(voice.id, VoiceDownloading(progress)),
+      );
       _setStatus(voice.id, const VoiceReady());
     } on VoiceDownloadException catch (error) {
       _setStatus(

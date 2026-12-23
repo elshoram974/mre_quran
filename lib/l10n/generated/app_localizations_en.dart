@@ -5186,8 +5186,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Download surahs, a juz or the whole Mushaf to listen without internet.';
 
   @override
+  String get voiceNoticeTitle => 'Downloading the adhan voice';
+
+  @override
+  String get tafsirNoticeTitle => 'Downloading the tafsir';
+
+  @override
+  String get fileNoticeFailedTitle => 'The download stopped';
+
+  @override
   String get dlBackgroundNote =>
-      'A large download goes on while the app is open, and carries on from where it stopped when you return.';
+      'Downloads go on when you leave the app. If the app is force-closed, they carry on when you open it again.';
 
   @override
   String get dlStorageHint => 'What you downloaded, and its progress';

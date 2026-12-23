@@ -234,6 +234,21 @@ class _DownloadCard extends ConsumerWidget {
                     style: theme.textTheme.bodySmall,
                   ),
                 ),
+                // Stopping is one tap, not behind the menu.
+                if (status == DownloadStatus.downloading ||
+                    status == DownloadStatus.waiting)
+                  IconButton(
+                    tooltip: l10n.dlPauseName(name),
+                    onPressed: () => _run(context, ref, _Action.pause, name),
+                    icon: const Icon(Icons.pause_rounded),
+                  )
+                else if (status == DownloadStatus.paused ||
+                    status == DownloadStatus.failed)
+                  IconButton(
+                    tooltip: l10n.dlResumeName(name),
+                    onPressed: () => _run(context, ref, _Action.resume, name),
+                    icon: const Icon(Icons.download_rounded),
+                  ),
               ],
             ),
           ],

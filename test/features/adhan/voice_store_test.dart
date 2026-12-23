@@ -2,64 +2,77 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mre_quran/core/downloads/checked_downloads.dart';
+import 'package:mre_quran/core/downloads/download_job.dart';
+import 'package:mre_quran/core/downloads/system_downloader.dart';
+import 'package:mre_quran/core/downloads/wanted_downloads.dart';
 import 'package:mre_quran/features/adhan/data/voice_store.dart';
 import 'package:path/path.dart' as p;
 
 import '../../helpers/adhan_fixtures.dart';
+import '../../helpers/fake_checked_downloads.dart';
 
-/// Answers each address with the stream its [answers] entry makes; the
-/// rest with [kVoiceBytes]. Notes each stream that was cancelled.
-class _ScriptedFetcher implements VoiceFetcher {
-  _ScriptedFetcher(this.answers);
-
-  final Map<String, Stream<List<int>> Function()> answers;
-  final List<String> cancelled = [];
+class _Job implements DownloadJob {
+  int kept = 0;
 
   @override
-  Future<bool> reachable(Uri url) async => true;
-
-  @override
-  Stream<List<int>> open(Uri url) {
-    final make = answers[url.toString()];
-    if (make == null) return Stream.value(kVoiceBytes);
-    late final StreamController<List<int>> controller;
-    controller = StreamController<List<int>>(
-      onListen: () => make().listen(
-        controller.add,
-        onError: controller.addError,
-        onDone: controller.close,
-      ),
-      onCancel: () => cancelled.add(url.toString()),
-    );
-    return controller.stream;
-  }
-}
-
-/// A connection that sends half the file and then nothing.
-Stream<List<int>> _stalled() async* {
-  yield kVoiceBytes.sublist(0, 4);
-  await Completer<void>().future;
+  Future<void> keep() async => kept++;
 }
 
 const _primary = 'https://example.test/global/with_fallback.m4a';
 
-void main() {
-  late Directory folder;
-  setUp(() => folder = Directory.systemTemp.createTempSync('voice_store'));
-  tearDown(() => folder.deleteSync(recursive: true));
+const DownloadNotice _notice = (
+  title: 'title',
+  body: 'body',
+  errorTitle: 'failed',
+  errorBody: 'again',
+);
 
-  FileVoiceStore store(VoiceFetcher fetcher) =>
-      FileVoiceStore(fetcher: fetcher, directory: () async => folder);
+Matcher _fails(VoiceDownloadFailure failure) => throwsA(
+  isA<VoiceDownloadException>().having((e) => e.failure, 'failure', failure),
+);
+
+void main() {
+  late Directory support;
+  late Directory folder;
+  late _Job job;
+  late WantedDownloads wanted;
+  setUp(() {
+    job = _Job();
+    support = Directory.systemTemp.createTempSync('voice_store');
+    folder = Directory(p.join(support.path, 'adhan'))..createSync();
+    wanted = WantedDownloads(job: job, support: () async => support);
+  });
+  tearDown(() => support.deleteSync(recursive: true));
+
+  FakeCheckedDownloads system({
+    List<int>? bytes = kVoiceBytes,
+    Set<String> missing = const {},
+    bool hold = false,
+  }) => FakeCheckedDownloads(
+    support,
+    serve: (url) => missing.contains(url.toString()) ? null : bytes,
+    hold: hold,
+  );
+
+  FileVoiceStore store(CheckedDownloads downloads) => FileVoiceStore(
+    downloads: downloads,
+    notice: () async => _notice,
+    wanted: wanted,
+    directory: () async => folder,
+  );
 
   test('keeps a file whose SHA-256 matches, and says how far it got', () async {
     final progress = <double>[];
-    final target = store(FakeVoiceFetcher());
+    final fake = system();
+    final target = store(fake);
     await target.download(kMadinahVoice, onProgress: progress.add);
 
     final file = await target.fileOf(kMadinahVoice);
     expect(file, isNotNull);
     expect(await file!.readAsBytes(), kVoiceBytes);
     expect(progress.last, greaterThan(0));
+    expect(fake.headers['User-Agent'], HttpVoiceFetcher.userAgent);
     expect(
       await target.downloaded([kDefaultVoice, kMadinahVoice, kMakkahVoice]),
       {'default', 'madinah'},
@@ -72,24 +85,78 @@ void main() {
   test(
     'refuses a file that is not the one described, and keeps nothing',
     () async {
-      final target = store(FakeVoiceFetcher(bytes: [9, 9, 9, 9]));
+      final target = store(system(bytes: [9, 9, 9, 9]));
       await expectLater(
         target.download(kMadinahVoice),
-        throwsA(
-          isA<VoiceDownloadException>().having(
-            (e) => e.failure,
-            'failure',
-            VoiceDownloadFailure.integrity,
-          ),
-        ),
+        _fails(VoiceDownloadFailure.integrity),
       );
       expect(await target.fileOf(kMadinahVoice), isNull);
       expect(folder.listSync(), isEmpty);
     },
   );
 
+  test('a download asked for before the app was closed is followed, not asked '
+      'for again', () async {
+    final fake = system(hold: true);
+    final before = store(fake);
+    final first = before.download(kMadinahVoice);
+    await pumpEventQueue();
+    expect(fake.asked, hasLength(1));
+
+    // The app opens again: a new store over what the system still holds.
+    final after = store(fake);
+    expect(await after.downloading([kMadinahVoice]), {'madinah'});
+    final again = after.download(kMadinahVoice);
+    await pumpEventQueue();
+    expect(fake.asked, hasLength(1));
+    await fake.complete(fake.held.keys.single);
+    await again;
+    await first;
+    expect(await after.fileOf(kMadinahVoice), isNotNull);
+  });
+
+  test('two askers share one download', () async {
+    final fake = system(hold: true);
+    final target = store(fake);
+    final first = target.download(kMadinahVoice);
+    final second = target.download(kMadinahVoice);
+    await pumpEventQueue();
+    expect(fake.asked, hasLength(1));
+    await fake.complete(fake.held.keys.single);
+    await Future.wait([first, second]);
+  });
+
+  test('cancel stops the system download and keeps nothing', () async {
+    final fake = system(hold: true);
+    final target = store(fake);
+    final token = VoiceDownloadToken();
+    final download = target.download(kMadinahVoice, token: token);
+    await pumpEventQueue();
+    token.cancel();
+    await expectLater(download, _fails(VoiceDownloadFailure.cancelled));
+    expect(fake.held, isEmpty);
+    expect(await target.fileOf(kMadinahVoice), isNull);
+  });
+
+  test(
+    'the notification\'s Cancel ends it without trying the backup',
+    () async {
+      final fake = system(hold: true);
+      final target = store(fake);
+      final download = target.download(kFallbackVoice);
+      final expected = expectLater(
+        download,
+        _fails(VoiceDownloadFailure.cancelled),
+      );
+      await pumpEventQueue();
+      fake.end(fake.held.keys.single, FileEnd.cancelled);
+      await expected;
+      expect(fake.asked, hasLength(1));
+    },
+  );
+
   test('a superseded cached recording needs the edited download', () async {
-    final target = store(FakeVoiceFetcher());
+    final target = store(system());
     await target.download(kMadinahVoice);
     final old = (await target.fileOf(kMadinahVoice))!;
     await old.writeAsBytes([1], mode: FileMode.append);
@@ -98,227 +165,110 @@ void main() {
     expect(await target.fileOf(kMadinahVoice), isNotNull);
   });
 
-  test('a failed connection leaves nothing behind', () async {
-    final target = store(FakeVoiceFetcher(fail: true));
-    await expectLater(
-      target.download(kMadinahVoice),
-      throwsA(isA<VoiceDownloadException>()),
-    );
-    expect(folder.listSync(), isEmpty);
-  });
-
-  test('cancelling stops the download and keeps nothing', () async {
-    final token = VoiceDownloadToken()..cancel();
-    final target = store(FakeVoiceFetcher());
-    await expectLater(
-      target.download(kMadinahVoice, token: token),
-      throwsA(
-        isA<VoiceDownloadException>().having(
-          (e) => e.failure,
-          'failure',
-          VoiceDownloadFailure.cancelled,
-        ),
-      ),
-    );
-    expect(folder.listSync(), isEmpty);
-  });
-
-  test('deleting removes the file; the bundled voice has none', () async {
-    final target = store(FakeVoiceFetcher());
-    await target.download(kMadinahVoice);
-    await target.delete(kMadinahVoice);
-    expect(await target.fileOf(kMadinahVoice), isNull);
-    expect(await target.fileOf(kDefaultVoice), isNull);
-    await target.delete(kDefaultVoice); // nothing to remove, and no error
-  });
-
-  test('the bundled voice is never fetched', () async {
-    final fetcher = FakeVoiceFetcher();
-    await store(fetcher).download(kDefaultVoice);
-    expect(fetcher.opened, isEmpty);
-  });
-
-  test('downloads from the app\'s own copy first', () async {
-    final fetcher = FakeVoiceFetcher();
-    final target = store(fetcher);
-    await target.download(kFallbackVoice);
-    expect(fetcher.opened.map((uri) => uri.path), [
-      '/global/with_fallback.m4a',
-    ]);
-    expect((await target.fileOf(kFallbackVoice))!.path, endsWith('.m4a'));
-  });
+  test(
+    'deleting removes the file; the bundled voice is never fetched',
+    () async {
+      final fake = system();
+      final target = store(fake);
+      await target.download(kMadinahVoice);
+      await target.delete(kMadinahVoice);
+      expect(await target.fileOf(kMadinahVoice), isNull);
+      await target.download(kDefaultVoice);
+      await target.delete(kDefaultVoice);
+      expect(fake.asked, hasLength(1));
+    },
+  );
 
   test('falls back to the original when the copy cannot be had', () async {
-    final fetcher = FakeVoiceFetcher(
-      missing: {'https://example.test/global/with_fallback.m4a'},
-    );
-    final target = store(fetcher);
+    final fake = system(missing: {_primary});
+    final target = store(fake);
     await target.download(kFallbackVoice);
-    expect(fetcher.opened.map((uri) => uri.path), [
+    expect(fake.asked.map((uri) => uri.path), [
       '/global/with_fallback.m4a',
       '/original/with_fallback.mp3',
     ]);
     final file = await target.fileOf(kFallbackVoice);
     expect(file!.path, endsWith('with_fallback.mp3'));
-    expect(await target.downloaded([kFallbackVoice]), {'with_fallback'});
     await target.delete(kFallbackVoice);
     expect(await target.fileOf(kFallbackVoice), isNull);
   });
 
   test('when every file fails, says why the last one did', () async {
-    final target = store(FakeVoiceFetcher(fail: true));
+    final target = store(system(bytes: null));
     await expectLater(
       target.download(kFallbackVoice),
-      throwsA(
-        isA<VoiceDownloadException>().having(
-          (error) => error.failure,
-          'failure',
-          VoiceDownloadFailure.network,
-        ),
-      ),
+      _fails(VoiceDownloadFailure.network),
     );
     expect(folder.listSync(), isEmpty);
   });
 
-  group('a connection that does not end', () {
-    FileVoiceStore quick(VoiceFetcher fetcher) => FileVoiceStore(
-      fetcher: fetcher,
-      directory: () async => folder,
-      idleTimeout: const Duration(milliseconds: 50),
+  test('a busy server is told apart', () async {
+    final fake = system(hold: true);
+    final target = store(fake);
+    final download = expectLater(
+      target.download(kMadinahVoice),
+      _fails(VoiceDownloadFailure.busy),
     );
+    await pumpEventQueue();
+    fake.end(fake.held.keys.single, FileEnd.busy);
+    await download;
+    expect(await fake.pending(SystemDownloader.voiceGroup), isEmpty);
+  });
 
-    test('a stalled one is given up, and the backup is tried', () async {
-      final fetcher = _ScriptedFetcher({_primary: _stalled});
-      final target = quick(fetcher);
-      await target.download(kFallbackVoice);
-      expect(fetcher.cancelled, contains(_primary));
-      expect(
-        (await target.fileOf(kFallbackVoice))!.path,
-        endsWith('with_fallback.mp3'),
-      );
+  group('a download the system let go', () {
+    Future<FakeCheckedDownloads> dropped() async {
+      final fake = system(hold: true);
+      unawaited(store(fake).download(kFallbackVoice));
+      while (job.kept == 0) {
+        await pumpEventQueue();
+      }
+      // Swiped away: the system holds nothing, and says nothing.
+      fake.held.clear();
+      return fake;
+    }
+
+    test('is asked for again, from the next source', () async {
+      final fake = await dropped();
+      expect(job.kept, 1);
+      expect(await carryOnWanted(wanted, fake), isTrue);
+      expect(fake.asked.last.path, '/original/with_fallback.mp3');
+      await fake.complete(fake.held.keys.single);
+      expect(await carryOnWanted(wanted, fake), isFalse);
+      expect(await wanted.all(), isEmpty);
+      expect(fake.asked, hasLength(2));
     });
 
-    test('a stalled one with no backup says the network failed', () async {
-      final target = quick(
-        _ScriptedFetcher({'https://example.test/madinah.ogg': _stalled}),
-      );
-      await expectLater(
-        target.download(kMadinahVoice),
-        throwsA(
-          isA<VoiceDownloadException>().having(
-            (error) => error.failure,
-            'failure',
-            VoiceDownloadFailure.network,
-          ),
-        ),
-      );
-      expect(folder.listSync(), isEmpty);
+    test('is left alone while the system holds it', () async {
+      final fake = system(hold: true);
+      unawaited(store(fake).download(kMadinahVoice));
+      while (job.kept == 0) {
+        await pumpEventQueue();
+      }
+      expect(await carryOnWanted(wanted, fake), isTrue);
+      expect(fake.asked, hasLength(1));
     });
 
-    test('cancel stops it at once and closes the connection', () async {
-      final fetcher = _ScriptedFetcher({
-        'https://example.test/madinah.ogg': _stalled,
-      });
-      // Long enough that only the cancel can end it.
-      final target = FileVoiceStore(
-        fetcher: fetcher,
-        directory: () async => folder,
-        idleTimeout: const Duration(minutes: 5),
-      );
+    test('is not asked for again once stopped', () async {
+      final fake = system(hold: true);
       final token = VoiceDownloadToken();
-      final progress = <double>[];
-      final download = target.download(
-        kMadinahVoice,
-        token: token,
-        onProgress: progress.add,
+      final download = expectLater(
+        store(fake).download(kMadinahVoice, token: token),
+        _fails(VoiceDownloadFailure.cancelled),
       );
-      await pumpEventQueue();
-      expect(progress, [0.5]);
+      while (job.kept == 0) {
+        await pumpEventQueue();
+      }
       token.cancel();
-      await expectLater(
-        download.timeout(const Duration(seconds: 1)),
-        throwsA(
-          isA<VoiceDownloadException>().having(
-            (error) => error.failure,
-            'failure',
-            VoiceDownloadFailure.cancelled,
-          ),
-        ),
-      );
-      await pumpEventQueue();
-      expect(fetcher.cancelled, ['https://example.test/madinah.ogg']);
-      expect(folder.listSync(), isEmpty);
-    });
-
-    test('a broken TLS handshake counts as the network, and the backup is '
-        'tried', () async {
-      final fetcher = _ScriptedFetcher({
-        _primary: () => Stream.error(const HandshakeException('bad')),
-      });
-      final target = quick(fetcher);
-      await target.download(kFallbackVoice);
-      expect(await target.fileOf(kFallbackVoice), isNotNull);
+      await download;
+      expect(await carryOnWanted(wanted, fake), isFalse);
+      expect(fake.asked, hasLength(1));
     });
   });
 
-  group('over HTTP', () {
-    late HttpServer server;
-    final hung = <HttpRequest>[];
-    setUp(() async {
-      server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-      server.listen((request) {
-        switch (request.uri.path) {
-          case '/busy':
-            request.response
-              ..statusCode = HttpStatus.serviceUnavailable
-              ..close();
-          case '/file':
-            request.response
-              ..add(kVoiceBytes)
-              ..close();
-          default:
-            // Never answers.
-            hung.add(request);
-        }
-      });
-    });
-    tearDown(() async {
-      hung.clear();
-      await server.close(force: true);
-    });
-
-    Uri at(String path) => Uri.parse('http://127.0.0.1:${server.port}$path');
-
-    test('a file comes through whole', () async {
-      final bytes = await const HttpVoiceFetcher()
-          .open(at('/file'))
-          .expand((chunk) => chunk)
-          .toList();
-      expect(bytes, kVoiceBytes);
-    });
-
-    test('a busy server says so', () async {
-      await expectLater(
-        const HttpVoiceFetcher().open(at('/busy')).drain<void>(),
-        throwsA(
-          isA<VoiceDownloadException>().having(
-            (error) => error.failure,
-            'failure',
-            VoiceDownloadFailure.busy,
-          ),
-        ),
-      );
-    });
-
-    test('cancelling while the server has not answered ends at once', () async {
-      final subscription = const HttpVoiceFetcher()
-          .open(at('/hang'))
-          .listen((_) {});
-      while (hung.isEmpty) {
-        await Future<void>.delayed(const Duration(milliseconds: 5));
-      }
-      // Ends at once: the client is closed, not left waiting for an answer.
-      await subscription.cancel().timeout(const Duration(seconds: 2));
-    });
+  test('one that arrived and was not checked is found', () async {
+    File(p.join(folder.path, 'madinah.ogg.arrived'))
+        .writeAsBytesSync(kVoiceBytes);
+    final target = store(system());
+    expect(await target.fileOf(kMadinahVoice), isNotNull);
   });
 }

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mre_quran/core/downloads/download_job.dart';
 import 'package:mre_quran/core/remote_config/remote_values.dart';
 import 'package:mre_quran/core/remote_config/remote_values_provider.dart';
 import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
@@ -18,6 +19,13 @@ import '../../../helpers/fake_ayah_audio_store.dart';
 import '../../../helpers/fake_quran_metadata_source.dart';
 import '../../../helpers/memory_settings_repository.dart';
 
+class _Job implements DownloadJob {
+  int kept = 0;
+
+  @override
+  Future<void> keep() async => kept++;
+}
+
 final _pinnedProvider = FutureProvider(pinnedRecordings);
 
 void main() {
@@ -29,12 +37,14 @@ void main() {
       (from: AyahRef(n, 1), to: AyahRef(n, ayahs));
 
   late _Switch mirrors;
+  late _Job job;
 
   ProviderContainer container() {
     final c = ProviderContainer(
       overrides: [
         ayahAudioStoreProvider.overrideWithValue(store),
         audioDownloaderProvider.overrideWithValue(downloader),
+        downloadJobProvider.overrideWithValue(job),
         remoteConfigSourceProvider.overrideWithValue(mirrors),
         downloadsRepositoryProvider.overrideWithValue(repo),
         settingsRepositoryProvider.overrideWithValue(
@@ -57,6 +67,7 @@ void main() {
     downloader = FakeAudioDownloader(store);
     repo = MemoryDownloadsRepository();
     mirrors = _Switch();
+    job = _Job();
   });
 
   test('downloads what is missing and ends saved', () async {
@@ -78,6 +89,116 @@ void main() {
     final state = c.read(downloadsProvider).requireValue;
     expect(state.statusOf(state.entries.single), DownloadStatus.saved);
     expect(state.activeId, isNull);
+  });
+
+  group('with the app closed and opened again', () {
+    test('a batch handed over keeps the background job', () async {
+      await container().read(downloadsProvider.notifier).add(reciter, [
+        surah(112, 4),
+      ]);
+      await settle();
+      expect(job.kept, 1);
+    });
+
+    test(
+      'a batch the system still holds is followed, not asked again',
+      () async {
+        final first = container();
+        await first.read(downloadsProvider.notifier).add(reciter, [
+          surah(112, 4),
+        ]);
+        await settle();
+        expect(downloader.batches, hasLength(1));
+
+        final second = container();
+        await second.read(downloadsProvider.future);
+        await settle();
+        expect(downloader.batches, hasLength(1));
+        expect(downloader.cancels, 0);
+        final state = second.read(downloadsProvider).requireValue;
+        expect(state.activeId, repo.entries.single.id);
+      },
+    );
+
+    test('the background check asks for what the system let go', () async {
+      final first = container();
+      await first.read(downloadsProvider.notifier).add(reciter, [
+        surah(112, 4),
+      ]);
+      await settle();
+      first.dispose();
+      downloader.lose();
+
+      expect(await carryOnRecitations(container()), isTrue);
+      expect(downloader.batches, hasLength(2));
+    });
+
+    test('the background check leaves a held batch alone', () async {
+      final first = container();
+      await first.read(downloadsProvider.notifier).add(reciter, [
+        surah(112, 4),
+      ]);
+      await settle();
+      first.dispose();
+
+      expect(await carryOnRecitations(container()), isTrue);
+      expect(downloader.batches, hasLength(1));
+    });
+
+    test('the background check has nothing to do when all is paused', () async {
+      final first = container();
+      final notifier = first.read(downloadsProvider.notifier);
+      await notifier.add(reciter, [surah(112, 4)]);
+      await notifier.pause(repo.entries.single.id);
+      first.dispose();
+
+      expect(await carryOnRecitations(container()), isFalse);
+      expect(downloader.batches, hasLength(1));
+    });
+
+    test('Cancel on the notification while closed stays cancelled', () async {
+      final first = container();
+      await first.read(downloadsProvider.notifier).add(reciter, [
+        surah(112, 4),
+      ]);
+      await settle();
+      first.dispose();
+      downloader.queued = [];
+      downloader.cancelledWhileClosed = repo.request;
+
+      await container().read(downloadsProvider.future);
+      await settle();
+      expect(repo.entries.single.paused, isTrue);
+    });
+  });
+
+  test('Cancel on the notification pauses the download', () async {
+    final c = container();
+    await c.read(downloadsProvider.notifier).add(reciter, [surah(112, 4)]);
+    await settle();
+    downloader.cancelFromNotification();
+    await settle();
+    final state = c.read(downloadsProvider).requireValue;
+    expect(state.statusOf(state.entries.single), DownloadStatus.paused);
+    expect(downloader.batches, hasLength(1));
+  });
+
+  test('the app\'s own stop is not taken for the notification\'s', () async {
+    final c = container();
+    final notifier = c.read(downloadsProvider.notifier);
+    await notifier.add(reciter, [surah(112, 4)]);
+    await settle();
+    final old = downloader.request;
+    final id = repo.entries.single.id;
+    await notifier.pause(id);
+    await notifier.resume(id);
+    await settle();
+    final latest = downloader.request;
+    downloader.request = old;
+    downloader.cancelFromNotification();
+    downloader.request = latest;
+    await settle();
+    expect(repo.entries.single.paused, isFalse);
   });
 
   group('a reciter whose recording is one for each surah', () {

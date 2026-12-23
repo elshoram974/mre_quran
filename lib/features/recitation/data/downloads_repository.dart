@@ -13,6 +13,13 @@ abstract interface class DownloadsRepository {
 
   /// Replaces every saved entry with [entries].
   Future<void> save(List<DownloadEntry> entries);
+
+  /// The name of the batch the system was last handed, null once the app has
+  /// taken it back.
+  Future<String?> loadRequest();
+
+  /// Keeps [request] as that name.
+  Future<void> saveRequest(String? request);
 }
 
 /// SharedPreferences-backed [DownloadsRepository]: one JSON string.
@@ -22,6 +29,21 @@ class LocalDownloadsRepository implements DownloadsRepository {
 
   SharedPreferencesAsync? _preferences;
   static const String _key = 'recitation.downloads';
+  static const String _requestKey = 'recitation.downloads.request';
+
+  @override
+  Future<String?> loadRequest() async {
+    try {
+      return await _store.getString(_requestKey);
+    } on Object {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> saveRequest(String? request) => request == null
+      ? _store.remove(_requestKey)
+      : _store.setString(_requestKey, request);
 
   SharedPreferencesAsync get _store =>
       _preferences ??= SharedPreferencesAsync();

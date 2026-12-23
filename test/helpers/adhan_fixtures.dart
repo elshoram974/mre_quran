@@ -292,6 +292,15 @@ class FakeVoiceStore implements VoiceStore {
       if (voice.builtIn || saved.contains(voice.id)) voice.id,
   };
 
+  /// Voices still coming down from before.
+  final Set<String> coming = {};
+
+  @override
+  Future<Set<String>> downloading(Iterable<AdhanVoice> voices) async => {
+    for (final voice in voices)
+      if (coming.contains(voice.id)) voice.id,
+  };
+
   @override
   Future<File?> fileOf(AdhanVoice voice) async => saved.contains(voice.id)
       ? File('${_folder.path}/${voice.id}.audio')
@@ -321,33 +330,16 @@ class FakeVoiceStore implements VoiceStore {
   Future<void> delete(AdhanVoice voice) async => saved.remove(voice.id);
 }
 
-/// Serves [bytes] for any address, or fails.
+/// Answers for any address, unless it fails or is [missing].
 class FakeVoiceFetcher implements VoiceFetcher {
-  FakeVoiceFetcher({
-    this.bytes = kVoiceBytes,
-    this.fail = false,
-    this.missing = const {},
-  });
+  FakeVoiceFetcher({this.fail = false, this.missing = const {}});
 
-  final List<int> bytes;
   final bool fail;
 
   /// Addresses that answer with nothing (not published yet, say).
   final Set<String> missing;
-  final List<Uri> opened = [];
 
   @override
   Future<bool> reachable(Uri url) async =>
       !fail && !missing.contains(url.toString());
-
-  @override
-  Stream<List<int>> open(Uri url) async* {
-    opened.add(url);
-    if (fail || missing.contains(url.toString())) {
-      throw const VoiceDownloadException(VoiceDownloadFailure.network);
-    }
-    // Two chunks, so progress moves.
-    yield bytes.sublist(0, bytes.length ~/ 2);
-    yield bytes.sublist(bytes.length ~/ 2);
-  }
 }

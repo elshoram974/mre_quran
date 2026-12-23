@@ -6,6 +6,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:meta/meta.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../../core/downloads/system_downloader.dart';
 import 'pack_unpacker.dart';
 
 /// One file to download: where from, where it goes under the Mushaf folder
@@ -180,25 +181,8 @@ class BackgroundPackDownloader implements PackDownloader {
   /// The folder the files go under, inside the app support directory.
   static const String _folder = 'mushaf';
 
-  /// Files above this size, in megabytes, download as a foreground service.
-  static const int _foregroundAboveMb = 5;
-
-  /// How long iOS may hold a download that has no network before it gives it
-  /// up. The plugin's four hours would fail one asked for offline overnight.
-  static const Duration _waitForNetwork = Duration(days: 7);
-
-  Future<void> _configure() => _configured ??= () async {
-    await _downloader.configure(
-      iOSConfig: [(Config.resourceTimeout, _waitForNetwork)],
-      globalConfig: [
-        (Config.runInForegroundIfFileLargerThan, _foregroundAboveMb),
-        // The pages can be downloaded again, so they stay out of the iCloud
-        // backup on iOS.
-        (Config.excludeFromCloudBackup, true),
-      ],
-    );
-    await _downloader.resumeFromBackground();
-  }();
+  Future<void> _configure() =>
+      _configured ??= SystemDownloader.instance.ensureConfigured();
 
   @override
   Future<void> resume() async {
@@ -288,7 +272,10 @@ class BackgroundPackDownloader implements PackDownloader {
       _configure()
           .then((_) {
             _downloader.registerCallbacks(
-              taskNotificationTapCallback: (task, type) => _taps.add(null),
+              taskNotificationTapCallback: (task, type) {
+                // Only a reading's notice opens the offline Mushaf.
+                if (!SystemDownloader.instance.has(task.group)) _taps.add(null);
+              },
             );
           })
           .catchError((Object _) {}),

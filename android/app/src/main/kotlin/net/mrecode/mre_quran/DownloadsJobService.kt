@@ -18,12 +18,14 @@ import io.flutter.embedding.engine.dart.DartExecutor
 import io.flutter.embedding.engine.loader.FlutterLoader
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
+import io.flutter.plugins.sharedpreferences.SharedPreferencesPlugin
 
 /**
- * Carries a printed Mushaf's download on while the app is closed. The
- * downloader gives up a part the connection failed, and only the app's Dart
- * code asks for it again, so while a reading is asked for and not all here the
- * system runs this now and then, only with a network that works. It starts
+ * Carries the downloads of the printed Mushaf and of the recitations on while
+ * the app is closed. The downloader gives up a file the connection failed, and
+ * a large recitation is handed to it in batches; only the app's Dart code asks
+ * for what is next, so while something is asked for and not all here the system
+ * runs this now and then, only with a network that works. It starts
  * `backgroundDownloads` (`lib/background_downloads.dart`) with no screen,
  * which asks for what is missing and says whether any is still on its way.
  */
@@ -74,13 +76,15 @@ class DownloadsJobService : JobService() {
     }
 
     private fun run(loader: FlutterLoader) {
-        // Only the downloader and what finds the app's folders (path_provider
-        // reaches them through jni): with every plug-in registered, the media
-        // service's starts the whole app beside this.
+        // Only the downloader, what finds the app's folders (path_provider
+        // reaches them through jni) and the preferences that say what was asked
+        // for: with every plug-in registered, the media service's starts the
+        // whole app beside this.
         val engine = FlutterEngine(applicationContext, null, false)
         engine.plugins.add(BDPlugin())
         engine.plugins.add(JniPlugin())
         engine.plugins.add(JniFlutterPlugin())
+        engine.plugins.add(SharedPreferencesPlugin())
         this.engine = engine
         MethodChannel(engine.dartExecutor.binaryMessenger, BACKGROUND_CHANNEL)
             .setMethodCallHandler { call, result ->

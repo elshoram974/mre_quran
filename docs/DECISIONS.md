@@ -3587,3 +3587,27 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
 - **Added:** a text that could not be had is asked for again on each return; a version taken back while it is fetched
   shows nothing; a kept copy above the version asked and above the bundled one is fetched again; where agreement comes
   first, push is joined only once this app's policy is agreed to.
+
+## D-227: Every download goes on when the app is closed, and can be stopped (2026-12-23)
+
+- **Asked:** the owner: every download goes on when the app is closed, can be stopped, and simply works.
+- **One mechanism:** all of them go through `background_downloader`, set up once (`SystemDownloader`): files above
+  5 MB run as a foreground service on Android, and iOS holds a download without network for 7 days.
+- **Recitations:** Android's download job (D-053) now takes them up too, so the batches after the first, and what
+  failed, are asked for with the app closed. A batch the system still holds is followed, not cancelled and asked
+  again. The notification's Cancel pauses the download, also when pressed with the app closed. Failed downloads are
+  tried again when the app comes back to the front. The download's card has its own pause and resume button.
+- **Adhan voices and whole tafsirs:** they were fetched by the app itself and ended with it; a voice also ended when
+  its page was left. The system fetches them now (`CheckedDownloads`). A file waits beside its place as
+  `.arrived` and takes it only once its SHA-256 matches, checked even with the app closed. Each request is written
+  down (`downloads/*.json`) until it is here or stopped, and what the system let go is asked for again when the app
+  opens and by the download job, a voice from its next source. A server's refusal or a wrong file ends it.
+- **Supersedes:** D-130's "the next batch is handed over only while the app runs".
+- **Left as they were:** what is fetched because it is being looked at or heard now: a printed page and its
+  neighbours, the clip being played, one surah of a tafsir being read, previews, the privacy policy.
+- **Limits:** no checksums are published for recitations, so only the file type is checked. Nothing runs after an
+  iOS swipe-away or an Android force stop until the app is opened. With the app closed, Android hands over the next
+  batch of 300 recordings about every 15 minutes, for up to 7 days; on iOS the next batch waits for the system to
+  keep or wake the app, or for it to be opened. A long recording handed over by the closed app may be stopped by
+  Android after ten minutes and read as cancelled, which pauses it.
+- **Not verified:** nothing was run on a device, and the Kotlin change was not compiled.

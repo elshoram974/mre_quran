@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:crypto/crypto.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../../core/diagnostics/app_logger.dart';
+import '../../../core/downloads/checked_downloads.dart';
+import '../../../core/downloads/system_downloader.dart';
+import '../../../core/downloads/wanted_downloads.dart';
 import '../domain/adhan_voice.dart';
 
 /// Why a download did not finish.
@@ -40,8 +43,7 @@ class VoiceDownloadToken {
   /// Whether [cancel] was called.
   bool get isCancelled => _cancelled.isCompleted;
 
-  /// Completes when [cancel] is called, so a download waiting on a stalled
-  /// connection stops at once rather than at its next chunk.
+  /// Completes when [cancel] is called.
   Future<void> get whenCancelled => _cancelled.future;
 
   /// Stops the download now.
@@ -50,16 +52,13 @@ class VoiceDownloadToken {
   }
 }
 
-/// Opens the bytes of a file on the network. Tests replace it.
+/// Asks the network about a recording. Tests replace it.
 abstract interface class VoiceFetcher {
-  /// Streams the body of [url].
-  Stream<List<int>> open(Uri url);
-
   /// Whether [url] answers with a file, asked briefly.
   Future<bool> reachable(Uri url);
 }
 
-/// Fetches with `dart:io`, naming the app so the host can tell who asks.
+/// Asks with `dart:io`, naming the app so the host can tell who asks.
 class HttpVoiceFetcher implements VoiceFetcher {
   /// Creates the fetcher.
   const HttpVoiceFetcher();
@@ -87,70 +86,6 @@ class HttpVoiceFetcher implements VoiceFetcher {
       client.close(force: true);
     }
   }
-
-  /// How long the server may take to answer a request.
-  static const Duration _answerTimeout = Duration(seconds: 15);
-
-  /// Streams the body of [url]. Cancelling the subscription closes the
-  /// connection at once, even while the server has not answered yet. Every
-  /// failure to reach the file (refused, a broken TLS handshake, no answer)
-  /// is a [VoiceDownloadException] of [VoiceDownloadFailure.network].
-  @override
-  Stream<List<int>> open(Uri url) {
-    final client = HttpClient()
-      ..userAgent = userAgent
-      ..connectionTimeout = _answerTimeout;
-    StreamSubscription<List<int>>? body;
-    late final StreamController<List<int>> controller;
-    void fail(Object error) {
-      if (controller.isClosed) return;
-      controller
-        ..addError(_failureOf(error))
-        ..close();
-    }
-
-    controller = StreamController<List<int>>(
-      onListen: () async {
-        try {
-          final request = await client.getUrl(url);
-          final response = await request.close().timeout(_answerTimeout);
-          if (controller.isClosed) return;
-          if (response.statusCode != HttpStatus.ok) {
-            await response.drain<void>().catchError((Object _) {});
-            final busy =
-                response.statusCode == HttpStatus.tooManyRequests ||
-                response.statusCode == HttpStatus.serviceUnavailable;
-            fail(
-              VoiceDownloadException(
-                busy ? VoiceDownloadFailure.busy : VoiceDownloadFailure.network,
-              ),
-            );
-            return;
-          }
-          body = response.listen(
-            controller.add,
-            onError: (Object error) => fail(error),
-            onDone: controller.close,
-            cancelOnError: true,
-          );
-        } on Object catch (error) {
-          fail(error);
-        }
-      },
-      onCancel: () async {
-        client.close(force: true);
-        await body?.cancel();
-      },
-    );
-    return controller.stream;
-  }
-
-  /// [error] as a download failure: anything on the way to the file is the
-  /// network's.
-  static VoiceDownloadException _failureOf(Object error) =>
-      error is VoiceDownloadException
-      ? error
-      : const VoiceDownloadException(VoiceDownloadFailure.network);
 }
 
 /// The recordings kept on the phone.
@@ -158,11 +93,17 @@ abstract interface class VoiceStore {
   /// The ids among [voices] that are on the phone (and the bundled one).
   Future<Set<String>> downloaded(Iterable<AdhanVoice> voices);
 
+  /// The ids among [voices] still coming down, such as one asked for before
+  /// the app was closed.
+  Future<Set<String>> downloading(Iterable<AdhanVoice> voices);
+
   /// The saved file of [voice], or null when it is not downloaded.
   Future<File?> fileOf(AdhanVoice voice);
 
-  /// Downloads [voice], checks its SHA-256, and keeps it. [onProgress] gets
-  /// 0 to 1. Throws a [VoiceDownloadException] when it cannot.
+  /// Downloads [voice], checks its SHA-256, and keeps it; it carries on when
+  /// the app is left or closed. A call for a voice already coming down follows
+  /// that one. [onProgress] gets 0 to 1. Throws a [VoiceDownloadException]
+  /// when it cannot.
   Future<void> download(
     AdhanVoice voice, {
     void Function(double progress)? onProgress,
@@ -173,29 +114,52 @@ abstract interface class VoiceStore {
   Future<void> delete(AdhanVoice voice);
 }
 
+/// One voice coming down, and who follows it.
+class _Run {
+  final VoiceDownloadToken token = VoiceDownloadToken();
+  final List<void Function(double)> followers = [];
+  late final Future<void> done;
+
+  void progress(double value) {
+    for (final follower in followers) {
+      follower(value);
+    }
+  }
+}
+
 /// Keeps voices as files under the app's support folder, away from the
-/// backup. A file is written beside its place and moved in only once it has
+/// backup. The system downloads them; a file takes its place only once it has
 /// passed the check, so a broken download never counts as downloaded.
 class FileVoiceStore implements VoiceStore {
-  /// Creates the store. Tests pass [directory], a fake [fetcher] and a short
-  /// [idleTimeout].
+  /// Creates the store over [downloads], whose notification says [notice].
+  /// Tests pass [directory].
   FileVoiceStore({
-    this.fetcher = const HttpVoiceFetcher(),
+    required this.downloads,
+    required this.notice,
+    required this.wanted,
     Future<Directory> Function()? directory,
-    this.idleTimeout = const Duration(seconds: 20),
   }) : _directory = directory ?? _supportFolder;
 
-  /// Where files come from.
-  final VoiceFetcher fetcher;
+  /// What fetches the files.
+  final CheckedDownloads downloads;
 
-  /// How long a download may go without a byte before it is given up as
-  /// stalled, and the next source tried.
-  final Duration idleTimeout;
+  /// The words of the download's notification.
+  final Future<DownloadNotice> Function() notice;
+
+  /// Where what was asked for is written down.
+  final WantedDownloads wanted;
+
   final Future<Directory> Function() _directory;
+  final Map<String, _Run> _running = {};
+
+  static const String _group = SystemDownloader.voiceGroup;
+
+  /// The folder under the app support directory.
+  static const String _name = 'adhan';
 
   static Future<Directory> _supportFolder() async {
     final support = await getApplicationSupportDirectory();
-    return Directory('${support.path}/adhan');
+    return Directory('${support.path}/$_name');
   }
 
   /// The folder, asked of the platform once: the Adhan page looks up every
@@ -205,12 +169,19 @@ class FileVoiceStore implements VoiceStore {
   Future<File> _file(AdhanVoice voice, AdhanFile from) async =>
       File('${(await _folder).path}/${voice.id}.${from.extension}');
 
+  static String _path(AdhanVoice voice, AdhanFile from) =>
+      '$_name/${voice.id}.${from.extension}';
+
   /// The saved copy of [voice], from whichever of its files it came.
   @override
   Future<File?> fileOf(AdhanVoice voice) async {
     if (voice.builtIn) return null;
     for (final from in voice.files) {
       final file = await _file(voice, from);
+      // One that arrived and was not yet checked is checked now.
+      if (await File('${file.path}.arrived').exists()) {
+        await keepChecked(file, from.sha256);
+      }
       // A previously downloaded edition may still include a spoken outro.
       // Downloads are hash-checked before installation; a stat is enough to
       // distinguish the larger retired files without decoding them on launch.
@@ -228,21 +199,61 @@ class FileVoiceStore implements VoiceStore {
       if (voice.builtIn || await fileOf(voice) != null) voice.id,
   };
 
-  /// Downloads [voice] from its first file, and from the next when that
-  /// cannot be had or is not the file it should be (the cleaned copy not
-  /// published yet, say). Throws the last failure when none works.
+  @override
+  Future<Set<String>> downloading(Iterable<AdhanVoice> voices) async {
+    if (voices.isEmpty) return {};
+    Map<String, String> held;
+    try {
+      held = await downloads.pending(_group);
+    } on Object catch (error) {
+      AppLogger.debug('Adhan downloads not read: ${error.runtimeType}');
+      held = const {};
+    }
+    return {
+      for (final voice in voices)
+        if (_running.containsKey(voice.id) ||
+            voice.files.any((from) => held.containsKey(_path(voice, from))))
+          voice.id,
+    };
+  }
+
   @override
   Future<void> download(
     AdhanVoice voice, {
     void Function(double progress)? onProgress,
     VoiceDownloadToken? token,
   }) async {
+    if (voice.files.isEmpty) return;
+    var run = _running[voice.id];
+    if (run == null) {
+      final started = run = _running[voice.id] = _Run();
+      if (token?.isCancelled ?? false) started.token.cancel();
+      started.done = _download(
+        voice,
+        started,
+      ).whenComplete(() => _running.remove(voice.id));
+    }
+    if (onProgress != null) run.followers.add(onProgress);
+    if (token != null) {
+      unawaited(token.whenCancelled.then((_) => run!.token.cancel()));
+    }
+    await run.done;
+  }
+
+  /// Downloads [voice] from its first file, and from the next when that
+  /// cannot be had or is not the file it should be (the cleaned copy not
+  /// published yet, say). Throws the last failure when none works.
+  Future<void> _download(AdhanVoice voice, _Run run) async {
     final files = voice.files;
-    if (files.isEmpty) return;
-    for (final (index, from) in files.indexed) {
+    final held = await downloads.pending(_group);
+    // Takes up the one asked for before the app was closed.
+    var index = files.indexWhere(
+      (from) => held.containsKey(_path(voice, from)),
+    );
+    if (index < 0) index = 0;
+    for (; index < files.length; index++) {
       try {
-        await _download(voice, from, onProgress: onProgress, token: token);
-        return;
+        return await _fetch(voice, files[index], run);
       } on VoiceDownloadException catch (error) {
         final last = index == files.length - 1;
         if (last || error.failure == VoiceDownloadFailure.cancelled) rethrow;
@@ -250,93 +261,92 @@ class FileVoiceStore implements VoiceStore {
     }
   }
 
-  Future<void> _download(
-    AdhanVoice voice,
-    AdhanFile from, {
-    void Function(double progress)? onProgress,
-    VoiceDownloadToken? token,
-  }) async {
-    final target = await _file(voice, from);
-    await target.parent.create(recursive: true);
-    final partial = File('${target.path}.part');
-    final sink = partial.openWrite();
-    final digest = _DigestSink();
-    final hash = sha256.startChunkedConversion(digest);
-    var received = 0;
-    final finished = Completer<void>();
-    void end([Object? error]) {
-      if (finished.isCompleted) return;
-      if (error == null) {
-        finished.complete();
-      } else {
-        finished.completeError(error);
+  Future<void> _fetch(AdhanVoice voice, AdhanFile from, _Run run) async {
+    const cancelled = VoiceDownloadException(VoiceDownloadFailure.cancelled);
+    final path = _path(voice, from);
+    final ends = <String, FileEnd>{};
+    final ended = Completer<FileEnd>();
+    String? id;
+    final events = downloads.events(_group).listen((event) {
+      if (event.path != path) return;
+      if (event.progress case final progress?) run.progress(progress);
+      if (event.end case final end?) {
+        ends[event.id] = end;
+        if (event.id == id && !ended.isCompleted) ended.complete(end);
       }
-    }
-
-    // A stream that stalls is given up after [idleTimeout], and a cancel
-    // stops it at once: both used to wait for a chunk that never came.
-    final subscription = fetcher
-        .open(Uri.parse(from.url))
-        .timeout(idleTimeout)
-        .listen(
-          (chunk) {
-            sink.add(chunk);
-            hash.add(chunk);
-            received += chunk.length;
-            onProgress?.call((received / from.bytes).clamp(0, 1));
-          },
-          onError: (Object error) => end(
-            error is VoiceDownloadException
-                ? error
-                : const VoiceDownloadException(VoiceDownloadFailure.network),
-          ),
-          onDone: end,
-          cancelOnError: true,
-        );
-    if (token != null) {
-      unawaited(
-        token.whenCancelled.then(
-          (_) =>
-              end(const VoiceDownloadException(VoiceDownloadFailure.cancelled)),
-        ),
-      );
-    }
+    });
     try {
-      if (token?.isCancelled ?? false) {
-        end(const VoiceDownloadException(VoiceDownloadFailure.cancelled));
+      if (run.token.isCancelled) throw cancelled;
+      id = (await downloads.pending(_group))[path] ?? await _start(voice, from);
+      if (ends[id] case final end? when !ended.isCompleted) ended.complete(end);
+      final end = await Future.any([
+        ended.future,
+        run.token.whenCancelled.then((_) => FileEnd.cancelled),
+      ]);
+      if (run.token.isCancelled) await downloads.cancel([id]);
+      // Kept written down only while the server cannot be had.
+      if (run.token.isCancelled ||
+          (end != FileEnd.unreachable && end != FileEnd.busy)) {
+        await wanted.forget(_key(voice));
       }
-      await finished.future;
-      hash.close();
-      await sink.close();
-      if (digest.value.toString() != from.sha256) {
-        throw const VoiceDownloadException(VoiceDownloadFailure.integrity);
-      }
-      await partial.rename(target.path);
-    } on Object {
-      // Not waited for: a connection still opening must not hold the answer.
-      unawaited(subscription.cancel());
-      await sink.close().catchError((Object _) {});
-      if (await partial.exists()) await partial.delete();
-      rethrow;
+      final failure = switch (end) {
+        FileEnd.saved => null,
+        FileEnd.busy => VoiceDownloadFailure.busy,
+        FileEnd.mismatch => VoiceDownloadFailure.integrity,
+        FileEnd.cancelled => VoiceDownloadFailure.cancelled,
+        FileEnd.unreachable || FileEnd.failed => VoiceDownloadFailure.network,
+      };
+      if (failure != null) throw VoiceDownloadException(failure);
+    } finally {
+      unawaited(events.cancel());
     }
+  }
+
+  static String _key(AdhanVoice voice) => '$_name-${voice.id}';
+
+  Future<String> _start(AdhanVoice voice, AdhanFile from) async {
+    try {
+      await downloads.requestNotifications();
+    } on Object catch (error) {
+      AppLogger.debug('Adhan: no notification (${error.runtimeType})');
+    }
+    CheckedFile checked(AdhanFile file) => (
+      url: Uri.parse(file.url),
+      path: _path(voice, file),
+      sha256: file.sha256,
+    );
+    final words = await notice();
+    const headers = {'User-Agent': HttpVoiceFetcher.userAgent};
+    final ids = await downloads.start(
+      _group,
+      [checked(from)],
+      words,
+      headers: headers,
+    );
+    final id = ids[_path(voice, from)]!;
+    await wanted.keep(
+      Wanted(
+        key: _key(voice),
+        group: _group,
+        files: [
+          [for (final file in voice.files) checked(file)],
+        ],
+        notice: words,
+        headers: headers,
+        ids: [id],
+        // By its address: `files` makes new objects each time.
+        round: voice.files.indexWhere((f) => f.url == from.url) + 1,
+      ),
+    );
+    return id;
   }
 
   @override
   Future<void> delete(AdhanVoice voice) async {
+    await wanted.forget(_key(voice));
     for (final from in voice.files) {
       final file = await _file(voice, from);
       if (await file.exists()) await file.delete();
     }
   }
-}
-
-/// Receives the one digest a chunked hash produces.
-class _DigestSink implements Sink<Digest> {
-  Digest? value;
-
-  @override
-  void add(Digest data) => value = data;
-
-  @override
-  void close() {}
 }

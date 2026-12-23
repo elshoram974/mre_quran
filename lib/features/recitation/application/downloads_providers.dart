@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/features/app_feature.dart';
 import '../../../core/features/features_provider.dart';
 import '../../../core/diagnostics/app_logger.dart';
+import '../../../core/downloads/download_job.dart';
 import '../../../core/network/network_status.dart';
 import '../../../core/remote_config/remote_values_provider.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -276,6 +277,17 @@ Future<bool Function(String reciterId, int surah, int ayah)> pinnedRecordings(
   return ref.read(downloadsProvider.notifier).isPinned;
 }
 
+/// Takes the queue up with no screen, while the app is closed: the next batch
+/// is handed to the system when it holds none. Says whether anything is still
+/// to come.
+Future<bool> carryOnRecitations(ProviderContainer container) async {
+  // Switched off, nothing more is fetched.
+  final features = await container.read(featureStoreProvider).load();
+  if (!features.has(AppFeature.recitationDownloads)) return false;
+  await container.read(downloadsProvider.future);
+  return container.read(downloadsProvider.notifier).carryOn();
+}
+
 /// Holds [DownloadsState]. One entry is fetched at a time, the oldest first,
 /// in batches the system carries on with while the app is away; what is on the
 /// phone already is never asked for again.
@@ -304,6 +316,13 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
   Future<void> _queue = Future<void>.value();
   StreamSubscription<AudioTaskResult>? _results;
   StreamSubscription<AudioTaskProgress>? _bytes;
+  StreamSubscription<String>? _cancels;
+
+  /// Whether what the system held from before has been looked for.
+  bool _tookUp = false;
+
+  /// Cancelled batches not yet looked at.
+  final Set<String> _stopped = {};
   QuranMetadata? _metadata;
 
   /// How far each recording of a whole surah being fetched has come.
@@ -318,6 +337,7 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
     ref.onDispose(() {
       unawaited(_results?.cancel());
       unawaited(_bytes?.cancel());
+      unawaited(_cancels?.cancel());
     });
     // Turned off, the downloads kept stay kept, and nothing more is fetched.
     ref.listen(featuresProvider, (_, features) {
@@ -356,6 +376,15 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
       Future<void>.delayed(Duration.zero, _pump);
     }
     return DownloadsState(entries: known, progress: progress);
+  }
+
+  void _listen() {
+    _results ??= _downloader.results.listen(_onResult);
+    _bytes ??= _downloader.progress.listen(_onProgress);
+    _cancels ??= _downloader.stops.listen((request) {
+      _stopped.add(request);
+      unawaited(_serial(_step));
+    });
   }
 
   bool _fromMirror(AudioFile file) {
@@ -470,6 +499,28 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
     });
   }
 
+  /// What [carryOnRecitations] does with the queue.
+  Future<bool> carryOn() async {
+    await _serial(_step);
+    return _now.entries.any(
+      (e) => !e.paused && !(_now.progress[e.id]?.complete ?? false),
+    );
+  }
+
+  /// The app came back to the front: what could not be fetched is tried again,
+  /// and what the system let go meanwhile is asked for again.
+  Future<void> comeBack() async {
+    await future;
+    await _serial(() async {
+      // The background check may have handed a batch over meanwhile.
+      _tookUp = false;
+      if (_now.failed.isEmpty) return;
+      _forgetFailures();
+      state = AsyncData(_now.copyWith(failed: const {}));
+    });
+    await remeasure();
+  }
+
   /// Stops fetching [id] until [resume].
   Future<void> pause(String id) => _setPaused(id, true);
 
@@ -571,7 +622,7 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
     }
     if (_waiting.isEmpty) return;
     try {
-      if (await _downloader.pending() == 0) _waiting.clear();
+      if ((await _downloader.pending()).isEmpty) _waiting.clear();
     } on Object catch (e) {
       AppLogger.debug('Recitation: queue not read (${e.runtimeType})');
     }
@@ -586,16 +637,86 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
     _waiting.clear();
     _partials.clear();
     state = AsyncData(_now.copyWith(activeId: () => null));
+    // Forgotten first, so this cancel is not taken for the notification's.
+    await ref.read(downloadsRepositoryProvider).saveRequest(null);
     await _downloader.cancel();
     ref.read(ayahAudioStoreProvider).refresh();
   }
 
   Future<void> _pump() => _serial(_step);
 
+  /// Pauses the download whose batch was cancelled from its notification. A
+  /// connection that dropped can end a file as cancelled too, so it takes one.
+  /// Whether one was paused.
+  Future<bool> _applyStops() async {
+    if (_stopped.isEmpty) return false;
+    final request = await ref.read(downloadsRepositoryProvider).loadRequest();
+    final hit = _stopped.contains(request);
+    _stopped.clear();
+    if (request == null || !hit) return false;
+    if (await ref.read(networkKindProvider)() == NetworkKind.offline) {
+      return false;
+    }
+    final id = request.split('|').first;
+    final entries = [
+      for (final e in _now.entries) e.id == id ? e.withPaused(true) : e,
+    ];
+    state = AsyncData(_now.copyWith(entries: entries));
+    await _save(entries);
+    // The button cancels only the files it shows: the rest is taken back.
+    await _stopActive();
+    return true;
+  }
+
+  /// Takes up a batch the system still holds from before the app was closed, so
+  /// what has half arrived is not asked for again. Whether there was one. Done
+  /// once: later, a file that has just ended may still be listed.
+  Future<bool> _takeUp() async {
+    if (_tookUp) return false;
+    _tookUp = true;
+    final Map<AudioFile, Uri> held;
+    try {
+      held = await _downloader.pending();
+    } on Object catch (e) {
+      AppLogger.debug('Recitation: queue not read (${e.runtimeType})');
+      return false;
+    }
+    // What happened while the app was closed is told as the queue is read.
+    await Future<void>.microtask(() {});
+    if (await _applyStops() || held.isEmpty) return false;
+    final store = ref.read(ayahAudioStoreProvider);
+    for (final entry in _now.entries.reversed) {
+      if (entry.paused) continue;
+      final saved = await store.savedFiles(entry.reciterId);
+      final files = [
+        for (final f in _filesOf(entry))
+          if (held.containsKey(f) && !saved.contains((f.surah, f.ayah))) f,
+      ];
+      if (files.isEmpty) continue;
+      _partials.clear();
+      _asked.addAll(held);
+      _waiting
+        ..clear()
+        ..addAll(files);
+      state = AsyncData(_now.copyWith(activeId: () => entry.id));
+      return true;
+    }
+    return false;
+  }
+
   /// Hands the next batch to the system when nothing is being fetched.
   Future<void> _step() async {
     if (!ref.read(featuresProvider).has(AppFeature.recitationDownloads)) return;
+    await _applyStops();
     if (_now.activeId != null && _waiting.isNotEmpty) return;
+    if (_now.entries.every((e) => e.paused)) {
+      if (_now.activeId != null) {
+        state = AsyncData(_now.copyWith(activeId: () => null));
+      }
+      return;
+    }
+    _listen();
+    if (_now.activeId == null && await _takeUp()) return;
     final store = ref.read(ayahAudioStoreProvider);
     // Newest first in the list, so the last is the oldest.
     for (final entry in _now.entries.reversed) {
@@ -628,13 +749,25 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
       state = AsyncData(
         _now.copyWith(progress: progress, activeId: () => entry.id),
       );
-      _results ??= _downloader.results.listen(_onResult);
-      _bytes ??= _downloader.progress.listen(_onProgress);
       try {
-        await _downloader.enqueue([
-          for (final f in batch)
-            (url: _asked[f] = _source(reciter, f), file: f),
-        ], await ref.read(downloadNotificationProvider.future));
+        final request = '${entry.id}|${DateTime.now().microsecondsSinceEpoch}';
+        await ref.read(downloadsRepositoryProvider).saveRequest(request);
+        await _downloader.enqueue(
+          [
+            for (final f in batch)
+              (url: _asked[f] = _source(reciter, f), file: f),
+          ],
+          await ref.read(downloadNotificationProvider.future),
+          request: request,
+        );
+        // Stopped in the app while the background check handed it over.
+        final kept = await ref.read(downloadsRepositoryProvider).load();
+        if (!kept.any((e) => e.id == entry.id && !e.paused)) {
+          await _stopActive();
+          return;
+        }
+        // Asks for what is next, or what failed, with the app closed.
+        unawaited(ref.read(downloadJobProvider).keep());
       } on Object catch (e, s) {
         AppLogger.recovered(e, s, 'Recitation download could not start');
         _waiting.clear();

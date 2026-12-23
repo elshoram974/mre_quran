@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/downloads/checked_downloads.dart';
+import '../../../core/downloads/wanted_downloads.dart';
 import '../data/tafsir_book_store.dart';
 import '../domain/tafsir_book.dart';
 
@@ -28,7 +30,10 @@ final tafsirBooksProvider = FutureProvider<List<TafsirBook>>((ref) async {
 
 /// Where their surahs are kept. Tests replace it.
 final tafsirBookStoreProvider = Provider<TafsirBookStore>(
-  (ref) => TafsirBookStore(),
+  (ref) => TafsirBookStore(
+    downloads: ref.watch(checkedDownloadsProvider),
+    wanted: ref.watch(wantedDownloadsProvider),
+  ),
 );
 
 /// One surah of a classical tafsir, downloaded the first time it is read.

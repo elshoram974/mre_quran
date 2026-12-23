@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mre_quran/core/downloads/checked_downloads.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/features/quran_text/application/tafsir_books_provider.dart';
 import 'package:mre_quran/features/quran_text/data/tafsir_book_store.dart';
@@ -20,12 +21,23 @@ class _Store extends TafsirBookStore {
   Future<Set<int>> kept(TafsirBook book) async => {...?have[book.id]};
 
   @override
-  Future<TafsirSurah> surah(TafsirBook book, int surah) async {
+  Future<Set<int>> fetching(TafsirBook book) async => {};
+
+  @override
+  Future<void> downloadBook(
+    TafsirBook book,
+    List<int> surahs, {
+    required DownloadNotice notice,
+    required void Function(int surah) onSaved,
+    required Future<void> stopped,
+  }) async {
     if (offline) {
       throw const TafsirDownloadException('gone', unreachable: true);
     }
-    (have[book.id] ??= {}).add(surah);
-    return const TafsirSurah(texts: [], ayahs: []);
+    for (final surah in surahs) {
+      (have[book.id] ??= {}).add(surah);
+      onSaved(surah);
+    }
   }
 
   @override

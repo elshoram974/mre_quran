@@ -76,7 +76,7 @@ class PluginTaps : ContentProvider() {
     ): Int = 0
 
     private companion object {
-        /** Every download group: each Mushaf edition's, and the recitations'. */
+        /** Every download group: each Mushaf edition's, recitations, adhan voices and tafsirs. */
         val DOWNLOAD_GROUPS = listOf(
             "mushaf-svg",
             "mushaf-svg-shubah-kfqc",
@@ -84,6 +84,8 @@ class PluginTaps : ContentProvider() {
             "mushaf-svg-qalon-kfqc",
             "mushaf-svg-douri-kfqc",
             "recitation",
+            "adhan",
+            "tafsir",
         )
 
         /** For as long as the process: Android drops one nobody holds. */

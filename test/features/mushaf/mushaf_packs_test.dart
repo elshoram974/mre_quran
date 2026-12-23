@@ -9,7 +9,7 @@ import 'package:mre_quran/core/features/feature_store.dart';
 import 'package:mre_quran/core/features/features_provider.dart';
 import 'package:mre_quran/core/network/network_status.dart';
 import 'package:mre_quran/features/mushaf/application/mushaf_packs.dart';
-import 'package:mre_quran/features/mushaf/data/download_job.dart';
+import 'package:mre_quran/core/downloads/download_job.dart';
 import 'package:mre_quran/features/settings/domain/app_settings.dart';
 import 'package:mre_quran/features/mushaf/application/svg_page_providers.dart';
 import 'package:mre_quran/features/mushaf/data/pack_downloader.dart';

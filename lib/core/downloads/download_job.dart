@@ -3,17 +3,18 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/diagnostics/app_logger.dart';
+import '../diagnostics/app_logger.dart';
 
-/// Has a reading's download carried on while the app is closed.
+/// Has the downloads carried on while the app is closed: the printed Mushaf's
+/// readings and the recitations.
 abstract interface class DownloadJob {
   /// Says a download was asked for: from now on the system looks, now and then
   /// while there is internet, at what is still missing.
   Future<void> keep();
 }
 
-/// [DownloadJob] as Android's job (`DownloadsJobService.kt`). iOS needs none:
-/// its download session waits for the network and tries again by itself.
+/// [DownloadJob] as Android's job (`DownloadsJobService.kt`). There is none on
+/// iOS: its download session waits for the network by itself.
 class ChannelDownloadJob implements DownloadJob {
   /// Creates the job.
   const ChannelDownloadJob();

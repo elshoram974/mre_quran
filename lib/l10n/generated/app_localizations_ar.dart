@@ -5170,8 +5170,17 @@ class AppLocalizationsAr extends AppLocalizations {
       'حمّل سورًا أو جزءًا أو المصحف كاملًا لتستمع دون إنترنت.';
 
   @override
+  String get voiceNoticeTitle => 'جارٍ تحميل صوت الأذان';
+
+  @override
+  String get tafsirNoticeTitle => 'جارٍ تحميل التفسير';
+
+  @override
+  String get fileNoticeFailedTitle => 'توقّف التحميل';
+
+  @override
   String get dlBackgroundNote =>
-      'التحميل الكبير يستمر ما دام التطبيق مفتوحًا، ويكمل من حيث توقف عند عودتك.';
+      'يستمر التحميل بعد خروجك من التطبيق. وإذا أُغلق التطبيق إغلاقًا تامًّا أكمل عند فتحه.';
 
   @override
   String get dlStorageHint => 'ما حمّلته ومدى تقدمه';

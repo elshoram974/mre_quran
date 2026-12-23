@@ -73,8 +73,9 @@ the store sees no location foreground service.
   once, to leave.
 - **No analytics, no ads, no accounts.**
 - **Downloads** (`background_downloader`): its `UIDTJobService` (user-initiated data transfer) and the
-  `FOREGROUND_SERVICE` permission come from the Mushaf pack downloads. Play may ask for a foreground-service
-  declaration: "downloading the Mushaf packs the person asks for". This predates the adhkar work.
+  `FOREGROUND_SERVICE` permission come from the downloads the person asks for: the Mushaf packs, and any
+  recitation, adhan voice or tafsir file above 5 MB (D-227). Play may ask for a foreground-service
+  declaration: "downloading the Mushaf packs and audio the person asks for".
 
 ## Apple App Privacy
 

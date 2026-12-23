@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:background_downloader/background_downloader.dart';
 
+import '../../../core/downloads/system_downloader.dart';
+
 import '../domain/audio_download.dart';
 import '../domain/ayah_clip.dart';
 import 'ayah_audio_fetcher.dart';
@@ -36,20 +38,31 @@ abstract interface class AudioDownloader {
   /// How far a recording of a whole surah has come, while it is fetched.
   Stream<AudioTaskProgress> get progress;
 
+  /// The requests (see [enqueue]) of the files that were cancelled. The
+  /// notification's own Cancel button cancels without the app asking, and this
+  /// is how it is heard; the app's own cancels are told here too.
+  Stream<String> get stops;
+
   /// Asks to show the notification; called when the person starts a download.
   Future<void> requestNotifications();
 
   /// Replaces whatever is queued with [tasks]. A file appears at its place
-  /// only once it is whole.
-  Future<void> enqueue(List<AudioTask> tasks, AudioNotificationText text);
+  /// only once it is whole. Each carries [request], the name of what asked
+  /// for it.
+  Future<void> enqueue(
+    List<AudioTask> tasks,
+    AudioNotificationText text, {
+    required String request,
+  });
 
   /// Stops what is queued; the files already whole stay.
   Future<void> cancel();
 
-  /// How many recordings the system still holds, waiting or running. When
-  /// the app comes back after the system let some go without a word, this
-  /// tells the queue that nothing more will come of them.
-  Future<int> pending();
+  /// The recordings the system still holds, waiting or running, and where each
+  /// is asked from. It keeps them after the app is closed, so a queue that
+  /// opens again takes them up, not asks for them again; and when it let some
+  /// go without a word, this tells that nothing more will come of them.
+  Future<Map<AudioFile, Uri>> pending();
 }
 
 /// The platform downloader (a background `URLSession` on iOS, WorkManager on
@@ -77,7 +90,7 @@ class BackgroundAudioDownloader implements AudioDownloader {
     return exception is TaskConnectionException && online;
   }
 
-  static const String _group = 'recitation';
+  static const String _group = SystemDownloader.recitationGroup;
   static const String _folder = 'recitation';
 
   final FileDownloader _downloader = FileDownloader();
@@ -85,6 +98,7 @@ class BackgroundAudioDownloader implements AudioDownloader {
       StreamController<AudioTaskResult>.broadcast();
   final StreamController<AudioTaskProgress> _progress =
       StreamController<AudioTaskProgress>.broadcast();
+  final StreamController<String> _stops = StreamController<String>.broadcast();
   Future<void>? _configured;
 
   @override
@@ -93,37 +107,47 @@ class BackgroundAudioDownloader implements AudioDownloader {
   @override
   Stream<AudioTaskProgress> get progress => _progress.stream;
 
-  // A group with its own callback stays out of the downloader's one stream,
-  // which the Mushaf's packs listen to.
-  Future<void> _configure() => _configured ??= () async {
-    await _downloader.configure(
-      globalConfig: [(Config.excludeFromCloudBackup, true)],
-    );
-    _downloader.registerCallbacks(
-      group: _group,
-      taskStatusCallback: _onStatus,
-      taskProgressCallback: _onProgress,
-    );
-    await _downloader.resumeFromBackground();
+  @override
+  Stream<String> get stops => _stops.stream;
+
+  Future<void> _configure() => _configured ??= () {
+    SystemDownloader.instance.updates(_group).listen((update) {
+      switch (update) {
+        case TaskStatusUpdate():
+          unawaited(_onStatus(update));
+        case TaskProgressUpdate():
+          _onProgress(update);
+      }
+    });
+    return SystemDownloader.instance.ensureConfigured();
   }();
 
+  static AudioFile? _fileOf(Task task) {
+    final reciterId = task.directory.split('/').last;
+    final clip = AyahClip.parseFileName(reciterId, task.filename);
+    return clip == null
+        ? null
+        : (reciterId: reciterId, surah: clip.surah, ayah: clip.ayah);
+  }
+
   void _onProgress(TaskProgressUpdate update) {
-    final reciterId = update.task.directory.split('/').last;
-    final clip = AyahClip.parseFileName(reciterId, update.task.filename);
+    final file = _fileOf(update.task);
     // A negative progress is a failed, cancelled or paused task.
-    if (clip == null || update.progress < 0) return;
-    _progress.add((
-      file: (reciterId: reciterId, surah: clip.surah, ayah: clip.ayah),
-      fraction: update.progress.clamp(0.0, 1.0),
-    ));
+    if (file == null || update.progress < 0) return;
+    _progress.add((file: file, fraction: update.progress.clamp(0.0, 1.0)));
   }
 
   Future<void> _onStatus(TaskStatusUpdate update) async {
     final status = update.status;
-    if (!status.isFinalState || status == TaskStatus.canceled) return;
-    final reciterId = update.task.directory.split('/').last;
-    final clip = AyahClip.parseFileName(reciterId, update.task.filename);
-    if (clip == null) return;
+    if (status == TaskStatus.canceled) {
+      // Only Android has the button; iOS also reports what the system drops
+      // when the app is swiped away as cancelled.
+      if (Platform.isAndroid) _stops.add(update.task.displayName);
+      return;
+    }
+    if (!status.isFinalState) return;
+    final audio = _fileOf(update.task);
+    if (audio == null) return;
     var ok = status == TaskStatus.complete;
     // A page served in place of the recording must not be kept as one.
     if (ok && !FallbackAyahAudioFetcher.isRecording(update.mimeType)) {
@@ -132,7 +156,7 @@ class BackgroundAudioDownloader implements AudioDownloader {
       if (await file.exists()) await file.delete();
     }
     _results.add((
-      file: (reciterId: reciterId, surah: clip.surah, ayah: clip.ayah),
+      file: audio,
       ok: ok,
       hostFailed:
           status != TaskStatus.complete &&
@@ -152,8 +176,9 @@ class BackgroundAudioDownloader implements AudioDownloader {
   @override
   Future<void> enqueue(
     List<AudioTask> tasks,
-    AudioNotificationText text,
-  ) async {
+    AudioNotificationText text, {
+    required String request,
+  }) async {
     await _configure();
     // So the same file is never fetched twice at once.
     await _downloader.cancelAll(group: _group);
@@ -184,6 +209,9 @@ class BackgroundAudioDownloader implements AudioDownloader {
               ? Updates.statusAndProgress
               : Updates.status,
           retries: 3,
+          displayName: request,
+          // A long recording carries on from where the system stopped it.
+          allowPause: task.file.ayah == AyahClip.surahRecordingAyah,
         ),
     ]);
   }
@@ -195,8 +223,11 @@ class BackgroundAudioDownloader implements AudioDownloader {
   }
 
   @override
-  Future<int> pending() async {
+  Future<Map<AudioFile, Uri>> pending() async {
     await _configure();
-    return (await _downloader.allTasks(group: _group)).length;
+    return {
+      for (final task in await _downloader.allTasks(group: _group))
+        ?_fileOf(task): Uri.parse(task.url),
+    };
   }
 }

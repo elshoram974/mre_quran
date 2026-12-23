@@ -1,12 +1,16 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:mre_quran/core/downloads/download_job.dart';
+import 'package:mre_quran/core/downloads/wanted_downloads.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/features/adhan/data/adhan_catalog.dart';
 import 'package:mre_quran/features/adhan/data/voice_store.dart';
 import 'package:mre_quran/features/adhan/domain/adhan_settings.dart';
 import 'package:mre_quran/features/adhan/domain/adhan_voice.dart';
+
+import '../../helpers/fake_checked_downloads.dart';
 
 Map<String, Object?> _voice(
   String id, {
@@ -163,8 +167,25 @@ void main() {
       final folder = Directory.systemTemp.createTempSync('mishary_dua');
       addTearDown(() => folder.deleteSync(recursive: true));
       final store = FileVoiceStore(
-        fetcher: const HttpVoiceFetcher(),
-        directory: () async => folder,
+        downloads: FakeCheckedDownloads(
+          folder,
+          serve: (url) async {
+            final client = HttpClient();
+            try {
+              final response = await (await client.getUrl(url)).close();
+              return await response.expand((chunk) => chunk).toList();
+            } finally {
+              client.close(force: true);
+            }
+          },
+        ),
+        notice: () async =>
+            (title: 't', body: 'b', errorTitle: 'e', errorBody: 'f'),
+        wanted: WantedDownloads(
+          job: const ChannelDownloadJob(),
+          support: () async => folder,
+        ),
+        directory: () async => Directory('${folder.path}/adhan'),
       );
       await store.download(local);
       expect(requested, ['/adhan/dua_after_adhan_mishary.m4a']);

@@ -7,6 +7,8 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mre_quran/core/downloads/download_job.dart';
+import 'package:mre_quran/core/downloads/wanted_downloads.dart';
 import 'package:mre_quran/features/mushaf/domain/mushaf_edition.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
@@ -26,6 +28,7 @@ import 'package:mre_quran/features/quran_text/domain/tafsir_book.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
 import 'package:mre_quran/l10n/generated/app_localizations.dart';
 
+import '../../helpers/fake_checked_downloads.dart';
 import '../../helpers/fake_quran_metadata_source.dart';
 import '../../helpers/fake_quran_text_source.dart';
 import '../../helpers/memory_settings_repository.dart';
@@ -166,11 +169,32 @@ void main() {
     final book = _book(bytes);
     final provider = tafsirDownloadProvider(book);
 
-    ProviderContainer make(TafsirFetch fetch) {
+    FakeCheckedDownloads system({
+      FutureOr<List<int>?> Function(Uri uri)? serve,
+      bool hold = false,
+    }) => FakeCheckedDownloads(
+      directory,
+      serve: serve ?? (_) => bytes,
+      hold: hold,
+    );
+
+    WantedDownloads requests() => WantedDownloads(
+      job: const ChannelDownloadJob(),
+      support: () async => directory,
+    );
+
+    ProviderContainer make(FakeCheckedDownloads downloads) {
       final container = ProviderContainer(
         overrides: [
+          settingsRepositoryProvider.overrideWithValue(
+            MemorySettingsRepository(),
+          ),
           tafsirBookStoreProvider.overrideWithValue(
-            TafsirBookStore(directory: () async => directory, fetch: fetch),
+            TafsirBookStore(
+              directory: () async => directory,
+              downloads: downloads,
+              wanted: requests(),
+            ),
           ),
         ],
       );
@@ -180,17 +204,21 @@ void main() {
       return container;
     }
 
+    Future<void> until(bool Function() done) async {
+      while (!done()) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+    }
+
     test('fetches every surah once, counts them, and deletes them', () async {
-      var asked = 0;
-      final container = make((_) async {
-        asked++;
-        return bytes;
-      });
+      final downloads = system();
+      final container = make(downloads);
       expect((await container.read(provider.future)).surahs, 0);
 
       await container.read(provider.notifier).start();
       final state = container.read(provider).value!;
-      expect(asked, 114);
+      expect(downloads.asked, hasLength(114));
+      expect(downloads.headers[HttpHeaders.acceptEncodingHeader], 'identity');
       expect(state.complete, isTrue);
       expect(state.active, isFalse);
       expect(state.fraction, 1);
@@ -203,14 +231,8 @@ void main() {
       'offline, keeps what arrived, says so, and carries on later',
       () async {
         var online = 10;
-        var asked = 0;
-        final container = make((_) async {
-          asked++;
-          if (online-- <= 0) {
-            throw const TafsirDownloadException('gone', unreachable: true);
-          }
-          return bytes;
-        });
+        final downloads = system(serve: (_) => online-- > 0 ? bytes : null);
+        final container = make(downloads);
         await container.read(provider.notifier).start();
         var state = container.read(provider).value!;
         expect(state.offline, isTrue);
@@ -218,38 +240,79 @@ void main() {
         expect(state.partial, isTrue);
 
         online = 200;
-        asked = 0;
+        downloads.asked.clear();
         await container.read(provider.notifier).start();
         state = container.read(provider).value!;
         expect(state.complete, isTrue);
-        expect(asked, 104);
+        expect(downloads.asked, hasLength(104));
       },
     );
 
+    test('never keeps a file that is not the catalogue\'s', () async {
+      final container = make(system(serve: (_) => [1, 2, 3]));
+      await container.read(provider.notifier).start();
+      final state = container.read(provider).value!;
+      expect(state.failed, isTrue);
+      expect(state.surahs, 0);
+      expect(directory.listSync(recursive: true).whereType<File>(), isEmpty);
+    });
+
     test('stops when asked, keeping what arrived', () async {
-      final waiting = <Completer<Uint8List>>[];
-      final container = make((_) {
-        final answer = Completer<Uint8List>();
-        waiting.add(answer);
-        return answer.future;
-      });
+      final downloads = system(hold: true);
+      final container = make(downloads);
       final notifier = container.read(provider.notifier);
       final running = notifier.start();
-      while (waiting.length < 4) {
-        await Future<void>.delayed(const Duration(milliseconds: 5));
-      }
+      await until(() => downloads.held.length == 114);
       expect(container.read(provider).value!.active, isTrue);
-
-      final stopped = notifier.stop();
-      for (final answer in waiting) {
-        answer.complete(bytes);
+      for (final id in downloads.held.keys.take(4).toList()) {
+        await downloads.complete(id);
       }
-      await stopped;
+
+      await notifier.stop();
       await running;
       final state = container.read(provider).value!;
       expect(state.active, isFalse);
+      expect(state.failed, isFalse);
       expect(state.surahs, 4);
-      expect(waiting, hasLength(4));
+      expect(downloads.held, isEmpty);
+    });
+
+    test(
+      'a book the system let go is asked for again, not a stopped one',
+      () async {
+        final downloads = system(hold: true);
+        final container = make(downloads);
+        unawaited(container.read(provider.notifier).start());
+        await until(() => downloads.held.length == 114);
+        while ((await requests().all()).isEmpty) {
+          await pumpEventQueue();
+        }
+        downloads.held.clear();
+        expect(await carryOnWanted(requests(), downloads), isTrue);
+        expect(downloads.held, hasLength(114));
+
+        await container.read(provider.notifier).delete();
+        downloads.held.clear();
+        expect(await carryOnWanted(requests(), downloads), isFalse);
+        expect(downloads.held, isEmpty);
+      },
+    );
+
+    test('takes up a download asked for before the app was closed', () async {
+      final downloads = system(hold: true);
+      final first = make(downloads);
+      unawaited(first.read(provider.notifier).start());
+      await until(() => downloads.held.length == 114);
+
+      final second = make(downloads);
+      await second.read(provider.future);
+      await until(() => second.read(provider).value!.active);
+      await pumpEventQueue();
+      expect(downloads.asked, hasLength(114));
+      for (final id in downloads.held.keys.toList()) {
+        await downloads.complete(id);
+      }
+      await until(() => second.read(provider).value!.complete);
     });
   });
 

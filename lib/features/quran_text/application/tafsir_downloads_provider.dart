@@ -1,7 +1,13 @@
+import 'dart:async';
+import 'dart:ui' show Locale;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/diagnostics/app_logger.dart';
+import '../../../core/downloads/checked_downloads.dart';
+import '../../../l10n/generated/app_localizations.dart';
+import '../../settings/application/settings_provider.dart';
 import '../data/tafsir_book_store.dart';
 import '../domain/tafsir_book.dart';
 import 'tafsir_books_provider.dart';
@@ -55,11 +61,11 @@ class TafsirDownload {
 
 /// The download of each classical tafsir. It is read again each time its page
 /// opens, as surahs also arrive by being read, and a running download goes on
-/// when the page is left.
+/// when the page is left or the app closed.
 final tafsirDownloadProvider = AsyncNotifierProvider.autoDispose
     .family<TafsirDownloader, TafsirDownload, TafsirBook>(TafsirDownloader.new);
 
-/// Downloads a whole tafsir surah by surah, stops, and deletes it.
+/// Downloads a whole tafsir, stops, and deletes it.
 class TafsirDownloader extends AsyncNotifier<TafsirDownload> {
   /// Creates the downloader of [book].
   TafsirDownloader(this.book);
@@ -67,20 +73,31 @@ class TafsirDownloader extends AsyncNotifier<TafsirDownload> {
   /// The book.
   final TafsirBook book;
 
-  /// Surahs asked for at once.
-  static const int _atOnce = 4;
-
   final Set<int> _kept = {};
   Future<void>? _running;
-  bool _stop = false;
+  Completer<void>? _stop;
 
   @override
   Future<TafsirDownload> build() async {
-    final kept = await ref.watch(tafsirBookStoreProvider).kept(book);
+    final store = ref.watch(tafsirBookStoreProvider);
+    final kept = await store.kept(book);
     _kept
       ..clear()
       ..addAll(kept);
-    return _state();
+    var coming = false;
+    try {
+      coming = (await store.fetching(book)).isNotEmpty;
+    } on Object catch (error) {
+      AppLogger.debug('Tafsir downloads not read: ${error.runtimeType}');
+    }
+    // Asked for before the app was closed: followed again, once this state is
+    // in place.
+    if (coming) {
+      Future<void>.delayed(Duration.zero, () {
+        if (ref.mounted) unawaited(start(ask: false));
+      });
+    }
+    return _state(active: coming);
   }
 
   TafsirDownload _state({
@@ -98,46 +115,61 @@ class TafsirDownloader extends AsyncNotifier<TafsirDownload> {
   );
 
   /// Downloads the surahs not yet on the device; those there are kept. A call
-  /// while it runs waits for the same download.
-  Future<void> start() =>
-      _running ??= _download().whenComplete(() => _running = null);
+  /// while it runs waits for the same download. With [ask] false, following
+  /// one asked for before, the notification permission is not asked for.
+  Future<void> start({bool ask = true}) =>
+      _running ??= _download(ask).whenComplete(() => _running = null);
 
-  Future<void> _download() async {
+  Future<DownloadNotice> _notice() async {
+    final settings = await ref.read(settingsProvider.future);
+    final l10n = lookupAppLocalizations(Locale(settings.localeCode));
+    return (
+      title: l10n.tafsirNoticeTitle,
+      body: l10n.dlNoticeBody,
+      errorTitle: l10n.fileNoticeFailedTitle,
+      errorBody: l10n.dlNoticeFailedBody,
+    );
+  }
+
+  Future<void> _download(bool ask) async {
+    final stop = _stop = Completer<void>();
     await future;
     // Kept alive to the end, so leaving the page does not drop the download.
     final alive = ref.keepAlive();
-    _stop = false;
     final store = ref.read(tafsirBookStoreProvider);
     final missing = [
       for (var surah = 1; surah <= book.files.length; surah++)
         if (!_kept.contains(surah)) surah,
     ];
-    var next = 0;
     TafsirDownloadException? error;
     state = AsyncData(_state(active: true));
-
-    Future<void> worker() async {
-      while (!_stop && error == null && next < missing.length) {
-        final surah = missing[next++];
-        try {
-          await store.surah(book, surah);
-          _kept.add(surah);
-        } on TafsirDownloadException catch (failure) {
-          error = failure;
-        } on Object catch (failure) {
-          AppLogger.debug('Tafsir download failed: ${failure.runtimeType}');
-          error = TafsirDownloadException('${failure.runtimeType}');
-        }
-        if (ref.mounted) state = AsyncData(_state(active: true));
-      }
+    try {
+      if (ask) await store.downloads?.requestNotifications();
+    } on Object catch (failure) {
+      AppLogger.debug('Tafsir: no notification (${failure.runtimeType})');
     }
-
-    await Future.wait([for (var i = 0; i < _atOnce; i++) worker()]);
+    try {
+      await store.downloadBook(
+        book,
+        missing,
+        notice: await _notice(),
+        onSaved: (surah) {
+          _kept.add(surah);
+          if (ref.mounted) state = AsyncData(_state(active: true));
+        },
+        stopped: stop.future,
+      );
+    } on TafsirDownloadException catch (failure) {
+      error = failure;
+    } on Object catch (failure) {
+      AppLogger.debug('Tafsir download failed: ${failure.runtimeType}');
+      error = TafsirDownloadException('${failure.runtimeType}');
+    }
     if (ref.mounted) {
       state = AsyncData(
         _state(
           offline: error?.unreachable ?? false,
-          failed: error != null && !error!.unreachable,
+          failed: error != null && !error.unreachable,
         ),
       );
     }
@@ -146,7 +178,8 @@ class TafsirDownloader extends AsyncNotifier<TafsirDownload> {
 
   /// Stops the running download, keeping the surahs that arrived.
   Future<void> stop() async {
-    _stop = true;
+    final stop = _stop;
+    if (stop != null && !stop.isCompleted) stop.complete();
     await _running;
   }
 

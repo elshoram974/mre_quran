@@ -4,6 +4,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/downloads/checked_downloads.dart';
+import '../../core/downloads/wanted_downloads.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../features/recitation/application/downloads_providers.dart';
 import '../../features/recitation/application/recitation_controller.dart';
@@ -59,7 +61,15 @@ class _MiniPlayerLayerState extends ConsumerState<MiniPlayerLayer>
     // the shell, which is always there.
     if (!widget.pushed) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) ref.read(downloadsProvider);
+        if (!mounted) return;
+        ref.read(downloadsProvider);
+        // So are the adhan voices and tafsirs the system let go.
+        unawaited(
+          carryOnWanted(
+            ref.read(wantedDownloadsProvider),
+            ref.read(checkedDownloadsProvider),
+          ),
+        );
       });
     }
   }
@@ -68,8 +78,8 @@ class _MiniPlayerLayerState extends ConsumerState<MiniPlayerLayer>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed &&
         !widget.pushed &&
-        (ref.read(downloadsProvider).value?.activeId != null)) {
-      unawaited(ref.read(downloadsProvider.notifier).remeasure());
+        (ref.read(downloadsProvider).value?.entries.isNotEmpty ?? false)) {
+      unawaited(ref.read(downloadsProvider.notifier).comeBack());
     }
   }
 
