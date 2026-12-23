@@ -3404,3 +3404,11 @@ for each prayer stand.
   name or emblem is copied. The closed book is a box (`book_solid.dart`): boards, spine with the title, gilt page
   edges, one eye over all of it, turned a little so its thickness shows. The cover gathers speed as it falls and the
   book gives once as it lands. No vibration: the reader stays still (`Haptics`).
+
+## D-209: The cover's lettering sits by its ink (2026-12-23)
+
+- **Asked:** the owner: the title and the reading's name are not in their places on the covers.
+- **Cause:** Amiri Quran draws low in its line box, by a different depth for each name, so centring the box left the
+  words sitting low, the names falling out of their plate.
+- **Decision:** each lettering is raised by its measured sag (a fraction of the font size) in `MushafCover`.
+  `mushaf_cover_test.dart` measures the foil of every reading's cover and fails if it leaves the middle.

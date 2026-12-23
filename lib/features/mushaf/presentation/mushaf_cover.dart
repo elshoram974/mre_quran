@@ -77,6 +77,19 @@ class MushafCover extends StatelessWidget {
     height: 30,
   );
 
+  /// How far under the middle of its line box Amiri Quran draws the ink of
+  /// each lettering, as a fraction of the font size: its letters hang low in
+  /// their line, by a different depth for each name, so centring the box
+  /// leaves them sitting low. Measured from the font; a cover test holds them.
+  static const double _titleSag = 0.385;
+  static const Map<String, double> _nameSag = {
+    'hafs-kfqc': 0.545,
+    'shubah-kfqc': 0.545,
+    'warsh-kfqc': 0.505,
+    'qalon-kfqc': 0.505,
+    'douri-kfqc': 0.305,
+  };
+
   /// [title] in two lines, its last word under the rest.
   static String _stacked(String title) {
     final at = title.lastIndexOf(' ');
@@ -99,23 +112,32 @@ class MushafCover extends StatelessWidget {
       color: binding.foil,
       fontFamily: arabic ? 'AmiriQuran' : null,
       height: 1.25,
+      // As the theme has it, said here because the sags are measured by it.
+      leadingDistribution: TextLeadingDistribution.even,
     );
     final face = _face(spineOnRight);
     // Lettering pressed into leather: part of the artwork, so it keeps the
     // cover's size, not the text setting's, and shrinks to its place.
-    Widget lettering(Rect place, String words, TextStyle? style) =>
-        Positioned.fromRect(
-          rect: place,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              words,
-              textAlign: TextAlign.center,
-              textScaler: TextScaler.noScaling,
-              style: style?.merge(ink),
-            ),
+    Widget lettering(
+      Rect place,
+      String words,
+      TextStyle? style, {
+      required double sag,
+    }) => Positioned.fromRect(
+      rect: place,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Transform.translate(
+          offset: Offset(0, arabic ? -sag * (style?.fontSize ?? 0) : 0),
+          child: Text(
+            words,
+            textAlign: TextAlign.center,
+            textScaler: TextScaler.noScaling,
+            style: style?.merge(ink),
           ),
-        );
+        ),
+      ),
+    );
     return FittedBox(
       fit: BoxFit.fill,
       child: SizedBox.fromSize(
@@ -138,6 +160,7 @@ class MushafCover extends StatelessWidget {
                         ),
                         _stacked(context.l10n.mushafCoverTitle),
                         text.headlineSmall,
+                        sag: _titleSag,
                       ),
                       lettering(
                         _plate(face).deflate(4),
@@ -145,6 +168,7 @@ class MushafCover extends StatelessWidget {
                           Localizations.localeOf(context).languageCode,
                         ),
                         text.titleMedium,
+                        sag: _nameSag[edition.id] ?? 0,
                       ),
                     ],
                   )
