@@ -9,10 +9,12 @@ import '../../../core/features/features_provider.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/layout/adaptive_layout.dart';
+import '../../../core/push/push_providers.dart';
 import '../../../core/widgets/app_group_card.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_switch_tile.dart';
 import '../../../core/widgets/app_tile_card.dart';
+import '../../reminders/presentation/notifications_off_notice.dart';
 import '../application/settings_provider.dart';
 import 'settings_body.dart';
 
@@ -26,6 +28,7 @@ class PrivacySettingsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final notifier = ref.read(settingsProvider.notifier);
+    final push = ref.watch(pushAvailableProvider).value ?? false;
     return AppPageScaffold(
       title: l10n.privacy,
       loading: settingsLoading(ref),
@@ -33,6 +36,9 @@ class PrivacySettingsPage extends ConsumerWidget {
         builder: (context, settings) => ListView(
           padding: pagePadding(context),
           children: [
+            // A switch on with the phone's notifications off says so.
+            if (push && settings.announcementsEnabled)
+              const NotificationsOffNotice(),
             AppGroupCard(
               children: [
                 AppSwitchTile(
@@ -44,6 +50,16 @@ class PrivacySettingsPage extends ConsumerWidget {
                   title: l10n.crashReports,
                   subtitle: l10n.crashReportsDescription,
                 ),
+                if (push)
+                  AppSwitchTile(
+                    value: settings.announcementsEnabled,
+                    onChanged: (value) => notifier.save(
+                      settings.copyWith(announcementsEnabled: value),
+                    ),
+                    icon: Icons.campaign_outlined,
+                    title: l10n.pushAnnouncements,
+                    subtitle: l10n.pushAnnouncementsDescription,
+                  ),
               ],
             ),
             const SizedBox(height: AppTokens.spaceMedium),

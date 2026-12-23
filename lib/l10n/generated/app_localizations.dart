@@ -341,6 +341,24 @@ abstract class AppLocalizations {
   /// **'Technical crash reports, with none of your personal data, are sent so we can fix bugs quickly. You can turn them off.'**
   String get crashReportsDescription;
 
+  /// No description provided for @pushAnnouncements.
+  ///
+  /// In en, this message translates to:
+  /// **'App announcements'**
+  String get pushAnnouncements;
+
+  /// No description provided for @pushAnnouncementsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Occasional notices about the app and special days. Shown only while notifications are allowed.'**
+  String get pushAnnouncementsDescription;
+
+  /// No description provided for @pushChannelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcements'**
+  String get pushChannelName;
+
   /// No description provided for @retry.
   ///
   /// In en, this message translates to:

@@ -137,6 +137,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'Technical crash reports, with none of your personal data, are sent so we can fix bugs quickly. You can turn them off.';
 
   @override
+  String get pushAnnouncements => 'App announcements';
+
+  @override
+  String get pushAnnouncementsDescription =>
+      'Occasional notices about the app and special days. Shown only while notifications are allowed.';
+
+  @override
+  String get pushChannelName => 'Announcements';
+
+  @override
   String get retry => 'Retry';
 
   @override

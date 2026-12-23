@@ -8,6 +8,7 @@ import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/core/config/store_links.dart';
 import 'package:mre_quran/core/features/app_feature.dart';
 import 'package:mre_quran/core/links/link_opener.dart';
+import 'package:mre_quran/core/push/push_providers.dart';
 import 'package:mre_quran/core/remote_config/remote_values.dart';
 import 'package:mre_quran/core/remote_config/remote_values_provider.dart';
 import 'package:mre_quran/features/rating/application/rating_providers.dart';
@@ -26,6 +27,7 @@ import 'package:mre_quran/features/settings/presentation/view_settings_page.dart
 import 'package:mre_quran/l10n/generated/app_localizations.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../../helpers/fake_push.dart';
 import '../../helpers/memory_rating_repository.dart';
 import '../../helpers/memory_settings_repository.dart';
 import '../../helpers/rating_app.dart' show RecordingLinks;
@@ -632,6 +634,27 @@ void main() {
       await tester.pumpAndSettle();
       expect(repository.settings.crashReportsEnabled, isFalse);
       expect(find.text('سياسة الخصوصية'), findsOneWidget);
+    });
+
+    testWidgets('switches the announcements, where the phone can receive', (
+      tester,
+    ) async {
+      final repository = await _pump(
+        tester,
+        const PrivacySettingsPage(),
+        overrides: [pushPlatformProvider.overrideWithValue(FakePush())],
+      );
+      expect(repository.settings.announcementsEnabled, isTrue);
+      await tester.tap(find.text('إعلانات التطبيق'));
+      await tester.pumpAndSettle();
+      expect(repository.settings.announcementsEnabled, isFalse);
+    });
+
+    testWidgets('offers no announcements switch where it cannot', (
+      tester,
+    ) async {
+      await _pump(tester, const PrivacySettingsPage());
+      expect(find.text('إعلانات التطبيق'), findsNothing);
     });
 
     testWidgets('opens the policy inside the app', (tester) async {
