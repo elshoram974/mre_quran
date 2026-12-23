@@ -221,31 +221,43 @@ class _Spine extends StatelessWidget {
   final MushafBinding binding;
   final String title;
 
+  /// The title's size before it is fitted, and how far under its line's
+  /// middle Amiri Quran draws it, as on the cover.
+  static const double _size = 14;
+  static const double _sag = 0.385;
+
   @override
-  Widget build(BuildContext context) => CustomPaint(
-    painter: _SpinePainter(binding),
-    child: Center(
-      child: FractionallySizedBox(
-        widthFactor: 0.7,
-        heightFactor: 0.44,
-        child: FittedBox(
-          child: RotatedBox(
-            quarterTurns: 1,
-            child: Text(
-              title,
-              textScaler: TextScaler.noScaling,
-              style: TextStyle(
-                color: binding.foil,
-                fontFamily: Localizations.localeOf(context).languageCode == 'ar'
-                    ? 'AmiriQuran'
-                    : null,
+  Widget build(BuildContext context) {
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    return CustomPaint(
+      painter: _SpinePainter(binding),
+      child: Center(
+        child: FractionallySizedBox(
+          widthFactor: 0.7,
+          heightFactor: 0.44,
+          child: FittedBox(
+            child: RotatedBox(
+              quarterTurns: 1,
+              child: Transform.translate(
+                offset: Offset(0, arabic ? -_sag * _size : 0),
+                child: Text(
+                  title,
+                  textScaler: TextScaler.noScaling,
+                  style: TextStyle(
+                    color: binding.foil,
+                    fontFamily: arabic ? 'AmiriQuran' : null,
+                    fontSize: _size,
+                    height: 1.25,
+                    leadingDistribution: TextLeadingDistribution.even,
+                  ),
+                ),
               ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _SpinePainter extends CustomPainter {

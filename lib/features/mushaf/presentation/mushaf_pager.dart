@@ -719,9 +719,9 @@ class _PagerBodyState extends ConsumerState<_PagerBody> {
     _lastPage = page;
     // The pages a few turns away are prepared ahead: read from the device,
     // checked and compiled, so a turn finds them ready. They are held by a
-    // listener here, never built as unseen widgets: a page view kept off
-    // stage keeps provider subscriptions that the framework may pause and
-    // close under it.
+    // listener here, not built as widgets kept off stage, whose provider
+    // subscriptions the framework may pause and close under them. (The page
+    // facing an end is built by ClosingBook, painted under the open one.)
     final slot = Size(
       spread ? widget.availableWidth / 2 : widget.availableWidth,
       widget.availableHeight,

@@ -473,7 +473,7 @@ class _ClosingBookState extends State<ClosingBook>
     final back = _part(progress, 0, 0.34, Curves.easeInOutSine);
     // Gathers speed, as a board falling shut does.
     final swung = _part(progress, 0.2, 0.8, const Cubic(0.45, 0, 0.75, 0.75));
-    final closed = _part(progress, 0.74, 1, Curves.easeInOutCubic);
+    final closed = _part(progress, 0.68, 1, Curves.easeInOutCubic);
     final openLeaf = Size(
       widget.spread ? size.width / 2 : size.width,
       size.height,
@@ -532,13 +532,16 @@ class _ClosingBookState extends State<ClosingBook>
       eye: 6 * leaf.width,
     );
     final depth = closedWidth * AppTokens.closedBookDepth * back;
-    final landed = progress >= 1;
+    // Down on the block: from here the closed book alone moves.
+    final landed = swung >= 1;
     // The book gives once as its board lands.
     final shut = _opening
         ? 1.0
         : 1 -
               0.03 *
                   math.sin(math.pi * _part(progress, 0.8, 0.92, Curves.linear));
+    // How much of the table the board still in the air lies over.
+    final standing = math.max(0.0, math.cos(swung * math.pi));
     // The leather showing round the open pages.
     final rim = AppTokens.openBookRim * back * (1 - closed);
 
@@ -585,6 +588,30 @@ class _ClosingBookState extends State<ClosingBook>
                 ),
               ),
             ),
+            // And the one under the open board, narrowing as it stands.
+            if (swung < 0.5)
+              Positioned.fromRect(
+                rect: Rect.fromCenter(
+                  center: middle.translate(
+                    (front ? 1 : -1) * leaf.width * (1 + standing) / 2,
+                    14 * back,
+                  ),
+                  width: leaf.width * standing,
+                  height: leaf.height,
+                ),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    boxShadow: [
+                      BoxShadow(
+                        color: scheme.shadow.withValues(
+                          alpha: 0.45 * back * standing,
+                        ),
+                        blurRadius: 28,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ...bookSolid(
               middle: middle,
               size: leaf,

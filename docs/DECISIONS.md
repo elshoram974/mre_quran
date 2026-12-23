@@ -3410,7 +3410,8 @@ for each prayer stand.
 - **Asked:** the owner: the title and the reading's name are not in their places on the covers.
 - **Cause:** Amiri Quran draws low in its line box, by a different depth for each name, so centring the box left the
   words sitting low, the names falling out of their plate.
-- **Decision:** each lettering is raised by its measured sag (a fraction of the font size) in `MushafCover`.
+- **Decision:** each lettering is raised by its measured sag (a fraction of the font size) in `MushafCover`. The title on the
+  spine is moved by the same measure.
   `mushaf_cover_test.dart` measures the foil of every reading's cover and fails if it leaves the middle.
 
 ## D-210: The closing hint stands over the controls (2026-12-23)
