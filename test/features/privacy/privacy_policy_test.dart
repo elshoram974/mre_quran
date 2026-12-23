@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:html/parser.dart' as html;
 import 'package:mre_quran/core/config/app_config.dart';
 import 'package:mre_quran/core/remote_config/remote_values.dart';
 import 'package:mre_quran/features/privacy/application/consent_gate.dart';
@@ -24,6 +25,26 @@ void main() {
       expect(policy.sectionFor('en'), contains('Crash reports'));
       expect(policy.sectionFor('en'), contains('Last updated'));
       expect(policy.sectionFor('en'), isNot(contains('آخر تحديث')));
+    });
+
+    test('is cut at its headings, losing no words', () {
+      final policy = PrivacyPolicy.parse(bundled)!;
+      for (final language in PrivacyPolicy.languages) {
+        final (:intro, :parts) = policy.partsFor(language);
+        expect(parts.length, greaterThan(8), reason: language);
+        expect(intro, isNotEmpty, reason: language);
+        String words(String markup) =>
+            html.parseFragment(markup).text!.replaceAll(RegExp(r'\s'), '');
+        expect(
+          [
+            words(intro),
+            for (final part in parts)
+              words('<h2>${part.title}</h2>${part.body}'),
+          ].join(),
+          words(policy.sectionFor(language)),
+          reason: language,
+        );
+      }
     });
 
     final hosted = File('../mre_quran_global/privacy/index.html');

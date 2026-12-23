@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html;
 import 'package:meta/meta.dart';
 
@@ -27,6 +30,35 @@ class PrivacyPolicy {
 
   /// The markup in [language], Arabic for one the page does not have.
   String sectionFor(String language) => sections[language] ?? sections['ar']!;
+
+  /// The markup in [language] cut at its headings: what comes before the first
+  /// one, and each heading with what is under it.
+  ({String intro, List<({String title, String body})> parts}) partsFor(
+    String language,
+  ) {
+    var intro = StringBuffer();
+    final parts = <({String title, StringBuffer body})>[];
+    for (final node in html.parseFragment(sectionFor(language)).nodes) {
+      if (node is dom.Element && node.localName == 'h2') {
+        parts.add((title: node.text.trim(), body: StringBuffer()));
+      } else {
+        (parts.isEmpty ? intro : parts.last.body).write(switch (node) {
+          dom.Element() => node.outerHtml,
+          // Escaped, as it was written.
+          _ => const HtmlEscape(
+            HtmlEscapeMode.element,
+          ).convert(node.text ?? ''),
+        });
+      }
+    }
+    return (
+      intro: intro.toString().trim(),
+      parts: [
+        for (final part in parts)
+          (title: part.title, body: part.body.toString().trim()),
+      ],
+    );
+  }
 
   /// The policy in [page]; null for a page without a version or without every
   /// language, so a wrong page (an error page, a captive portal's) is never
