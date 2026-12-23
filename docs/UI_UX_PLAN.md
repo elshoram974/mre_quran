@@ -111,7 +111,7 @@ rollback. Never flash a loader for work under ~150 ms.
    Nothing is downloaded or bundled before you approve the sources.
 3. **Reader UI:** surah/juz index, paged Mushaf with last position, search.
 4. **Bookmarks, font size, goldens** for pages 1, 2, 42, and 604.
-5. Audio, study tools, prayer times, advanced modes follow `IMPLEMENTATION_PLAN.md`.
+5. Audio, study tools, prayer times, advanced modes.
 
 ## 10. Launch and reading position
 

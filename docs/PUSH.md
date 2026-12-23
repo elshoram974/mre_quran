@@ -1,5 +1,7 @@
 # Push notifications
 
+What the owner sets up in each console: [PUSH_SETUP.md](PUSH_SETUP.md) (Arabic).
+
 The app receives; a separate sender app, built later, sends. Two services carry the same message: Firebase Cloud
 Messaging (FCM) where Google services are, Huawei Push Kit (HMS) where they are not, and APNs through FCM on Apple.
 A phone uses one, never both.
