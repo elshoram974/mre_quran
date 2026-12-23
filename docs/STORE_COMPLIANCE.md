@@ -143,7 +143,7 @@ list](https://developer.huawei.com/consumer/en/doc/HMSCore-Guides/personal-data-
 Before the first release that carries the id: name Push Kit, its provider and these data in the privacy policy and
 AppGallery's privacy form; in Google Play's Data safety form check *Device or other IDs* still covers it. The manifest
 gains no permission the person sees: only the app's own signature permissions for Push Kit's receivers and provider.
-The SDK's `HmsMsgService` is exported without a permission; a message through it still has to hold to `docs/PUSH.md`.
+The SDK's `HmsMsgService` is exported without a permission; its handler takes messages only from HMS Core's package.
 The app never asks HMS Core to install or update itself (Google Play forbids an app fetching an APK).
 
 ## Before a release

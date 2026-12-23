@@ -3546,6 +3546,9 @@ for each prayer stand.
   has no Huawei push. `HmsPushTransport` is available when the id is there and HMS Core answers that it is usable;
   the device's name is never read. Subscribing gets a token first. `HmsMessageService` hands data messages to
   `PushNotice`. No HMS Core installer: the app never prompts an install.
+- **Not tried on a phone:** Huawei's guide sets the SDK up with the file. Its code takes the app id from the manifest,
+  and reads the project id from the file for token and topic requests without requiring it. If a Huawei phone refuses
+  either for want of it, pass the project id too.
 - **Open:** Huawei does not promise a data message reaches an app that is not running ([message
   types](https://developer.huawei.com/consumer/en/doc/HMSCore-Guides/funtion-description-0000001050148080)); it does
   for a notification message, which the system draws. If tests on a Huawei phone show messages lost while the app is
