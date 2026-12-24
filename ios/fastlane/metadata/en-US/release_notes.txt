@@ -1,8 +1,8 @@
 New:
-• The forty hadith of an-Nawawi: read, memorise and test yourself.
-• Recitation voices in Qalun, Al-Duri and Shu'bah, and new ones in Warsh.
-• A tasbih counter with targets and daily totals.
-• A hadith about the prayer inside the notice at its time; tap it to read.
-• Nearest mosques around you or any place on the map, without moving your adhan place.
-• Go to any Hijri or Gregorian date in the prayer calendar.
-• Easier maps; steadier downloads, recitation, alarms and alert taps.
+• The Qibla is worked out from where you are now, so it is more exact.
+• A small map on prayer times, Qibla and nearest mosque, each keeping its place.
+• Cleaner ayah starts and ends in recitation, and a steady seek bar.
+• Previous at the start of an ayah goes to the one before.
+• Downloads go on with the app closed, and can be stopped.
+• Close the Mushaf like a book.
+• A switch for app news in Settings.
