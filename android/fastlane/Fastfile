@@ -19,8 +19,8 @@ PLAY_METADATA = File.join(HERE, 'metadata', 'android').freeze
 # The repository's root.
 ROOT = File.expand_path('../..', HERE)
 
-# AppGallery's phone screenshots, one folder a language, and its icon: made
-# from Google Play's by `tool/store_screenshots.py appgallery`.
+# AppGallery's phone screenshots, one folder a language, rendered by
+# `tool/store_assets/render.py`, and its icon.
 APPGALLERY_PICTURES = File.join(HERE, 'metadata', 'huawei').freeze
 APPGALLERY_ICON = File.join(ROOT, 'app_assets', 'store', 'icon-216.png').freeze
 
@@ -43,7 +43,7 @@ def play_listing
     images = File.join(staging, language, 'images')
     FileUtils.mkdir_p(images)
     FileUtils.cp(File.join(ROOT, 'app_assets/store/icon-512.png'), File.join(images, 'icon.png'))
-    FileUtils.cp(File.join(ROOT, 'app_assets/store/feature-graphic.png'),
+    FileUtils.cp(File.join(ROOT, 'app_assets/store', "feature-graphic-#{language}.png"),
                  File.join(images, 'featureGraphic.png'))
   end
   staging

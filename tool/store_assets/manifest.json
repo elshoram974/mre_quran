@@ -1,0 +1,221 @@
+{
+  "locales": [
+    "ar",
+    "en-US"
+  ],
+  "groups": {
+    "listen": [
+      "listening",
+      "reciters"
+    ],
+    "prayer": [
+      "prayer_times",
+      "calendar"
+    ],
+    "night_and_day": [
+      "night",
+      "mushaf"
+    ],
+    "together": [
+      "mushaf",
+      "prayer_times",
+      "adhkar"
+    ]
+  },
+  "screenshots": {
+    "ios_iphone": [
+      "mushaf",
+      "listen",
+      "tafsir",
+      "prayer",
+      "adhkar",
+      "night_and_day",
+      "together"
+    ],
+    "ios_duo_inner": [
+      "mushaf",
+      "listening",
+      "tafsir",
+      "prayer_times",
+      "adhkar"
+    ],
+    "ios_duo_outer": [
+      "mushaf",
+      "listening",
+      "tafsir",
+      "prayer_times",
+      "adhkar"
+    ],
+    "ios_ipad13": [
+      "mushaf",
+      "listen",
+      "tafsir",
+      "prayer",
+      "adhkar",
+      "night_and_day",
+      "together"
+    ],
+    "play_phone": [
+      "mushaf",
+      "listen",
+      "tafsir",
+      "prayer",
+      "adhkar",
+      "night_and_day",
+      "together"
+    ],
+    "play_tablet7": [
+      "mushaf",
+      "listen",
+      "tafsir",
+      "prayer",
+      "adhkar",
+      "night_and_day",
+      "together"
+    ],
+    "play_tablet10": [
+      "mushaf",
+      "listen",
+      "tafsir",
+      "prayer",
+      "adhkar",
+      "night_and_day",
+      "together"
+    ],
+    "huawei_phone": [
+      "mushaf",
+      "listen",
+      "tafsir",
+      "prayer",
+      "adhkar"
+    ]
+  },
+  "art": {
+    "apple_header": [
+      "mushaf",
+      "listening",
+      "prayer_times",
+      "tafsir",
+      "adhkar"
+    ],
+    "apple_search": [
+      "mushaf",
+      "listening",
+      "prayer_times",
+      "tafsir",
+      "adhkar"
+    ],
+    "play_feature": [
+      "mushaf",
+      "prayer_times"
+    ]
+  },
+  "captions": {
+    "ar": {
+      "mushaf": [
+        "المصحف الشريف",
+        "صفحات كما في المصحف المطبوع"
+      ],
+      "listen": [
+        "استمع وتابع القراءة",
+        "تُظلَّل الآية أثناء تلاوتها، وتختار القارئ"
+      ],
+      "listening": [
+        "استمع وتابع القراءة",
+        "تُظلَّل الآية أثناء تلاوتها"
+      ],
+      "tafsir": [
+        "تفسير كل آية",
+        "الميسّر وغيره من كتب التفسير"
+      ],
+      "prayer": [
+        "مواقيت الصلاة",
+        "الصلاة القادمة وجدول الشهر الهجري"
+      ],
+      "prayer_times": [
+        "مواقيت الصلاة",
+        "الصلاة القادمة وما بقي عليها"
+      ],
+      "adhkar": [
+        "أذكار بعدّاد",
+        "أذكار الصباح والمساء وغيرها"
+      ],
+      "night_and_day": [
+        "قراءة في النهار والليل",
+        "ألوان للصفحة، ومنها الوضع الليلي"
+      ],
+      "together": [
+        "القرآن والصلاة والأذكار",
+        "تطبيق واحد بلا إعلانات ولا حسابات"
+      ]
+    },
+    "en-US": {
+      "mushaf": [
+        "The Mushaf",
+        "Pages as in the printed Mushaf"
+      ],
+      "listen": [
+        "Listen and follow along",
+        "The ayah being recited is highlighted. Choose your reciter."
+      ],
+      "listening": [
+        "Listen and follow along",
+        "The ayah being recited is highlighted"
+      ],
+      "tafsir": [
+        "Tafsir of any ayah",
+        "Al-Muyassar and other tafsir books, in Arabic"
+      ],
+      "prayer": [
+        "Prayer times",
+        "The next prayer and the whole Hijri month"
+      ],
+      "prayer_times": [
+        "Prayer times",
+        "The next prayer and the time left to it"
+      ],
+      "adhkar": [
+        "Adhkar with a counter",
+        "Morning, evening and more, in Arabic"
+      ],
+      "night_and_day": [
+        "Read by day or night",
+        "Several page colours, including night mode"
+      ],
+      "together": [
+        "Quran, prayer and adhkar",
+        "One app, with no ads and no account"
+      ]
+    }
+  },
+  "art_captions": {
+    "ar": {
+      "apple_header": [
+        "مصحفي",
+        "القرآن والتلاوة ومواقيت الصلاة والأذكار"
+      ],
+      "apple_search": [
+        "القرآن ومواقيت الصلاة",
+        "المصحف والتلاوة والأذان والأذكار"
+      ],
+      "play_feature": [
+        "مصحفي",
+        "القرآن والتلاوة ومواقيت الصلاة والأذكار"
+      ]
+    },
+    "en-US": {
+      "apple_header": [
+        "Mushafi",
+        "Quran, recitation, prayer times and adhkar"
+      ],
+      "apple_search": [
+        "Quran and Prayer Times",
+        "Mushaf, recitation, adhan and adhkar"
+      ],
+      "play_feature": [
+        "Mushafi",
+        "Quran, recitation, prayer times and adhkar"
+      ]
+    }
+  }
+}

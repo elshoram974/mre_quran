@@ -71,14 +71,24 @@ language unless the owner asks.
 
 ## Screenshots and graphics
 
-- Taken from the real app with `tool/store_screenshots.py`, never drawn or edited to show what the app does not do.
+- Captured from the real app with `tool/store_screenshots.py` into `app_assets/store/raw/`, then put in a device
+  frame with a caption by `tool/store_assets/render.py`, which writes the store folders. A capture itself is never
+  drawn or edited, and no store picture is made or changed by hand.
+- Only the sizes a store asks for are made (`tool/store_assets/README.md`): iPhone with a medium Dynamic Island
+  (1206x2622), iPad 13", both iPhone Duo screens, Play phone, 7" and 10", and AppGallery's phone. Add a size only
+  when a store starts asking for it.
+- Captions are in `tool/store_assets/manifest.json` and follow the rules above, in both languages. A caption says
+  only what the picture under it shows.
 - Retake them when a screen they show changes. The memorising page is left out on purpose.
 - Google Play: 2 to 8 phone pictures, up to 8 for each tablet size, sides 320 to 3840, the long one at most
-  twice the short, 8 MB, no transparency. Feature graphic 1024x500 without transparency, icon 512x512.
-- AppGallery: made from Google Play's by `tool/store_screenshots.py appgallery` (play-phone runs it too), never by
-  hand: the first five phone pictures at 720x1280, 2 MB at most, and a 216x216 PNG icon under 500 KB.
-- App Store: 1 to 10 for each screen, at Apple's exact sizes (the script lists them), no transparency. iPhone 6.9"
+  twice the short, 8 MB, no transparency. Feature graphic 1024x500 without transparency, one a language
+  (`app_assets/store/feature-graphic-{ar,en-US}.png`), icon 512x512.
+- AppGallery: 3 to 5 phone pictures at 720x1280, 2 MB at most (rendered), and a 216x216 PNG icon under 500 KB
+  (`tool/store_screenshots.py appgallery`).
+- App Store: 1 to 10 for each screen, at Apple's exact sizes, no transparency. The medium Dynamic Island iPhone
   and iPad 13" are required.
+- App Store header (3840x1646) and search (3840x2560) art is rendered into `app_assets/store/apple/` and uploaded
+  by hand in App Store Connect.
 
 ## Version
 

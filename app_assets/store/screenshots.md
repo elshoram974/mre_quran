@@ -1,39 +1,48 @@
 # لقطات الشاشة
 
-تلتقطها `tool/store_screenshots.py` من التطبيق الحقيقي بالعربية والإنجليزية (`docs/RELEASE.md`)، ويرفعها
-Actions ← «Store listing». لا تُعدّل الصور يدويًا: غيّر `integration_test/store_screenshots_test.dart` وأعد التقاطها.
+تلتقط `tool/store_screenshots.py` صورًا خامًا من التطبيق الحقيقي بالعربية والإنجليزية إلى `raw/<جهاز>/<لغة>/`، ثم
+تضعها `tool/store_assets/render.py` داخل إطار جهاز مع عنوان، وتكتبها حيث يرفعها fastlane (`docs/RELEASE.md`).
+الصور الخام لا تُعدّل أبدًا. العناوين والترتيب في `tool/store_assets/manifest.json`.
 
-## الصفحات بالترتيب
+## الصفحات الملتقطة
 
-| # | الملف | الصفحة |
+| الملف | الصفحة |
+|---|---|
+| `mushaf` | المصحف المطبوع |
+| `listening` | المصحف يتبع القارئ |
+| `tafsir` | تفسير آية بتاباته |
+| `prayer_times` | مواقيت الصلاة (مكة المكرمة) |
+| `adhkar` | أذكار الصباح بعدّاد |
+| `reciters` | تاب الاستماع |
+| `calendar` | مواقيت الشهر الهجري |
+| `night` | المصحف ليلًا |
+
+## صور المتجر بالترتيب
+
+| # | الصورة | ما فيها |
 |---|---|---|
-| 1 | `mushaf` | المصحف المطبوع |
-| 2 | `listening` | المصحف يتبع القارئ |
-| 3 | `tafsir` | تفسير آية بتاباته |
-| 4 | `prayer_times` | مواقيت الصلاة (مكة المكرمة) |
-| 5 | `adhkar` | أذكار الصباح بعدّاد |
-| 6 | `reciters` | تاب الاستماع |
-| 7 | `calendar` | مواقيت الشهر الهجري |
-| 8 | `night` | المصحف ليلًا |
+| 1 | `mushaf` | المصحف |
+| 2 | `listen` | `listening` + `reciters` |
+| 3 | `tafsir` | التفسير |
+| 4 | `prayer` | `prayer_times` + `calendar` |
+| 5 | `adhkar` | الأذكار |
+| 6 | `night_and_day` | `night` + `mushaf` |
+| 7 | `together` | `mushaf` + `prayer_times` + `adhkar` |
+
+AppGallery يأخذ أول خمس. iPhone Duo يأخذ `mushaf` و`listening` و`tafsir` و`prayer_times` و`adhkar` لكل من الشاشتين
+(المتجر يقبل عشرًا للشاشتين معًا)، والشاشة الداخلية لا تُلتقط إلا والمحاكي مفتوح (غير مطوي) من Device Hub.
 
 ## المقاسات
 
-| المتجر | الإعداد | المقاس (بكسل) |
+المقاسات الإجبارية فقط؛ الجدول الكامل في `tool/store_assets/README.md`.
+
+| المتجر | الإعداد | صورة المتجر (بكسل) |
 |---|---|---|
-| Google Play هاتف | `play-phone` | 1080×1920 |
-| Google Play تابلت 7" | `play-7` | 1080×1920 |
-| Google Play تابلت 10" | `play-10` | 1440×2560 |
-| App Store iPhone 6.9" | `iphone` | 1320×2868 |
-| App Store iPhone 6.3" | `iphone-63` | 1206×2622 |
-| App Store iPhone Duo، الشاشة الداخلية | `duo-inner` | 2007×2853 |
-| App Store iPhone Duo، الشاشة الخارجية | `duo-outer` | 1398×2034 |
+| App Store iPhone | `iphone` (محاكي 6.3") | 1206×2622 |
 | App Store iPad 13" | `ipad` | 2064×2752 |
-
-AppGallery: أول خمس صور هاتف Google Play بمقاس 720×1280، وأيقونة 216×216، تصنعها `tool/store_screenshots.py appgallery`
-(ويصنعها `play-phone` وحده) في `android/fastlane/metadata/huawei/` و`app_assets/store/icon-216.png`.
-
-المتجر يقبل عشر صور لـ iPhone Duo للشاشتين معًا، فتأخذ كل شاشة أول خمس صفحات. الشاشة الداخلية لا تُلتقط إلا
-والمحاكي مفتوح (غير مطوي) من Device Hub، فلا يوجد أمر لفتحه.
+| App Store iPhone Duo | `duo-inner` و`duo-outer` | 2853×2007 و1398×2034 |
+| Google Play هاتف وتابلت 7" و10" | `play-phone` و`play-7` و`play-10` | 1080×1920 و1215×2160 و1620×2880 |
+| AppGallery | من صور `play-phone` | 720×1280 |
 
 ## قواعد
 

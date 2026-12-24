@@ -7,13 +7,14 @@ masters and store graphics. Nothing here is listed in `pubspec.yaml`.
 |---|---|
 | `icon/` | The icon's masters, 1024 PNG: the whole icon (square and rounded), the mark alone, Android's adaptive foreground and themed form, and the one-colour mark the notification icon is scaled from. |
 | `config/` | `google_maps.local.json` with both keys left empty: copy it to `assets/config/` on a new machine and paste the keys (`docs/GOOGLE_MAPS_SETUP.md`). |
-| `store/` | Store graphics and screenshots: `icon-512.png` (Play, AppGallery) and `feature-graphic.png` (1024×500, no alpha). |
+| `store/` | Store graphics: `icon-512.png` (Play, AppGallery), `feature-graphic-{ar,en-US}.png` (1024×500, no alpha), `apple/` (App Store header and search art, uploaded by hand) and `raw/` (the app's captures the store pictures are made from). |
 | `store/*.md` | One file per store (`google_play.md`, `app_store.md`, `app_gallery.md`): data collected, permission justifications and review notes; `screenshots.md`: the screens and sizes. The listing texts are under `android/fastlane/metadata/` and `ios/fastlane/metadata/`. |
 | `brand/fonts/` | The fonts of the launch screen's "made by MRECode" (drawn by `tool/app_icon/render_splash_brand_test.dart`; only the pictures ship). |
 
 The masters and `store/icon-512.png` are drawn by `tool/app_icon/render_app_icon_test.dart`; change them there,
 then run `dart pub global run flutter_launcher_icons` (`flutter_launcher_icons.yaml`) for every platform size. The
-feature graphic's letters are Amiri Quran (`assets/fonts/amiri_quran`) and Marcellus (below), both SIL OFL 1.1.
+feature graphics, header, search art and screenshot captions are rendered by `tool/store_assets/` in Amiri Quran
+(`assets/fonts/amiri_quran`) and Marcellus (below), both SIL OFL 1.1.
 
 ## Brand fonts
 

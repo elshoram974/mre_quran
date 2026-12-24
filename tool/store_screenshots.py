@@ -4,18 +4,19 @@
     tool/store_screenshots.py PRESET DEVICE_ID
     tool/store_screenshots.py appgallery
 
-PRESET is play-phone, play-7, play-10, iphone (6.9"), iphone-63 (6.3"), ipad
-(13"), duo-outer or duo-inner. DEVICE_ID is what `flutter devices` lists. The
-inner screen of an iPhone Duo is captured only with the simulator unfolded in
-Device Hub, which has no command line for it. It runs
+PRESET is play-phone, play-7, play-10, iphone (6.3"), ipad (13"), duo-outer or
+duo-inner: the screens the stores require, no others. DEVICE_ID is what
+`flutter devices` lists. The inner screen of an iPhone Duo is captured only with
+the simulator unfolded in Device Hub, which has no command line for it. It runs
 `integration_test/store_screenshots_test.dart`, which walks the app in Arabic
 and in English, captures the device's screen at each screen it announces, and
-writes JPEGs (no transparency, which both stores require) where fastlane reads
-them. An Android emulator is given the preset's screen size for the run.
+keeps each capture as taken in app_assets/store/raw/<device>/<language>/. Then
+`tool/store_assets/render.py` frames and captions them into the folders
+fastlane uploads. An Android emulator is given the preset's screen size for the
+run.
 
-AppGallery's pictures are made from Google Play's: its icon from the 512 one,
-and its screenshots from the first five phone ones, at the 720x1280 its table
-gives for phones. play-phone remakes them; `appgallery` alone does only that.
+`appgallery` makes AppGallery's icon from the 512 one and renders its pictures
+again.
 """
 
 import argparse
@@ -26,41 +27,41 @@ import sys
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PLAY = ROOT / "android/fastlane/metadata/android"
-APPLE = ROOT / "ios/fastlane/screenshots"
-APPGALLERY = ROOT / "android/fastlane/metadata/huawei"
 STORE = ROOT / "app_assets/store"
+RAW = STORE / "raw"
+RENDER = ROOT / "tool/store_assets/render.py"
 
-# Preset: Android screen size and density, and the Play folder.
+# Preset: Android screen size and density, and the raw folder.
 ANDROID = {
-    "play-phone": ("1080x1920", "420", "phoneScreenshots"),
-    "play-7": ("1080x1920", "288", "sevenInchScreenshots"),
-    "play-10": ("1440x2560", "288", "tenInchScreenshots"),
+    "play-phone": ("1080x1920", "420", "android_phone"),
+    "play-7": ("1080x1920", "288", "android_tablet7"),
+    "play-10": ("1440x2560", "288", "android_tablet10"),
 }
-# For Apple, the file name's prefix, as all devices share a language's folder,
-# and the screen to capture on a device that has two.
+# Preset: the raw folder, and the screen to capture on a device that has two.
 IOS = {
-    "iphone": ("iphone_", None),
-    "iphone-63": ("iphone63_", None),
-    "ipad": ("ipad_", None),
-    "duo-outer": ("duo_outer_", "1"),
-    "duo-inner": ("duo_inner_", "3"),
+    "iphone": ("iphone", None),
+    "ipad": ("ipad13", None),
+    "duo-outer": ("duo_outer", "1"),
+    "duo-inner": ("duo_inner", "3"),
+}
+# What each preset's captures are made into (tool/store_assets/specs.py).
+TARGETS = {
+    "play-phone": ("play_phone", "play_feature", "huawei_phone"),
+    "play-7": ("play_tablet7",),
+    "play-10": ("play_tablet10",),
+    "iphone": ("ios_iphone", "apple_header", "apple_search"),
+    "ipad": ("ios_ipad13",),
+    "duo-outer": ("ios_duo_outer",),
+    "duo-inner": ("ios_duo_inner",),
 }
 # The App Store takes ten pictures of an iPhone Duo, both screens together, so
 # each screen gets these five.
 DUO_SHOTS = ("mushaf", "listening", "tafsir", "prayer_times", "adhkar")
-PLAY_LANGUAGE = {"ar": "ar", "en": "en-US"}
-APPLE_LANGUAGE = {"ar": "ar-SA", "en": "en-US"}
+LANGUAGE = {"ar": "ar", "en": "en-US"}
 
 
 def run(*command):
     subprocess.run(command, check=True, stdout=subprocess.DEVNULL)
-
-
-def folder_of(preset, language):
-    if preset in ANDROID:
-        return PLAY / PLAY_LANGUAGE[language] / "images" / ANDROID[preset][2]
-    return APPLE / APPLE_LANGUAGE[language]
 
 
 def android_demo(device, *extras):
@@ -132,21 +133,16 @@ def capture(preset, device, target):
             str(png), "--out", str(target))
 
 
+def render(*targets):
+    subprocess.run([sys.executable, str(RENDER), "--targets", *targets],
+                   check=True)
+
+
 def appgallery():
-    """AppGallery's icon and screenshots, from Google Play's."""
+    """AppGallery's icon, and its pictures from the Android phone captures."""
     run("sips", "-z", "216", "216", str(STORE / "icon-512.png"),
         "--out", str(STORE / "icon-216.png"))
-    for language in PLAY_LANGUAGE.values():
-        phone = PLAY / language / "images" / "phoneScreenshots"
-        folder = APPGALLERY / language / "screenshots"
-        folder.mkdir(parents=True, exist_ok=True)
-        for old in folder.glob("*.jpg"):
-            old.unlink()
-        for source in sorted(phone.glob("[0-9]*.jpg"))[:5]:
-            run("sips", "-z", "1280", "720", "-s", "format", "jpeg",
-                "-s", "formatOptions", "90", str(source),
-                "--out", str(folder / source.name))
-            print(f"made {(folder / source.name).relative_to(ROOT)}", flush=True)
+    render("huawei_phone")
 
 
 def main():
@@ -160,17 +156,15 @@ def main():
         return
     if not device:
         parser.error("DEVICE_ID is needed to take screenshots")
-    prefix, display = IOS.get(preset, ("", None))
+    raw, display = (IOS[preset] if preset in IOS
+                    else (ANDROID[preset][2], None))
     if display and screen_is_off(device, display):
         sys.exit("that screen is off: fold or unfold the simulator in Device Hub")
 
-    for language in PLAY_LANGUAGE:
-        folder = folder_of(preset, language)
-        folder.mkdir(parents=True, exist_ok=True)
-        for old in folder.glob(f"{prefix}[0-9]*.jpg"):
-            old.unlink()
+    for language in LANGUAGE.values():
+        (RAW / raw / language).mkdir(parents=True, exist_ok=True)
 
-    taken = {language: 0 for language in PLAY_LANGUAGE}
+    taken = {language: 0 for language in LANGUAGE}
     prepare(preset, device)
     try:
         test = subprocess.Popen(
@@ -188,16 +182,14 @@ def main():
             if preset.startswith("duo-") and name not in DUO_SHOTS:
                 continue
             taken[language] += 1
-            target = (folder_of(preset, language)
-                      / f"{prefix}{taken[language]:02d}_{name}.jpg")
+            target = RAW / raw / LANGUAGE[language] / f"{name}.jpg"
             capture(preset, device, target)
             print(f"captured {target.relative_to(ROOT)}", flush=True)
         if test.wait() != 0 or 0 in taken.values():
             sys.exit(f"the run failed; captured {taken}")
     finally:
         restore(preset, device)
-    if preset == "play-phone":
-        appgallery()
+    render(*TARGETS[preset])
 
 
 if __name__ == "__main__":

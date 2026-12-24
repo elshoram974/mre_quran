@@ -129,7 +129,7 @@
 
 | المتجر | الملفات |
 |---|---|
-| Google Play | `android/fastlane/metadata/android/{ar,en-US}/`: العنوان والوصف و`changelogs/default.txt` و`images/*Screenshots/`. الأيقونة وصورة الغلاف من `app_assets/store/` |
+| Google Play | `android/fastlane/metadata/android/{ar,en-US}/`: العنوان والوصف و`changelogs/default.txt` و`images/*Screenshots/`. الأيقونة وصورتا الغلاف (`feature-graphic-{ar,en-US}.png`) من `app_assets/store/` |
 | App Store | `ios/fastlane/metadata/{ar-SA,en-US}/` و`ios/fastlane/screenshots/{ar-SA,en-US}/` |
 | AppGallery | نصوص Google Play نفسها (الوصف والمقدمة و«ما الجديد»). الاسم هو المكتوب تحت الأيقونة (`app_name` في `android/app/src/main/res/values{,-ar}/strings.xml`): «مصحفي» و«Mushafi». الصور في `android/fastlane/metadata/huawei/{ar,en-US}/screenshots/` والأيقونة `app_assets/store/icon-216.png` |
 
@@ -144,16 +144,27 @@
 
 ```bash
 tool/store_screenshots.py play-phone <جهاز>   # و play-7 و play-10 على محاكي أندرويد
-tool/store_screenshots.py iphone <جهاز>       # محاكي iPhone 6.9"
-tool/store_screenshots.py iphone-63 <جهاز>    # محاكي iPhone 6.3"
+tool/store_screenshots.py iphone <جهاز>       # محاكي iPhone 6.3"
 tool/store_screenshots.py ipad <جهاز>         # محاكي iPad 13"
 tool/store_screenshots.py duo-outer <جهاز>    # محاكي iPhone Duo مطويًا
 tool/store_screenshots.py duo-inner <جهاز>    # ومفتوحًا من Device Hub
-tool/store_screenshots.py appgallery          # صور AppGallery وأيقونته من صور Google Play (يعملها play-phone وحده)
+tool/store_screenshots.py appgallery          # أيقونة AppGallery وصوره من جديد
+python3 tool/store_assets/render.py           # كل صور المتاجر من الصور الخام، بلا محاكي
 ```
 
-`<جهاز>` من `flutter devices`. الأداة تشغّل التطبيق بالعربية ثم الإنجليزية، وتضبط شريط الحالة، وتكتب صور JPEG في
-أماكنها أعلاه. المكان المعروض مكة المكرمة. صفحة التحفيظ غير مصوّرة عمدًا حتى لا تبدو القائمة موجهة للأطفال.
+`<جهاز>` من `flutter devices`. الأداة تشغّل التطبيق بالعربية ثم الإنجليزية، وتضبط شريط الحالة، وتحفظ الصور الخام في
+`app_assets/store/raw/`، ثم تصنع صور المتجر (إطار وعنوان) في أماكنها أعلاه (`tool/store_assets/README.md`). تحتاج
+Python مع Pillow وGoogle Chrome. المكان المعروض مكة المكرمة. صفحة التحفيظ غير مصوّرة عمدًا حتى لا تبدو القائمة موجهة
+للأطفال. المقاسات المصنوعة هي الإجبارية فقط.
+
+### يُرفع يدويًا في App Store Connect
+
+fastlane لا يرفعها. لكل لغة، ثم تُراجَع في أداة المعاينة هناك:
+
+| الخانة | العربية | الإنجليزية |
+|---|---|---|
+| Product page header | `app_assets/store/apple/header-ar.png` | `header-en-US.png` |
+| Search results | `app_assets/store/apple/search-ar.png` | `search-en-US.png` |
 
 ## تقارير الأعطال (Crashlytics)
 

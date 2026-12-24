@@ -84,7 +84,9 @@ APPLE_SIZES = {
     "iPad 13": {(2064, 2752), (2048, 2732)},
     "iPhone Duo": {(1398, 2034), (2853, 2007)},
 }
-REQUIRED_APPLE = ("iPhone 6.9", "iPad 13")
+# What App Store Connect asks for before a submission: an iPhone with a medium
+# Dynamic Island, and an iPad 13" (Apple's screenshot specifications).
+REQUIRED_APPLE = ("iPhone 6.3", "iPad 13")
 
 errors = []
 
@@ -196,19 +198,20 @@ def check_play_pictures():
                     error(path, f"{width}x{height}: sides 320 to 3840, the long one at most twice the short")
                 if path.stat().st_size > 8 * 1024 * 1024:
                     error(path, "over 8 MB")
-    for name, wanted, most in (("feature-graphic.png", (1024, 500), 15), ("icon-512.png", (512, 512), 1)):
+    graphics = [(f"feature-graphic-{language}.png", (1024, 500), 15) for language in PLAY_LANGUAGES]
+    for name, wanted, most in (*graphics, ("icon-512.png", (512, 512), 1)):
         path = STORE / name
         size = picture(path) if path.is_file() else None
         if size is None or size[:2] != wanted:
             error(path, f"must be a {wanted[0]}x{wanted[1]} picture")
         elif path.stat().st_size > most * 1024 * 1024:
             error(path, f"over {most} MB")
-        elif name == "feature-graphic.png" and size[2]:
+        elif name.startswith("feature-graphic") and size[2]:
             error(path, "has an alpha channel, which Google Play refuses")
 
 
 def check_appgallery():
-    """The name under the icon, and the pictures `tool/store_screenshots.py appgallery` makes."""
+    """The name under the icon, and the pictures `tool/store_assets/render.py` makes."""
     for values, language in (("values-ar", "ar"), ("values", "en-US")):
         path = ROOT / "android/app/src/main/res" / values / "strings.xml"
         found = re.search(r'<string name="app_name">([^<]+)</string>', path.read_text(encoding="utf-8"))
