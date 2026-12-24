@@ -15,7 +15,11 @@ Listening
 - The Mushaf follows the reciter: the page turns by itself and the ayah being read is highlighted.
 - Repeat an ayah or a passage, change the speed, and set a sleep timer.
 - Build your own playlists, and use the large-button screen in the car.
-- Playback continues with the screen off, and recitations can be downloaded for offline listening.
+- Playback continues with the screen off.
+- Simple: pick a reciter and a surah or an ayah, and it plays.
+- What you listen to is kept on your phone, so it plays again without internet.
+- Download what you need ahead; downloads go on in the background and can be stopped.
+- The storage page shows what is saved for each reciter and surah and its size, deletes what you no longer need, and caps the space, so the app takes only what you want.
 
 Memorising
 - Every surah, ayah by ayah, repeating after a teacher, starting with Al-Fatiha and Juz Amma, with each ayah repeated as often as you choose, a mark on what is memorised, and a search for any surah.
