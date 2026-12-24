@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
+import 'package:mre_quran/features/mushaf/presentation/mushaf_ornaments.dart';
 import 'package:mre_quran/features/mushaf/presentation/surah_banner.dart';
 import 'package:mre_quran/features/quran_index/data/quran_metadata_parser.dart';
 import 'package:mre_quran/features/settings/domain/app_settings.dart';
@@ -14,6 +15,22 @@ import '../../helpers/quran_fonts.dart';
 
 void main() {
   setUpAll(() => loadQuranFonts(mushafScript: true, readings: true));
+
+  test('a frame with no room paints nothing, in every style', () {
+    const ink = Color(0xFF000000);
+    for (final style in SurahFrameStyle.values) {
+      for (final size in const [Size(360, 0), Size.zero, Size(0, 56)]) {
+        final recorder = ui.PictureRecorder();
+        SurahFramePainter(
+          style: style,
+          paper: ink,
+          band: ink,
+          stroke: ink,
+        ).paint(Canvas(recorder), size);
+        recorder.endRecording().dispose();
+      }
+    }
+  });
 
   testWidgets('a surah\'s name is drawn in the middle of its frame, in every '
       'script and frame', (tester) async {

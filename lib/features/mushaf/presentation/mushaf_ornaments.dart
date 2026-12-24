@@ -42,6 +42,9 @@ class SurahFramePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    // A page squeezed to nothing gives the frame no room, and the ornaments'
+    // even steps would divide by it.
+    if (!size.isFinite || size.isEmpty) return;
     final h = size.height;
     final _Ink ink = (
       line: Paint()
