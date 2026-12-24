@@ -56,6 +56,28 @@ abstract final class RepairedClips {
         'c236af63887419d2d9dc95ee5d23a5c620a489710fa383684cf8fae1a89e6a51',
     'warsh-jazaery/012094':
         '93c2cdaab04f39a20eafdf5243148390c86bc94478ffafcbdea4c0600e879fea',
+    'warsh-jazaery/012101':
+        '45bc0afd1245b6604606bda18bd5222125fb08f57da423d10c3735c45f4a2ab4',
+    'warsh-jazaery/012102':
+        'bb3a615f485f1a55316466f69aa302aeb2267b17d3df6f06c3e0a7fa03f6370d',
+    'warsh-jazaery/012103':
+        '9eb3b290b4e2aebfda807c4fdcfc6fbbcd6d47eca327eb013374650b715623a0',
+    'warsh-jazaery/012104':
+        '4dc6ee9be03f83bc9de0fcdf09f24d0cc522cc70b69bf333b1d47d7f12189922',
+    'warsh-jazaery/012105':
+        'f3331463d2cfa234987a5b733f187bc235c72d8e7606028267f170ae8bef19ee',
+    'warsh-jazaery/012106':
+        'b30487094bc38627dca9e6a0578288b0a9e7be121a59b39930d3c8e3c4989c89',
+    'warsh-jazaery/012107':
+        '5286fc4daa5615008ec25b8da0bd62c767e9f9e4e04d5c24c2e92606d9c6ea87',
+    'warsh-jazaery/012108':
+        '08e83f413c1e7d6f326ec4a484a3c3e4cd5115ee17bf9875276fdfbaae4224b0',
+    'warsh-jazaery/012109':
+        '12dccb1dba790765334503e9aec702332200b72857a741f7562056230a1cdafd',
+    'warsh-jazaery/012110':
+        '528520b9139711a4aa98ac343d07e14e50de65c19ac0ca2a8457230f19c82959',
+    'warsh-jazaery/012111':
+        '0692071562d13b98f3c37fa7e1f7326c6d84851cac98a4b25238daad2c31f1ae',
     'warsh-jazaery/019030':
         '6b27cfe21634ee03669e3f7ad1dd8023bd5fa706978d91010869ba77619bab89',
     'warsh-jazaery/019031':
