@@ -27,6 +27,19 @@ import 'package:mre_quran/main.dart' as app;
 import 'package:sensors_plus_platform_interface/sensors_plus_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// [download], asked again when the network drops it.
+Future<void> _retried(Future<Object?> Function() download) async {
+  for (var tries = 1; ; tries++) {
+    try {
+      await download();
+      return;
+    } on Exception {
+      if (tries == 5) rethrow;
+      await Future<void>.delayed(Duration(seconds: tries));
+    }
+  }
+}
+
 /// A simulator has no compass: the phone lies flat, turned to the Qibla as
 /// seen from Madinah (about 176° from true north, 172° from magnetic).
 void _holdCompass(WidgetTester tester) {
@@ -146,13 +159,15 @@ void main() {
       for (var first = 1; first <= ayahs; first += 8) {
         await Future.wait([
           for (var ayah = first; ayah < first + 8 && ayah <= ayahs; ayah++)
-            store.save(
-              id,
-              surah,
-              ayah,
-              ayahClipUri(
-                reciter,
-                AyahClip(reciterId: id, surah: surah, ayah: ayah),
+            _retried(
+              () => store.save(
+                id,
+                surah,
+                ayah,
+                ayahClipUri(
+                  reciter,
+                  AyahClip(reciterId: id, surah: surah, ayah: ayah),
+                ),
               ),
             ),
         ]);
