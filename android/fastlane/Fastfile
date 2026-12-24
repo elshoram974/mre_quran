@@ -19,10 +19,18 @@ PLAY_METADATA = File.join(HERE, 'metadata', 'android').freeze
 # The repository's root.
 ROOT = File.expand_path('../..', HERE)
 
-# AppGallery's phone screenshots, one folder a language, rendered by
-# `tool/store_assets/render.py`, and its icon.
-APPGALLERY_PICTURES = File.join(HERE, 'metadata', 'huawei').freeze
-APPGALLERY_ICON = File.join(ROOT, 'app_assets', 'store', 'icon-216.png').freeze
+# Every store picture, kept once: by platform, size and language, rendered by
+# `tool/store_assets/render.py`.
+MOCKUPS = File.join(ROOT, 'app_assets', 'screens_mockup').freeze
+
+# AppGallery's phone screenshots, one folder a language, and its icon.
+APPGALLERY_PICTURES = File.join(MOCKUPS, 'huawei', 'phone').freeze
+APPGALLERY_ICON = File.join(ROOT, 'app_assets', 'icon', 'icon-216.png').freeze
+
+# The mockups' size folders, by the folder supply reads each from.
+PLAY_SCREENSHOTS = { 'phone' => 'phoneScreenshots',
+                     'tablet7' => 'sevenInchScreenshots',
+                     'tablet10' => 'tenInchScreenshots' }.freeze
 
 # The resources holding the name under the icon, by AppGallery language.
 APPGALLERY_LABELS = { 'ar' => 'values-ar', 'en-US' => 'values' }.freeze
@@ -34,17 +42,24 @@ def languages(folder)
   Dir.children(folder).reject { |name| name.start_with?('.') }.select { |name| File.directory?(File.join(folder, name)) }.sort
 end
 
-# A copy of the listing with the icon and the feature graphic where supply
-# looks for them, so each is kept once in the repository.
+# A copy of the listing with the pictures where supply looks for them, so each
+# is kept once in the repository.
 def play_listing
   staging = Dir.mktmpdir('play-listing')
   FileUtils.cp_r("#{PLAY_METADATA}/.", staging)
   languages(staging).each do |language|
     images = File.join(staging, language, 'images')
     FileUtils.mkdir_p(images)
-    FileUtils.cp(File.join(ROOT, 'app_assets/store/icon-512.png'), File.join(images, 'icon.png'))
-    FileUtils.cp(File.join(ROOT, 'app_assets/store', "feature-graphic-#{language}.png"),
+    FileUtils.cp(File.join(ROOT, 'app_assets/icon/icon-512.png'), File.join(images, 'icon.png'))
+    FileUtils.cp(File.join(MOCKUPS, 'android/feature', language, 'feature_graphic.png'),
                  File.join(images, 'featureGraphic.png'))
+    PLAY_SCREENSHOTS.each do |size, folder|
+      shots = Dir.glob(File.join(MOCKUPS, 'android', size, language, '*.{png,jpg,jpeg}'))
+      next if shots.empty?
+
+      FileUtils.mkdir_p(File.join(images, folder))
+      FileUtils.cp(shots, File.join(images, folder))
+    end
   end
   staging
 end
@@ -150,7 +165,7 @@ end
 # all are checked before any is sent.
 def send_huawei_pictures
   sets = languages(APPGALLERY_PICTURES).to_h do |language|
-    shots = Dir.glob(File.join(APPGALLERY_PICTURES, language, 'screenshots', '*.{jpg,jpeg,png}')).sort
+    shots = Dir.glob(File.join(APPGALLERY_PICTURES, language, '*.{jpg,jpeg,png}')).sort
     UI.user_error!("#{shots.size} AppGallery screenshots for #{language}; it takes 3 to 5.") unless shots.size.between?(3, 5)
     [language, shots]
   end

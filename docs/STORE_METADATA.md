@@ -82,7 +82,7 @@ language unless the owner asks.
 - Retake them when a screen they show changes. The memorising page is left out on purpose.
 - Google Play: 2 to 8 phone pictures, up to 8 for each tablet size, sides 320 to 3840, the long one at most
   twice the short, 8 MB, no transparency. Feature graphic 1024x500 without transparency, one a language
-  (`app_assets/store/feature-graphic-{ar,en-US}.png`), icon 512x512.
+  (`app_assets/screens_mockup/android/feature/{ar,en-US}/`), icon 512x512.
 - AppGallery: 3 to 5 phone pictures at 720x1280, 2 MB at most (rendered), and a 216x216 PNG icon under 500 KB
   (`tool/store_screenshots.py appgallery`).
 - App Store: 1 to 10 for each screen, at Apple's exact sizes, no transparency. The medium Dynamic Island iPhone

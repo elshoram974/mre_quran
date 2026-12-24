@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Checks the store listings in the repository against what the stores accept.
 
-Run it after any change under `*/fastlane/metadata`, `ios/fastlane/screenshots`,
-`app_assets/store` or the app's name (rules: docs/STORE_METADATA.md). CI runs it before every
+Run it after any change under `*/fastlane/metadata`, `app_assets/screens_mockup`,
+`app_assets/icon` or the app's name (rules: docs/STORE_METADATA.md). CI runs it before every
 release and listing upload, so that a refused text stops the run before
 anything is built or sent.
 
@@ -21,9 +21,9 @@ import urllib.request
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PLAY = ROOT / "android/fastlane/metadata/android"
 IOS = ROOT / "ios/fastlane/metadata"
-SHOTS = ROOT / "ios/fastlane/screenshots"
-APPGALLERY = ROOT / "android/fastlane/metadata/huawei"
-STORE = ROOT / "app_assets/store"
+MOCKUPS = ROOT / "app_assets/screens_mockup"
+APPGALLERY = MOCKUPS / "huawei/phone"
+ICONS = ROOT / "app_assets/icon"
 APP_STORE_ID = "6845454966"
 
 PLAY_LANGUAGES = ("ar", "en-US")
@@ -179,11 +179,11 @@ def check_texts():
 
 def check_play_pictures():
     for language in PLAY_LANGUAGES:
-        images = PLAY / language / "images"
-        for folder, least in (("phoneScreenshots", 2), ("sevenInchScreenshots", 0), ("tenInchScreenshots", 0)):
-            found = pictures(images / folder)
+        for folder, least in (("phone", 2), ("tablet7", 0), ("tablet10", 0)):
+            images = MOCKUPS / "android" / folder / language
+            found = pictures(images)
             if not least <= len(found) <= 8:
-                error(images / folder, f"{len(found)} pictures, Play takes {least} to 8")
+                error(images, f"{len(found)} pictures, Play takes {least} to 8")
             for path in found:
                 size = picture(path)
                 if size is None:
@@ -197,15 +197,15 @@ def check_play_pictures():
                     error(path, f"{width}x{height}: sides 320 to 3840, the long one at most twice the short")
                 if path.stat().st_size > 8 * 1024 * 1024:
                     error(path, "over 8 MB")
-    graphics = [(f"feature-graphic-{language}.png", (1024, 500), 15) for language in PLAY_LANGUAGES]
-    for name, wanted, most in (*graphics, ("icon-512.png", (512, 512), 1)):
-        path = STORE / name
+    graphics = [(MOCKUPS / "android/feature" / language / "feature_graphic.png", (1024, 500), 15)
+                for language in PLAY_LANGUAGES]
+    for path, wanted, most in (*graphics, (ICONS / "icon-512.png", (512, 512), 1)):
         size = picture(path) if path.is_file() else None
         if size is None or size[:2] != wanted:
             error(path, f"must be a {wanted[0]}x{wanted[1]} picture")
         elif path.stat().st_size > most * 1024 * 1024:
             error(path, f"over {most} MB")
-        elif name.startswith("feature-graphic") and size[2]:
+        elif path.name == "feature_graphic.png" and size[2]:
             error(path, "has an alpha channel, which Google Play refuses")
 
 
@@ -216,7 +216,7 @@ def check_appgallery():
         found = re.search(r'<string name="app_name">([^<]+)</string>', path.read_text(encoding="utf-8"))
         if not found or not 1 <= len(found.group(1).strip()) <= 64:
             error(path, "AppGallery needs app_name, 1 to 64 characters")
-        folder = APPGALLERY / language / "screenshots"
+        folder = APPGALLERY / language
         found = pictures(folder)
         if not 3 <= len(found) <= 5:
             error(folder, f"{len(found)} pictures, AppGallery takes 3 to 5")
@@ -226,7 +226,7 @@ def check_appgallery():
                 error(path, "must be a 720x1280 PNG or JPEG")
             elif path.stat().st_size > 2 * 1024 * 1024:
                 error(path, "over 2 MB")
-    icon = STORE / "icon-216.png"
+    icon = ICONS / "icon-216.png"
     if not icon.is_file() or icon.read_bytes()[:4] != b"\x89PNG" or picture(icon)[:2] != (216, 216):
         error(icon, "AppGallery's icon must be a 216x216 PNG")
     elif icon.stat().st_size > 500 * 1024:
@@ -234,9 +234,11 @@ def check_appgallery():
 
 
 def check_apple_pictures():
-    for language in IOS_LANGUAGES:
+    # The mockups are kept by device, under the app's own language names.
+    for language in ("ar", "en-US"):
         counts = {screen: 0 for screen in APPLE_SIZES}
-        for path in pictures(SHOTS / language):
+        devices = [MOCKUPS / "ios" / device / language for device in ("iphone", "ipad", "duo_inner", "duo_outer")]
+        for path in (path for folder in devices for path in pictures(folder)):
             size = picture(path)
             if size is None:
                 error(path, "not a PNG or JPEG")
@@ -255,9 +257,9 @@ def check_apple_pictures():
                 counts[screen] += 1
         for screen, count in counts.items():
             if count > 10:
-                error(SHOTS / language, f"{count} pictures for {screen}, at most 10")
+                error(MOCKUPS / "ios", f"{language}: {count} pictures for {screen}, at most 10")
             if count == 0 and screen in REQUIRED_APPLE:
-                error(SHOTS / language, f"no picture for {screen}")
+                error(MOCKUPS / "ios", f"{language}: no picture for {screen}")
 
 
 def check_version(live):

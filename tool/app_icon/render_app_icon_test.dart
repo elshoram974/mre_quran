@@ -60,7 +60,7 @@ void main() {
       for (final MapEntry(key: file, value: layer) in masters.entries) {
         await _write('$_icons/$file', 1024, layer);
       }
-      await _write('app_assets/store/icon-512.png', 512, _Layer.full);
+      await _write('$_icons/icon-512.png', 512, _Layer.full);
       const launch = 'ios/Runner/Assets.xcassets/LaunchImage.imageset';
       for (final (file, scale) in [
         ('LaunchImage.png', 1),

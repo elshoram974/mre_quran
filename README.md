@@ -192,8 +192,8 @@ GitHub ← Actions ← **Shorebird Patch** من الفرع اللي فيه ال�
 
 | المتجر | الملفات |
 |---|---|
-| Google Play | `android/fastlane/metadata/android/{ar,en-US}/`، والأيقونة وصورة الغلاف من `app_assets/store/` |
-| App Store | `ios/fastlane/metadata/{ar-SA,en-US}/` و`ios/fastlane/screenshots/{ar-SA,en-US}/` |
+| Google Play | `android/fastlane/metadata/android/{ar,en-US}/`، والصور من `app_assets/screens_mockup/android/` |
+| App Store | `ios/fastlane/metadata/{ar-SA,en-US}/`، والصور من `app_assets/screens_mockup/ios/` |
 | AppGallery | نصوص Google Play نفسها. **الصور والأيقونة بتترفع يدويًا** |
 
 الرفع: Actions ← **Store listing**. `google_play_check_only` متعلّمة افتراضيًا (فحص بس)، شيلها عشان ينشر.

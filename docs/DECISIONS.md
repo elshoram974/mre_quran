@@ -3713,3 +3713,11 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
   more on a large window (`railInSystemColumn`), the rail stands at the start edge inside that column, centred
   vertically, under the status items. Over the Mushaf it takes only what it needs past the column.
 - **Not checked:** on the simulator's unfolded screen; widget tests only.
+
+## D-232: each store picture is kept once, in app_assets/screens_mockup
+
+- The rendered pictures were committed twice: under `app_assets/screens_mockup` and again in the folders fastlane
+  uploads from. Only `screens_mockup` is committed now (by platform, size and language); the Fastfiles copy from it
+  into a temporary folder when they upload, and `tool/validate_store_metadata.py` checks it directly.
+- The stores' icons moved beside the icon's masters in `app_assets/icon`; the feature graphic has no second copy.
+- Only the sizes a store requires are made (`tool/store_assets`).

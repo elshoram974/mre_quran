@@ -129,9 +129,9 @@
 
 | المتجر | الملفات |
 |---|---|
-| Google Play | `android/fastlane/metadata/android/{ar,en-US}/`: العنوان والوصف و`changelogs/default.txt` و`images/*Screenshots/`. الأيقونة وصورتا الغلاف (`feature-graphic-{ar,en-US}.png`) من `app_assets/store/` |
-| App Store | `ios/fastlane/metadata/{ar-SA,en-US}/` و`ios/fastlane/screenshots/{ar-SA,en-US}/` |
-| AppGallery | نصوص Google Play نفسها (الوصف والمقدمة و«ما الجديد»). الاسم هو المكتوب تحت الأيقونة (`app_name` في `android/app/src/main/res/values{,-ar}/strings.xml`): «مصحفي» و«Mushafi». الصور في `android/fastlane/metadata/huawei/{ar,en-US}/screenshots/` والأيقونة `app_assets/store/icon-216.png` |
+| Google Play | `android/fastlane/metadata/android/{ar,en-US}/`: العنوان والوصف و`changelogs/default.txt`. اللقطات وصورة الغلاف من `app_assets/screens_mockup/android/`، والأيقونة `app_assets/icon/icon-512.png` |
+| App Store | `ios/fastlane/metadata/{ar-SA,en-US}/`، واللقطات من `app_assets/screens_mockup/ios/` |
+| AppGallery | نصوص Google Play نفسها (الوصف والمقدمة و«ما الجديد»). الاسم هو المكتوب تحت الأيقونة (`app_name` في `android/app/src/main/res/values{,-ar}/strings.xml`): «مصحفي» و«Mushafi». الصور من `app_assets/screens_mockup/huawei/phone/` والأيقونة `app_assets/icon/icon-216.png` |
 
 - «ما الجديد» يذهب مع كل إصدار: Google Play من `changelogs/default.txt`، وAppGallery منه أيضًا.
 - لرفع صفحة بلا إصدار: Actions ← «Store listing»، علّم المتجر (أو المتاجر)، واختر في `send` النصوص والصور معًا أو

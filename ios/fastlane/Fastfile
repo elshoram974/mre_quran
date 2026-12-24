@@ -1,3 +1,6 @@
+require 'fileutils'
+require 'tmpdir'
+
 default_platform(:ios)
 
 BUNDLE_ID = 'net.mrecode.mreQuran'.freeze
@@ -6,19 +9,40 @@ BUNDLE_ID = 'net.mrecode.mreQuran'.freeze
 # to here finds nothing and fastlane still reports that it uploaded.
 HERE = File.expand_path(__dir__)
 
+# Every store picture, kept once: by platform, size and language, rendered by
+# `tool/store_assets/render.py`.
+MOCKUPS = File.expand_path('../../app_assets/screens_mockup/ios', HERE).freeze
+
+# A folder a language with every device's screenshots, as deliver takes them:
+# the file's name says the device, which keeps each device's order.
+def screenshot_sets
+  staging = Dir.mktmpdir('app-store-shots')
+  { 'ar' => 'ar-SA', 'en-US' => 'en-US' }.each do |language, locale|
+    %w[iphone ipad duo_inner duo_outer].each do |device|
+      Dir.glob(File.join(MOCKUPS, device, language, '*.{png,jpg,jpeg}')).each do |shot|
+        folder = File.join(staging, locale)
+        FileUtils.mkdir_p(folder)
+        FileUtils.cp(shot, File.join(folder, "#{device}_#{File.basename(shot)}"))
+      end
+    end
+  end
+  staging
+end
+
 # The store page: its texts and its screenshots, each when asked. Sending
 # screenshots replaces the whole set on App Store Connect, so none are sent
 # when the repository has none. Nothing is submitted for review. With an
 # app_version, that version is made on App Store Connect if it is not there.
 def send_listing(api_key, texts:, screenshots:, app_version: nil)
-  shots = screenshots && Dir.glob(File.join(HERE, 'screenshots', '*', '*.{png,jpg,jpeg}')).any?
-  UI.important('No screenshots in ios/fastlane/screenshots: the App Store keeps its own.') if screenshots && !shots
+  folder = screenshot_sets if screenshots
+  shots = screenshots && Dir.glob(File.join(folder, '*', '*')).any?
+  UI.important('No screenshots in app_assets/screens_mockup/ios: the App Store keeps its own.') if screenshots && !shots
   UI.message("Store page: texts #{texts ? 'sent' : 'kept'}, screenshots #{shots ? 'replaced' : 'kept'}.")
   options = {
     api_key: api_key,
     app_identifier: BUNDLE_ID,
     metadata_path: File.join(HERE, 'metadata'),
-    screenshots_path: File.join(HERE, 'screenshots'),
+    screenshots_path: folder || File.join(HERE, 'screenshots'),
     skip_binary_upload: true,
     skip_metadata: !texts,
     skip_screenshots: !shots,

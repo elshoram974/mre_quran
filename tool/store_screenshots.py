@@ -28,6 +28,7 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 STORE = ROOT / "app_assets/store"
+ICONS = ROOT / "app_assets/icon"
 RAW = STORE / "raw"
 RENDER = ROOT / "tool/store_assets/render.py"
 
@@ -140,8 +141,8 @@ def render(*targets):
 
 def appgallery():
     """AppGallery's icon, and its pictures from the Android phone captures."""
-    run("sips", "-z", "216", "216", str(STORE / "icon-512.png"),
-        "--out", str(STORE / "icon-216.png"))
+    run("sips", "-z", "216", "216", str(ICONS / "icon-512.png"),
+        "--out", str(ICONS / "icon-216.png"))
     render("huawei_phone")
 
 
