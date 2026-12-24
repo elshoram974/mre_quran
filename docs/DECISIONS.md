@@ -3680,6 +3680,8 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
 - **Corrected so far:** `qalon-husary`, 14 starts (33 boundaries could not be proven either way).
 - **Corrected:** `shubah-hudhaify`, 9 starts (15 boundaries could not be proven either way).
 - **Corrected:** `warsh-husary`, 3 starts (32 boundaries could not be proven either way).
+- **EveryAyah:** `muaiqly` 35:4 (8.245 s) and 56:80 (4.023 s) carried the next ayah and are cut (`ClipCuts`,
+  as D-175).
 - **Not verified:** by ear.
 
 ## D-229: The player's bar stands still; recording lengths ship with the app (2026-12-24)
