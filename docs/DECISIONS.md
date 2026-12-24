@@ -3703,3 +3703,12 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
   (15.55 s) and `muaiqly` 2:258 (35.18 s).
 - **Limit:** a copy already saved on a phone stays until the person removes that download.
 - **Checked:** the first and last words of each replacement, by transcription. Not by ear.
+
+## D-231 — The rail stands inside the system's column (2026-12-24)
+
+- **Asked:** on an unfolded iPhone Duo in Arabic the rail should be at the far right, on the status bar's side, since
+  it hides and shows anyway.
+- **Decision:** replaces D-156. Where the start edge's inset is wider than the end one by `systemColumnMinWidth` or
+  more on a large window (`railInSystemColumn`), the rail stands at the start edge inside that column, centred
+  vertically, under the status items. Over the Mushaf it takes only what it needs past the column.
+- **Not checked:** on the simulator's unfolded screen; widget tests only.

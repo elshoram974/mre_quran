@@ -442,43 +442,54 @@ void main() {
   }
 
   // An unfolded iPhone Duo keeps a column down its right edge for the status
-  // bar, whatever the language. A notch is narrower and moves nothing.
+  // bar, whatever the language: in Arabic the rail stands inside it, in English
+  // across the page from it. A notch is narrower and moves nothing.
   for (final english in [false, true]) {
-    testWidgets('the rail stands away from the system\'s column, and the pages '
-        'in the middle (${english ? 'English' : 'Arabic'})', (tester) async {
-      const size = Size(951, 669);
-      // The test font is square and makes the rail far wider than a phone's.
-      tester.platformDispatcher.textScaleFactorTestValue = 0.5;
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      await _pump(
-        tester,
-        size,
-        padding: const FakeViewPadding(right: 84),
-        english: english,
-      );
-      final rail = tester.getRect(find.byType(ExpandingNavRail));
-      final page = tester.getRect(find.byType(BookFlip).first);
-      expect(rail.right, lessThan(page.left));
-      expect(rail.overlaps(page), isFalse);
-      expect(page.center.dx, closeTo(size.width / 2, 1));
-      expect(page.right, lessThanOrEqualTo(size.width - 84));
+    testWidgets(
+      'the rail ${english ? 'stands across from' : 'stands inside'} the '
+      'system\'s column, and the pages in the middle',
+      (tester) async {
+        const size = Size(951, 669);
+        // The test font is square and makes the rail far wider than a phone's.
+        tester.platformDispatcher.textScaleFactorTestValue = 0.5;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await _pump(
+          tester,
+          size,
+          padding: const FakeViewPadding(right: 84),
+          english: english,
+        );
+        final rail = tester.getRect(find.byType(ExpandingNavRail));
+        final page = tester.getRect(find.byType(BookFlip).first);
+        final column = size.width - 84;
+        if (english) {
+          expect(rail.right, lessThan(page.left));
+        } else {
+          expect(rail.center.dx, greaterThan(column));
+          expect(rail.right, lessThanOrEqualTo(size.width));
+        }
+        expect(rail.overlaps(page), isFalse);
+        expect(page.center.dx, closeTo(size.width / 2, 1));
+        expect(page.right, lessThanOrEqualTo(size.width - 84));
 
-      // Another page keeps clear of both.
-      await tester.tap(find.byIcon(Icons.settings_outlined).first);
-      await tester.pumpAndSettle();
-      // The page widget fills its room; what it shows is inside its padding.
-      final words = find.descendant(
-        of: find.byType(SettingsPage),
-        matching: find.byType(Text),
-      );
-      expect(words, findsWidgets);
-      for (var i = 0; i < words.evaluate().length; i++) {
-        final word = tester.getRect(words.at(i));
-        expect(word.left, greaterThanOrEqualTo(rail.right));
-        expect(word.right, lessThanOrEqualTo(size.width - 84));
-      }
-      expect(tester.takeException(), isNull);
-    });
+        // Another page keeps clear of both.
+        await tester.tap(find.byIcon(Icons.settings_outlined).first);
+        await tester.pumpAndSettle();
+        // The page widget fills its room; what it shows is inside its padding.
+        final words = find.descendant(
+          of: find.byType(SettingsPage),
+          matching: find.byType(Text),
+        );
+        expect(words, findsWidgets);
+        for (var i = 0; i < words.evaluate().length; i++) {
+          final word = tester.getRect(words.at(i));
+          if (english) expect(word.left, greaterThanOrEqualTo(rail.right));
+          expect(word.overlaps(rail), isFalse);
+          expect(word.right, lessThanOrEqualTo(column));
+        }
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 
   testWidgets('a camera cutout at the start edge leaves the rail there', (

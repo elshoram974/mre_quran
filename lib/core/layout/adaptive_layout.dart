@@ -70,43 +70,29 @@ class ContentContainer extends StatelessWidget {
 /// Mushaf), past the system's own inset at that side. Such a page starts its
 /// own floating controls past it, so none lies under the rail.
 class ChromeSideRoom extends InheritedWidget {
-  /// Publishes [room], at the end edge when [atEnd], to [child].
-  const ChromeSideRoom({
-    super.key,
-    required this.room,
-    this.atEnd = false,
-    required super.child,
-  });
+  /// Publishes [room] to [child].
+  const ChromeSideRoom({super.key, required this.room, required super.child});
 
   /// The room, in logical pixels.
   final double room;
 
-  /// Whether the rail stands at the end edge ([railStandsAtEnd]).
-  final bool atEnd;
-
-  /// The room published above [context], at the side the rail stands; zero
-  /// where nothing lies over the page's sides.
+  /// The room published above [context], at the side the rail stands (the
+  /// start one); zero where nothing lies over the page's sides.
   static EdgeInsetsDirectional of(BuildContext context) {
     final side = context.dependOnInheritedWidgetOfExactType<ChromeSideRoom>();
-    if (side == null) return EdgeInsetsDirectional.zero;
-    return side.atEnd
-        ? EdgeInsetsDirectional.only(end: side.room)
-        : EdgeInsetsDirectional.only(start: side.room);
+    return EdgeInsetsDirectional.only(start: side?.room ?? 0);
   }
 
   @override
-  bool updateShouldNotify(ChromeSideRoom old) =>
-      old.room != room || old.atEnd != atEnd;
+  bool updateShouldNotify(ChromeSideRoom old) => old.room != room;
 }
 
-/// Whether the shell's rail stands at the end edge instead of the start one.
-///
-/// It does where the system keeps a column of its own down the start edge of a
-/// large window, as an unfolded iPhone Duo does for its status bar in Arabic:
-/// the column and the rail's room then stand one at each side of the page,
-/// which stays in the middle (D-156). A notch or a camera cutout is too narrow
-/// to count, and moves nothing.
-bool railStandsAtEnd(BuildContext context) {
+/// Whether the shell's rail stands inside the column the system keeps down the
+/// start edge of a large window, as an unfolded iPhone Duo does for its status
+/// bar in Arabic: the rail then stands at the far edge, under the status
+/// items, and takes no room of the page's own (D-231). A notch or a camera
+/// cutout is too narrow to count, and the rail stands past it.
+bool railInSystemColumn(BuildContext context) {
   final sides = sideInsets(context);
   return WindowSize.fromWidth(MediaQuery.sizeOf(context).shortestSide) !=
           WindowSize.compact &&

@@ -483,7 +483,7 @@ abstract final class AppTokens {
   static const double readerFitLeast = 0.9;
 
   /// From how much more than the other side an inset down one edge of a large
-  /// window is a column the system keeps, not a notch or a cutout (D-156).
+  /// window is a column the system keeps, not a notch or a cutout (D-231).
   static const double systemColumnMinWidth = 64;
 
   /// The narrowest margin beside a printed page in which the start of a

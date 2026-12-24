@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -347,8 +349,8 @@ class NavigationAppear extends StatelessWidget {
 }
 
 /// A wide or short window's layout: the content, and the rail floating at
-/// its start edge, or at the end one where the system keeps a column at the
-/// start ([railStandsAtEnd]). On most pages the content keeps clear of the rail; over
+/// its start edge, inside the system's own column where there is one there
+/// ([railInSystemColumn]). On most pages the content keeps clear of the rail; over
 /// the Mushaf ([overContent]) the rail floats and the page keeps its size, so
 /// the rail coming and going never moves the text. The rail's room is
 /// published to the page ([ChromeSideRoom]), which starts its own floating
@@ -386,48 +388,46 @@ class RailLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     final padding = MediaQuery.paddingOf(context);
     final rtl = Directionality.of(context) == TextDirection.rtl;
-    final atEnd = railStandsAtEnd(context);
     // A phone on its side has its notch or cutout at one side: the rail keeps
-    // clear of it.
-    final sides = sideInsets(context);
-    final inset = atEnd ? sides.end : sides.start;
+    // clear of it. The system's column is not a cutout: the rail stands in it,
+    // at the window's edge, under the status items.
+    final inColumn = railInSystemColumn(context);
+    final inset = sideInsets(context).start;
     final room = railWidth + 2 * margin;
-    final beside = overContent ? 0.0 : inset + room;
+    final start = inColumn
+        ? math.max(0.0, math.min(margin, (inset - railWidth) / 2))
+        : inset + margin;
+    // What the rail takes of the window at its side, its inset included.
+    final taken = inColumn ? math.max(inset, room) : inset + room;
     return Stack(
       children: [
         // One structure whatever the tab, so the branches keep their state.
         Positioned.fill(
           child: Padding(
-            padding: EdgeInsetsDirectional.only(
-              start: atEnd ? 0 : beside,
-              end: atEnd ? beside : 0,
-            ),
+            padding: EdgeInsetsDirectional.only(start: overContent ? 0 : taken),
             // Beside the rail, the rail keeps the page clear of the inset at
             // its side; the page keeps only the other one.
             child: MediaQuery.removePadding(
               context: context,
-              removeLeft: !overContent && atEnd == rtl,
-              removeRight: !overContent && atEnd != rtl,
+              removeLeft: !overContent && !rtl,
+              removeRight: !overContent && rtl,
               child: overContent
-                  ? ChromeSideRoom(room: room, atEnd: atEnd, child: child)
+                  ? ChromeSideRoom(room: taken - inset, child: child)
                   : child,
             ),
           ),
         ),
         PositionedDirectional(
-          start: atEnd ? null : inset + margin,
-          end: atEnd ? inset + margin : null,
+          start: start,
           top: padding.top + margin,
           bottom: padding.bottom + margin,
           child: Align(
-            alignment: atEnd
-                ? AlignmentDirectional.centerEnd
-                : AlignmentDirectional.centerStart,
+            alignment: AlignmentDirectional.centerStart,
             child: NavigationAppear(
               shown: shown,
               // Out past its own edge: the left one in English and the right
-              // one in Arabic at the start, and the other way at the end.
-              from: Offset(rtl == atEnd ? -1.3 : 1.3, 0),
+              // one in Arabic.
+              from: Offset(rtl ? 1.3 : -1.3, 0),
               child: rail,
             ),
           ),
