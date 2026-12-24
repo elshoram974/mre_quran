@@ -177,6 +177,18 @@ class PrayerAlarmConfig {
   };
 }
 
+/// How the phone took a plan.
+enum AlarmHandover {
+  /// Every ring is set.
+  complete,
+
+  /// Some could not be set: the plan is to be made again.
+  partial,
+
+  /// None was taken: they must come another way.
+  refused,
+}
+
 /// The prayer alarms the phone keeps and rings itself, as its alarm clock:
 /// Android, and iOS 26 or later (AlarmKit). Elsewhere a call does nothing and
 /// says so.
@@ -189,9 +201,11 @@ abstract interface class PrayerAlarmPlatform {
   /// call it from the person's tap. Returns whether it may.
   Future<bool> requestPermission();
 
-  /// Replaces every ring with [rings]. Returns whether the platform took
-  /// them; when it did not, they must come another way.
-  Future<bool> schedule(List<PrayerAlarmRing> rings, PrayerAlarmConfig config);
+  /// Replaces every ring with [rings].
+  Future<AlarmHandover> schedule(
+    List<PrayerAlarmRing> rings,
+    PrayerAlarmConfig config,
+  );
 
   /// Removes every ring. One that rang and was not stopped still comes back
   /// when its alarm is among [alarmIds].
@@ -272,13 +286,26 @@ class ChannelPrayerAlarmPlatform implements PrayerAlarmPlatform {
   Future<bool> requestPermission() => _ask('requestPermission');
 
   @override
-  Future<bool> schedule(
+  Future<AlarmHandover> schedule(
     List<PrayerAlarmRing> rings,
     PrayerAlarmConfig config,
-  ) => _call('schedule', {
-    'alarms': [for (final ring in rings) ring.toMap()],
-    'config': config.toMap(),
-  });
+  ) async {
+    try {
+      // Android answers with nothing: it takes them all or throws.
+      final answer = await _channel.invokeMethod<Object?>('schedule', {
+        'alarms': [for (final ring in rings) ring.toMap()],
+        'config': config.toMap(),
+      });
+      return answer == 'partial'
+          ? AlarmHandover.partial
+          : AlarmHandover.complete;
+    } on MissingPluginException {
+      return AlarmHandover.refused;
+    } on Object catch (error) {
+      AppLogger.debug('Prayer alarm schedule failed: ${error.runtimeType}');
+      return AlarmHandover.refused;
+    }
+  }
 
   @override
   Future<void> cancelAll({List<String> alarmIds = const []}) async {

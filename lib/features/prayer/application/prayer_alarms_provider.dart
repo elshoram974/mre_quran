@@ -505,6 +505,10 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
       app?.localeCode,
       app?.appArabicDigits,
       ref.read(featuresProvider).has(AppFeature.prayerAlarms),
+      // Allowed from the phone's settings, the alarms move to its alarm clock.
+      // Android is not asked: only a screen can answer there.
+      if (defaultTargetPlatform == TargetPlatform.iOS)
+        await ref.read(prayerAlarmPlatformProvider).canFillScreen(),
     ];
   }
 
@@ -580,7 +584,7 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
       );
 
       if (alarmClock) {
-        final taken = await platform.schedule(
+        final handover = await platform.schedule(
           [
             for (final ring
                 in defaultTargetPlatform == TargetPlatform.iOS
@@ -629,6 +633,7 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
             alarmIds: on,
           ),
         );
+        final taken = handover != AlarmHandover.refused;
         if (taken && defaultTargetPlatform == TargetPlatform.android) {
           if (handed.isNotEmpty) await _repository.saveNotices(const {});
           return true;
@@ -637,7 +642,8 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
           await _repository.saveNotices(
             await _planUpcoming(rings, now, lead, handed, l10n, upcoming),
           );
-          return true;
+          // Part of it did not take: not noted as done, so it is tried again.
+          return handover == AlarmHandover.complete;
         }
         // The alarm clock did not take them: what it held of an older plan
         // goes, or each ring would sound there and be a notice here, under

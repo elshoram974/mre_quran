@@ -3762,4 +3762,9 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
   step is not a press; `AlarmChain` arms the next alarm of a new plan before it cancels the old one.
 - **Supersedes:** ringing out into a silent notice (D-105, D-115). The «missed alarm» notice stays for a ring the phone
   was off for.
-- **Not on iOS:** AlarmKit rings and snoozes by itself; the app is not told of an ignored one.
+- **iOS:** a ring has an id made of its key, moment and words, so one that did not change is not set again. New ones
+  are added first and only then are those no longer wanted removed; if any fails the old ones stay and the plan is made
+  again. Plans run one after another. A removed or switched-off alarm loses its counting snooze; allowing alarms in the
+  phone's settings plans again.
+- **Not on iOS:** AlarmKit rings and snoozes by itself; the app is not told of an ignored one, so it cannot promise the
+  automatic snooze there.

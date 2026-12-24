@@ -56,14 +56,14 @@ class FakePrayerAlarmPlatform implements PrayerAlarmPlatform {
   bool works = true;
 
   @override
-  Future<bool> schedule(
+  Future<AlarmHandover> schedule(
     List<PrayerAlarmRing> rings,
     PrayerAlarmConfig config,
   ) async {
-    if (!works || !supported) return false;
+    if (!works || !supported) return AlarmHandover.refused;
     this.rings = rings;
     this.config = config;
-    return true;
+    return AlarmHandover.complete;
   }
 
   /// The alarms whose unstopped rings the last [cancelAll] kept.

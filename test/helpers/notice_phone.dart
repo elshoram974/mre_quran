@@ -270,10 +270,10 @@ class ChannelAlarmClock extends FakePrayerAlarmPlatform {
   Future<bool> isSupported() async => !absent && await super.isSupported();
 
   @override
-  Future<bool> schedule(
+  Future<AlarmHandover> schedule(
     List<PrayerAlarmRing> rings,
     PrayerAlarmConfig config,
-  ) async => absent ? false : super.schedule(rings, config);
+  ) async => absent ? AlarmHandover.refused : super.schedule(rings, config);
 
   @override
   Future<void> cancelAll({List<String> alarmIds = const []}) async {

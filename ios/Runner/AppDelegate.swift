@@ -1,5 +1,6 @@
 import ActivityKit
 import AlarmKit
+import CryptoKit
 import AudioToolbox
 import AVFoundation
 import BackgroundTasks
@@ -704,14 +705,43 @@ enum PrayerAlarmClock {
     }
   }
 
-  /// Replaces the planned alarms with [rings], soonest first, as many as iOS
-  /// takes. One that is ringing or counting down a snooze is left to finish.
-  /// Returns false when they could not be set (not allowed, or iOS too old),
-  /// so the Dart code sends them as notices instead.
-  static func schedule(_ rings: [[String: Any]], config: [String: Any]) async -> Bool {
-    guard isSupported, #available(iOS 26.0, *), authorized else { return false }
+  /// The plan in hand: the next waits for it, so two (the app's and the
+  /// background refresh's) never write over each other.
+  private static var planning: Task<Void, Never>?
+
+  /// Runs [work] after the plan before it.
+  @MainActor
+  private static func inTurn<T>(_ work: @escaping @MainActor () async -> T) async -> T {
+    let before = planning
+    let task = Task { @MainActor () -> T in
+      await before?.value
+      return await work()
+    }
+    planning = Task { _ = await task.value }
+    return await task.value
+  }
+
+  /// How a plan was taken: all of it, only part, or none (not allowed, iOS
+  /// too old, or iOS refused every one), so Dart sends notices instead.
+  enum Handover: String { case complete, partial, refused }
+
+  /// Which alarm of the app each system alarm belongs to, by its id.
+  private static let ownersKey = "prayerAlarmOwners"
+
+  /// Lays [rings] over the alarms already set, soonest first, as many as iOS
+  /// takes: one that is unchanged is left as it is, the new ones are added,
+  /// and only then are the ones no longer wanted removed, so a plan that
+  /// fails leaves the person the alarms they had. One that is ringing or
+  /// counting down a snooze is left to finish while its alarm is on.
+  @MainActor
+  static func schedule(_ rings: [[String: Any]], config: [String: Any]) async -> Handover {
+    await inTurn { await lay(rings, config: config) }
+  }
+
+  @MainActor
+  private static func lay(_ rings: [[String: Any]], config: [String: Any]) async -> Handover {
+    guard isSupported, #available(iOS 26.0, *), authorized else { return .refused }
     let manager = AlarmManager.shared
-    cancel { $0 == .scheduled }
     let snoozeMinutes = (config["snoozeMinutes"] as? NSNumber)?.intValue ?? 10
     let stopLabel = config["stopLabel"] as? String ?? "Stop"
     let snoozeLabel = config["snoozeLabel"] as? String ?? "Snooze"
@@ -721,7 +751,22 @@ enum PrayerAlarmClock {
       let date = Date(timeIntervalSince1970: at / 1000)
       return date > now ? (date, ring) : nil
     }.sorted { $0.0 < $1.0 }
-    for (date, ring) in planned {
+    let set = (try? manager.alarms) ?? []
+    let existing = Set(set.map(\.id))
+    let ids = planned.map { id(of: $0.1, labels: [stopLabel, snoozeLabel], snoozeMinutes: snoozeMinutes) }
+    let wanted = Set(ids)
+    // What may go: waiting to ring, and not in this plan.
+    var obsolete = set.filter { $0.state == .scheduled && !wanted.contains($0.id) }.map(\.id)
+    var owners = UserDefaults.standard.dictionary(forKey: ownersKey) as? [String: String] ?? [:]
+    var taken = 0
+    var failed = 0
+    for (index, (date, ring)) in planned.enumerated() {
+      let ringId = ids[index]
+      owners[ringId.uuidString] = owner(of: ring)
+      if existing.contains(ringId) {
+        taken += 1
+        continue
+      }
       let title = LocalizedStringResource(stringLiteral: ring["title"] as? String ?? "")
       let snooze = AlarmButton(
         text: LocalizedStringResource(stringLiteral: snoozeLabel),
@@ -758,16 +803,72 @@ enum PrayerAlarmClock {
         attributes: attributes,
         sound: sound
       )
-      do {
-        _ = try await manager.schedule(id: UUID(), configuration: configuration)
-      } catch AlarmManager.AlarmError.maximumLimitReached {
-        // The soonest are set; the rest come with the next plan.
+      var full = false
+      while true {
+        do {
+          _ = try await manager.schedule(id: ringId, configuration: configuration)
+          taken += 1
+        } catch AlarmManager.AlarmError.maximumLimitReached {
+          // Room is made from what this plan drops, latest first.
+          if let old = obsolete.popLast() {
+            try? manager.cancel(id: old)
+            continue
+          }
+          full = true
+        } catch {
+          failed += 1
+        }
         break
-      } catch {
-        continue
       }
+      // The soonest are set; the rest come with the next plan.
+      if full { break }
     }
-    return true
+    // Nothing of the new plan could be set: what was there stays for Dart to
+    // decide on.
+    if taken == 0 && failed > 0 { return .refused }
+    // Some did not take: the old ones stay, to ring in their place.
+    if failed == 0 {
+      for old in obsolete { try? manager.cancel(id: old) }
+    }
+    drop(keeping: config["alarmIds"] as? [String] ?? [], owners: owners)
+    return failed == 0 ? .complete : .partial
+  }
+
+  /// The id a ring has from plan to plan: the same while nothing it shows or
+  /// sounds changes, so it is not set again.
+  private static func id(of ring: [String: Any], labels: [String], snoozeMinutes: Int) -> UUID {
+    let tone = (ring["tone"] as? [String: Any])?["source"] as? String ?? ""
+    let parts = [
+      ring["key"] as? String ?? "",
+      String((ring["at"] as? NSNumber)?.int64Value ?? 0),
+      ring["title"] as? String ?? "",
+      tone,
+      String(snoozeMinutes),
+    ] + labels
+    let bytes = Array(SHA256.hash(data: Data(parts.joined(separator: "\u{1f}").utf8)))
+    return UUID(uuid: (
+      bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7],
+      bytes[8], bytes[9], bytes[10], bytes[11], bytes[12], bytes[13], bytes[14], bytes[15]
+    ))
+  }
+
+  /// The alarm a ring's key (`alarm:<id>:…`) belongs to.
+  private static func owner(of ring: [String: Any]) -> String {
+    let parts = (ring["key"] as? String ?? "").split(separator: ":")
+    return parts.count > 2 ? String(parts[1]) : ""
+  }
+
+  /// Takes away the rings and snoozes of the alarms not among [alarmIds], and
+  /// keeps [owners] of those still set.
+  @available(iOS 26.0, *)
+  private static func drop(keeping alarmIds: [String], owners: [String: String]) {
+    let on = Set(alarmIds)
+    cancel { alarm in
+      guard let owner = owners[alarm.id.uuidString], !owner.isEmpty else { return false }
+      return !on.contains(owner)
+    }
+    let left = Set(((try? AlarmManager.shared.alarms) ?? []).map(\.id.uuidString))
+    UserDefaults.standard.set(owners.filter { left.contains($0.key) }, forKey: ownersKey)
   }
 
   /// The prayer alarms' channel (`lib/features/prayer/data/prayer_alarm_platform.dart`).
@@ -789,11 +890,18 @@ enum PrayerAlarmClock {
         Task { @MainActor in
           let taken = await schedule(rings, config: config)
           // Dart reads a failure as an error and sends notices instead.
-          callback(taken ? nil : FlutterError(code: "unavailable", message: "Alarms not allowed", details: nil))
+          if taken == .refused {
+            callback(FlutterError(code: "unavailable", message: "Alarms not allowed", details: nil))
+          } else {
+            callback(taken.rawValue)
+          }
         }
       case "cancelAll":
-        cancelAll()
-        callback(nil)
+        let keeping = call.arguments as? [String] ?? []
+        Task { @MainActor in
+          await cancelAll(keeping: keeping)
+          callback(nil)
+        }
       case "canFillScreen":
         // On iOS: whether the person let the app set alarms, without which
         // they come as notices.
@@ -837,16 +945,26 @@ enum PrayerAlarmClock {
     player?.play()
   }
 
-  /// Removes every alarm the app set, a snooze counting down too.
-  static func cancelAll() {
-    guard #available(iOS 26.0, *) else { return }
-    cancel { _ in true }
+  /// Removes every alarm waiting to ring. A snooze counting down, or one
+  /// ringing, is left while its alarm is among [alarmIds].
+  @MainActor
+  static func cancelAll(keeping alarmIds: [String]) async {
+    await inTurn {
+      guard #available(iOS 26.0, *) else { return }
+      let owners = UserDefaults.standard.dictionary(forKey: ownersKey) as? [String: String] ?? [:]
+      if alarmIds.isEmpty {
+        cancel { _ in true }
+      } else {
+        cancel { $0.state == .scheduled }
+      }
+      drop(keeping: alarmIds, owners: owners)
+    }
   }
 
   @available(iOS 26.0, *)
-  private static func cancel(where matches: (Alarm.State) -> Bool) {
+  private static func cancel(where matches: (Alarm) -> Bool) {
     let manager = AlarmManager.shared
-    for alarm in (try? manager.alarms) ?? [] where matches(alarm.state) {
+    for alarm in (try? manager.alarms) ?? [] where matches(alarm) {
       try? manager.cancel(id: alarm.id)
     }
   }
