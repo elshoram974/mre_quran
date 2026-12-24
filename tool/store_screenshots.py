@@ -12,8 +12,7 @@ the simulator unfolded in Device Hub, which has no command line for it. It runs
 and in English, captures the device's screen at each screen it announces, and
 keeps each capture as taken in build/store_raw/<device>/<language>/ (not in git). Then
 `tool/store_assets/render.py` frames and captions them into the folders
-fastlane uploads. An Android emulator is given the preset's screen size for the
-run.
+fastlane uploads. Each Android preset needs the emulator of its own size.
 
 `appgallery` makes AppGallery's icon from the 512 one and renders its pictures
 again.
@@ -31,12 +30,13 @@ ICONS = ROOT / "app_assets/icon"
 RAW = ROOT / "build/store_raw"
 RENDER = ROOT / "tool/store_assets/render.py"
 
-# Preset: Android screen size and density, and the raw folder.
+# Preset: each size on an emulator of its own, never a phone resized into a
+# tablet: the emulator's device profile, its screen as `wm size` reports it, and
+# the raw folder. The 10" one is held as it comes, on its side.
 ANDROID = {
-    "play-phone": ("1080x1920", "420", "android_phone"),
-    # Real tablets' shapes (600x960 and 800x1280 dp), not a phone's.
-    "play-7": ("1200x1920", "320", "android_tablet7"),
-    "play-10": ("1600x2560", "320", "android_tablet10"),
+    "play-phone": ("Medium Phone", "1080x2400", "android_phone"),
+    "play-7": ("Nexus 7", "1200x1920", "android_tablet7"),
+    "play-10": ("Pixel Tablet", "2560x1600", "android_tablet10"),
 }
 # Preset: the raw folder, and the screen to capture on a device that has two.
 IOS = {
@@ -77,9 +77,14 @@ def prepare(preset, device):
             "--time", "9:41", "--batteryState", "charged", "--batteryLevel",
             "100", "--wifiBars", "3", "--cellularBars", "4")
         return
-    size, density, _ = ANDROID[preset]
-    run("adb", "-s", device, "shell", "wm", "size", size)
-    run("adb", "-s", device, "shell", "wm", "density", density)
+    name, size, _ = ANDROID[preset]
+    for setting in ("size", "density"):
+        run("adb", "-s", device, "shell", "wm", setting, "reset")
+    screen = subprocess.run(
+        ["adb", "-s", device, "shell", "wm", "size"],
+        check=True, capture_output=True, text=True).stdout
+    if size not in screen:
+        sys.exit(f"{preset} is taken on a {name} emulator ({size}), not this one")
     run("adb", "-s", device, "shell", "settings", "put", "global",
         "sysui_demo_allowed", "1")
     android_demo(device, "-e", "command", "enter")
@@ -97,8 +102,6 @@ def restore(preset, device):
         run("xcrun", "simctl", "status_bar", device, "clear")
         return
     android_demo(device, "-e", "command", "exit")
-    run("adb", "-s", device, "shell", "wm", "size", "reset")
-    run("adb", "-s", device, "shell", "wm", "density", "reset")
 
 
 def simulator_screenshot(device, display, png):

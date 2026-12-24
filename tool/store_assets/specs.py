@@ -46,7 +46,7 @@ SHOTS = {
     "play_phone": play((1080, 1920), "android_phone", "android", "phoneScreenshots", 2, "phone"),
     "play_tablet7": play((1215, 2160), "android_tablet7", "android_tablet",
                          "sevenInchScreenshots", 4, "tablet7"),
-    "play_tablet10": play((1620, 2880), "android_tablet10", "android_tablet",
+    "play_tablet10": play((2880, 1620), "android_tablet10", "android_tablet",
                           "tenInchScreenshots", 4, "tablet10"),
     "huawei_phone": Shots((720, 1280), "android_phone", "android", (3, 5), 2 * MB,
                           "screenshots", "huawei/phone", store="huawei"),

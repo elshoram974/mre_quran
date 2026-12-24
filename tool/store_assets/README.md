@@ -34,7 +34,7 @@ are the sizes of Apple's "Required device sizes" list.
 | `ios_ipad13` | 2064×2752 (required) | `ipad13` | `ios/ipad` | App Store screenshots |
 | `ios_duo_inner`, `ios_duo_outer` | 2853×2007, 1398×2034 (required from April 2027; ten pictures for both) | `duo_inner`, `duo_outer` | `ios/duo_inner`, `ios/duo_outer` | App Store screenshots |
 | `play_phone` | 1080×1920 | `android_phone` | `android/phone` | Play phone screenshots |
-| `play_tablet7`, `play_tablet10` | 1215×2160, 1620×2880 | `android_tablet7`, `android_tablet10` | `android/tablet7`, `android/tablet10` | Play 7″ and 10″ screenshots |
+| `play_tablet7`, `play_tablet10` | 1215×2160, 2880×1620 | `android_tablet7`, `android_tablet10` | `android/tablet7`, `android/tablet10` | Play 7″ and 10″ screenshots |
 | `play_feature` | 1024×500 | `android_phone` | `android/feature` | Play feature graphic |
 | `huawei_phone` | 720×1280, 3 to 5, 2 MB | `android_phone` | `huawei/phone` | AppGallery screenshots |
 | `apple_header` | 3840×1646, PNG | `iphone` | `ios/header` | by hand |
