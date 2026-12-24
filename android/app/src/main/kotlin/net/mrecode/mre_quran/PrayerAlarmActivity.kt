@@ -7,6 +7,8 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.text.format.DateFormat
 import android.util.TypedValue
 import android.view.Gravity
@@ -30,6 +32,10 @@ class PrayerAlarmActivity : Activity() {
     private var volumeKeys = "snooze"
     private var alarm = JSONObject()
     private var config = JSONObject()
+    private val main = Handler(Looper.getMainLooper())
+
+    /** A screen left unanswered goes with its ring; the alarm comes back by itself. */
+    private val ringOut = Runnable { finish() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,6 +65,8 @@ class PrayerAlarmActivity : Activity() {
         config = JSONObject(intent.getStringExtra(PrayerAlarmService.EXTRA_CONFIG) ?: "{}")
         volumeKeys = config.optString("volumeKeys", "snooze")
         setContentView(layout(alarm, config))
+        main.removeCallbacks(ringOut)
+        main.postDelayed(ringOut, PrayerAlarmService.RING_MILLIS)
     }
 
     /**
@@ -78,6 +86,7 @@ class PrayerAlarmActivity : Activity() {
     }
 
     override fun onDestroy() {
+        main.removeCallbacks(ringOut)
         if (shown?.get() === this) shown = null
         super.onDestroy()
     }
@@ -142,9 +151,23 @@ class PrayerAlarmActivity : Activity() {
                 .putExtra(PrayerAlarmService.EXTRA_CONFIG, config.toString())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)
 
-        /** Takes the screen away: the alarm has stopped. */
-        fun close() {
-            shown?.get()?.let { activity -> activity.runOnUiThread { activity.finish() } }
+        /**
+         * Takes the screen away: the alarm has stopped. With [key], only when
+         * it is that alarm's screen.
+         */
+        fun close(key: String? = null) {
+            shown?.get()?.let { activity ->
+                activity.runOnUiThread {
+                    if (key == null || AlarmChain.keyOf(activity.alarm) == key) activity.finish()
+                }
+            }
+        }
+
+        /** Has a screen already up say [alarm], which took over from the one it named. */
+        fun takeOver(alarm: JSONObject, config: JSONObject) {
+            shown?.get()?.let { activity ->
+                activity.runOnUiThread { activity.onNewIntent(intent(activity, alarm, config)) }
+            }
         }
     }
 }

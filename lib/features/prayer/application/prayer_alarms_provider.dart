@@ -240,6 +240,14 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
         unawaited(reschedule(ifChanged: true));
       }
     });
+    // iOS alarms allowed in the phone's settings are taken up on the way back;
+    // nothing is planned again when nothing changed.
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      final lifecycle = AppLifecycleListener(
+        onResume: () => unawaited(reschedule(ifChanged: true)),
+      );
+      ref.onDispose(lifecycle.dispose);
+    }
     final alarms = await _repository.load();
     if (alarms.any((alarm) => alarm.enabled)) {
       unawaited(Future(() => _plan(alarms, ifChanged: true)));

@@ -76,6 +76,7 @@ class PrayerAlarmService : Service() {
         }
         ringing = alarm to config
         playing = WeakReference(this)
+        PrayerAlarmActivity.takeOver(alarm, config)
         PrayerAlarmSnoozes.ringStarted(this, alarm, config)
         ring(alarm, config)
         main.postDelayed({ ringOut() }, RING_MILLIS)
@@ -103,6 +104,8 @@ class PrayerAlarmService : Service() {
         PrayerAlarmSnoozes.remove(this, key)
         // Also the notice of an alarm that could only come as one.
         cancelNotice(this, alarm)
+        // Its screen goes too, when it came as a notice with no sound service.
+        PrayerAlarmActivity.close(key)
         if (ringing?.let { AlarmChain.keyOf(it.first) } == key) finish()
     }
 
@@ -110,7 +113,9 @@ class PrayerAlarmService : Service() {
     private fun snooze(alarm: JSONObject, config: JSONObject) {
         cancelNotice(this, alarm)
         PrayerAlarmSnoozes.snooze(this, alarm, config)
-        if (ringing?.let { AlarmChain.keyOf(it.first) } == AlarmChain.keyOf(alarm)) finish()
+        val key = AlarmChain.keyOf(alarm)
+        PrayerAlarmActivity.close(key)
+        if (ringing?.let { AlarmChain.keyOf(it.first) } == key) finish()
     }
 
     /** Nobody answered: put off, unless its alarm was removed while it rang. */

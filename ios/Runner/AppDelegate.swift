@@ -725,8 +725,8 @@ enum PrayerAlarmClock {
   /// too old, or iOS refused every one), so Dart sends notices instead.
   enum Handover: String { case complete, partial, refused }
 
-  /// Which alarm of the app each system alarm belongs to, by its id.
-  private static let ownersKey = "prayerAlarmOwners"
+  /// The ring key (`alarm:<id>:…`) of each system alarm set, by its id.
+  private static let keysKey = "prayerAlarmKeys"
 
   /// Lays [rings] over the alarms already set, soonest first, as many as iOS
   /// takes: one that is unchanged is left as it is, the new ones are added,
@@ -756,13 +756,17 @@ enum PrayerAlarmClock {
     let ids = planned.map { id(of: $0.1, labels: [stopLabel, snoozeLabel], snoozeMinutes: snoozeMinutes) }
     let wanted = Set(ids)
     // What may go: waiting to ring, and not in this plan.
-    var obsolete = set.filter { $0.state == .scheduled && !wanted.contains($0.id) }.map(\.id)
-    var owners = UserDefaults.standard.dictionary(forKey: ownersKey) as? [String: String] ?? [:]
+    var obsolete = set
+      .filter { $0.state == .scheduled && !wanted.contains($0.id) }
+      .sorted { fireDate($0) < fireDate($1) }
+      .map(\.id)
+    var keys = UserDefaults.standard.dictionary(forKey: keysKey) as? [String: String] ?? [:]
     var taken = 0
-    var failed = 0
+    var failed = Set<String>()
     for (index, (date, ring)) in planned.enumerated() {
       let ringId = ids[index]
-      owners[ringId.uuidString] = owner(of: ring)
+      let key = ring["key"] as? String ?? ""
+      keys[ringId.uuidString] = key
       if existing.contains(ringId) {
         taken += 1
         continue
@@ -816,7 +820,7 @@ enum PrayerAlarmClock {
           }
           full = true
         } catch {
-          failed += 1
+          failed.insert(key)
         }
         break
       }
@@ -825,13 +829,14 @@ enum PrayerAlarmClock {
     }
     // Nothing of the new plan could be set: what was there stays for Dart to
     // decide on.
-    if taken == 0 && failed > 0 { return .refused }
-    // Some did not take: the old ones stay, to ring in their place.
-    if failed == 0 {
-      for old in obsolete { try? manager.cancel(id: old) }
+    if taken == 0 && !failed.isEmpty { return .refused }
+    // The old one of a ring that did not take stays, to ring in its place; the
+    // others go, or a ring would sound at its old time and its new one.
+    for old in obsolete where !failed.contains(keys[old.uuidString] ?? "") {
+      try? manager.cancel(id: old)
     }
-    drop(keeping: config["alarmIds"] as? [String] ?? [], owners: owners)
-    return failed == 0 ? .complete : .partial
+    drop(keeping: config["alarmIds"] as? [String] ?? [], keys: keys)
+    return failed.isEmpty ? .complete : .partial
   }
 
   /// The id a ring has from plan to plan: the same while nothing it shows or
@@ -852,23 +857,29 @@ enum PrayerAlarmClock {
     ))
   }
 
-  /// The alarm a ring's key (`alarm:<id>:…`) belongs to.
-  private static func owner(of ring: [String: Any]) -> String {
-    let parts = (ring["key"] as? String ?? "").split(separator: ":")
+  @available(iOS 26.0, *)
+  private static func fireDate(_ alarm: Alarm) -> Date {
+    if case .fixed(let date)? = alarm.schedule { return date }
+    return .distantFuture
+  }
+
+  /// The alarm a ring's key belongs to.
+  private static func owner(of key: String) -> String {
+    let parts = key.split(separator: ":")
     return parts.count > 2 ? String(parts[1]) : ""
   }
 
   /// Takes away the rings and snoozes of the alarms not among [alarmIds], and
-  /// keeps [owners] of those still set.
+  /// keeps [keys] of those still set.
   @available(iOS 26.0, *)
-  private static func drop(keeping alarmIds: [String], owners: [String: String]) {
+  private static func drop(keeping alarmIds: [String], keys: [String: String]) {
     let on = Set(alarmIds)
     cancel { alarm in
-      guard let owner = owners[alarm.id.uuidString], !owner.isEmpty else { return false }
-      return !on.contains(owner)
+      let owner = owner(of: keys[alarm.id.uuidString] ?? "")
+      return !owner.isEmpty && !on.contains(owner)
     }
     let left = Set(((try? AlarmManager.shared.alarms) ?? []).map(\.id.uuidString))
-    UserDefaults.standard.set(owners.filter { left.contains($0.key) }, forKey: ownersKey)
+    UserDefaults.standard.set(keys.filter { left.contains($0.key) }, forKey: keysKey)
   }
 
   /// The prayer alarms' channel (`lib/features/prayer/data/prayer_alarm_platform.dart`).
@@ -951,13 +962,13 @@ enum PrayerAlarmClock {
   static func cancelAll(keeping alarmIds: [String]) async {
     await inTurn {
       guard #available(iOS 26.0, *) else { return }
-      let owners = UserDefaults.standard.dictionary(forKey: ownersKey) as? [String: String] ?? [:]
+      let keys = UserDefaults.standard.dictionary(forKey: keysKey) as? [String: String] ?? [:]
       if alarmIds.isEmpty {
         cancel { _ in true }
       } else {
         cancel { $0.state == .scheduled }
       }
-      drop(keeping: alarmIds, owners: owners)
+      drop(keeping: alarmIds, keys: keys)
     }
   }
 
