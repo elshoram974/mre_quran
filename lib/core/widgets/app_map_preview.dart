@@ -4,8 +4,7 @@ import '../theme/app_tokens.dart';
 import 'app_pin_map.dart';
 
 /// A still map of where [point] is, which a tap opens large: the whole map,
-/// and the button on it that says so. [actions] stand on it too, under that
-/// button. The same on every page that shows a place (D-234).
+/// and the button on it that says so. [actions] stand on it too, at its foot. The same on every page that shows a place (D-234).
 class AppMapPreview extends StatelessWidget {
   /// Creates the preview.
   const AppMapPreview({
@@ -56,27 +55,28 @@ class AppMapPreview extends StatelessWidget {
                 excludeFromSemantics: true,
                 onTap: point == null ? null : onOpen,
               ),
-              // At the top: the map maker's logo and credit keep its foot.
-              Align(
-                alignment: AlignmentDirectional.topEnd,
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.all(
-                    AppTokens.spaceSmall,
+              // Enlarge at the top, the others at the foot, above the line
+              // of the map maker's logo and credit, which stays clear.
+              PositionedDirectional(
+                top: AppTokens.spaceSmall,
+                end: AppTokens.spaceSmall,
+                child: AppMapButton(
+                  AppMapAction(
+                    icon: Icons.open_in_full,
+                    tooltip: openTooltip,
+                    onPressed: point == null ? null : onOpen,
                   ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: AppTokens.spaceSmall,
-                    children: [
-                      AppMapButton(
-                        AppMapAction(
-                          icon: Icons.open_in_full,
-                          tooltip: openTooltip,
-                          onPressed: point == null ? null : onOpen,
-                        ),
-                      ),
-                      for (final action in actions) AppMapButton(action),
-                    ],
-                  ),
+                ),
+              ),
+              PositionedDirectional(
+                bottom: AppTokens.mapCreditClear,
+                end: AppTokens.spaceSmall,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: AppTokens.spaceSmall,
+                  children: [
+                    for (final action in actions) AppMapButton(action),
+                  ],
                 ),
               ),
             ],

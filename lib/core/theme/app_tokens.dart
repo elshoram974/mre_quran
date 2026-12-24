@@ -145,6 +145,10 @@ abstract final class AppTokens {
   /// The height of the small map that shows where a saved place is.
   static const double mapPreviewHeight = 176;
 
+  /// The strip at a small map's foot that its maker's logo and credit take,
+  /// which a button standing there is kept above.
+  static const double mapCreditClear = 28;
+
   /// How far the pin over a map lifts while the map moves under it.
   static const double mapPinLift = 8;
 
