@@ -143,7 +143,7 @@ abstract final class AppTokens {
   static const double mapCardMaxWidth = 560;
 
   /// The height of the small map that shows where a saved place is.
-  static const double mapPreviewHeight = 140;
+  static const double mapPreviewHeight = 176;
 
   /// How far the pin over a map lifts while the map moves under it.
   static const double mapPinLift = 8;

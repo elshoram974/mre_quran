@@ -943,11 +943,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get prayerMapSave => 'Use this place';
 
   @override
-  String prayerPlaceNamed(String name) {
-    return 'Location: $name';
-  }
-
-  @override
   String get prayerMapSaving => 'Saving…';
 
   @override
@@ -1675,7 +1670,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get placeOpenMap => 'See the place on the map';
+  String get placeOpenMap => 'Enlarge the map and choose a place';
 
   @override
   String get qiblaPlaceTitle => 'Qibla location';
@@ -4009,14 +4004,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get mosquesPrivacyNoteGoogle =>
       'To find mosques, your place, rounded to about 100 m, is sent to OpenStreetMap and to Google Maps, with nothing that says who you are.\nOpening a mosque that Google Maps has also asks it what that mosque offers.';
-
-  @override
-  String get mosquesNearYou => 'Mosques near you';
-
-  @override
-  String mosquesNear(String place) {
-    return 'Mosques near $place';
-  }
 
   @override
   String get mosquesLoadError => 'Couldn\'t find the mosques';

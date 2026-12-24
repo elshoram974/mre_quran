@@ -321,10 +321,10 @@ void main() {
       location: location,
     );
     await tester.scrollUntilVisible(find.text('موقع مواقيت الصلاة'), 100);
-    await tester.scrollUntilVisible(find.text('استخدم موقعي الحالي'), 100);
-    await tester.ensureVisible(find.text('استخدم موقعي الحالي'));
+    await tester.scrollUntilVisible(find.byTooltip('استخدم موقعي الحالي'), 100);
+    await tester.ensureVisible(find.byTooltip('استخدم موقعي الحالي'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('استخدم موقعي الحالي'));
+    await tester.tap(find.byTooltip('استخدم موقعي الحالي'));
     await tester.pumpAndSettle();
     expect(find.text('موقعك الآن'), findsOneWidget);
     expect(

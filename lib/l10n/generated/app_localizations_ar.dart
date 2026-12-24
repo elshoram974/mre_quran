@@ -932,11 +932,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get prayerMapSave => 'استخدم هذا الموقع';
 
   @override
-  String prayerPlaceNamed(String name) {
-    return 'الموقع: $name';
-  }
-
-  @override
   String get prayerMapSaving => 'جارٍ الحفظ…';
 
   @override
@@ -1665,7 +1660,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get placeOpenMap => 'عرض المكان على الخريطة';
+  String get placeOpenMap => 'كبّر الخريطة واختر المكان';
 
   @override
   String get qiblaPlaceTitle => 'مكان القبلة';
@@ -3992,14 +3987,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get mosquesPrivacyNoteGoogle =>
       'للبحث عن المساجد يُرسَل مكانك تقريبيًا (في حدود ١٠٠ متر) إلى OpenStreetMap وإلى Google Maps، دون أي شيء يدل عليك.\nوعند فتح مسجد موجود في Google Maps تُسأل عن مرافقه أيضًا.';
-
-  @override
-  String get mosquesNearYou => 'المساجد القريبة منك';
-
-  @override
-  String mosquesNear(String place) {
-    return 'المساجد القريبة من $place';
-  }
 
   @override
   String get mosquesLoadError => 'تعذّر جلب المساجد';

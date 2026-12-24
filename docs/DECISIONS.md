@@ -3743,7 +3743,8 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
   they open where location is already allowed; nothing asks for the permission without a tap. A place picked on the map
   holds while the page is open, and is the saved one after. The adhan's place moves only from its own page; where it has
   none it takes the first one the others find, once, so the page and the alerts never differ.
-- **One card** (`PlaceCard`) on all three: whose place it is, the name, when it was found, a still map (Google's lite
-  picture, or OpenStreetMap), a button that reads the phone and one that opens the map.
+- **One card** (`PlaceCard`) on all three: whose place it is, when it was found, a still map (Google's lite picture,
+  or OpenStreetMap), with a button on it that reads the phone and one that enlarges it (`AppMapPreview`, reusable). A
+  tap anywhere on the map opens it to choose. No place name: the owner finds the map says it (supersedes the name on the card and on the mosques' heading).
 - **Supersedes** the parts of D-137, D-192, D-196 and D-233 that said the mosques' place is never read on opening or
   saved, and the Qibla's source card.

@@ -13,6 +13,7 @@ import 'package:mre_quran/core/hints/hints.dart';
 import 'package:mre_quran/features/mushaf/application/reader_immersive_provider.dart';
 import 'package:mre_quran/features/mushaf/application/reading_position_provider.dart';
 import 'package:mre_quran/features/mushaf/presentation/tafsir_sheet.dart';
+import 'package:mre_quran/features/prayer/application/place_providers.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
@@ -271,6 +272,19 @@ void main() {
               name: language == 'ar' ? 'المدينة المنورة' : 'Madinah',
             ),
           );
+      // Each page keeps its own place; both are shown from the same one here.
+      for (final owner in [PlaceOwner.mosques, PlaceOwner.qibla]) {
+        await container
+            .read(ownPlaceProvider(owner).notifier)
+            .keep(
+              PrayerPlace(
+                24.4672,
+                39.6112,
+                name: language == 'ar' ? 'المدينة المنورة' : 'Madinah',
+                takenAt: DateTime.now(),
+              ),
+            );
+      }
       await open(AppRoute.mosques.path, push: true);
       // The mosques come from the network.
       await run(20);

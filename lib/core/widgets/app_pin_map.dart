@@ -500,7 +500,7 @@ class _MapButtons extends StatelessWidget {
                           padding: EdgeInsetsDirectional.only(
                             top: row == 0 ? 0 : AppTokens.spaceSmall,
                           ),
-                          child: _MapButton(action),
+                          child: AppMapButton(action),
                         ),
                     ],
                   ),
@@ -513,9 +513,12 @@ class _MapButtons extends StatelessWidget {
 }
 
 /// A round button over the map, at least the size of a finger's touch.
-class _MapButton extends StatelessWidget {
-  const _MapButton(this.action);
+class AppMapButton extends StatelessWidget {
+  /// Draws [action].
+  const AppMapButton(this.action, {super.key});
 
+  /// What it shows and does.
+  /// What it shows and does.
   final AppMapAction action;
 
   @override

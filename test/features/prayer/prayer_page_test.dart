@@ -3,14 +3,13 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mre_quran/core/widgets/app_pin_map.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mre_quran/core/widgets/place_name_credit.dart';
 import 'package:mre_quran/core/widgets/app_hero_card.dart';
 import 'package:mre_quran/core/widgets/app_prompt.dart';
 import 'package:mre_quran/core/features/app_feature.dart';
 import 'package:mre_quran/core/features/features_provider.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
-import 'package:mre_quran/core/maps/google_storage.dart';
 import 'package:mre_quran/app/router.dart';
 import 'package:mre_quran/core/notifications/reminder_payload.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler.dart';
@@ -390,44 +389,13 @@ void main() {
   });
 
   group('the place and what stops it', () {
-    testWidgets('a named place shows its name, not its numbers', (
-      tester,
-    ) async {
+    testWidgets('the place is shown on a map, with no name, and a button to '
+        'enlarge it', (tester) async {
       final named = PrayerPlace(30.04, 31.24, name: 'القاهرة، مصر');
       await _pump(tester, place: named);
-      await _reveal(tester, find.text('الموقع: القاهرة، مصر'));
-      expect(find.textContaining('الإحداثيات'), findsNothing);
-    });
-
-    testWidgets('a name Google gave shows with «Google Maps»; another does '
-        'not', (tester) async {
-      final google = PrayerPlace(30.04, 31.24).withName(
-        'مدينة نصر، القاهرة، مصر',
-        language: 'ar',
-        source: PlaceSource.google,
-      );
-      await _pump(tester, place: google);
-      await _reveal(tester, find.text('الموقع: مدينة نصر، القاهرة، مصر'));
-      await _reveal(tester, find.text('Google Maps'));
-    });
-
-    testWidgets('a name from OpenStreetMap has no Google credit', (
-      tester,
-    ) async {
-      final osm = PrayerPlace(30.04, 31.24).withName(
-        'مدينة نصر، القاهرة، مصر',
-        language: 'ar',
-        source: PlaceSource.openStreetMap,
-      );
-      await _pump(tester, place: osm);
-      await _reveal(tester, find.text('الموقع: مدينة نصر، القاهرة، مصر'));
-      expect(find.text('Google Maps'), findsNothing);
-      await _reveal(tester, find.byIcon(openStreetMapSourceIcon));
-    });
-
-    testWidgets('a place with no name yet shows its numbers', (tester) async {
-      await _pump(tester, place: _cairo);
-      await _reveal(tester, find.textContaining('الإحداثيات'));
+      await _reveal(tester, find.byTooltip('كبّر الخريطة واختر المكان'));
+      expect(find.byType(AppPinMap), findsOneWidget);
+      expect(find.textContaining('القاهرة، مصر'), findsNothing);
     });
 
     testWidgets(
@@ -508,20 +476,20 @@ void main() {
     ) async {
       final location = _SlowFix();
       await _pump(tester, place: _cairo, location: location, locale: 'en');
-      await _reveal(tester, find.text('Update my location'));
-      await tester.tap(find.text('Update my location'));
+      await _reveal(tester, find.byTooltip('Update my location'));
+      await tester.tap(find.byTooltip('Update my location'));
       await tester.pump();
       expect(find.text('Finding your location…'), findsOneWidget);
-      final button = tester.widget<ButtonStyleButton>(
+      final button = tester.widget<IconButton>(
         find.ancestor(
-          of: find.text('Finding your location…'),
-          matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+          of: find.byType(CircularProgressIndicator),
+          matching: find.byType(IconButton),
         ),
       );
       expect(button.onPressed, isNull);
       location.fix.complete(null);
       await tester.pumpAndSettle();
-      expect(find.text('Update my location'), findsOneWidget);
+      expect(find.byTooltip('Update my location'), findsOneWidget);
       expect(
         find.textContaining('could not find where you are'),
         findsOneWidget,
@@ -886,8 +854,8 @@ void main() {
 
     testWidgets('updating the location asks again', (tester) async {
       final harness = await _pump(tester, place: _cairo);
-      await _reveal(tester, find.text('حدّث موقعي'));
-      await tester.tap(find.text('حدّث موقعي'));
+      await _reveal(tester, find.byTooltip('حدّث موقعي'));
+      await tester.tap(find.byTooltip('حدّث موقعي'));
       await tester.pumpAndSettle();
       expect(harness.location.requests, 1);
     });

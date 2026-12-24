@@ -410,7 +410,6 @@
   "mapZoomOut": "تصغير الخريطة",
   "prayerLocationUnavailable": "تعذّر تحديد موقعك. تأكد من تشغيل الموقع ومنح الإذن، أو اختر مكانك على الخريطة.",
   "prayerMapSave": "استخدم هذا الموقع",
-  "prayerPlaceNamed": "الموقع: {name}",
   "prayerMapSaving": "جارٍ الحفظ…",
   "locationOffMessage": "الموقع مقفول على هاتفك. شغّله ثم ارجع هنا.",
   "locationOffAction": "تشغيل الموقع",
@@ -917,7 +916,7 @@
       }
     }
   },
-  "placeOpenMap": "عرض المكان على الخريطة",
+  "placeOpenMap": "كبّر الخريطة واختر المكان",
   "qiblaPlaceTitle": "مكان القبلة",
   "qiblaPlaceHint": "حرّك الخريطة حتى يشير طرف الدبوس إلى مكانك",
   "qiblaPlaceMapNote": "لاتجاه القبلة وحدها. مكان مواقيت الصلاة يبقى كما هو.",
@@ -2449,8 +2448,6 @@
   "prayerCalendarKeywords": "تقويم، إمساكية، شهر، شهرية، هجري، جدول، مواقيت، رمضان",
   "mosquesPrivacyNote": "للبحث عن المساجد يُرسَل مكانك تقريبيًا (في حدود ١٠٠ متر) إلى خدمة OpenStreetMap المجانية، دون أي شيء يدل عليك.",
   "mosquesPrivacyNoteGoogle": "للبحث عن المساجد يُرسَل مكانك تقريبيًا (في حدود ١٠٠ متر) إلى OpenStreetMap وإلى Google Maps، دون أي شيء يدل عليك.\nوعند فتح مسجد موجود في Google Maps تُسأل عن مرافقه أيضًا.",
-  "mosquesNearYou": "المساجد القريبة منك",
-  "mosquesNear": "المساجد القريبة من {place}",
   "mosquesLoadError": "تعذّر جلب المساجد",
   "mosquesOffline": "تأكد من اتصالك بالإنترنت ثم حاول مرة أخرى.",
   "mosquesServerBusy": "خدمة الخرائط مشغولة الآن. حاول بعد قليل.",

@@ -9,7 +9,6 @@ import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/links/link_opener.dart';
 import '../../../core/layout/adaptive_layout.dart';
-import '../../../core/maps/google_storage.dart' show PlaceSource;
 import '../../../core/maps/map_services.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_late.dart';
@@ -185,13 +184,10 @@ class _Mosques extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final place = shown.place;
     final found = nearby.value;
     final error = nearby.error;
     // Whether the search asks Google too, which the privacy note says.
     final google = ref.watch(googleMapsAvailableProvider).value ?? false;
-    final namedByGoogle =
-        place.name != null && place.nameSource == PlaceSource.google;
     void retry() => ref.invalidate(nearbyMosquesProvider(search));
     // Asked for the radius the search settles on, not for one still growing.
     final notes = found == null || !found.complete
@@ -255,17 +251,13 @@ class _Mosques extends ConsumerWidget {
               const SizedBox(height: AppTokens.spaceSmall),
             ],
           ],
-          // One line for every source on the page: the mosques', and the
-          // place name's where Google gave it.
-          if (found != null || error != null || namedByGoogle) ...[
+          // One line for every source on the page.
+          if (found != null || error != null) ...[
             const SizedBox(height: AppTokens.spaceMedium),
             Center(
               child: MosqueAttribution(
                 mosques: found?.mosques ?? const [],
-                google: namedByGoogle,
                 openStreetMap:
-                    (place.name != null &&
-                        place.nameSource == PlaceSource.openStreetMap) ||
                     found == null ||
                     found.mosques.isEmpty ||
                     notes.isNotEmpty ||
@@ -347,12 +339,10 @@ class _PlaceCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final name = shown.place.name;
     final result = found;
     return PlaceCard(
       owner: PlaceOwner.mosques,
       shown: shown,
-      heading: name == null ? l10n.mosquesNearYou : l10n.mosquesNear(name),
       locating: locating,
       onLocate: onLocate,
       onOpenMap: onChooseMap,

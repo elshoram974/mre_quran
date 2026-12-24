@@ -1720,12 +1720,6 @@ abstract class AppLocalizations {
   /// **'Use this place'**
   String get prayerMapSave;
 
-  /// No description provided for @prayerPlaceNamed.
-  ///
-  /// In en, this message translates to:
-  /// **'Location: {name}'**
-  String prayerPlaceNamed(String name);
-
   /// No description provided for @prayerMapSaving.
   ///
   /// In en, this message translates to:
@@ -2887,7 +2881,7 @@ abstract class AppLocalizations {
   /// No description provided for @placeOpenMap.
   ///
   /// In en, this message translates to:
-  /// **'See the place on the map'**
+  /// **'Enlarge the map and choose a place'**
   String get placeOpenMap;
 
   /// No description provided for @qiblaPlaceTitle.
@@ -6638,18 +6632,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'To find mosques, your place, rounded to about 100 m, is sent to OpenStreetMap and to Google Maps, with nothing that says who you are.\nOpening a mosque that Google Maps has also asks it what that mosque offers.'**
   String get mosquesPrivacyNoteGoogle;
-
-  /// No description provided for @mosquesNearYou.
-  ///
-  /// In en, this message translates to:
-  /// **'Mosques near you'**
-  String get mosquesNearYou;
-
-  /// No description provided for @mosquesNear.
-  ///
-  /// In en, this message translates to:
-  /// **'Mosques near {place}'**
-  String mosquesNear(String place);
 
   /// No description provided for @mosquesLoadError.
   ///

@@ -653,9 +653,6 @@ class _Content extends ConsumerWidget {
           const SizedBox(height: 16),
           PlaceCard(
             owner: PlaceOwner.adhan,
-            heading: place?.name == null
-                ? null
-                : l10n.prayerPlaceNamed(place!.name!),
             locateLabel: l10n.prayerUpdateLocation,
             shown: place == null
                 ? null

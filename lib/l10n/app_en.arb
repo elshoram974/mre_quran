@@ -505,14 +505,6 @@
   "mapZoomOut": "Zoom out",
   "prayerLocationUnavailable": "Could not find your location. Check location services and permission, or choose a place on the map.",
   "prayerMapSave": "Use this place",
-  "prayerPlaceNamed": "Location: {name}",
-  "@prayerPlaceNamed": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "prayerMapSaving": "Saving…",
   "locationOffMessage": "Location is switched off on your phone. Turn it on, then come back here.",
   "locationOffAction": "Turn on location",
@@ -1060,7 +1052,7 @@
       }
     }
   },
-  "placeOpenMap": "See the place on the map",
+  "placeOpenMap": "Enlarge the map and choose a place",
   "qiblaPlaceTitle": "Qibla location",
   "qiblaPlaceHint": "Move the map until the tip of the pin points at where you are",
   "qiblaPlaceMapNote": "Only for the Qibla. The place of your prayer times stays as it is.",
@@ -2861,15 +2853,6 @@
   "prayerCalendarKeywords": "calendar, month, monthly, timetable, schedule, hijri, imsakiya, ramadan",
   "mosquesPrivacyNote": "To find mosques, your place, rounded to about 100 m, is sent to the free OpenStreetMap service, with nothing that says who you are.",
   "mosquesPrivacyNoteGoogle": "To find mosques, your place, rounded to about 100 m, is sent to OpenStreetMap and to Google Maps, with nothing that says who you are.\nOpening a mosque that Google Maps has also asks it what that mosque offers.",
-  "mosquesNearYou": "Mosques near you",
-  "mosquesNear": "Mosques near {place}",
-  "@mosquesNear": {
-    "placeholders": {
-      "place": {
-        "type": "String"
-      }
-    }
-  },
   "mosquesLoadError": "Couldn't find the mosques",
   "mosquesOffline": "Check your internet connection, then try again.",
   "mosquesServerBusy": "The map service is busy. Try again in a moment.",

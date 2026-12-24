@@ -156,12 +156,12 @@ void main() {
     // Opening the page searches around the saved place, and asks nothing.
     expect(location.requests, 0);
     expect(source.asked.first, (30.04, 31.24, 500));
-    await tester.tap(find.text('استخدم موقعي الحالي'));
+    await tester.tap(find.byTooltip('استخدم موقعي الحالي'));
     await tester.pumpAndSettle();
     expect(location.requests, 1);
     expect(source.asked.last.$1, 30.1);
-    // Where the person is now is named, and the prayer place stays.
-    expect(find.textContaining('المعادي'), findsOneWidget);
+    // Where the person is now is shown on the map, and the prayer place stays.
+    expect(find.textContaining('المعادي'), findsNothing);
     expect(harness.repository.place, PrayerPlace(30.04, 31.24));
     expect(tester.takeException(), isNull);
   });
@@ -172,7 +172,7 @@ void main() {
     final location = FakeLocationSource()..blocking = LocationProblem.denied;
     await pump(tester, location: location);
     final asked = source.asked.length;
-    await tester.tap(find.text('استخدم موقعي الحالي'));
+    await tester.tap(find.byTooltip('استخدم موقعي الحالي'));
     await tester.pumpAndSettle();
     expect(location.requests, 1);
     expect(find.byType(Dialog), findsOneWidget);
@@ -180,7 +180,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a place picked on the map is searched around and named, and '
+  testWidgets('a place picked on the map is searched around, and '
       'the adhan\'s place stays', (tester) async {
     final location = FakeLocationSource();
     final harness = await pump(
@@ -188,12 +188,11 @@ void main() {
       location: location,
       names: FakePlaceNameSource('الإسكندرية'),
     );
-    await tester.tap(find.text('اختر موقعًا من الخريطة'));
+    await tester.tap(find.byTooltip('كبّر الخريطة واختر المكان'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('the place picker'));
     await tester.pumpAndSettle();
     expect(source.asked.last.$1, 31.2);
-    expect(find.textContaining('الإسكندرية'), findsOneWidget);
     expect(harness.repository.place, PrayerPlace(30.04, 31.24));
     expect(location.requests, 0);
     expect(tester.takeException(), isNull);
@@ -205,9 +204,9 @@ void main() {
       tester,
       location: FakeLocationSource(requestResult: PrayerPlace(30.1, 31.3)),
     );
-    await tester.tap(find.text('استخدم موقعي الحالي'));
+    await tester.tap(find.byTooltip('استخدم موقعي الحالي'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('اختر موقعًا من الخريطة'));
+    await tester.tap(find.byTooltip('كبّر الخريطة واختر المكان'));
     await tester.pumpAndSettle();
     expect(openedAt, PrayerPlace(30.1, 31.3));
   });
@@ -222,7 +221,7 @@ void main() {
     const way = 'غيّر مكان الأذان من «مواقيت الصلاة»';
     // Around the saved place there is nothing to set apart.
     expect(find.text(apart), findsNothing);
-    await tester.tap(find.text('استخدم موقعي الحالي'));
+    await tester.tap(find.byTooltip('استخدم موقعي الحالي'));
     await tester.pumpAndSettle();
     expect(find.text(apart), findsOneWidget);
     expect(find.text(way), findsOneWidget);
