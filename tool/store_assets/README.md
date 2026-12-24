@@ -24,8 +24,8 @@ of three, the first stands in front.
 
 ## Targets (checked 2026-12-24)
 
-Only what a store asks for, plus the header and search art. A store scales the
-required size down to the other devices.
+Only what a store asks for, plus the header and search art. 1206×2622 and iPad 13"
+are the sizes of Apple's "Required device sizes" list.
 
 | Target | Pixels | Raw folder | Goes to |
 |---|---|---|---|
@@ -43,8 +43,9 @@ Sources: Apple's [screenshot](https://developer.apple.com/help/app-store-connect
 and [creative asset](https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications/)
 specifications, [Google Play](https://support.google.com/googleplay/android-developer/answer/9866151),
 [Huawei](https://developer.huawei.com/consumer/en/doc/AppGallery-connect-References/agcapi-file-requirement-0000001158365071).
-The 6.9" iPhone and Apple's universal asset are not asked for, so they are not
-made. Google Play advises against device frames; the Android sets carry a plain
+The 6.9" iPhone and Apple's universal asset are not in Apple's required list, so
+they are not made (the same page's Face ID row still speaks of a large iPhone:
+add that size if App Store Connect asks for it). Google Play advises against device frames; the Android sets carry a plain
 one by choice.
 
 Fonts: Amiri Quran (`assets/fonts/amiri_quran`) and Marcellus

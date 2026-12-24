@@ -77,8 +77,8 @@ language unless the owner asks.
 - Only the sizes a store asks for are made (`tool/store_assets/README.md`): iPhone with a medium Dynamic Island
   (1206x2622), iPad 13", both iPhone Duo screens, Play phone, 7" and 10", and AppGallery's phone. Add a size only
   when a store starts asking for it.
-- Captions are in `tool/store_assets/manifest.json` and follow the rules above, in both languages. A caption says
-  only what the picture under it shows.
+- Captions are in `tool/store_assets/manifest.json` and follow the rules above, in both languages. A caption claims
+  only what the app does, and matches the picture under it.
 - Retake them when a screen they show changes. The memorising page is left out on purpose.
 - Google Play: 2 to 8 phone pictures, up to 8 for each tablet size, sides 320 to 3840, the long one at most
   twice the short, 8 MB, no transparency. Feature graphic 1024x500 without transparency, one a language

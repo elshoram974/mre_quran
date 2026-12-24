@@ -79,7 +79,6 @@ NAME_FILES = {"title.txt", "short_description.txt", "name.txt", "subtitle.txt"}
 
 # Portrait and landscape sizes App Store Connect takes, by the screen.
 APPLE_SIZES = {
-    "iPhone 6.9": {(1320, 2868), (1290, 2796), (1260, 2736)},
     "iPhone 6.3": {(1206, 2622), (1179, 2556)},
     "iPad 13": {(2064, 2752), (2048, 2732)},
     "iPhone Duo": {(1398, 2034), (2853, 2007)},
