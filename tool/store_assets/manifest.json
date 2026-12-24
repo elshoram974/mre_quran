@@ -102,9 +102,13 @@
   "art": {
     "apple_header": [
       "listening",
-      "prayer_times"
+      "storage",
+      "prayer_times",
+      "mosques"
     ],
     "apple_search": [
+      "reciters",
+      "storage",
       "listening",
       "prayer_times",
       "mosques"
@@ -205,6 +209,8 @@
       "apple_header": [
         "مصحفي",
         "المصحف والتلاوة",
+        "استماع بلا إنترنت",
+        "تحميل وحذف بسهولة",
         "التفسير",
         "مواقيت الصلاة",
         "أقرب مسجد",
@@ -214,6 +220,8 @@
       "apple_search": [
         "القرآن ومواقيت الصلاة",
         "المصحف والتلاوة",
+        "استماع بلا إنترنت",
+        "تحميل وحذف بسهولة",
         "التفسير",
         "مواقيت الصلاة",
         "أقرب مسجد",
@@ -229,6 +237,8 @@
       "apple_header": [
         "Mushafi",
         "Mushaf and recitation",
+        "Offline listening",
+        "Easy downloads",
         "Tafsir",
         "Prayer times",
         "Nearest mosque",
@@ -238,6 +248,8 @@
       "apple_search": [
         "Quran and Prayer Times",
         "Mushaf and recitation",
+        "Offline listening",
+        "Easy downloads",
         "Tafsir",
         "Prayer times",
         "Nearest mosque",

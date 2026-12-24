@@ -17,6 +17,10 @@ import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
 import 'package:mre_quran/features/quran_text/application/ayah_texts_provider.dart';
 import 'package:mre_quran/features/recitation/application/recitation_controller.dart';
+import 'package:mre_quran/features/recitation/application/recitation_providers.dart';
+import 'package:mre_quran/features/recitation/data/ayah_clip_url.dart';
+import 'package:mre_quran/features/recitation/data/reciters_catalogue.dart';
+import 'package:mre_quran/features/recitation/domain/ayah_clip.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
 import 'package:mre_quran/features/settings/domain/app_settings.dart';
 import 'package:mre_quran/main.dart' as app;
@@ -129,6 +133,32 @@ void main() {
       await run(3);
     }
 
+    // Something kept on the phone, so the storage page shows what it is for.
+    final store = container.read(ayahAudioStoreProvider);
+    for (final (id, surah, ayahs) in const [
+      ('alafasy', 1, 7),
+      ('alafasy', 36, 83),
+      ('alafasy', 67, 30),
+      ('husary', 55, 78),
+      ('minshawi', 78, 40),
+    ]) {
+      final reciter = RecitersCatalogue.byId(id)!;
+      for (var first = 1; first <= ayahs; first += 8) {
+        await Future.wait([
+          for (var ayah = first; ayah < first + 8 && ayah <= ayahs; ayah++)
+            store.save(
+              id,
+              surah,
+              ayah,
+              ayahClipUri(
+                reciter,
+                AyahClip(reciterId: id, surah: surah, ayah: ayah),
+              ),
+            ),
+        ]);
+      }
+    }
+
     for (final language in ['ar', 'en']) {
       Future<void> shot(String name) async {
         await run(3);
@@ -202,6 +232,11 @@ void main() {
 
       await open(AppRoute.listen.path);
       await shot('reciters');
+
+      await open(AppRoute.recitationStorage.path, push: true);
+      await shot('storage');
+      router.pop();
+      await run(2);
 
       await open(AppRoute.prayerCalendar.path, push: true);
       await shot('calendar');

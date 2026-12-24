@@ -43,7 +43,8 @@ are the sizes of Apple's "Required device sizes" list.
 Each has a folder a language (`ar`, `en-US`). `screens_mockup` is the only copy: fastlane reads it when it
 uploads. Never change a picture there by hand.
 
-In the header and search art the devices are large and run off the bottom, so a screen reads at a glance. The header's
+The header has two devices on each side and the search art five, running off the bottom; which screens they hold
+is `art` in the manifest. The storage screen is shown with a few surahs the capture test saves first. The header's
 name and features, and the search art's headline and features, stay inside Apple's art safe area; the devices and
 the icon above may be cropped on a narrow screen. Their captions are the headline followed by the feature names.
 

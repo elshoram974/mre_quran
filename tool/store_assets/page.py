@@ -235,32 +235,36 @@ def _pills(x, y, width, row, size, features, rtl):
 
 
 def _header(art, locale, shots, title, *features):
-    """Icon, name and features in the safe area and one large device on each
-    side, running off the bottom so its screen reads at a glance.
+    """Icon, name and features in the safe area and two devices on each side,
+    running off the bottom so their screens read at a glance.
 
     Nothing that must be read leaves the safe area: the devices are the
-    auxiliary art Apple may crop on a narrow screen. The first shot stands on
-    the reading-start side."""
+    auxiliary art Apple may crop on a narrow screen. The first two shots stand
+    on the reading-start side, each pair's first one next to the words."""
     canvas_w, canvas_h = art.size
     x, y, w, h = art.safe
     rtl = locale.startswith(RTL_LOCALES)
-    width, gap, top = canvas_w * .215, canvas_w * .018, canvas_h * .1
+    near, far, gap = canvas_w * .165, canvas_w * .145, canvas_w * .012
     parts = [_star(canvas_w / 2, y + h / 2, canvas_h * .78, canvas_w * .004)]
-    for on_left, shot in zip((not rtl, rtl), shots):
-        left = x - gap - width if on_left else x + w + gap
-        parts.append(_leaning(shot, art.frame, left, top, width, -5 if on_left else 5))
+    for on_left, (inner, outer) in zip((not rtl, rtl), (shots[:2], shots[2:])):
+        for shot, width, step, top, lean in (
+                (outer, far, near * .86, canvas_h * .2, 7),
+                (inner, near, 0, canvas_h * .08, 4)):
+            left = x - gap - step - width if on_left else x + w + gap + step
+            parts.append(_leaning(shot, art.frame, left, top, width,
+                                  -lean if on_left else lean))
     parts.append(
         f'<div class="box" style="left:{x}px;top:{y - h * .12}px;width:{w}px;height:{h * .27}px">'
         f'{_icon(h * .27)}</div>'
         f'<div class="box" style="left:{x}px;top:{y + h * .18}px;width:{w}px;height:{h * .48}px;'
         f'text-align:center"><div class="title fit" style="font-size:{h * (.36 if rtl else .3)}px;'
         f'line-height:{1.25 if rtl else 1.15}">{html.escape(title)}</div></div>')
-    parts.append(_pills(x, y + h * .74, w, h * .18, h * .08, features, rtl))
+    parts.append(_pills(x, y + h * .72, w, h * .17, h * .072, features, rtl))
     return "".join(parts)
 
 
 def _search(art, locale, shots, title, *features):
-    """The headline and the features, then three large devices.
+    """The headline and the features, then five devices, the middle one first.
 
     The words stay in the safe area and the screens run off the bottom; the
     icon above the safe area is decoration. The first shot stands on the
@@ -268,8 +272,7 @@ def _search(art, locale, shots, title, *features):
     canvas_w, canvas_h = art.size
     x, y, w, h = art.safe
     rtl = locale.startswith(RTL_LOCALES)
-    width, gap = canvas_w * .262, canvas_w * .035
-    left = (canvas_w - 3 * width - 2 * gap) / 2
+    widths, gap = (.173, .19, .214, .19, .173), canvas_w * .012
     icon = canvas_h * .15
     parts = [
         _star(canvas_w / 2, y + h * .2, canvas_h * .62, canvas_w * .004),
@@ -278,11 +281,13 @@ def _search(art, locale, shots, title, *features):
         f'<div class="box" style="left:{x}px;top:{y - h * .02}px;width:{w}px;height:{h * .34}px;'
         f'text-align:center"><div class="title fit" style="font-size:{h * (.25 if rtl else .2)}px;'
         f'line-height:{1.25 if rtl else 1.15}">{html.escape(title)}</div></div>',
-        _pills(x, y + h * .34, w, h * .14, h * .064, features, rtl)]
-    for place, shot in enumerate(shots):
-        column = 2 - place if rtl else place
-        drop = 0 if place == 1 else canvas_h * .03
-        parts.append(device(shot, art.frame, left + column * (width + gap), y + h * .66 + drop, width))
+        _pills(x, y + h * .34, w, h * .14, h * .058, features, rtl)]
+    left = (canvas_w - sum(widths) * canvas_w - 4 * gap) / 2
+    columns = list(reversed(shots)) if rtl else shots
+    for place, (shot, share) in enumerate(zip(columns, widths)):
+        drop = canvas_h * .03 * abs(place - 2)
+        parts.append(device(shot, art.frame, left, y + h * .64 + drop, share * canvas_w))
+        left += share * canvas_w + gap
     return "".join(parts)
 
 
