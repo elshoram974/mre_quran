@@ -3682,6 +3682,6 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
   `warsh-husary` 1.
   Also `douri-husary` 4.
   And `douri-saltani` 302.
-- **EveryAyah:** `muaiqly` 35:4 (8.245 s) and 56:80 (4.023 s) carried the next ayah and are cut (`ClipCuts`,
+- **EveryAyah:** `minshawi-teacher` 41:3 (19.398 s) carried the next ayah and is cut too. `muaiqly` 35:4 (8.245 s) and 56:80 (4.023 s) carried the next ayah and are cut (`ClipCuts`,
   as D-175).
 - **Not verified:** by ear.

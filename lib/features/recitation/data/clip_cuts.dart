@@ -33,6 +33,7 @@ abstract final class ClipCuts {
   /// which the next file's recording begins, found by comparing the end of
   /// every file with the start of the next one (D-175).
   static const Map<String, Duration> _ends = <String, Duration>{
+    'minshawi-teacher/41/3': Duration(milliseconds: 19398),
     'muaiqly/7/199': Duration(milliseconds: 4860),
     'muaiqly/22/46': Duration(milliseconds: 25800),
     'muaiqly/23/107': Duration(milliseconds: 6820),
