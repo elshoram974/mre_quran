@@ -35,6 +35,23 @@ void main() {
     expect(calls.last.arguments, 'k');
   });
 
+  test('a plan is taken whole, in part, or not at all', () async {
+    const config = PrayerAlarmConfig(
+      stopLabel: 'Stop',
+      snoozeLabel: 'Snooze',
+      channelName: 'Alarms',
+      payload: 'p',
+      rtl: false,
+    );
+    Future<AlarmHandover> take() => platform.schedule(const [], config);
+    answer((_) => null);
+    expect(await take(), AlarmHandover.complete);
+    answer((_) => 'partial');
+    expect(await take(), AlarmHandover.partial);
+    answer((_) => throw PlatformException(code: 'unavailable'));
+    expect(await take(), AlarmHandover.refused);
+  });
+
   test('a phone without the call has dismissed none', () async {
     expect(await platform.skipped(), isEmpty);
     await platform.unskip('k');
