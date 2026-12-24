@@ -61,8 +61,8 @@ one in `reciters_catalogue.dart`.
 | `douri-husary` | Ad-Douri | Mahmoud Khalil Al-Husary | 269 | `mahmoud-husary/r4` | 128 | `f6231bde62aaa8eb979ba8b87baf6c80ab834739d4af3b448276131ccf8e4e9a` |
 | `shubah-hudhaify` | Shu'ba | Ali Al-Hudhaify | 305 | `ali-hudhaifi/r3` | 96 (22.05 kHz) | `ab468a78ab8b783b8888f24aecb06227df94b3f4cdf5c7dc88388125dda1207f` |
 | `warsh-husary` | Warsh | Mahmoud Khalil Al-Husary | 120 | `mahmoud-husary/r3` | 64 | `028976adb2666aec76a966a5aef29ac1f145a86cf1d16c069ea8566bec96bf9e` |
-| `warsh-abdulbasit-surah` | Warsh | Abdulbasit Abdulsamad | 52 | `abdulbasit-abdulsamad/r2` | 32 | `9801455a696e21029f18db111ad6fc045bfdda54ba9e49ef9a1cc5ea77569e5a` |
-| `warsh-dosary-surah` | Warsh | Ibrahim Al-Dosary | 178 | `ibrahim-dosari/r1` | 40 | `914719f065f2f781a07fe9473ac1b89750204c2f9e5480fbc0e94f75b75e2fc2` |
+| `warsh-abdulbasit-surah` | Warsh | Abdulbasit Abdulsamad | 52 | `abdulbasit-abdulsamad/r2` | 32 | `f3b89d7223245b14917a51aacffb02e08eddeae2bcd02d7b7805436c13174180` |
+| `warsh-dosary-surah` | Warsh | Ibrahim Al-Dosary | 178 | `ibrahim-dosari/r1` | 40 | `708ae7341e19e88a61540ae8916e2c7c49f8db9d1038e08b0338237401cbb97a` |
 
 **Served by the app itself (D-188):** read 270's surah 39 (`qalon-husary`) changes its bit rate. Its copy at one
 bit rate, 224 kbps, is `recitations/mahmoud-husary/r5/039.mp3` in `mre_quran_global` (`SurahRecording.hosted`,
