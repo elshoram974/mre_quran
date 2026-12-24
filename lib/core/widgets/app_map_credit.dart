@@ -10,7 +10,13 @@ import '../theme/app_tokens.dart';
 /// licence (ODbL) asks for, on tap.
 class AppMapCredit extends ConsumerStatefulWidget {
   /// Creates the button, closed.
-  const AppMapCredit({super.key});
+  const AppMapCredit({super.key}) : open = false;
+
+  /// Creates the credit in words, for a map nothing on can be pressed.
+  const AppMapCredit.open({super.key}) : open = true;
+
+  /// Whether it says the words with no button to show them.
+  final bool open;
 
   @override
   ConsumerState<AppMapCredit> createState() => _AppMapCreditState();
@@ -23,8 +29,9 @@ class _AppMapCreditState extends ConsumerState<AppMapCredit> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
+    final shown = widget.open || _shown;
     return Material(
-      color: _shown
+      color: shown
           ? scheme.surface.withValues(alpha: AppTokens.mapCreditOpacity)
           : Colors.transparent,
       borderRadius: BorderRadius.circular(AppTokens.radiusField),
@@ -32,16 +39,19 @@ class _AppMapCreditState extends ConsumerState<AppMapCredit> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          IconButton(
-            tooltip: l10n.mapCreditTooltip,
-            onPressed: () => setState(() => _shown = !_shown),
-            icon: Icon(
-              Icons.info_outline,
-              size: AppTokens.mapCreditIcon,
-              color: scheme.onSurfaceVariant,
+          if (widget.open)
+            const SizedBox(width: AppTokens.spaceSmall)
+          else
+            IconButton(
+              tooltip: l10n.mapCreditTooltip,
+              onPressed: () => setState(() => _shown = !_shown),
+              icon: Icon(
+                Icons.info_outline,
+                size: AppTokens.mapCreditIcon,
+                color: scheme.onSurfaceVariant,
+              ),
             ),
-          ),
-          if (_shown)
+          if (shown)
             Flexible(
               child: InkWell(
                 onTap: () =>

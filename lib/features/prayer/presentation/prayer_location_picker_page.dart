@@ -438,7 +438,7 @@ class _PrayerLocationPickerPageState
     );
     // At rest where the choice already is (the map was moved there, or only
     // resized): its name, and the height the phone read, are kept.
-    if (place == (_selected ?? _start)) return;
+    if (place == (_selected ?? _start)?.rounded()) return;
     setState(() {
       _selected = place;
       _picked = null;

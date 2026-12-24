@@ -436,9 +436,12 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
               : null,
         ),
         // The map's makers are credited, as its licence asks.
-        const Align(
+        Align(
           alignment: AlignmentDirectional.bottomStart,
-          child: AppMapCredit(),
+          // A preview takes no press, so it says the words outright.
+          child: widget.preview
+              ? const AppMapCredit.open()
+              : const AppMapCredit(),
         ),
       ],
     );

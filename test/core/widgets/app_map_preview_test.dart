@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:flutter_map/flutter_map.dart' as osm;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
@@ -59,4 +62,45 @@ void main() {
       expect(locate.top, greaterThan(enlarge.bottom + AppTokens.spaceLarge));
     });
   }
+
+  testWidgets('OpenStreetMap\'s credit is read without a press', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          googleMapsAvailableProvider.overrideWith((ref) => false),
+          mapTileProviderProvider.overrideWithValue(_BlankTiles()),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: AppMapPreview(
+              point: (latitude: 30, longitude: 31),
+              openTooltip: 'open',
+              onOpen: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('OpenStreetMap'), findsOneWidget);
+    expect(find.byIcon(Icons.info_outline), findsNothing);
+  });
+}
+
+class _BlankTiles extends osm.TileProvider {
+  static final _pixel = base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+  );
+
+  @override
+  ImageProvider getImage(
+    osm.TileCoordinates coordinates,
+    osm.TileLayer options,
+  ) => MemoryImage(_pixel);
 }

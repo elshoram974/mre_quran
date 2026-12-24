@@ -1,10 +1,7 @@
 import 'dart:async';
-import 'dart:ui' show Locale;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/maps/place_name_provider.dart';
-import '../../settings/application/settings_provider.dart';
 import '../data/location_source.dart';
 import '../domain/prayer_times.dart';
 import 'prayer_provider.dart';
@@ -60,13 +57,21 @@ class VisitPlace extends AsyncNotifier<PrayerPlace?> {
   /// Whose page it is.
   final PlaceOwner owner;
 
-  /// How far a fix may lie from the saved place and still go by its name.
-  static const double _sameNameKm = 0.3;
+  /// How far the mosques' place may be from a fix and still be kept: every
+  /// move of it is a search over the network.
+  static const double _sameSearchKm = 0.1;
+
+  /// The place picked on the map while the page is open. A fix asked for
+  /// before it was picked must not replace it, however late it comes.
+  PrayerPlace? _picked;
 
   @override
   Future<PrayerPlace?> build() async {
     final fix = await ref.watch(locationSourceProvider).current();
-    if (fix == null || !ref.mounted) return null;
+    if (!ref.mounted) return null;
+    if (_picked case final picked?) return picked;
+    if (fix == null) return null;
+    _clearProblem();
     return _settle(fix);
   }
 
@@ -79,7 +84,7 @@ class VisitPlace extends AsyncNotifier<PrayerPlace?> {
   /// Reads the phone again when the app is come back to; a place picked on
   /// the map stays.
   void refresh() {
-    if (state.value?.picked != true) ref.invalidateSelf();
+    if (_picked == null) ref.invalidateSelf();
   }
 
   /// Takes a fix from the person's tap, asking for permission if needed.
@@ -87,6 +92,8 @@ class VisitPlace extends AsyncNotifier<PrayerPlace?> {
   Future<bool> take() async {
     final source = ref.read(locationSourceProvider);
     final held = state.value;
+    final picked = _picked;
+    _picked = null;
     state = const AsyncLoading<PrayerPlace?>();
     final fix = await source.current(ask: true);
     final problem = fix == null ? await source.problem() : LocationProblem.none;
@@ -98,55 +105,47 @@ class VisitPlace extends AsyncNotifier<PrayerPlace?> {
               ? LocationProblem.noFix
               : problem,
         );
-    state = AsyncData(fix == null ? held : await _settle(fix));
-    return fix != null;
+    if (fix == null) {
+      _picked = picked;
+      state = AsyncData(held);
+      return false;
+    }
+    final settled = await _settle(fix);
+    if (ref.mounted) state = AsyncData(settled);
+    return true;
   }
 
   /// Uses [place], picked on the map.
   Future<void> choose(PrayerPlace place) async {
-    final settled = await _settle(place);
-    if (ref.mounted) state = AsyncData(settled);
+    // Before any wait: a read under way looks here when it ends.
+    _picked = place;
+    _clearProblem();
+    state = AsyncData(place);
+    await _settle(place);
   }
 
-  /// Gives [place] a name it may go by, saves it, and asks for one if it has
-  /// none.
+  void _clearProblem() =>
+      ref.read(locationProblemProvider.notifier).set(LocationProblem.none);
+
+  /// Saves [place] as [owner]'s own and returns what was saved. The mosques'
+  /// is rounded as every saved place is, and stays put while the phone is
+  /// within [_sameSearchKm] of it; the Qibla's is as exact as it came.
   Future<PrayerPlace> _settle(PrayerPlace place) async {
-    final saved = await ref.read(ownPlaceProvider(owner).future);
-    var named = place;
-    if (named.name == null &&
-        saved != null &&
-        saved.distanceKm(place) <= _sameNameKm &&
-        saved.nameLanguage == _language) {
-      named = place.withName(
-        saved.name,
-        language: saved.nameLanguage,
-        source: saved.nameSource,
-      );
+    var kept = place;
+    if (owner == PlaceOwner.mosques) {
+      final saved = await ref.read(ownPlaceProvider(owner).future);
+      kept =
+          saved != null &&
+              !saved.picked &&
+              !place.picked &&
+              saved.distanceKm(place) <= _sameSearchKm
+          ? saved.withTakenAt(place.takenAt)
+          : place.rounded();
     }
     if (ref.mounted) {
-      unawaited(ref.read(ownPlaceProvider(owner).notifier).keep(named));
-      if (named.name == null) unawaited(_name(named));
+      unawaited(ref.read(ownPlaceProvider(owner).notifier).keep(kept));
     }
-    return named;
-  }
-
-  String get _language => ref.read(settingsProvider).value?.localeCode ?? 'ar';
-
-  Future<void> _name(PrayerPlace place) async {
-    final code = _language;
-    final name = await ref.read(placeNameSourceProvider).nameOf((
-      latitude: place.latitude,
-      longitude: place.longitude,
-    ), Locale(code));
-    // Still the place asked about.
-    if (name == null || !ref.mounted || state.value != place) return;
-    final named = state.value!.withName(
-      name.text,
-      language: code,
-      source: name.source,
-    );
-    state = AsyncData(named);
-    unawaited(ref.read(ownPlaceProvider(owner).notifier).keep(named));
+    return kept;
   }
 }
 

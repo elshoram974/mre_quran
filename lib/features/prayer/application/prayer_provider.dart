@@ -448,14 +448,14 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
   /// (D-234). Where it has one, nothing changes.
   Future<void> adopt(PrayerPlace place) async {
     final current = await future;
-    if (current.place != null) return;
+    if (!ref.mounted || current.place != null) return;
     final taken = place.rounded();
     unawaited(_repository.savePlace(taken));
     await _apply(
       current.settings.copyWith(automaticLocation: !taken.picked),
       taken,
     );
-    _nameLater(taken);
+    if (ref.mounted) _nameLater(taken);
   }
 
   /// Reads the device location for a map preview without saving it.
