@@ -394,9 +394,9 @@ class RailLayout extends StatelessWidget {
     final inColumn = railInSystemColumn(context);
     final inset = sideInsets(context).start;
     final room = railWidth + 2 * margin;
-    final start = inColumn
-        ? math.max(0.0, math.min(margin, (inset - railWidth) / 2))
-        : inset + margin;
+    // In the column it keeps the same room from the window's edge, even where
+    // that makes it wider than the column.
+    final start = inColumn ? margin : inset + margin;
     // What the rail takes of the window at its side, its inset included.
     final taken = inColumn ? math.max(inset, room) : inset + room;
     return Stack(

@@ -3711,8 +3711,9 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
   it hides and shows anyway.
 - **Decision:** replaces D-156. Where the start edge's inset is wider than the end one by `systemColumnMinWidth` or
   more on a large window (`railInSystemColumn`), the rail stands at the start edge inside that column, centred
-  vertically, under the status items. Over the Mushaf it takes only what it needs past the column.
-- **Not checked:** on the simulator's unfolded screen; widget tests only.
+  vertically, under the status items, with `RailLayout.margin` from the window's edge (the owner's report,
+  2026-12-24: centring it in the column left almost none). Over the Mushaf it takes only what it needs past the column.
+- **Checked:** on the simulator's unfolded screen.
 
 ## D-232: each store picture is kept once, in app_assets/screens_mockup
 

@@ -466,7 +466,8 @@ void main() {
           expect(rail.right, lessThan(page.left));
         } else {
           expect(rail.center.dx, greaterThan(column));
-          expect(rail.right, lessThanOrEqualTo(size.width));
+          // Off the window's edge, as anywhere else.
+          expect(size.width - rail.right, closeTo(RailLayout.margin, 0.5));
         }
         expect(rail.overlaps(page), isFalse);
         expect(page.center.dx, closeTo(size.width / 2, 1));
