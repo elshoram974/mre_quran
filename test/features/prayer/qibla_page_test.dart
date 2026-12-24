@@ -49,7 +49,8 @@ final _cairoField = magneticField(
 
 /// A phone lying level, and one leaning with its right edge up.
 const _level = PhoneTilt(angle: 2, dx: 0.02, dy: -0.02, level: true);
-const _tilted = PhoneTilt(angle: 40, dx: 0.64, dy: 0, level: false);
+const _tilted = PhoneTilt(angle: 70, dx: 0.94, dy: 0, level: false);
+const _leaning = PhoneTilt(angle: 40, dx: 0.64, dy: 0, level: false);
 
 /// A compass the test turns, and tilts, by hand.
 class _FakeCompass implements CompassSource {
@@ -278,6 +279,59 @@ void main() {
     await tester.tap(find.text('استخدم موقعي'));
     await tester.pumpAndSettle();
     expect(find.byType(QiblaCompass), findsOneWidget);
+  });
+
+  testWidgets('points from where the phone is now, not the saved place', (
+    tester,
+  ) async {
+    // 500 m east of the Kaaba saved, now 600 m west of it: the other way.
+    final saved = PrayerPlace(21.4225, 39.8310);
+    final now = PrayerPlace(21.4225, 39.8204);
+    await _pump(
+      tester,
+      _FakeCompass(),
+      repository: MemoryPrayerRepository()
+        ..place = saved
+        ..settings = const PrayerSettings(automaticLocation: true),
+      location: FakeLocationSource(quietResult: now),
+    );
+    expect(
+      tester.widget<QiblaCompass>(find.byType(QiblaCompass)).qibla,
+      closeTo(qiblaBearing(now), 0.01),
+    );
+  });
+
+  testWidgets('a phone held at an angle may face the Qibla', (tester) async {
+    final compass = _FakeCompass();
+    await _pump(tester, compass, place: _cairo);
+    compass.reads(cairoQibla - _cairoField.declination, tilt: _leaning);
+    await tester.pumpAndSettle();
+    expect(find.text('أنت تواجه القبلة'), findsOneWidget);
+  });
+
+  testWidgets('a tap on where it is from takes the place again', (
+    tester,
+  ) async {
+    final now = PrayerPlace(24.4672, 39.6112);
+    final repository = MemoryPrayerRepository()..place = _cairo;
+    final location = FakeLocationSource(requestResult: now);
+    await _pump(
+      tester,
+      _FakeCompass(),
+      repository: repository,
+      location: location,
+    );
+    expect(find.text('الاتجاه من مكانك المحفوظ'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('qiblaSource')));
+    await tester.tap(find.byKey(const ValueKey('qiblaSource')));
+    await tester.pumpAndSettle();
+    expect(find.text('الاتجاه من موقعك الحالي'), findsOneWidget);
+    expect(
+      tester.widget<QiblaCompass>(find.byType(QiblaCompass)).qibla,
+      closeTo(qiblaBearing(now), 0.01),
+    );
+    // The place the prayer times use is as it was.
+    expect(repository.place, _cairo);
   });
 
   testWidgets('shows the Qibla angle and which way to turn', (tester) async {
@@ -605,11 +659,17 @@ void main() {
       );
       await tester.pump(AppTokens.loaderDelay);
       expect(find.bySemanticsLabel('Loading…'), findsOneWidget);
-      expect(find.textContaining('Hold the phone flat'), findsOneWidget);
+      expect(_guard(tester).inert, isTrue);
       expect(tester.takeException(), isNull);
       repository.gate.complete();
       await tester.pumpAndSettle();
       expect(find.textContaining('south-east'), findsWidgets);
+      expect(tester.takeException(), isNull);
+      await tester.scrollUntilVisible(
+        find.textContaining('Hold the phone flat'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(tester.takeException(), isNull);
       handle.dispose();
     });
@@ -1001,7 +1061,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('You are facing the Qibla'), findsOneWidget);
       await tester.scrollUntilVisible(
-        find.textContaining('from your saved place'),
+        find.textContaining('Worked out on your phone'),
         200,
         scrollable: find.byType(Scrollable).first,
       );
@@ -1080,8 +1140,12 @@ void main() {
     testWidgets('a phone with no compass is warned too: a hand compass does '
         'not work there either', (tester) async {
       await _pump(tester, _NoCompass(), place: besidePole);
-      expect(find.textContaining('لا يوجد في هذا الجهاز حساس'), findsOneWidget);
       expect(find.textContaining(blackout), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.textContaining('لا يوجد في هذا الجهاز حساس'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
     });
 
     testWidgets('English LTR in dark mode with large text on a small phone', (

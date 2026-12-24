@@ -39,6 +39,9 @@ class _SlowLocation implements LocationSource {
     quietReads++;
     return fix.future;
   }
+
+  @override
+  Future<PrayerPlace?> current({bool ask = false}) => quiet();
 }
 
 final _saved = PrayerPlace(

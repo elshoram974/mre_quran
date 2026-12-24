@@ -5,7 +5,9 @@ import 'package:meta/meta.dart';
 
 import '../../../core/time/ticking_clock.dart';
 import '../data/compass_platform.dart';
+import '../data/location_source.dart';
 import '../domain/magnetic_field.dart';
+import '../domain/prayer_times.dart';
 import '../domain/qibla.dart';
 import 'prayer_provider.dart';
 
@@ -129,6 +131,49 @@ final compassSourceProvider = Provider<CompassSource>(
 final compassReadingProvider = StreamProvider.autoDispose<CompassReading>(
   (ref) => ref.watch(compassSourceProvider).readings(),
 );
+
+/// Where the phone is now, for the Qibla while its page is open, or null:
+/// taken as it opens where location is already allowed, whatever place the
+/// prayer times use, else when the person asks ([QiblaFix.take]).
+final qiblaFixProvider =
+    AsyncNotifierProvider.autoDispose<QiblaFix, PrayerPlace?>(QiblaFix.new);
+
+/// Owns [qiblaFixProvider].
+class QiblaFix extends AsyncNotifier<PrayerPlace?> {
+  @override
+  Future<PrayerPlace?> build() => ref.watch(locationSourceProvider).current();
+
+  /// Takes a fix from the person's tap, asking for permission if needed. The
+  /// place saved for prayer times is left as it is. Returns whether one came.
+  Future<bool> take() async {
+    final source = ref.read(locationSourceProvider);
+    final held = state.value;
+    state = const AsyncLoading<PrayerPlace?>();
+    final place = await source.current(ask: true);
+    final problem = place == null
+        ? await source.problem()
+        : LocationProblem.none;
+    if (!ref.mounted) return place != null;
+    ref
+        .read(locationProblemProvider.notifier)
+        .set(
+          place == null && problem == LocationProblem.none
+              ? LocationProblem.noFix
+              : problem,
+        );
+    state = AsyncData(place ?? held);
+    return place != null;
+  }
+}
+
+/// Where the Qibla is worked out from: the fix just taken, else the saved
+/// place. The saved one may be a kilometre behind, which is the same place for
+/// prayer times and not for a direction near the Kaaba.
+final qiblaPlaceProvider = Provider.autoDispose<PrayerPlace?>((ref) {
+  final saved = ref.watch(prayerProvider.select((state) => state.value?.place));
+  if (saved == null) return null;
+  return ref.watch(qiblaFixProvider).value ?? saved;
+});
 
 /// The Earth's magnetic field at the person's saved place today, from the
 /// World Magnetic Model, or null while there is no place. Worked out once

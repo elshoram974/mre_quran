@@ -1637,7 +1637,29 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get qiblaPlaceNote => 'تُحسب على هاتفك من مكانك المحفوظ.';
+  String get qiblaFromHere => 'الاتجاه من موقعك الحالي';
+
+  @override
+  String get qiblaFromSaved => 'الاتجاه من مكانك المحفوظ';
+
+  @override
+  String get qiblaLocating => 'جارٍ تحديد موقعك…';
+
+  @override
+  String qiblaAccuracy(String meters) {
+    return 'دقة الموقع نحو $meters متر';
+  }
+
+  @override
+  String qiblaTakenAt(String date, String time) {
+    return 'حُدد يوم $date الساعة $time';
+  }
+
+  @override
+  String get qiblaTapToUpdate => 'اضغط لتحديث موقعك';
+
+  @override
+  String get qiblaPlaceNote => 'تُحسب على هاتفك.';
 
   @override
   String get compassNorth => 'الشمال';

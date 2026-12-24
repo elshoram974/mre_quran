@@ -2836,10 +2836,46 @@ abstract class AppLocalizations {
   /// **'This device has no compass sensor. The dial shows the Qibla measured from true north: find north by the sun or on a map, then turn by that angle. On a magnetic compass the Qibla is at {degrees}°.'**
   String qiblaNoSensor(String degrees);
 
+  /// Qibla page: where the direction is from.
+  ///
+  /// In en, this message translates to:
+  /// **'From where you are now'**
+  String get qiblaFromHere;
+
+  /// Qibla page: where the direction is from.
+  ///
+  /// In en, this message translates to:
+  /// **'From your saved place'**
+  String get qiblaFromSaved;
+
+  /// Qibla page: where the direction is from.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding where you are…'**
+  String get qiblaLocating;
+
+  /// Qibla page: where the direction is from.
+  ///
+  /// In en, this message translates to:
+  /// **'Location accurate to about {meters} m'**
+  String qiblaAccuracy(String meters);
+
+  /// Qibla page: where the direction is from.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken on {date} at {time}'**
+  String qiblaTakenAt(String date, String time);
+
+  /// Qibla page: where the direction is from.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to update your location'**
+  String get qiblaTapToUpdate;
+
   /// No description provided for @qiblaPlaceNote.
   ///
   /// In en, this message translates to:
-  /// **'Worked out on your phone from your saved place.'**
+  /// **'Worked out on your phone.'**
   String get qiblaPlaceNote;
 
   /// No description provided for @compassNorth.

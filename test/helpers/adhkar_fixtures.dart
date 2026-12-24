@@ -445,6 +445,9 @@ class FakeLocationSource implements LocationSource {
     quietReads++;
     return quietResult;
   }
+
+  @override
+  Future<PrayerPlace?> current({bool ask = false}) => ask ? request() : quiet();
 }
 
 /// Names places from a fixed answer, and counts the asks.

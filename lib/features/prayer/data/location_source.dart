@@ -39,6 +39,12 @@ abstract interface class LocationSource {
   /// Returns a rounded place only when permission is already given and
   /// location is on. Never asks, and never makes the phone show a dialog.
   Future<PrayerPlace?> quiet();
+
+  /// As [quiet], but a fix taken now rather than one the phone had lately:
+  /// near the Kaaba a direction turns with a few hundred metres.
+  /// The place is not rounded. With [ask] the permission is asked for; call
+  /// it so only from the person's tap.
+  Future<PrayerPlace?> current({bool ask = false});
 }
 
 /// [LocationSource] over `geolocator`, respecting the person's accuracy choice.
@@ -51,14 +57,16 @@ class GeolocatorLocationSource implements LocationSource {
   const GeolocatorLocationSource();
 
   @override
-  Future<PrayerPlace?> request() async {
+  Future<PrayerPlace?> request() => _asking();
+
+  Future<PrayerPlace?> _asking({bool exact = false}) async {
     try {
       if (!await Geolocator.isLocationServiceEnabled()) return null;
       var permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
       }
-      return await _read(permission, preferFresh: true);
+      return await _read(permission, preferFresh: true, exact: exact);
     } on Object catch (error) {
       AppLogger.debug('Location request failed: ${error.runtimeType}');
       return null;
@@ -96,7 +104,20 @@ class GeolocatorLocationSource implements LocationSource {
   }
 
   @override
-  Future<PrayerPlace?> quiet() async {
+  Future<PrayerPlace?> quiet() => _silently(preferFresh: false);
+
+  @override
+  Future<PrayerPlace?> current({bool ask = false}) async {
+    final place = ask
+        ? await _asking(exact: true)
+        : await _silently(preferFresh: true, exact: true);
+    return place;
+  }
+
+  Future<PrayerPlace?> _silently({
+    required bool preferFresh,
+    bool exact = false,
+  }) async {
     try {
       // Asking for a fix while location is switched off makes Android show
       // its own "turn on location" dialog. This runs each time the app
@@ -104,7 +125,8 @@ class GeolocatorLocationSource implements LocationSource {
       if (!await Geolocator.isLocationServiceEnabled()) return null;
       return await _read(
         await Geolocator.checkPermission(),
-        preferFresh: false,
+        preferFresh: preferFresh,
+        exact: exact,
       );
     } on Object catch (error) {
       AppLogger.debug('Location read failed: ${error.runtimeType}');
@@ -115,7 +137,10 @@ class GeolocatorLocationSource implements LocationSource {
   Future<PrayerPlace?> _read(
     LocationPermission permission, {
     required bool preferFresh,
+    bool exact = false,
   }) async {
+    PrayerPlace placeOf(Position position) =>
+        exact ? _exactPlaceOf(position) : _placeOf(position);
     if (permission != LocationPermission.whileInUse &&
         permission != LocationPermission.always) {
       return null;
@@ -134,7 +159,7 @@ class GeolocatorLocationSource implements LocationSource {
         cacheAge != null && cacheAge.abs() <= const Duration(minutes: 5)
         ? cached
         : null;
-    if (!preferFresh && usableCache != null) return _placeOf(usableCache);
+    if (!preferFresh && usableCache != null) return placeOf(usableCache);
     try {
       final position = await Geolocator.getCurrentPosition(
         locationSettings: LocationSettings(
@@ -148,11 +173,11 @@ class GeolocatorLocationSource implements LocationSource {
       // A fix just asked for that reads as from the future is new: the phone's
       // clock is behind.
       if (age <= const Duration(minutes: 5)) {
-        return _placeOf(position);
+        return placeOf(position);
       }
-      return usableCache == null ? null : _placeOf(usableCache);
+      return usableCache == null ? null : placeOf(usableCache);
     } on Object {
-      return usableCache == null ? null : _placeOf(usableCache);
+      return usableCache == null ? null : placeOf(usableCache);
     }
   }
 
@@ -162,5 +187,14 @@ class GeolocatorLocationSource implements LocationSource {
     position.latitude,
     position.longitude,
     altitude: position.altitude == 0 ? null : position.altitude,
+    takenAt: position.timestamp,
+  );
+
+  PrayerPlace _exactPlaceOf(Position position) => PrayerPlace.exact(
+    position.latitude,
+    position.longitude,
+    altitude: position.altitude == 0 ? null : position.altitude,
+    accuracy: position.accuracy > 0 ? position.accuracy : null,
+    takenAt: position.timestamp,
   );
 }

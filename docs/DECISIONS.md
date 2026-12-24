@@ -3723,3 +3723,15 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
   into a temporary folder when they upload, and `tool/validate_store_metadata.py` checks it directly.
 - The stores' icons moved beside the icon's masters in `app_assets/icon`; the feature graphic has no second copy.
 - Only the sizes a store requires are made (`tool/store_assets`).
+
+## D-233: The Qibla is worked out from where the phone is now (2026-12-24)
+
+- **Found:** the direction came from the saved place, and a fix within 1 km of it keeps the old one (right for prayer
+  times). In Makkah that can point the opposite way.
+- **Decision:** wherever location is allowed, whatever place the prayer times use, the Qibla page takes a fix,
+  unrounded, as it opens and when the app is come back to. A card says where the direction is from (the fix and its
+  accuracy, or the saved place and when it was taken) and a tap takes the place again, for the Qibla alone. The
+  distance to the Kaaba changes nothing (the owner): within tens of metres of it the fix's own error can turn the
+  angle, and the accuracy on the card is what says so.
+- **Tilt (supersedes D-076):** the phone need not be level; only one tilted past 60° is asked to be held flatter.
+- **Checked:** the bearing against a WGS84 geodesic at 22 places: within 0.25°. Not tried in Makkah or on a phone.

@@ -368,7 +368,11 @@ class _PrayerLocationPickerPageState
   Future<void> _selectSuggestion(PlaceSuggestion suggestion) async {
     final point = suggestion.point;
     if (point == null) return;
-    final place = PrayerPlace(point.latitude, point.longitude);
+    final place = PrayerPlace(
+      point.latitude,
+      point.longitude,
+      takenAt: DateTime.now(),
+    );
     final name = suggestion.label;
     final kept = suggestion.storableLabel != null;
     setState(() {
@@ -402,7 +406,11 @@ class _PrayerLocationPickerPageState
   void _selectCameraTarget() {
     final target = _cameraTarget;
     if (target == null || !_mapInteractionStarted) return;
-    final place = PrayerPlace(target.latitude, target.longitude);
+    final place = PrayerPlace(
+      target.latitude,
+      target.longitude,
+      takenAt: DateTime.now(),
+    );
     // At rest where the choice already is (the map was moved there, or only
     // resized): its name, and the height the phone read, are kept.
     if (place == (_selected ?? _start)) return;

@@ -123,6 +123,9 @@ class SavedPlaceOnly implements LocationSource {
   Future<PrayerPlace?> quiet() async => null;
 
   @override
+  Future<PrayerPlace?> current({bool ask = false}) async => null;
+
+  @override
   Future<PrayerPlace?> request() async => null;
 
   @override

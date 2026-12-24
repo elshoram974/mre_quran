@@ -43,11 +43,25 @@ class PrayerPlace {
     this.nameLanguage,
     this.nameSource,
     double? altitude,
+    this.accuracy,
+    this.takenAt,
   }) : latitude = (latitude * 10000).roundToDouble() / 10000,
        longitude = (longitude * 10000).roundToDouble() / 10000,
        altitude = altitude != null && altitude.isFinite
            ? altitude.roundToDouble()
            : null;
+
+  /// A fix as the phone gave it, not rounded: near the Kaaba eleven metres
+  /// turn a direction. It is for the Qibla and is never saved.
+  const PrayerPlace.exact(
+    this.latitude,
+    this.longitude, {
+    this.accuracy,
+    this.altitude,
+    this.takenAt,
+  }) : name = null,
+       nameLanguage = null,
+       nameSource = null;
 
   /// Reads a place saved by [toJson], or null.
   static PrayerPlace? tryFromJson(Object? json) {
@@ -76,8 +90,19 @@ class PrayerPlace {
           ? PlaceSource.values.asNameMap()[json['nameFrom']]
           : null,
       altitude: altitude is num ? altitude.toDouble() : null,
+      takenAt: json['at'] is int
+          ? DateTime.fromMillisecondsSinceEpoch(json['at']! as int)
+          : null,
     );
   }
+
+  /// How far off the phone said a fix just taken may be, in metres, or null
+  /// for any other place. Not saved, and not part of which place it is.
+  final double? accuracy;
+
+  /// When the phone or the map gave these coordinates, or null for a place
+  /// saved before that was kept. Not part of which place it is.
+  final DateTime? takenAt;
 
   /// Degrees north.
   final double latitude;
@@ -113,6 +138,7 @@ class PrayerPlace {
         nameLanguage: name == null ? null : language,
         nameSource: name == null ? null : source,
         altitude: altitude,
+        takenAt: takenAt,
       );
 
   /// The same place at [altitude] metres.
@@ -123,6 +149,7 @@ class PrayerPlace {
     nameLanguage: nameLanguage,
     nameSource: nameSource,
     altitude: altitude,
+    takenAt: takenAt,
   );
 
   /// The distance to [other] in kilometres, along the surface.
@@ -146,6 +173,7 @@ class PrayerPlace {
     if (name != null && nameLanguage != null) 'nameLang': nameLanguage,
     if (name != null && nameSource != null) 'nameFrom': nameSource!.name,
     if (altitude != null) 'alt': altitude,
+    if (takenAt != null) 'at': takenAt!.millisecondsSinceEpoch,
   };
 
   @override

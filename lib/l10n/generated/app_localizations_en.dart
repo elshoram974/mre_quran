@@ -1647,8 +1647,29 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get qiblaPlaceNote =>
-      'Worked out on your phone from your saved place.';
+  String get qiblaFromHere => 'From where you are now';
+
+  @override
+  String get qiblaFromSaved => 'From your saved place';
+
+  @override
+  String get qiblaLocating => 'Finding where you are…';
+
+  @override
+  String qiblaAccuracy(String meters) {
+    return 'Location accurate to about $meters m';
+  }
+
+  @override
+  String qiblaTakenAt(String date, String time) {
+    return 'Taken on $date at $time';
+  }
+
+  @override
+  String get qiblaTapToUpdate => 'Tap to update your location';
+
+  @override
+  String get qiblaPlaceNote => 'Worked out on your phone.';
 
   @override
   String get compassNorth => 'north';

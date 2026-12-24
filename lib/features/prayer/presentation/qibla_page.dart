@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart' show DateFormat;
 
 import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
@@ -13,11 +14,13 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_inert.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
+import '../../../core/widgets/app_tile_card.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/compass_provider.dart';
 import '../application/prayer_provider.dart';
 import '../domain/magnetic_field.dart';
+import '../domain/prayer_times.dart';
 import '../domain/qibla.dart';
 import 'prayer_labels.dart';
 import 'prayer_no_place.dart';
@@ -47,6 +50,10 @@ class QiblaPage extends ConsumerStatefulWidget {
   ConsumerState<QiblaPage> createState() => _QiblaPageState();
 }
 
+/// Whether a phone tilted [angle] degrees from flat still has a heading; one
+/// that cannot tell its tilt is taken at its word.
+bool _readable(double? angle) => angle == null || angle <= 60;
+
 /// What the page shows, so a change from one to another cross-fades.
 enum _View { compass, noPlace, error }
 
@@ -68,12 +75,37 @@ class _QiblaPageState extends ConsumerState<QiblaPage> {
     }
   }
 
+  /// A fix for the Qibla alone, from the person's tap.
+  Future<void> _take() async {
+    final came = await ref.read(qiblaFixProvider.notifier).take();
+    if (!came && mounted) await warnLocation(context, ref, retry: _take);
+  }
+
+  // A person who left and came back may have walked: read again.
+  late final AppLifecycleListener _lifecycle = AppLifecycleListener(
+    onResume: () => ref.invalidate(qiblaFixProvider),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle;
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final state = ref.watch(prayerProvider);
     final data = state.value;
-    final place = data?.place;
+    final place = ref.watch(qiblaPlaceProvider);
+    final fix = ref.watch(qiblaFixProvider);
+    final fixed = fix.value != null;
     final upright = canHoldOrientation(context);
     final Widget body;
     if (state.hasError) {
@@ -98,7 +130,15 @@ class _QiblaPageState extends ConsumerState<QiblaPage> {
       // Loading or loaded, it is the same compass: it comes alive in place.
       body = ContentContainer(
         key: const ValueKey(_View.compass),
-        child: _Compass(qibla: place == null ? null : qiblaBearing(place)),
+        child: _Compass(
+          qibla: place == null ? null : qiblaBearing(place),
+          source: _Source(
+            place: place,
+            fixed: fixed,
+            locating: fix.isLoading,
+            onTake: _take,
+          ),
+        ),
       );
     }
     return OrientationHoldScope(
@@ -106,7 +146,8 @@ class _QiblaPageState extends ConsumerState<QiblaPage> {
       child: AppPageScaffold(
         title: l10n.qiblaTitle,
         // Also while the place the person asked for is being read.
-        loading: state.isLoading || (_locating && place == null),
+        loading:
+            state.isLoading || fix.isLoading || (_locating && place == null),
         body: AnimatedSwitcher(
           duration: MediaQuery.disableAnimationsOf(context)
               ? Duration.zero
@@ -119,7 +160,10 @@ class _QiblaPageState extends ConsumerState<QiblaPage> {
 }
 
 class _Compass extends ConsumerWidget {
-  const _Compass({required this.qibla});
+  const _Compass({required this.qibla, required this.source});
+
+  /// Where the direction is from.
+  final Widget source;
 
   /// The Qibla's bearing, or null while the place is loading: everything is
   /// drawn in its place, inert.
@@ -196,6 +240,8 @@ class _Compass extends ConsumerWidget {
                 ),
                 const SizedBox(height: 8),
               ],
+              source,
+              const SizedBox(height: 8),
               if (noSensorNote != null)
                 AppNotice(noSensorNote)
               else ...[
@@ -273,7 +319,7 @@ class _Dial extends ConsumerWidget {
       heading: heading,
       // Facing the Qibla is only claimed of a level phone, or of one that
       // cannot tell how it is held, and only where the dial can be trusted.
-      aligned: trusted && (pointing ?? false) && (tilt?.level ?? true),
+      aligned: trusted && (pointing ?? false) && _readable(tilt?.angle),
       tilt: tilt,
       letters: letters,
       semanticLabel: semanticLabel,
@@ -305,15 +351,15 @@ class _TurnLine extends ConsumerWidget {
           );
     // Null where the phone cannot tell how it is held: nothing is asked of
     // it then.
-    final level = qibla == null
-        ? null
-        : ref.watch(phoneTiltProvider.select((tilt) => tilt?.level));
+    final readable =
+        qibla == null ||
+        ref.watch(phoneTiltProvider.select((tilt) => _readable(tilt?.angle)));
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final digits = ref.watch(digitsFormatterProvider);
     final pointing =
         qibla != null && (ref.watch(qiblaPointingProvider(qibla)) ?? false);
-    final aligned = trusted && pointing && (level ?? true);
+    final aligned = trusted && pointing && readable;
     return Semantics(
       // Said aloud when the phone comes round to the Qibla, not at every
       // degree on the way.
@@ -327,7 +373,7 @@ class _TurnLine extends ConsumerWidget {
             // Next to a magnetic pole.
             ? l10n.qiblaUnconfirmed
             : pointing
-            // Tilted, the dial cannot be trusted to the last few degrees.
+            // Stood upright, the top of the phone points nowhere on the ground.
             ? l10n.qiblaHoldFlat
             : turn > 0
             ? l10n.qiblaTurnRight(digits(turn.abs()))
@@ -363,6 +409,52 @@ class _FlatHint extends ConsumerWidget {
     return Semantics(
       liveRegion: true,
       child: level ? AppNotice(l10n.qiblaLevel, confirmed: true) : advice,
+    );
+  }
+}
+
+/// Where the direction is worked out from, how old or how exact that is, and
+/// the way to take the phone's place again. Keeping it is doing nothing.
+class _Source extends ConsumerWidget {
+  const _Source({
+    required this.place,
+    required this.fixed,
+    required this.locating,
+    required this.onTake,
+  });
+
+  /// Null while the saved place loads: the card is in its place already.
+  final PrayerPlace? place;
+  final bool fixed;
+  final bool locating;
+  final VoidCallback onTake;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final digits = ref.watch(displayDigitsFormatterProvider);
+    final language = Localizations.localeOf(context).languageCode;
+    final accuracy = place?.accuracy;
+    final takenAt = place?.takenAt;
+    // Always two lines, so nothing under the card moves as it fills.
+    final detail = fixed && accuracy != null
+        ? l10n.qiblaAccuracy(digits('${math.max(1, accuracy.round())}'))
+        : takenAt != null
+        ? l10n.qiblaTakenAt(
+            digits(DateFormat.yMMMd(language).format(takenAt)),
+            digits(DateFormat.jm(language).format(takenAt)),
+          )
+        : place?.name ?? ' ';
+    return AppTileCard(
+      key: const ValueKey('qiblaSource'),
+      icon: Icons.my_location,
+      title: locating
+          ? l10n.qiblaLocating
+          : fixed
+          ? l10n.qiblaFromHere
+          : l10n.qiblaFromSaved,
+      subtitle: '$detail\n${l10n.qiblaTapToUpdate}',
+      onTap: locating || place == null ? null : onTake,
     );
   }
 }
