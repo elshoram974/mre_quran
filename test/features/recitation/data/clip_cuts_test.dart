@@ -18,7 +18,6 @@ void main() {
   test('a file that ends with the next one starts stops there', () {
     for (final (surah, ayah, end) in [
       (18, 23, 8660),
-      (19, 30, 6740),
       (30, 4, 10970),
       (42, 32, 5610),
       (79, 23, 1100),

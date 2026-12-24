@@ -1,0 +1,64 @@
+import '../domain/ayah_clip.dart';
+import '../domain/reciter.dart';
+
+/// The ayahs whose file on EveryAyah cannot be played (D-230): empty, holding
+/// another ayah's words, or missing its own. Each is served from the app's own
+/// media host instead, cut from the same reader's recording of the surah, or
+/// copied from the file of the host that does hold its words.
+abstract final class RepairedClips {
+  /// Whether [clip] of [reciter] is served by the app itself.
+  static bool has(Reciter reciter, AyahClip clip) =>
+      sha256.containsKey('${reciter.id}/${clip.fileName.substring(0, 6)}');
+
+  /// The SHA-256 of each replacement, by reciter id and `SSSAAA`.
+  static const Map<String, String> sha256 = <String, String>{
+    'ajmi/029029':
+        'f56afbb2d8d86a6dd27e37dc2cf267219d5e8744191c8b4bcead0f5ffcf6a784',
+    'ajmi/033050':
+        '2fe0cdfec841f8314ec8337fed21c365e35d067da830ab55a54b2aabbcf69960',
+    'ajmi/034029':
+        '55b4c62e9981bbd3b67dc88e0dc00763b4e06f7aa01fc30951ef63e18a780e34',
+    'ajmi/037020':
+        '5d97d01229691ff9c5a4d60e0be8b881029caa53bebe4beef2270663454e285a',
+    'ajmi/074040':
+        'abeb115f75ede6c11df7ecf568ff5ee63dee28cd39a4dda4808fbcd8944a00b0',
+    'fares-abbad/007007':
+        '7653b1704fdfbd2c7fda5118ae52aa706fd1faa60661f391818461f2ca247173',
+    'minshawi-teacher/002286':
+        'e5d9de547e62072d00f6394d33e0bef0348d479bc47f92ff33560fc34e28465e',
+    'minshawi-teacher/039006':
+        'ebef51487973b354702a902f381e059ffd5a8cfa66add3cc73862c2db94394b7',
+    'minshawi-teacher/056079':
+        'f4bb7c4bc689e07e6b82bca93b43e427fd66baed84841974f7b2562cc0d4a6ca',
+    'minshawi-teacher/056080':
+        'd4c21cd4005aa4c7995eb04e27f15eec06876665afc4fb086d832ee985e68696',
+    'minshawi-teacher/056081':
+        'b3d6da5eb60b05aa43089d145426141feaa89db7177d63a6201be8c44d2e5d9e',
+    'minshawi-teacher/056082':
+        '6b8231a3b58e96dfa7bdd417e15d77d85f5bff5f30ce72b03bffd8baae01987f',
+    'minshawi-teacher/056083':
+        '3ba3e96116e947d1a27afcff9d2dd5f4427d368c24b207a6a2dbbff3b52d4fa5',
+    'minshawi-teacher/056084':
+        'e940eb776eb2991953bfad8feb093e4b35a6e7b1b05260502646ea6c9c7de59c',
+    'minshawi-teacher/056085':
+        '2282a41e99c524d9208773263f82cb4fda702b585b242cbce4c5c7af606c1494',
+    'minshawi-teacher/056086':
+        'f72fa3fbf310482b599eb5f32eafd5f3d17d380a5383dc5c3359c506346b1e67',
+    'minshawi-teacher/089029':
+        'cc86c8416befde659326e6a981280ba20dcc3bb3b3a543b09be7e69a09e7233c',
+    'minshawi-teacher/089030':
+        '1e93e3ea339c6bbf66c65ab86542351d024cb191e048bfa28440081fb7df8a39',
+    'warsh-jazaery/004012':
+        '0f0c07bf2feabd1efe008f0f13079265e6465f2af329573c4720b91049c8207f',
+    'warsh-jazaery/004013':
+        '5f42ac520e3ca6ba1e2ce80d5c840817f671f4f050cbdbb00cf221f6862f7dc3',
+    'warsh-jazaery/004014':
+        'c236af63887419d2d9dc95ee5d23a5c620a489710fa383684cf8fae1a89e6a51',
+    'warsh-jazaery/012094':
+        '93c2cdaab04f39a20eafdf5243148390c86bc94478ffafcbdea4c0600e879fea',
+    'warsh-jazaery/019030':
+        '6b27cfe21634ee03669e3f7ad1dd8023bd5fa706978d91010869ba77619bab89',
+    'warsh-jazaery/019031':
+        '02e08ac54491b4f1f0400d525c213cdc75e64abf3328fb91184c23714cb055ea',
+  };
+}

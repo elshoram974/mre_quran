@@ -33,6 +33,10 @@ abstract final class AppConfig {
   /// those whose original cannot be sought correctly (D-188).
   static const String hostedRecordingBase = '${mediaBase}recitations/';
 
+  /// The ayah files the app serves itself, `<folder>/SSSAAA.mp3`: those whose
+  /// file on [recitationBase] is empty or holds the wrong words (D-230).
+  static const String repairedClipBase = '${mediaBase}recitations/repairs/';
+
   /// QuranicAudio's copy of [recitationBase], asked when that one cannot
   /// give a recording (D-135).
   static const String quranicAudioBase =

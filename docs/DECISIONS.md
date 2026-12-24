@@ -3685,3 +3685,17 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
 - **EveryAyah:** `minshawi-teacher` 41:3 (19.398 s) carried the next ayah and is cut too. `muaiqly` 35:4 (8.245 s) and 56:80 (4.023 s) carried the next ayah and are cut (`ClipCuts`,
   as D-175).
 - **Not verified:** by ear.
+
+## D-230 — Broken ayah files are served by the app (2026-12-24)
+
+- **Fact:** some EveryAyah files cannot be played. `ajmi` 29:29, 33:50, 34:29, 37:20 and 74:40 are empty.
+  `minshawi-teacher` 39:6 holds the rest of the surah (41 minutes); 56:79–56:86 each hold the next ayah's words; 2:286
+  and 89:29 repeat the ayah before; 89:30 holds 89:29's words. `fares-abbad` 7:7 is a copy of 7:8. `warsh-jazaery`
+  4:12–4:14 each hold the words of two ayahs later; its 12:94 opens with the end of 12:93, and 19:30 and 19:31
+  overlap.
+- **Decision:** these 24 ayahs are played from `mre_quran_global/recitations/repairs/`, cut from the same reader's
+  surah recording, copied from the file that holds their words, or trimmed (`repaired_clips.dart`, with each SHA-256). Every
+  other file still comes from EveryAyah. Mirrors are not asked for them: they copy the fault or lack the file.
+- The D-175 cut of `warsh-jazaery` 19:30, which also dropped «وجعلني نبيا», is gone.
+- **Limit:** a copy already saved on a phone stays until the person removes that download.
+- **Checked:** the first and last words of each replacement, by transcription. Not by ear.

@@ -3,10 +3,15 @@ import '../domain/ayah_clip.dart';
 import '../domain/recitation_item.dart';
 import '../domain/reciter.dart';
 import 'reciters_catalogue.dart';
+import 'repaired_clips.dart';
 
 /// Where [clip] of [reciter] is on the server.
-Uri ayahClipUri(Reciter reciter, AyahClip clip) =>
-    Uri.parse('${AppConfig.recitationBase}${reciter.folder}/${clip.fileName}');
+Uri ayahClipUri(Reciter reciter, AyahClip clip) {
+  final base = RepairedClips.has(reciter, clip)
+      ? AppConfig.repairedClipBase
+      : AppConfig.recitationBase;
+  return Uri.parse('$base${reciter.folder}/${clip.fileName}');
+}
 
 /// Where the recording of the whole of [surah] by [reciter], whose recordings
 /// are one for each surah, is on the server: the app's own media host for a

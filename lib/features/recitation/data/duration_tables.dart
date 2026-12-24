@@ -7,7 +7,7 @@ const Map<String, String> durationTableSha256 = <String, String>{
       'fb1014988ceb736f1800b90b1f966a286559f17da700e18c40c81509d016b80f',
   'abdulbasit':
       'ab885328bfcc8efe45bad0a6e9b778f7eaf1e50b8c422498c02f34ab7e2e21ad',
-  'ajmi': '4cbe89ab373f40d86ecc5d36f3d07d508531f6e7ba8f655f31a15f225a8157d5',
+  'ajmi': '8d66374ad02c264f02e05a1557bf4e84c2f823907df8948b0d06f9f9c61710e9',
   'alafasy': 'eb4ba4001830bbb7c450843c9d562d71fb93af59977ced9935e933dbfe8280cb',
   'ali-jaber':
       '47e2abe7062e06df517e84c1f4f31505317dcef62e29623f6dde455f306d3727',
@@ -22,7 +22,7 @@ const Map<String, String> durationTableSha256 = <String, String>{
       '25e7e44887feea21679f45599fe97402e544c1d1bafcc37615483cd6cae2e964',
   'dussary': 'b7b527238b16d85c11f15e4f999b744decd8930f89a3babe18fe4011e9857398',
   'fares-abbad':
-      'a2a429f4f02ec96a380df2d37f41156165637b9c2499927180e0d3c3b8a17775',
+      '20209995defe0251127194c80c9d455b9c99d9157088dc77705719477cdc7aa0',
   'ghamdi': 'dbadf4cd5b09a5feec41003e406ddce9d7590f31c319b41ee8fbde320a4f03bc',
   'hudhaify':
       'e2bb0883f59c9f8d6ff40bd17566801fb8f86e14edfb89d56e27931ab82813f2',
@@ -36,7 +36,7 @@ const Map<String, String> durationTableSha256 = <String, String>{
   'minshawi-mujawwad':
       'e1725703120d10fe6c603359a756355cb72942b05db6d1aa30d03d1212a6f9a3',
   'minshawi-teacher':
-      'ab1ce2c4583809320c5eb428f36f338b4edc8593d98e9d103a4b0c668b6d207d',
+      'ec8bcd0c196a8df04bbb64f8ef88bbf560d1b32c7b29e165be9785e14a46c900',
   'minshawi':
       'a6fc514a72c44b91482548f7b745d55b3691068724788c09a246a74abf657309',
   'muaiqly': '3d46fb875dfaa7420599ae74258438dede2fe1b805820398982ece2a58f8c0ae',
@@ -61,5 +61,5 @@ const Map<String, String> durationTableSha256 = <String, String>{
   'warsh-husary':
       '89a902e337c7943df1c565cc2f615c0b15693bcc9a2367b1ecf8535fa77ddef0',
   'warsh-jazaery':
-      '9ade0c33380cb8855d35bc2293607b9af7df9cbe345e912ed3c516de4c0a94a5',
+      'd34fe46faf51fb49bb48b11d8ed54d7ff0b4687a004bd5d998ea77f6112f0ac0',
 };
