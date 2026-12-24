@@ -57,7 +57,7 @@ one in `reciters_catalogue.dart`.
 |---|---|---|---|---|---|---|
 | `qalon-hudhaify` | Qalun | Ali Al-Hudhaify | 75 | `ali-hudhaifi/r2` | 128 | `4d5eaa92cbe40e9ba4bb3439e9c0c18748d80ca24ea9846a6c7efb1610991179` |
 | `qalon-husary` | Qalun | Mahmoud Khalil Al-Husary | 270 | `mahmoud-husary/r5` | 128 | `32fad337ff9097bb5e6e657637df9d2b3375d2f1d977e13534035be6901aa296` |
-| `douri-saltani` | Ad-Douri | Muftah As-Sultany | 129 | `muftah-saltani/r1` | 128 | `cd3fc0cc181a86ccc55fc1b75dc13de23e24478758c6b0dfe2b3647948fb258c` |
+| `douri-saltani` | Ad-Douri | Muftah As-Sultany | 129 | `muftah-saltani/r1` | 128 | `d8b47f991d42e3f67a6ea28c74c6ecf3ecb44a1656e361329f790a8b22d85699` |
 | `douri-husary` | Ad-Douri | Mahmoud Khalil Al-Husary | 269 | `mahmoud-husary/r4` | 128 | `f6231bde62aaa8eb979ba8b87baf6c80ab834739d4af3b448276131ccf8e4e9a` |
 | `shubah-hudhaify` | Shu'ba | Ali Al-Hudhaify | 305 | `ali-hudhaifi/r3` | 96 (22.05 kHz) | `ab468a78ab8b783b8888f24aecb06227df94b3f4cdf5c7dc88388125dda1207f` |
 | `warsh-husary` | Warsh | Mahmoud Khalil Al-Husary | 120 | `mahmoud-husary/r3` | 64 | `028976adb2666aec76a966a5aef29ac1f145a86cf1d16c069ea8566bec96bf9e` |
