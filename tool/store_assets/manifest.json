@@ -92,18 +92,13 @@
   },
   "art": {
     "apple_header": [
-      "mushaf",
-      "prayer_times",
       "listening",
-      "adhkar"
+      "prayer_times"
     ],
     "apple_search": [
-      "mushaf",
-      "prayer_times",
       "listening",
-      "adhkar",
-      "night",
-      "tafsir"
+      "prayer_times",
+      "adhkar"
     ],
     "play_feature": [
       "mushaf",
@@ -196,7 +191,9 @@
       ],
       "apple_search": [
         "القرآن ومواقيت الصلاة",
-        "المصحف والتلاوة والأذان والأذكار"
+        "المصحف والتلاوة",
+        "مواقيت الصلاة",
+        "الأذكار"
       ],
       "play_feature": [
         "مصحفي",
@@ -210,7 +207,9 @@
       ],
       "apple_search": [
         "Quran and Prayer Times",
-        "Mushaf, recitation, adhan and adhkar"
+        "Mushaf and recitation",
+        "Prayer times",
+        "Adhkar"
       ],
       "play_feature": [
         "Mushafi",

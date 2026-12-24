@@ -42,8 +42,9 @@ are the sizes of Apple's "Required device sizes" list.
 Each has a folder a language (`ar`, `en-US`). `screens_mockup` is the only copy: fastlane reads it when it
 uploads. Never change a picture there by hand.
 
-In the header and search art the icon, name and line stay inside Apple's art safe area; the devices beside them may
-be cropped on a narrow screen.
+In the header and search art the devices are large and run off the bottom, so a screen reads at a glance. The header's
+icon, name and line, and the search art's headline and feature names, stay inside Apple's art safe area; the devices
+may be cropped on a narrow screen. A search caption is the headline followed by one feature name a device.
 
 Sources: Apple's [screenshot](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/)
 and [creative asset](https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications/)

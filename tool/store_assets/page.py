@@ -190,12 +190,14 @@ def _trio(target, locale, front, start_side, end_side):
             + fitted(front, target.frame, (w - width) / 2, h * .41, width, h * BOTTOM))
 
 
-def art_page(art, locale, shots, title, subtitle):
-    """A safe area in the middle gets the headline between devices; a full one,
-    text beside devices."""
-    centred = art.safe[2] / art.size[0] < 0.7
-    layout = _hero if centred else _banner
-    return document(art.size, locale, layout(art, locale, shots, title, subtitle))
+def art_page(art, locale, shots, title, *lines):
+    """A safe area in the middle gets the headline between devices (the header)
+    or above them (the search art); a full one, text beside devices."""
+    if art.safe[2] / art.size[0] >= 0.7:
+        layout = _banner
+    else:
+        layout = _header if art.size[1] / art.size[0] < 0.5 else _search
+    return document(art.size, locale, layout(art, locale, shots, title, *lines))
 
 
 def _star(cx, cy, size, stroke):
@@ -207,48 +209,73 @@ def _star(cx, cy, size, stroke):
         for angle in (0, 45))
 
 
-# (inner edge's distance from the safe area, width, centre from the canvas's
-# middle) of each device of one side, as shares of the canvas width, width and
-# height; the last is drawn in front.
-HEADER_SIDE = ((.118, .148, .03), (.012, .170, -.01))
-SEARCH_SIDE = ((.044, .140, -.23), (.044, .140, .23), (.012, .175, 0))
+def _leaning(shot, frame, x, y, width, degrees):
+    """`device`, turned about its own middle."""
+    centre = f"{x + width / 2}px {y + device_height(shot, frame, width) / 2}px"
+    return (f'<div style="position:absolute;left:0;top:0;transform-origin:{centre};'
+            f'transform:rotate({degrees}deg)">{device(shot, frame, x, y, width)}</div>')
 
 
-def _hero(art, locale, shots, title, subtitle):
-    """Icon, name and line in the safe area, whole devices on both sides of it.
+def _icon(size):
+    return (f'<img src="{ICON}" style="width:{size}px;height:{size}px;align-self:center;'
+            f'filter:drop-shadow(0 {size * .08}px {size * .12}px rgba(0,0,0,.35))">')
+
+
+def _header(art, locale, shots, title, subtitle):
+    """Icon, name and line in the safe area and one large device on each side,
+    running off the bottom so its screen reads at a glance.
 
     Nothing that must be read leaves the safe area: the devices are the
-    auxiliary art Apple may crop on a narrow screen. `shots` alternate sides,
-    starting with the reading-start one."""
+    auxiliary art Apple may crop on a narrow screen. The first shot stands on
+    the reading-start side."""
     canvas_w, canvas_h = art.size
     x, y, w, h = art.safe
     rtl = locale.startswith(RTL_LOCALES)
-    short = canvas_h / canvas_w < 0.5
-    side = HEADER_SIDE if short else SEARCH_SIDE
+    width, gap, top = canvas_w * .215, canvas_w * .018, canvas_h * .1
     parts = [_star(canvas_w / 2, y + h / 2, canvas_h * .78, canvas_w * .004)]
-    # One side's shots, reading-start first; its front device takes its first.
-    for start, own in ((True, shots[0::2]), (False, shots[1::2])):
-        on_left = start != rtl
-        ordered = own[1:] + own[:1]
-        for (gap, share, drop), shot in zip(side, ordered):
-            width = canvas_w * share
-            left = (x - canvas_w * gap - width if on_left
-                    else x + w + canvas_w * gap)
-            top = (canvas_h - device_height(shot, art.frame, width)) / 2 + canvas_h * drop
-            parts.append(device(shot, art.frame, left, top, width))
-    # The header holds the app's name alone, the search art a longer line.
-    icon = h * .28
-    title_px = min(w * (.125 if short else .092), h * .33)
-    sub_px = min(w * .044, h * .11)
-    gap_px = h * .03
+    for on_left, shot in zip((not rtl, rtl), shots):
+        left = x - gap - width if on_left else x + w + gap
+        parts.append(_leaning(shot, art.frame, left, top, width, -5 if on_left else 5))
     parts.append(
-        f'<div class="box" style="left:{x + w * .04}px;top:{y}px;width:{w * .92}px;height:{h}px;'
-        f'text-align:center">'
-        f'<img src="{ICON}" style="width:{icon}px;height:{icon}px;align-self:center;'
-        f'margin-bottom:{gap_px}px;filter:drop-shadow(0 {gap_px * .6}px {gap_px}px rgba(0,0,0,.35))">'
-        f'<div class="title fit" style="font-size:{title_px}px;line-height:{1.5 if rtl else 1.2}">'
-        f'{html.escape(title)}</div>'
-        f'<div class="sub fit" style="font-size:{sub_px}px">{html.escape(subtitle)}</div></div>')
+        f'<div class="box" style="left:{x + w * .03}px;top:{y}px;width:{w * .94}px;height:{h}px;'
+        f'text-align:center">{_icon(h * (.27 if rtl else .3))}'
+        f'<div class="title fit" style="font-size:{h * .31}px;margin-top:{h * .04}px;'
+        f'line-height:{1.5 if rtl else 1.15}">{html.escape(title)}</div>'
+        f'<div class="sub fit" style="font-size:{h * .1}px;margin-top:{h * .07 if rtl else 0}px">'
+        f'{html.escape(subtitle)}</div></div>')
+    return "".join(parts)
+
+
+def _search(art, locale, shots, title, *features):
+    """The headline, then a large device a feature, each named above it.
+
+    The names stay in the safe area and the screens run off the bottom; the
+    icon above the safe area is decoration."""
+    canvas_w, canvas_h = art.size
+    x, y, w, h = art.safe
+    rtl = locale.startswith(RTL_LOCALES)
+    width, gap = canvas_w * .262, canvas_w * .035
+    left = (canvas_w - 3 * width - 2 * gap) / 2
+    icon = canvas_h * .15
+    parts = [
+        _star(canvas_w / 2, y + h * .2, canvas_h * .62, canvas_w * .004),
+        f'<div class="box" style="left:{x}px;top:{y - icon * 1.15}px;width:{w}px;'
+        f'height:{icon}px">{_icon(icon)}</div>',
+        f'<div class="box" style="left:{x}px;top:{y}px;width:{w}px;height:{h * .34}px;text-align:center">'
+        f'<div class="title fit" style="font-size:{h * (.26 if rtl else .21)}px;line-height:{1.3 if rtl else 1.15}">'
+        f'{html.escape(title)}</div></div>']
+    # Reading order: the first stands at the reading-start side.
+    for place, (shot, feature) in enumerate(zip(shots, features)):
+        column = 2 - place if rtl else place
+        at = left + column * (width + gap)
+        drop = 0 if place == 1 else canvas_h * .03
+        parts.append(
+            f'<div class="box" style="left:{at}px;top:{y + h * .36 + drop}px;width:{width}px;'
+            f'height:{h * .15}px;text-align:center"><div class="fit" style="align-self:center;'
+            f'font-size:{h * .068}px;line-height:{1.3 if rtl else 1.4};padding:{"0 .9em .42em" if rtl else "0 .9em"};'
+            f'border-radius:999px;background:#E5C472;color:#0A2E21;white-space:nowrap">'
+            f'{html.escape(feature)}</div></div>')
+        parts.append(device(shot, art.frame, at, y + h * .55 + drop, width))
     return "".join(parts)
 
 
