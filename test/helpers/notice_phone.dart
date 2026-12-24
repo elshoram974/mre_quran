@@ -276,9 +276,9 @@ class ChannelAlarmClock extends FakePrayerAlarmPlatform {
   ) async => absent ? false : super.schedule(rings, config);
 
   @override
-  Future<void> cancelAll() async {
+  Future<void> cancelAll({List<String> alarmIds = const []}) async {
     if (cancelThrows) throw StateError('the alarm clock cannot cancel');
-    if (!absent) await super.cancelAll();
+    if (!absent) await super.cancelAll(alarmIds: alarmIds);
   }
 }
 

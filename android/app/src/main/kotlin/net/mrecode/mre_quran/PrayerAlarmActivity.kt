@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.text.format.DateFormat
@@ -43,6 +44,17 @@ class PrayerAlarmActivity : Activity() {
             )
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        show(intent)
+    }
+
+    /** Another alarm took over while this screen was up: it says that one. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        show(intent)
+    }
+
+    private fun show(intent: Intent) {
         alarm = JSONObject(intent.getStringExtra(PrayerAlarmService.EXTRA_ALARM) ?: "{}")
         config = JSONObject(intent.getStringExtra(PrayerAlarmService.EXTRA_CONFIG) ?: "{}")
         volumeKeys = config.optString("volumeKeys", "snooze")
@@ -125,6 +137,7 @@ class PrayerAlarmActivity : Activity() {
         /** The intent that shows [alarm]'s screen. */
         fun intent(context: Context, alarm: JSONObject, config: JSONObject): Intent =
             Intent(context, PrayerAlarmActivity::class.java)
+                .setData(Uri.parse("prayeralarm://screen/${Uri.encode(AlarmChain.keyOf(alarm))}"))
                 .putExtra(PrayerAlarmService.EXTRA_ALARM, alarm.toString())
                 .putExtra(PrayerAlarmService.EXTRA_CONFIG, config.toString())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)

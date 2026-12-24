@@ -33,12 +33,14 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                     intent.getLongExtra(PrayerAlarmScheduler.EXTRA_AT, 0),
                 )
             // Its snooze ended, or the person asked for it now.
-            PrayerAlarmScheduler.SNOOZE_ACTION, PrayerAlarmScheduler.RING_NOW_ACTION ->
-                PrayerAlarmScheduler.takeSnooze(context)?.let { (alarm, config) ->
-                    PrayerAlarmService.ringOrFallback(context, alarm, config)
-                }
+            PrayerAlarmScheduler.SNOOZE_ACTION, PrayerAlarmScheduler.RING_NOW_ACTION -> PrayerAlarmSnoozes.fire(
+                context,
+                intent.getStringExtra(PrayerAlarmScheduler.EXTRA_KEY).orEmpty(),
+                now = intent.action == PrayerAlarmScheduler.RING_NOW_ACTION,
+            )
             // The person put the snooze away: the alarm will not ring again.
-            PrayerAlarmScheduler.SNOOZE_STOP_ACTION -> PrayerAlarmScheduler.takeSnooze(context)
+            PrayerAlarmScheduler.SNOOZE_STOP_ACTION ->
+                PrayerAlarmSnoozes.remove(context, intent.getStringExtra(PrayerAlarmScheduler.EXTRA_KEY).orEmpty())
         }
     }
 

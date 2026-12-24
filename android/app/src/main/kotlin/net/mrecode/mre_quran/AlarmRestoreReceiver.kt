@@ -73,6 +73,6 @@ class AlarmRestoreReceiver : BroadcastReceiver() {
         PrayerSoonScheduler.chain.rearm(context)
         PrayerAlarmScheduler.chain.rearm(context)
         PrayerAlarmScheduler.rearmNotices(context)
-        PrayerAlarmScheduler.restoreSnooze(context, clockSet, atBoot)
+        PrayerAlarmSnoozes.restore(context, clockSet, atBoot)
     }
 }

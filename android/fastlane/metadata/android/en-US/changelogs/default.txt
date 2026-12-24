@@ -1,4 +1,5 @@
 New:
+• Prayer alarms come back after a snooze until you stop them.
 • The Qibla is worked out from where you are now, so it is more exact.
 • A small map on prayer times, Qibla and nearest mosque, each keeping its place.
 • Cleaner ayah starts and ends in recitation, and a steady seek bar.

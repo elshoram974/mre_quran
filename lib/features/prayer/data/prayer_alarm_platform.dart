@@ -82,6 +82,7 @@ class PrayerAlarmConfig {
     this.missedTitleMany = '',
     this.missedHint = '',
     this.missedChannelName = '',
+    this.alarmIds = const [],
   });
 
   /// The button that stops it.
@@ -146,8 +147,13 @@ class PrayerAlarmConfig {
   /// The notification channel of that notice.
   final String missedChannelName;
 
+  /// The alarms that are on: a ring of any other still to come back is let
+  /// go.
+  final List<String> alarmIds;
+
   /// The form the platform reads.
   Map<String, Object> toMap() => {
+    'alarmIds': alarmIds,
     'stopLabel': stopLabel,
     'snoozeLabel': snoozeLabel,
     'channelName': channelName,
@@ -187,8 +193,9 @@ abstract interface class PrayerAlarmPlatform {
   /// them; when it did not, they must come another way.
   Future<bool> schedule(List<PrayerAlarmRing> rings, PrayerAlarmConfig config);
 
-  /// Removes every ring.
-  Future<void> cancelAll();
+  /// Removes every ring. One that rang and was not stopped still comes back
+  /// when its alarm is among [alarmIds].
+  Future<void> cancelAll({List<String> alarmIds = const []});
 
   /// The single rings the person dismissed from the phone's «upcoming alarm»
   /// notice (Android), by their key, with the moment each was to ring. They
@@ -274,8 +281,8 @@ class ChannelPrayerAlarmPlatform implements PrayerAlarmPlatform {
   });
 
   @override
-  Future<void> cancelAll() async {
-    await _call('cancelAll');
+  Future<void> cancelAll({List<String> alarmIds = const []}) async {
+    await _call('cancelAll', alarmIds);
   }
 
   @override

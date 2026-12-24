@@ -17,6 +17,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
+import kotlin.math.abs
 
 /**
  * Calls [onPress] when a volume button is pressed while the adhan or a
@@ -45,6 +46,11 @@ import androidx.core.content.ContextCompat
  */
 internal class VolumeKeyStopper(
     private val context: Context,
+    /**
+     * Only a change of one step counts: a button moves one, while an output
+     * or another app setting the volume jumps.
+     */
+    private val singleSteps: Boolean = false,
     private val onPress: () -> Unit,
 ) {
     private var session: MediaSession? = null
@@ -74,7 +80,8 @@ internal class VolumeKeyStopper(
         override fun onReceive(context: Context, intent: Intent) {
             val stream = intent.getIntExtra(EXTRA_STREAM, -1)
             val value = intent.getIntExtra(EXTRA_VALUE, -1)
-            if (value == intent.getIntExtra(EXTRA_PREVIOUS, -1)) return
+            val previous = intent.getIntExtra(EXTRA_PREVIOUS, -1)
+            if (value == previous) return
             // The phone setting the volume of an output that just came or went.
             if (SystemClock.elapsedRealtime() - outputChanged < OUTPUT_SETTLE_MILLIS) {
                 if (stream == AudioManager.STREAM_MUSIC && mediaVolume >= 0) mediaVolume = value
@@ -83,6 +90,12 @@ internal class VolumeKeyStopper(
             if (stream == AudioManager.STREAM_MUSIC && mediaVolume >= 0) {
                 // Only the media volume being put back, below.
                 if (value == mediaVolume) return
+            }
+            if (singleSteps && previous >= 0 && abs(value - previous) > 1) {
+                if (stream == AudioManager.STREAM_MUSIC && mediaVolume >= 0) mediaVolume = value
+                return
+            }
+            if (stream == AudioManager.STREAM_MUSIC && mediaVolume >= 0) {
                 // A press moved the media volume (the silent track made media
                 // the stream the keys move): it goes back where it was.
                 try {

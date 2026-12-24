@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
 import android.media.MediaPlayer
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -28,9 +29,9 @@ import java.lang.ref.WeakReference
  * ([PrayerAlarmTone], the takbir by default), looped on the alarm's volume,
  * with vibration unless turned off, and a notice that fills the screen
  * ([PrayerAlarmActivity]) even over the lock screen, with Stop and Snooze.
- * The volume buttons snooze or stop it, as the person chose. It stops by
- * itself after [RING_MILLIS], and its notice stays, silent, so the alarm is
- * not missed unseen.
+ * The volume buttons snooze or stop it, as the person chose. Unanswered for
+ * [RING_MILLIS], it puts itself off and comes back, again and again, until
+ * the person stops it ([PrayerAlarmSnoozes]).
  */
 class PrayerAlarmService : Service() {
     private var player: MediaPlayer? = null
@@ -44,29 +45,40 @@ class PrayerAlarmService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_STOP -> {
-                // Also takes away the notice of an alarm that could only come as one.
-                extras(intent)?.let { (alarm, _) -> cancelNotice(this, alarm) }
-                finish(missed = false)
-            }
-            ACTION_SNOOZE -> snooze(extras(intent))
-            else -> {
-                val alarm = JSONObject(intent?.getStringExtra(EXTRA_ALARM) ?: "{}")
-                val config = JSONObject(intent?.getStringExtra(EXTRA_CONFIG) ?: "{}")
-                // A second alarm replaces the first.
-                release()
-                if (!foreground(notice(this, alarm, config, ringing = true))) {
-                    postFallback(this, alarm, config)
-                    stopSelf()
-                    return START_NOT_STICKY
-                }
-                ringing = alarm to config
-                playing = WeakReference(this)
-                ring(alarm, config)
-                main.postDelayed({ finish(missed = true) }, RING_MILLIS)
+            ACTION_STOP -> extras(intent)?.let { (alarm, _) -> stop(alarm) }
+            ACTION_SNOOZE -> extras(intent)?.let { (alarm, config) -> snooze(alarm, config) }
+            else -> extras(intent)?.let { (alarm, config) ->
+                arrive(alarm, config, intent?.getBooleanExtra(EXTRA_SNOOZED, false) == true)
             }
         }
+        if (ringing == null) stopSelf()
         return START_NOT_STICKY
+    }
+
+    /** A ring came: it is heard, or put off when it is a snooze and another alarm rings. */
+    private fun arrive(alarm: JSONObject, config: JSONObject, snoozed: Boolean) {
+        val current = ringing
+        val key = AlarmChain.keyOf(alarm)
+        val currentKey = current?.let { AlarmChain.keyOf(it.first) }
+        if (current != null && SnoozeRules.arrival(currentKey, key, snoozed) == SnoozeRules.Arrival.PUT_OFF) {
+            PrayerAlarmSnoozes.snooze(this, alarm, config)
+            // Each start of a sound service is to be answered with its notice.
+            foreground(notice(this, current.first, current.second))
+            return
+        }
+        // A second alarm takes over, and the first comes back later.
+        if (current != null && currentKey != key) PrayerAlarmSnoozes.snooze(this, current.first, current.second)
+        release()
+        ringing = null
+        if (!foreground(notice(this, alarm, config))) {
+            postFallback(this, alarm, config)
+            return
+        }
+        ringing = alarm to config
+        playing = WeakReference(this)
+        PrayerAlarmSnoozes.ringStarted(this, alarm, config)
+        ring(alarm, config)
+        main.postDelayed({ ringOut() }, RING_MILLIS)
     }
 
     /**
@@ -85,16 +97,26 @@ class PrayerAlarmService : Service() {
         false
     }
 
-    /**
-     * Puts the ringing alarm off for the snooze length, and stops it. [fallback]
-     * is the alarm of a notice that rang with no service (see [postFallback]).
-     */
-    private fun snooze(fallback: Pair<JSONObject, JSONObject>? = null) {
-        (ringing ?: fallback)?.let { (alarm, config) ->
-            cancelNotice(this, alarm)
-            PrayerAlarmScheduler.snooze(this, alarm, config, config.optInt("snoozeMinutes", 10))
-        }
-        finish(missed = false)
+    /** Stops [alarm] for good; another one ringing is not touched. */
+    private fun stop(alarm: JSONObject) {
+        val key = AlarmChain.keyOf(alarm)
+        PrayerAlarmSnoozes.remove(this, key)
+        // Also the notice of an alarm that could only come as one.
+        cancelNotice(this, alarm)
+        if (ringing?.let { AlarmChain.keyOf(it.first) } == key) finish()
+    }
+
+    /** Puts [alarm] off for the snooze length; it stops ringing if it is the one heard. */
+    private fun snooze(alarm: JSONObject, config: JSONObject) {
+        cancelNotice(this, alarm)
+        PrayerAlarmSnoozes.snooze(this, alarm, config)
+        if (ringing?.let { AlarmChain.keyOf(it.first) } == AlarmChain.keyOf(alarm)) finish()
+    }
+
+    /** Nobody answered: put off, unless its alarm was removed while it rang. */
+    private fun ringOut() {
+        val (alarm, config) = ringing ?: return
+        if (PrayerAlarmSnoozes.has(this, AlarmChain.keyOf(alarm))) snooze(alarm, config) else finish()
     }
 
     private fun extras(intent: Intent?): Pair<JSONObject, JSONObject>? {
@@ -105,16 +127,10 @@ class PrayerAlarmService : Service() {
     private fun ring(alarm: JSONObject, config: JSONObject) {
         // With no sound at all the vibration and the screen still wake the
         // person.
-        loader = PrayerAlarmTone.load(this, alarm.optJSONObject("tone"), looping = true) {
-            player = it
-            try {
-                it.start()
-            } catch (_: IllegalStateException) {
-            }
-        }
+        play(alarm.optJSONObject("tone"))
         when (config.optString("volumeKeys", "snooze")) {
-            "snooze" -> volumeKeys = VolumeKeyStopper(this) { main.post { snooze() } }.also { it.start() }
-            "stop" -> volumeKeys = VolumeKeyStopper(this) { main.post { finish(missed = false) } }.also { it.start() }
+            "snooze" -> volumeKeys = stopper { snooze(alarm, config) }
+            "stop" -> volumeKeys = stopper { stop(alarm) }
         }
         if (!config.optBoolean("vibrate", true)) return
         vibrator = (
@@ -130,6 +146,28 @@ class PrayerAlarmService : Service() {
             } else {
                 @Suppress("DEPRECATION")
                 it.vibrate(VIBRATION, 0)
+            }
+        }
+    }
+
+    private fun stopper(onPress: () -> Unit) =
+        VolumeKeyStopper(this, singleSteps = true) { main.post(onPress) }.also { it.start() }
+
+    /** Plays [tone] in a loop; a player that fails on the way gives way to the takbir. */
+    private fun play(tone: JSONObject?) {
+        loader = PrayerAlarmTone.load(this, tone, looping = true) { ready ->
+            player = ready
+            ready.setOnErrorListener { failed, _, _ ->
+                if (player === failed) {
+                    failed.release()
+                    player = null
+                    if (tone != null) play(null)
+                }
+                true
+            }
+            try {
+                ready.start()
+            } catch (_: IllegalStateException) {
             }
         }
     }
@@ -152,14 +190,12 @@ class PrayerAlarmService : Service() {
         volumeKeys = null
     }
 
-    /** Stops ringing; when [missed] (it rang out), its notice stays, silent. */
-    private fun finish(missed: Boolean) {
+    /** Stops the sound and takes the screen away. */
+    private fun finish() {
         if (playing?.get() === this) playing = null
-        val rang = ringing
         ringing = null
         release()
         stopForeground(STOP_FOREGROUND_REMOVE)
-        if (missed && rang != null) postMissed(this, rang.first, rang.second)
         PrayerAlarmActivity.close()
         stopSelf()
     }
@@ -182,21 +218,27 @@ class PrayerAlarmService : Service() {
         private const val SNOOZE_REQUEST = 7_005_997
         private const val SCREEN_REQUEST = 7_005_996
 
-        /** How long it rings before it stops by itself. */
-        private const val RING_MILLIS = 10 * 60_000L
+        private const val EXTRA_SNOOZED = "snoozed"
+
+        /** How long it rings before it puts itself off. */
+        const val RING_MILLIS = 10 * 60_000L
 
         private val VIBRATION = longArrayOf(0, 800, 800)
 
         @Volatile
         private var playing: WeakReference<PrayerAlarmService>? = null
 
+        /** The key of the ring the service is sounding, or null. */
+        fun ringingKey(): String? = playing?.get()?.ringing?.let { AlarmChain.keyOf(it.first) }
+
         /** Starts ringing [alarm] now. Throws if the system will not allow it. */
-        fun start(context: Context, alarm: JSONObject, config: JSONObject) {
+        fun start(context: Context, alarm: JSONObject, config: JSONObject, snoozed: Boolean = false) {
             ContextCompat.startForegroundService(
                 context,
                 Intent(context, PrayerAlarmService::class.java)
                     .putExtra(EXTRA_ALARM, alarm.toString())
-                    .putExtra(EXTRA_CONFIG, config.toString()),
+                    .putExtra(EXTRA_CONFIG, config.toString())
+                    .putExtra(EXTRA_SNOOZED, snoozed),
             )
         }
 
@@ -207,13 +249,15 @@ class PrayerAlarmService : Service() {
         fun command(context: Context, action: String, alarm: JSONObject, config: JSONObject): Intent =
             Intent(context, PrayerAlarmService::class.java)
                 .setAction(action)
+                // So one alarm's buttons never act on another's.
+                .setData(Uri.parse("prayeralarm://command/${Uri.encode(AlarmChain.keyOf(alarm))}"))
                 .putExtra(EXTRA_ALARM, alarm.toString())
                 .putExtra(EXTRA_CONFIG, config.toString())
 
         /** Rings [alarm], or when the system will not let a service start, as the loudest notice there is. */
-        fun ringOrFallback(context: Context, alarm: JSONObject, config: JSONObject) {
+        fun ringOrFallback(context: Context, alarm: JSONObject, config: JSONObject, snoozed: Boolean = false) {
             try {
-                start(context, alarm, config)
+                start(context, alarm, config, snoozed)
             } catch (_: Exception) {
                 postFallback(context, alarm, config)
             }
@@ -223,7 +267,8 @@ class PrayerAlarmService : Service() {
          * The alarm could not start its service (the phone gave the app no
          * exact-alarm permission, so a service may not start from the
          * background): it comes as a notice on the alarm sound that fills the
-         * screen where it may, with Stop and Snooze, until it is answered.
+         * screen where it may, with Stop and Snooze. Its sound goes on until it
+         * is answered or has rung out, and it comes back like any other.
          */
         fun postFallback(context: Context, alarm: JSONObject, config: JSONObject) {
             val manager = context.getSystemService(NotificationManager::class.java)
@@ -246,10 +291,12 @@ class PrayerAlarmService : Service() {
                     },
                 )
             }
-            manager.notify(
-                alarm.optInt("id", NOTICE_ID),
-                notice(context, alarm, config, ringing = true, channel = FALLBACK_CHANNEL_ID),
-            )
+            PrayerAlarmSnoozes.ringStarted(context, alarm, config)
+            // Taken away first: a notice updated in place makes no sound.
+            cancelNotice(context, alarm)
+            val notice = notice(context, alarm, config, channel = FALLBACK_CHANNEL_ID)
+            notice.flags = notice.flags or Notification.FLAG_INSISTENT
+            manager.notify(alarm.optInt("id", NOTICE_ID), notice)
         }
 
         /** Takes [alarm]'s notice away. */
@@ -257,17 +304,10 @@ class PrayerAlarmService : Service() {
             context.getSystemService(NotificationManager::class.java).cancel(alarm.optInt("id", NOTICE_ID))
         }
 
-        /** Shows [alarm]'s notice without sound: it rang out, or could not ring. */
-        fun postMissed(context: Context, alarm: JSONObject, config: JSONObject) {
-            context.getSystemService(NotificationManager::class.java)
-                .notify(alarm.optInt("id", NOTICE_ID), notice(context, alarm, config, ringing = false))
-        }
-
         private fun notice(
             context: Context,
             alarm: JSONObject,
             config: JSONObject,
-            ringing: Boolean,
             channel: String = CHANNEL_ID,
         ): Notification {
             val manager = context.getSystemService(NotificationManager::class.java)
@@ -298,42 +338,38 @@ class PrayerAlarmService : Service() {
                 .setWhen(alarm.optLong("at", System.currentTimeMillis()))
                 .setShowWhen(true)
                 .setOnlyAlertOnce(true)
-                .setSilent(!ringing)
-                .setOngoing(ringing)
+                .setOngoing(true)
                 .apply { if (channel == FALLBACK_CHANNEL_ID) setTimeoutAfter(RING_MILLIS) }
-                .setAutoCancel(!ringing)
                 .setContentIntent(open)
-            if (ringing) {
-                val screen = PendingIntent.getActivity(
-                    context,
-                    SCREEN_REQUEST,
-                    PrayerAlarmActivity.intent(context, alarm, config),
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            val screen = PendingIntent.getActivity(
+                context,
+                SCREEN_REQUEST,
+                PrayerAlarmActivity.intent(context, alarm, config),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            builder
+                .setFullScreenIntent(screen, true)
+                .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+                .addAction(
+                    0,
+                    config.optString("stopLabel", "Stop"),
+                    PendingIntent.getService(
+                        context,
+                        STOP_REQUEST,
+                        command(context, ACTION_STOP, alarm, config),
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                    ),
                 )
-                builder
-                    .setFullScreenIntent(screen, true)
-                    .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-                    .addAction(
-                        0,
-                        config.optString("stopLabel", "Stop"),
-                        PendingIntent.getService(
-                            context,
-                            STOP_REQUEST,
-                            command(context, ACTION_STOP, alarm, config),
-                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-                        ),
-                    )
-                    .addAction(
-                        0,
-                        config.optString("snoozeLabel", "Snooze"),
-                        PendingIntent.getService(
-                            context,
-                            SNOOZE_REQUEST,
-                            command(context, ACTION_SNOOZE, alarm, config),
-                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-                        ),
-                    )
-            }
+                .addAction(
+                    0,
+                    config.optString("snoozeLabel", "Snooze"),
+                    PendingIntent.getService(
+                        context,
+                        SNOOZE_REQUEST,
+                        command(context, ACTION_SNOOZE, alarm, config),
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                    ),
+                )
             return builder.build()
         }
     }

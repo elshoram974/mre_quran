@@ -4,6 +4,7 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
@@ -46,18 +47,23 @@ internal class AlarmChain(
      * do for what is already fresh.
      */
     fun schedule(context: Context, alarms: JSONArray, config: JSONObject) {
-        clear(context)
+        // The new plan goes over the old one: the alarm armed stays until the
+        // next is, so there is no moment with none.
+        val preferences = preferences(context)
+        val old = if (preferences.contains(ARMED)) preferences.getInt(ARMED, 0) else null
+        if (old == null) cancelArmed(context)
         val now = System.currentTimeMillis()
         val future = JSONArray()
         for (index in 0 until alarms.length()) {
             val alarm = alarms.getJSONObject(index)
             if (alarm.getLong("at") > now) future.put(alarm)
         }
-        preferences(context).edit()
+        forgetArmed(preferences.edit())
             .putString(STORED, JSONObject().put("alarms", future).put("config", config).toString())
             .apply()
         notePlanned(context, now)
         armAll(context)
+        if (old != null && (!preferences.contains(ARMED) || preferences.getInt(ARMED, 0) != old)) cancel(context, old)
     }
 
     /** Removes every alarm and the one that is armed: nothing is to be planned. */
@@ -258,10 +264,17 @@ internal class AlarmChain(
     /** Takes every stored alarm and the armed one away, keeping when it was planned. */
     private fun clear(context: Context) {
         cancelArmed(context)
-        preferences(context).edit()
-            .remove(STORED).remove(ARMED).remove(ARMED_AT).remove(ARMED_ELAPSED).remove(ARMED_BOOT)
-            .remove(LEGACY_HANDLED).remove(PASSED)
-            .apply()
+        forgetArmed(preferences(context).edit()).remove(STORED).apply()
+    }
+
+    private fun forgetArmed(editor: SharedPreferences.Editor): SharedPreferences.Editor = editor
+        .remove(ARMED).remove(ARMED_AT).remove(ARMED_ELAPSED).remove(ARMED_BOOT)
+        .remove(LEGACY_HANDLED).remove(PASSED)
+
+    private fun cancel(context: Context, id: Int) {
+        val manager = context.getSystemService(AlarmManager::class.java)
+        manager.cancel(pending(context, id, backup = false))
+        manager.cancel(pending(context, id, backup = true))
     }
 
     private fun cancelArmed(context: Context) {
@@ -270,9 +283,7 @@ internal class AlarmChain(
         if (preferences.contains(ARMED)) {
             // Only the next one is ever armed: one call, not one per alarm,
             // which kept the app's start waiting.
-            val id = preferences.getInt(ARMED, 0)
-            manager.cancel(pending(context, id, backup = false))
-            manager.cancel(pending(context, id, backup = true))
+            cancel(context, preferences.getInt(ARMED, 0))
         } else {
             // Stored before the armed one was noted: each is cancelled, once.
             val alarms = read(context)?.getJSONArray("alarms")
@@ -307,11 +318,16 @@ internal class AlarmChain(
         val manager = context.getSystemService(AlarmManager::class.java)
         val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || manager.canScheduleExactAlarms()
         if (exact) {
-            armExact(context, manager, at, pending(context, id, backup = false))
-            manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending(context, id, backup = true))
-        } else {
-            manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending(context, id, backup = false))
+            try {
+                armExact(context, manager, at, pending(context, id, backup = false))
+                manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending(context, id, backup = true))
+                return
+            } catch (_: SecurityException) {
+                // Taken back between the question and the call.
+            }
         }
+        manager.cancel(pending(context, id, backup = true))
+        manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending(context, id, backup = false))
     }
 
     private fun pending(context: Context, id: Int, backup: Boolean): PendingIntent = PendingIntent.getBroadcast(

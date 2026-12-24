@@ -24,7 +24,11 @@ internal object SchedulingChannels {
         // The daily job that keeps the alerts going without the app opened.
         Replan.ensureDaily(context)
         MethodChannel(messenger, PLAN).setMethodCallHandler { call, result ->
-            if (call.method == "dropped") result.success(AlarmWitness.dropped(context)) else result.notImplemented()
+            if (call.method != "dropped") return@setMethodCallHandler result.notImplemented()
+            val dropped = AlarmWitness.dropped(context)
+            // The plans are made again from Dart; a ring not stopped yet is kept only here.
+            if (dropped) PrayerAlarmSnoozes.restore(context)
+            result.success(dropped)
         }
         MethodChannel(messenger, PRAYER_ALARM).setMethodCallHandler { call, result ->
             if (!answerPrayerAlarm(context, call, result)) result.notImplemented()
@@ -67,7 +71,8 @@ internal object SchedulingChannels {
                 result.success(null)
             }
             "cancelAll" -> {
-                PrayerAlarmScheduler.cancelAll(context)
+                val alarmIds = (call.arguments as? List<*>).orEmpty().mapNotNull { it as? String }
+                PrayerAlarmScheduler.cancelAll(context, alarmIds.toSet())
                 result.success(null)
             }
             "skipped" -> result.success(PrayerAlarmScheduler.skippedRings(context))

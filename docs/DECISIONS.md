@@ -3748,3 +3748,18 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
   tap anywhere on the map opens it to choose. No place name: the owner finds the map says it (supersedes the name on the card and on the mosques' heading).
 - **Supersedes** the parts of D-137, D-192, D-196 and D-233 that said the mosques' place is never read on opening or
   saved, and the Qibla's source card.
+
+## D-235: A prayer alarm comes back until it is stopped (2026-12-24)
+
+- **Asked by the owner:** an alarm that stops by itself after ten minutes is no alarm: it should put itself off and ring
+  again, as many times as it takes, and a new plan should go over the old one instead of cancelling everything first.
+- **Decision (Android):** a ring is kept as a snooze the moment it starts (`PrayerAlarmSnoozes`, one for each ring), due
+  after ten minutes and the snooze length. Stop takes it away; anything else, nobody answering, the system killing the
+  app, a force stop, a restart, brings it back. A ring of the same alarm's next day takes over from it. Removing or
+  switching off the alarm takes it away. A snooze due while another alarm rings is put off again; a new alarm takes
+  over and the one ringing comes back later.
+- **Also:** the notice that stands in when the service may not start repeats its sound; a volume change of more than one
+  step is not a press; `AlarmChain` arms the next alarm of a new plan before it cancels the old one.
+- **Supersedes:** ringing out into a silent notice (D-105, D-115). The «missed alarm» notice stays for a ring the phone
+  was off for.
+- **Not on iOS:** AlarmKit rings and snoozes by itself; the app is not told of an ignored one.

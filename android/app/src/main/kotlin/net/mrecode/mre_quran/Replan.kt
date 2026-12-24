@@ -127,6 +127,7 @@ internal object Replan {
      */
     fun daily(context: Context): Boolean {
         chains().forEach { it.armAll(context) }
+        PrayerAlarmSnoozes.restore(context)
         if (!planned(context)) return false
         val now = System.currentTimeMillis()
         // A plan dated in the future (the clock was set back since) is not fresh.

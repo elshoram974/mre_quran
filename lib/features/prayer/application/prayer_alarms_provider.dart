@@ -528,6 +528,10 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
         AppLogger.debug('Prayer alarm platform out of reach: not planned');
         return false;
       }
+      final on = [
+        for (final alarm in alarms)
+          if (alarm.enabled) alarm.id,
+      ];
       final now = ref.read(clockProvider)();
       final dismissed = await _repository.loadSkipped();
       final rings = place == null
@@ -548,7 +552,7 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
       }, now);
       if (rings.isEmpty) {
         if (handed.isNotEmpty) await _repository.saveNotices(const {});
-        await platform.cancelAll();
+        await platform.cancelAll(alarmIds: on);
         return true;
       }
       await ref.read(settingsProvider.future);
@@ -622,6 +626,7 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
             missedTitleMany: l10n.alarmsMissedTitle,
             missedHint: l10n.alarmMissedHint,
             missedChannelName: l10n.alarmMissedChannel,
+            alarmIds: on,
           ),
         );
         if (taken && defaultTargetPlatform == TargetPlatform.android) {
@@ -639,7 +644,7 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
         // the same id. A platform that cannot cancel them must not take the
         // notices with it.
         try {
-          await platform.cancelAll();
+          await platform.cancelAll(alarmIds: on);
         } on Object catch (error) {
           AppLogger.debug('Prayer alarm cancel failed: ${error.runtimeType}');
         }

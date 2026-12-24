@@ -66,8 +66,14 @@ class FakePrayerAlarmPlatform implements PrayerAlarmPlatform {
     return true;
   }
 
+  /// The alarms whose unstopped rings the last [cancelAll] kept.
+  List<String>? keptOnCancel;
+
   @override
-  Future<void> cancelAll() async => rings = [];
+  Future<void> cancelAll({List<String> alarmIds = const []}) async {
+    rings = [];
+    keptOnCancel = alarmIds;
+  }
 
   /// The rings dismissed from the phone's own notice.
   final Map<String, DateTime> skippedRings = {};

@@ -75,11 +75,15 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(h.alarmClock.rings, isNotEmpty);
+    // The phone is told which alarms are on: a ring not stopped yet of any
+    // other is let go (D-235).
+    expect(h.alarmClock.config?.alarmIds, ['a']);
     // The alarm's switch, above the alarm settings' vibration switch.
     await tester.tap(find.byType(Switch).first);
     await tester.pumpAndSettle();
     expect(h.alarms.alarms.single.enabled, isFalse);
     expect(h.alarmClock.rings, isEmpty);
+    expect(h.alarmClock.keptOnCancel, isEmpty);
     expect(find.textContaining('متوقف'), findsOneWidget);
   });
 
