@@ -51,7 +51,10 @@ def table(result: dict, starts: list[int]) -> bytes | None:
             if entry is None:
                 return None
             value = round(entry.get("ms", 0) / AYAH_UNIT_MS)
-            assert value <= 0xFFFF, f"{surah}:{ayah} is too long for the table"
+            if value > 0xFFFF:
+                # Far longer than any ayah: the host's file is wrong.
+                print(f"{surah}:{ayah} is too long for the table, left unknown")
+                value = 0
             units.append(value)
     return struct.pack("<6236H", *units)
 
