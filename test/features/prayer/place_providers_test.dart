@@ -119,6 +119,24 @@ void main() {
     },
   );
 
+  test(
+    'a place kept before the saved one is read is not undone by it',
+    () async {
+      repository.place = _cairo;
+      final container = open();
+
+      await container
+          .read(ownPlaceProvider(PlaceOwner.mosques).notifier)
+          .keep(_madinah);
+      await pumpEventQueue();
+
+      expect(
+        container.read(ownPlaceProvider(PlaceOwner.mosques)).value,
+        _madinah,
+      );
+    },
+  );
+
   test('an exact fix is kept exactly, and a picked mark with it', () {
     const fix = PrayerPlace.exact(21.422511, 39.826195, picked: true);
 

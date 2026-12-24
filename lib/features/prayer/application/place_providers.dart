@@ -36,6 +36,9 @@ class OwnPlace extends AsyncNotifier<PrayerPlace?> {
 
   /// Saves [place], and offers it to the adhan where it has none.
   Future<void> keep(PrayerPlace place) async {
+    // After the first read, which would otherwise come later and undo this.
+    await future;
+    if (!ref.mounted) return;
     state = AsyncData(place);
     await ref.read(prayerRepositoryProvider).saveOwnPlace(owner, place);
     if (!ref.mounted) return;
