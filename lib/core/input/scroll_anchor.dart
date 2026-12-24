@@ -45,7 +45,9 @@ class IosBinding extends WidgetsFlutterBinding {
   /// Starts the binding the app runs on: this one on iOS, the usual one
   /// elsewhere. Call it in place of [WidgetsFlutterBinding.ensureInitialized].
   static void start() {
-    if (defaultTargetPlatform == TargetPlatform.iOS) {
+    // A test's binding is already there, and a second one cannot be made.
+    if (defaultTargetPlatform == TargetPlatform.iOS &&
+        BindingBase.debugBindingType() == null) {
       _instance ??= IosBinding();
     } else {
       WidgetsFlutterBinding.ensureInitialized();
