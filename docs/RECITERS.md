@@ -55,12 +55,12 @@ one in `reciters_catalogue.dart`.
 
 | id | Reading | Sheikh | mp3quran read | folder | kb/s | timings SHA-256 |
 |---|---|---|---|---|---|---|
-| `qalon-hudhaify` | Qalun | Ali Al-Hudhaify | 75 | `ali-hudhaifi/r2` | 128 | `3b2f305ea79b50fe66293e8da6b0edc5daaf5b625d3c990a781ed539499000b3` |
-| `qalon-husary` | Qalun | Mahmoud Khalil Al-Husary | 270 | `mahmoud-husary/r5` | 128 | `099f13408397dc14482ccc13dacd4a824dc6d288aaab22d5796310e1c20bd650` |
+| `qalon-hudhaify` | Qalun | Ali Al-Hudhaify | 75 | `ali-hudhaifi/r2` | 128 | `4d5eaa92cbe40e9ba4bb3439e9c0c18748d80ca24ea9846a6c7efb1610991179` |
+| `qalon-husary` | Qalun | Mahmoud Khalil Al-Husary | 270 | `mahmoud-husary/r5` | 128 | `32fad337ff9097bb5e6e657637df9d2b3375d2f1d977e13534035be6901aa296` |
 | `douri-saltani` | Ad-Douri | Muftah As-Sultany | 129 | `muftah-saltani/r1` | 128 | `cd3fc0cc181a86ccc55fc1b75dc13de23e24478758c6b0dfe2b3647948fb258c` |
 | `douri-husary` | Ad-Douri | Mahmoud Khalil Al-Husary | 269 | `mahmoud-husary/r4` | 128 | `b7764952c56c6b59d0d714eca64b17d9e36d5e214238c5a04d1fddf0c3b690af` |
-| `shubah-hudhaify` | Shu'ba | Ali Al-Hudhaify | 305 | `ali-hudhaifi/r3` | 96 (22.05 kHz) | `e3b877d0cdea5a7d05c8970f7fa3be27dfc062d82b602e250ca6bf88e57e0250` |
-| `warsh-husary` | Warsh | Mahmoud Khalil Al-Husary | 120 | `mahmoud-husary/r3` | 64 | `e65dfacb851be06f19163155a7537fc97f7cffc30ff611003ce1b40543608971` |
+| `shubah-hudhaify` | Shu'ba | Ali Al-Hudhaify | 305 | `ali-hudhaifi/r3` | 96 (22.05 kHz) | `ab468a78ab8b783b8888f24aecb06227df94b3f4cdf5c7dc88388125dda1207f` |
+| `warsh-husary` | Warsh | Mahmoud Khalil Al-Husary | 120 | `mahmoud-husary/r3` | 64 | `028976adb2666aec76a966a5aef29ac1f145a86cf1d16c069ea8566bec96bf9e` |
 | `warsh-abdulbasit-surah` | Warsh | Abdulbasit Abdulsamad | 52 | `abdulbasit-abdulsamad/r2` | 32 | `9801455a696e21029f18db111ad6fc045bfdda54ba9e49ef9a1cc5ea77569e5a` |
 | `warsh-dosary-surah` | Warsh | Ibrahim Al-Dosary | 178 | `ibrahim-dosari/r1` | 40 | `914719f065f2f781a07fe9473ac1b89750204c2f9e5480fbc0e94f75b75e2fc2` |
 

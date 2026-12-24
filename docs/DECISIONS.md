@@ -3672,46 +3672,14 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
 - **Asked:** no stutter and no word of a neighbouring ayah in any reciter's voice.
 - **Found:** the starts of D-180 were moved to the nearest pause, which in places is the wrong one: an ayah then
   begins up to about 1.6 s early or late.
-- **Decision:** every boundary that is not in a clear, quiet pause, or whose ayahs' lengths do not fit their letters,
-  is checked against the reading's own text: the next ayah's first word is placed by forced alignment (torchaudio
-  MMS_FA), and a new start is taken only when Whisper, hearing each side on its own, finds the next ayah's words
-  after it and the last ayah's before it. Anything not proven is left as it was. The checking runs on the maker's
-  machine; nothing of it ships.
-- **Corrected so far:** `qalon-husary`, 14 starts (33 boundaries could not be proven either way).
-- **Corrected:** `shubah-hudhaify`, 9 starts (15 boundaries could not be proven either way).
-- **Corrected:** `warsh-husary`, 3 starts (32 boundaries could not be proven either way).
+- **Decision:** every boundary that is not in a clear, quiet pause, or whose ayahs' lengths do not fit their
+  letters, is checked against the reading's own text: the next ayah's first word is placed by forced alignment
+  (torchaudio MMS_FA), and a new start is taken only when the sound proves it: it lies in real silence that ends at
+  that word, and is at least 8 dB quieter than the old start. Whisper's agreement alone was tried and dropped: it
+  completes a clipped word, so it passed the old and the new start alike. Anything not proven is left as it was.
+  The checking runs on the maker's machine; nothing of it ships.
+- **Corrected:** `qalon-hudhaify` 314 starts, `qalon-husary` 3, `shubah-hudhaify` 9,
+  `warsh-husary` 1.
 - **EveryAyah:** `muaiqly` 35:4 (8.245 s) and 56:80 (4.023 s) carried the next ayah and are cut (`ClipCuts`,
   as D-175).
 - **Not verified:** by ear.
-
-## D-229: The player's bar stands still; recording lengths ship with the app (2026-12-24)
-
-- **Asked:** the seek slider must never jump.
-- **Found:** the queue's length was a sum of estimates, so it rescaled, and the thumb moved, with every recording
-  measured.
-- **Decision:**
-  - Lengths measured from the files ship in `assets/recitation/durations/<reciter id>.bin`, built by
-    `python3 tool/build_audio_durations.py ../audio_audit/results` from the audio audit (each file of EveryAyah and
-    mp3quran.net decoded on the maker's machine; only numbers ship, no audio). A file for each ayah: 6236 `uint16`
-    in 20 ms units (12.5 kB a reciter). A recording for each surah: 114 `uint32` in ms, which gives the last ayah its
-    length. SHA-256 of each in `duration_tables.dart`, which lists the reciters the audit had finished; run the tool
-    again as the audit goes on.
-  - A queue's lengths are read before it is shown, so it is laid out once.
-  - Each item keeps the length it was first laid out with in that queue. What the player says later replaces it only
-    when the thumb would not visibly move (0.5 % of the bar), or moves less than by stretching; else the time inside
-    the item is stretched over its place (the basmala and the ayah each over their own). A drag is stretched back to
-    the recording; a 15 s jump inside an ayah is 15 s of the recording. A saved file's size arriving after the first
-    layout replaces an estimate once.
-  - So for a reciter without a table the bar holds still, and the times beside it are approximate («≈»): the elapsed
-    one may run faster or slower than the clock.
-- **Decision, joins:** three places are loaded after the current one (was one), so a very short ayah does not leave
-  the next too late to buffer. A queue still grows (next surah, next lap) only when nothing is ahead.
-  - Read in the plugins' sources: on Android each clip is a `ClippingMediaPeriod`, and for MP3 (every frame a sync
-    sample, media3 1.9.2 `shouldKeepInitialDiscontinuity`) a clip that starts mid-file resets no renderer; a file
-    with a LAME `Info` header is sought by its constant bit rate, not its coarse table. On iOS an appended clip is a
-    second `AVPlayerItem`, sought to its start as it is attached and advanced to by `AVQueuePlayer`.
-  - **Not done:** playing contiguous ayahs of a surah recording as one source. A change of repeat, sleep or voice
-    mid-run would have to reload the playing clip, and the ayah would have to follow the position; neither can be
-    verified without a device. To be decided after listening on both.
-- **Not changed:** the bar still grows when auto-next brings the next surah.
-- **Not verified:** nothing was run on a device; no join has been heard.
