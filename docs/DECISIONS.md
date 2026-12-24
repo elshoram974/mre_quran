@@ -3680,6 +3680,7 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
   The checking runs on the maker's machine; nothing of it ships.
 - **Corrected:** `qalon-hudhaify` 314 starts, `qalon-husary` 3, `shubah-hudhaify` 9,
   `warsh-husary` 1.
+  Also `douri-husary` 4.
 - **EveryAyah:** `muaiqly` 35:4 (8.245 s) and 56:80 (4.023 s) carried the next ayah and are cut (`ClipCuts`,
   as D-175).
 - **Not verified:** by ear.
