@@ -49,8 +49,7 @@ final _cairoField = magneticField(
 
 /// A phone lying level, and one leaning with its right edge up.
 const _level = PhoneTilt(angle: 2, dx: 0.02, dy: -0.02, level: true);
-const _tilted = PhoneTilt(angle: 70, dx: 0.94, dy: 0, level: false);
-const _leaning = PhoneTilt(angle: 40, dx: 0.64, dy: 0, level: false);
+const _tilted = PhoneTilt(angle: 40, dx: 0.64, dy: 0, level: false);
 
 /// A compass the test turns, and tilts, by hand.
 class _FakeCompass implements CompassSource {
@@ -299,14 +298,6 @@ void main() {
       tester.widget<QiblaCompass>(find.byType(QiblaCompass)).qibla,
       closeTo(qiblaBearing(now), 0.01),
     );
-  });
-
-  testWidgets('a phone held at an angle may face the Qibla', (tester) async {
-    final compass = _FakeCompass();
-    await _pump(tester, compass, place: _cairo);
-    compass.reads(cairoQibla - _cairoField.declination, tilt: _leaning);
-    await tester.pumpAndSettle();
-    expect(find.text('أنت تواجه القبلة'), findsOneWidget);
   });
 
   testWidgets('a tap on where it is from takes the place again', (

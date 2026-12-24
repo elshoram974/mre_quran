@@ -3733,5 +3733,4 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
   accuracy, or the saved place and when it was taken) and a tap takes the place again, for the Qibla alone. The
   distance to the Kaaba changes nothing (the owner): within tens of metres of it the fix's own error can turn the
   angle, and the accuracy on the card is what says so.
-- **Tilt (supersedes D-076):** the phone need not be level; only one tilted past 60° is asked to be held flatter.
 - **Checked:** the bearing against a WGS84 geodesic at 22 places: within 0.25°. Not tried in Makkah or on a phone.

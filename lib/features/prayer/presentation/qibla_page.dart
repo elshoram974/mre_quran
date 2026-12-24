@@ -50,10 +50,6 @@ class QiblaPage extends ConsumerStatefulWidget {
   ConsumerState<QiblaPage> createState() => _QiblaPageState();
 }
 
-/// Whether a phone tilted [angle] degrees from flat still has a heading; one
-/// that cannot tell its tilt is taken at its word.
-bool _readable(double? angle) => angle == null || angle <= 60;
-
 /// What the page shows, so a change from one to another cross-fades.
 enum _View { compass, noPlace, error }
 
@@ -319,7 +315,7 @@ class _Dial extends ConsumerWidget {
       heading: heading,
       // Facing the Qibla is only claimed of a level phone, or of one that
       // cannot tell how it is held, and only where the dial can be trusted.
-      aligned: trusted && (pointing ?? false) && _readable(tilt?.angle),
+      aligned: trusted && (pointing ?? false) && (tilt?.level ?? true),
       tilt: tilt,
       letters: letters,
       semanticLabel: semanticLabel,
@@ -351,15 +347,15 @@ class _TurnLine extends ConsumerWidget {
           );
     // Null where the phone cannot tell how it is held: nothing is asked of
     // it then.
-    final readable =
+    final level =
         qibla == null ||
-        ref.watch(phoneTiltProvider.select((tilt) => _readable(tilt?.angle)));
+        (ref.watch(phoneTiltProvider.select((tilt) => tilt?.level)) ?? true);
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final digits = ref.watch(digitsFormatterProvider);
     final pointing =
         qibla != null && (ref.watch(qiblaPointingProvider(qibla)) ?? false);
-    final aligned = trusted && pointing && readable;
+    final aligned = trusted && pointing && level;
     return Semantics(
       // Said aloud when the phone comes round to the Qibla, not at every
       // degree on the way.
