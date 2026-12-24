@@ -1123,11 +1123,32 @@ class RecitationController extends Notifier<RecitationState>
       await _startAt(_first(state.index), ++_generation);
       return;
     }
-    if (state.index == 0) {
-      await _seekWithinItem(Duration.zero);
-      return;
-    }
+    if (state.index == 0) return _openBefore(item);
     await _startAt(_Slot(state.index - 1, 0, lap: _lap), ++_generation);
+  }
+
+  /// A surah queue begins where the listening did, so the ayah before its
+  /// first is not in it: the queue is made again from that ayah. A chosen
+  /// passage or a playlist holds only what was chosen, and restarts.
+  Future<void> _openBefore(RecitationItem item) async {
+    final metadata = _metadata;
+    if (metadata == null || !state.queue.continuesToNextSurah) {
+      return _seekWithinItem(Duration.zero);
+    }
+    List<RecitationItem> surahOf(int surah) => _divide(
+      RecitationQueue.surahItems(
+        item.reciter,
+        surah,
+        (s) => metadata.surahs[s - 1].ayahCount,
+      ),
+    ).items;
+    final here = surahOf(item.surah);
+    final at = here.indexWhere(
+      (i) => i.ayah == item.ayah && i.half == item.half,
+    );
+    if (at > 0) return _replaceQueue(here.sublist(at - 1));
+    if (item.surah == 1) return _seekWithinItem(Duration.zero);
+    return _replaceQueue([surahOf(item.surah - 1).last]);
   }
 
   // The part of the queue an item belongs to: its playlist entry, else its
@@ -1219,14 +1240,19 @@ class RecitationController extends Notifier<RecitationState>
     if (item == null || metadata == null || surah > metadata.surahs.length) {
       return;
     }
-    final autoplay = !_paused;
     final whole = RecitationQueue.forSurah(
       item.reciter,
       surah,
       (s) => metadata.surahs[s - 1].ayahCount,
       continueIntoNext: true,
     );
-    final queue = whole.withItems(_divide(whole.items).items);
+    await _replaceQueue(_divide(whole.items).items);
+  }
+
+  /// Plays [items] as a surah queue that goes on, paused when paused.
+  Future<void> _replaceQueue(List<RecitationItem> items) async {
+    final autoplay = !_paused;
+    final queue = RecitationQueue(items, continuesToNextSurah: true);
     final generation = ++_generation;
     await _loadLengths(queue);
     if (_stale(generation)) return;

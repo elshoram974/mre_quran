@@ -362,6 +362,39 @@ void main() {
     expect(current().index, 0);
   });
 
+  test('previous goes to the ayah before where listening began', () async {
+    build();
+    await controller().playFromAyah(const AyahRef(2, 3));
+    await _pump();
+
+    // Late in the ayah it restarts it, and pressed again there goes back.
+    engine.tick(const Duration(seconds: 5));
+    await controller().previous();
+    expect(current().item!.ayah, 3);
+    await controller().previous();
+    await _pump();
+    expect(current().item!.ayah, 2);
+    expect(current().status, RecitationStatus.playing);
+
+    // It goes on from there as before.
+    await controller().next();
+    await _pump();
+    expect(current().item!.ayah, 3);
+  });
+
+  test('previous at a surah\'s first ayah goes to the one before', () async {
+    build();
+    await controller().playSurah(3);
+    await _pump();
+
+    await controller().previous();
+    await _pump();
+    expect((current().item!.surah, current().item!.ayah), (2, 286));
+    await controller().next();
+    await _pump();
+    expect((current().item!.surah, current().item!.ayah), (3, 1));
+  });
+
   test('repeat plays each ayah N times', () async {
     build(initial: const RecitationPrefs(repeat: 2));
     await controller().playQueue(ayahs(2));
