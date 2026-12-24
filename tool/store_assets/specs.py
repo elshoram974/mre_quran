@@ -6,7 +6,7 @@ from dataclasses import dataclass
 @dataclass(frozen=True)
 class Shots:
     size: tuple
-    raw: str            # folder under app_assets/store/raw
+    raw: str            # folder under build/store_raw
     frame: str          # a key of page.FRAMES
     count: tuple        # (min, max) per language
     max_bytes: int

@@ -71,7 +71,7 @@ language unless the owner asks.
 
 ## Screenshots and graphics
 
-- Captured from the real app with `tool/store_screenshots.py` into `app_assets/store/raw/`, then put in a device
+- Captured from the real app with `tool/store_screenshots.py` into `build/store_raw/` (not committed), then put in a device
   frame with a caption by `tool/store_assets/render.py`, which writes the store folders. A capture itself is never
   drawn or edited, and no store picture is made or changed by hand.
 - Only the sizes a store asks for are made (`tool/store_assets/README.md`): iPhone with a medium Dynamic Island

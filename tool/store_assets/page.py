@@ -221,9 +221,22 @@ def _icon(size):
             f'filter:drop-shadow(0 {size * .08}px {size * .12}px rgba(0,0,0,.35))">')
 
 
-def _header(art, locale, shots, title, subtitle):
-    """Icon, name and line in the safe area and one large device on each side,
-    running off the bottom so its screen reads at a glance.
+def _pills(x, y, width, row, size, features, rtl):
+    """The app's features as two rows of pills, each row centred."""
+    half = (len(features) + 1) // 2
+    pill = (f'<div style="font-size:{size}px;line-height:{1.3 if rtl else 1.4};'
+            f'padding:{"0 .8em .42em" if rtl else "0 .8em"};border-radius:999px;'
+            f'background:#E5C472;color:#0A2E21;white-space:nowrap">')
+    return "".join(
+        f'<div style="position:absolute;left:{x}px;top:{y + number * row}px;width:{width}px;'
+        f'display:flex;justify-content:center;gap:{size * .45}px">'
+        + "".join(f'{pill}{html.escape(name)}</div>' for name in names) + '</div>'
+        for number, names in enumerate((features[:half], features[half:])))
+
+
+def _header(art, locale, shots, title, *features):
+    """Icon, name and features in the safe area and one large device on each
+    side, running off the bottom so its screen reads at a glance.
 
     Nothing that must be read leaves the safe area: the devices are the
     auxiliary art Apple may crop on a narrow screen. The first shot stands on
@@ -237,20 +250,21 @@ def _header(art, locale, shots, title, subtitle):
         left = x - gap - width if on_left else x + w + gap
         parts.append(_leaning(shot, art.frame, left, top, width, -5 if on_left else 5))
     parts.append(
-        f'<div class="box" style="left:{x + w * .03}px;top:{y}px;width:{w * .94}px;height:{h}px;'
-        f'text-align:center">{_icon(h * (.27 if rtl else .3))}'
-        f'<div class="title fit" style="font-size:{h * .31}px;margin-top:{h * .04}px;'
-        f'line-height:{1.5 if rtl else 1.15}">{html.escape(title)}</div>'
-        f'<div class="sub fit" style="font-size:{h * .1}px;margin-top:{h * .07 if rtl else 0}px">'
-        f'{html.escape(subtitle)}</div></div>')
+        f'<div class="box" style="left:{x}px;top:{y - h * .12}px;width:{w}px;height:{h * .27}px">'
+        f'{_icon(h * .27)}</div>'
+        f'<div class="box" style="left:{x}px;top:{y + h * .18}px;width:{w}px;height:{h * .48}px;'
+        f'text-align:center"><div class="title fit" style="font-size:{h * (.36 if rtl else .3)}px;'
+        f'line-height:{1.25 if rtl else 1.15}">{html.escape(title)}</div></div>')
+    parts.append(_pills(x, y + h * .74, w, h * .18, h * .08, features, rtl))
     return "".join(parts)
 
 
 def _search(art, locale, shots, title, *features):
-    """The headline, then a large device a feature, each named above it.
+    """The headline and the features, then three large devices.
 
-    The names stay in the safe area and the screens run off the bottom; the
-    icon above the safe area is decoration."""
+    The words stay in the safe area and the screens run off the bottom; the
+    icon above the safe area is decoration. The first shot stands on the
+    reading-start side."""
     canvas_w, canvas_h = art.size
     x, y, w, h = art.safe
     rtl = locale.startswith(RTL_LOCALES)
@@ -261,21 +275,14 @@ def _search(art, locale, shots, title, *features):
         _star(canvas_w / 2, y + h * .2, canvas_h * .62, canvas_w * .004),
         f'<div class="box" style="left:{x}px;top:{y - icon * 1.15}px;width:{w}px;'
         f'height:{icon}px">{_icon(icon)}</div>',
-        f'<div class="box" style="left:{x}px;top:{y}px;width:{w}px;height:{h * .34}px;text-align:center">'
-        f'<div class="title fit" style="font-size:{h * (.26 if rtl else .21)}px;line-height:{1.3 if rtl else 1.15}">'
-        f'{html.escape(title)}</div></div>']
-    # Reading order: the first stands at the reading-start side.
-    for place, (shot, feature) in enumerate(zip(shots, features)):
+        f'<div class="box" style="left:{x}px;top:{y - h * .02}px;width:{w}px;height:{h * .34}px;'
+        f'text-align:center"><div class="title fit" style="font-size:{h * (.25 if rtl else .2)}px;'
+        f'line-height:{1.25 if rtl else 1.15}">{html.escape(title)}</div></div>',
+        _pills(x, y + h * .34, w, h * .14, h * .064, features, rtl)]
+    for place, shot in enumerate(shots):
         column = 2 - place if rtl else place
-        at = left + column * (width + gap)
         drop = 0 if place == 1 else canvas_h * .03
-        parts.append(
-            f'<div class="box" style="left:{at}px;top:{y + h * .36 + drop}px;width:{width}px;'
-            f'height:{h * .15}px;text-align:center"><div class="fit" style="align-self:center;'
-            f'font-size:{h * .068}px;line-height:{1.3 if rtl else 1.4};padding:{"0 .9em .42em" if rtl else "0 .9em"};'
-            f'border-radius:999px;background:#E5C472;color:#0A2E21;white-space:nowrap">'
-            f'{html.escape(feature)}</div></div>')
-        parts.append(device(shot, art.frame, at, y + h * .55 + drop, width))
+        parts.append(device(shot, art.frame, left + column * (width + gap), y + h * .66 + drop, width))
     return "".join(parts)
 
 

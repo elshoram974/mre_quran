@@ -14,8 +14,9 @@ python3 tool/store_assets/render.py --preview <folder>   # look first, publish n
 missing capture, a missing caption or one the validator would refuse, or an
 oversized file is reported and nothing is published.
 
-Raw captures: `app_assets/store/raw/<device>/<ar|en-US>/<screen>.jpg`, taken by
-`tool/store_screenshots.py`. They are never edited.
+Raw captures: `build/store_raw/<device>/<ar|en-US>/<screen>.jpg`, taken by
+`tool/store_screenshots.py`. They are never edited, and not committed: only the rendered pictures are. After a
+`flutter clean`, changing a caption or a layout means capturing again.
 
 Captions, screen order, the groups and the art's screens: `manifest.json`. A
 `screenshots` entry is a screen, or a `groups` name: two or three related
@@ -43,8 +44,8 @@ Each has a folder a language (`ar`, `en-US`). `screens_mockup` is the only copy:
 uploads. Never change a picture there by hand.
 
 In the header and search art the devices are large and run off the bottom, so a screen reads at a glance. The header's
-icon, name and line, and the search art's headline and feature names, stay inside Apple's art safe area; the devices
-may be cropped on a narrow screen. A search caption is the headline followed by one feature name a device.
+name and features, and the search art's headline and features, stay inside Apple's art safe area; the devices and
+the icon above may be cropped on a narrow screen. Their captions are the headline followed by the feature names.
 
 Sources: Apple's [screenshot](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/)
 and [creative asset](https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications/)

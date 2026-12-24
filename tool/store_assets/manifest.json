@@ -20,6 +20,10 @@
       "mushaf",
       "prayer_times",
       "adhkar"
+    ],
+    "nearby": [
+      "mosques",
+      "qibla"
     ]
   },
   "screenshots": {
@@ -28,6 +32,7 @@
       "listen",
       "tafsir",
       "prayer",
+      "nearby",
       "adhkar",
       "night_and_day",
       "together"
@@ -51,6 +56,7 @@
       "listen",
       "tafsir",
       "prayer",
+      "nearby",
       "adhkar",
       "night_and_day",
       "together"
@@ -60,6 +66,7 @@
       "listen",
       "tafsir",
       "prayer",
+      "nearby",
       "adhkar",
       "night_and_day",
       "together"
@@ -69,6 +76,7 @@
       "listen",
       "tafsir",
       "prayer",
+      "nearby",
       "adhkar",
       "night_and_day",
       "together"
@@ -78,6 +86,7 @@
       "listen",
       "tafsir",
       "prayer",
+      "nearby",
       "adhkar",
       "night_and_day",
       "together"
@@ -98,7 +107,7 @@
     "apple_search": [
       "listening",
       "prayer_times",
-      "adhkar"
+      "mosques"
     ],
     "play_feature": [
       "mushaf",
@@ -142,6 +151,10 @@
       "together": [
         "القرآن والصلاة والأذكار",
         "تطبيق واحد بلا إعلانات ولا حسابات"
+      ],
+      "nearby": [
+        "أقرب مسجد والقبلة",
+        "المساجد حولك واتجاه القبلة من مكانك"
       ]
     },
     "en-US": {
@@ -180,6 +193,10 @@
       "together": [
         "Quran, prayer and adhkar",
         "One app, with no ads and no account"
+      ],
+      "nearby": [
+        "Nearest mosque and qibla",
+        "Mosques around you and the way to pray"
       ]
     }
   },
@@ -187,12 +204,20 @@
     "ar": {
       "apple_header": [
         "مصحفي",
-        "القرآن والتلاوة ومواقيت الصلاة والأذكار"
+        "المصحف والتلاوة",
+        "التفسير",
+        "مواقيت الصلاة",
+        "أقرب مسجد",
+        "القبلة",
+        "الأذكار"
       ],
       "apple_search": [
         "القرآن ومواقيت الصلاة",
         "المصحف والتلاوة",
+        "التفسير",
         "مواقيت الصلاة",
+        "أقرب مسجد",
+        "القبلة",
         "الأذكار"
       ],
       "play_feature": [
@@ -203,12 +228,20 @@
     "en-US": {
       "apple_header": [
         "Mushafi",
-        "Quran, recitation, prayer times and adhkar"
+        "Mushaf and recitation",
+        "Tafsir",
+        "Prayer times",
+        "Nearest mosque",
+        "Qibla",
+        "Adhkar"
       ],
       "apple_search": [
         "Quran and Prayer Times",
         "Mushaf and recitation",
+        "Tafsir",
         "Prayer times",
+        "Nearest mosque",
+        "Qibla",
         "Adhkar"
       ],
       "play_feature": [

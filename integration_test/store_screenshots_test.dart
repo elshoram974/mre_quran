@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -18,7 +20,59 @@ import 'package:mre_quran/features/recitation/application/recitation_controller.
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
 import 'package:mre_quran/features/settings/domain/app_settings.dart';
 import 'package:mre_quran/main.dart' as app;
+import 'package:sensors_plus_platform_interface/sensors_plus_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// A simulator has no compass: the phone lies flat, turned to the Qibla as
+/// seen from Madinah (about 176° from true north, 172° from magnetic).
+void _holdCompass(WidgetTester tester) {
+  const heading = 172 * math.pi / 180;
+  SensorsPlatform.instance = _FlatPhone();
+  Timer? field;
+  tester.binding.defaultBinaryMessenger.setMockStreamHandler(
+    const EventChannel('net.mrecode.mre_quran/compass_field'),
+    MockStreamHandler.inline(
+      onListen: (_, events) {
+        field = Timer.periodic(const Duration(milliseconds: 100), (_) {
+          events.success(<double>[
+            -30 * math.sin(heading),
+            30 * math.cos(heading),
+            -30,
+          ]);
+        });
+      },
+      // An event sent after the page has left fails the run.
+      onCancel: (_) => field?.cancel(),
+    ),
+  );
+  addTearDown(() => field?.cancel());
+}
+
+class _FlatPhone extends SensorsPlatform {
+  @override
+  Stream<AccelerometerEvent> accelerometerEventStream({
+    Duration samplingPeriod = SensorInterval.normalInterval,
+  }) => Stream<AccelerometerEvent>.periodic(
+    const Duration(milliseconds: 100),
+    (_) => AccelerometerEvent(0, 0, 9.81, DateTime.now()),
+  );
+
+  @override
+  Stream<MagnetometerEvent> magnetometerEventStream({
+    Duration samplingPeriod = SensorInterval.normalInterval,
+  }) {
+    const heading = 172 * math.pi / 180;
+    return Stream<MagnetometerEvent>.periodic(
+      const Duration(milliseconds: 100),
+      (_) => MagnetometerEvent(
+        -30 * math.sin(heading),
+        30 * math.cos(heading),
+        -30,
+        DateTime.now(),
+      ),
+    );
+  }
+}
 
 /// Walks the app through the screens the stores show, in Arabic and then in
 /// English. When a screen is ready it prints `SHOT <language> <name>` and
@@ -34,6 +88,7 @@ void main() {
     await SharedPreferencesAsync().setStringList('hints.dismissed', [
       for (final hint in AppHint.values) hint.name,
     ]);
+    _holdCompass(tester);
     // The app installs its own error handlers; keep the test's.
     final testErrors = FlutterError.onError;
     await app.main();
@@ -150,6 +205,29 @@ void main() {
 
       await open(AppRoute.prayerCalendar.path, push: true);
       await shot('calendar');
+      router.pop();
+      await run(2);
+
+      // Looked at from Madinah: the place above is the Kaaba itself, where a
+      // direction to it means nothing.
+      await container
+          .read(prayerProvider.notifier)
+          .setPlace(
+            PrayerPlace(
+              24.4672,
+              39.6112,
+              name: language == 'ar' ? 'المدينة المنورة' : 'Madinah',
+            ),
+          );
+      await open(AppRoute.mosques.path, push: true);
+      // The mosques come from the network.
+      await run(20);
+      await shot('mosques');
+      router.pop();
+      await run(2);
+
+      await open(AppRoute.qibla.path, push: true);
+      await shot('qibla');
       router.pop();
       await run(2);
 

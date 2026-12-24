@@ -10,7 +10,7 @@ duo-inner: the screens the stores require, no others. DEVICE_ID is what
 the simulator unfolded in Device Hub, which has no command line for it. It runs
 `integration_test/store_screenshots_test.dart`, which walks the app in Arabic
 and in English, captures the device's screen at each screen it announces, and
-keeps each capture as taken in app_assets/store/raw/<device>/<language>/. Then
+keeps each capture as taken in build/store_raw/<device>/<language>/ (not in git). Then
 `tool/store_assets/render.py` frames and captions them into the folders
 fastlane uploads. An Android emulator is given the preset's screen size for the
 run.
@@ -27,16 +27,16 @@ import sys
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-STORE = ROOT / "app_assets/store"
 ICONS = ROOT / "app_assets/icon"
-RAW = STORE / "raw"
+RAW = ROOT / "build/store_raw"
 RENDER = ROOT / "tool/store_assets/render.py"
 
 # Preset: Android screen size and density, and the raw folder.
 ANDROID = {
     "play-phone": ("1080x1920", "420", "android_phone"),
-    "play-7": ("1080x1920", "288", "android_tablet7"),
-    "play-10": ("1440x2560", "288", "android_tablet10"),
+    # Real tablets' shapes (600x960 and 800x1280 dp), not a phone's.
+    "play-7": ("1200x1920", "320", "android_tablet7"),
+    "play-10": ("1600x2560", "320", "android_tablet10"),
 }
 # Preset: the raw folder, and the screen to capture on a device that has two.
 IOS = {
@@ -87,7 +87,7 @@ def prepare(preset, device):
     android_demo(device, "-e", "command", "battery", "-e", "level", "100",
                  "-e", "plugged", "false")
     android_demo(device, "-e", "command", "network", "-e", "wifi", "show",
-                 "-e", "level", "4")
+                 "-e", "level", "4", "-e", "fully", "true")
     android_demo(device, "-e", "command", "notifications", "-e", "visible",
                  "false")
 
@@ -106,12 +106,10 @@ def simulator_screenshot(device, display, png):
     run("xcrun", "simctl", "io", device, "screenshot", *screen, str(png))
 
 
-def screen_is_off(device, display):
-    """Whether the screen is plain black, as a folded Duo's inner one is."""
+def is_black(png):
+    """Whether a picture is plain black, as a screen that is off reads."""
     with tempfile.TemporaryDirectory() as work:
-        png = pathlib.Path(work) / "screen.png"
         bmp = pathlib.Path(work) / "screen.bmp"
-        simulator_screenshot(device, display, png)
         run("sips", "-Z", "16", "-s", "format", "bmp", str(png),
             "--out", str(bmp))
         data = bmp.read_bytes()
@@ -119,6 +117,14 @@ def screen_is_off(device, display):
     step = int.from_bytes(data[28:30], "little") // 8
     return all(max(data[at:at + 3]) < 8
                for at in range(start, len(data) - 2, step))
+
+
+def screen_is_off(device, display):
+    """Whether the screen is off, as a folded Duo's inner one is."""
+    with tempfile.TemporaryDirectory() as work:
+        png = pathlib.Path(work) / "screen.png"
+        simulator_screenshot(device, display, png)
+        return is_black(png)
 
 
 def capture(preset, device, target):
@@ -130,6 +136,10 @@ def capture(preset, device, target):
             png.write_bytes(subprocess.run(
                 ["adb", "-s", device, "exec-out", "screencap", "-p"],
                 check=True, capture_output=True).stdout)
+        # A Duo folded or unfolded in the middle of the run turns its screen
+        # off.
+        if is_black(png):
+            sys.exit(f"the screen went off before {target.name}")
         run("sips", "-s", "format", "jpeg", "-s", "formatOptions", "90",
             str(png), "--out", str(target))
 

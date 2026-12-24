@@ -1341,7 +1341,7 @@ packages:
     source: hosted
     version: "7.1.1"
   sensors_plus_platform_interface:
-    dependency: transitive
+    dependency: "direct dev"
     description:
       name: sensors_plus_platform_interface
       sha256: "9e12a92569bf14ae04b2f086c3e087177a47e527b7666ae1bbe5f70f8450ab19"

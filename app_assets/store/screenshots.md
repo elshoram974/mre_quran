@@ -1,6 +1,6 @@
 # لقطات الشاشة
 
-تلتقط `tool/store_screenshots.py` صورًا خامًا من التطبيق الحقيقي بالعربية والإنجليزية إلى `raw/<جهاز>/<لغة>/`، ثم
+تلتقط `tool/store_screenshots.py` صورًا خامًا من التطبيق الحقيقي بالعربية والإنجليزية إلى `build/store_raw/<جهاز>/<لغة>/` (خارج git)، ثم
 تضعها `tool/store_assets/render.py` داخل إطار جهاز مع عنوان، وتحفظها في `app_assets/screens_mockup/`، وهي النسخة الوحيدة
 من كل صورة ومنها يرفع fastlane (`docs/RELEASE.md`).
 الصور الخام لا تُعدّل أبدًا. العناوين والترتيب في `tool/store_assets/manifest.json`.
@@ -16,6 +16,8 @@
 | `adhkar` | أذكار الصباح بعدّاد |
 | `reciters` | تاب الاستماع |
 | `calendar` | مواقيت الشهر الهجري |
+| `mosques` | أقرب المساجد (المدينة المنورة) |
+| `qibla` | اتجاه القبلة من المدينة المنورة (البوصلة مُحاكاة في المحاكي) |
 | `night` | المصحف ليلًا |
 
 ## صور المتجر بالترتيب
@@ -26,9 +28,10 @@
 | 2 | `listen` | `listening` + `reciters` |
 | 3 | `tafsir` | التفسير |
 | 4 | `prayer` | `prayer_times` + `calendar` |
-| 5 | `adhkar` | الأذكار |
-| 6 | `night_and_day` | `night` + `mushaf` |
-| 7 | `together` | `mushaf` + `prayer_times` + `adhkar` |
+| 5 | `nearby` | `mosques` + `qibla` |
+| 6 | `adhkar` | الأذكار |
+| 7 | `night_and_day` | `night` + `mushaf` |
+| 8 | `together` | `mushaf` + `prayer_times` + `adhkar` |
 
 AppGallery يأخذ أول خمس. iPhone Duo يأخذ `mushaf` و`listening` و`tafsir` و`prayer_times` و`adhkar` لكل من الشاشتين
 (المتجر يقبل عشرًا للشاشتين معًا)، والشاشة الداخلية لا تُلتقط إلا والمحاكي مفتوح (غير مطوي) من Device Hub.

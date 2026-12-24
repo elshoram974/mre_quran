@@ -84,6 +84,7 @@ dev_dependencies:
   wakelock_plus_platform_interface: ^1.7.0
   google_maps_flutter_platform_interface: ^2.18.0
   path: ^1.9.1
+  sensors_plus_platform_interface: ^2.0.2
 
 flutter:
   generate: true

@@ -20,7 +20,7 @@ sys.path.insert(0, str(page.REPO / "tool"))
 import validate_store_metadata as rules  # noqa: E402
 
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-RAW = page.REPO / "app_assets/store/raw"
+RAW = page.REPO / "build/store_raw"
 # Headless Chrome's viewport is shorter than its window; render tall, then crop.
 WINDOW_SLACK = 200
 ASPECT_TOLERANCE = 0.02
