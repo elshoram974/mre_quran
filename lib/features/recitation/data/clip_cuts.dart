@@ -48,6 +48,7 @@ abstract final class ClipCuts {
     'muaiqly/35/18': Duration(milliseconds: 39020),
     'muaiqly/44/50': Duration(milliseconds: 5400),
     'muaiqly/56/80': Duration(milliseconds: 4023),
+    'warsh-jazaery/4/140': Duration(milliseconds: 38650),
     'warsh-jazaery/18/23': Duration(milliseconds: 8660),
     'warsh-jazaery/21/69': Duration(milliseconds: 10850),
     'warsh-jazaery/30/4': Duration(milliseconds: 10970),
