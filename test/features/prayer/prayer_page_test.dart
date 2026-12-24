@@ -512,10 +512,10 @@ void main() {
       await tester.tap(find.text('Update my location'));
       await tester.pump();
       expect(find.text('Finding your location…'), findsOneWidget);
-      final button = tester.widget<TextButton>(
+      final button = tester.widget<ButtonStyleButton>(
         find.ancestor(
           of: find.text('Finding your location…'),
-          matching: find.byWidgetPredicate((w) => w is TextButton),
+          matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
         ),
       );
       expect(button.onPressed, isNull);

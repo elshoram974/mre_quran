@@ -1029,19 +1029,43 @@
       }
     }
   },
-  "qiblaFromHere": "From where you are now",
   "@qiblaFromHere": {"description": "Qibla page: where the direction is from."},
-  "qiblaFromSaved": "From your saved place",
   "@qiblaFromSaved": {"description": "Qibla page: where the direction is from."},
-  "qiblaLocating": "Finding where you are…",
   "@qiblaLocating": {"description": "Qibla page: where the direction is from."},
-  "qiblaAccuracy": "Location accurate to about {meters} m",
   "@qiblaAccuracy": {"description": "Qibla page: where the direction is from.", "placeholders": {"meters": {"type": "String"}}},
-  "qiblaTakenAt": "Taken on {date} at {time}",
   "@qiblaTakenAt": {"description": "Qibla page: where the direction is from.", "placeholders": {"date": {"type": "String"}, "time": {"type": "String"}}},
-  "qiblaTapToUpdate": "Tap to update your location",
   "@qiblaTapToUpdate": {"description": "Qibla page: where the direction is from."},
-  "qiblaPlaceNote": "Worked out on your phone.",
+  "placeNow": "Where you are now",
+  "placeSaved": "Last saved location",
+  "placePicked": "A place you chose on the map",
+  "placeFromAdhan": "Your prayer times location",
+  "placeFromQibla": "Your Qibla page location",
+  "placeFromMosques": "Your nearest mosque location",
+  "placeAccuracy": "Location accurate to about {meters} m",
+  "@placeAccuracy": {
+    "placeholders": {
+      "meters": {
+        "type": "String"
+      }
+    }
+  },
+  "placeTakenAt": "Found on {date} at {time}",
+  "@placeTakenAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "placeOpenMap": "See the place on the map",
+  "qiblaPlaceTitle": "Qibla location",
+  "qiblaPlaceHint": "Move the map until the tip of the pin points at where you are",
+  "qiblaPlaceMapNote": "Only for the Qibla. The place of your prayer times stays as it is.",
+  "qiblaPlaceUse": "Show the Qibla from here",
+  "qiblaPlaceNote": "The direction is worked out on your phone; the small map comes from the map service.",
   "compassNorth": "north",
   "compassNorthEast": "north-east",
   "compassEast": "east",

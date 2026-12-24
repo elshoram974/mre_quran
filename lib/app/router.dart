@@ -276,6 +276,20 @@ final routerProvider = Provider<GoRouter>((ref) {
             _page(context, state, const QiblaPage()),
       ),
       GoRoute(
+        path: AppRoute.qiblaPlace.path,
+        pageBuilder: (context, state) {
+          final from = state.extra;
+          return _page(
+            context,
+            state,
+            PrayerLocationPickerPage.searchAround(
+              owner: PlaceOwner.qibla,
+              from: from is PrayerPlace ? from : null,
+            ),
+          );
+        },
+      ),
+      GoRoute(
         path: AppRoute.mosques.path,
         pageBuilder: (context, state) =>
             _page(context, state, const MosquesPage()),
@@ -715,6 +729,7 @@ enum AppRoute {
   mosqueAdd('/mosques/add'),
   mosqueMap('/mosques/map'),
   mosquePlace('/mosques/place'),
+  qiblaPlace('/qibla/place'),
   adhan('/adhan'),
   prayerTuning('/prayer-tuning'),
   iqama('/iqama'),

@@ -1,19 +1,15 @@
 import 'dart:async';
-import 'dart:ui' show Locale;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/diagnostics/app_logger.dart';
 import '../../../core/maps/google_maps_api.dart';
 import '../../../core/maps/map_services.dart';
-import '../../prayer/application/prayer_provider.dart';
-import '../../prayer/domain/prayer_times.dart';
 import '../../settings/application/settings_provider.dart';
 import '../data/google_mosque_source.dart';
 import '../data/mosque_source.dart';
 import '../domain/mosque.dart';
 import '../domain/mosque_merge.dart';
-import '../../../core/maps/place_name_provider.dart';
 
 /// Provides the mosque source. Tests override it.
 final mosqueSourceProvider = Provider<MosqueSource>((ref) => OsmMosqueSource());
@@ -33,53 +29,6 @@ final mosqueRadiusProvider = Provider<int>(
     settingsProvider.select((settings) => settings.value?.mosqueRadius ?? 0),
   ),
 );
-
-/// The place the person asked the mosques to be looked for around, instead of
-/// the prayer place: where they are now (D-192), or a place picked on the map
-/// (D-196). It is never saved. Null until asked; gone with the page.
-final mosqueHereProvider =
-    NotifierProvider.autoDispose<MosqueHere, PrayerPlace?>(MosqueHere.new);
-
-/// Holds [mosqueHereProvider].
-class MosqueHere extends Notifier<PrayerPlace?> {
-  @override
-  PrayerPlace? build() => null;
-
-  // A place is equal with or without its name, and the name is shown too.
-  @override
-  bool updateShouldNotify(PrayerPlace? previous, PrayerPlace? next) =>
-      !identical(previous, next);
-
-  /// Reads the phone's place, asking for the permission if it has to, then
-  /// names it; false when it cannot be read. Call it from the person's tap.
-  Future<bool> read() async {
-    final place = await ref
-        .read(prayerProvider.notifier)
-        .previewDeviceLocation();
-    if (place == null) return false;
-    if (!ref.mounted) return true;
-    state = place;
-    unawaited(_name(place));
-    return true;
-  }
-
-  /// Looks around [place], picked on the map, naming it if it has no name.
-  void choose(PrayerPlace place) {
-    state = place;
-    if (place.name == null) unawaited(_name(place));
-  }
-
-  Future<void> _name(PrayerPlace place) async {
-    final code = ref.read(settingsProvider).value?.localeCode ?? 'ar';
-    final name = await ref.read(placeNameSourceProvider).nameOf((
-      latitude: place.latitude,
-      longitude: place.longitude,
-    ), Locale(code));
-    // Still the place asked about.
-    if (name == null || !ref.mounted || !identical(state, place)) return;
-    state = place.withName(name.text, language: code, source: name.source);
-  }
-}
 
 /// A search for mosques: around `(latitude, longitude)`, within [radius]
 /// metres, or widening by itself when [radius] is 0.

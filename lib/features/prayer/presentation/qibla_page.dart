@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart' show DateFormat;
 
 import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
@@ -14,15 +13,17 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_inert.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
-import '../../../core/widgets/app_tile_card.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/compass_provider.dart';
+import '../application/place_providers.dart';
 import '../application/prayer_provider.dart';
+import '../data/location_source.dart';
 import '../domain/magnetic_field.dart';
 import '../domain/prayer_times.dart';
 import '../domain/qibla.dart';
 import 'prayer_labels.dart';
+import 'place_card.dart';
 import 'prayer_no_place.dart';
 import 'qibla_compass.dart';
 import '../../permissions/presentation/permission_warning.dart';
@@ -54,32 +55,27 @@ class QiblaPage extends ConsumerStatefulWidget {
 enum _View { compass, noPlace, error }
 
 class _QiblaPageState extends ConsumerState<QiblaPage> {
-  PrayerResult _result = PrayerResult.ok;
-  bool _locating = false;
-
-  Future<void> _locate() async {
-    setState(() => _locating = true);
-    try {
-      final result = await ref.read(prayerProvider.notifier).locate();
-      if (!mounted) return;
-      setState(() => _result = result);
-    } finally {
-      if (mounted) setState(() => _locating = false);
-    }
-    if (_result == PrayerResult.locationDenied && mounted) {
-      await warnLocation(context, ref, retry: _locate);
-    }
-  }
-
   /// A fix for the Qibla alone, from the person's tap.
   Future<void> _take() async {
-    final came = await ref.read(qiblaFixProvider.notifier).take();
+    final came = await ref.read(visitPlaceProvider(_owner).notifier).take();
     if (!came && mounted) await warnLocation(context, ref, retry: _take);
   }
 
+  /// Opens the map at [from]; what is picked there is the Qibla's place.
+  Future<void> _chooseOnMap(PrayerPlace? from) async {
+    final chosen = await context.push<PrayerPlace>(
+      AppRoute.qiblaPlace.path,
+      extra: from,
+    );
+    if (chosen == null || !mounted) return;
+    await ref.read(visitPlaceProvider(_owner).notifier).choose(chosen);
+  }
+
+  static const PlaceOwner _owner = PlaceOwner.qibla;
+
   // A person who left and came back may have walked: read again.
   late final AppLifecycleListener _lifecycle = AppLifecycleListener(
-    onResume: () => ref.invalidate(qiblaFixProvider),
+    onResume: () => ref.read(visitPlaceProvider(_owner).notifier).refresh(),
   );
 
   @override
@@ -98,10 +94,11 @@ class _QiblaPageState extends ConsumerState<QiblaPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final state = ref.watch(prayerProvider);
-    final data = state.value;
-    final place = ref.watch(qiblaPlaceProvider);
-    final fix = ref.watch(qiblaFixProvider);
-    final fixed = fix.value != null;
+    final shown = ref.watch(shownPlaceProvider(_owner));
+    final place = shown?.place;
+    final visit = ref.watch(visitPlaceProvider(_owner));
+    final own = ref.watch(ownPlaceProvider(_owner));
+    final loading = state.isLoading || own.isLoading || visit.isLoading;
     final upright = canHoldOrientation(context);
     final Widget body;
     if (state.hasError) {
@@ -113,13 +110,13 @@ class _QiblaPageState extends ConsumerState<QiblaPage> {
         actionLabel: l10n.retry,
         onAction: () => ref.invalidate(prayerProvider),
       );
-    } else if (data != null && place == null) {
+    } else if (!loading && place == null) {
       body = ContentContainer(
         key: const ValueKey(_View.noPlace),
         child: PrayerNoPlace(
-          denied: _result == PrayerResult.locationDenied,
-          onLocate: _locate,
-          onChooseMap: () => context.push(AppRoute.prayerLocationPicker.path),
+          denied: ref.watch(locationProblemProvider) != LocationProblem.none,
+          onLocate: _take,
+          onChooseMap: () => _chooseOnMap(null),
         ),
       );
     } else {
@@ -128,11 +125,13 @@ class _QiblaPageState extends ConsumerState<QiblaPage> {
         key: const ValueKey(_View.compass),
         child: _Compass(
           qibla: place == null ? null : qiblaBearing(place),
-          source: _Source(
-            place: place,
-            fixed: fixed,
-            locating: fix.isLoading,
-            onTake: _take,
+          source: PlaceCard(
+            key: const ValueKey('qiblaSource'),
+            owner: _owner,
+            shown: shown,
+            locating: visit.isLoading,
+            onLocate: _take,
+            onOpenMap: () => _chooseOnMap(place),
           ),
         ),
       );
@@ -141,9 +140,8 @@ class _QiblaPageState extends ConsumerState<QiblaPage> {
       orientations: upright ? const [DeviceOrientation.portraitUp] : const [],
       child: AppPageScaffold(
         title: l10n.qiblaTitle,
-        // Also while the place the person asked for is being read.
-        loading:
-            state.isLoading || fix.isLoading || (_locating && place == null),
+        // Also while the phone is being asked where it is.
+        loading: loading,
         body: AnimatedSwitcher(
           duration: MediaQuery.disableAnimationsOf(context)
               ? Duration.zero
@@ -236,8 +234,6 @@ class _Compass extends ConsumerWidget {
                 ),
                 const SizedBox(height: 8),
               ],
-              source,
-              const SizedBox(height: 8),
               if (noSensorNote != null)
                 AppNotice(noSensorNote)
               else ...[
@@ -245,6 +241,10 @@ class _Compass extends ConsumerWidget {
                 const SizedBox(height: 8),
                 AppNotice(l10n.qiblaHintCalibrate, icon: Icons.gesture),
               ],
+              const SizedBox(height: 8),
+              // What to do with the phone stays by the dial; where the
+              // direction is from follows.
+              source,
               const SizedBox(height: 8),
               AppNotice(l10n.qiblaPlaceNote, icon: Icons.lock_outline),
             ],
@@ -405,52 +405,6 @@ class _FlatHint extends ConsumerWidget {
     return Semantics(
       liveRegion: true,
       child: level ? AppNotice(l10n.qiblaLevel, confirmed: true) : advice,
-    );
-  }
-}
-
-/// Where the direction is worked out from, how old or how exact that is, and
-/// the way to take the phone's place again. Keeping it is doing nothing.
-class _Source extends ConsumerWidget {
-  const _Source({
-    required this.place,
-    required this.fixed,
-    required this.locating,
-    required this.onTake,
-  });
-
-  /// Null while the saved place loads: the card is in its place already.
-  final PrayerPlace? place;
-  final bool fixed;
-  final bool locating;
-  final VoidCallback onTake;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final digits = ref.watch(displayDigitsFormatterProvider);
-    final language = Localizations.localeOf(context).languageCode;
-    final accuracy = place?.accuracy;
-    final takenAt = place?.takenAt;
-    // Always two lines, so nothing under the card moves as it fills.
-    final detail = fixed && accuracy != null
-        ? l10n.qiblaAccuracy(digits('${math.max(1, accuracy.round())}'))
-        : takenAt != null
-        ? l10n.qiblaTakenAt(
-            digits(DateFormat.yMMMd(language).format(takenAt)),
-            digits(DateFormat.jm(language).format(takenAt)),
-          )
-        : place?.name ?? ' ';
-    return AppTileCard(
-      key: const ValueKey('qiblaSource'),
-      icon: Icons.my_location,
-      title: locating
-          ? l10n.qiblaLocating
-          : fixed
-          ? l10n.qiblaFromHere
-          : l10n.qiblaFromSaved,
-      subtitle: '$detail\n${l10n.qiblaTapToUpdate}',
-      onTap: locating || place == null ? null : onTake,
     );
   }
 }

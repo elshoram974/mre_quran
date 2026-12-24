@@ -94,7 +94,24 @@ class AppPinMap extends ConsumerStatefulWidget {
     this.onIdle,
     this.hint,
     this.actions = const [],
-  });
+  }) : preview = false;
+
+  /// A picture of where [initial] is: the pin and the map, with nothing to
+  /// press or drag. Give it a key of the place, so a new place draws it anew.
+  const AppPinMap.preview({
+    super.key,
+    required this.initial,
+    required this.zoom,
+  }) : preview = true,
+       controller = null,
+       onMoveStarted = null,
+       onMove = null,
+       onIdle = null,
+       hint = null,
+       actions = const [];
+
+  /// Whether it only shows a place.
+  final bool preview;
 
   /// Words at the top saying what to do with the map; none when null.
   final String? hint;
@@ -277,62 +294,63 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
         ),
         // One column over the map: nothing in it can lie over another, and
         // its empty room lets touches through to the map.
-        Padding(
-          padding: const EdgeInsetsDirectional.all(AppTokens.spaceSmall),
-          child: LayoutBuilder(
-            builder: (context, box) => box.maxHeight < AppTokens.mapLogoRoom
-                ? const SizedBox.shrink()
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (hint != null &&
-                          box.maxHeight >= AppTokens.mapHintRoom)
-                        // The hint ends above the pin, which stands at the
-                        // middle: its text grows only so far, and is cut
-                        // short rather than lie over it.
-                        ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxHeight:
-                                box.maxHeight / 2 -
-                                AppTokens.minTarget -
-                                AppTokens.mapPinLift,
-                          ),
-                          child: IgnorePointer(
-                            child: Center(
-                              heightFactor: 1,
-                              child: MediaQuery.withClampedTextScaling(
-                                maxScaleFactor: AppTokens.chromeTextScaleMax,
-                                child: _MapHint(hint),
+        if (!widget.preview)
+          Padding(
+            padding: const EdgeInsetsDirectional.all(AppTokens.spaceSmall),
+            child: LayoutBuilder(
+              builder: (context, box) => box.maxHeight < AppTokens.mapLogoRoom
+                  ? const SizedBox.shrink()
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (hint != null &&
+                            box.maxHeight >= AppTokens.mapHintRoom)
+                          // The hint ends above the pin, which stands at the
+                          // middle: its text grows only so far, and is cut
+                          // short rather than lie over it.
+                          ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxHeight:
+                                  box.maxHeight / 2 -
+                                  AppTokens.minTarget -
+                                  AppTokens.mapPinLift,
+                            ),
+                            child: IgnorePointer(
+                              child: Center(
+                                heightFactor: 1,
+                                child: MediaQuery.withClampedTextScaling(
+                                  maxScaleFactor: AppTokens.chromeTextScaleMax,
+                                  child: _MapHint(hint),
+                                ),
                               ),
                             ),
                           ),
+                        Expanded(
+                          child: _MapButtons(
+                            zoom: [
+                              AppMapAction(
+                                icon: Icons.add,
+                                tooltip: l10n.mapZoomIn,
+                                onPressed: available == null
+                                    ? null
+                                    : () => _zoom(1),
+                              ),
+                              AppMapAction(
+                                icon: Icons.remove,
+                                tooltip: l10n.mapZoomOut,
+                                onPressed: available == null
+                                    ? null
+                                    : () => _zoom(-1),
+                              ),
+                            ],
+                            actions: widget.actions,
+                          ),
                         ),
-                      Expanded(
-                        child: _MapButtons(
-                          zoom: [
-                            AppMapAction(
-                              icon: Icons.add,
-                              tooltip: l10n.mapZoomIn,
-                              onPressed: available == null
-                                  ? null
-                                  : () => _zoom(1),
-                            ),
-                            AppMapAction(
-                              icon: Icons.remove,
-                              tooltip: l10n.mapZoomOut,
-                              onPressed: available == null
-                                  ? null
-                                  : () => _zoom(-1),
-                            ),
-                          ],
-                          actions: widget.actions,
-                        ),
-                      ),
-                      const SizedBox(height: AppTokens.mapLogoRoom),
-                    ],
-                  ),
+                        const SizedBox(height: AppTokens.mapLogoRoom),
+                      ],
+                    ),
+            ),
           ),
-        ),
       ],
     );
   }
@@ -352,6 +370,11 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
     // The map's own zoom buttons sat where a page's buttons went, on one side
     // in English and the other in Arabic; the map draws its own instead.
     zoomControlsEnabled: false,
+    scrollGesturesEnabled: !widget.preview,
+    zoomGesturesEnabled: !widget.preview,
+    // Android draws a still picture of the map for a preview, far lighter.
+    liteModeEnabled:
+        widget.preview && Theme.of(context).platform == TargetPlatform.android,
     onMapCreated: (controller) {
       if (!_google.isCompleted) _google.complete(controller);
     },
@@ -377,8 +400,10 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
         ),
         initialZoom: widget.zoom,
         backgroundColor: scheme.surfaceContainerHighest,
-        interactionOptions: const osm.InteractionOptions(
-          flags: osm.InteractiveFlag.all & ~osm.InteractiveFlag.rotate,
+        interactionOptions: osm.InteractionOptions(
+          flags: widget.preview
+              ? osm.InteractiveFlag.none
+              : osm.InteractiveFlag.all & ~osm.InteractiveFlag.rotate,
         ),
         onMapEvent: (event) {
           switch (event) {

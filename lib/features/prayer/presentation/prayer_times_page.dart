@@ -21,7 +21,6 @@ import '../../../core/widgets/app_icon_badge.dart';
 import '../../../core/widgets/app_inert.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../../core/widgets/app_notice.dart';
-import '../../../core/widgets/place_name_credit.dart';
 import '../../../core/widgets/app_select_field.dart';
 import '../../../core/widgets/app_switch_tile.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -34,6 +33,7 @@ import '../domain/prayer_times.dart';
 import 'location_problem_notice.dart';
 import 'moment_passed.dart';
 import 'prayer_labels.dart';
+import 'place_card.dart';
 import 'prayer_no_place.dart';
 import 'second_clock.dart';
 import '../../adhan/presentation/adhan_battery_notice.dart';
@@ -651,88 +651,37 @@ class _Content extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 16),
-          // The button drops under the place when both do not fit beside
-          // each other (large text, a long name, "Finding your location…").
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: AppTokens.spaceSmall,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    // What the place is called, once it is known; the numbers
-                    // only until then.
-                    place == null
-                        ? ''
-                        : place.name != null
-                        ? l10n.prayerPlaceNamed(place.name!)
-                        : l10n.prayerPlaceLine(
-                            formatPrayerCoordinate(
-                              place.latitude,
-                              formatDisplayDigits,
-                            ),
-                            formatPrayerCoordinate(
-                              place.longitude,
-                              formatDisplayDigits,
-                            ),
-                          ),
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+          PlaceCard(
+            owner: PlaceOwner.adhan,
+            heading: place?.name == null
+                ? null
+                : l10n.prayerPlaceNamed(place!.name!),
+            locateLabel: l10n.prayerUpdateLocation,
+            shown: place == null
+                ? null
+                : (place: place, from: PlaceOwner.adhan, now: false),
+            locating: ref.watch(prayerLocatingProvider),
+            onLocate: () => onRun(notifier.locate),
+            onOpenMap: () => context.push(AppRoute.prayerLocationPicker.path),
+            footer: [
+              // A refused notification permission is said under the times.
+              if (result == PrayerResult.locationDenied)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(
+                    top: AppTokens.spaceSmall,
                   ),
-                ],
-              ),
-              _LocateButton(onLocate: () => onRun(notifier.locate)),
+                  child: LocationProblemNotice(
+                    fallback: l10n.adhkarLocationDenied,
+                  ),
+                ),
             ],
           ),
-          const SizedBox(height: 8),
-          AppTileCard(
-            icon: Icons.map_outlined,
-            title: l10n.prayerChooseMap,
-            subtitle: l10n.prayerChooseMapHint,
-            onTap: () => context.push(AppRoute.prayerLocationPicker.path),
-          ),
-          // A refused notification permission is said under the times.
-          if (result == PrayerResult.locationDenied)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: LocationProblemNotice(fallback: l10n.adhkarLocationDenied),
-            ),
-          // One quiet line says who gave the place's name (D-184, D-225).
-          if (place?.name != null) ...[
-            const SizedBox(height: AppTokens.spaceSmall),
-            PlaceNameCredit(source: place?.nameSource),
-          ],
         ],
       ),
     );
   }
 
   static const String _auto = 'auto';
-}
-
-/// Reads the device's place again; while it does, it says so and cannot be
-/// pressed a second time.
-class _LocateButton extends ConsumerWidget {
-  const _LocateButton({required this.onLocate});
-
-  final VoidCallback onLocate;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final locating = ref.watch(prayerLocatingProvider);
-    return TextButton.icon(
-      onPressed: locating ? null : onLocate,
-      icon: locating
-          ? const LocatingIndicator()
-          : const Icon(Icons.my_location_outlined, size: 20),
-      label: Text(locating ? l10n.prayerLocating : l10n.prayerUpdateLocation),
-    );
-  }
 }
 
 class _NextCard extends ConsumerWidget {

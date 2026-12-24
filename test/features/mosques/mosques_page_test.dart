@@ -94,7 +94,8 @@ void main() {
   Future<PrayerPageHarness> pump(
     WidgetTester tester, {
     String locale = 'ar',
-    Size size = const Size(390, 844),
+    // Tall enough for the place card and three mosques under it.
+    Size size = const Size(390, 1200),
     double textScale = 1,
     ThemeData? theme,
     FakeLocationSource? location,

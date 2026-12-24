@@ -3734,3 +3734,16 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
   distance to the Kaaba changes nothing (the owner): within tens of metres of it the fix's own error can turn the
   angle, and the accuracy on the card is what says so.
 - **Checked:** the bearing against a WGS84 geodesic at 22 places: within 0.25°. Not tried in Makkah or on a phone.
+
+## D-234: Each of the adhan, the Qibla and the mosques keeps its own place (2026-12-24)
+
+- **Asked by the owner:** where the phone is now, else the last place saved, said with its name and date and shown on a
+  small map; the three have separate places, and one with none borrows the newest of the others.
+- **Decision:** the Qibla and mosques pages save their own place (`qibla.place`, `mosques.place`) and read the phone as
+  they open where location is already allowed; nothing asks for the permission without a tap. A place picked on the map
+  holds while the page is open, and is the saved one after. The adhan's place moves only from its own page; where it has
+  none it takes the first one the others find, once, so the page and the alerts never differ.
+- **One card** (`PlaceCard`) on all three: whose place it is, the name, when it was found, a still map (Google's lite
+  picture, or OpenStreetMap), a button that reads the phone and one that opens the map.
+- **Supersedes** the parts of D-137, D-192, D-196 and D-233 that said the mosques' place is never read on opening or
+  saved, and the Qibla's source card.

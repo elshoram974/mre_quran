@@ -1647,29 +1647,53 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get qiblaFromHere => 'From where you are now';
+  String get placeNow => 'Where you are now';
 
   @override
-  String get qiblaFromSaved => 'From your saved place';
+  String get placeSaved => 'Last saved location';
 
   @override
-  String get qiblaLocating => 'Finding where you are…';
+  String get placePicked => 'A place you chose on the map';
 
   @override
-  String qiblaAccuracy(String meters) {
+  String get placeFromAdhan => 'Your prayer times location';
+
+  @override
+  String get placeFromQibla => 'Your Qibla page location';
+
+  @override
+  String get placeFromMosques => 'Your nearest mosque location';
+
+  @override
+  String placeAccuracy(String meters) {
     return 'Location accurate to about $meters m';
   }
 
   @override
-  String qiblaTakenAt(String date, String time) {
-    return 'Taken on $date at $time';
+  String placeTakenAt(String date, String time) {
+    return 'Found on $date at $time';
   }
 
   @override
-  String get qiblaTapToUpdate => 'Tap to update your location';
+  String get placeOpenMap => 'See the place on the map';
 
   @override
-  String get qiblaPlaceNote => 'Worked out on your phone.';
+  String get qiblaPlaceTitle => 'Qibla location';
+
+  @override
+  String get qiblaPlaceHint =>
+      'Move the map until the tip of the pin points at where you are';
+
+  @override
+  String get qiblaPlaceMapNote =>
+      'Only for the Qibla. The place of your prayer times stays as it is.';
+
+  @override
+  String get qiblaPlaceUse => 'Show the Qibla from here';
+
+  @override
+  String get qiblaPlaceNote =>
+      'The direction is worked out on your phone; the small map comes from the map service.';
 
   @override
   String get compassNorth => 'north';

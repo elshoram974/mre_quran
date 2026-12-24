@@ -12,8 +12,6 @@ import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/maps/google_storage.dart' show PlaceSource;
 import '../../../core/maps/map_services.dart';
 import '../../../core/theme/app_tokens.dart';
-import '../../../core/widgets/app_card.dart';
-import '../../../core/widgets/app_icon_badge.dart';
 import '../../../core/widgets/app_late.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
@@ -23,7 +21,10 @@ import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/app_tag.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../prayer/application/place_providers.dart';
 import '../../prayer/application/prayer_provider.dart';
+import '../../prayer/data/location_source.dart';
+import '../../prayer/presentation/place_card.dart';
 import '../../settings/application/digits_provider.dart';
 import '../../settings/application/settings_provider.dart';
 import '../../prayer/domain/prayer_times.dart';
@@ -40,11 +41,11 @@ import '../../permissions/presentation/permission_warning.dart';
 /// The mosques nearest the person, nearest first: from OpenStreetMap's map,
 /// and where the app draws Google's map from Google Maps too (D-142).
 ///
-/// The search is around the prayer place. The person can look around where
-/// they are now instead (D-192), or around a place picked on the map (D-196);
-/// both are named and neither is saved, so the adhan's place never moves from
-/// here. A tap on a mosque shows where it is and opens the way to
-/// it in Google Maps. A mosque the map lacks can be reported (D-112).
+/// The search is around this page's own place (D-234): the phone's where
+/// location is allowed, else the last one saved here, else the newest of the
+/// Qibla's and the adhan's. The adhan's place never moves from here. A tap on
+/// a mosque shows where it is and opens the way to it in Google Maps. A mosque
+/// the map lacks can be reported (D-112).
 class MosquesPage extends ConsumerStatefulWidget {
   /// Creates the page.
   const MosquesPage({super.key});
@@ -54,15 +55,28 @@ class MosquesPage extends ConsumerStatefulWidget {
 }
 
 class _MosquesPageState extends ConsumerState<MosquesPage> {
-  PrayerResult _result = PrayerResult.ok;
+  static const PlaceOwner _owner = PlaceOwner.mosques;
+
+  // A person who left and came back may have walked: read again.
+  late final AppLifecycleListener _lifecycle = AppLifecycleListener(
+    onResume: () => ref.read(visitPlaceProvider(_owner).notifier).refresh(),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle;
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   Future<void> _locate() async {
-    final read = await ref.read(mosqueHereProvider.notifier).read();
-    if (!mounted) return;
-    setState(
-      () => _result = read ? PrayerResult.ok : PrayerResult.locationDenied,
-    );
-    if (!read) await warnLocation(context, ref, retry: _locate);
+    final came = await ref.read(visitPlaceProvider(_owner).notifier).take();
+    if (!came && mounted) await warnLocation(context, ref, retry: _locate);
   }
 
   /// Opens the map at [from], the place now searched around, and searches
@@ -73,17 +87,20 @@ class _MosquesPageState extends ConsumerState<MosquesPage> {
       extra: from,
     );
     if (chosen == null || !mounted) return;
-    ref.read(mosqueHereProvider.notifier).choose(chosen);
-    setState(() => _result = PrayerResult.ok);
+    await ref.read(visitPlaceProvider(_owner).notifier).choose(chosen);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final prayer = ref.watch(prayerProvider);
-    final here = ref.watch(mosqueHereProvider);
-    final place = here ?? prayer.value?.place;
-    final locating = ref.watch(prayerLocatingProvider);
+    final shown = ref.watch(shownPlaceProvider(_owner));
+    final place = shown?.place;
+    final visit = ref.watch(visitPlaceProvider(_owner));
+    final own = ref.watch(ownPlaceProvider(_owner));
+    final locating = visit.isLoading;
+    final loading = prayer.isLoading || own.isLoading || locating;
+    final failed = ref.watch(locationProblemProvider) != LocationProblem.none;
     final radius = ref.watch(mosqueRadiusProvider);
     final search = place == null
         ? null
@@ -104,12 +121,12 @@ class _MosquesPageState extends ConsumerState<MosquesPage> {
         actionLabel: l10n.retry,
         onAction: () => ref.invalidate(prayerProvider),
       );
-    } else if (prayer.hasValue && place == null) {
+    } else if (!loading && place == null) {
       body = ContentContainer(
         child: PrayerNoPlace(
           title: l10n.mosquesNoPlaceTitle,
           message: l10n.mosquesNoPlaceBody,
-          denied: _result == PrayerResult.locationDenied,
+          denied: failed,
           onLocate: _locate,
           onChooseMap: () => _chooseOnMap(null),
         ),
@@ -117,13 +134,15 @@ class _MosquesPageState extends ConsumerState<MosquesPage> {
     } else if (place == null || nearby == null || search == null) {
       body = const SizedBox.shrink();
     } else {
+      final adhan = prayer.value?.place;
       body = _Mosques(
-        place: place,
-        elsewhere: here != null,
+        shown: shown!,
+        // Searching away from where the adhan is.
+        elsewhere: adhan != null && adhan.distanceKm(place) > 1,
         search: search,
         nearby: nearby,
         locating: locating,
-        locateFailed: _result == PrayerResult.locationDenied,
+        locateFailed: failed,
         onLocate: _locate,
         onChooseMap: () => _chooseOnMap(place),
       );
@@ -131,11 +150,10 @@ class _MosquesPageState extends ConsumerState<MosquesPage> {
     return AppPageScaffold(
       title: l10n.mosquesTitle,
       loading:
-          prayer.isLoading ||
+          loading ||
           (nearby?.isLoading ?? false) ||
           // One source is listed and the other still awaited.
-          nearby?.value?.complete == false ||
-          locating,
+          nearby?.value?.complete == false,
       body: body,
     );
   }
@@ -143,7 +161,7 @@ class _MosquesPageState extends ConsumerState<MosquesPage> {
 
 class _Mosques extends ConsumerWidget {
   const _Mosques({
-    required this.place,
+    required this.shown,
     required this.elsewhere,
     required this.search,
     required this.nearby,
@@ -153,9 +171,9 @@ class _Mosques extends ConsumerWidget {
     required this.onChooseMap,
   });
 
-  final PrayerPlace place;
+  final ShownPlace shown;
 
-  /// Whether [place] was asked for here, instead of the saved one.
+  /// Whether it is away from the adhan's place.
   final bool elsewhere;
   final MosqueSearch search;
   final AsyncValue<NearbyMosques> nearby;
@@ -167,6 +185,7 @@ class _Mosques extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final place = shown.place;
     final found = nearby.value;
     final error = nearby.error;
     // Whether the search asks Google too, which the privacy note says.
@@ -192,18 +211,15 @@ class _Mosques extends ConsumerWidget {
         padding: pagePadding(context),
         children: [
           _PlaceCard(
-            place: place,
+            shown: shown,
             elsewhere: elsewhere,
             radius: search.radius,
             found: found,
             locating: locating,
+            locateFailed: locateFailed,
             onLocate: onLocate,
             onChooseMap: onChooseMap,
           ),
-          if (locateFailed) ...[
-            const SizedBox(height: AppTokens.spaceSmall),
-            LocationProblemNotice(fallback: l10n.adhkarLocationDenied),
-          ],
           const SizedBox(height: AppTokens.spaceMedium),
           if (ref.watch(featuresProvider).has(AppFeature.mosqueReports))
             AppTileCard(
@@ -305,129 +321,90 @@ class _MosquesSkeleton extends StatelessWidget {
   );
 }
 
-/// Where the mosques are looked for around, the two ways to change it (the
-/// phone's place, read only on a tap, or a place picked on the map), how far
-/// the search goes, and what it found.
+/// Where the mosques are looked for around ([PlaceCard]), how far the search
+/// goes, and what it found.
 class _PlaceCard extends ConsumerWidget {
   const _PlaceCard({
-    required this.place,
+    required this.shown,
     required this.elsewhere,
     required this.radius,
     required this.found,
     required this.locating,
+    required this.locateFailed,
     required this.onLocate,
     required this.onChooseMap,
   });
 
-  final PrayerPlace place;
+  final ShownPlace shown;
   final bool elsewhere;
   final int radius;
   final NearbyMosques? found;
   final bool locating;
+  final bool locateFailed;
   final VoidCallback onLocate;
   final VoidCallback onChooseMap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final name = place.name;
+    final name = shown.place.name;
     final result = found;
-    return AppCard(
-      padding: const EdgeInsetsDirectional.all(AppTokens.cardPadding),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              const AppIconBadge(Icons.my_location, emphasized: true),
-              const SizedBox(width: AppTokens.spaceMedium),
-              Expanded(
-                child: Text(
-                  name == null ? l10n.mosquesNearYou : l10n.mosquesNear(name),
-                  style: theme.textTheme.titleMedium,
-                ),
-              ),
-            ],
-          ),
+    return PlaceCard(
+      owner: PlaceOwner.mosques,
+      shown: shown,
+      heading: name == null ? l10n.mosquesNearYou : l10n.mosquesNear(name),
+      locating: locating,
+      onLocate: onLocate,
+      onOpenMap: onChooseMap,
+      footer: [
+        if (locateFailed) ...[
+          const SizedBox(height: AppTokens.spaceSmall),
+          LocationProblemNotice(fallback: l10n.adhkarLocationDenied),
+        ],
+        // Searching somewhere else: said plainly that the adhan stayed,
+        // with the way to the page that does move it.
+        if (elsewhere &&
+            ref.watch(featuresProvider).has(AppFeature.prayerTimes)) ...[
           const SizedBox(height: AppTokens.spaceMedium),
-          // The phone's place is read only when the person asks, with a
-          // button that says so; opening the page never reads it (D-137).
-          // What either gives is searched around, never saved (D-196).
+          AppNotice(l10n.mosquesPlaceApart),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: () => context.go(AppRoute.prayerTimes.path),
+              icon: const Icon(Icons.schedule),
+              label: Text(l10n.mosquesPrayerPlace),
+            ),
+          ),
+        ],
+        const SizedBox(height: AppTokens.spaceMedium),
+        _RadiusField(radius: radius),
+        if (result != null && result.complete && result.mosques.isNotEmpty) ...[
+          const SizedBox(height: AppTokens.spaceMedium),
           Wrap(
             spacing: AppTokens.spaceSmall,
             runSpacing: AppTokens.spaceSmall,
-            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              if (locating)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const LocatingIndicator(),
-                    const SizedBox(width: AppTokens.spaceSmall),
-                    Flexible(child: Text(l10n.prayerLocating)),
-                  ],
-                )
-              else
-                FilledButton.tonalIcon(
-                  onPressed: onLocate,
-                  icon: const Icon(Icons.my_location),
-                  label: Text(l10n.prayerMapCurrentLocation),
+              AppTag(
+                l10n.mosquesCount(
+                  result.mosques.length,
+                  ref.watch(displayDigitsFormatterProvider)(
+                    '${result.mosques.length}',
+                  ),
                 ),
-              OutlinedButton.icon(
-                onPressed: onChooseMap,
-                icon: const Icon(Icons.map_outlined),
-                label: Text(l10n.prayerChooseMap),
+                icon: Icons.mosque_outlined,
+                tone: AppTagTone.primary,
+              ),
+              AppTag(
+                l10n.mosquesWithin(
+                  mosqueDistance(context, ref, result.radius.toDouble()),
+                ),
+                icon: Icons.radar,
+                tone: AppTagTone.neutral,
               ),
             ],
           ),
-          // Searching somewhere else: said plainly that the adhan stayed,
-          // with the way to the page that does move it.
-          if (elsewhere &&
-              ref.watch(featuresProvider).has(AppFeature.prayerTimes)) ...[
-            const SizedBox(height: AppTokens.spaceMedium),
-            AppNotice(l10n.mosquesPlaceApart),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                onPressed: () => context.go(AppRoute.prayerTimes.path),
-                icon: const Icon(Icons.schedule),
-                label: Text(l10n.mosquesPrayerPlace),
-              ),
-            ),
-          ],
-          const SizedBox(height: AppTokens.spaceMedium),
-          _RadiusField(radius: radius),
-          if (result != null &&
-              result.complete &&
-              result.mosques.isNotEmpty) ...[
-            const SizedBox(height: AppTokens.spaceMedium),
-            Wrap(
-              spacing: AppTokens.spaceSmall,
-              runSpacing: AppTokens.spaceSmall,
-              children: [
-                AppTag(
-                  l10n.mosquesCount(
-                    result.mosques.length,
-                    ref.watch(displayDigitsFormatterProvider)(
-                      '${result.mosques.length}',
-                    ),
-                  ),
-                  icon: Icons.mosque_outlined,
-                  tone: AppTagTone.primary,
-                ),
-                AppTag(
-                  l10n.mosquesWithin(
-                    mosqueDistance(context, ref, result.radius.toDouble()),
-                  ),
-                  icon: Icons.radar,
-                  tone: AppTagTone.neutral,
-                ),
-              ],
-            ),
-          ],
         ],
-      ),
+      ],
     );
   }
 }

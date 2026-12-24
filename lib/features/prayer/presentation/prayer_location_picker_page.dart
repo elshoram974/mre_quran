@@ -27,12 +27,21 @@ import '../../../core/maps/place_name_provider.dart';
 /// look for mosques around, which only goes back to who asked (D-196).
 class PrayerLocationPickerPage extends ConsumerStatefulWidget {
   /// Creates the picker of the prayer place.
-  const PrayerLocationPickerPage({super.key}) : searchOnly = false, from = null;
+  const PrayerLocationPickerPage({super.key})
+    : searchOnly = false,
+      from = null,
+      owner = PlaceOwner.adhan;
 
-  /// Creates the picker of a place to look for mosques around: it opens at
-  /// [from], pops with the choice and saves nothing.
-  const PrayerLocationPickerPage.searchAround({super.key, this.from})
-    : searchOnly = true;
+  /// Creates the picker of [owner]'s place, the mosques' or the Qibla's: it
+  /// opens at [from], pops with the choice and saves nothing itself.
+  const PrayerLocationPickerPage.searchAround({
+    super.key,
+    this.from,
+    this.owner = PlaceOwner.mosques,
+  }) : searchOnly = true;
+
+  /// Whose place is being chosen.
+  final PlaceOwner owner;
 
   /// Whether the choice is only searched around, never saved.
   final bool searchOnly;
@@ -149,10 +158,16 @@ class _PrayerLocationPickerPageState
           ? const PlaceNameCredit(source: PlaceSource.openStreetMap)
           : null,
       chosen: selected != null,
-      note: widget.searchOnly ? l10n.mosquePlaceNote : l10n.prayerMapOnline,
-      saveLabel: widget.searchOnly
-          ? l10n.mosquePlaceSearch
-          : l10n.prayerMapSave,
+      note: switch (widget.owner) {
+        PlaceOwner.adhan => l10n.prayerMapOnline,
+        PlaceOwner.qibla => l10n.qiblaPlaceMapNote,
+        PlaceOwner.mosques => l10n.mosquePlaceNote,
+      },
+      saveLabel: switch (widget.owner) {
+        PlaceOwner.adhan => l10n.prayerMapSave,
+        PlaceOwner.qibla => l10n.qiblaPlaceUse,
+        PlaceOwner.mosques => l10n.mosquePlaceSearch,
+      },
       notice: _locationResult == PrayerResult.locationDenied
           ? LocationProblemNotice(fallback: l10n.prayerLocationUnavailable)
           : null,
@@ -166,7 +181,11 @@ class _PrayerLocationPickerPageState
       onMoveStarted: () => _mapInteractionStarted = true,
       onMove: (target) => _cameraTarget = target,
       onIdle: _selectCameraTarget,
-      hint: widget.searchOnly ? l10n.mosquePlaceHint : l10n.prayerMapHint,
+      hint: switch (widget.owner) {
+        PlaceOwner.adhan => l10n.prayerMapHint,
+        PlaceOwner.qibla => l10n.qiblaPlaceHint,
+        PlaceOwner.mosques => l10n.mosquePlaceHint,
+      },
       actions: [
         AppMapAction.myLocation(
           tooltip: l10n.prayerMapCurrentLocation,
@@ -178,7 +197,11 @@ class _PrayerLocationPickerPageState
     // The search field stands in the bar; the panel below (or beside) sits
     // off the map, so the map's own buttons and the pin are never covered.
     return AppPlaceSearch(
-      title: widget.searchOnly ? l10n.mosquePlaceTitle : l10n.prayerMapTitle,
+      title: switch (widget.owner) {
+        PlaceOwner.adhan => l10n.prayerMapTitle,
+        PlaceOwner.qibla => l10n.qiblaPlaceTitle,
+        PlaceOwner.mosques => l10n.mosquePlaceTitle,
+      },
       hintText: l10n.prayerMapSearchHint,
       searchTooltip: l10n.prayerMapSearch,
       // The middle of the world, where the map first stands, is near no one.
@@ -372,6 +395,7 @@ class _PrayerLocationPickerPageState
       point.latitude,
       point.longitude,
       takenAt: DateTime.now(),
+      picked: true,
     );
     final name = suggestion.label;
     final kept = suggestion.storableLabel != null;
@@ -410,6 +434,7 @@ class _PrayerLocationPickerPageState
       target.latitude,
       target.longitude,
       takenAt: DateTime.now(),
+      picked: true,
     );
     // At rest where the choice already is (the map was moved there, or only
     // resized): its name, and the height the phone read, are kept.
@@ -427,10 +452,12 @@ class _PrayerLocationPickerPageState
     if (selected == null || _saving) return;
     // Keep the name found for it, so the page it goes to can say it at once.
     // A text that may not be saved may still be shown where nothing is.
+    // Every choice is kept, so only a text that may be saved goes with it
+    // (D-184).
     final named =
         selected.name == null &&
             _selectedNameFor == selected &&
-            (_selectedNameKept || widget.searchOnly)
+            _selectedNameKept
         ? selected.withName(
             _selectedName,
             language: _selectedLanguage,

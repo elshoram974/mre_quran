@@ -2836,46 +2836,88 @@ abstract class AppLocalizations {
   /// **'This device has no compass sensor. The dial shows the Qibla measured from true north: find north by the sun or on a map, then turn by that angle. On a magnetic compass the Qibla is at {degrees}°.'**
   String qiblaNoSensor(String degrees);
 
-  /// Qibla page: where the direction is from.
+  /// No description provided for @placeNow.
   ///
   /// In en, this message translates to:
-  /// **'From where you are now'**
-  String get qiblaFromHere;
+  /// **'Where you are now'**
+  String get placeNow;
 
-  /// Qibla page: where the direction is from.
+  /// No description provided for @placeSaved.
   ///
   /// In en, this message translates to:
-  /// **'From your saved place'**
-  String get qiblaFromSaved;
+  /// **'Last saved location'**
+  String get placeSaved;
 
-  /// Qibla page: where the direction is from.
+  /// No description provided for @placePicked.
   ///
   /// In en, this message translates to:
-  /// **'Finding where you are…'**
-  String get qiblaLocating;
+  /// **'A place you chose on the map'**
+  String get placePicked;
 
-  /// Qibla page: where the direction is from.
+  /// No description provided for @placeFromAdhan.
+  ///
+  /// In en, this message translates to:
+  /// **'Your prayer times location'**
+  String get placeFromAdhan;
+
+  /// No description provided for @placeFromQibla.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Qibla page location'**
+  String get placeFromQibla;
+
+  /// No description provided for @placeFromMosques.
+  ///
+  /// In en, this message translates to:
+  /// **'Your nearest mosque location'**
+  String get placeFromMosques;
+
+  /// No description provided for @placeAccuracy.
   ///
   /// In en, this message translates to:
   /// **'Location accurate to about {meters} m'**
-  String qiblaAccuracy(String meters);
+  String placeAccuracy(String meters);
 
-  /// Qibla page: where the direction is from.
+  /// No description provided for @placeTakenAt.
   ///
   /// In en, this message translates to:
-  /// **'Taken on {date} at {time}'**
-  String qiblaTakenAt(String date, String time);
+  /// **'Found on {date} at {time}'**
+  String placeTakenAt(String date, String time);
 
-  /// Qibla page: where the direction is from.
+  /// No description provided for @placeOpenMap.
   ///
   /// In en, this message translates to:
-  /// **'Tap to update your location'**
-  String get qiblaTapToUpdate;
+  /// **'See the place on the map'**
+  String get placeOpenMap;
+
+  /// No description provided for @qiblaPlaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Qibla location'**
+  String get qiblaPlaceTitle;
+
+  /// No description provided for @qiblaPlaceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the map until the tip of the pin points at where you are'**
+  String get qiblaPlaceHint;
+
+  /// No description provided for @qiblaPlaceMapNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Only for the Qibla. The place of your prayer times stays as it is.'**
+  String get qiblaPlaceMapNote;
+
+  /// No description provided for @qiblaPlaceUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the Qibla from here'**
+  String get qiblaPlaceUse;
 
   /// No description provided for @qiblaPlaceNote.
   ///
   /// In en, this message translates to:
-  /// **'Worked out on your phone.'**
+  /// **'The direction is worked out on your phone; the small map comes from the map service.'**
   String get qiblaPlaceNote;
 
   /// No description provided for @compassNorth.

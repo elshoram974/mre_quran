@@ -18,6 +18,13 @@ abstract interface class PrayerRepository {
 
   /// Replaces the saved place.
   Future<void> savePlace(PrayerPlace place);
+
+  /// Returns the place [owner] keeps for itself (D-234), if any. The adhan's
+  /// is [loadPlace].
+  Future<PrayerPlace?> loadOwnPlace(PlaceOwner owner);
+
+  /// Replaces the place [owner] keeps for itself.
+  Future<void> saveOwnPlace(PlaceOwner owner, PrayerPlace place);
 }
 
 /// SharedPreferences-backed [PrayerRepository].
@@ -54,4 +61,14 @@ class LocalPrayerRepository implements PrayerRepository {
   @override
   Future<void> savePlace(PrayerPlace place) =>
       _preferences.setString(_placeKey, jsonEncode(place.toJson()));
+
+  static String _ownKey(PlaceOwner owner) => '${owner.name}.place';
+
+  @override
+  Future<PrayerPlace?> loadOwnPlace(PlaceOwner owner) async =>
+      PrayerPlace.tryFromJson(await _read(_ownKey(owner)));
+
+  @override
+  Future<void> saveOwnPlace(PlaceOwner owner, PrayerPlace place) =>
+      _preferences.setString(_ownKey(owner), jsonEncode(place.toJson()));
 }

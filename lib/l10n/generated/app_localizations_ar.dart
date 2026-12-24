@@ -1637,29 +1637,52 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get qiblaFromHere => 'الاتجاه من موقعك الحالي';
+  String get placeNow => 'موقعك الآن';
 
   @override
-  String get qiblaFromSaved => 'الاتجاه من مكانك المحفوظ';
+  String get placeSaved => 'آخر موقع محفوظ';
 
   @override
-  String get qiblaLocating => 'جارٍ تحديد موقعك…';
+  String get placePicked => 'مكان اخترته على الخريطة';
 
   @override
-  String qiblaAccuracy(String meters) {
-    return 'دقة الموقع نحو $meters متر';
+  String get placeFromAdhan => 'موقع مواقيت الصلاة';
+
+  @override
+  String get placeFromQibla => 'موقع صفحة القبلة';
+
+  @override
+  String get placeFromMosques => 'موقع صفحة أقرب مسجد';
+
+  @override
+  String placeAccuracy(String meters) {
+    return 'دقة الموقع نحو $meters م';
   }
 
   @override
-  String qiblaTakenAt(String date, String time) {
-    return 'حُدد يوم $date الساعة $time';
+  String placeTakenAt(String date, String time) {
+    return 'حُدِّد يوم $date الساعة $time';
   }
 
   @override
-  String get qiblaTapToUpdate => 'اضغط لتحديث موقعك';
+  String get placeOpenMap => 'عرض المكان على الخريطة';
 
   @override
-  String get qiblaPlaceNote => 'تُحسب على هاتفك.';
+  String get qiblaPlaceTitle => 'مكان القبلة';
+
+  @override
+  String get qiblaPlaceHint => 'حرّك الخريطة حتى يشير طرف الدبوس إلى مكانك';
+
+  @override
+  String get qiblaPlaceMapNote =>
+      'لاتجاه القبلة وحدها. مكان مواقيت الصلاة يبقى كما هو.';
+
+  @override
+  String get qiblaPlaceUse => 'اعرض القبلة من هنا';
+
+  @override
+  String get qiblaPlaceNote =>
+      'الاتجاه يُحسب على هاتفك، والخريطة الصغيرة تُجلب من خدمة الخرائط.';
 
   @override
   String get compassNorth => 'الشمال';

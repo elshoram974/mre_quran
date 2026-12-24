@@ -28,6 +28,18 @@ enum DailyPrayer {
       this == dhuhr && day.weekday == DateTime.friday;
 }
 
+/// Who a saved place belongs to: each of them keeps its own (D-234).
+enum PlaceOwner {
+  /// Prayer times and the adhan.
+  adhan,
+
+  /// The Qibla.
+  qibla,
+
+  /// The nearest mosques.
+  mosques,
+}
+
 /// A place rounded to four decimal degrees, about eleven metres of latitude.
 @immutable
 class PrayerPlace {
@@ -45,23 +57,27 @@ class PrayerPlace {
     double? altitude,
     this.accuracy,
     this.takenAt,
-  }) : latitude = (latitude * 10000).roundToDouble() / 10000,
+    this.picked = false,
+  }) : exact = false,
+       latitude = (latitude * 10000).roundToDouble() / 10000,
        longitude = (longitude * 10000).roundToDouble() / 10000,
        altitude = altitude != null && altitude.isFinite
            ? altitude.roundToDouble()
            : null;
 
   /// A fix as the phone gave it, not rounded: near the Kaaba eleven metres
-  /// turn a direction. It is for the Qibla and is never saved.
+  /// turn a direction. It is for the Qibla, whose own saved place keeps it so.
   const PrayerPlace.exact(
     this.latitude,
     this.longitude, {
     this.accuracy,
     this.altitude,
     this.takenAt,
-  }) : name = null,
-       nameLanguage = null,
-       nameSource = null;
+    this.picked = false,
+    this.name,
+    this.nameLanguage,
+    this.nameSource,
+  }) : exact = true;
 
   /// Reads a place saved by [toJson], or null.
   static PrayerPlace? tryFromJson(Object? json) {
@@ -81,7 +97,7 @@ class PrayerPlace {
     final named = name is String && name.trim().isNotEmpty;
     final language = json['nameLang'];
     final altitude = json['alt'];
-    return PrayerPlace(
+    final place = PrayerPlace.exact(
       lat.toDouble(),
       lng.toDouble(),
       name: named ? name.trim() : null,
@@ -93,8 +109,30 @@ class PrayerPlace {
       takenAt: json['at'] is int
           ? DateTime.fromMillisecondsSinceEpoch(json['at']! as int)
           : null,
+      picked: json['map'] == true,
     );
+    return json['exact'] == true ? place : place.rounded();
   }
+
+  /// Whether the coordinates are as given, not rounded.
+  final bool exact;
+
+  /// Whether the person chose the place on the map, rather than the phone
+  /// giving it. Not part of which place it is.
+  final bool picked;
+
+  /// The same place rounded to four decimals.
+  PrayerPlace rounded() => PrayerPlace(
+    latitude,
+    longitude,
+    name: name,
+    nameLanguage: nameLanguage,
+    nameSource: nameSource,
+    altitude: altitude,
+    accuracy: accuracy,
+    takenAt: takenAt,
+    picked: picked,
+  );
 
   /// How far off the phone said a fix just taken may be, in metres, or null
   /// for any other place. Not saved, and not part of which place it is.
@@ -131,9 +169,7 @@ class PrayerPlace {
 
   /// The same place, called [name] in [language] by [source].
   PrayerPlace withName(String? name, {String? language, PlaceSource? source}) =>
-      PrayerPlace(
-        latitude,
-        longitude,
+      _copy(
         name: name,
         nameLanguage: name == null ? null : language,
         nameSource: name == null ? null : source,
@@ -142,15 +178,43 @@ class PrayerPlace {
       );
 
   /// The same place at [altitude] metres.
-  PrayerPlace withAltitude(double? altitude) => PrayerPlace(
-    latitude,
-    longitude,
+  PrayerPlace withAltitude(double? altitude) => _copy(
     name: name,
     nameLanguage: nameLanguage,
     nameSource: nameSource,
     altitude: altitude,
     takenAt: takenAt,
   );
+
+  /// The same place, found again at [takenAt].
+  PrayerPlace withTakenAt(DateTime? takenAt) => _copy(
+    name: name,
+    nameLanguage: nameLanguage,
+    nameSource: nameSource,
+    altitude: altitude,
+    takenAt: takenAt,
+  );
+
+  PrayerPlace _copy({
+    required String? name,
+    required String? nameLanguage,
+    required PlaceSource? nameSource,
+    required double? altitude,
+    required DateTime? takenAt,
+  }) {
+    final copy = PrayerPlace.exact(
+      latitude,
+      longitude,
+      name: name,
+      nameLanguage: nameLanguage,
+      nameSource: nameSource,
+      altitude: altitude,
+      accuracy: accuracy,
+      takenAt: takenAt,
+      picked: picked,
+    );
+    return exact ? copy : copy.rounded();
+  }
 
   /// The distance to [other] in kilometres, along the surface.
   double distanceKm(PrayerPlace other) {
@@ -174,6 +238,8 @@ class PrayerPlace {
     if (name != null && nameSource != null) 'nameFrom': nameSource!.name,
     if (altitude != null) 'alt': altitude,
     if (takenAt != null) 'at': takenAt!.millisecondsSinceEpoch,
+    if (picked) 'map': true,
+    if (exact) 'exact': true,
   };
 
   @override

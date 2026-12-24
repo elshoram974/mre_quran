@@ -890,15 +890,39 @@
       }
     }
   },
-  "qiblaFromHere": "الاتجاه من موقعك الحالي",
-  "qiblaFromSaved": "الاتجاه من مكانك المحفوظ",
-  "qiblaLocating": "جارٍ تحديد موقعك…",
-  "qiblaAccuracy": "دقة الموقع نحو {meters} متر",
   "@qiblaAccuracy": {"placeholders": {"meters": {"type": "String"}}},
-  "qiblaTakenAt": "حُدد يوم {date} الساعة {time}",
   "@qiblaTakenAt": {"placeholders": {"date": {"type": "String"}, "time": {"type": "String"}}},
-  "qiblaTapToUpdate": "اضغط لتحديث موقعك",
-  "qiblaPlaceNote": "تُحسب على هاتفك.",
+  "placeNow": "موقعك الآن",
+  "placeSaved": "آخر موقع محفوظ",
+  "placePicked": "مكان اخترته على الخريطة",
+  "placeFromAdhan": "موقع مواقيت الصلاة",
+  "placeFromQibla": "موقع صفحة القبلة",
+  "placeFromMosques": "موقع صفحة أقرب مسجد",
+  "placeAccuracy": "دقة الموقع نحو {meters} م",
+  "@placeAccuracy": {
+    "placeholders": {
+      "meters": {
+        "type": "String"
+      }
+    }
+  },
+  "placeTakenAt": "حُدِّد يوم {date} الساعة {time}",
+  "@placeTakenAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "placeOpenMap": "عرض المكان على الخريطة",
+  "qiblaPlaceTitle": "مكان القبلة",
+  "qiblaPlaceHint": "حرّك الخريطة حتى يشير طرف الدبوس إلى مكانك",
+  "qiblaPlaceMapNote": "لاتجاه القبلة وحدها. مكان مواقيت الصلاة يبقى كما هو.",
+  "qiblaPlaceUse": "اعرض القبلة من هنا",
+  "qiblaPlaceNote": "الاتجاه يُحسب على هاتفك، والخريطة الصغيرة تُجلب من خدمة الخرائط.",
   "compassNorth": "الشمال",
   "compassNorthEast": "الشمال الشرقي",
   "compassEast": "الشرق",

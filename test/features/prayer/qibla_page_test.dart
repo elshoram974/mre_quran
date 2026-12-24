@@ -7,6 +7,11 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
+
+import '../../helpers/fake_maps.dart';
+
+import 'package:mre_quran/core/maps/map_services.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/core/haptics/haptics.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
@@ -165,6 +170,7 @@ Future<void> _pump(
           location ?? FakeLocationSource(requestResult: _cairo),
         ),
         placeNameSourceProvider.overrideWithValue(FakePlaceNameSource()),
+        googleMapsAvailableProvider.overrideWith((ref) => true),
         prayerRepositoryProvider.overrideWithValue(
           repository ?? (MemoryPrayerRepository()..place = place),
         ),
@@ -258,6 +264,8 @@ Matcher _paints(Color expected) => predicate<Color>(
 );
 
 void main() {
+  setUp(() => GoogleMapsFlutterPlatform.instance = FakeMaps());
+
   final cairoQibla = qiblaBearing(_cairo);
 
   late RecordingHaptics haptics;
@@ -312,11 +320,13 @@ void main() {
       repository: repository,
       location: location,
     );
-    expect(find.text('الاتجاه من مكانك المحفوظ'), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const ValueKey('qiblaSource')));
-    await tester.tap(find.byKey(const ValueKey('qiblaSource')));
+    await tester.scrollUntilVisible(find.text('موقع مواقيت الصلاة'), 100);
+    await tester.scrollUntilVisible(find.text('استخدم موقعي الحالي'), 100);
+    await tester.ensureVisible(find.text('استخدم موقعي الحالي'));
     await tester.pumpAndSettle();
-    expect(find.text('الاتجاه من موقعك الحالي'), findsOneWidget);
+    await tester.tap(find.text('استخدم موقعي الحالي'));
+    await tester.pumpAndSettle();
+    expect(find.text('موقعك الآن'), findsOneWidget);
     expect(
       tester.widget<QiblaCompass>(find.byType(QiblaCompass)).qibla,
       closeTo(qiblaBearing(now), 0.01),
@@ -1052,7 +1062,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('You are facing the Qibla'), findsOneWidget);
       await tester.scrollUntilVisible(
-        find.textContaining('Worked out on your phone'),
+        find.textContaining('worked out on your phone'),
         200,
         scrollable: find.byType(Scrollable).first,
       );

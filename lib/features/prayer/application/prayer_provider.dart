@@ -320,9 +320,14 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
       // found while the fix was coming, and would be lost and asked for again.
       final held = place;
       final next = held != null && held.distanceKm(fresh) <= _samePlaceKm
-          ? held.withAltitude(fresh.altitude ?? held.altitude)
+          ? held
+                .withAltitude(fresh.altitude ?? held.altitude)
+                // Found there again: the card says when.
+                .withTakenAt(fresh.takenAt ?? held.takenAt)
           : fresh;
-      if (next != held || next.altitude != held?.altitude) {
+      if (next != held ||
+          next.altitude != held?.altitude ||
+          next.takenAt != held?.takenAt) {
         place = next;
         var settings = current.settings;
         final moved = held != null && held.distanceKm(next) > _sameHeightKm;
@@ -436,6 +441,21 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
       place,
     );
     _nameLater(place);
+  }
+
+  /// Takes [place], which the Qibla or the mosques found, as the adhan's
+  /// where it has none yet, so every page and the alerts see one place
+  /// (D-234). Where it has one, nothing changes.
+  Future<void> adopt(PrayerPlace place) async {
+    final current = await future;
+    if (current.place != null) return;
+    final taken = place.rounded();
+    unawaited(_repository.savePlace(taken));
+    await _apply(
+      current.settings.copyWith(automaticLocation: !taken.picked),
+      taken,
+    );
+    _nameLater(taken);
   }
 
   /// Reads the device location for a map preview without saving it.

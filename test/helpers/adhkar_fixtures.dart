@@ -410,6 +410,16 @@ class MemoryPrayerRepository implements PrayerRepository {
 
   @override
   Future<void> savePlace(PrayerPlace value) async => place = value;
+
+  /// The places the Qibla and the mosques keep.
+  final Map<PlaceOwner, PrayerPlace> own = {};
+
+  @override
+  Future<PrayerPlace?> loadOwnPlace(PlaceOwner owner) async => own[owner];
+
+  @override
+  Future<void> saveOwnPlace(PlaceOwner owner, PrayerPlace value) async =>
+      own[owner] = value;
 }
 
 /// Answers [request] and [quiet] with fixed places and counts the calls.

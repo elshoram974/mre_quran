@@ -13,7 +13,9 @@ import '../../../core/widgets/app_pin_map.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_snack_bar.dart';
+import '../../prayer/application/place_providers.dart';
 import '../../prayer/application/prayer_provider.dart';
+import '../../prayer/domain/prayer_times.dart';
 import '../application/mosque_providers.dart';
 import '../data/mosque_source.dart';
 import '../domain/mosque.dart';
@@ -130,7 +132,7 @@ class _MosqueAddPageState extends ConsumerState<MosqueAddPage> {
     // A new mosque is most likely where the person said they are, on the page
     // this one was opened from.
     final from = existing == null
-        ? ref.watch(mosqueHereProvider) ?? place
+        ? ref.watch(shownPlaceProvider(PlaceOwner.mosques))?.place ?? place
         : null;
     final MapPoint? start = existing != null
         ? (latitude: existing.latitude, longitude: existing.longitude)
