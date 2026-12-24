@@ -163,8 +163,10 @@ fastlane لا يرفعها. لكل لغة، ثم تُراجَع في أداة ا
 
 | الخانة | العربية | الإنجليزية |
 |---|---|---|
-| Product page header | `app_assets/store/apple/header-ar.png` | `header-en-US.png` |
-| Search results | `app_assets/store/apple/search-ar.png` | `search-en-US.png` |
+| Product page header | `app_assets/screens_mockup/ios/header/ar/apple_header.png` | `…/header/en-US/apple_header.png` |
+| Search results | `app_assets/screens_mockup/ios/search/ar/apple_search.png` | `…/search/en-US/apple_search.png` |
+
+كل صور المتاجر محفوظة أيضًا بأسمائها في `app_assets/screens_mockup/<منصة>/<مقاس>/<لغة>/`.
 
 ## تقارير الأعطال (Crashlytics)
 

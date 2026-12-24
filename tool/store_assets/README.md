@@ -27,17 +27,23 @@ of three, the first stands in front.
 Only what a store asks for, plus the header and search art. 1206×2622 and iPad 13"
 are the sizes of Apple's "Required device sizes" list.
 
-| Target | Pixels | Raw folder | Goes to |
-|---|---|---|---|
-| `ios_iphone` | 1206×2622 (medium Dynamic Island, required) | `iphone` | `ios/fastlane/screenshots/<lang>/iphone_*` |
-| `ios_ipad13` | 2064×2752 (required) | `ipad13` | `…/ipad_*` |
-| `ios_duo_inner`, `ios_duo_outer` | 2853×2007, 1398×2034 (required from April 2027; ten pictures for both) | `duo_inner`, `duo_outer` | `…/duo_inner_*`, `…/duo_outer_*` |
-| `play_phone` | 1080×1920 | `android_phone` | Play `images/phoneScreenshots` |
-| `play_tablet7`, `play_tablet10` | 1215×2160, 1620×2880 | `android_tablet7`, `android_tablet10` | Play `images/sevenInch…`, `tenInch…` |
-| `play_feature` | 1024×500 | `android_phone` | `app_assets/store/feature-graphic-<lang>.png` |
-| `huawei_phone` | 720×1280, 3 to 5, 2 MB | `android_phone` | `android/fastlane/metadata/huawei/<lang>/screenshots` |
-| `apple_header` | 3840×1646, PNG | `iphone` | `app_assets/store/apple/header-<lang>.png`, by hand |
-| `apple_search` | 3840×2560 | `iphone` | `app_assets/store/apple/search-<lang>.png`, by hand |
+| Target | Pixels | Raw folder | Kept in `app_assets/screens_mockup/` | Uploaded from |
+|---|---|---|---|---|
+| `ios_iphone` | 1206×2622 (medium Dynamic Island, required) | `iphone` | `ios/iphone` | `ios/fastlane/screenshots/<lang>/iphone_*` |
+| `ios_ipad13` | 2064×2752 (required) | `ipad13` | `ios/ipad` | `…/ipad_*` |
+| `ios_duo_inner`, `ios_duo_outer` | 2853×2007, 1398×2034 (required from April 2027; ten pictures for both) | `duo_inner`, `duo_outer` | `ios/duo_inner`, `ios/duo_outer` | `…/duo_inner_*`, `…/duo_outer_*` |
+| `play_phone` | 1080×1920 | `android_phone` | `android/phone` | Play `images/phoneScreenshots` |
+| `play_tablet7`, `play_tablet10` | 1215×2160, 1620×2880 | `android_tablet7`, `android_tablet10` | `android/tablet7`, `android/tablet10` | Play `images/sevenInch…`, `tenInch…` |
+| `play_feature` | 1024×500 | `android_phone` | `android/feature` | `app_assets/store/feature-graphic-<lang>.png` |
+| `huawei_phone` | 720×1280, 3 to 5, 2 MB | `android_phone` | `huawei/phone` | `android/fastlane/metadata/huawei/<lang>/screenshots` |
+| `apple_header` | 3840×1646, PNG | `iphone` | `ios/header` | by hand |
+| `apple_search` | 3840×2560 | `iphone` | `ios/search` | by hand |
+
+Each has a folder a language (`ar`, `en-US`). `screens_mockup` and the upload folders are written together: never
+change a picture in either by hand.
+
+In the header and search art the icon, name and line stay inside Apple's art safe area; the devices beside them may
+be cropped on a narrow screen.
 
 Sources: Apple's [screenshot](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/)
 and [creative asset](https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications/)

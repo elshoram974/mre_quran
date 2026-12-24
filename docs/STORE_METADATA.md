@@ -87,7 +87,7 @@ language unless the owner asks.
   (`tool/store_screenshots.py appgallery`).
 - App Store: 1 to 10 for each screen, at Apple's exact sizes, no transparency. The medium Dynamic Island iPhone
   and iPad 13" are required.
-- App Store header (3840x1646) and search (3840x2560) art is rendered into `app_assets/store/apple/` and uploaded
+- App Store header (3840x1646) and search (3840x2560) art is rendered into `app_assets/screens_mockup/ios/{header,search}/` and uploaded
   by hand in App Store Connect.
 
 ## Version

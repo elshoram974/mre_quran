@@ -93,17 +93,17 @@
   "art": {
     "apple_header": [
       "mushaf",
-      "listening",
       "prayer_times",
-      "tafsir",
+      "listening",
       "adhkar"
     ],
     "apple_search": [
       "mushaf",
-      "listening",
       "prayer_times",
-      "tafsir",
-      "adhkar"
+      "listening",
+      "adhkar",
+      "night",
+      "tafsir"
     ],
     "play_feature": [
       "mushaf",

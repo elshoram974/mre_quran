@@ -191,42 +191,65 @@ def _trio(target, locale, front, start_side, end_side):
 
 
 def art_page(art, locale, shots, title, subtitle):
-    """A safe area in the middle gets a centred fan; a full one, text beside devices."""
+    """A safe area in the middle gets the headline between devices; a full one,
+    text beside devices."""
     centred = art.safe[2] / art.size[0] < 0.7
-    layout = _fan if centred else _banner
+    layout = _hero if centred else _banner
     return document(art.size, locale, layout(art, locale, shots, title, subtitle))
 
 
-# (offset from the centre in front-device widths, width share, drop share of canvas)
-FAN = ((-1.90, .74, .14), (1.90, .74, .14), (-.98, .86, .06), (.98, .86, .06), (0, 1.0, 0))
+def _star(cx, cy, size, stroke):
+    """The icon's eight-point star, faint, behind the headline."""
+    return "".join(
+        f'<div style="position:absolute;left:{cx - size / 2}px;top:{cy - size / 2}px;width:{size}px;'
+        f'height:{size}px;border:{stroke}px solid rgba(229,196,114,.13);border-radius:{size * .03}px;'
+        f'transform:rotate({angle}deg)"></div>'
+        for angle in (0, 45))
 
 
-def _fan(art, locale, shots, title, subtitle):
-    """Headline in the safe area over five screens, the first one in front."""
+# (inner edge's distance from the safe area, width, centre from the canvas's
+# middle) of each device of one side, as shares of the canvas width, width and
+# height; the last is drawn in front.
+HEADER_SIDE = ((.118, .148, .03), (.012, .170, -.01))
+SEARCH_SIDE = ((.044, .140, -.23), (.044, .140, .23), (.012, .175, 0))
+
+
+def _hero(art, locale, shots, title, subtitle):
+    """Icon, name and line in the safe area, whole devices on both sides of it.
+
+    Nothing that must be read leaves the safe area: the devices are the
+    auxiliary art Apple may crop on a narrow screen. `shots` alternate sides,
+    starting with the reading-start one."""
     canvas_w, canvas_h = art.size
     x, y, w, h = art.safe
-    tall = canvas_h / canvas_w > 0.5
-    front = canvas_w * (.20 if tall else .18)
-    top = y + h * .56
-    title_px = min(w * .085, h * .16) * (1.2 if locale.startswith(RTL_LOCALES) else 1)
-    parts = [caption((x, y, w, h * .55), title, subtitle, title_px, "center", icon_px=h * .13)]
-    if tall:
-        parts += _corners(art, shots, front)
     rtl = locale.startswith(RTL_LOCALES)
-    for (offset, share, drop), shot in zip(FAN, shots[::-1]):
-        width = front * share
-        left = canvas_w / 2 + front * (-offset if rtl else offset) - width / 2
-        parts.append(device(shot, art.frame, left, top + canvas_h * drop, width))
+    short = canvas_h / canvas_w < 0.5
+    side = HEADER_SIDE if short else SEARCH_SIDE
+    parts = [_star(canvas_w / 2, y + h / 2, canvas_h * .78, canvas_w * .004)]
+    # One side's shots, reading-start first; its front device takes its first.
+    for start, own in ((True, shots[0::2]), (False, shots[1::2])):
+        on_left = start != rtl
+        ordered = own[1:] + own[:1]
+        for (gap, share, drop), shot in zip(side, ordered):
+            width = canvas_w * share
+            left = (x - canvas_w * gap - width if on_left
+                    else x + w + canvas_w * gap)
+            top = (canvas_h - device_height(shot, art.frame, width)) / 2 + canvas_h * drop
+            parts.append(device(shot, art.frame, left, top, width))
+    # The header holds the app's name alone, the search art a longer line.
+    icon = h * .28
+    title_px = min(w * (.125 if short else .092), h * .33)
+    sub_px = min(w * .044, h * .11)
+    gap_px = h * .03
+    parts.append(
+        f'<div class="box" style="left:{x + w * .04}px;top:{y}px;width:{w * .92}px;height:{h}px;'
+        f'text-align:center">'
+        f'<img src="{ICON}" style="width:{icon}px;height:{icon}px;align-self:center;'
+        f'margin-bottom:{gap_px}px;filter:drop-shadow(0 {gap_px * .6}px {gap_px}px rgba(0,0,0,.35))">'
+        f'<div class="title fit" style="font-size:{title_px}px;line-height:{1.5 if rtl else 1.2}">'
+        f'{html.escape(title)}</div>'
+        f'<div class="sub fit" style="font-size:{sub_px}px">{html.escape(subtitle)}</div></div>')
     return "".join(parts)
-
-
-def _corners(art, shots, front):
-    """Two screens hanging into the headroom of a tall canvas."""
-    canvas_w, canvas_h = art.size
-    width = front * .86
-    top = canvas_h * .27 - device_height(shots[0], art.frame, width)
-    return [device(shot, art.frame, left, top, width)
-            for shot, left in zip(shots[1:3], (canvas_w * .03, canvas_w * .97 - width))]
 
 
 def _banner(art, locale, shots, title, subtitle):

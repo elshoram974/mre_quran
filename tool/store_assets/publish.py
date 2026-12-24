@@ -1,4 +1,5 @@
-"""Puts rendered images in the folders fastlane uploads from. Used by render.py."""
+"""Puts rendered images in app_assets and the folders fastlane uploads from.
+Used by render.py."""
 import shutil
 
 import page
@@ -8,6 +9,7 @@ APPLE = page.REPO / "ios/fastlane/screenshots"
 PLAY = page.REPO / "android/fastlane/metadata/android"
 HUAWEI = page.REPO / "android/fastlane/metadata/huawei"
 STORE = page.REPO / "app_assets/store"
+MOCKUPS = page.REPO / "app_assets/screens_mockup"
 APPLE_LOCALES = {"en-US": "en-US", "ar": "ar-SA"}
 
 
@@ -30,14 +32,22 @@ def replace(images, folder, prefix):
 
 
 def publish(rendered, targets, locales):
+    """Every image is kept in app_assets/screens_mockup by target and language;
+    what fastlane uploads is copied from there."""
     for name in targets:
         for locale in locales:
             images = sorted((rendered / name / locale).iterdir())
             if name in specs.SHOTS:
                 target = specs.SHOTS[name]
-                replace(images, destination(target, locale), target.prefix)
+                mockups = MOCKUPS / target.mockup / locale
+                replace(images, mockups, "")
+                replace(sorted(mockups.iterdir()), destination(target, locale), target.prefix)
             else:
-                out = STORE / f"{specs.ART[name].name}-{locale}.png"
+                art = specs.ART[name]
+                out = MOCKUPS / art.mockup / locale / f"{art.name}.png"
                 out.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(images[0], out)
-    print("published to the store folders")
+                if art.store == "play":
+                    # The Android Fastfile takes the feature graphic from here.
+                    shutil.copyfile(out, STORE / f"feature-graphic-{locale}.png")
+    print("published to app_assets/screens_mockup and the store folders")

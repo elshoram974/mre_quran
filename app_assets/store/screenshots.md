@@ -1,7 +1,8 @@
 # لقطات الشاشة
 
 تلتقط `tool/store_screenshots.py` صورًا خامًا من التطبيق الحقيقي بالعربية والإنجليزية إلى `raw/<جهاز>/<لغة>/`، ثم
-تضعها `tool/store_assets/render.py` داخل إطار جهاز مع عنوان، وتكتبها حيث يرفعها fastlane (`docs/RELEASE.md`).
+تضعها `tool/store_assets/render.py` داخل إطار جهاز مع عنوان، وتحفظها في `app_assets/screens_mockup/` وحيث يرفعها
+fastlane (`docs/RELEASE.md`).
 الصور الخام لا تُعدّل أبدًا. العناوين والترتيب في `tool/store_assets/manifest.json`.
 
 ## الصفحات الملتقطة
