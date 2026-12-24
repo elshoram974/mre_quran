@@ -3697,5 +3697,7 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
   surah recording, copied from the file that holds their words, or trimmed (`repaired_clips.dart`, with each SHA-256). Every
   other file still comes from EveryAyah. Mirrors are not asked for them: they copy the fault or lack the file.
 - The D-175 cut of `warsh-jazaery` 19:30, which also dropped «وجعلني نبيا», is gone.
+- Two files held the whole next ayah and are cut before it (`ClipCuts`, as D-175): `minshawi-teacher` 2:18
+  (15.55 s) and `muaiqly` 2:258 (35.18 s).
 - **Limit:** a copy already saved on a phone stays until the person removes that download.
 - **Checked:** the first and last words of each replacement, by transcription. Not by ear.
