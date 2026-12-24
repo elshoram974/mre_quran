@@ -54,6 +54,8 @@ abstract final class RepairedClips {
         '5f42ac520e3ca6ba1e2ce80d5c840817f671f4f050cbdbb00cf221f6862f7dc3',
     'warsh-jazaery/004014':
         'c236af63887419d2d9dc95ee5d23a5c620a489710fa383684cf8fae1a89e6a51',
+    'warsh-jazaery/009008':
+        'fa616e6b600f83ed0d7ba7d6e6c3c878e50db3100dd1212ec587a6ce7994a0c6',
     'warsh-jazaery/012094':
         '93c2cdaab04f39a20eafdf5243148390c86bc94478ffafcbdea4c0600e879fea',
     'warsh-jazaery/012101':
@@ -78,9 +80,39 @@ abstract final class RepairedClips {
         '528520b9139711a4aa98ac343d07e14e50de65c19ac0ca2a8457230f19c82959',
     'warsh-jazaery/012111':
         '0692071562d13b98f3c37fa7e1f7326c6d84851cac98a4b25238daad2c31f1ae',
+    'warsh-jazaery/017025':
+        '1742a73a3d34bbe7536fc89fc88a6eae7efff623f27f1a661ac8ea52169e3d9e',
     'warsh-jazaery/019030':
         '6b27cfe21634ee03669e3f7ad1dd8023bd5fa706978d91010869ba77619bab89',
     'warsh-jazaery/019031':
         '02e08ac54491b4f1f0400d525c213cdc75e64abf3328fb91184c23714cb055ea',
+    'warsh-jazaery/019091':
+        'bd56ff11e27948177c0e47d123ab46b40b380a91014776d4fae87f84f3e1365c',
+    'warsh-jazaery/021038':
+        'ff47d097d8ac9463b2d63f060fa04bc4341118acbd6920de2857fbeedcc7c6f1',
+    'warsh-jazaery/021057':
+        '2f6ed649d4ba930cdc839f20c7f7c88d3072a4c8beffb4ba56f7e0788ded653c',
+    'warsh-jazaery/026052':
+        '081e369c507d1563ae6a978bdaa8bb9f8758216ad5accd18013643ac8ef7bf5a',
+    'warsh-jazaery/026106':
+        '62f90d7f19c8f39b26262b254cba6807b550d099f66ab33bed3aafbdff7d286f',
+    'warsh-jazaery/026126':
+        '7ac8ed95998e53b3f4cd0a1649428a34b42c46bb4f1136b031f2910571c65d68',
+    'warsh-jazaery/027036':
+        'e984fcec3285462228b9a411c72fd5d0780440d5648add745c7f9b457a8fcc15',
+    'warsh-jazaery/027037':
+        'cb94808c642af4edf97a25e00de7bc74309053cb53ad9b88fd5cd704bd20664a',
+    'warsh-jazaery/027038':
+        '43662f2857b98e503a12d290fa7ce78d94a8e33b94fc9370f3f340e73084d1d3',
+    'warsh-jazaery/028085':
+        'cb82b1d006d6be9adcd3c8832794b1eefc7b6540f055ca7737df4ffef7938b7c',
+    'warsh-jazaery/055062':
+        'ed62d2e4ee9a0066ed351983d89b45c4ce9e24bc8a75453308b2c9bd4c32ac8a',
+    'warsh-jazaery/055063':
+        '4cfe2a40c726f3bd61151c7e385eaf32a8447f5cf37ad27ef0d58ec4ea674f4b',
+    'warsh-jazaery/055075':
+        'c326cca9299c3c804720f3edafb55b8bd5ed1b2dbb0c5674a3c9e299b07361dc',
+    'warsh-jazaery/056068':
+        'd40809a93afa93ac962f31ed580847eed35e745c685d3fb3eca7682023dd86b9',
   };
 }

@@ -69,7 +69,7 @@ bit rate, 224 kbps, is `recitations/mahmoud-husary/r5/039.mp3` in `mre_quran_glo
 made by `tool/audio/repack_mp3_cbr.py`; source, checksums and credit in that folder's `README.md`). The sound and so
 the timings are unchanged.
 
-**Repaired ayah files (D-230).** 35 ayahs of `ajmi`, `minshawi-teacher`, `fares-abbad` and `warsh-jazaery`, whose
+**Repaired ayah files (D-230).** 51 ayahs of `ajmi`, `minshawi-teacher`, `fares-abbad` and `warsh-jazaery`, whose
 EveryAyah file is empty or holds the wrong words, are served from `recitations/repairs/` in `mre_quran_global`;
 sources and checksums are in that folder's `recitations/README.md` and in `repaired_clips.dart`.
 
