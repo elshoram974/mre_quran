@@ -56,16 +56,16 @@ class AppMapPreview extends StatelessWidget {
                 excludeFromSemantics: true,
                 onTap: point == null ? null : onOpen,
               ),
-              // At the end side: the map maker's logo and credit keep the
-              // start of its foot.
+              // At the top: the map maker's logo and credit keep its foot.
               Align(
-                alignment: AlignmentDirectional.centerEnd,
+                alignment: AlignmentDirectional.topEnd,
                 child: Padding(
                   padding: const EdgeInsetsDirectional.all(
                     AppTokens.spaceSmall,
                   ),
                   child: Column(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: AppTokens.spaceSmall,
                     children: [
                       AppMapButton(
                         AppMapAction(
