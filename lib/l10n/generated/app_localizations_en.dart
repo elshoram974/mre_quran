@@ -858,6 +858,20 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get qiblaNoPlaceTitle => 'Find the Qibla';
+
+  @override
+  String get qiblaNoPlaceBody =>
+      'Use your location, or set it on the map, to see the Qibla from where you are. It is worked out on your phone.';
+
+  @override
+  String get calendarNoPlaceTitle => 'Prayer calendar';
+
+  @override
+  String get calendarNoPlaceBody =>
+      'Use your location, or set it on the map, to see the times of every day of the month.';
+
+  @override
   String get prayerNoPlaceTitle => 'Find prayer times';
 
   @override

@@ -281,7 +281,7 @@ void main() {
     tester,
   ) async {
     await _pump(tester, _FakeCompass());
-    expect(find.text('اعرف مواقيت الصلاة'), findsOneWidget);
+    expect(find.text('اعرف اتجاه القبلة'), findsOneWidget);
     expect(find.byType(QiblaCompass), findsNothing);
     await tester.tap(find.text('استخدم موقعي'));
     await tester.pumpAndSettle();
@@ -589,17 +589,17 @@ void main() {
         settle: false,
       );
       expect(find.byType(QiblaCompass), findsOneWidget);
-      expect(find.text('اعرف مواقيت الصلاة'), findsNothing);
+      expect(find.text('اعرف اتجاه القبلة'), findsNothing);
 
       repository.gate.complete();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 16));
       // A cross-fade, not a cut: for a moment both are there.
       expect(find.byType(QiblaCompass), findsOneWidget);
-      expect(find.text('اعرف مواقيت الصلاة'), findsOneWidget);
+      expect(find.text('اعرف اتجاه القبلة'), findsOneWidget);
       await tester.pumpAndSettle();
       expect(find.byType(QiblaCompass), findsNothing);
-      expect(find.text('اعرف مواقيت الصلاة'), findsOneWidget);
+      expect(find.text('اعرف اتجاه القبلة'), findsOneWidget);
     });
 
     testWidgets('the bar says loading while the location asked for is read', (
@@ -611,7 +611,7 @@ void main() {
       await tester.pump();
       await tester.pump(AppTokens.loaderDelay);
       expect(find.byType(LinearProgressIndicator), findsOneWidget);
-      expect(find.text('اعرف مواقيت الصلاة'), findsOneWidget);
+      expect(find.text('اعرف اتجاه القبلة'), findsOneWidget);
 
       location.gate.complete();
       await tester.pumpAndSettle();

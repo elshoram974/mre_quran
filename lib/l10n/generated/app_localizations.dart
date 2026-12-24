@@ -1564,6 +1564,30 @@ abstract class AppLocalizations {
   /// **'{minutes} min'**
   String prayerDurationMinutes(String minutes);
 
+  /// No description provided for @qiblaNoPlaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Find the Qibla'**
+  String get qiblaNoPlaceTitle;
+
+  /// No description provided for @qiblaNoPlaceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Use your location, or set it on the map, to see the Qibla from where you are. It is worked out on your phone.'**
+  String get qiblaNoPlaceBody;
+
+  /// No description provided for @calendarNoPlaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer calendar'**
+  String get calendarNoPlaceTitle;
+
+  /// No description provided for @calendarNoPlaceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Use your location, or set it on the map, to see the times of every day of the month.'**
+  String get calendarNoPlaceBody;
+
   /// No description provided for @prayerNoPlaceTitle.
   ///
   /// In en, this message translates to:

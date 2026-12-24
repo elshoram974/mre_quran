@@ -114,6 +114,8 @@ class _QiblaPageState extends ConsumerState<QiblaPage> {
       body = ContentContainer(
         key: const ValueKey(_View.noPlace),
         child: PrayerNoPlace(
+          title: l10n.qiblaNoPlaceTitle,
+          message: l10n.qiblaNoPlaceBody,
           denied: ref.watch(locationProblemProvider) != LocationProblem.none,
           onLocate: _take,
           onChooseMap: () => _chooseOnMap(null),

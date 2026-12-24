@@ -146,6 +146,8 @@ class _PrayerCalendarPageState extends ConsumerState<PrayerCalendarPage> {
       body = ContentContainer(
         key: const ValueKey(#noPlace),
         child: PrayerNoPlace(
+          title: l10n.calendarNoPlaceTitle,
+          message: l10n.calendarNoPlaceBody,
           denied: _result == PrayerResult.locationDenied,
           onLocate: _locate,
           onChooseMap: () => context.push(AppRoute.prayerLocationPicker.path),

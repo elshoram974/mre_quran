@@ -478,6 +478,10 @@
       }
     }
   },
+  "qiblaNoPlaceTitle": "Find the Qibla",
+  "qiblaNoPlaceBody": "Use your location, or set it on the map, to see the Qibla from where you are. It is worked out on your phone.",
+  "calendarNoPlaceTitle": "Prayer calendar",
+  "calendarNoPlaceBody": "Use your location, or set it on the map, to see the times of every day of the month.",
   "prayerNoPlaceTitle": "Find prayer times",
   "prayerNoPlaceBody": "Choose approximate or precise location, or select a place on the map. Times are calculated on your phone.",
   "prayerLoadError": "The prayer times could not be loaded.",

@@ -850,6 +850,20 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get qiblaNoPlaceTitle => 'اعرف اتجاه القبلة';
+
+  @override
+  String get qiblaNoPlaceBody =>
+      'استخدم موقعك، أو حدده على الخريطة، ليظهر اتجاه القبلة من مكانك. يُحسب على هاتفك.';
+
+  @override
+  String get calendarNoPlaceTitle => 'تقويم الصلاة';
+
+  @override
+  String get calendarNoPlaceBody =>
+      'استخدم موقعك، أو حدده على الخريطة، لتظهر مواقيت كل يوم في الشهر.';
+
+  @override
   String get prayerNoPlaceTitle => 'اعرف مواقيت الصلاة';
 
   @override
