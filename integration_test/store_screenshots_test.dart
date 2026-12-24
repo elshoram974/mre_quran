@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -147,13 +148,14 @@ void main() {
     }
 
     // Something kept on the phone, so the storage page shows what it is for.
+    // Only the App Store's art takes that page.
     final store = container.read(ayahAudioStoreProvider);
-    for (final (id, surah, ayahs) in const [
-      ('alafasy', 1, 7),
-      ('alafasy', 36, 83),
-      ('alafasy', 67, 30),
-      ('husary', 55, 78),
-      ('minshawi', 78, 40),
+    for (final (id, surah, ayahs) in [
+      if (Platform.isIOS) ('alafasy', 1, 7),
+      if (Platform.isIOS) ('alafasy', 36, 83),
+      if (Platform.isIOS) ('alafasy', 67, 30),
+      if (Platform.isIOS) ('husary', 55, 78),
+      if (Platform.isIOS) ('minshawi', 78, 40),
     ]) {
       final reciter = RecitersCatalogue.byId(id)!;
       for (var first = 1; first <= ayahs; first += 8) {
