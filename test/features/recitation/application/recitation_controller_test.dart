@@ -1170,6 +1170,8 @@ void main() {
       for (var i = 0; i < 6; i++) {
         if (i > 0) engine.stepTo(i);
         await _pump();
+        // The next ayah starts just where the last one ended: no leap.
+        expect(current().queuePosition, last);
         // 40 percent off the estimate, one way and the other.
         final length = Duration(seconds: i.isEven ? 17 : 39);
         engine.length(length);
@@ -1185,6 +1187,13 @@ void main() {
             now,
             lessThanOrEqualTo(
               current().timeline.offsetOf(i) + current().timeline.lengthOf(i),
+            ),
+          );
+          // A quarter of the ayah moves a quarter of its own part.
+          expect(
+            (now - last).inMilliseconds,
+            lessThanOrEqualTo(
+              current().timeline.lengthOf(i).inMilliseconds ~/ 4 + 1,
             ),
           );
           last = now;
