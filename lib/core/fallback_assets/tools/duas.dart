@@ -6,43 +6,52 @@ import '../fallback_art.dart';
 
 /// Draws what `assets/tools/duas.vec` shows.
 void paintDuas(Canvas canvas) {
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(14, 34)
       ..lineTo(14, 19)
       ..cubicTo(14, 16, 18.5, 16, 18.5, 19)
       ..lineTo(18.5, 34)
       ..close(),
-    artFill(ArtColors.skin),
+    ArtColors.skin,
+    ArtColors.skinDark,
   );
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(18.5, 33)
       ..lineTo(18.5, 14)
       ..cubicTo(18.5, 11, 23, 11, 23, 14)
       ..lineTo(23, 33)
       ..close(),
-    artFill(ArtColors.skin),
+    ArtColors.skin,
+    ArtColors.skinDark,
   );
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(23, 33)
       ..lineTo(23, 15.5)
       ..cubicTo(23, 12.5, 27.5, 12.5, 27.5, 15.5)
       ..lineTo(27.5, 33)
       ..close(),
-    artFill(ArtColors.skin),
+    ArtColors.skin,
+    ArtColors.skinDark,
   );
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(27, 34)
       ..lineTo(27, 22)
       ..cubicTo(27, 19, 31, 19, 31, 22)
       ..lineTo(31, 34)
       ..close(),
-    artFill(ArtColors.skin),
+    ArtColors.skin,
+    ArtColors.skinDark,
   );
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(14, 30)
       ..lineTo(31, 30)
@@ -53,7 +62,8 @@ void paintDuas(Canvas canvas) {
       ..cubicTo(3, 26, 7, 24, 9, 27)
       ..lineTo(14, 33)
       ..close(),
-    artFill(ArtColors.skin),
+    ArtColors.skin,
+    ArtColors.skinDark,
   );
   canvas.drawPath(
     Path()
@@ -79,61 +89,74 @@ void paintDuas(Canvas canvas) {
       ..cubicTo(20, 36, 26, 36, 28, 40),
     artLine(ArtColors.skinDark, 1.2),
   );
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(14, 50)
       ..lineTo(30, 50)
       ..lineTo(30, 60)
       ..lineTo(11, 60)
       ..close(),
-    artFill(ArtColors.teal),
+    ArtColors.tealLight,
+    ArtColors.teal,
   );
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(14, 49)
       ..lineTo(30, 49)
       ..lineTo(30, 53)
       ..lineTo(13.4, 53)
       ..close(),
-    artFill(ArtColors.gold),
+    ArtColors.goldLight,
+    ArtColors.gold,
   );
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(50, 34)
       ..lineTo(50, 19)
       ..cubicTo(50, 16, 45.5, 16, 45.5, 19)
       ..lineTo(45.5, 34)
       ..close(),
-    artFill(ArtColors.skin),
+    ArtColors.skin,
+    ArtColors.skinDark,
   );
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(45.5, 33)
       ..lineTo(45.5, 14)
       ..cubicTo(45.5, 11, 41, 11, 41, 14)
       ..lineTo(41, 33)
       ..close(),
-    artFill(ArtColors.skin),
+    ArtColors.skin,
+    ArtColors.skinDark,
   );
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(41, 33)
       ..lineTo(41, 15.5)
       ..cubicTo(41, 12.5, 36.5, 12.5, 36.5, 15.5)
       ..lineTo(36.5, 33)
       ..close(),
-    artFill(ArtColors.skin),
+    ArtColors.skin,
+    ArtColors.skinDark,
   );
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(37, 34)
       ..lineTo(37, 22)
       ..cubicTo(37, 19, 33, 19, 33, 22)
       ..lineTo(33, 34)
       ..close(),
-    artFill(ArtColors.skin),
+    ArtColors.skin,
+    ArtColors.skinDark,
   );
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(50, 30)
       ..lineTo(33, 30)
@@ -144,7 +167,8 @@ void paintDuas(Canvas canvas) {
       ..cubicTo(61, 26, 57, 24, 55, 27)
       ..lineTo(50, 33)
       ..close(),
-    artFill(ArtColors.skin),
+    ArtColors.skin,
+    ArtColors.skinDark,
   );
   canvas.drawPath(
     Path()
@@ -170,25 +194,30 @@ void paintDuas(Canvas canvas) {
       ..cubicTo(44, 36, 38, 36, 36, 40),
     artLine(ArtColors.skinDark, 1.2),
   );
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(50, 50)
       ..lineTo(34, 50)
       ..lineTo(34, 60)
       ..lineTo(53, 60)
       ..close(),
-    artFill(ArtColors.teal),
+    ArtColors.tealLight,
+    ArtColors.teal,
   );
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(50, 49)
       ..lineTo(34, 49)
       ..lineTo(34, 53)
       ..lineTo(50.6, 53)
       ..close(),
-    artFill(ArtColors.gold),
+    ArtColors.goldLight,
+    ArtColors.gold,
   );
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(32.0, 1.0)
       ..lineTo(33.7, 5.3)
@@ -199,6 +228,7 @@ void paintDuas(Canvas canvas) {
       ..lineTo(26.0, 7.0)
       ..lineTo(30.3, 5.3)
       ..close(),
-    artFill(ArtColors.gold),
+    ArtColors.goldLight,
+    ArtColors.gold,
   );
 }

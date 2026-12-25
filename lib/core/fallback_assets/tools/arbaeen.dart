@@ -8,17 +8,29 @@ import '../fallback_art.dart';
 void paintArbaeen(Canvas canvas) {
   canvas.drawRRect(
     RRect.fromLTRBR(15, 12, 49, 52, const Radius.circular(1)),
-    artFill(ArtColors.cream),
+    artShade(
+      const Rect.fromLTRB(15, 12, 49, 52),
+      ArtColors.white,
+      ArtColors.cream,
+    ),
   );
   canvas.drawRRect(
     RRect.fromLTRBR(10, 6, 54, 15, const Radius.circular(4.5)),
-    artFill(ArtColors.gold),
+    artShade(
+      const Rect.fromLTRB(10, 6, 54, 15),
+      ArtColors.goldLight,
+      ArtColors.gold,
+    ),
   );
   canvas.drawCircle(const Offset(10, 10.5), 3, artFill(ArtColors.wood));
   canvas.drawCircle(const Offset(54, 10.5), 3, artFill(ArtColors.wood));
   canvas.drawRRect(
     RRect.fromLTRBR(10, 50, 54, 59, const Radius.circular(4.5)),
-    artFill(ArtColors.gold),
+    artShade(
+      const Rect.fromLTRB(10, 50, 54, 59),
+      ArtColors.goldLight,
+      ArtColors.gold,
+    ),
   );
   canvas.drawCircle(const Offset(10, 54.5), 3, artFill(ArtColors.wood));
   canvas.drawCircle(const Offset(54, 54.5), 3, artFill(ArtColors.wood));
@@ -46,7 +58,8 @@ void paintArbaeen(Canvas canvas) {
       ..lineTo(33, 44),
     artLine(ArtColors.wood, 2.6),
   );
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(18, 42)
       ..lineTo(16, 53)
@@ -54,9 +67,18 @@ void paintArbaeen(Canvas canvas) {
       ..lineTo(23, 54)
       ..lineTo(25, 43)
       ..close(),
-    artFill(ArtColors.crimson),
+    ArtColors.crimsonLight,
+    ArtColors.crimson,
   );
-  canvas.drawCircle(const Offset(22, 41), 7.5, artFill(ArtColors.coral));
+  canvas.drawCircle(
+    const Offset(22, 41),
+    7.5,
+    artShade(
+      const Rect.fromLTRB(14.5, 33.5, 29.5, 48.5),
+      ArtColors.coralLight,
+      ArtColors.coral,
+    ),
+  );
   canvas.drawPath(
     Path()
       ..moveTo(22.0, 36.4)

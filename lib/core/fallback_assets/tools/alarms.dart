@@ -18,19 +18,23 @@ void paintAlarms(Canvas canvas) {
       ..lineTo(51, 58),
     artLine(ArtColors.ink, 4.5),
   );
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(8, 24)
       ..cubicTo(6, 14, 16, 6, 25, 11)
       ..close(),
-    artFill(ArtColors.gold),
+    ArtColors.goldLight,
+    ArtColors.gold,
   );
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(56, 24)
       ..cubicTo(58, 14, 48, 6, 39, 11)
       ..close(),
-    artFill(ArtColors.gold),
+    ArtColors.goldLight,
+    ArtColors.gold,
   );
   canvas.drawPath(
     Path()
@@ -42,8 +46,24 @@ void paintAlarms(Canvas canvas) {
     RRect.fromLTRBR(26, 5, 38, 10, const Radius.circular(2.5)),
     artFill(ArtColors.ink),
   );
-  canvas.drawCircle(const Offset(32, 36), 22, artFill(ArtColors.coral));
-  canvas.drawCircle(const Offset(32, 36), 16.5, artFill(ArtColors.cream));
+  canvas.drawCircle(
+    const Offset(32, 36),
+    22,
+    artShade(
+      const Rect.fromLTRB(10, 14, 54, 58),
+      ArtColors.coralLight,
+      ArtColors.coral,
+    ),
+  );
+  canvas.drawCircle(
+    const Offset(32, 36),
+    16.5,
+    artShade(
+      const Rect.fromLTRB(15.5, 19.5, 48.5, 52.5),
+      ArtColors.white,
+      ArtColors.cream,
+    ),
+  );
   canvas.drawPath(
     Path()
       ..moveTo(32, 25)

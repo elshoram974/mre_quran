@@ -12,43 +12,165 @@ void paintTasbih(Canvas canvas) {
       ..lineTo(32, 50),
     artLine(ArtColors.gold, 3),
   );
-  canvas.drawCircle(const Offset(23.9, 44.3), 4.4, artFill(ArtColors.wood));
+  canvas.drawCircle(
+    const Offset(23.9, 44.3),
+    4.4,
+    artShade(
+      const Rect.fromLTRB(19.5, 39.9, 28.3, 48.7),
+      ArtColors.woodLight,
+      ArtColors.wood,
+    ),
+  );
   canvas.drawCircle(const Offset(22.6, 42.9), 1.1, artFill(ArtColors.sand));
-  canvas.drawCircle(const Offset(17.1, 39.4), 4.4, artFill(ArtColors.wood));
+  canvas.drawCircle(
+    const Offset(17.1, 39.4),
+    4.4,
+    artShade(
+      const Rect.fromLTRB(12.7, 35, 21.5, 43.8),
+      ArtColors.woodLight,
+      ArtColors.wood,
+    ),
+  );
   canvas.drawCircle(const Offset(15.8, 38), 1.1, artFill(ArtColors.sand));
-  canvas.drawCircle(const Offset(13, 32.2), 4.4, artFill(ArtColors.wood));
+  canvas.drawCircle(
+    const Offset(13, 32.2),
+    4.4,
+    artShade(
+      const Rect.fromLTRB(8.6, 27.8, 17.4, 36.6),
+      ArtColors.woodLight,
+      ArtColors.wood,
+    ),
+  );
   canvas.drawCircle(const Offset(11.7, 30.8), 1.1, artFill(ArtColors.sand));
-  canvas.drawCircle(const Offset(12.1, 23.9), 4.4, artFill(ArtColors.wood));
+  canvas.drawCircle(
+    const Offset(12.1, 23.9),
+    4.4,
+    artShade(
+      const Rect.fromLTRB(7.7, 19.5, 16.5, 28.3),
+      ArtColors.woodLight,
+      ArtColors.wood,
+    ),
+  );
   canvas.drawCircle(const Offset(10.8, 22.5), 1.1, artFill(ArtColors.sand));
-  canvas.drawCircle(const Offset(14.7, 16), 4.4, artFill(ArtColors.wood));
+  canvas.drawCircle(
+    const Offset(14.7, 16),
+    4.4,
+    artShade(
+      const Rect.fromLTRB(10.3, 11.6, 19.1, 20.4),
+      ArtColors.woodLight,
+      ArtColors.wood,
+    ),
+  );
   canvas.drawCircle(const Offset(13.4, 14.6), 1.1, artFill(ArtColors.sand));
-  canvas.drawCircle(const Offset(20.2, 9.8), 4.4, artFill(ArtColors.wood));
+  canvas.drawCircle(
+    const Offset(20.2, 9.8),
+    4.4,
+    artShade(
+      const Rect.fromLTRB(15.8, 5.4, 24.6, 14.2),
+      ArtColors.woodLight,
+      ArtColors.wood,
+    ),
+  );
   canvas.drawCircle(const Offset(18.9, 8.4), 1.1, artFill(ArtColors.sand));
-  canvas.drawCircle(const Offset(27.8, 6.4), 4.4, artFill(ArtColors.wood));
+  canvas.drawCircle(
+    const Offset(27.8, 6.4),
+    4.4,
+    artShade(
+      const Rect.fromLTRB(23.4, 2, 32.2, 10.8),
+      ArtColors.woodLight,
+      ArtColors.wood,
+    ),
+  );
   canvas.drawCircle(const Offset(26.5, 5), 1.1, artFill(ArtColors.sand));
-  canvas.drawCircle(const Offset(36.2, 6.4), 4.4, artFill(ArtColors.wood));
+  canvas.drawCircle(
+    const Offset(36.2, 6.4),
+    4.4,
+    artShade(
+      const Rect.fromLTRB(31.8, 2, 40.6, 10.8),
+      ArtColors.woodLight,
+      ArtColors.wood,
+    ),
+  );
   canvas.drawCircle(const Offset(34.9, 5), 1.1, artFill(ArtColors.sand));
-  canvas.drawCircle(const Offset(43.8, 9.8), 4.4, artFill(ArtColors.wood));
+  canvas.drawCircle(
+    const Offset(43.8, 9.8),
+    4.4,
+    artShade(
+      const Rect.fromLTRB(39.4, 5.4, 48.2, 14.2),
+      ArtColors.woodLight,
+      ArtColors.wood,
+    ),
+  );
   canvas.drawCircle(const Offset(42.5, 8.4), 1.1, artFill(ArtColors.sand));
-  canvas.drawCircle(const Offset(49.3, 16), 4.4, artFill(ArtColors.wood));
+  canvas.drawCircle(
+    const Offset(49.3, 16),
+    4.4,
+    artShade(
+      const Rect.fromLTRB(44.9, 11.6, 53.7, 20.4),
+      ArtColors.woodLight,
+      ArtColors.wood,
+    ),
+  );
   canvas.drawCircle(const Offset(48, 14.6), 1.1, artFill(ArtColors.sand));
-  canvas.drawCircle(const Offset(51.9, 23.9), 4.4, artFill(ArtColors.wood));
+  canvas.drawCircle(
+    const Offset(51.9, 23.9),
+    4.4,
+    artShade(
+      const Rect.fromLTRB(47.5, 19.5, 56.3, 28.3),
+      ArtColors.woodLight,
+      ArtColors.wood,
+    ),
+  );
   canvas.drawCircle(const Offset(50.6, 22.5), 1.1, artFill(ArtColors.sand));
-  canvas.drawCircle(const Offset(51, 32.2), 4.4, artFill(ArtColors.wood));
+  canvas.drawCircle(
+    const Offset(51, 32.2),
+    4.4,
+    artShade(
+      const Rect.fromLTRB(46.6, 27.8, 55.4, 36.6),
+      ArtColors.woodLight,
+      ArtColors.wood,
+    ),
+  );
   canvas.drawCircle(const Offset(49.7, 30.8), 1.1, artFill(ArtColors.sand));
-  canvas.drawCircle(const Offset(46.9, 39.4), 4.4, artFill(ArtColors.wood));
+  canvas.drawCircle(
+    const Offset(46.9, 39.4),
+    4.4,
+    artShade(
+      const Rect.fromLTRB(42.5, 35, 51.3, 43.8),
+      ArtColors.woodLight,
+      ArtColors.wood,
+    ),
+  );
   canvas.drawCircle(const Offset(45.6, 38), 1.1, artFill(ArtColors.sand));
-  canvas.drawCircle(const Offset(40.1, 44.3), 4.4, artFill(ArtColors.wood));
+  canvas.drawCircle(
+    const Offset(40.1, 44.3),
+    4.4,
+    artShade(
+      const Rect.fromLTRB(35.7, 39.9, 44.5, 48.7),
+      ArtColors.woodLight,
+      ArtColors.wood,
+    ),
+  );
   canvas.drawCircle(const Offset(38.8, 42.9), 1.1, artFill(ArtColors.sand));
-  canvas.drawCircle(const Offset(32, 46), 5.2, artFill(ArtColors.gold));
-  canvas.drawPath(
+  canvas.drawCircle(
+    const Offset(32, 46),
+    5.2,
+    artShade(
+      const Rect.fromLTRB(26.8, 40.8, 37.2, 51.2),
+      ArtColors.goldLight,
+      ArtColors.gold,
+    ),
+  );
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(29, 49)
       ..lineTo(35, 49)
       ..lineTo(40, 62)
       ..lineTo(24, 62)
       ..close(),
-    artFill(ArtColors.teal),
+    ArtColors.tealLight,
+    ArtColors.teal,
   );
   canvas.drawPath(
     Path()
@@ -64,6 +186,10 @@ void paintTasbih(Canvas canvas) {
   );
   canvas.drawRRect(
     RRect.fromLTRBR(28, 49, 36, 53, const Radius.circular(1.5)),
-    artFill(ArtColors.gold),
+    artShade(
+      const Rect.fromLTRB(28, 49, 36, 53),
+      ArtColors.goldLight,
+      ArtColors.gold,
+    ),
   );
 }

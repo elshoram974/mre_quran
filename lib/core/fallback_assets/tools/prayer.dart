@@ -8,7 +8,11 @@ import '../fallback_art.dart';
 void paintPrayer(Canvas canvas) {
   canvas.drawRRect(
     RRect.fromLTRBR(14, 7, 50, 57, const Radius.circular(4)),
-    artFill(ArtColors.crimson),
+    artShade(
+      const Rect.fromLTRB(14, 7, 50, 57),
+      ArtColors.crimsonLight,
+      ArtColors.crimson,
+    ),
   );
   canvas.drawRRect(
     RRect.fromLTRBR(18, 11, 46, 53, const Radius.circular(3)),
@@ -16,9 +20,14 @@ void paintPrayer(Canvas canvas) {
   );
   canvas.drawRRect(
     RRect.fromLTRBR(20, 13, 44, 51, const Radius.circular(2)),
-    artFill(ArtColors.crimson),
+    artShade(
+      const Rect.fromLTRB(20, 13, 44, 51),
+      ArtColors.crimsonLight,
+      ArtColors.crimson,
+    ),
   );
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(22, 48)
       ..lineTo(22, 30)
@@ -26,7 +35,8 @@ void paintPrayer(Canvas canvas) {
       ..cubicTo(36, 22, 42, 23, 42, 30)
       ..lineTo(42, 48)
       ..close(),
-    artFill(ArtColors.cream),
+    ArtColors.white,
+    ArtColors.cream,
   );
   canvas.drawPath(
     Path()
@@ -34,14 +44,16 @@ void paintPrayer(Canvas canvas) {
       ..lineTo(32, 29),
     artLine(ArtColors.gold, 1.5),
   );
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(28, 36)
       ..cubicTo(28, 28, 36, 28, 36, 36)
       ..lineTo(33.5, 40)
       ..lineTo(30.5, 40)
       ..close(),
-    artFill(ArtColors.gold),
+    ArtColors.goldLight,
+    ArtColors.gold,
   );
   canvas.drawPath(
     Path()

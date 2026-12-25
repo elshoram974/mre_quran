@@ -6,17 +6,28 @@ import '../fallback_art.dart';
 
 /// Draws what `assets/tools/occasions.vec` shows.
 void paintOccasions(Canvas canvas) {
-  canvas.drawCircle(const Offset(32, 6), 4.2, artFill(ArtColors.gold));
+  canvas.drawCircle(
+    const Offset(32, 6),
+    4.2,
+    artShade(
+      const Rect.fromLTRB(27.8, 1.8, 36.2, 10.2),
+      ArtColors.goldLight,
+      ArtColors.gold,
+    ),
+  );
   canvas.drawCircle(const Offset(32, 6), 1.8, artFill(ArtColors.cream));
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(18, 21)
       ..cubicTo(20, 13, 28, 13, 32, 9)
       ..cubicTo(36, 13, 44, 13, 46, 21)
       ..close(),
-    artFill(ArtColors.teal),
+    ArtColors.tealLight,
+    ArtColors.teal,
   );
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(20, 24)
       ..lineTo(44, 24)
@@ -25,9 +36,11 @@ void paintOccasions(Canvas canvas) {
       ..lineTo(22, 50)
       ..lineTo(14, 37)
       ..close(),
-    artFill(ArtColors.gold),
+    ArtColors.goldLight,
+    ArtColors.gold,
   );
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(26, 24)
       ..lineTo(38, 24)
@@ -36,15 +49,18 @@ void paintOccasions(Canvas canvas) {
       ..lineTo(28, 50)
       ..lineTo(24, 37)
       ..close(),
-    artFill(ArtColors.cream),
+    ArtColors.white,
+    ArtColors.cream,
   );
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(32, 29)
       ..cubicTo(38, 37, 37, 44, 32, 44)
       ..cubicTo(27, 44, 26, 37, 32, 29)
       ..close(),
-    artFill(ArtColors.coral),
+    ArtColors.coralLight,
+    ArtColors.coral,
   );
   canvas.drawPath(
     Path()
@@ -73,14 +89,26 @@ void paintOccasions(Canvas canvas) {
   );
   canvas.drawRRect(
     RRect.fromLTRBR(16, 19, 48, 25, const Radius.circular(3)),
-    artFill(ArtColors.teal),
+    artShade(
+      const Rect.fromLTRB(16, 19, 48, 25),
+      ArtColors.tealLight,
+      ArtColors.teal,
+    ),
   );
   canvas.drawRRect(
     RRect.fromLTRBR(19, 49, 45, 55, const Radius.circular(3)),
-    artFill(ArtColors.teal),
+    artShade(
+      const Rect.fromLTRB(19, 49, 45, 55),
+      ArtColors.tealLight,
+      ArtColors.teal,
+    ),
   );
   canvas.drawRRect(
     RRect.fromLTRBR(25, 55, 39, 60, const Radius.circular(2.5)),
-    artFill(ArtColors.gold),
+    artShade(
+      const Rect.fromLTRB(25, 55, 39, 60),
+      ArtColors.goldLight,
+      ArtColors.gold,
+    ),
   );
 }

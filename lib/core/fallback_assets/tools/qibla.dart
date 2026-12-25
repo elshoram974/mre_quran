@@ -6,18 +6,36 @@ import '../fallback_art.dart';
 
 /// Draws what `assets/tools/qibla.vec` shows.
 void paintQibla(Canvas canvas) {
-  canvas.drawCircle(const Offset(32, 37), 23, artFill(ArtColors.gold));
-  canvas.drawCircle(const Offset(32, 37), 18.5, artFill(ArtColors.cream));
+  canvas.drawCircle(
+    const Offset(32, 37),
+    23,
+    artShade(
+      const Rect.fromLTRB(9, 14, 55, 60),
+      ArtColors.goldLight,
+      ArtColors.gold,
+    ),
+  );
+  canvas.drawCircle(
+    const Offset(32, 37),
+    18.5,
+    artShade(
+      const Rect.fromLTRB(13.5, 18.5, 50.5, 55.5),
+      ArtColors.white,
+      ArtColors.cream,
+    ),
+  );
   canvas.drawCircle(const Offset(18.5, 37), 1.4, artFill(ArtColors.gold));
   canvas.drawCircle(const Offset(45.5, 37), 1.4, artFill(ArtColors.gold));
   canvas.drawCircle(const Offset(32, 50.5), 1.4, artFill(ArtColors.gold));
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(32, 22)
       ..lineTo(38.5, 37)
       ..lineTo(25.5, 37)
       ..close(),
-    artFill(ArtColors.coral),
+    ArtColors.coralLight,
+    ArtColors.coral,
   );
   canvas.drawPath(
     Path()
@@ -34,10 +52,18 @@ void paintQibla(Canvas canvas) {
   );
   canvas.drawRRect(
     RRect.fromLTRBR(21, 7.5, 43, 11, const Radius.circular(0)),
-    artFill(ArtColors.gold),
+    artShade(
+      const Rect.fromLTRB(21, 7.5, 43, 11),
+      ArtColors.goldLight,
+      ArtColors.gold,
+    ),
   );
   canvas.drawRRect(
     RRect.fromLTRBR(34, 13, 39, 21, const Radius.circular(0.5)),
-    artFill(ArtColors.gold),
+    artShade(
+      const Rect.fromLTRB(34, 13, 39, 21),
+      ArtColors.goldLight,
+      ArtColors.gold,
+    ),
   );
 }

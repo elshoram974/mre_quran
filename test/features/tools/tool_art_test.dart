@@ -1,4 +1,6 @@
+import 'dart:typed_data';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -72,4 +74,43 @@ void main() {
     expect(_drawn, findsNWidgets(ToolPicture.values.length));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('each drawing looks as its picture does', (tester) async {
+    await tester.runAsync(() async {
+      for (final picture in ToolPicture.values) {
+        final shipped = await vg.loadPicture(
+          AssetBytesLoader(picture.asset),
+          null,
+        );
+        final a = await _pixels(
+          (canvas) => canvas.drawPicture(shipped.picture),
+        );
+        final b = await _pixels(picture.draw);
+        shipped.picture.dispose();
+        var total = 0;
+        var worst = 0;
+        for (var i = 0; i < a.length; i++) {
+          final difference = (a[i] - b[i]).abs();
+          total += difference;
+          if (difference > worst) worst = difference;
+        }
+        final mean = total / a.length;
+        // ignore: avoid_print, the figures the owner asks for
+        print('${picture.name}: mean ${mean.toStringAsFixed(3)}, max $worst');
+        expect(mean, lessThan(0.5), reason: picture.name);
+      }
+    });
+  });
+}
+
+/// What [draw] paints on the 64-unit square, four pixels to a unit.
+Future<Uint8List> _pixels(void Function(Canvas canvas) draw) async {
+  final recorder = ui.PictureRecorder();
+  draw(Canvas(recorder)..scale(4));
+  final picture = recorder.endRecording();
+  final image = await picture.toImage(256, 256);
+  picture.dispose();
+  final data = (await image.toByteData())!;
+  image.dispose();
+  return data.buffer.asUint8List();
 }

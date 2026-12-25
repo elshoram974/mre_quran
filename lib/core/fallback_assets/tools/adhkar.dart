@@ -6,7 +6,15 @@ import '../fallback_art.dart';
 
 /// Draws what `assets/tools/adhkar.vec` shows.
 void paintAdhkar(Canvas canvas) {
-  canvas.drawCircle(const Offset(24, 39), 13, artFill(ArtColors.gold));
+  canvas.drawCircle(
+    const Offset(24, 39),
+    13,
+    artShade(
+      const Rect.fromLTRB(11, 26, 37, 52),
+      ArtColors.goldLight,
+      ArtColors.gold,
+    ),
+  );
   canvas.drawPath(
     Path()
       ..moveTo(7.0, 39.0)
@@ -31,14 +39,16 @@ void paintAdhkar(Canvas canvas) {
       ..lineTo(31.9, 18.5),
     artLine(ArtColors.gold, 3),
   );
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(4, 43)
       ..cubicTo(16, 35, 28, 46, 40, 41)
       ..cubicTo(48, 37, 55, 39, 60, 43)
       ..cubicTo(54, 57, 14, 58, 4, 43)
       ..close(),
-    artFill(ArtColors.teal),
+    ArtColors.tealLight,
+    ArtColors.teal,
   );
   canvas.drawPath(
     Path()
@@ -46,16 +56,19 @@ void paintAdhkar(Canvas canvas) {
       ..cubicTo(24, 46, 34, 52, 46, 47),
     artLine(ArtColors.tealLight, 2.2),
   );
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(47, 5)
       ..cubicTo(37, 7, 34, 20, 42, 26)
       ..cubicTo(49, 31, 58, 28, 60, 21)
       ..cubicTo(51, 24, 43, 15, 47, 5)
       ..close(),
-    artFill(ArtColors.indigo),
+    ArtColors.indigoLight,
+    ArtColors.indigo,
   );
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(55.0, 4.5)
       ..lineTo(56.3, 7.7)
@@ -66,6 +79,7 @@ void paintAdhkar(Canvas canvas) {
       ..lineTo(50.5, 9.0)
       ..lineTo(53.7, 7.7)
       ..close(),
-    artFill(ArtColors.gold),
+    ArtColors.goldLight,
+    ArtColors.gold,
   );
 }

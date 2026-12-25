@@ -8,9 +8,14 @@ import '../fallback_art.dart';
 void paintCalendar(Canvas canvas) {
   canvas.drawRRect(
     RRect.fromLTRBR(7, 12, 57, 58, const Radius.circular(9)),
-    artFill(ArtColors.cream),
+    artShade(
+      const Rect.fromLTRB(7, 12, 57, 58),
+      ArtColors.white,
+      ArtColors.cream,
+    ),
   );
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(7, 28)
       ..lineTo(7, 21)
@@ -19,15 +24,24 @@ void paintCalendar(Canvas canvas) {
       ..cubicTo(53, 12, 57, 16, 57, 21)
       ..lineTo(57, 28)
       ..close(),
-    artFill(ArtColors.teal),
+    ArtColors.tealLight,
+    ArtColors.teal,
   );
   canvas.drawRRect(
     RRect.fromLTRBR(17, 5, 23, 19, const Radius.circular(3)),
-    artFill(ArtColors.gold),
+    artShade(
+      const Rect.fromLTRB(17, 5, 23, 19),
+      ArtColors.goldLight,
+      ArtColors.gold,
+    ),
   );
   canvas.drawRRect(
     RRect.fromLTRBR(41, 5, 47, 19, const Radius.circular(3)),
-    artFill(ArtColors.gold),
+    artShade(
+      const Rect.fromLTRB(41, 5, 47, 19),
+      ArtColors.goldLight,
+      ArtColors.gold,
+    ),
   );
   canvas.drawRRect(
     RRect.fromLTRBR(14, 34, 22, 42, const Radius.circular(2.5)),
@@ -47,7 +61,11 @@ void paintCalendar(Canvas canvas) {
   );
   canvas.drawRRect(
     RRect.fromLTRBR(28, 45, 36, 53, const Radius.circular(2.5)),
-    artFill(ArtColors.coral),
+    artShade(
+      const Rect.fromLTRB(28, 45, 36, 53),
+      ArtColors.coralLight,
+      ArtColors.coral,
+    ),
   );
   canvas.drawRRect(
     RRect.fromLTRBR(42, 45, 50, 53, const Radius.circular(2.5)),

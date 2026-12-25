@@ -6,7 +6,8 @@ import '../fallback_art.dart';
 
 /// Draws what `assets/tools/teaching.vec` shows.
 void paintTeaching(Canvas canvas) {
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(4, 27)
       ..cubicTo(16, 20, 26, 23, 32, 28)
@@ -15,25 +16,30 @@ void paintTeaching(Canvas canvas) {
       ..cubicTo(48, 50, 38, 52, 32, 58)
       ..cubicTo(26, 52, 16, 50, 4, 55)
       ..close(),
-    artFill(ArtColors.teal),
+    ArtColors.tealLight,
+    ArtColors.teal,
   );
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(8, 25)
       ..cubicTo(17, 20, 26, 22, 31, 27)
       ..lineTo(31, 52)
       ..cubicTo(26, 48, 17, 47, 8, 50)
       ..close(),
-    artFill(ArtColors.cream),
+    ArtColors.white,
+    ArtColors.cream,
   );
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(56, 25)
       ..cubicTo(47, 20, 38, 22, 33, 27)
       ..lineTo(33, 52)
       ..cubicTo(38, 48, 47, 47, 56, 50)
       ..close(),
-    artFill(ArtColors.cream),
+    ArtColors.white,
+    ArtColors.cream,
   );
   canvas.drawPath(
     Path()
@@ -71,7 +77,8 @@ void paintTeaching(Canvas canvas) {
       ..cubicTo(46, 41, 41, 42, 38, 44),
     artLine(ArtColors.sand, 2),
   );
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(32.0, 1.0)
       ..lineTo(34.9, 8.0)
@@ -84,9 +91,11 @@ void paintTeaching(Canvas canvas) {
       ..lineTo(21.5, 8.6)
       ..lineTo(29.1, 8.0)
       ..close(),
-    artFill(ArtColors.gold),
+    ArtColors.goldLight,
+    ArtColors.gold,
   );
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(13.0, 9.0)
       ..lineTo(14.1, 11.9)
@@ -97,9 +106,11 @@ void paintTeaching(Canvas canvas) {
       ..lineTo(9.0, 13.0)
       ..lineTo(11.9, 11.9)
       ..close(),
-    artFill(ArtColors.coral),
+    ArtColors.coralLight,
+    ArtColors.coral,
   );
-  canvas.drawPath(
+  artShadedPath(
+    canvas,
     Path()
       ..moveTo(52.0, 11.6)
       ..lineTo(53.0, 14.0)
@@ -110,6 +121,7 @@ void paintTeaching(Canvas canvas) {
       ..lineTo(48.6, 15.0)
       ..lineTo(51.0, 14.0)
       ..close(),
-    artFill(ArtColors.indigo),
+    ArtColors.indigoLight,
+    ArtColors.indigo,
   );
 }
