@@ -21,14 +21,20 @@ class AppGroupCard extends StatelessWidget {
           .withValues(alpha: 0.5),
     );
     return AppCard(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Column(
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) line,
-            children[i],
+      // No room around the rows: a row's ripple must reach the card's edge.
+      padding: EdgeInsetsDirectional.zero,
+      // A row's ripple fills it from edge to edge; the card rounds the corners
+      // of the first and the last.
+      child: ListTileTheme.merge(
+        shape: const RoundedRectangleBorder(),
+        child: Column(
+          children: [
+            for (var i = 0; i < children.length; i++) ...[
+              if (i > 0) line,
+              children[i],
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

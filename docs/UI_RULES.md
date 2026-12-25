@@ -81,7 +81,11 @@ A page that explains (evidence, the prayer guide, a tafsir) reads in layers, so 
 
 1. Short, purposeful animations (200–300 ms). Implicit first. Respect `MediaQuery.disableAnimations`.
 2. Use the platform's own sheet motion (glass on iOS, Material on Android). Do not fake it. The phone's tab bar is the exception the owner chose: the same expanding pill on both platforms, glass on iOS.
-   A tappable card (`AppCard`, `AppSurfaceCard`, `AppTileCard`, the index rows) gives a little under the finger and springs back (`PressScale`, `AppTokens.pressScale`, 120 ms): it only listens, so the tap, ripple and scrolling are unchanged, and it stays still when animations are off. New tappable cards get it by being built from those widgets.
+   **A press effect takes the shape of what is pressed** (owner's rule, 2026-12-25): every `InkWell` has a `Material`
+   above it with the same corners and `clipBehavior`, or the same `borderRadius`/`customBorder` itself; rows of one
+   card ripple edge to edge, with no padding of the card above the first or below the last, and the card rounds them; nothing that is part of a joined surface shrinks on press. Words
+   in the Quran font get room for their tails (`AppTokens.quranNameRoom`).
+   A tappable card (`AppCard`, `AppSurfaceCard`, `AppTileCard`, an index row standing alone) gives a little under the finger and springs back (`PressScale`, `AppTokens.pressScale`, 120 ms): it only listens, so the tap, ripple and scrolling are unchanged, and it stays still when animations are off. New tappable cards get it by being built from those widgets.
 3. Vibration goes through the static functions of `Haptics` (`select`, `tick`, `step`, `celebrate`) in `lib/core/haptics`; never `HapticFeedback` or a plugin directly. The Settings switch turns it off for every call.
 
 ## 7. Navigation

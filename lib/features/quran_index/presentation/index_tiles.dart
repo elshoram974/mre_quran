@@ -400,150 +400,151 @@ class IndexRow extends StatelessWidget {
     final line = BorderSide(
       color: scheme.outlineVariant.withValues(alpha: 0.5),
     );
-    return PressScale(
-      child: Material(
-        color: current ? scheme.secondaryContainer : scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.vertical(
-          top: first ? corner : Radius.zero,
-          bottom: last ? corner : Radius.zero,
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Semantics(
-            selected: current,
-            child: Stack(
-              children: [
-                // A hairline parts it from the row above, clear of the number.
-                if (!first && (place?.divided ?? true))
-                  PositionedDirectional(
-                    top: 0,
-                    start: AppTokens.indexDividerIndent,
-                    end: AppTokens.cardPadding,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(border: Border(top: line)),
-                      child: const SizedBox(width: double.infinity),
-                    ),
-                  ),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minHeight: AppTokens.indexRowMinHeight,
-                  ),
-                  child: Padding(
-                    padding: AppTokens.indexRowPadding,
-                    child: Row(
-                      children: [
-                        ConstrainedBox(
-                          // Grows with the text, so three digits fit.
-                          constraints: BoxConstraints(
-                            minWidth: AppTokens.indexNumberWidth * scale,
-                          ),
-                          child: Text(
-                            number,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              color: scheme.primary,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: AppTokens.spaceMedium),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                title,
-                                style: titleFont == null
-                                    ? theme.textTheme.titleMedium?.copyWith(
-                                        fontWeight: FontWeight.w700,
-                                      )
-                                    : theme.textTheme.titleLarge?.copyWith(
-                                        fontFamily: titleFont,
-                                        height: 1.7,
-                                      ),
-                              ),
-                              // The Mushaf's letters hang low under the line.
-                              if (titleFont != null)
-                                const SizedBox(height: AppTokens.spaceTiny),
-                              if (subtitle != null) ...[
-                                const SizedBox(height: AppTokens.spaceHairline),
-                                Text(subtitle, style: quiet),
-                              ],
-                              if (opening != null) ...[
-                                const SizedBox(height: AppTokens.spaceTiny),
-                                Text(
-                                  opening,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontFamily: openingFont,
-                                    fontSize:
-                                        theme.textTheme.titleMedium?.fontSize,
-                                    color: scheme.primary,
-                                    height: 1.6,
-                                  ),
-                                ),
-                              ],
-                              if (details != null || current)
-                                Wrap(
-                                  spacing: AppTokens.spaceSmall,
-                                  runSpacing: AppTokens.spaceHairline,
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  children: [
-                                    if (details != null)
-                                      Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          if (mark case final mark?) ...[
-                                            IconTheme.merge(
-                                              data: IconThemeData(
-                                                size: AppTokens.iconTiny,
-                                                color: scheme.onSurfaceVariant,
-                                              ),
-                                              child: mark,
-                                            ),
-                                            const SizedBox(
-                                              width: AppTokens.tagGap,
-                                            ),
-                                          ],
-                                          Flexible(
-                                            child: Text(details, style: quiet),
-                                          ),
-                                        ],
-                                      ),
-                                    if (current)
-                                      Text(
-                                        l10n.indexYouAreHere,
-                                        style: quiet?.copyWith(
-                                          color: scheme.primary,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              if (stacked) ...[
-                                const SizedBox(height: AppTokens.spaceTiny),
-                                pageLabel,
-                              ],
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: AppTokens.spaceSmall),
-                        if (!stacked) pageLabel,
-                        if (info case final info?)
-                          info
-                        else
-                          const SizedBox(width: AppTokens.spaceSmall),
-                      ],
-                    ),
+    final row = Material(
+      color: current ? scheme.secondaryContainer : scheme.surfaceContainerLow,
+      borderRadius: BorderRadius.vertical(
+        top: first ? corner : Radius.zero,
+        bottom: last ? corner : Radius.zero,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Semantics(
+          selected: current,
+          child: Stack(
+            children: [
+              // A hairline parts it from the row above, clear of the number.
+              if (!first && (place?.divided ?? true))
+                PositionedDirectional(
+                  top: 0,
+                  start: AppTokens.indexDividerIndent,
+                  end: AppTokens.cardPadding,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(border: Border(top: line)),
+                    child: const SizedBox(width: double.infinity),
                   ),
                 ),
-              ],
-            ),
+              ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: AppTokens.indexRowMinHeight,
+                ),
+                child: Padding(
+                  padding: AppTokens.indexRowPadding,
+                  child: Row(
+                    children: [
+                      ConstrainedBox(
+                        // Grows with the text, so three digits fit.
+                        constraints: BoxConstraints(
+                          minWidth: AppTokens.indexNumberWidth * scale,
+                        ),
+                        child: Text(
+                          number,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: scheme.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppTokens.spaceMedium),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              title,
+                              style: titleFont == null
+                                  ? theme.textTheme.titleMedium?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                    )
+                                  : theme.textTheme.titleLarge?.copyWith(
+                                      fontFamily: titleFont,
+                                      height: 1.7,
+                                    ),
+                            ),
+                            // The Mushaf's letters hang low under the line.
+                            if (titleFont != null)
+                              SizedBox(height: AppTokens.quranNameRoom * scale),
+                            if (subtitle != null) ...[
+                              const SizedBox(height: AppTokens.spaceHairline),
+                              Text(subtitle, style: quiet),
+                            ],
+                            if (opening != null) ...[
+                              const SizedBox(height: AppTokens.spaceTiny),
+                              Text(
+                                opening,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontFamily: openingFont,
+                                  fontSize:
+                                      theme.textTheme.titleMedium?.fontSize,
+                                  color: scheme.primary,
+                                  height: 1.6,
+                                ),
+                              ),
+                            ],
+                            if (details != null || current)
+                              Wrap(
+                                spacing: AppTokens.spaceSmall,
+                                runSpacing: AppTokens.spaceHairline,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  if (details != null)
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        if (mark case final mark?) ...[
+                                          IconTheme.merge(
+                                            data: IconThemeData(
+                                              size: AppTokens.iconTiny,
+                                              color: scheme.onSurfaceVariant,
+                                            ),
+                                            child: mark,
+                                          ),
+                                          const SizedBox(
+                                            width: AppTokens.tagGap,
+                                          ),
+                                        ],
+                                        Flexible(
+                                          child: Text(details, style: quiet),
+                                        ),
+                                      ],
+                                    ),
+                                  if (current)
+                                    Text(
+                                      l10n.indexYouAreHere,
+                                      style: quiet?.copyWith(
+                                        color: scheme.primary,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            if (stacked) ...[
+                              const SizedBox(height: AppTokens.spaceTiny),
+                              pageLabel,
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: AppTokens.spaceSmall),
+                      if (!stacked) pageLabel,
+                      if (info case final info?)
+                        info
+                      else
+                        const SizedBox(width: AppTokens.spaceSmall),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
+    // Only a row that stands alone gives under the finger: one of a joined
+    // sheet would open a gap around itself.
+    return first && last ? PressScale(child: row) : row;
   }
 }

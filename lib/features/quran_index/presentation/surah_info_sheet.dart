@@ -100,6 +100,11 @@ class SurahInfo extends ConsumerWidget {
               height: 1.8,
             ),
           ),
+          if (!english)
+            SizedBox(
+              height: MediaQuery.textScalerOf(context)
+                  .scale(AppTokens.quranNameRoom),
+            ),
           // Under it, what the title does not say: the name's meaning in
           // English, its Latin spelling in Arabic.
           Text(

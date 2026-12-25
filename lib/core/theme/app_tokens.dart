@@ -368,6 +368,10 @@ abstract final class AppTokens {
   /// Least height of a row of the index and of search results.
   static const double indexRowMinHeight = 72;
 
+  /// Room under a surah's name written in [quranFontFamily]: the tails of its
+  /// letters hang up to 5 logical pixels below the line. Grows with the text.
+  static const double quranNameRoom = 8;
+
   /// Least width of the number at the start of an index row.
   static const double indexNumberWidth = 36;
 
