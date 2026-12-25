@@ -11,6 +11,7 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_icon_badge.dart';
 import '../../../core/widgets/app_search_button.dart';
+import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_tile_grid.dart';
 import '../../adhkar/presentation/adhkar_now.dart';
 import '../../adhkar/presentation/reminders_tile.dart';
@@ -34,59 +35,76 @@ class ToolsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final features = ref.watch(featuresProvider);
-    final shortcuts = <Widget>[
-      for (final feature in ToolsFeature.shortcuts)
-        if (features.has(feature.appFeature))
-          _GridTile(
-            key: ValueKey(feature),
-            icon: feature.icon,
-            label: feature.title(l10n),
-            onTap: () => feature.open(context),
-          ),
-    ];
-    final sections = <Widget>[
-      for (final section in ToolsSection.pages)
-        if (section.allowedBy(features))
-          _GridTile(
-            key: ValueKey(section),
-            icon: section.icon,
-            label: section.label(l10n),
-            onTap: () => context.push(section.route.path),
-          ),
-      for (final feature in ToolsFeature.tiled)
-        if (features.has(feature.appFeature))
-          _GridTile(
-            key: ValueKey(feature),
-            icon: feature.icon,
-            label: feature.title(l10n),
-            onTap: () => feature.open(context),
-          ),
+    Widget? feature(ToolsFeature it) => features.has(it.appFeature)
+        ? _GridTile(
+            key: ValueKey(it),
+            icon: it.icon,
+            label: it.title(l10n),
+            onTap: () => it.open(context),
+          )
+        : null;
+    Widget? section(ToolsSection it) => it.allowedBy(features)
+        ? _GridTile(
+            key: ValueKey(it),
+            icon: it.icon,
+            label: it.label(l10n),
+            onTap: () => context.push(it.route.path),
+          )
+        : null;
+    // By what the person comes for, the most wanted first. Listening is not
+    // here: it has a tab of its own.
+    final groups = <(String, List<Widget?>)>[
+      (
+        l10n.toolsGroupPrayer,
+        [
+          feature(ToolsFeature.mosques),
+          feature(ToolsFeature.qibla),
+          feature(ToolsFeature.prayerAlarms),
+          feature(ToolsFeature.prayerCalendar),
+          section(ToolsSection.prayer),
+        ],
+      ),
+      (
+        l10n.toolsGroupDhikr,
+        [
+          section(ToolsSection.adhkar),
+          section(ToolsSection.duas),
+          feature(ToolsFeature.tasbih),
+        ],
+      ),
+      (
+        l10n.toolsGroupLearn,
+        [
+          feature(ToolsFeature.teaching),
+          feature(ToolsFeature.arbaeen),
+          feature(ToolsFeature.occasions),
+        ],
+      ),
     ];
     return ContentContainer(
       child: ListView(
         padding: pagePadding(context),
         children: [
-          // Asks to be rated now and then, here where it is calm; nothing
-          // while it is not due.
-          const RatingPromptCard(),
           AppSearchButton(
             hint: l10n.toolsSearchHint,
             onTap: () => context.push(AppRoute.toolsSearch.path),
           ),
           const SizedBox(height: AppTokens.spaceLarge),
-          if (shortcuts.isNotEmpty) ...[
-            _Grid(shortcuts),
-            const SizedBox(height: AppTokens.spaceSection),
-          ],
           if (features.has(AppFeature.adhkar)) ...[
             const AdhkarNow(),
             const SizedBox(height: AppTokens.spaceSection),
           ],
-          if (sections.isNotEmpty) _Grid(sections),
-          if (features.has(AppFeature.reminders)) ...[
-            const SizedBox(height: AppTokens.spaceSection),
-            const RemindersTile(),
-          ],
+          // Asks to be rated now and then, here where it is calm; nothing
+          // while it is not due.
+          const RatingPromptCard(),
+          for (final (title, all) in groups)
+            if (all.nonNulls.toList() case final tiles
+                when tiles.isNotEmpty) ...[
+              AppSectionHeader(title: title),
+              _Grid(tiles),
+              const SizedBox(height: AppTokens.spaceSection),
+            ],
+          if (features.has(AppFeature.reminders)) const RemindersTile(),
         ],
       ),
     );

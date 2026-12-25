@@ -6055,4 +6055,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String indexPageShort(String page) {
     return 'ص $page';
   }
+
+  @override
+  String get playlistAddShort => 'أضف لقائمة';
+
+  @override
+  String get toolsGroupPrayer => 'الصلاة';
+
+  @override
+  String get toolsGroupDhikr => 'الأذكار والدعاء';
+
+  @override
+  String get toolsGroupLearn => 'تعلّم ومناسبات';
 }

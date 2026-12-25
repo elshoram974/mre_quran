@@ -4,8 +4,11 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_action_strip.dart';
 import '../../../core/widgets/app_hero_card.dart';
 import '../../mushaf/presentation/show_recited.dart';
 import '../../quran_index/application/quran_metadata_provider.dart';
@@ -266,56 +269,87 @@ class _NowPlayingCard extends ConsumerWidget {
             ?.surahs[item.surah - 1]
             .nameIn(language) ??
         '${item.surah}';
-    final place = _place(context, ref, surah: item.surah, ayah: item.ayah);
-    return AppHeroCard(
-      watermark: Icons.graphic_eq_rounded,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(
-              l10n.listenNowPlaying,
-              style: theme.textTheme.labelLarge,
-            ),
-          ),
-          const SizedBox(height: AppTokens.spaceSmall),
-          Text(surahName, style: theme.textTheme.headlineSmall),
-          Text(place, style: theme.textTheme.bodyMedium),
-          const SizedBox(height: AppTokens.spaceSmall),
-          const QueueSeekBar(onHero: true),
-          const SizedBox(height: AppTokens.spaceSmall),
-          PlayerTransport(status: status, playSize: AppTokens.playButton),
-          const SizedBox(height: AppTokens.spaceSmall),
-          Wrap(
-            alignment: WrapAlignment.center,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: AppTokens.spaceSmall,
+    final digits = ref.watch(digitsFormatterProvider);
+    final metadata = ref.watch(quranMetadataProvider).value;
+    final canAdd = ref.watch(featuresProvider).has(AppFeature.playlists);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppHeroCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              IconButton(
-                tooltip: l10n.playerButtons,
-                style: _target,
-                onPressed: () => showPlayerButtonsSheet(context),
-                icon: const Icon(Icons.tune_rounded),
-              ),
-              TextButton.icon(
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(
-                    AppTokens.minTarget,
-                    AppTokens.minTarget,
+              Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        l10n.listenNowPlaying,
+                        style: theme.textTheme.labelLarge,
+                      ),
+                    ),
                   ),
-                ),
-                onPressed: () => unawaited(showRecitedInMushaf(context, ref)),
-                icon: const Icon(Icons.menu_book_rounded),
-                label: Text(l10n.playerFollowInMushaf),
+                  IconButton(
+                    tooltip: l10n.playerButtons,
+                    style: _target,
+                    onPressed: () => showPlayerButtonsSheet(context),
+                    icon: const Icon(Icons.tune_rounded),
+                  ),
+                ],
               ),
-              RecitationReciterChip(reciter: item.reciter),
-              _PassageButton(surah: item.surah),
-              const AddPlayingButton(),
+              Text(
+                surahName,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.headlineMedium,
+              ),
+              if (item.ayah >= 1)
+                Text(
+                  l10n.listenRangeAyah(digits(item.ayah)),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium,
+                ),
+              const SizedBox(height: AppTokens.spaceSmall),
+              Center(child: RecitationReciterChip(reciter: item.reciter)),
+              const SizedBox(height: AppTokens.spaceMedium),
+              const QueueSeekBar(onHero: true),
+              const SizedBox(height: AppTokens.spaceSmall),
+              PlayerTransport(
+                status: status,
+                playSize: AppTokens.fullPlayButton,
+                stepIconSize: AppTokens.playerStepIcon,
+              ),
             ],
           ),
-        ],
-      ),
+        ),
+        const SizedBox(height: AppTokens.spaceSmall),
+        // What else is done with what is playing, side by side under it.
+        AppActionStrip(
+          actions: [
+            AppStripAction(
+              icon: Icons.menu_book_rounded,
+              label: l10n.playerFollowInMushaf,
+              onTap: () => unawaited(showRecitedInMushaf(context, ref)),
+            ),
+            AppStripAction(
+              icon: Icons.linear_scale_rounded,
+              label: l10n.listenPassage,
+              onTap: metadata == null
+                  ? null
+                  : () => showListenRangeSheet(
+                      context,
+                      metadata.surahs[item.surah - 1],
+                    ),
+            ),
+            if (canAdd)
+              AppStripAction(
+                icon: Icons.playlist_add_rounded,
+                label: l10n.playlistAddShort,
+                onTap: () => showAddPlayingSheet(context, ref),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

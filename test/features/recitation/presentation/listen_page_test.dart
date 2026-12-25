@@ -245,15 +245,11 @@ void main() {
       );
       await settle(tester);
       expect(_text('يُشغَّل الآن'), findsOneWidget);
-      expect(find.byIcon(Icons.graphic_eq_rounded), findsWidgets);
       expect(_text('الآية ٤'), findsWidgets);
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey(67)),
         300,
         scrollable: find.byType(Scrollable).first,
-      );
-      debugPrint(
-        'KEY ${find.byKey(const ValueKey(67)).evaluate().length} item=${h.state.item} ',
       );
       expect(
         find.descendant(

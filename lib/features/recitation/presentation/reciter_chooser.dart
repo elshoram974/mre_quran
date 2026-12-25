@@ -38,10 +38,15 @@ class ReciterChooser extends ConsumerStatefulWidget {
     required this.chosenId,
     required this.onPick,
     this.leading,
+    this.searched,
   });
 
   /// The sheikhs to list, in the order of the catalogue.
   final List<Sheikh> sheikhs;
+
+  /// The sheikhs a search looks through, when wider than [sheikhs]: each row
+  /// found then says its reading.
+  final List<Sheikh>? searched;
 
   /// The id of the recording in use, or null when none is marked.
   final String? chosenId;
@@ -64,6 +69,9 @@ class _ReciterChooserState extends ConsumerState<ReciterChooser> {
 
   /// The sheikh whose recordings are shown open, or null.
   String? _open;
+
+  /// Whether what is listed now spans several readings.
+  bool _mixed = false;
 
   @override
   void initState() {
@@ -107,8 +115,13 @@ class _ReciterChooserState extends ConsumerState<ReciterChooser> {
       ),
     );
     final key = foldForSearch(_search.text);
+    final pool = key.isEmpty
+        ? widget.sheikhs
+        : widget.searched ?? widget.sheikhs;
+    // A list of one reading needs no label; a mixed one says which reading.
+    _mixed = pool.any((s) => s.qiraaId != pool.first.qiraaId);
     final found = [
-      for (final sheikh in widget.sheikhs)
+      for (final sheikh in pool)
         if (_matches(sheikh, key, l10n)) sheikh,
     ];
     final favourites = [
@@ -178,12 +191,10 @@ class _ReciterChooserState extends ConsumerState<ReciterChooser> {
   Widget _tile(Sheikh sheikh, List<String> starred, String? chosenSheikh) {
     final recitations = RecitersCatalogue.recitationsOf(sheikh.id);
     final language = Localizations.localeOf(context).languageCode;
-    // A list of one reading needs no label; a mixed one says which reading.
-    final mixed = widget.sheikhs.any((s) => s.qiraaId != sheikh.qiraaId);
     return _SheikhTile(
       key: ValueKey('sheikh-${sheikh.id}'),
       sheikh: sheikh,
-      qiraaName: mixed ? Qiraa.byId(sheikh.qiraaId).name(language) : null,
+      qiraaName: _mixed ? Qiraa.byId(sheikh.qiraaId).name(language) : null,
       recitations: recitations,
       chosenId: widget.chosenId,
       chosen: sheikh.id == chosenSheikh,

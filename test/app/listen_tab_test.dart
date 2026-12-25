@@ -449,11 +449,11 @@ void main() {
           await _startPlaying(tester, app);
           expect(_miniPlayerBox(), findsNothing);
           final position = _listenScroll(tester);
-          position.jumpTo(900);
+          position.jumpTo(1000);
           await tester.pumpAndSettle();
           expect(_miniPlayerBox(), findsOneWidget);
           // The scroll is where it was left.
-          expect(position.pixels, 900);
+          expect(position.pixels, 1000);
           final player = tester.getRect(find.byType(MiniPlayer));
           final page = tester.getRect(find.byType(CustomScrollView));
           // The page runs on behind the player: no band is painted under it.

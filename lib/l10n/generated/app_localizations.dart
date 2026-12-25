@@ -9906,6 +9906,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'p. {page}'**
   String indexPageShort(String page);
+
+  /// No description provided for @playlistAddShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to list'**
+  String get playlistAddShort;
+
+  /// No description provided for @toolsGroupPrayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer'**
+  String get toolsGroupPrayer;
+
+  /// No description provided for @toolsGroupDhikr.
+  ///
+  /// In en, this message translates to:
+  /// **'Adhkar and duas'**
+  String get toolsGroupDhikr;
+
+  /// No description provided for @toolsGroupLearn.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning and occasions'**
+  String get toolsGroupLearn;
 }
 
 class _AppLocalizationsDelegate

@@ -4031,5 +4031,9 @@
   "playerStepAyah": "Ayah",
   "playerStepSurah": "Surah",
   "indexPageShort": "p. {page}",
-  "@indexPageShort": {"placeholders": {"page": {"type": "String"}}}
+  "@indexPageShort": {"placeholders": {"page": {"type": "String"}}},
+  "playlistAddShort": "Add to list",
+  "toolsGroupPrayer": "Prayer",
+  "toolsGroupDhikr": "Adhkar and duas",
+  "toolsGroupLearn": "Learning and occasions"
 }

@@ -3904,8 +3904,11 @@ The owner's request.
 
 The owner's requests.
 
-- The features are tiles right under the search, nothing to unfold (replacing the fold of D-248 and its saved choice);
-  the sections are tiles of the same size under what the adhkar offer now.
+- Under the search, what to read now leads the tab. Then the features as tiles under three headings, nothing folded
+  (replacing the fold of D-248 and its saved choice): prayer, adhkar and duas, learning and occasions. Listening has
+  no tile, having a tab of its own.
+- The mini player floats on the tab bar's surface. A search for a reciter looks through every reading; choosing one
+  of another reading listens in it. Quran search shows the index's own surah rows.
 - The large players have back and forward buttons of 10 seconds, or 5, 15 or 30 as chosen, and their previous and next
   go an ayah or, as chosen, a surah.
 - The mini player's pill is one row: play ringed by the ayah's progress, and what is playing. Its surface grows and

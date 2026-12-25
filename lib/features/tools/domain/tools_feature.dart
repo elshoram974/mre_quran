@@ -33,15 +33,6 @@ enum ToolsFeature {
 
   const ToolsFeature(this.appFeature);
 
-  /// Those that have a tile among the sections: the tasbih, the lessons and
-  /// the forty hadith.
-  static const List<ToolsFeature> tiled = [tasbih, teaching, arbaeen];
-
-  /// Those with a tile at the top of the tab, which are all the others.
-  static final List<ToolsFeature> shortcuts = List<ToolsFeature>.unmodifiable(
-    values.where((feature) => !tiled.contains(feature)),
-  );
-
   /// What turns it on or off.
   final AppFeature appFeature;
 }

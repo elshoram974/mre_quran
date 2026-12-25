@@ -13,6 +13,7 @@ import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../quran_index/domain/reader_destination.dart';
 import '../../quran_index/presentation/index_tiles.dart';
+import '../../quran_index/presentation/surah_info_sheet.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/ayah_texts_provider.dart';
 import '../application/quran_search_results.dart';
@@ -204,23 +205,34 @@ class _Results extends ConsumerWidget {
             children: [
               if (goTo) _Header(l10n.searchGoTo),
               if (outcome.direct != null) ayahTile(outcome.direct!),
-              for (final hit in outcome.pages)
-                Padding(
-                  padding: const EdgeInsetsDirectional.symmetric(
-                    vertical: AppTokens.spaceTiny,
-                  ),
+              for (final (i, hit) in outcome.pages.indexed)
+                IndexGroupPlace(
+                  first: i == 0,
+                  last: i == outcome.pages.length - 1,
                   child: _PageHitTile(hit: hit, text: text, digits: digits),
                 ),
-              for (final surah in outcome.surahs)
-                Padding(
-                  padding: const EdgeInsetsDirectional.symmetric(
-                    vertical: AppTokens.spaceTiny,
-                  ),
+              if (outcome.pages.isNotEmpty && outcome.surahs.isNotEmpty)
+                const SizedBox(height: AppTokens.spaceSmall),
+              for (final (i, surah) in outcome.surahs.indexed)
+                IndexGroupPlace(
+                  first: i == 0,
+                  last: i == outcome.surahs.length - 1,
                   child: SurahTile(
                     surah: surah,
                     digits: digits,
                     onTap: () =>
                         context.pop(ReaderDestination(page: surah.startPage)),
+                    onInfo: () async {
+                      final read = await showSurahInfo(
+                        context,
+                        metadata: metadata,
+                        surah: surah,
+                        digits: digits,
+                      );
+                      if (read && context.mounted) {
+                        context.pop(ReaderDestination(page: surah.startPage));
+                      }
+                    },
                   ),
                 ),
               if (matches.isNotEmpty) ...[

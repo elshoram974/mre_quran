@@ -16,7 +16,7 @@ import 'player_controls.dart';
 import 'player_words.dart';
 import 'sleep_timer_sheet.dart';
 
-/// The compact player: what is playing, play or pause, following it in the
+/// The mini player: what is playing, play or pause, following it in the
 /// Mushaf ([showRecitedInMushaf]), next, stop (which closes it), and a thin
 /// line of how far the current ayah has played. Tapping its body opens the
 /// full player ([showFullPlayer]). Next gives its place to the words where
@@ -50,6 +50,13 @@ class MiniPlayer extends ConsumerWidget {
         container: true,
         child: ReaderFloatingSurface(
           padding: EdgeInsetsDirectional.zero,
+          // A card while full, a pill while small.
+          shape: compact
+              ? const StadiumBorder()
+              : RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppTokens.radiusCard),
+                ),
+          soft: true,
           // The surface itself grows and shrinks between the two, and what
           // it then holds fades in.
           child: AnimatedSize(
@@ -63,9 +70,9 @@ class MiniPlayer extends ConsumerWidget {
                       children: [
                         _MiniBody(compact: false),
                         PositionedDirectional(
-                          top: 0,
-                          start: 0,
-                          end: 0,
+                          bottom: 0,
+                          start: AppTokens.spaceMedium,
+                          end: AppTokens.spaceMedium,
                           child: _MiniProgress(),
                         ),
                       ],
@@ -78,7 +85,7 @@ class MiniPlayer extends ConsumerWidget {
   }
 }
 
-/// The row: play or pause, the words (or the retry), the Mushaf, next, stop.
+/// The row: the Mushaf, the words (or the retry), play or pause, next, stop.
 class _MiniBody extends ConsumerWidget {
   const _MiniBody({required this.compact});
 
@@ -214,6 +221,8 @@ class _MiniBody extends ConsumerWidget {
       ],
     );
 
+    // The Mushaf at the start, as the recording's own mark; what plays; then
+    // the transport, play the one filled button.
     Widget row(bool roomForNext) => ConstrainedBox(
       constraints: const BoxConstraints(minHeight: AppTokens.miniPlayerHeight),
       child: Row(
@@ -225,7 +234,19 @@ class _MiniBody extends ConsumerWidget {
               child: Icon(Icons.error_outline_rounded),
             )
           else
-            PlayerPlayPause(status: status, size: AppTokens.minTarget),
+            IconButton.filledTonal(
+              tooltip: l10n.playerFollowInMushaf,
+              style: IconButton.styleFrom(
+                minimumSize: const Size.square(AppTokens.minTarget),
+                backgroundColor: scheme.primaryContainer,
+                foregroundColor: scheme.onPrimaryContainer,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppTokens.radiusField),
+                ),
+              ),
+              onPressed: () => unawaited(showRecitedInMushaf(context, ref)),
+              icon: const Icon(Icons.menu_book_rounded),
+            ),
           Expanded(
             child: Semantics(
               button: true,
@@ -252,12 +273,7 @@ class _MiniBody extends ConsumerWidget {
             ),
           ),
           if (!failed) ...[
-            IconButton(
-              tooltip: l10n.playerFollowInMushaf,
-              style: _target,
-              onPressed: () => unawaited(showRecitedInMushaf(context, ref)),
-              icon: const Icon(Icons.menu_book_rounded),
-            ),
+            PlayerPlayPause(status: status, size: AppTokens.minTarget),
             if (roomForNext)
               IconButton(
                 tooltip: bySurah ? l10n.playerNextSurah : l10n.recBarNext,
@@ -267,9 +283,7 @@ class _MiniBody extends ConsumerWidget {
               ),
           ],
           Padding(
-            padding: const EdgeInsetsDirectional.only(
-              end: AppTokens.spaceSmall,
-            ),
+            padding: const EdgeInsetsDirectional.only(end: AppTokens.spaceTiny),
             child: IconButton(
               tooltip: l10n.recBarStop,
               style: _target,
@@ -321,7 +335,7 @@ double _played(WidgetRef ref) => ref.watch(
   }),
 );
 
-/// The thin line along the top edge: how far the current ayah has played.
+/// The thin line along the foot: how far the current ayah has played.
 class _MiniProgress extends ConsumerWidget {
   const _MiniProgress();
 
@@ -331,6 +345,7 @@ class _MiniProgress extends ConsumerWidget {
     return ExcludeSemantics(
       child: LinearProgressIndicator(
         value: value,
+        borderRadius: BorderRadius.circular(AppTokens.barProgressHeight),
         minHeight: AppTokens.barProgressHeight,
         backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
       ),

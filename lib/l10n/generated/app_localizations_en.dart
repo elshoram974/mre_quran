@@ -6076,4 +6076,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String indexPageShort(String page) {
     return 'p. $page';
   }
+
+  @override
+  String get playlistAddShort => 'Add to list';
+
+  @override
+  String get toolsGroupPrayer => 'Prayer';
+
+  @override
+  String get toolsGroupDhikr => 'Adhkar and duas';
+
+  @override
+  String get toolsGroupLearn => 'Learning and occasions';
 }

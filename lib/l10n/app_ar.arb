@@ -3130,5 +3130,9 @@
   "playerStepAyah": "آية",
   "playerStepSurah": "سورة",
   "indexPageShort": "ص {page}",
-  "@indexPageShort": {"placeholders": {"page": {"type": "String"}}}
+  "@indexPageShort": {"placeholders": {"page": {"type": "String"}}},
+  "playlistAddShort": "أضف لقائمة",
+  "toolsGroupPrayer": "الصلاة",
+  "toolsGroupDhikr": "الأذكار والدعاء",
+  "toolsGroupLearn": "تعلّم ومناسبات"
 }
