@@ -40,7 +40,7 @@ Uri recitationItemUri(RecitationItem item, {bool basmala = false}) {
   if (item.reciter.isSurahRecording) {
     return surahRecordingUri(item.reciter, item.surah);
   }
-  return basmala
+  return basmala && !item.reciter.basmalaInFirstAyah
       ? basmalaClipUri(item.reciter)
       : ayahClipUri(item.reciter, item.clip);
 }

@@ -957,7 +957,7 @@ void main() {
 
     test('the basmala comes back after a reciter without one', () async {
       final without = RecitersCatalogue.all.firstWhere(
-        (r) => r.basmalaFile == null,
+        (r) => !r.hasBasmalaRecording,
       );
       build();
       await controller().playSpan(

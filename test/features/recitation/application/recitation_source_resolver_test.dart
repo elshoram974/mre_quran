@@ -95,6 +95,39 @@ void main() {
     });
   });
 
+  group('the Warsh basmalas (D-251)', () {
+    RecitationItem opening(String id) => RecitationItem(
+      reciter: RecitersCatalogue.byId(id)!,
+      surah: 112,
+      ayah: 1,
+      hasBasmala: true,
+    );
+
+    test('one said inside the first file is played from it, apart from the '
+        'ayah', () async {
+      final item = opening('warsh-jazaery');
+      final basmala = await resolver.resolve(item, basmala: true);
+      final ayah = await resolver.resolve(item);
+      expect(basmala.end, isNotNull);
+      expect(ayah.start, basmala.end);
+      await Future<void>.delayed(Duration.zero);
+      expect(store.saves.toSet(), {'warsh-jazaery/112/1'});
+    });
+
+    test('one added later is silent rather than make a saved ayah need the '
+        'network', () async {
+      store.saved.add('warsh-dosary/112/1');
+      final source = await resolver.resolve(
+        opening('warsh-dosary'),
+        basmala: true,
+      );
+      expect(source, isA<FileRecitationSource>());
+      expect(source.end, const Duration(milliseconds: 1));
+      await Future<void>.delayed(Duration.zero);
+      expect(store.saves, ['warsh-dosary/1/1']);
+    });
+  });
+
   test('half an ayah is played from, or up to, where it divides', () async {
     final dosary = RecitersCatalogue.byId('warsh-dosary')!;
     RecitationItem kursi(AyahHalf half) =>
