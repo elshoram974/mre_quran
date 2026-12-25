@@ -3768,3 +3768,12 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
   phone's settings plans again.
 - **Not on iOS:** AlarmKit rings and snoozes by itself; the app is not told of an ignored one, so it cannot promise the
   automatic snooze there.
+
+## D-236: A stopped reading stays stopped, and pages saved by reading are counted (2026-12-25)
+
+- **Reported (the owner):** after a pause or a cancel the download carried on by itself and lost its buttons; a
+  reading whose pages were saved by reading them offered no way to remove them.
+- **Now:** a pause or a stop ends the «being made ready» state at once (what had arrived is unpacked quietly), and
+  parts the system still holds for a download nobody asks for (`wanted.json` gone) are cancelled again. While parts
+  are unpacked and others still come, the pause and cancel buttons stay. The pack counts again when a page is saved
+  outside a download, so the card offers delete.

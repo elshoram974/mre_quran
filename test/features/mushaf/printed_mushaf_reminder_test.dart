@@ -290,6 +290,10 @@ void main() {
 
   testWidgets('a download already on its way brings nothing', (tester) async {
     downloader.running[hafsGroup] = ['svg/hafs-kfqc/parts/a'];
+    // Its request is kept, as the app keeps it before the parts are handed over.
+    File('${root.path}/mushaf/svg/hafs-kfqc/wanted.json')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('{"request": "1"}');
     await pump(tester);
     await settle(tester);
     expect(find.text(title), findsNothing);
