@@ -1701,6 +1701,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get qiblaPlaceUse => 'Show the Qibla from here';
 
   @override
+  String get qiblaNotHere =>
+      'This direction is from a saved or chosen place, not from where you are now. Update your location for the right one.';
+
+  @override
+  String get qiblaUpdatePlace => 'Update my location';
+
+  @override
+  String get qiblaNearKaaba =>
+      'You are very close to the Kaaba, where a small location error turns the direction. If you can see the Kaaba, face it.';
+
+  @override
   String get qiblaPlaceNote =>
       'The direction is worked out on your phone; the small map comes from the map service.';
 

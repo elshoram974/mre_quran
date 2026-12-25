@@ -1690,6 +1690,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get qiblaPlaceUse => 'اعرض القبلة من هنا';
 
   @override
+  String get qiblaNotHere =>
+      'الاتجاه محسوب من مكان محفوظ أو مختار، لا من مكانك الآن. حدّث موقعك ليكون صحيحًا.';
+
+  @override
+  String get qiblaUpdatePlace => 'حدّث موقعي';
+
+  @override
+  String get qiblaNearKaaba =>
+      'أنت قريب جدًا من الكعبة، وخطأ بسيط في تحديد الموقع يغيّر الاتجاه. إن رأيت الكعبة فاتجه إليها.';
+
+  @override
   String get qiblaPlaceNote =>
       'الاتجاه يُحسب على هاتفك، والخريطة الصغيرة تُجلب من خدمة الخرائط.';
 

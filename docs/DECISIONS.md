@@ -3823,3 +3823,12 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
   every 5 min, and on each return to the app; the first fetch of a run ignores the fifteen-minute cache; the wait
   is 30 s. The offered update shows over whatever page is open. A required one also holds the back button, and
   says how to update by hand when the store cannot be opened.
+
+## D-242: The phone's direction only where the phone is, and closer maps at the Kaaba (2026-12-25)
+
+- **Asked (the owner):** the person's direction on the map only for where they are; a saved place must be updated
+  or confirmed; see the Qibla from around Mecca and inside the Grand Mosque.
+- **Now:** the beam is drawn on the small map only for a fix of this visit (read silently on opening, where
+  allowed), and on the large map only while the pin rests there. A saved or chosen place says it is not where the
+  person is and offers to update. The line is drawn down to 3 m from the Kaaba, the Qibla's maps stand closer near
+  it (to zoom 19), and within 500 m the page says a small location error turns the direction.

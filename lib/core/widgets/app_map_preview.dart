@@ -15,7 +15,11 @@ class AppMapPreview extends StatelessWidget {
     this.actions = const [],
     this.route,
     this.underPin,
+    this.zoom = 14,
   });
+
+  /// How close the small map stands: a neighbourhood unless said.
+  final double zoom;
 
   /// The place; null while it is read, and only the room is kept.
   final MapPoint? point;
@@ -53,7 +57,7 @@ class AppMapPreview extends StatelessWidget {
                     child: AppPinMap.preview(
                       key: ValueKey(point),
                       initial: point,
-                      zoom: _zoom,
+                      zoom: zoom,
                       route: route,
                       underPin: underPin,
                     ),
@@ -95,7 +99,4 @@ class AppMapPreview extends StatelessWidget {
       ),
     );
   }
-
-  /// Zoom that shows a neighbourhood around the place.
-  static const double _zoom = 14;
 }

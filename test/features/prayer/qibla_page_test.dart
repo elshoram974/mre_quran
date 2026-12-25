@@ -31,6 +31,9 @@ import 'package:mre_quran/features/prayer/domain/prayer_alerts.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
 import 'package:mre_quran/features/prayer/domain/qibla.dart';
 import 'package:mre_quran/features/prayer/presentation/qibla_compass.dart';
+import 'package:mre_quran/features/prayer/presentation/qibla_heading_mark.dart';
+import 'package:mre_quran/features/prayer/presentation/place_card.dart';
+import 'package:mre_quran/features/prayer/presentation/prayer_location_picker_page.dart';
 import 'package:mre_quran/features/prayer/presentation/qibla_page.dart';
 import 'package:mre_quran/features/settings/application/digits_provider.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
@@ -383,6 +386,74 @@ void main() {
     expect(find.textContaining('در يمينًا'), findsNothing);
     expect(find.textContaining('در يسارًا'), findsNothing);
     expect(haptics.calls, isEmpty);
+  });
+
+  group('which way the phone points', () {
+    final beam = find.descendant(
+      of: find.byType(QiblaHeadingMark),
+      matching: find.byType(Transform),
+    );
+
+    testWidgets('is drawn where the phone is now, with no word of a saved '
+        'place', (tester) async {
+      final compass = _FakeCompass();
+      await _pump(
+        tester,
+        compass,
+        location: FakeLocationSource(quietResult: _cairo),
+        settle: false,
+      );
+      await tester.pumpAndSettle();
+      compass.turn(90);
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byType(PlaceCard), 200);
+      expect(beam, findsOneWidget);
+      final l10n = lookupAppLocalizations(const Locale('ar'));
+      expect(find.text(l10n.qiblaNotHere), findsNothing);
+    });
+
+    testWidgets('is not drawn at a saved place, which says so and offers to '
+        'update', (tester) async {
+      final compass = _FakeCompass();
+      final location = FakeLocationSource(requestResult: _cairo);
+      await _pump(tester, compass, place: _cairo, location: location);
+      compass.turn(90);
+      await tester.pumpAndSettle();
+      final l10n = lookupAppLocalizations(const Locale('ar'));
+      await tester.scrollUntilVisible(find.text(l10n.qiblaUpdatePlace), 200);
+      expect(find.text(l10n.qiblaNotHere), findsOneWidget);
+      await tester.scrollUntilVisible(find.byType(PlaceCard), 200);
+      expect(beam, findsNothing);
+      await tester.scrollUntilVisible(find.text(l10n.qiblaUpdatePlace), -200);
+      await tester.tap(find.text(l10n.qiblaUpdatePlace));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.qiblaNotHere), findsNothing);
+      await tester.scrollUntilVisible(find.byType(PlaceCard), 200);
+      expect(beam, findsOneWidget);
+    });
+
+    testWidgets('on the large map, only while the pin is where the phone is', (
+      tester,
+    ) async {
+      final maps = FakeMaps();
+      GoogleMapsFlutterPlatform.instance = maps;
+      final compass = _FakeCompass();
+      await _pump(
+        tester,
+        compass,
+        location: FakeLocationSource(quietResult: _cairo),
+        home: PrayerLocationPickerPage.searchAround(
+          owner: PlaceOwner.qibla,
+          from: _cairo,
+        ),
+      );
+      compass.turn(90);
+      await tester.pumpAndSettle();
+      expect(beam, findsOneWidget);
+      maps.pan(const LatLng(31.2, 29.9));
+      await tester.pumpAndSettle();
+      expect(beam, findsNothing);
+    });
   });
 
   group('true north', () {

@@ -15,6 +15,35 @@ const ({double latitude, double longitude}) kaaba = (
   longitude: 39.8261818,
 );
 
+/// The angle at the earth's centre between [from] and the Kaaba, in radians,
+/// told well down to a few metres.
+double _angleToKaaba(({double latitude, double longitude}) from) {
+  const radians = math.pi / 180;
+  final dLat = (kaaba.latitude - from.latitude) * radians;
+  final dLng = (kaaba.longitude - from.longitude) * radians;
+  final h =
+      math.pow(math.sin(dLat / 2), 2) +
+      math.cos(from.latitude * radians) *
+          math.cos(kaaba.latitude * radians) *
+          math.pow(math.sin(dLng / 2), 2);
+  return 2 * math.asin(math.min(1, math.sqrt(h)));
+}
+
+/// The earth's mean radius.
+const double _earthMetres = 6371000;
+
+/// How far [from] is from the Kaaba over the earth, in metres.
+double metresToKaaba(({double latitude, double longitude}) from) =>
+    _angleToKaaba(from) * _earthMetres;
+
+/// How close a map stands to [from] to show the way: the usual neighbourhood
+/// view, and closer in and around the Grand Mosque, where the whole way to
+/// the Kaaba is a few steps on it.
+double qiblaZoom(({double latitude, double longitude}) from) {
+  final zoom = math.log(8.7e6 / math.max(1, metresToKaaba(from))) / math.ln2;
+  return zoom.floorToDouble().clamp(14, 19);
+}
+
 /// The shortest way over the earth from [from] to the Kaaba, as points to draw
 /// on a map: it leaves [from] on [qiblaBearing], where a straight line on a
 /// flat map would not. Cut in two where it crosses the map's edge (longitude
@@ -36,11 +65,9 @@ List<List<({double latitude, double longitude})>> qiblaRoute(
 
   final a = vector(from);
   final b = vector(kaaba);
-  final angle = math.acos(
-    (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]).clamp(-1.0, 1.0),
-  );
-  // Within some fifty metres there is no way left to show.
-  if (angle < 1e-5) return const [];
+  final angle = _angleToKaaba(from);
+  // At the Kaaba's own walls there is no way left to show.
+  if (angle * _earthMetres < 3) return const [];
   final route = [<({double latitude, double longitude})>[]];
   for (var step = 0; step <= steps; step++) {
     final share = step / steps;

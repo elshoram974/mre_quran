@@ -53,6 +53,35 @@ void main() {
     });
   }
 
+  // Some forty metres out on each side of the Kaaba, inside the Grand Mosque.
+  for (final (side, latitude, longitude, bearing) in [
+    ('north', 21.42288, 39.82618, 180.0),
+    ('east', 21.42252, 39.82656, 270.0),
+    ('south', 21.42217, 39.82618, 0.0),
+    ('west', 21.42252, 39.82580, 90.0),
+  ]) {
+    test('from the $side of the Kaaba the direction and the line point at '
+        'it', () {
+      final from = (latitude: latitude, longitude: longitude);
+      expect(
+        angleBetween(
+          bearing,
+          qiblaBearing(PrayerPlace.exact(latitude, longitude)),
+        ).abs(),
+        lessThan(2),
+      );
+      final [start, next, ...] = qiblaRoute(from).single;
+      expect(angleBetween(bearing, _bearing(start, next)).abs(), lessThan(2));
+      expect(metresToKaaba(from), closeTo(39, 2));
+      expect(qiblaZoom(from), 17);
+    });
+  }
+
+  test('the map stands closer the nearer the Kaaba is, within its limits', () {
+    expect(qiblaZoom((latitude: 30.04, longitude: 31.24)), 14);
+    expect(qiblaZoom((latitude: 21.42262, longitude: 39.82618)), 19);
+  });
+
   test('there is no line to draw at the Kaaba', () {
     expect(qiblaRoute(kaaba), isEmpty);
   });

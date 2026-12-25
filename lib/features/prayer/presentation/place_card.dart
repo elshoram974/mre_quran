@@ -30,6 +30,7 @@ class PlaceCard extends ConsumerWidget {
     this.footer = const [],
     this.route,
     this.underPin,
+    this.zoom = 14,
   });
 
   /// Whose page it is on.
@@ -52,6 +53,9 @@ class PlaceCard extends ConsumerWidget {
 
   /// What the page adds under the buttons.
   final List<Widget> footer;
+
+  /// How close the small map stands.
+  final double zoom;
 
   /// Lines the small map draws from the place.
   final List<List<MapPoint>> Function(MapPoint from)? route;
@@ -136,6 +140,7 @@ class PlaceCard extends ConsumerWidget {
             onOpen: onOpenMap,
             route: route,
             underPin: underPin,
+            zoom: zoom,
             actions: [
               AppMapAction.myLocation(
                 tooltip: locateLabel ?? l10n.prayerMapCurrentLocation,

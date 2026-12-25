@@ -2932,6 +2932,24 @@ abstract class AppLocalizations {
   /// **'Show the Qibla from here'**
   String get qiblaPlaceUse;
 
+  /// No description provided for @qiblaNotHere.
+  ///
+  /// In en, this message translates to:
+  /// **'This direction is from a saved or chosen place, not from where you are now. Update your location for the right one.'**
+  String get qiblaNotHere;
+
+  /// No description provided for @qiblaUpdatePlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Update my location'**
+  String get qiblaUpdatePlace;
+
+  /// No description provided for @qiblaNearKaaba.
+  ///
+  /// In en, this message translates to:
+  /// **'You are very close to the Kaaba, where a small location error turns the direction. If you can see the Kaaba, face it.'**
+  String get qiblaNearKaaba;
+
   /// No description provided for @qiblaPlaceNote.
   ///
   /// In en, this message translates to:
