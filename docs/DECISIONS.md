@@ -3777,3 +3777,12 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
   parts the system still holds for a download nobody asks for (`wanted.json` gone) are cancelled again. While parts
   are unpacked and others still come, the pause and cancel buttons stay. The pack counts again when a page is saved
   outside a download, so the card offers delete.
+
+## D-237: The update rules are followed while the app is open (2026-12-25)
+
+- **Reported (the owner):** the update did not seem to work. The comparison with the installed build was right; the
+  gaps were around it.
+- **Now:** Remote Config is fetched again each time the app comes to the front (and the realtime listener is set
+  again if it gave up), at most every fifteen minutes in a release; an optional update is offered once for each newer
+  build, a rule already known when the gate is made included; a required update arriving or being taken back leaves
+  the app under it where it was.
