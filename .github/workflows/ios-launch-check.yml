@@ -1,0 +1,126 @@
+name: iOS launch check (temporary)
+
+# Builds the commit Apple rejected and opens it on a simulator, once with the
+# Firebase key as it is and once with a key Google refuses, as at review time.
+# Delete once the crash is understood.
+on:
+  push:
+    branches: ['claude/affectionate-lovelace-phucqc']
+    paths: ['.github/workflows/ios-launch-check.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  launch:
+    runs-on: xcode-27
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 344ce48f9f2dcc25ca9c01c9bfbe720a9d592776
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.2'
+
+      - name: Build and open
+        env:
+          IOS_MAPS_API_KEY: ${{ secrets.IOS_MAPS_API_KEY }}
+        run: |
+          set -u
+          if [ -z "$IOS_MAPS_API_KEY" ]; then
+            echo "::warning::IOS_MAPS_API_KEY is not set; a made-up key is used."
+            export IOS_MAPS_API_KEY=AIzaSyNoSuchKeyForTheSimulator0000000
+          fi
+          ANDROID_MAPS_API_KEY= tool/write_maps_config.sh
+          flutter pub get || exit 1
+
+          devices=$(python3 - <<'PY'
+          import json, subprocess
+          def ask(what):
+              return json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', what, '-j']))[what]
+          runtime = max((r for r in ask('runtimes') if r['isAvailable'] and r['platform'] == 'iOS'),
+                        key=lambda r: [int(p) for p in r['version'].split('.')])
+          for family in ('iPhone', 'iPad'):
+              kind = [d for d in runtime['supportedDeviceTypes'] if d['productFamily'] == family and 'Duo' not in d['name']][-1]
+              udid = subprocess.check_output(
+                  ['xcrun', 'simctl', 'create', family, kind['identifier'], runtime['identifier']], text=True)
+              print(family, udid.strip(), runtime['version'])
+          PY
+          )
+          echo "$devices"
+          mkdir -p out
+          bundle=net.mrecode.mreQuran
+
+          note() { # title, file
+            python3 - "$1" "$2" <<'PY'
+          import sys
+          title, path = sys.argv[1], sys.argv[2]
+          text = open(path, errors='replace').read()[-3500:] or '(nothing)'
+          text = text.replace('%', '%25').replace('\r', '').replace('\n', '%0A')
+          print(f'::notice title={title}::{text}')
+          PY
+          }
+
+          xcodebuild -version
+          for key in live; do
+            if [ "$key" = dead ]; then
+              sed -i '' -E 's/AIza[A-Za-z0-9_-]{35}/AIzaSyNoSuchKeyForTheSimulator000000000/g' \
+                ios/Runner/GoogleService-Info.plist lib/firebase_options.dart
+            fi
+            if ! flutter build ios --simulator --debug > out/build-$key.log 2>&1; then
+              note "build failed ($key key)" out/build-$key.log
+              exit 1
+            fi
+            app=$(ls -d build/ios/iphonesimulator/*.app | head -1)
+            echo "$devices" | while read -r family udid version; do
+              name="$family-iOS$version-$key-key"
+              xcrun simctl bootstatus "$udid" -b >/dev/null
+              xcrun simctl uninstall "$udid" $bundle 2>/dev/null || true
+              xcrun simctl install "$udid" "$app"
+              rm -f ~/Library/Logs/DiagnosticReports/*.ips
+              : > out/$name.summary
+              for launch in first second; do
+                xcrun simctl launch --console-pty --terminate-running-process "$udid" $bundle \
+                  > out/$name-$launch.log 2>&1 &
+                console=$!
+                sleep 75
+                if kill -0 $console 2>/dev/null; then state=running; else state=CLOSED; fi
+                echo "$launch launch: $state after 75 s" >> out/$name.summary
+                xcrun simctl io "$udid" screenshot out/$name-$launch.png >/dev/null
+                grep -iE "exception|fatal|crash|terminat|error" out/$name-$launch.log | head -12 >> out/$name.summary
+                xcrun simctl terminate "$udid" $bundle 2>/dev/null || true
+                wait $console 2>/dev/null || true
+              done
+              sleep 10
+              for report in ~/Library/Logs/DiagnosticReports/*.ips; do
+                [ -e "$report" ] || continue
+                cp "$report" out/
+                python3 - "$report" >> out/$name.summary <<'PY'
+          import json, sys
+          head, body = open(sys.argv[1]).read().split('\n', 1)
+          r = json.loads(body)
+          print('CRASH', r.get('procName'), r.get('exception'), r.get('termination', {}).get('indicator'))
+          print(str(r.get('asi', ''))[:600])
+          images = r.get('usedImages', [])
+          thread = r.get('threads', [{}])[r.get('faultingThread', 0)]
+          frames = r.get('lastExceptionBacktrace') or thread.get('frames', [])
+          for f in frames[:22]:
+              image = images[f['imageIndex']].get('name', '?') if 'imageIndex' in f else '?'
+              print(image, f.get('symbol', f.get('imageOffset')))
+          PY
+              done
+              note "$name" out/$name.summary
+              xcrun simctl shutdown "$udid"
+            done
+          done
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: ios-launch-check
+          path: out
+          retention-days: 5
