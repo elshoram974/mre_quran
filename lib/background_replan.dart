@@ -16,6 +16,7 @@ import 'core/notifications/reminder_scheduler_provider.dart';
 import 'features/adhan/data/ios_adhan_sounds.dart';
 import 'features/adhkar/application/reminders_provider.dart';
 import 'features/fasting/application/fasting_reminders_provider.dart';
+import 'features/occasions/application/occasions_provider.dart';
 import 'features/prayer/application/prayer_alarms_provider.dart';
 import 'features/prayer/application/prayer_provider.dart';
 import 'features/prayer/data/location_source.dart';
@@ -107,6 +108,10 @@ Future<void> replanWithSavedPlace(List<Override> overrides) async {
     await step(
       'fasts',
       () => container.read(fastingRemindersProvider.notifier).reschedule(),
+    );
+    await step(
+      'occasions',
+      () => container.read(occasionRemindersProvider.notifier).reschedule(),
     );
   } finally {
     container.dispose();

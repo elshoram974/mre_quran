@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/core/notifications/reminder_payload.dart';
 import 'package:mre_quran/features/adhkar/domain/reminder_setting.dart';
 import 'package:mre_quran/features/fasting/domain/sunnah_fasts.dart';
+import 'package:mre_quran/features/occasions/domain/occasions.dart';
 import 'package:mre_quran/features/prayer/application/prayer_alarms_provider.dart';
 import 'package:mre_quran/features/prayer/data/prayer_soon_platform.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_alarm.dart';
@@ -100,6 +101,7 @@ void main() {
   String chainOf(int id) {
     if (PrayerAlertPlan.owns(id)) return 'prayers';
     if (FastingPlan.owns(id)) return 'fasting';
+    if (OccasionPlan.owns(id)) return 'occasions';
     if (PrayerAlarmPlan.owns(id)) return 'alarms';
     return 'reminders';
   }
@@ -130,7 +132,15 @@ void main() {
           await p.start(every: true);
           expect(p.everyDuplicate(), isEmpty);
           final chains = {for (final held in p.everyId()) chainOf(held.id)};
-          expect(chains, {'prayers', 'fasting', 'alarms', 'reminders'});
+          expect(chains, {
+            'prayers',
+            'fasting',
+            // The iPhone's 64 go to the nearer first: the occasions, weeks
+            // off here, are handed over as their day comes near.
+            if (android) 'occasions',
+            'alarms',
+            'reminders',
+          });
           // The ids of the reminders (which are hashes) are those of the
           // reminders asked for, and in none of the other chains' ranges.
           final expected = {

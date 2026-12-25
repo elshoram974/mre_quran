@@ -178,10 +178,26 @@ class PrayerHadithBook {
           slot: [
             for (final hadith in hadiths)
               if (hadith.occasion == HadithOccasion.adhan &&
-                  hadith.slot == slot)
+                  hadith.slot == slot &&
+                  !notUrging.contains(hadith.id))
                 hadith,
           ],
       };
+
+  /// Adhan hadith no longer shown, as they do not urge to the prayer itself
+  /// (what to say at the call, the voluntary prayers beside it): the owner
+  /// asks that what is shown urges to it (D-247). [byId] still finds them, for
+  /// a notice already on a phone.
+  static const Set<String> notUrging = {
+    'say-as-the-muadhdhin-says',
+    'dua-after-the-adhan',
+    'blessings-and-wasila',
+    'between-the-two-calls',
+    'ten-rakahs-ibn-umar-kept',
+    'fajr-sunnah-kept-most',
+    'dhuhr-four-before-never-left',
+    'twelve-rakahs-a-house-in-paradise',
+  };
 
   /// Shown at every Friday adhan in place of a hadith; null when the Quran's
   /// text could not be read.

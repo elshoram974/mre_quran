@@ -877,6 +877,7 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
       features.has(AppFeature.prayerHadith),
       PrayerHadithSource.sha256Hex,
       PrayerHadith.fridayAyahId,
+      PrayerHadithBook.notUrging.join(','),
       planDays,
       [
         adhan.playAdhan,
@@ -931,26 +932,35 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
     PrayerPlace? place,
   ) async {
     try {
+      final needed =
+          settings.needsSchedule &&
+          place != null &&
+          ref.read(featuresProvider).has(AppFeature.prayerTimes);
+      // What the new notices are made from is read before the old ones are
+      // cancelled: reading the Quran for the Friday ayah takes a while, and a
+      // run ended meanwhile must leave the phone its alerts.
+      ({PrayerHadithBook? book, bool whole}) hadith = (book: null, whole: true);
+      if (needed) {
+        // In the background the settings are still loading: the notices wait
+        // for them, so they come in the person's language and digits.
+        try {
+          await ref.read(settingsProvider.future);
+        } on Object catch (error) {
+          AppLogger.debug('Settings unread for the plan: ${error.runtimeType}');
+        }
+        hadith = await _hadithBook(settings);
+        if (!ref.mounted) return false;
+      }
       for (final id in await _scheduler.pendingIds()) {
         if (PrayerAlertPlan.owns(id)) await _scheduler.cancel(id);
       }
-      if (!settings.needsSchedule ||
-          place == null ||
-          !ref.read(featuresProvider).has(AppFeature.prayerTimes)) {
+      if (!needed) {
         await ref.read(adhanPlatformProvider).cancelAll();
         await ref.read(prayerSoonPlatformProvider).cancelAll();
         return true;
       }
-      // In the background the settings are still loading: the notices wait
-      // for them, so they come in the person's language and digits.
-      try {
-        await ref.read(settingsProvider.future);
-      } on Object catch (error) {
-        AppLogger.debug('Settings unread for the plan: ${error.runtimeType}');
-      }
       final language = ref.read(settingsProvider).value?.localeCode ?? 'ar';
       final l10n = lookupAppLocalizations(Locale(language));
-      final hadith = await _hadithBook(settings);
       final alerts = PrayerAlertPlan.compute(
         place: place,
         settings: settings,

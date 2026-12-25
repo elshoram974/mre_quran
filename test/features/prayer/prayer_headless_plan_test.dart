@@ -1,10 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/core/notifications/plan_gate.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler_provider.dart';
 import 'package:mre_quran/core/time/ticking_clock.dart';
 import 'package:mre_quran/features/adhan/application/adhan_providers.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
+import 'package:mre_quran/features/prayer_hadith/application/prayer_hadith_providers.dart';
+import 'package:mre_quran/features/prayer_hadith/domain/prayer_hadith.dart';
 import 'package:mre_quran/features/prayer/data/prayer_soon_platform.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_alerts.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
@@ -48,8 +53,12 @@ void main() {
 
   /// One start of the app, in an engine where the prayer notices of Android
   /// answer [result]; the phone's saved plans last from one start to the next.
-  Future<void> start(PrayerSoonResult result) async {
-    plugin = FakeReminderScheduler();
+  Future<void> start(
+    PrayerSoonResult result, {
+    Override? ayah,
+    FakeReminderScheduler? keeping,
+  }) async {
+    plugin = keeping ?? FakeReminderScheduler();
     soon = FakePrayerSoonPlatform()..result = result;
     final container = ProviderContainer(
       overrides: [
@@ -72,7 +81,7 @@ void main() {
         placeNameSourceProvider.overrideWithValue(FakePlaceNameSource()),
         locationSourceProvider.overrideWithValue(FakeLocationSource()),
         clockProvider.overrideWithValue(() => clock),
-        fakeFridayAyah,
+        ayah ?? fakeFridayAyah,
       ],
     );
     container.listen(prayerProvider, (_, _) {});
@@ -111,6 +120,25 @@ void main() {
     await start(PrayerSoonResult.taken);
     expect(soon.alarms, isEmpty);
     expect(prayerIdsInPlugin(), isEmpty);
+  });
+
+  test('a run ended while the Friday ayah is still being read leaves the phone '
+      'the alerts it had', () async {
+    await start(PrayerSoonResult.failed);
+    final held = prayerIdsInPlugin();
+    expect(held, isNotEmpty);
+
+    // The next day's plan, over the same phone, never gets its ayah.
+    clock = clock.add(const Duration(days: 1));
+    await start(
+      PrayerSoonResult.failed,
+      keeping: plugin,
+      ayah: fridayAyahProvider.overrideWith(
+        (ref) => Completer<PrayerHadith>().future,
+      ),
+    );
+
+    expect(prayerIdsInPlugin(), held);
   });
 
   test('a call that failed still leaves the notices to the plugin', () async {

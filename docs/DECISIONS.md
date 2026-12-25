@@ -3875,6 +3875,8 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
 - **Now:** 62:9 is in every Friday adhan notice and on the page it opens, its words read from the verified Quran text.
   The hadith list is not edited (a bundled asset would need a store release). The other Friday adhan hadith are no
   longer shown; those before the prayer stay.
+- Adhan hadith that do not urge to the prayer itself (what to say at the call, the voluntary prayers) are left out of
+  the rounds (`PrayerHadithBook.notUrging`).
 
 ## D-248: The occasions, and the Tools tab's features as one list (2026-12-25)
 
