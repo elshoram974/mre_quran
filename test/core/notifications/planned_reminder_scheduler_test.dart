@@ -142,6 +142,19 @@ void main() {
       expect(kept.single.id, 1);
     });
 
+    test('an occasion weeks off keeps its place in a full budget', () {
+      final kept = NoticePlan.select(
+        [
+          entry(1, 2, ReminderChannel.prayer),
+          entry(2, 24 * 6, ReminderChannel.prayer),
+          entry(3, 24 * 60, ReminderChannel.occasions),
+        ],
+        now: now,
+        budget: 2,
+      );
+      expect([for (final e in kept) e.id], [1, 3]);
+    });
+
     test('past entries are never kept; repeating ones always fit', () {
       final kept = NoticePlan.select(
         [

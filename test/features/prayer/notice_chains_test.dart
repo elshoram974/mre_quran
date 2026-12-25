@@ -135,9 +135,8 @@ void main() {
           expect(chains, {
             'prayers',
             'fasting',
-            // The iPhone's 64 go to the nearer first: the occasions, weeks
-            // off here, are handed over as their day comes near.
-            if (android) 'occasions',
+            // Held on the iPhone too, weeks ahead, within its 64.
+            'occasions',
             'alarms',
             'reminders',
           });

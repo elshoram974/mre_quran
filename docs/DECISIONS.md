@@ -3886,3 +3886,5 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
   is worded as remembered on a date that is not established, with no act of worship named. The Mawlid is not listed.
 - It is under the `reminders` feature, so a Remote Config list already sent does not hide it.
 - The folded features are rows of one card.
+- On the iPhone the occasions' reminders are held ahead of everything else in its 64, so they come with the app never
+  run near their day.

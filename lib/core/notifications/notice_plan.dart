@@ -274,7 +274,10 @@ abstract final class NoticePlan {
 
   /// The entries of [wanted] to give the phone, at most [budget]: those due
   /// in the [nearWindow] first, then the rest, each by priority and then
-  /// time. One that is past is never kept. The rest are not lost: they stay
+  /// time. The occasions' come before all of them: there are only a handful,
+  /// weeks apart, and held from the start they come by themselves, without the
+  /// app having to run near their day (D-248). One that is past is never kept.
+  /// The rest are not lost: they stay
   /// wanted, and a later plan, when earlier ones have fired, takes them.
   /// Returned soonest first.
   static List<NoticeEntry> select(
@@ -295,15 +298,23 @@ abstract final class NoticePlan {
     }
 
     final edge = now.add(nearWindow);
+    final reserved = [
+      for (final entry in due.keys)
+        if (entry.channel == ReminderChannel.occasions) entry,
+    ]..sort(byPriority);
     final near = [
       for (final entry in due.keys)
-        if (!due[entry]!.isAfter(edge)) entry,
+        if (entry.channel != ReminderChannel.occasions &&
+            !due[entry]!.isAfter(edge))
+          entry,
     ]..sort(byPriority);
     final far = [
       for (final entry in due.keys)
-        if (due[entry]!.isAfter(edge)) entry,
+        if (entry.channel != ReminderChannel.occasions &&
+            due[entry]!.isAfter(edge))
+          entry,
     ]..sort(byPriority);
-    final kept = [...near, ...far].take(budget).toList()
+    final kept = [...reserved, ...near, ...far].take(budget).toList()
       ..sort((a, b) {
         final byTime = due[a]!.compareTo(due[b]!);
         return byTime != 0 ? byTime : a.id.compareTo(b.id);
