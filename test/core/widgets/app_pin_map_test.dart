@@ -13,6 +13,7 @@ import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/core/theme/app_tokens.dart';
 import 'package:mre_quran/core/widgets/app_map_credit.dart';
 import 'package:mre_quran/core/widgets/app_pin_map.dart';
+import 'package:mre_quran/core/widgets/app_shimmer.dart';
 import 'package:mre_quran/l10n/generated/app_localizations.dart';
 
 import '../../helpers/fake_maps.dart';
@@ -139,9 +140,11 @@ void main() {
     await drag.moveBy(const Offset(0, -500));
     await tester.pump();
     expect(map, findsNothing);
+    expect(find.byType(AppShimmer), findsOneWidget);
     await drag.up();
     await tester.pumpAndSettle();
     expect(map, findsOneWidget);
+    expect(find.byType(AppShimmer), findsNothing);
     final made = tester.state(find.byType(AppPinMap, skipOffstage: false));
     controller.jumpTo(3000);
     await tester.pumpAndSettle();

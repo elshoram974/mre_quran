@@ -13,6 +13,7 @@ import '../theme/app_palette.dart';
 import '../theme/app_tokens.dart';
 import 'app_map_credit.dart';
 import 'app_map_pin.dart';
+import 'app_shimmer.dart';
 
 /// A point on the earth, in degrees.
 typedef MapPoint = ({double latitude, double longitude});
@@ -334,13 +335,18 @@ class _AppPinMapState extends ConsumerState<AppPinMap>
       children: [
         RepaintBoundary(
           // No map for the moment the phone is asked which it can draw, and
-          // none of Google's while the page is still coming in.
+          // none of Google's while the page is still coming in or, for a
+          // preview, being scrolled: a preview shimmers meanwhile, so its room
+          // does not read as empty.
           child: switch (available) {
             true when _shown => ValueListenableBuilder<MapPoint>(
               valueListenable: _centre,
               builder: (context, centre, _) => _googleMap(context, centre),
             ),
             false => _osmMap(context),
+            _ when widget.preview => const AppShimmer(
+              child: SkeletonBox(height: double.infinity, radius: 0),
+            ),
             _ => const SizedBox.expand(),
           },
         ),

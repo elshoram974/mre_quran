@@ -3864,5 +3864,6 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
 - **Cause:** Google's map is a view of the phone's own, made on its main thread (it cannot be made on an isolate). In a
   lazy list it was made while the list moved, and thrown away and made again each time it came back.
 - **Now:** a preview makes it once the list rests, and keeps it while its page lives.
+  Until then its room shimmers.
 - **Not done:** Flutter's newer platform views (HCPP, Android 14 with Vulkan) are opt-in on stable 3.50 and need a store
   release; try them on real phones before turning them on. Not measured on a device.
