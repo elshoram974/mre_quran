@@ -101,6 +101,55 @@ void main() {
     });
   }
 
+  testWidgets('a preview in a list makes Google\'s map once the list rests, '
+      'and keeps it when it scrolls away and back', (tester) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [googleMapsAvailableProvider.overrideWith((ref) => true)],
+        child: MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.light,
+          home: ListView(
+            controller: controller,
+            children: const [
+              SizedBox(height: 900),
+              SizedBox(
+                height: 200,
+                child: AppPinMap.preview(
+                  initial: (latitude: 30, longitude: 31),
+                  zoom: 14,
+                ),
+              ),
+              SizedBox(height: 3000),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final map = find.byType(google.GoogleMap, skipOffstage: false);
+    // A finger still on the list, moving it: the map is not made yet.
+    final drag = await tester.startGesture(
+      tester.getCenter(find.byType(ListView)),
+    );
+    await drag.moveBy(const Offset(0, -30));
+    await drag.moveBy(const Offset(0, -500));
+    await tester.pump();
+    expect(map, findsNothing);
+    await drag.up();
+    await tester.pumpAndSettle();
+    expect(map, findsOneWidget);
+    final made = tester.state(find.byType(AppPinMap, skipOffstage: false));
+    controller.jumpTo(3000);
+    await tester.pumpAndSettle();
+    controller.jumpTo(500);
+    await tester.pumpAndSettle();
+    expect(tester.state(find.byType(AppPinMap, skipOffstage: false)), made);
+  });
+
   Future<void> pumpMap(
     WidgetTester tester, {
     required Size size,

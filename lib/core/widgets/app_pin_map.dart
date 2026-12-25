@@ -152,7 +152,8 @@ class AppPinMap extends ConsumerStatefulWidget {
   ConsumerState<AppPinMap> createState() => _AppPinMapState();
 }
 
-class _AppPinMapState extends ConsumerState<AppPinMap> {
+class _AppPinMapState extends ConsumerState<AppPinMap>
+    with AutomaticKeepAliveClientMixin {
   final Completer<google.GoogleMapController> _google = Completer();
   final osm.MapController _osm = osm.MapController();
   bool? _usesGoogle;
@@ -184,6 +185,14 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
   ModalRoute<Object?>? _route;
   Animation<double>? _transition;
 
+  /// Whether the list under a preview is being scrolled, waited on.
+  ValueNotifier<bool>? _scrolling;
+
+  /// A preview's picture, once made, stays while its page does: made again
+  /// each time it scrolled back into view, the list stopped for it.
+  @override
+  bool get wantKeepAlive => widget.preview && _shown;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -204,7 +213,7 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
     }
     final transition = route?.animation;
     if (transition == null || transition.isCompleted) {
-      if (!_shown) setState(() => _shown = true);
+      _showWhenStill();
       return;
     }
     _transition = transition..addStatusListener(_onTransition);
@@ -214,7 +223,33 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
     if (!status.isCompleted) return;
     _transition?.removeStatusListener(_onTransition);
     _transition = null;
-    if (mounted) setState(() => _shown = true);
+    _showWhenStill();
+  }
+
+  /// Google's map is made on the phone's main thread, which a list being
+  /// scrolled would stutter on: a preview waits for the list to rest.
+  void _showWhenStill() {
+    if (!mounted || _shown) return;
+    final scrolling = widget.preview
+        ? Scrollable.maybeOf(context)?.position.isScrollingNotifier
+        : null;
+    if (scrolling != null && scrolling.value) {
+      _scrolling = scrolling..addListener(_onScroll);
+      return;
+    }
+    setState(() => _shown = true);
+    updateKeepAlive();
+  }
+
+  void _onScroll() {
+    if (_scrolling?.value ?? false) return;
+    _stopWatching();
+    _showWhenStill();
+  }
+
+  void _stopWatching() {
+    _scrolling?.removeListener(_onScroll);
+    _scrolling = null;
   }
 
   @override
@@ -236,6 +271,7 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
   void dispose() {
     if (widget.controller?._map == this) widget.controller?._map = null;
     _transition?.removeStatusListener(_onTransition);
+    _stopWatching();
     _osm.dispose();
     _moving.dispose();
     _centre.dispose();
@@ -289,6 +325,7 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final available = ref.watch(googleMapsAvailableProvider).value;
     _usesGoogle = available;
     final l10n = context.l10n;

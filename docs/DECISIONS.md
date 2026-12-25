@@ -3857,3 +3857,12 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
   in the Quran font (in Arabic), one quiet line «مدنية · ١٧٦ آية», the page number alone (a screen reader hears «صفحة»)
   and the button for more. Its place in the order of revelation is told only when the list is in that order; the sheet
   of facts has it always. Juz, hizb and sajda rows are drawn the same way, and search results keep a sheet each.
+
+## D-246: A preview map waits for its list to rest, and stays (2026-12-25)
+
+- **Asked (the owner):** pages with a map stutter a little as they are scrolled down.
+- **Cause:** Google's map is a view of the phone's own, made on its main thread (it cannot be made on an isolate). In a
+  lazy list it was made while the list moved, and thrown away and made again each time it came back.
+- **Now:** a preview makes it once the list rests, and keeps it while its page lives.
+- **Not done:** Flutter's newer platform views (HCPP, Android 14 with Vulkan) are opt-in on stable 3.50 and need a store
+  release; try them on real phones before turning them on. Not measured on a device.
