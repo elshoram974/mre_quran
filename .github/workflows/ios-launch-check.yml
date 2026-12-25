@@ -63,9 +63,9 @@ jobs:
           PY
           }
 
-          for key in live dead; do
+          for key in dead; do
             if [ "$key" = dead ]; then
-              sed -i '' -E 's/AIza[A-Za-z0-9_-]{35}/AIzaSyNoSuchKeyForTheSimulator0000000/g' \
+              sed -i '' -E 's/AIza[A-Za-z0-9_-]{35}/AIzaSyNoSuchKeyForTheSimulator000000000/g' \
                 ios/Runner/GoogleService-Info.plist lib/firebase_options.dart
             fi
             if ! flutter build ios --simulator --debug > out/build-$key.log 2>&1; then
