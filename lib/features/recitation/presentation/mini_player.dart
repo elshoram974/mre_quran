@@ -6,9 +6,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_measure_height.dart';
+import '../../../core/widgets/app_progress_ring.dart';
 import '../../mushaf/presentation/reader_bar.dart';
 import '../../mushaf/presentation/show_recited.dart';
 import '../application/recitation_controller.dart';
+import '../application/recitation_providers.dart';
 import 'full_player_sheet.dart';
 import 'player_controls.dart';
 import 'player_words.dart';
@@ -55,27 +57,19 @@ class MiniPlayer extends ConsumerWidget {
             curve: Curves.easeInOutCubic,
             child: AppMeasureHeight(
               onHeight: onHeight ?? (_) {},
-              child: TweenAnimationBuilder<double>(
-                key: ValueKey(compact),
-                tween: Tween<double>(begin: 0, end: 1),
-                duration: still ? Duration.zero : AppTokens.motionMedium,
-                curve: Curves.easeIn,
-                builder: (context, opacity, child) =>
-                    Opacity(opacity: opacity, child: child),
-                child: compact
-                    ? const _MiniBody(compact: true)
-                    : const Stack(
-                        children: [
-                          _MiniBody(compact: false),
-                          PositionedDirectional(
-                            top: 0,
-                            start: 0,
-                            end: 0,
-                            child: _MiniProgress(),
-                          ),
-                        ],
-                      ),
-              ),
+              child: compact
+                  ? const _MiniBody(compact: true)
+                  : const Stack(
+                      children: [
+                        _MiniBody(compact: false),
+                        PositionedDirectional(
+                          top: 0,
+                          start: 0,
+                          end: 0,
+                          child: _MiniProgress(),
+                        ),
+                      ],
+                    ),
             ),
           ),
         ),
@@ -104,6 +98,9 @@ class _MiniBody extends ConsumerWidget {
     );
     final controller = ref.read(recitationControllerProvider.notifier);
     final words = PlayerWords.watch(context, ref);
+    final bySurah = ref.watch(
+      recitationPrefsProvider.select((p) => p.value?.stepBySurah ?? false),
+    );
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final language = Localizations.localeOf(context).languageCode;
@@ -128,15 +125,13 @@ class _MiniBody extends ConsumerWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Stack(
-              alignment: Alignment.center,
-              children: [
-                const Positioned.fill(child: _MiniRing()),
-                PlayerPlayPause(
-                  status: status,
-                  size: AppTokens.minTarget - AppTokens.spaceSmall,
-                ),
-              ],
+            AppProgressRing(
+              value: _played(ref),
+              size: AppTokens.minTarget,
+              child: PlayerPlayPause(
+                status: status,
+                size: AppTokens.minTarget - AppTokens.spaceMedium,
+              ),
             ),
             Flexible(
               child: Semantics(
@@ -157,11 +152,13 @@ class _MiniBody extends ConsumerWidget {
                       child: Align(
                         widthFactor: 1,
                         heightFactor: 1,
-                        child: Text(
-                          first,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelLarge,
+                        child: _FadeIn(
+                          child: Text(
+                            first,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelLarge,
+                          ),
                         ),
                       ),
                     ),
@@ -247,7 +244,7 @@ class _MiniBody extends ConsumerWidget {
                     ),
                     child: Align(
                       alignment: AlignmentDirectional.centerStart,
-                      child: text,
+                      child: _FadeIn(child: text),
                     ),
                   ),
                 ),
@@ -263,9 +260,9 @@ class _MiniBody extends ConsumerWidget {
             ),
             if (roomForNext)
               IconButton(
-                tooltip: l10n.recBarNext,
+                tooltip: bySurah ? l10n.playerNextSurah : l10n.recBarNext,
                 style: _target,
-                onPressed: controller.next,
+                onPressed: bySurah ? controller.nextSection : controller.next,
                 icon: Icon(playerNextIcon(context)),
               ),
           ],
@@ -290,6 +287,26 @@ class _MiniBody extends ConsumerWidget {
   }
 }
 
+/// Fades [child] in when it is first shown, so what a change of size brings
+/// does not pop, while the play button stays as it is.
+class _FadeIn extends StatelessWidget {
+  const _FadeIn({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween<double>(begin: 0, end: 1),
+    duration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : AppTokens.motionMedium,
+    curve: Curves.easeIn,
+    builder: (context, opacity, child) =>
+        Opacity(opacity: opacity, child: child),
+    child: child,
+  );
+}
+
 final ButtonStyle _target = IconButton.styleFrom(
   minimumSize: const Size.square(AppTokens.minTarget),
 );
@@ -303,20 +320,6 @@ double _played(WidgetRef ref) => ref.watch(
         : (state.queuePosition.inMilliseconds / total).clamp(0.0, 1.0);
   }),
 );
-
-/// The same as a ring around the pill's play button.
-class _MiniRing extends ConsumerWidget {
-  const _MiniRing();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => ExcludeSemantics(
-    child: CircularProgressIndicator(
-      value: _played(ref),
-      strokeWidth: AppTokens.barProgressHeight,
-      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-    ),
-  );
-}
 
 /// The thin line along the top edge: how far the current ayah has played.
 class _MiniProgress extends ConsumerWidget {

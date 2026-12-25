@@ -52,8 +52,11 @@ class AppTileGrid extends StatelessWidget {
   /// as [tiles] gives, or the most below that which fill every row (four are
   /// a square, six are two rows of three). A count nothing fills (five, seven)
   /// keeps [tiles]'s columns, and [spreadShortRow] puts the odd row first.
-  static int Function(WindowSize size) forCount(int count) => (size) {
-    final most = tiles(size);
+  static int Function(WindowSize size) forCount(
+    int count, [
+    int Function(WindowSize size) widest = tiles,
+  ]) => (size) {
+    final most = widest(size);
     for (var across = most; across >= 2; across--) {
       if (count % across == 0) return across;
     }

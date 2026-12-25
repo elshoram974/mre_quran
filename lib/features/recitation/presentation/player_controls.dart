@@ -138,8 +138,8 @@ class PlayerTransport extends ConsumerWidget {
     final jump = Duration(seconds: seconds);
     Widget skip({required bool forward}) => IconButton(
       tooltip: forward
-          ? l10n.playerSkipForward(digits(seconds))
-          : l10n.playerSkipBack(digits(seconds)),
+          ? l10n.playerSkipForward(seconds, digits(seconds))
+          : l10n.playerSkipBack(seconds, digits(seconds)),
       style: style,
       onPressed: () => controller.skipBy(forward ? jump : -jump),
       icon: _SkipIcon(forward: forward, label: digits(seconds)),

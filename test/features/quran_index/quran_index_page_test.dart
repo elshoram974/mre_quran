@@ -298,9 +298,9 @@ void main() {
     // The third hizb opens the second juz, in Al-Baqara on page 22.
     expect(find.text('الحزب ٣'), findsOneWidget);
     expect(find.text('يبدأ من البقرة، الآية ١٤٢'), findsOneWidget);
-    // The page is its number alone, and a screen reader hears what it is.
-    expect(find.text('٢٢'), findsOneWidget);
-    expect(tester.widget<Text>(find.text('٢٢')).semanticsLabel, 'صفحة ٢٢');
+    // The page is named, and a screen reader hears what it is.
+    expect(find.text('ص ٢٢'), findsOneWidget);
+    expect(tester.widget<Text>(find.text('ص ٢٢')).semanticsLabel, 'صفحة ٢٢');
     // Each heading comes before its hizb.
     expect(
       tester.getTopLeft(find.text('الجزء ٢')).dy,

@@ -4390,13 +4390,25 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String listenCarBackSpoken(String seconds) {
-    return 'Back $seconds seconds';
+  String listenCarBackSpoken(int count, String seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Back $seconds seconds',
+      one: 'Back $seconds second',
+    );
+    return '$_temp0';
   }
 
   @override
-  String listenCarForwardSpoken(String seconds) {
-    return 'Forward $seconds seconds';
+  String listenCarForwardSpoken(int count, String seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Forward $seconds seconds',
+      one: 'Forward $seconds second',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6013,13 +6025,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get prayerAyahCopy => 'Copy the ayah';
 
   @override
-  String playerSkipBack(String seconds) {
-    return 'Back $seconds seconds';
+  String playerSkipBack(int count, String seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Back $seconds seconds',
+      one: 'Back $seconds second',
+    );
+    return '$_temp0';
   }
 
   @override
-  String playerSkipForward(String seconds) {
-    return 'Forward $seconds seconds';
+  String playerSkipForward(int count, String seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Forward $seconds seconds',
+      one: 'Forward $seconds second',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6047,4 +6071,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playerStepSurah => 'Surah';
+
+  @override
+  String indexPageShort(String page) {
+    return 'p. $page';
+  }
 }

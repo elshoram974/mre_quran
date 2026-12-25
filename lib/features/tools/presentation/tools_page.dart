@@ -105,13 +105,10 @@ class _Grid extends StatelessWidget {
     final large =
         MediaQuery.textScalerOf(context).scale(1) > AppTokens.largeTextScale;
     return AppTileGrid(
-      columns: (size) {
-        final most = size == WindowSize.compact ? (large ? 2 : 3) : 6;
-        for (var across = most; across >= 2; across--) {
-          if (tiles.length % across == 0) return across;
-        }
-        return most;
-      },
+      columns: AppTileGrid.forCount(
+        tiles.length,
+        (size) => size == WindowSize.compact ? (large ? 2 : 3) : 6,
+      ),
       spreadShortRow: true,
       equalHeights: true,
       children: tiles,

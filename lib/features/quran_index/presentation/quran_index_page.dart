@@ -165,7 +165,11 @@ class _QuranIndexPageState extends ConsumerState<QuranIndexPage>
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => _page(context, constraints.maxHeight),
+  );
+
+  Widget _page(BuildContext context, double height) {
     final l10n = context.l10n;
     final searcher = ref.watch(indexSearcherProvider);
     final data = searcher.value;
@@ -182,8 +186,7 @@ class _QuranIndexPageState extends ConsumerState<QuranIndexPage>
           );
     // A short window has no room to keep the filters over its list: they
     // lead the list there, and scroll away with it.
-    final short =
-        MediaQuery.sizeOf(context).height < ShellNavigation.shortWindowHeight;
+    final short = height < ShellNavigation.shortWindowHeight;
     // Drawn at once: the close button, the tabs and the search field are in
     // place while the bundled index is read, inert; its lists fill in under
     // them when it comes.

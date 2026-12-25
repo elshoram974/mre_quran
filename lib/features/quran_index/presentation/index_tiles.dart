@@ -273,12 +273,17 @@ class IndexSectionHeader extends StatelessWidget {
           children: [
             Text(
               title,
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: scheme.primary,
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(width: AppTokens.spaceMedium),
-            Expanded(child: Divider(height: 1, color: scheme.outlineVariant)),
+            Expanded(
+              child: Divider(
+                height: 1,
+                color: scheme.outlineVariant.withValues(alpha: 0.5),
+              ),
+            ),
           ],
         ),
       ),
@@ -385,11 +390,11 @@ class IndexRow extends StatelessWidget {
     final quiet = theme.textTheme.bodySmall?.copyWith(
       color: scheme.onSurfaceVariant,
     );
+    // Named, as a bare number beside the row's own reads as another of it.
     final pageLabel = Text(
-      page,
-      // The number alone reads as nothing to a screen reader.
+      l10n.indexPageShort(page),
       semanticsLabel: l10n.pageNumber(page),
-      style: theme.textTheme.labelLarge?.copyWith(
+      style: theme.textTheme.labelMedium?.copyWith(
         color: scheme.onSurfaceVariant,
       ),
     );

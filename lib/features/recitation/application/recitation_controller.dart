@@ -1275,6 +1275,12 @@ class RecitationController extends Notifier<RecitationState>
   }
 
   @override
+  Duration get skipStep {
+    final seconds = ref.read(recitationPrefsProvider).value?.skipSeconds;
+    return seconds == null ? recitationSkip : Duration(seconds: seconds);
+  }
+
+  @override
   Future<void> skipBy(Duration by) {
     // Inside the item it is that much of the recording, not of the bar.
     final length = state.duration;

@@ -3111,17 +3111,17 @@
       }
     }
   },
-  "listenCarBackSpoken": "Back {seconds} seconds",
+  "listenCarBackSpoken": "{count, plural, =1{Back {seconds} second} other{Back {seconds} seconds}}",
   "@listenCarBackSpoken": {
-    "placeholders": {
+    "placeholders": {"count": {"type": "int"}, 
       "seconds": {
         "type": "String"
       }
     }
   },
-  "listenCarForwardSpoken": "Forward {seconds} seconds",
+  "listenCarForwardSpoken": "{count, plural, =1{Forward {seconds} second} other{Forward {seconds} seconds}}",
   "@listenCarForwardSpoken": {
-    "placeholders": {
+    "placeholders": {"count": {"type": "int"}, 
       "seconds": {
         "type": "String"
       }
@@ -4011,13 +4011,13 @@
   "@fridayAyahSource": {"placeholders": {"number": {"type": "String"}}},
   "prayerAyahPageTitle": "An ayah about the prayer",
   "prayerAyahCopy": "Copy the ayah",
-  "playerSkipBack": "Back {seconds} seconds",
+  "playerSkipBack": "{count, plural, =1{Back {seconds} second} other{Back {seconds} seconds}}",
   "@playerSkipBack": {
-    "placeholders": {"seconds": {"type": "String"}}
+    "placeholders": {"count": {"type": "int"}, "seconds": {"type": "String"}}
   },
-  "playerSkipForward": "Forward {seconds} seconds",
+  "playerSkipForward": "{count, plural, =1{Forward {seconds} second} other{Forward {seconds} seconds}}",
   "@playerSkipForward": {
-    "placeholders": {"seconds": {"type": "String"}}
+    "placeholders": {"count": {"type": "int"}, "seconds": {"type": "String"}}
   },
   "playerNextSurah": "Next surah",
   "playerPreviousSurah": "Previous surah",
@@ -4029,5 +4029,7 @@
   },
   "playerStepUnit": "Previous and next move by",
   "playerStepAyah": "Ayah",
-  "playerStepSurah": "Surah"
+  "playerStepSurah": "Surah",
+  "indexPageShort": "p. {page}",
+  "@indexPageShort": {"placeholders": {"page": {"type": "String"}}}
 }

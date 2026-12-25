@@ -126,7 +126,7 @@ void main() {
       expect(h.state.item!.ayah, anyOf(ayah, ayah + 1));
     });
 
-    testWidgets('±15 seconds move from the queue position, never below 0', (
+    testWidgets('±10 seconds move from the queue position, never below 0', (
       tester,
     ) async {
       final h = await _pump(tester);
@@ -138,8 +138,8 @@ void main() {
       await settle(tester);
       // Before the start of the queue it clamps to the start.
       expect(h.state.queuePosition, Duration.zero);
-      expect(_text('−١٥ ث'), findsOneWidget);
-      expect(_text('+١٥ ث'), findsOneWidget);
+      expect(_text('−١٠ ث'), findsOneWidget);
+      expect(_text('+١٠ ث'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('carForward')));
       await settle(tester);
       expect(h.state.queuePosition, greaterThanOrEqualTo(Duration.zero));
@@ -189,7 +189,7 @@ void main() {
       );
       expect(next.icon, Icons.skip_next_rounded);
       expect(_text('Next ayah'), findsOneWidget);
-      expect(_text('−15 s'), findsOneWidget);
+      expect(_text('−10 s'), findsOneWidget);
     });
   });
 
@@ -269,8 +269,8 @@ void main() {
     final h = await _pump(tester);
     await h.controller.playSurah(67);
     await settle(tester);
-    expect(find.bySemanticsLabel('ارجع ١٥ ثانية'), findsOneWidget);
-    expect(find.bySemanticsLabel('تقدم ١٥ ثانية'), findsOneWidget);
+    expect(find.bySemanticsLabel('ارجع ١٠ ثوانٍ'), findsOneWidget);
+    expect(find.bySemanticsLabel('تقدم ١٠ ثوانٍ'), findsOneWidget);
     handle.dispose();
   });
 }

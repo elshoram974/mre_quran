@@ -292,6 +292,7 @@ class _PlayerPanel extends ConsumerWidget {
     );
     final reciter = playingReciter ?? current;
     final controller = ref.read(recitationControllerProvider.notifier);
+    final bySurah = _bySurah(ref);
     final failed = status == RecitationStatus.error;
 
     final chip = RecitationReciterChip(reciter: reciter);
@@ -303,16 +304,16 @@ class _PlayerPanel extends ConsumerWidget {
     );
     final transport = <Widget>[
       IconButton(
-        tooltip: l10n.recBarPrevious,
+        tooltip: bySurah ? l10n.playerPreviousSurah : l10n.recBarPrevious,
         style: _targetStyle,
-        onPressed: controller.previous,
+        onPressed: bySurah ? controller.previousSection : controller.previous,
         icon: Icon(playerPreviousIcon(context)),
       ),
       PlayerPlayPause(status: status, size: AppTokens.playButton),
       IconButton(
-        tooltip: l10n.recBarNext,
+        tooltip: bySurah ? l10n.playerNextSurah : l10n.recBarNext,
         style: _targetStyle,
-        onPressed: controller.next,
+        onPressed: bySurah ? controller.nextSection : controller.next,
         icon: Icon(playerNextIcon(context)),
       ),
     ];
@@ -441,6 +442,11 @@ class _FollowButton extends ConsumerWidget {
   }
 }
 
+/// Whether previous and next go a surah at a time, as the person chose.
+bool _bySurah(WidgetRef ref) => ref.watch(
+  recitationPrefsProvider.select((p) => p.value?.stepBySurah ?? false),
+);
+
 /// What is queued, in one row, under the offer to listen to a selection.
 class _ShortPlayer extends ConsumerWidget {
   const _ShortPlayer();
@@ -455,6 +461,7 @@ class _ShortPlayer extends ConsumerWidget {
       recitationControllerProvider.select((state) => state.error),
     );
     final controller = ref.read(recitationControllerProvider.notifier);
+    final bySurah = _bySurah(ref);
     final stop = IconButton(
       tooltip: l10n.recBarStop,
       style: _targetStyle,
@@ -480,16 +487,20 @@ class _ShortPlayer extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 IconButton(
-                  tooltip: l10n.recBarPrevious,
+                  tooltip: bySurah
+                      ? l10n.playerPreviousSurah
+                      : l10n.recBarPrevious,
                   style: _targetStyle,
-                  onPressed: controller.previous,
+                  onPressed: bySurah
+                      ? controller.previousSection
+                      : controller.previous,
                   icon: Icon(playerPreviousIcon(context)),
                 ),
                 PlayerPlayPause(status: status, size: AppTokens.minTarget),
                 IconButton(
-                  tooltip: l10n.recBarNext,
+                  tooltip: bySurah ? l10n.playerNextSurah : l10n.recBarNext,
                   style: _targetStyle,
-                  onPressed: controller.next,
+                  onPressed: bySurah ? controller.nextSection : controller.next,
                   icon: Icon(playerNextIcon(context)),
                 ),
                 stop,

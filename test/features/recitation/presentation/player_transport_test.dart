@@ -19,7 +19,7 @@ Future<void> _settle(WidgetTester tester) async {
 
 void main() {
   for (final (locale, forward, back, next) in [
-    ('ar', 'تقديم ١٠ ثانية', 'رجوع ١٠ ثانية', 'الآية التالية'),
+    ('ar', 'تقديم ١٠ ثوانٍ', 'رجوع ١٠ ثوانٍ', 'الآية التالية'),
     ('en', 'Forward 10 seconds', 'Back 10 seconds', 'Next ayah'),
   ]) {
     testWidgets('$locale: ten seconds by default, and what the buttons do can '
@@ -56,6 +56,17 @@ void main() {
       final backX = tester.getCenter(find.byTooltip(back)).dx;
       final forwardX = tester.getCenter(find.byTooltip(forward)).dx;
       expect(backX < forwardX, locale == 'en');
+
+      // Ten seconds on, then back again across the end of an ayah.
+      final start = h.state.queuePosition;
+      await tester.tap(find.byTooltip(forward));
+      await _settle(tester);
+      expect(h.state.queuePosition - start, const Duration(seconds: 10));
+      final ayah = h.state.item!.ayah;
+      await tester.tap(find.byTooltip(back));
+      await _settle(tester);
+      expect(h.state.queuePosition, start);
+      expect(h.state.item!.ayah, lessThanOrEqualTo(ayah));
 
       await tester.tap(find.text('choose'));
       await _settle(tester);

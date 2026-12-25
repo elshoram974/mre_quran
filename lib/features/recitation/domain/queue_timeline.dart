@@ -2,7 +2,7 @@ import 'package:meta/meta.dart';
 
 /// How far the back and forward buttons jump: in car mode and the media
 /// notification, and from a headset or a watch.
-const Duration recitationSkip = Duration(seconds: 15);
+const Duration recitationSkip = Duration(seconds: 10);
 
 /// What is known of an item's length: [length] is the whole of it, of which
 /// [head] is the basmala that opens it (zero without one). [rank] counts how

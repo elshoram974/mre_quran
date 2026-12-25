@@ -7259,14 +7259,14 @@ abstract class AppLocalizations {
   /// No description provided for @listenCarBackSpoken.
   ///
   /// In en, this message translates to:
-  /// **'Back {seconds} seconds'**
-  String listenCarBackSpoken(String seconds);
+  /// **'{count, plural, =1{Back {seconds} second} other{Back {seconds} seconds}}'**
+  String listenCarBackSpoken(int count, String seconds);
 
   /// No description provided for @listenCarForwardSpoken.
   ///
   /// In en, this message translates to:
-  /// **'Forward {seconds} seconds'**
-  String listenCarForwardSpoken(String seconds);
+  /// **'{count, plural, =1{Forward {seconds} second} other{Forward {seconds} seconds}}'**
+  String listenCarForwardSpoken(int count, String seconds);
 
   /// No description provided for @listenCarExit.
   ///
@@ -9844,14 +9844,14 @@ abstract class AppLocalizations {
   /// No description provided for @playerSkipBack.
   ///
   /// In en, this message translates to:
-  /// **'Back {seconds} seconds'**
-  String playerSkipBack(String seconds);
+  /// **'{count, plural, =1{Back {seconds} second} other{Back {seconds} seconds}}'**
+  String playerSkipBack(int count, String seconds);
 
   /// No description provided for @playerSkipForward.
   ///
   /// In en, this message translates to:
-  /// **'Forward {seconds} seconds'**
-  String playerSkipForward(String seconds);
+  /// **'{count, plural, =1{Forward {seconds} second} other{Forward {seconds} seconds}}'**
+  String playerSkipForward(int count, String seconds);
 
   /// No description provided for @playerNextSurah.
   ///
@@ -9900,6 +9900,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Surah'**
   String get playerStepSurah;
+
+  /// No description provided for @indexPageShort.
+  ///
+  /// In en, this message translates to:
+  /// **'p. {page}'**
+  String indexPageShort(String page);
 }
 
 class _AppLocalizationsDelegate

@@ -28,6 +28,8 @@ void main() {
     expect(prefs.repeat, 1);
     expect(prefs.continueToEnd, isTrue);
     expect(prefs.favouriteSheikhs, isEmpty);
+    expect(prefs.skipSeconds, 10);
+    expect(prefs.stepBySurah, isFalse);
   });
 
   test('every choice survives a round trip', () async {
@@ -42,6 +44,8 @@ void main() {
       repeat: 3,
       continueToEnd: false,
       favouriteSheikhs: <String>['sudais', 'muaiqly'],
+      skipSeconds: 30,
+      stepBySurah: true,
     );
     await repository.save(saved);
     expect(await repository.load(), saved);

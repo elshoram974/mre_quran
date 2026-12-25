@@ -2615,17 +2615,17 @@
       }
     }
   },
-  "listenCarBackSpoken": "ارجع {seconds} ثانية",
+  "listenCarBackSpoken": "{count, plural, few{ارجع {seconds} ثوانٍ} other{ارجع {seconds} ثانية}}",
   "@listenCarBackSpoken": {
-    "placeholders": {
+    "placeholders": {"count": {"type": "int"}, 
       "seconds": {
         "type": "String"
       }
     }
   },
-  "listenCarForwardSpoken": "تقدم {seconds} ثانية",
+  "listenCarForwardSpoken": "{count, plural, few{تقدم {seconds} ثوانٍ} other{تقدم {seconds} ثانية}}",
   "@listenCarForwardSpoken": {
-    "placeholders": {
+    "placeholders": {"count": {"type": "int"}, 
       "seconds": {
         "type": "String"
       }
@@ -3110,13 +3110,13 @@
   "@fridayAyahSource": {"placeholders": {"number": {"type": "String"}}},
   "prayerAyahPageTitle": "آية الصلاة",
   "prayerAyahCopy": "نسخ الآية",
-  "playerSkipBack": "رجوع {seconds} ثانية",
+  "playerSkipBack": "{count, plural, few{رجوع {seconds} ثوانٍ} other{رجوع {seconds} ثانية}}",
   "@playerSkipBack": {
-    "placeholders": {"seconds": {"type": "String"}}
+    "placeholders": {"count": {"type": "int"}, "seconds": {"type": "String"}}
   },
-  "playerSkipForward": "تقديم {seconds} ثانية",
+  "playerSkipForward": "{count, plural, few{تقديم {seconds} ثوانٍ} other{تقديم {seconds} ثانية}}",
   "@playerSkipForward": {
-    "placeholders": {"seconds": {"type": "String"}}
+    "placeholders": {"count": {"type": "int"}, "seconds": {"type": "String"}}
   },
   "playerNextSurah": "السورة التالية",
   "playerPreviousSurah": "السورة السابقة",
@@ -3128,5 +3128,7 @@
   },
   "playerStepUnit": "زرّا السابق والتالي",
   "playerStepAyah": "آية",
-  "playerStepSurah": "سورة"
+  "playerStepSurah": "سورة",
+  "indexPageShort": "ص {page}",
+  "@indexPageShort": {"placeholders": {"page": {"type": "String"}}}
 }
