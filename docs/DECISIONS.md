@@ -3849,3 +3849,11 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
 - **Now:** `ios_builder` in «Release & Deploy». The GitHub job repeats codemagic.yaml with the same signing tools
   (`codemagic-cli-tools`). Both take an Xcode 27, not necessarily the same one. No release has been made from it yet.
 - **Cost:** a private repository's Mac minute counts as ten, so Codemagic stays the default.
+
+## D-245: The index is quiet sheets of rows (2026-12-25)
+
+- **Asked (the owner):** the surah list is tiring on the eye: a card to each row, a star, three tags and a button.
+- **Now:** the rows of the index share one sheet between headings, parted by hairlines. A surah is its number, its name
+  in the Quran font (in Arabic), one quiet line «مدنية · ١٧٦ آية», the page number alone (a screen reader hears «صفحة»)
+  and the button for more. Its place in the order of revelation is told only when the list is in that order; the sheet
+  of facts has it always. Juz, hizb and sajda rows are drawn the same way, and search results keep a sheet each.

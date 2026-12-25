@@ -279,7 +279,7 @@ class _PageHitTile extends StatelessWidget {
       title: title,
       subtitle:
           '${l10n.surahTitle(surah.nameIn(Localizations.localeOf(context).languageCode))} · ${l10n.juzTitle(digits(juz.number))}',
-      page: l10n.pageNumber(digits(hit.page)),
+      page: digits(hit.page),
       onTap: () => context.pop(ReaderDestination(page: hit.page)),
     );
   }

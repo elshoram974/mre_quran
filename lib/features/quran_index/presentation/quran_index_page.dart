@@ -477,11 +477,25 @@ class _IndexList extends ConsumerWidget {
         itemCount: lines.length,
         itemBuilder: (context, index) => mark(index, switch (lines[index]) {
           _SurahFilters() => _filterBar(context, metadata, digits),
-          _JuzHeading(:final juz) => IndexSectionHeader(
-            title: l10n.juzTitle(digits(juz)),
+          _JuzHeading(:final juz) => _heading(
+            context,
+            lines,
+            index,
+            IndexSectionHeader(
+              title: l10n.juzTitle(digits(juz)),
+              // Inside the surahs' sheet it takes no more than a line.
+              padding: tab == _IndexTab.surahs
+                  ? const EdgeInsetsDirectional.symmetric(
+                      vertical: AppTokens.spaceTiny,
+                    )
+                  : AppTokens.indexHeaderPadding,
+            ),
           ),
-          _SurahRow(:final surah) => _rowPadding(
+          _SurahRow(:final surah) => _grouped(
+            lines,
+            index,
             SurahTile(
+              showRevelationOrder: byRevelation,
               surah: surah,
               current: surah.number == here?.surah,
               digits: digits,
@@ -498,7 +512,9 @@ class _IndexList extends ConsumerWidget {
               },
             ),
           ),
-          _JuzRow(:final juz) => _rowPadding(
+          _JuzRow(:final juz) => _grouped(
+            lines,
+            index,
             JuzTile(
               juz: juz,
               current: juz.number == here?.juz,
@@ -509,7 +525,9 @@ class _IndexList extends ConsumerWidget {
               onTap: () => open(juz.startPage),
             ),
           ),
-          _HizbRow(:final hizb) => _rowPadding(
+          _HizbRow(:final hizb) => _grouped(
+            lines,
+            index,
             HizbTile(
               hizb: hizb,
               current: hizb.number == here?.hizb,
@@ -520,7 +538,9 @@ class _IndexList extends ConsumerWidget {
               onTap: () => open(hizb.startPage),
             ),
           ),
-          _SajdaRow(:final sajda) => _rowPadding(
+          _SajdaRow(:final sajda) => _grouped(
+            lines,
+            index,
             SajdaTile(
               sajda: sajda,
               surahName: metadata.surah(sajda.surah).nameIn(language),
@@ -534,8 +554,47 @@ class _IndexList extends ConsumerWidget {
     );
   }
 
-  static Widget _rowPadding(Widget row) =>
-      Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: row);
+  /// Whether line [at] ends the sheet of the lines beside it. The surahs are
+  /// one sheet with the juz headings inside it, as most of the first ones
+  /// stand alone in theirs; elsewhere a heading parts two sheets.
+  bool _ends(List<_IndexLine> lines, int at) =>
+      at < 0 ||
+      at >= lines.length ||
+      lines[at] is _SurahFilters ||
+      (lines[at] is _JuzHeading && tab != _IndexTab.surahs);
+
+  /// [row] placed in its sheet.
+  Widget _grouped(List<_IndexLine> lines, int index, Widget row) =>
+      IndexGroupPlace(
+        first: _ends(lines, index - 1),
+        last: _ends(lines, index + 1),
+        divided: index == 0 || lines[index - 1] is! _JuzHeading,
+        child: row,
+      );
+
+  /// A juz heading, on the sheet's own paper in the surah list.
+  Widget _heading(
+    BuildContext context,
+    List<_IndexLine> lines,
+    int index,
+    Widget heading,
+  ) {
+    if (tab != _IndexTab.surahs) return heading;
+    return Material(
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
+      borderRadius: BorderRadius.vertical(
+        top: _ends(lines, index - 1)
+            ? const Radius.circular(AppTokens.radiusCard)
+            : Radius.zero,
+      ),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.symmetric(
+          horizontal: AppTokens.cardPadding,
+        ),
+        child: heading,
+      ),
+    );
+  }
 
   /// All, Meccan or Medinan, each with how many surahs it has, and the
   /// order of revelation.

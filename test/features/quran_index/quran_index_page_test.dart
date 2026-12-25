@@ -298,7 +298,9 @@ void main() {
     // The third hizb opens the second juz, in Al-Baqara on page 22.
     expect(find.text('الحزب ٣'), findsOneWidget);
     expect(find.text('يبدأ من البقرة، الآية ١٤٢'), findsOneWidget);
-    expect(find.text('صفحة ٢٢'), findsOneWidget);
+    // The page is its number alone, and a screen reader hears what it is.
+    expect(find.text('٢٢'), findsOneWidget);
+    expect(tester.widget<Text>(find.text('٢٢')).semanticsLabel, 'صفحة ٢٢');
     // Each heading comes before its hizb.
     expect(
       tester.getTopLeft(find.text('الجزء ٢')).dy,
@@ -357,7 +359,8 @@ void main() {
     expect(find.text(fatiha.transliteration), findsOneWidget);
     expect(find.text(fatiha.englishName), findsOneWidget);
     expect(find.text(fatiha.arabicName), findsNothing);
-    expect(find.textContaining('Revelation order '), findsWidgets);
+    expect(find.textContaining('Meccan · '), findsWidgets);
+    expect(find.textContaining('Revelation order '), findsNothing);
     expect(
       find.byTooltip('About surah ${fatiha.transliteration}'),
       findsOneWidget,
@@ -480,7 +483,9 @@ void main() {
   testWidgets('every surah says Meccan or Medinan, and the list narrows to '
       'either', (tester) async {
     await _pumpIndex(tester);
-    expect(find.text('مكية'), findsWidgets);
+    expect(find.textContaining('مكية · '), findsWidgets);
+    // The order of revelation is told only when the list is in that order.
+    expect(find.textContaining('ترتيب النزول'), findsNothing);
     await tester.tap(find.text('مدنية ٢٨'));
     await tester.pumpAndSettle();
     expect(find.text('البقرة'), findsOneWidget);
@@ -499,7 +504,7 @@ void main() {
     await tester.tap(find.text('حسب النزول'));
     await tester.pumpAndSettle();
     expect(find.text('العلق'), findsOneWidget);
-    expect(find.text('ترتيب النزول ١'), findsOneWidget);
+    expect(find.textContaining('ترتيب النزول ١'), findsOneWidget);
     // In the Mushaf's order al-Muddaththir (74) would come first.
     expect(
       tester.getTopLeft(find.text('العلق')).dy,

@@ -368,6 +368,12 @@ abstract final class AppTokens {
   /// Least height of a row of the index and of search results.
   static const double indexRowMinHeight = 72;
 
+  /// Least width of the number at the start of an index row.
+  static const double indexNumberWidth = 36;
+
+  /// Where the line between two index rows starts: past the number.
+  static const double indexDividerIndent = 60;
+
   /// Inner padding of a row of the index: a little less at the end, where
   /// its button carries its own room.
   static const EdgeInsetsDirectional indexRowPadding =
@@ -532,6 +538,9 @@ abstract final class AppTokens {
   /// Narrowest a frame sample in the chooser may be; as many fit in a row
   /// as the room allows, between two and four.
   static const double frameSampleMinWidth = 132;
+
+  /// A drawing inside a line of small text.
+  static const double iconTiny = 14;
 
   /// A small icon beside a label, and the gap between them.
   static const double iconSmall = 16;
