@@ -417,6 +417,7 @@ class NoticePhone {
       prayerHadithSourceProvider.overrideWithValue(
         hadith ?? DiskPrayerHadithSource(),
       ),
+      fakeFridayAyah,
       initialFeaturesProvider.overrideWithValue(features),
     ];
   }

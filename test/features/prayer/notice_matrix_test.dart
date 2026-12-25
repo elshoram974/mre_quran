@@ -10,6 +10,9 @@ import 'package:mre_quran/features/prayer/domain/prayer_alerts.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
 
 import '../../helpers/notice_phone.dart';
+
+import 'package:mre_quran/features/prayer_hadith/domain/prayer_hadith.dart';
+
 import '../../helpers/prayer_hadith_fixtures.dart';
 
 /// Every setting that changes a prayer notice, turned on, off and moved, on an
@@ -58,7 +61,7 @@ final Map<String, Set<Kind>> _mayChange = {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  final hadithBook = DiskPrayerHadithSource.book();
+  final hadithBook = plannedHadithBook();
 
   final everything = PrayerSettings(
     alerts: DailyPrayer.values.toSet(),
@@ -112,7 +115,11 @@ void main() {
           expect(h.countdown, isFalse, reason: reason);
           // It carries the day's hadith about its prayer, and opens it; with
           // the hadith off it says nothing of one.
-          final said = hadithBook.forPrayer(h.prayer, h.at)!;
+          final said = hadithBook.shownAt(
+            HadithOccasion.adhan,
+            h.prayer,
+            h.at,
+          )!;
           final carries =
               s.hadithReminder && features.has(AppFeature.prayerHadith);
           expect(

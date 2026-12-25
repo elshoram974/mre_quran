@@ -29,10 +29,19 @@ class PrayerHadithPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final book = ref.watch(prayerHadithBookProvider);
-    final hadith = book.value?.byId(id);
+    final isAyah = id == PrayerHadith.fridayAyahId;
+    final AsyncValue<Object?> book = isAyah
+        ? ref.watch(fridayAyahProvider)
+        : ref.watch(prayerHadithBookProvider);
+    final hadith = switch (book.value) {
+      final PrayerHadith ayah => ayah,
+      final PrayerHadithBook list => list.byId(id),
+      _ => null,
+    };
     return AppPageScaffold(
-      title: l10n.prayerHadithPageTitle,
+      title: hadith?.ayah == null
+          ? l10n.prayerHadithPageTitle
+          : l10n.prayerAyahPageTitle,
       loading: book.isLoading && !book.hasValue,
       body: book.isLoading && !book.hasValue
           ? const SizedBox.shrink()
@@ -42,7 +51,9 @@ class PrayerHadithPage extends ConsumerWidget {
               title: l10n.arbaeenLoadError,
               message: '',
               actionLabel: l10n.retry,
-              onAction: () => ref.invalidate(prayerHadithBookProvider),
+              onAction: () => ref.invalidate(
+                isAyah ? fridayAyahProvider : prayerHadithBookProvider,
+              ),
             )
           : hadith == null
           ? EmptyState(
@@ -74,8 +85,11 @@ class _HadithView extends ConsumerWidget {
           AppSurfaceCard(
             padding: const EdgeInsetsDirectional.all(AppTokens.cardPadding),
             child: Text(
-              hadith.text,
+              PrayerHadithText.words(hadith),
               style: theme.textTheme.titleLarge?.copyWith(
+                fontFamily: hadith.ayah == null
+                    ? null
+                    : AppTokens.quranFontFamily,
                 fontSize: AppTokens.adhkarFontSize,
                 height: AppTokens.adhkarLineHeight,
               ),
@@ -94,10 +108,15 @@ class _HadithView extends ConsumerWidget {
             alignment: AlignmentDirectional.centerStart,
             child: FilledButton.tonalIcon(
               key: const ValueKey('prayer-hadith-copy'),
-              onPressed: () =>
-                  unawaited(_copy(context, '${hadith.text}\n$credit')),
+              onPressed: () => unawaited(
+                _copy(context, '${PrayerHadithText.words(hadith)}\n$credit'),
+              ),
               icon: const Icon(Icons.copy_outlined),
-              label: Text(l10n.prayerHadithCopy),
+              label: Text(
+                hadith.ayah == null
+                    ? l10n.prayerHadithCopy
+                    : l10n.prayerAyahCopy,
+              ),
             ),
           ),
         ],

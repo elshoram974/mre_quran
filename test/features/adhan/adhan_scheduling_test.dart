@@ -82,6 +82,7 @@ _Harness _harness({
       adhanRepositoryProvider.overrideWithValue(adhan),
       adhanCatalogSourceProvider.overrideWithValue(FakeAdhanCatalog()),
       prayerHadithSourceProvider.overrideWithValue(DiskPrayerHadithSource()),
+      fakeFridayAyah,
       voiceStoreProvider.overrideWithValue(store),
       iosAdhanSoundsProvider.overrideWithValue(_Sounds(iosSounds)),
     ],

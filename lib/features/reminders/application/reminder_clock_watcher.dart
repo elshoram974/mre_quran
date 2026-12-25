@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../occasions/application/occasions_provider.dart';
 import '../../../core/diagnostics/app_logger.dart';
 import '../../../core/notifications/plan_gate.dart';
 import '../../../core/notifications/planned_reminder_scheduler.dart';
@@ -155,6 +156,7 @@ class ReminderClockWatcher extends Notifier<ClockReading?> {
       ..invalidate(remindersProvider)
       ..invalidate(weeklyRemindersProvider)
       ..invalidate(fastingRemindersProvider)
+      ..invalidate(occasionRemindersProvider)
       ..invalidate(customRemindersProvider);
     // What screens show from the clock, the next fast days among it, catches
     // up now rather than at its next tick.

@@ -16,6 +16,9 @@ enum ToolsFeature {
   /// The prayer times of each day of a Hijri month.
   prayerCalendar(AppFeature.prayerTimes),
 
+  /// The occasions of the Hijri year, counted down to.
+  occasions(AppFeature.reminders),
+
   /// The tasbih: a counter with targets, laps and the day's totals.
   tasbih(AppFeature.tasbih),
 

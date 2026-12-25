@@ -1,6 +1,7 @@
 import 'package:meta/meta.dart';
 
 import '../../prayer/domain/prayer_times.dart';
+import '../../quran_index/domain/quran_metadata.dart';
 
 /// When, around its prayer, a hadith suits being read.
 enum HadithMoment {
@@ -103,7 +104,31 @@ class PrayerHadith {
     required this.moment,
     required this.slot,
     required this.occasion,
+    this.ayah,
   });
+
+  /// The Friday adhan's ayah (Al-Jumu'ah 9), which calls to the prayer itself
+  /// and so is shown there before any hadith (D-247). [text] is its words as
+  /// the app's verified Quran holds them; it has no narrator and no refs.
+  const PrayerHadith.fridayAyah(this.text)
+    : id = fridayAyahId,
+      ayah = fridayAyahRef,
+      narratorAr = '',
+      narratorEn = '',
+      refs = const [],
+      suits = const {HadithSlot.jumuah},
+      moment = HadithMoment.before,
+      slot = HadithSlot.jumuah,
+      occasion = HadithOccasion.adhan;
+
+  /// The [id] of [PrayerHadith.fridayAyah].
+  static const String fridayAyahId = 'ayah-62-9';
+
+  /// Which ayah that is.
+  static const AyahRef fridayAyahRef = AyahRef(62, 9);
+
+  /// The ayah these words are, or null for a hadith.
+  final AyahRef? ayah;
 
   /// A name that stays the same between versions of the list.
   final String id;
@@ -147,7 +172,7 @@ class PrayerHadith {
 @immutable
 class PrayerHadithBook {
   /// Creates the book. The order of [hadiths] is the order they come round.
-  PrayerHadithBook(this.hadiths)
+  PrayerHadithBook(this.hadiths, {this.fridayAyah})
     : _pools = {
         for (final slot in HadithSlot.values)
           slot: [
@@ -158,6 +183,10 @@ class PrayerHadithBook {
           ],
       };
 
+  /// Shown at every Friday adhan in place of a hadith; null when the Quran's
+  /// text could not be read.
+  final PrayerHadith? fridayAyah;
+
   /// Every hadith, in the order they come round.
   final List<PrayerHadith> hadiths;
 
@@ -165,6 +194,7 @@ class PrayerHadithBook {
 
   /// The hadith whose id is [id], or null.
   PrayerHadith? byId(String id) {
+    if (id == fridayAyah?.id) return fridayAyah;
     for (final hadith in hadiths) {
       if (hadith.id == id) return hadith;
     }
@@ -189,7 +219,10 @@ class PrayerHadithBook {
     DailyPrayer prayer,
     DateTime day,
   ) => switch (occasion) {
-    HadithOccasion.adhan => forPrayer(prayer, day),
+    HadithOccasion.adhan =>
+      HadithSlot.of(prayer, day) == HadithSlot.jumuah && fridayAyah != null
+          ? fridayAyah
+          : forPrayer(prayer, day),
     HadithOccasion.before => _around(occasion, prayer, day),
     HadithOccasion.after => _around(occasion, prayer, day),
   };

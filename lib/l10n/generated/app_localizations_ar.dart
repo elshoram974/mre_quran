@@ -5898,4 +5898,96 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get mushafCloseHintBack =>
       'اسحب من الشمال لليمين لتغلق المصحف على ظهره';
+
+  @override
+  String get occasionsTitle => 'المناسبات';
+
+  @override
+  String get occasionsTileSubtitle =>
+      'كم باقي على رمضان والأعياد والأيام الفاضلة';
+
+  @override
+  String get occasionsKeywords =>
+      'مناسبة، مناسبات، رمضان، عيد، الإسراء، المعراج، ذو الحجة، عرفة، عاشوراء، رأس السنة الهجرية، زكاة الفطر';
+
+  @override
+  String get occasionNewYear => 'رأس السنة الهجرية';
+
+  @override
+  String get occasionAshura => 'عاشوراء';
+
+  @override
+  String get occasionIsraMiraj => 'ذكرى الإسراء والمعراج';
+
+  @override
+  String get occasionRamadan => 'أول رمضان';
+
+  @override
+  String get occasionLastTen => 'العشر الأواخر من رمضان';
+
+  @override
+  String get occasionZakatFitr => 'زكاة الفطر';
+
+  @override
+  String get occasionEidFitr => 'عيد الفطر';
+
+  @override
+  String get occasionDhulHijjah => 'عشر ذي الحجة';
+
+  @override
+  String get occasionArafah => 'يوم عرفة';
+
+  @override
+  String get occasionEidAdha => 'عيد الأضحى';
+
+  @override
+  String get occasionNewYearNotice => 'غدًا أول المحرم، بداية عام هجري جديد.';
+
+  @override
+  String get occasionIsraMirajNotice =>
+      'غدًا ٢٧ رجب، وهو التاريخ المشهور لذكرى الإسراء والمعراج، ولم يثبت تحديده.';
+
+  @override
+  String get occasionRamadanNotice =>
+      'غدًا أول رمضان حسب التقويم. بلّغك الله صيامه وقيامه.';
+
+  @override
+  String get occasionLastTenNotice => 'بدأت العشر الأواخر، وفيها ليلة القدر.';
+
+  @override
+  String get occasionZakatFitrNotice => 'لا تنسَ زكاة الفطر قبل صلاة العيد.';
+
+  @override
+  String get occasionDhulHijjahNotice =>
+      'غدًا أول عشر ذي الحجة، والعمل الصالح فيها أحب إلى الله.';
+
+  @override
+  String occasionIn(int days, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'بعد $count يوم',
+      many: 'بعد $count يومًا',
+      few: 'بعد $count أيام',
+      two: 'بعد يومين',
+      one: 'غدًا',
+      zero: 'اليوم',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get occasionsNote =>
+      'يأتيك التذكير التاسعة مساء اليوم السابق. التواريخ حسب تقويم أم القرى وقد تختلف يومًا عن رؤية الهلال في بلدك. تذكير عاشوراء وعرفة مع تذكيرات الصيام، والعيدين مع تنبيهات الصلاة.';
+
+  @override
+  String fridayAyahSource(String number) {
+    return 'سورة الجمعة، الآية $number';
+  }
+
+  @override
+  String get prayerAyahPageTitle => 'آية الصلاة';
+
+  @override
+  String get prayerAyahCopy => 'نسخ الآية';
 }

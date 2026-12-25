@@ -15,6 +15,7 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 import '../../helpers/adhan_fixtures.dart';
 import '../../helpers/adhkar_fixtures.dart';
 import '../../helpers/memory_settings_repository.dart';
+import '../../helpers/prayer_hadith_fixtures.dart';
 import '../../helpers/prayer_soon_fixtures.dart';
 
 import 'package:mre_quran/core/maps/place_name_provider.dart';
@@ -71,6 +72,7 @@ void main() {
         placeNameSourceProvider.overrideWithValue(FakePlaceNameSource()),
         locationSourceProvider.overrideWithValue(FakeLocationSource()),
         clockProvider.overrideWithValue(() => clock),
+        fakeFridayAyah,
       ],
     );
     container.listen(prayerProvider, (_, _) {});

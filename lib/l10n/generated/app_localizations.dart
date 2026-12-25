@@ -9696,6 +9696,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Swipe left to right to close the Mushaf on its back'**
   String get mushafCloseHintBack;
+
+  /// No description provided for @occasionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Occasions'**
+  String get occasionsTitle;
+
+  /// No description provided for @occasionsTileSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How long until Ramadan, the Eids and the blessed days'**
+  String get occasionsTileSubtitle;
+
+  /// No description provided for @occasionsKeywords.
+  ///
+  /// In en, this message translates to:
+  /// **'occasion, occasions, ramadan, eid, isra, miraj, dhul hijjah, arafah, ashura, hijri new year, zakat al-fitr'**
+  String get occasionsKeywords;
+
+  /// No description provided for @occasionNewYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Hijri New Year'**
+  String get occasionNewYear;
+
+  /// No description provided for @occasionAshura.
+  ///
+  /// In en, this message translates to:
+  /// **'Ashura'**
+  String get occasionAshura;
+
+  /// No description provided for @occasionIsraMiraj.
+  ///
+  /// In en, this message translates to:
+  /// **'Remembrance of al-Isra\' and al-Mi\'raj'**
+  String get occasionIsraMiraj;
+
+  /// No description provided for @occasionRamadan.
+  ///
+  /// In en, this message translates to:
+  /// **'First of Ramadan'**
+  String get occasionRamadan;
+
+  /// No description provided for @occasionLastTen.
+  ///
+  /// In en, this message translates to:
+  /// **'The last ten nights of Ramadan'**
+  String get occasionLastTen;
+
+  /// No description provided for @occasionZakatFitr.
+  ///
+  /// In en, this message translates to:
+  /// **'Zakat al-Fitr'**
+  String get occasionZakatFitr;
+
+  /// No description provided for @occasionEidFitr.
+  ///
+  /// In en, this message translates to:
+  /// **'Eid al-Fitr'**
+  String get occasionEidFitr;
+
+  /// No description provided for @occasionDhulHijjah.
+  ///
+  /// In en, this message translates to:
+  /// **'The ten days of Dhu al-Hijjah'**
+  String get occasionDhulHijjah;
+
+  /// No description provided for @occasionArafah.
+  ///
+  /// In en, this message translates to:
+  /// **'The Day of Arafah'**
+  String get occasionArafah;
+
+  /// No description provided for @occasionEidAdha.
+  ///
+  /// In en, this message translates to:
+  /// **'Eid al-Adha'**
+  String get occasionEidAdha;
+
+  /// No description provided for @occasionNewYearNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow is the first of Muharram, a new Hijri year.'**
+  String get occasionNewYearNotice;
+
+  /// No description provided for @occasionIsraMirajNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow is 27 Rajab, the date al-Isra\' and al-Mi\'raj is commonly remembered on; the date is not established.'**
+  String get occasionIsraMirajNotice;
+
+  /// No description provided for @occasionRamadanNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'By the calendar, Ramadan begins tomorrow. May Allah let you fast and pray through it.'**
+  String get occasionRamadanNotice;
+
+  /// No description provided for @occasionLastTenNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'The last ten nights have begun, and Laylat al-Qadr is among them.'**
+  String get occasionLastTenNotice;
+
+  /// No description provided for @occasionZakatFitrNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Remember Zakat al-Fitr before the Eid prayer.'**
+  String get occasionZakatFitrNotice;
+
+  /// No description provided for @occasionDhulHijjahNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'The ten days of Dhu al-Hijjah begin tomorrow; good deeds in them are dearest to Allah.'**
+  String get occasionDhulHijjahNotice;
+
+  /// No description provided for @occasionIn.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =0{Today} =1{Tomorrow} other{In {count} days}}'**
+  String occasionIn(int days, String count);
+
+  /// No description provided for @occasionsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The reminder comes at 9 pm the evening before. Dates follow the Umm al-Qura calendar and may differ by a day from the moon sighting where you are. Ashura and Arafah are reminded of with the fasting reminders, the Eids with the prayer alerts.'**
+  String get occasionsNote;
+
+  /// No description provided for @fridayAyahSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Surat al-Jumu\'ah, ayah {number}'**
+  String fridayAyahSource(String number);
+
+  /// No description provided for @prayerAyahPageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'An ayah about the prayer'**
+  String get prayerAyahPageTitle;
+
+  /// No description provided for @prayerAyahCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the ayah'**
+  String get prayerAyahCopy;
 }
 
 class _AppLocalizationsDelegate

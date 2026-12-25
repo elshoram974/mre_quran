@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:mre_quran/features/prayer_hadith/application/prayer_hadith_providers.dart';
 import 'package:mre_quran/features/prayer_hadith/data/prayer_hadith_source.dart';
 import 'package:mre_quran/features/prayer_hadith/domain/prayer_hadith.dart';
 
@@ -21,3 +22,13 @@ class BrokenPrayerHadithSource extends PrayerHadithSource {
   Future<PrayerHadithBook> load() async =>
       throw const FormatException('The list is gone');
 }
+
+/// The Friday adhan's ayah without reading the Quran, whose asset does not
+/// load under a widget test's clock.
+final fakeFridayAyah = fridayAyahProvider.overrideWith((ref) => _ayah);
+
+const PrayerHadith _ayah = PrayerHadith.fridayAyah('آية الجمعة');
+
+/// The list as the planner has it, the faked ayah with it.
+PrayerHadithBook plannedHadithBook() =>
+    PrayerHadithBook(DiskPrayerHadithSource.book().hadiths, fridayAyah: _ayah);

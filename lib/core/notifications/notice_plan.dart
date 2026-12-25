@@ -40,7 +40,7 @@ enum NoticePriority {
     ReminderChannel.adhkar => adhkar,
     ReminderChannel.custom => custom,
     ReminderChannel.sunrise => sunrise,
-    ReminderChannel.fasting => fasting,
+    ReminderChannel.fasting || ReminderChannel.occasions => fasting,
     _ => beforePrayer,
   };
 }

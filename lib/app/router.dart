@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import '../core/diagnostics/app_logger.dart';
 import '../core/theme/app_tokens.dart';
 import '../core/widgets/app_pin_map.dart';
+import '../features/occasions/presentation/occasions_page.dart';
 import '../features/about/presentation/licences_page.dart';
 import '../features/home_widgets/presentation/home_widgets_page.dart';
 import '../features/adhkar/presentation/adhkar_group_page.dart';
@@ -465,7 +466,9 @@ bool isLocationAllowed(Features features, String path) {
             under(AppRoute.iqama) =>
       [AppFeature.prayerTimes],
     _ when under(AppRoute.adhan) => [AppFeature.adhan],
-    _ when under(AppRoute.reminders) => [AppFeature.reminders],
+    _ when under(AppRoute.reminders) || under(AppRoute.occasions) => [
+      AppFeature.reminders,
+    ],
     _ when under(AppRoute.widgets) => [AppFeature.homeWidgets],
     _ => const <AppFeature>[],
   };
@@ -529,6 +532,7 @@ List<RouteBase> toolsRoutes([GlobalKey<NavigatorState>? root]) {
       ),
     ]),
     route(AppRoute.tasbih, const TasbihPage()),
+    route(AppRoute.occasions, const OccasionsPage()),
     route(AppRoute.arbaeen, const ArbaeenPage(), [
       GoRoute(
         path: AppRoute.arbaeenHadith.segment,
@@ -736,6 +740,7 @@ enum AppRoute {
   prayerHadith('/prayer-hadith/:id'),
   prayerAlarms('/prayer-alarms'),
   prayerAlarmEdit('/prayer-alarms/:id'),
+  occasions('/tools/occasions'),
   reminders('/reminders'),
   reminderEdit('/reminders/:id');
 

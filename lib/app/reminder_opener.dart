@@ -104,6 +104,11 @@ Future<void> openReminder(
     unawaited(router.push<void>(AppRoute.adhan.path));
     return;
   }
+  if (target == ReminderPayload.occasions) {
+    if (!features.has(AppFeature.reminders)) return;
+    unawaited(router.push<void>(AppRoute.occasions.path));
+    return;
+  }
   if (target == ReminderPayload.prayerAlarms) {
     unawaited(router.push<void>(AppRoute.prayerAlarms.path));
     return;
@@ -149,6 +154,7 @@ const Set<String> _screens = {
   ReminderPayload.adhkarHome,
   ReminderPayload.adhanSettings,
   ReminderPayload.prayerTimes,
+  ReminderPayload.occasions,
   ReminderPayload.prayerAlarms,
   ReminderPayload.prayerSettings,
   ReminderPayload.remindersSettings,

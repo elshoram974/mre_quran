@@ -3867,3 +3867,20 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
   Until then its room shimmers.
 - **Not done:** Flutter's newer platform views (HCPP, Android 14 with Vulkan) are opt-in on stable 3.50 and need a store
   release; try them on real phones before turning them on. Not measured on a device.
+
+## D-247: The Friday adhan shows the ayah of Al-Jumu'ah (2026-12-25)
+
+- **Asked (the owner):** at a prayer show what urges a Muslim to it; on Friday the ayah of the call (62:9) rather than
+  the hadith of the hour of answer. Keep the hadith on missing Asr: it urges more.
+- **Now:** 62:9 is in every Friday adhan notice and on the page it opens, its words read from the verified Quran text.
+  The hadith list is not edited (a bundled asset would need a store release). The other Friday adhan hadith are no
+  longer shown; those before the prayer stay.
+
+## D-248: The occasions, and the Tools tab's features as one list (2026-12-25)
+
+- **Asked (the owner):** reminders of the important days; the features list did not look good.
+- **Now:** «المناسبات» counts down to each, with a reminder at 9 pm the evening before, on until turned off. Ashura,
+  Arafah and the Eids have none of their own, as the fasting reminders and prayer alerts cover them. The night journey
+  is worded as remembered on a date that is not established, with no act of worship named. The Mawlid is not listed.
+- It is under the `reminders` feature, so a Remote Config list already sent does not hide it.
+- The folded features are rows of one card.

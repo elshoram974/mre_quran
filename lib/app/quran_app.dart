@@ -13,6 +13,7 @@ import '../core/sounds/count_sounds.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets/app_system_bars.dart';
 import '../core/widgets/snack_bars_over_modals.dart';
+import '../features/occasions/application/occasions_provider.dart';
 import '../features/app_update/presentation/update_gate.dart';
 import '../features/adhan/application/adhan_providers.dart';
 import '../features/adhan/presentation/adhan_suggestion_scope.dart';
@@ -82,6 +83,7 @@ class QuranApp extends ConsumerWidget {
       ..listen(weeklyRemindersProvider, (_, _) {})
       ..listen(prayerProvider, (_, _) {})
       ..listen(fastingRemindersProvider, (_, _) {})
+      ..listen(occasionRemindersProvider, (_, _) {})
       ..listen(customRemindersProvider, (_, _) {})
       ..listen(prayerAlarmsProvider, (_, _) {})
       ..listen(reminderClockWatcherProvider, (_, _) {})

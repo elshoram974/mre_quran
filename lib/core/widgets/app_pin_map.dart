@@ -344,7 +344,9 @@ class _AppPinMapState extends ConsumerState<AppPinMap>
               builder: (context, centre, _) => _googleMap(context, centre),
             ),
             false => _osmMap(context),
-            _ when widget.preview => const AppShimmer(
+            // Not while the phone is still being asked which map it can draw:
+            // a shimmer with no end in sight would never settle.
+            true when widget.preview => const AppShimmer(
               child: SkeletonBox(height: double.infinity, radius: 0),
             ),
             _ => const SizedBox.expand(),

@@ -876,6 +876,7 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
       // The notices' hadith come from the list as well as the switch.
       features.has(AppFeature.prayerHadith),
       PrayerHadithSource.sha256Hex,
+      PrayerHadith.fridayAyahId,
       planDays,
       [
         adhan.playAdhan,
@@ -907,9 +908,16 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
       return (book: null, whole: true);
     }
     try {
+      final list = await ref.read(prayerHadithBookProvider.future);
+      PrayerHadith? ayah;
+      try {
+        ayah = await ref.read(fridayAyahProvider.future);
+      } on Object catch (error) {
+        AppLogger.debug('Friday ayah unread: ${error.runtimeType}');
+      }
       return (
-        book: await ref.read(prayerHadithBookProvider.future),
-        whole: true,
+        book: PrayerHadithBook(list.hadiths, fridayAyah: ayah),
+        whole: ayah != null,
       );
     } on Object catch (error) {
       AppLogger.debug('Prayer hadith unread: ${error.runtimeType}');

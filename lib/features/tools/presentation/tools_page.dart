@@ -10,9 +10,10 @@ import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_fold_header.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_directional_icon.dart';
+import '../../../core/widgets/app_group_card.dart';
 import '../../../core/widgets/app_icon_badge.dart';
 import '../../../core/widgets/app_search_button.dart';
-import '../../../core/widgets/app_tile_card.dart';
 import '../../../core/widgets/app_tile_grid.dart';
 import '../../adhkar/presentation/adhkar_now.dart';
 import '../../adhkar/presentation/reminders_tile.dart';
@@ -132,16 +133,11 @@ class _Features extends ConsumerWidget {
           duration: still ? Duration.zero : AppTokens.motionMedium,
           alignment: AlignmentDirectional.topCenter,
           child: open
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final feature in ToolsFeature.folded.where(
-                      (f) => ref.watch(featuresProvider).has(f.appFeature),
-                    )) ...[
-                      const SizedBox(height: AppTokens.spaceSmall),
-                      _FeatureTile(key: ValueKey(feature), feature: feature),
-                    ],
-                  ],
+              ? const Padding(
+                  padding: EdgeInsetsDirectional.only(
+                    top: AppTokens.spaceSmall,
+                  ),
+                  child: _FeatureList(),
                 )
               : const SizedBox(width: double.infinity),
         ),
@@ -150,20 +146,29 @@ class _Features extends ConsumerWidget {
   }
 }
 
-/// A row that opens one feature.
-class _FeatureTile extends StatelessWidget {
-  const _FeatureTile({super.key, required this.feature});
-
-  final ToolsFeature feature;
+/// The folded features, rows of one card rather than a card each, so they
+/// read as one list under the large tiles.
+class _FeatureList extends ConsumerWidget {
+  const _FeatureList();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    return AppTileCard(
-      icon: feature.icon,
-      title: feature.title(l10n),
-      subtitle: feature.subtitle(l10n),
-      onTap: () => feature.open(context),
+    final features = ref.watch(featuresProvider);
+    return AppGroupCard(
+      children: [
+        for (final feature in ToolsFeature.folded)
+          if (features.has(feature.appFeature))
+            ListTile(
+              key: ValueKey(feature),
+              minTileHeight: AppTokens.minTarget,
+              leading: AppIconBadge(feature.icon, size: AppIconBadgeSize.small),
+              title: Text(feature.title(l10n)),
+              subtitle: Text(feature.subtitle(l10n)),
+              trailing: const AppForwardChevron(),
+              onTap: () => feature.open(context),
+            ),
+      ],
     );
   }
 }
