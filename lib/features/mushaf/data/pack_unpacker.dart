@@ -39,6 +39,9 @@ Future<void> unpackArrivedPart(TaskStatusUpdate update) async {
         : Directory(update.task.metaData);
     final edition = editionOfFolder(update.task.directory);
     if (edition == null || support.path.isEmpty) return;
+    // A stopped download's part waits for the app: the system takes the
+    // other parts back one at a time, each only after this has returned.
+    if (await isStoppedPart(update.task, support)) return;
     final manifest = SvgManifestParser.parse(
       await rootBundle.loadString(edition.manifestAsset),
     );
@@ -48,6 +51,51 @@ Future<void> unpackArrivedPart(TaskStatusUpdate update) async {
     ).install(keepUnlisted: true);
   } on Object catch (error) {
     AppLogger.debug('Background unpack failed: ${error.runtimeType}');
+  }
+}
+
+/// Called by the system downloader before a part starts: one whose download
+/// was paused, stopped or asked for anew fetches nothing.
+///
+/// Taking a whole reading's parts back takes the system a while, one part
+/// after another, and it goes on starting the ones it has not reached: this
+/// is what keeps them from downloading.
+@pragma('vm:entry-point')
+Future<TaskStatusUpdate?> refuseStoppedPart(Task task) async {
+  try {
+    final support = Platform.isIOS
+        ? await getApplicationSupportDirectory()
+        : Directory(task.metaData);
+    if (await isStoppedPart(task, support)) {
+      return TaskStatusUpdate(task, TaskStatus.canceled);
+    }
+  } on Object catch (error) {
+    // A part nothing can be said about is fetched.
+    AppLogger.debug('Part not checked: ${error.runtimeType}');
+  }
+  return null;
+}
+
+/// Whether the download [task] is a part of is no longer the one asked for,
+/// as kept under [support]. False whenever that cannot be told.
+@visibleForTesting
+Future<bool> isStoppedPart(Task task, Directory support) async {
+  final edition = editionOfFolder(task.directory);
+  if (edition == null || task.displayName.isEmpty || support.path.isEmpty) {
+    return false;
+  }
+  try {
+    if (!await support.exists()) return false;
+    final kept = await SvgPageStore(
+      root: () async => support,
+      manifest: () async => SvgManifestParser.parse(
+        await rootBundle.loadString(edition.manifestAsset),
+      ),
+    ).wantedRequest();
+    // Empty when the file could not be read whole.
+    return kept == null || (kept.isNotEmpty && kept != task.displayName);
+  } on Object {
+    return false;
   }
 }
 

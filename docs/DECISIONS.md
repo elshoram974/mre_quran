@@ -3803,3 +3803,13 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
   compass's bearing; a straight line on a Mercator map would not) and a beam toward where the top of the phone points.
   No beam without a compass, or where it cannot be trusted. Google's map and OpenStreetMap's alike; the prayer and
   mosque maps are as before. Nothing new leaves the phone.
+
+## D-240: A part of a stopped download never starts (2026-12-25)
+
+- **Seen (the owner):** after a pause or a cancel the reading went on downloading, not only looking so.
+- **Cause:** `background_downloader` takes parts back one at a time, and waits for each part's finished callback
+  (which unpacks) before it cancels its work; the system meanwhile starts the parts not yet reached.
+- **Now:** each part asks before it starts (`beforeTaskStart`) whether its request is still the one kept, and a
+  stopped one fetches nothing; a stopped part that arrives is left for the app to unpack. Parts already on their
+  way when the button is pressed (about 4 MB each) may still finish. Parts asked for by an earlier version have no
+  such check.

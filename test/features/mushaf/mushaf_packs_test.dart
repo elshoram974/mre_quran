@@ -1057,6 +1057,35 @@ void main() {
     expect(await wantedStore().wanted(), isNull);
   });
 
+  test('a part of a download no longer asked for is not started', () async {
+    await progress();
+    await pack().start(_text);
+    Task part(String request) => DownloadTask(
+      url: 'https://example.com/part',
+      directory: 'mushaf/svg/hafs-kfqc/pack',
+      displayName: request,
+    );
+    final request = downloader.requests[group]!;
+    expect(await isStoppedPart(part(request), root), isFalse);
+    // Asked for anew since: the older parts are not the ones wanted.
+    expect(await isStoppedPart(part('earlier'), root), isTrue);
+    await pack().pause();
+    expect(await isStoppedPart(part(request), root), isTrue);
+    // Nothing that cannot be told stops a part.
+    expect(await isStoppedPart(part(''), root), isFalse);
+    expect(
+      await isStoppedPart(part(request), Directory('${root.path}/nowhere')),
+      isFalse,
+    );
+    await wantedStore().setWanted(_text);
+    final file = root
+        .listSync(recursive: true)
+        .whereType<File>()
+        .singleWhere((file) => file.path.endsWith('wanted.json'));
+    file.writeAsStringSync('{"requ');
+    expect(await isStoppedPart(part(request), root), isFalse);
+  });
+
   test('a part that fails while the download is being stopped is no '
       'failure', () async {
     await progress();
