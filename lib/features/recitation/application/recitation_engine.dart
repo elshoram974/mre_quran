@@ -13,7 +13,13 @@ sealed class RecitationSource {
     this.skips = const <ClipSkip>[],
     this.start,
     this.end,
+    this.lead,
   });
+
+  /// What is played just before this recording, as one with it: the first
+  /// sound of its words, which the host left at the end of the file before it
+  /// (D-251). Null for nearly every recording.
+  final RecitationLead? lead;
 
   /// The stretches of this recording that are not played.
   final List<ClipSkip> skips;
@@ -27,6 +33,7 @@ sealed class RecitationSource {
   bool _sameCuts(RecitationSource other) {
     if (other.start != start ||
         other.end != end ||
+        other.lead != lead ||
         other.skips.length != skips.length) {
       return false;
     }
@@ -40,7 +47,13 @@ sealed class RecitationSource {
 /// A recording kept on the phone.
 final class FileRecitationSource extends RecitationSource {
   /// Creates a source for the file at [path].
-  const FileRecitationSource(this.path, {super.skips, super.start, super.end});
+  const FileRecitationSource(
+    this.path, {
+    super.skips,
+    super.start,
+    super.end,
+    super.lead,
+  });
 
   /// Absolute path of the file.
   final String path;
@@ -50,7 +63,7 @@ final class FileRecitationSource extends RecitationSource {
       other is FileRecitationSource && other.path == path && _sameCuts(other);
 
   @override
-  int get hashCode => Object.hash(path, skips.length, start, end);
+  int get hashCode => Object.hash(path, skips.length, start, end, lead);
 }
 
 /// A recording streamed from the network.
@@ -61,6 +74,7 @@ final class NetworkRecitationSource extends RecitationSource {
     super.skips,
     super.start,
     super.end,
+    super.lead,
   });
 
   /// Where to stream it from.
@@ -71,7 +85,95 @@ final class NetworkRecitationSource extends RecitationSource {
       other is NetworkRecitationSource && other.uri == uri && _sameCuts(other);
 
   @override
-  int get hashCode => Object.hash(uri, skips.length, start, end);
+  int get hashCode => Object.hash(uri, skips.length, start, end, lead);
+}
+
+/// A piece of another recording that opens one (D-251).
+@immutable
+class RecitationLead {
+  /// Creates a lead of [length], played from [source].
+  const RecitationLead(this.source, {required this.length});
+
+  /// Where it is played from, already clipped.
+  final RecitationSource source;
+
+  /// How long it lasts.
+  final Duration length;
+
+  @override
+  bool operator ==(Object other) =>
+      other is RecitationLead &&
+      other.source == source &&
+      other.length == length;
+
+  @override
+  int get hashCode => Object.hash(source, length);
+}
+
+/// How the sources given to an engine lie in the player's playlist, where one
+/// with a lead takes two places. Every index and position outside the engine
+/// is of a source, with its lead counted as its beginning.
+class SourceLayout {
+  /// The length of each source's lead, zero for none.
+  final List<Duration> _leads = <Duration>[];
+
+  /// How many sources there are.
+  int get length => _leads.length;
+
+  /// Forgets every source.
+  void clear() => _leads.clear();
+
+  /// Adds [source] after the last one.
+  void add(RecitationSource source) =>
+      _leads.add(source.lead?.length ?? Duration.zero);
+
+  /// Keeps only the first [count] sources.
+  void truncate(int count) {
+    if (count < _leads.length) _leads.length = count;
+  }
+
+  int _places(int index) => _leads[index] == Duration.zero ? 1 : 2;
+
+  /// The player's index where the source [index] starts.
+  int placeOf(int index) {
+    var place = 0;
+    for (var i = 0; i < index && i < _leads.length; i++) {
+      place += _places(i);
+    }
+    return place;
+  }
+
+  /// The source at the player's index [place], and whether that place is its
+  /// lead.
+  ({int index, bool isLead}) at(int place) {
+    var first = 0;
+    for (var i = 0; i < _leads.length; i++) {
+      final places = _places(i);
+      if (place < first + places) {
+        return (index: i, isLead: places == 2 && place == first);
+      }
+      first += places;
+    }
+    return (index: _leads.length + place - first, isLead: false);
+  }
+
+  /// The position in a source of the player's [position] at [place].
+  Duration positionAt(int? place, Duration position) {
+    if (place == null) return position;
+    final (:index, :isLead) = at(place);
+    if (isLead || index >= _leads.length) return position;
+    return position + _leads[index];
+  }
+
+  /// Where the player goes for [position] in the source [index].
+  ({int place, Duration position}) target(int index, Duration position) {
+    final place = placeOf(index);
+    final lead = index < _leads.length ? _leads[index] : Duration.zero;
+    if (lead == Duration.zero) return (place: place, position: position);
+    return position < lead
+        ? (place: place, position: position)
+        : (place: place + 1, position: position - lead);
+  }
 }
 
 /// Where the engine is in loading and playing its sources.
@@ -186,6 +288,7 @@ class JustAudioRecitationEngine implements RecitationEngine {
 
   /// The stretches to step over, one list for each source of the playlist.
   final List<List<ClipSkip>> _skips = <List<ClipSkip>>[];
+  final SourceLayout _layout = SourceLayout();
   late final StreamSubscription<Duration> _stepOver;
 
   /// Goes on from the end of the stretch the player is in, if it is in one.
@@ -194,8 +297,10 @@ class JustAudioRecitationEngine implements RecitationEngine {
   /// from the player, not taken from the event that woke this, which may be
   /// of the source before when one follows another.
   void _skipFrom(Duration reported) {
-    final index = _player.currentIndex;
-    if (index == null || index >= _skips.length) return;
+    final place = _player.currentIndex;
+    if (place == null) return;
+    final (:index, :isLead) = _layout.at(place);
+    if (isLead || index >= _skips.length) return;
     final target = skipTarget(_skips[index], _player.position);
     if (target != null) unawaited(_player.seek(target));
   }
@@ -213,13 +318,21 @@ class JustAudioRecitationEngine implements RecitationEngine {
         : ClippingAudioSource(child: whole, start: start, end: end);
   }
 
+  static List<AudioSource> _places(RecitationSource source) => <AudioSource>[
+    if (source.lead case final lead?) toAudio(lead.source),
+    toAudio(source),
+  ];
+
   @override
   Future<void> setSource(RecitationSource source) async {
     try {
       _skips
         ..clear()
         ..add(source.skips);
-      await _player.setAudioSources(<AudioSource>[toAudio(source)]);
+      _layout
+        ..clear()
+        ..add(source);
+      await _player.setAudioSources(_places(source));
     } on PlayerInterruptedException {
       throw const RecitationLoadSuperseded();
     }
@@ -228,14 +341,17 @@ class JustAudioRecitationEngine implements RecitationEngine {
   @override
   Future<void> append(RecitationSource source) async {
     _skips.add(source.skips);
-    await _player.addAudioSource(toAudio(source));
+    _layout.add(source);
+    await _player.addAudioSources(_places(source));
   }
 
   @override
   Future<void> removeAfter(int index) async {
     final length = _player.audioSources.length;
-    if (index + 1 < length) {
-      await _player.removeAudioSourceRange(index + 1, length);
+    final from = _layout.placeOf(index + 1);
+    _layout.truncate(index + 1);
+    if (from < length) {
+      await _player.removeAudioSourceRange(from, length);
     }
     if (index + 1 < _skips.length) _skips.length = index + 1;
   }
@@ -247,8 +363,15 @@ class JustAudioRecitationEngine implements RecitationEngine {
   Future<void> pause() => _player.pause();
 
   @override
-  Future<void> seek(Duration position, {int? index}) =>
-      _player.seek(position, index: index);
+  Future<void> seek(Duration position, {int? index}) {
+    final current = _player.currentIndex;
+    final of = index ?? (current == null ? null : _layout.at(current).index);
+    if (of == null || of >= _layout.length) {
+      return _player.seek(position, index: index);
+    }
+    final target = _layout.target(of, position);
+    return _player.seek(target.position, index: target.place);
+  }
 
   @override
   Future<void> stop() => _player.stop();
@@ -260,10 +383,22 @@ class JustAudioRecitationEngine implements RecitationEngine {
   Future<void> setVolume(double volume) => _player.setVolume(volume);
 
   @override
-  Stream<Duration> get positionStream => _player.positionStream;
+  Stream<Duration> get positionStream => _player.positionStream.map(
+    (position) => _layout.positionAt(_player.currentIndex, position),
+  );
 
   @override
-  Stream<Duration?> get durationStream => _player.durationStream;
+  // A lead's own length is not the source's, so it is not said.
+  Stream<Duration?> get durationStream => _player.durationStream
+      .where((_) {
+        final place = _player.currentIndex;
+        return place == null || !_layout.at(place).isLead;
+      })
+      .map(
+        (duration) => duration == null
+            ? null
+            : _layout.positionAt(_player.currentIndex, duration),
+      );
 
   @override
   Stream<bool> get playingStream => _player.playingStream;
@@ -281,11 +416,19 @@ class JustAudioRecitationEngine implements RecitationEngine {
       );
 
   @override
-  Stream<int?> get indexStream => _player.currentIndexStream;
+  Stream<int?> get indexStream => _player.currentIndexStream.map(
+    (place) => place == null ? null : _layout.at(place).index,
+  );
 
   @override
   Stream<RecitationEngineError> get errors => _player.errorStream.map(
-    (error) => RecitationEngineError(error, index: error.index),
+    (error) => RecitationEngineError(
+      error,
+      index: switch (error.index) {
+        final int place => _layout.at(place).index,
+        null => null,
+      },
+    ),
   );
 
   @override

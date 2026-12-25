@@ -80,6 +80,7 @@ class ClipLengths {
     final (:start, :end) = ClipCuts.of(item);
     if (end != null && end < length) length = end;
     if (start != null) length -= start;
+    length += ClipCuts.lead(item)?.length ?? Duration.zero;
     return length > Duration.zero ? length : null;
   }
 
@@ -109,6 +110,7 @@ class ClipLengths {
       final (:start, :end) = ClipCuts.of(item);
       if (end != null && end < length) length = end;
       if (start != null) length -= start;
+      length += ClipCuts.lead(item)?.length ?? Duration.zero;
     }
     if (length <= Duration.zero) return;
     _sized[key] = length;

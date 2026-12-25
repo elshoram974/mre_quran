@@ -86,6 +86,7 @@ class RecitationSourceResolver {
         ? (start: null, end: null)
         : ClipCuts.of(item);
     final file = await _store.fileOf(item.reciterId, surah, ayah);
+    final lead = basmala ? null : await _leadOf(item, saved: file != null);
     if (file != null) {
       unawaited(
         _store
@@ -101,11 +102,51 @@ class RecitationSourceResolver {
         skips: skips,
         start: start,
         end: end,
+        lead: lead,
       );
     }
     final uri = recitationItemUri(item, basmala: basmala);
     unawaited(_saveQuietly(item, uri, basmala));
-    return NetworkRecitationSource(uri, skips: skips, start: start, end: end);
+    return NetworkRecitationSource(
+      uri,
+      skips: skips,
+      start: start,
+      end: end,
+      lead: lead,
+    );
+  }
+
+  /// The first sound of [item]'s words, from the end of the file before it
+  /// ([ClipCuts.lead]). When the item itself is [saved] and that file is not,
+  /// the item plays without it rather than need the network, and the file is
+  /// saved for the next time.
+  Future<RecitationLead?> _leadOf(
+    RecitationItem item, {
+    required bool saved,
+  }) async {
+    final lead = ClipCuts.lead(item);
+    if (lead == null) return null;
+    final before = RecitationItem(
+      reciter: item.reciter,
+      surah: item.surah,
+      ayah: lead.ayah,
+    );
+    final file = await _store.fileOf(item.reciterId, item.surah, lead.ayah);
+    if (file != null) {
+      return RecitationLead(
+        FileRecitationSource(file.path, start: lead.start),
+        length: lead.length,
+      );
+    }
+    final uri = recitationItemUri(before);
+    if (saved) {
+      unawaited(_saveQuietly(before, uri, false));
+      return null;
+    }
+    return RecitationLead(
+      NetworkRecitationSource(uri, start: lead.start),
+      length: lead.length,
+    );
   }
 
   Future<RecitationSource> _resolveSurah(RecitationItem item) async {
