@@ -9840,6 +9840,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Copy the ayah'**
   String get prayerAyahCopy;
+
+  /// No description provided for @playerSkipBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back {seconds} seconds'**
+  String playerSkipBack(String seconds);
+
+  /// No description provided for @playerSkipForward.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward {seconds} seconds'**
+  String playerSkipForward(String seconds);
+
+  /// No description provided for @playerNextSurah.
+  ///
+  /// In en, this message translates to:
+  /// **'Next surah'**
+  String get playerNextSurah;
+
+  /// No description provided for @playerPreviousSurah.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous surah'**
+  String get playerPreviousSurah;
+
+  /// No description provided for @playerButtons.
+  ///
+  /// In en, this message translates to:
+  /// **'Player buttons'**
+  String get playerButtons;
+
+  /// No description provided for @playerSkipLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Back and forward jump'**
+  String get playerSkipLength;
+
+  /// No description provided for @playerSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds}s'**
+  String playerSeconds(String seconds);
+
+  /// No description provided for @playerStepUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous and next move by'**
+  String get playerStepUnit;
+
+  /// No description provided for @playerStepAyah.
+  ///
+  /// In en, this message translates to:
+  /// **'Ayah'**
+  String get playerStepAyah;
+
+  /// No description provided for @playerStepSurah.
+  ///
+  /// In en, this message translates to:
+  /// **'Surah'**
+  String get playerStepSurah;
 }
 
 class _AppLocalizationsDelegate

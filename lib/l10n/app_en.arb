@@ -4010,5 +4010,24 @@
   "fridayAyahSource": "Surat al-Jumu'ah, ayah {number}",
   "@fridayAyahSource": {"placeholders": {"number": {"type": "String"}}},
   "prayerAyahPageTitle": "An ayah about the prayer",
-  "prayerAyahCopy": "Copy the ayah"
+  "prayerAyahCopy": "Copy the ayah",
+  "playerSkipBack": "Back {seconds} seconds",
+  "@playerSkipBack": {
+    "placeholders": {"seconds": {"type": "String"}}
+  },
+  "playerSkipForward": "Forward {seconds} seconds",
+  "@playerSkipForward": {
+    "placeholders": {"seconds": {"type": "String"}}
+  },
+  "playerNextSurah": "Next surah",
+  "playerPreviousSurah": "Previous surah",
+  "playerButtons": "Player buttons",
+  "playerSkipLength": "Back and forward jump",
+  "playerSeconds": "{seconds}s",
+  "@playerSeconds": {
+    "placeholders": {"seconds": {"type": "String"}}
+  },
+  "playerStepUnit": "Previous and next move by",
+  "playerStepAyah": "Ayah",
+  "playerStepSurah": "Surah"
 }

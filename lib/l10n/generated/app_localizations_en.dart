@@ -6011,4 +6011,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get prayerAyahCopy => 'Copy the ayah';
+
+  @override
+  String playerSkipBack(String seconds) {
+    return 'Back $seconds seconds';
+  }
+
+  @override
+  String playerSkipForward(String seconds) {
+    return 'Forward $seconds seconds';
+  }
+
+  @override
+  String get playerNextSurah => 'Next surah';
+
+  @override
+  String get playerPreviousSurah => 'Previous surah';
+
+  @override
+  String get playerButtons => 'Player buttons';
+
+  @override
+  String get playerSkipLength => 'Back and forward jump';
+
+  @override
+  String playerSeconds(String seconds) {
+    return '${seconds}s';
+  }
+
+  @override
+  String get playerStepUnit => 'Previous and next move by';
+
+  @override
+  String get playerStepAyah => 'Ayah';
+
+  @override
+  String get playerStepSurah => 'Surah';
 }

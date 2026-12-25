@@ -99,6 +99,7 @@ class AppShell extends ConsumerWidget {
           child: MiniPlayerLayer(
             enabled: !reader && !listenCard,
             onRoom: onRoom,
+            page: navigationShell.currentIndex,
             child: navigationShell,
           ),
         );

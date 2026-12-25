@@ -347,9 +347,6 @@ class _Controls extends ConsumerWidget {
       recitationControllerProvider.select((state) => state.status),
     );
     final controller = ref.read(recitationControllerProvider.notifier);
-    final style = IconButton.styleFrom(
-      minimumSize: const Size.square(AppTokens.playButton),
-    );
     return Padding(
       padding: _gutter.add(
         const EdgeInsetsDirectional.only(
@@ -362,31 +359,10 @@ class _Controls extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const QueueSeekBar(),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              IconButton(
-                tooltip: l10n.recBarPrevious,
-                style: style,
-                onPressed: controller.previous,
-                icon: Icon(
-                  playerPreviousIcon(context),
-                  size: AppTokens.playerStepIcon,
-                ),
-              ),
-              const SizedBox(width: AppTokens.spaceMedium),
-              PlayerPlayPause(status: status, size: AppTokens.fullPlayButton),
-              const SizedBox(width: AppTokens.spaceMedium),
-              IconButton(
-                tooltip: l10n.recBarNext,
-                style: style,
-                onPressed: controller.next,
-                icon: Icon(
-                  playerNextIcon(context),
-                  size: AppTokens.playerStepIcon,
-                ),
-              ),
-            ],
+          PlayerTransport(
+            status: status,
+            playSize: AppTokens.fullPlayButton,
+            stepIconSize: AppTokens.playerStepIcon,
           ),
           const SizedBox(height: AppTokens.spaceSmall),
           Wrap(
@@ -396,6 +372,14 @@ class _Controls extends ConsumerWidget {
             children: [
               const RecitationRepeatButton(),
               const RecitationSpeedButton(),
+              IconButton(
+                tooltip: l10n.playerButtons,
+                style: IconButton.styleFrom(
+                  minimumSize: const Size.square(AppTokens.minTarget),
+                ),
+                onPressed: () => showPlayerButtonsSheet(context),
+                icon: const Icon(Icons.tune_rounded),
+              ),
               if (ref.watch(featuresProvider).has(AppFeature.sleepTimer))
                 IconButton(
                   tooltip: l10n.playerSleep,

@@ -3109,5 +3109,24 @@
   "fridayAyahSource": "سورة الجمعة، الآية {number}",
   "@fridayAyahSource": {"placeholders": {"number": {"type": "String"}}},
   "prayerAyahPageTitle": "آية الصلاة",
-  "prayerAyahCopy": "نسخ الآية"
+  "prayerAyahCopy": "نسخ الآية",
+  "playerSkipBack": "رجوع {seconds} ثانية",
+  "@playerSkipBack": {
+    "placeholders": {"seconds": {"type": "String"}}
+  },
+  "playerSkipForward": "تقديم {seconds} ثانية",
+  "@playerSkipForward": {
+    "placeholders": {"seconds": {"type": "String"}}
+  },
+  "playerNextSurah": "السورة التالية",
+  "playerPreviousSurah": "السورة السابقة",
+  "playerButtons": "أزرار المشغّل",
+  "playerSkipLength": "مدة التقديم والرجوع",
+  "playerSeconds": "{seconds} ث",
+  "@playerSeconds": {
+    "placeholders": {"seconds": {"type": "String"}}
+  },
+  "playerStepUnit": "زرّا السابق والتالي",
+  "playerStepAyah": "آية",
+  "playerStepSurah": "سورة"
 }

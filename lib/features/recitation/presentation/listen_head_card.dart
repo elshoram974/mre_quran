@@ -258,7 +258,6 @@ class _NowPlayingCard extends ConsumerWidget {
     final status = ref.watch(
       recitationControllerProvider.select((s) => s.status),
     );
-    final controller = ref.read(recitationControllerProvider.notifier);
     final language = Localizations.localeOf(context).languageCode;
     final surahName =
         ref
@@ -286,32 +285,19 @@ class _NowPlayingCard extends ConsumerWidget {
           const SizedBox(height: AppTokens.spaceSmall),
           const QueueSeekBar(onHero: true),
           const SizedBox(height: AppTokens.spaceSmall),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              IconButton(
-                tooltip: l10n.recBarPrevious,
-                style: _target,
-                onPressed: controller.previous,
-                icon: Icon(playerPreviousIcon(context)),
-              ),
-              const SizedBox(width: AppTokens.spaceSmall),
-              PlayerPlayPause(status: status, size: AppTokens.playButton),
-              const SizedBox(width: AppTokens.spaceSmall),
-              IconButton(
-                tooltip: l10n.recBarNext,
-                style: _target,
-                onPressed: controller.next,
-                icon: Icon(playerNextIcon(context)),
-              ),
-            ],
-          ),
+          PlayerTransport(status: status, playSize: AppTokens.playButton),
           const SizedBox(height: AppTokens.spaceSmall),
           Wrap(
             alignment: WrapAlignment.center,
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: AppTokens.spaceSmall,
             children: [
+              IconButton(
+                tooltip: l10n.playerButtons,
+                style: _target,
+                onPressed: () => showPlayerButtonsSheet(context),
+                icon: const Icon(Icons.tune_rounded),
+              ),
               TextButton.icon(
                 style: TextButton.styleFrom(
                   minimumSize: const Size(

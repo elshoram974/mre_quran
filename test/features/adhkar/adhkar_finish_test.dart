@@ -305,6 +305,7 @@ void main() {
         catalog: fixtureCatalog(),
       );
       for (final title in ['Morning adhkar', 'Evening adhkar']) {
+        await scrollToFind(tester, find.byType(CollectionCard));
         expect(suggestedTitle(title), findsOneWidget);
         await tapVisible(tester, find.text('Start').first);
         await tester.pumpAndSettle();
@@ -313,6 +314,7 @@ void main() {
         await tester.tapAt(const Offset(10, 10));
         await tester.pumpAndSettle();
       }
+      await scrollToFind(tester, find.text("Today's adhkar are done"));
       expect(find.byType(CollectionCard), findsNothing);
       expect(find.text("Today's adhkar are done"), findsOneWidget);
       expect(tester.takeException(), isNull);

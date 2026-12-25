@@ -186,9 +186,6 @@ Future<FakeReminderScheduler> pumpAdhkarApp(
               (MemorySettingsRepository()
                 ..settings = MemorySettingsRepository().settings.copyWith(
                   adhkarFontScale: adhkarFontScale,
-                  // The tests of the adhkar look at what is under the
-                  // features: those are folded unless a test opens them.
-                  toolsFeaturesOpen: false,
                 )),
         ),
         clockProvider.overrideWithValue(() => now ?? DateTime(2026, 10, 8, 9)),

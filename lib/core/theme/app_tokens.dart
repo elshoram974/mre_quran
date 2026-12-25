@@ -226,6 +226,16 @@ abstract final class AppTokens {
   /// Least height of the mini player.
   static const double miniPlayerHeight = 64;
 
+  /// The turning arrow of the player's seconds buttons, and the number in it.
+  static const double skipIcon = 34;
+
+  /// Above this text scale the Tools tab's tiles stand two across, not
+  /// three.
+  static const double largeTextScale = 1.3;
+
+  /// The number inside [skipIcon].
+  static const double skipLabel = 10;
+
   /// The narrowest mini player that has room for «next» beside its words.
   static const double miniPlayerNextMinWidth = 300;
 

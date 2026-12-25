@@ -3888,3 +3888,25 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
 - The folded features are rows of one card.
 - On the iPhone the occasions' reminders are held ahead of everything else in its 64, so they come with the app never
   run near their day.
+
+## D-249: The index's search and the mini player make room as a page is read down (2026-12-25)
+
+The owner's request.
+
+- In the index the tabs stay; the search field and the surahs' filters, now one row, slide away as a list is read down
+  and come back on the first scroll up. They stay for a list too short to scroll without them, during a search, and
+  with a screen reader.
+- The mini player folds to a pill (play, what is playing, stop) the same way, and is full again on scrolling up, at the
+  top, on another tab, or when a recording fails. The page's room stays that of the full player, so scrolling lays
+  nothing out again.
+
+## D-250: The features lead the Tools tab, and the player jumps by seconds (2026-12-25)
+
+The owner's requests.
+
+- The features are tiles right under the search, nothing to unfold (replacing the fold of D-248 and its saved choice);
+  the sections are tiles of the same size under what the adhkar offer now.
+- The large players have back and forward buttons of 10 seconds, or 5, 15 or 30 as chosen, and their previous and next
+  go an ayah or, as chosen, a surah.
+- The mini player's pill is one row: play ringed by the ayah's progress, and what is playing. Its surface grows and
+  shrinks between the two.

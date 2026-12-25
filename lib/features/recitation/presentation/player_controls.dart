@@ -3,8 +3,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_segmented_control.dart';
+import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/app_sheet_title.dart';
+import '../../settings/application/digits_provider.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../application/recitation_controller.dart';
+import '../application/recitation_providers.dart';
+import '../domain/recitation_prefs.dart';
 
 /// Why a recording could not play, in plain words.
 String playerErrorMessage(AppLocalizations l10n, RecitationErrorKind kind) =>
@@ -88,6 +94,172 @@ class PlayerPlayPause extends ConsumerWidget {
               playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
               size: iconSize,
             ),
+    );
+  }
+}
+
+/// The transport of the large players: the recording before and after (an ayah
+/// or a surah, as the person chose), a few seconds back and forward, and play
+/// or pause between them.
+class PlayerTransport extends ConsumerWidget {
+  /// Creates the row; [playSize] is the play button's width and height.
+  const PlayerTransport({
+    super.key,
+    required this.status,
+    required this.playSize,
+    this.stepIconSize,
+  });
+
+  /// What the player is doing.
+  final RecitationStatus status;
+
+  /// The play button's size.
+  final double playSize;
+
+  /// The size of the previous and next glyphs, the theme's when null.
+  final double? stepIconSize;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final controller = ref.read(recitationControllerProvider.notifier);
+    final digits = ref.watch(digitsFormatterProvider);
+    final (seconds, bySurah) = ref.watch(
+      recitationPrefsProvider.select(
+        (p) => (
+          p.value?.skipSeconds ?? RecitationPrefs.defaultSkipSeconds,
+          p.value?.stepBySurah ?? false,
+        ),
+      ),
+    );
+    final style = IconButton.styleFrom(
+      minimumSize: const Size.square(AppTokens.minTarget),
+    );
+    final jump = Duration(seconds: seconds);
+    Widget skip({required bool forward}) => IconButton(
+      tooltip: forward
+          ? l10n.playerSkipForward(digits(seconds))
+          : l10n.playerSkipBack(digits(seconds)),
+      style: style,
+      onPressed: () => controller.skipBy(forward ? jump : -jump),
+      icon: _SkipIcon(forward: forward, label: digits(seconds)),
+    );
+    // Scaled down rather than wrapped, so the row keeps its order on the
+    // narrowest phones.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppTokens.spaceSmall,
+        children: [
+          IconButton(
+            tooltip: bySurah ? l10n.playerPreviousSurah : l10n.recBarPrevious,
+            style: style,
+            onPressed: bySurah
+                ? controller.previousSection
+                : controller.previous,
+            icon: Icon(playerPreviousIcon(context), size: stepIconSize),
+          ),
+          skip(forward: false),
+          PlayerPlayPause(status: status, size: playSize),
+          skip(forward: true),
+          IconButton(
+            tooltip: bySurah ? l10n.playerNextSurah : l10n.recBarNext,
+            style: style,
+            onPressed: bySurah ? controller.nextSection : controller.next,
+            icon: Icon(playerNextIcon(context), size: stepIconSize),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A turning arrow with the seconds inside it: anticlockwise goes back,
+/// clockwise forward, in either language, as on every player. Drawn from one
+/// glyph, mirrored, so any number of seconds has its button.
+class _SkipIcon extends StatelessWidget {
+  const _SkipIcon({required this.forward, required this.label});
+
+  final bool forward;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        Transform.flip(
+          flipX: forward,
+          child: const Icon(
+            Icons.replay_rounded,
+            size: AppTokens.skipIcon,
+            // The mirroring above is the meaning; the text's direction is not.
+            textDirection: TextDirection.ltr,
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsetsDirectional.only(top: AppTokens.spaceTiny),
+          child: Text(
+            label,
+            textScaler: TextScaler.noScaling,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              fontSize: AppTokens.skipLabel,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Lets the person choose what the transport's buttons do.
+Future<void> showPlayerButtonsSheet(BuildContext context) =>
+    AppSheet.show<void>(
+      context: context,
+      builder: (context) => const _PlayerButtonsSheet(),
+    );
+
+class _PlayerButtonsSheet extends ConsumerWidget {
+  const _PlayerButtonsSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final digits = ref.watch(digitsFormatterProvider);
+    final prefs =
+        ref.watch(recitationPrefsProvider).value ?? const RecitationPrefs();
+    final notifier = ref.read(recitationPrefsProvider.notifier);
+    // Scrolls where large text makes it taller than the sheet.
+    return SingleChildScrollView(
+      padding: const EdgeInsetsDirectional.all(AppTokens.cardPadding),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppTokens.spaceSmall,
+        children: [
+          AppSheetTitle(l10n.playerButtons, icon: Icons.tune_rounded),
+          Text(l10n.playerSkipLength, style: theme.textTheme.titleSmall),
+          AppSegmentedControl<int>(
+            value: prefs.skipSeconds,
+            onChanged: (seconds) =>
+                notifier.change((p) => p.copyWith(skipSeconds: seconds)),
+            segments: {
+              for (final seconds in RecitationPrefs.skipChoices)
+                seconds: l10n.playerSeconds(digits(seconds)),
+            },
+          ),
+          Text(l10n.playerStepUnit, style: theme.textTheme.titleSmall),
+          AppSegmentedControl<bool>(
+            value: prefs.stepBySurah,
+            onChanged: (bySurah) =>
+                notifier.change((p) => p.copyWith(stepBySurah: bySurah)),
+            segments: {false: l10n.playerStepAyah, true: l10n.playerStepSurah},
+          ),
+        ],
+      ),
     );
   }
 }

@@ -370,12 +370,8 @@ void main() {
     expect(find.textContaining(fatiha.transliteration), findsWidgets);
   });
 
-  testWidgets('the tabs and the search stay on screen while a list scrolls', (
-    tester,
-  ) async {
+  testWidgets('the tabs stay on screen while a list scrolls', (tester) async {
     await _pumpIndex(tester);
-    final search = find.byType(TextField);
-    final top = tester.getTopLeft(search).dy;
     await tester.fling(
       find.byType(Scrollable).last,
       const Offset(0, -2000),
@@ -383,8 +379,6 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('الفاتحة'), findsNothing, reason: 'the list moved');
-    expect(search.hitTestable(), findsOneWidget);
-    expect(tester.getTopLeft(search).dy, top);
     expect(find.text('الأجزاء').hitTestable(), findsOneWidget);
   });
 
@@ -501,6 +495,8 @@ void main() {
 
   testWidgets('by revelation, the surah revealed first leads', (tester) async {
     await _pumpIndex(tester);
+    await tester.ensureVisible(find.text('حسب النزول'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('حسب النزول'));
     await tester.pumpAndSettle();
     expect(find.text('العلق'), findsOneWidget);
@@ -593,5 +589,65 @@ void main() {
     await tester.tap(find.byTooltip('عن سورة الفاتحة'));
     await tester.pumpAndSettle();
     expect(find.text('أسباب النزول'), findsNothing);
+  });
+
+  group('the search and filters make room', () {
+    final field = find.byIcon(Icons.search);
+    // The list's own scroll, under the pinned tabs.
+    Future<void> drag(WidgetTester tester, double by) async {
+      await tester.dragFrom(const Offset(195, 600), Offset(0, by));
+      await tester.pumpAndSettle();
+    }
+
+    double top(WidgetTester tester) =>
+        tester.getTopLeft(find.byType(ListView)).dy;
+
+    testWidgets('read down they slide away, and come back scrolling up', (
+      tester,
+    ) async {
+      await _pumpIndex(tester);
+      final full = top(tester);
+      await drag(tester, -500);
+      expect(top(tester), lessThan(full - 80));
+      // Nothing of them is left to be touched.
+      expect(field.hitTestable(), findsNothing);
+      expect(find.text('الكل').hitTestable(), findsNothing);
+      expect(find.text('الأجزاء').hitTestable(), findsOneWidget);
+      // Far from the top still.
+      await drag(tester, 100);
+      expect(top(tester), full);
+      expect(field.hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a list too short to scroll without them keeps them', (
+      tester,
+    ) async {
+      await _pumpIndex(tester, reduceMotion: true);
+      final full = top(tester);
+      await tester.enterText(find.byType(TextField), 'الف');
+      await tester.pumpAndSettle();
+      await drag(tester, -500);
+      expect(top(tester), full);
+    });
+
+    testWidgets('another tab brings them back', (tester) async {
+      await _pumpIndex(tester);
+      final full = top(tester);
+      await drag(tester, -500);
+      await _openTab(tester, 'الأحزاب');
+      // Without the filters, which are the surahs' own.
+      expect(field.hitTestable(), findsOneWidget);
+      expect(find.text('الكل'), findsNothing);
+      await _openTab(tester, 'السور');
+      expect(top(tester), full);
+    });
+
+    testWidgets('large text on a narrow phone keeps one row of filters', (
+      tester,
+    ) async {
+      await _pumpIndex(tester, locale: 'en', width: 320, textScale: 2);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

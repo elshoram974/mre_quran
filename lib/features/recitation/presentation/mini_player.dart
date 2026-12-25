@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_measure_height.dart';
 import '../../mushaf/presentation/reader_bar.dart';
 import '../../mushaf/presentation/show_recited.dart';
 import '../application/recitation_controller.dart';
@@ -21,10 +22,18 @@ import 'sleep_timer_sheet.dart';
 ///
 /// It draws nothing while no recitation is active (loading, playing, paused
 /// or failed). A recording that cannot be played says why in plain words, with
-/// a retry. The width is the parent's to set.
+/// a retry. The width is the parent's to set, except when [compact].
 class MiniPlayer extends ConsumerWidget {
   /// Creates the mini player.
-  const MiniPlayer({super.key});
+  const MiniPlayer({super.key, this.compact = false, this.onHeight});
+
+  /// A small pill as wide as its words: play or pause, ringed by how far the
+  /// ayah has played, and what is playing.
+  final bool compact;
+
+  /// Hears the height of what the player shows, at once at its final value
+  /// while its surface is still growing or shrinking to it.
+  final ValueChanged<double>? onHeight;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -32,22 +41,42 @@ class MiniPlayer extends ConsumerWidget {
       recitationControllerProvider.select((state) => state.isActive),
     );
     if (!active) return const SizedBox.shrink();
+    final still = MediaQuery.disableAnimationsOf(context);
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: AppTokens.miniPlayerMaxScale,
       child: Semantics(
         container: true,
-        child: const ReaderFloatingSurface(
+        child: ReaderFloatingSurface(
           padding: EdgeInsetsDirectional.zero,
-          child: Stack(
-            children: [
-              _MiniBody(),
-              PositionedDirectional(
-                top: 0,
-                start: 0,
-                end: 0,
-                child: _MiniProgress(),
+          // The surface itself grows and shrinks between the two, and what
+          // it then holds fades in.
+          child: AnimatedSize(
+            duration: still ? Duration.zero : AppTokens.motionMedium,
+            curve: Curves.easeInOutCubic,
+            child: AppMeasureHeight(
+              onHeight: onHeight ?? (_) {},
+              child: TweenAnimationBuilder<double>(
+                key: ValueKey(compact),
+                tween: Tween<double>(begin: 0, end: 1),
+                duration: still ? Duration.zero : AppTokens.motionMedium,
+                curve: Curves.easeIn,
+                builder: (context, opacity, child) =>
+                    Opacity(opacity: opacity, child: child),
+                child: compact
+                    ? const _MiniBody(compact: true)
+                    : const Stack(
+                        children: [
+                          _MiniBody(compact: false),
+                          PositionedDirectional(
+                            top: 0,
+                            start: 0,
+                            end: 0,
+                            child: _MiniProgress(),
+                          ),
+                        ],
+                      ),
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -57,7 +86,9 @@ class MiniPlayer extends ConsumerWidget {
 
 /// The row: play or pause, the words (or the retry), the Mushaf, next, stop.
 class _MiniBody extends ConsumerWidget {
-  const _MiniBody();
+  const _MiniBody({required this.compact});
+
+  final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -89,6 +120,58 @@ class _MiniBody extends ConsumerWidget {
       );
       first = item == null ? '' : words.title(item, basmala: basmala);
       second = item?.reciter.name(language) ?? '';
+    }
+
+    if (compact && !failed) {
+      return Padding(
+        padding: const EdgeInsetsDirectional.all(AppTokens.spaceTiny),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Stack(
+              alignment: Alignment.center,
+              children: [
+                const Positioned.fill(child: _MiniRing()),
+                PlayerPlayPause(
+                  status: status,
+                  size: AppTokens.minTarget - AppTokens.spaceSmall,
+                ),
+              ],
+            ),
+            Flexible(
+              child: Semantics(
+                button: true,
+                hint: l10n.playerOpen,
+                onTap: () => showFullPlayer(context),
+                child: InkWell(
+                  onTap: () => showFullPlayer(context),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: AppTokens.minTarget,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        start: AppTokens.spaceSmall,
+                        end: AppTokens.spaceMedium,
+                      ),
+                      child: Align(
+                        widthFactor: 1,
+                        heightFactor: 1,
+                        child: Text(
+                          first,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelLarge,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
     }
 
     final text = Column(
@@ -211,20 +294,37 @@ final ButtonStyle _target = IconButton.styleFrom(
   minimumSize: const Size.square(AppTokens.minTarget),
 );
 
+/// How far the current ayah has played, from 0 to 1.
+double _played(WidgetRef ref) => ref.watch(
+  recitationControllerProvider.select((state) {
+    final total = state.queueDuration?.inMilliseconds ?? 0;
+    return total <= 0
+        ? 0.0
+        : (state.queuePosition.inMilliseconds / total).clamp(0.0, 1.0);
+  }),
+);
+
+/// The same as a ring around the pill's play button.
+class _MiniRing extends ConsumerWidget {
+  const _MiniRing();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => ExcludeSemantics(
+    child: CircularProgressIndicator(
+      value: _played(ref),
+      strokeWidth: AppTokens.barProgressHeight,
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+    ),
+  );
+}
+
 /// The thin line along the top edge: how far the current ayah has played.
 class _MiniProgress extends ConsumerWidget {
   const _MiniProgress();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final value = ref.watch(
-      recitationControllerProvider.select((state) {
-        final total = state.queueDuration?.inMilliseconds ?? 0;
-        return total <= 0
-            ? 0.0
-            : (state.queuePosition.inMilliseconds / total).clamp(0.0, 1.0);
-      }),
-    );
+    final value = _played(ref);
     return ExcludeSemantics(
       child: LinearProgressIndicator(
         value: value,

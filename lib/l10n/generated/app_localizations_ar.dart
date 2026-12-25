@@ -5990,4 +5990,40 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get prayerAyahCopy => 'نسخ الآية';
+
+  @override
+  String playerSkipBack(String seconds) {
+    return 'رجوع $seconds ثانية';
+  }
+
+  @override
+  String playerSkipForward(String seconds) {
+    return 'تقديم $seconds ثانية';
+  }
+
+  @override
+  String get playerNextSurah => 'السورة التالية';
+
+  @override
+  String get playerPreviousSurah => 'السورة السابقة';
+
+  @override
+  String get playerButtons => 'أزرار المشغّل';
+
+  @override
+  String get playerSkipLength => 'مدة التقديم والرجوع';
+
+  @override
+  String playerSeconds(String seconds) {
+    return '$seconds ث';
+  }
+
+  @override
+  String get playerStepUnit => 'زرّا السابق والتالي';
+
+  @override
+  String get playerStepAyah => 'آية';
+
+  @override
+  String get playerStepSurah => 'سورة';
 }
