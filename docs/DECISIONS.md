@@ -3842,3 +3842,10 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
 - **Before:** after each part's three tries the reading rested until the app was come back to or run again.
 - **Now:** it is also asked for again after 15 s, 1 min and 5 min, counted afresh once a part arrives or the person
   asks; a pause, a stop or a delete ends it.
+
+## D-244: iOS can be released from a GitHub Mac too (2026-12-25)
+
+- **Asked (the owner):** choose GitHub or Codemagic for an iOS release, Codemagic unless said otherwise.
+- **Now:** `ios_builder` in «Release & Deploy». The GitHub job repeats codemagic.yaml with the same signing tools
+  (`codemagic-cli-tools`), so both make the same release.
+- **Cost:** a private repository's Mac minute counts as ten, so Codemagic stays the default.

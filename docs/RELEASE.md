@@ -29,6 +29,7 @@
 | `HUAWEI_CLIENT_ID`، `HUAWEI_CLIENT_SECRET`، `HUAWEI_APP_ID` | لـ AppGallery فقط |
 | `CODEMAGIC_API_TOKEN`، `CODEMAGIC_APP_ID` | لـ iOS فقط |
 | `IOS_MAPS_API_KEY` | لـ patch iOS فقط |
+| `CERTIFICATE_PRIVATE_KEY`، ومعه `ASC_*` و`IOS_MAPS_API_KEY` | لبناء iOS على GitHub (`ios_builder: github`) فقط: المفتاح نفسه الذي في Codemagic، وإلا أنشأت Apple شهادة توزيع جديدة |
 | `ASC_KEY_ID`، `ASC_ISSUER_ID`، `ASC_KEY_BASE64` | لتشغيل «Store listing» لـ App Store فقط (اختياري): مفتاح API من App Store Connect (Users and Access ← Integrations) بصلاحية App Manager، و`base64` لملف `.p8` |
 
 المتغير (Variables) `PLAY_TRACK` اختياري. قيمته الافتراضية `alpha`، وهو مسار الاختبار المغلق الأول. إن كان مسارك
@@ -94,7 +95,9 @@
    وملاحظاتها فقط، والصفحة تذهب مع `publish` أو من «Store listing». الصفحة تُرسل بعد النسخة ومنفصلة عنها، ففشلها على
    Google Play أو AppGallery لا يوقف الإصدار: يظهر تحذيرًا في صفحة التشغيل، فأعد إرسالها من «Store listing».
    وإن طالت معالجة AppGallery للملف أكثر من 20 دقيقة تفشل الخطوة والنسخة مرفوعة: أرسلها للمراجعة من لوحته.
-6. وظيفة iOS تبدأ بناء Codemagic وتنتهي فورًا، ولا تنتظره: دقائق GitHub لا تُصرف في مراقبة خدمة أخرى. النجاح
+6. `ios_builder` يختار أين يُبنى iOS: `codemagic` (الافتراضي) أو `github` (ماك من GitHub، ودقيقته تُحسب بعشر في
+   المستودع الخاص). المسار على GitHub يفعل ما يفعله `codemagic.yaml` خطوة بخطوة، فأي تغيير في أحدهما يلزم الآخر.
+   لم يُجرَّب إصدار فعلي من GitHub بعد. وما يلي عن Codemagic: وظيفة iOS تبدأ بناء Codemagic وتنتهي فورًا، ولا تنتظره: دقائق GitHub لا تُصرف في مراقبة خدمة أخرى. النجاح
    أو الفشل (وفشل خطوة مثل **Store page**) تراه في Codemagic نفسه، وفي رابط البناء في ملخص التشغيلة.
    ويبني Codemagic النسخة (commit) التي نجحت فيها الفحوص، لا آخر ما في الفرع.
 

@@ -31,6 +31,11 @@ on:
         description: 'iOS (publish = App Store production, draft = TestFlight only)'
         type: boolean
         default: false
+      ios_builder:
+        description: 'iOS is built on: codemagic, or github (a Mac runner; its minutes count tenfold)'
+        type: choice
+        options: [codemagic, github]
+        default: codemagic
       publish_mode:
         description: 'publish = send it out. draft = upload and wait for you in the store console.'
         type: choice
@@ -258,14 +263,14 @@ jobs:
             aab_path:"$GITHUB_WORKSPACE/build/app/outputs/bundle/release/app-release.aab" \
             submit:"$SUBMIT" texts:"$TEXTS" pictures:"$PICTURES"
 
-  # iOS is built and signed on Codemagic (codemagic.yaml); this only starts it
-  # and ends. It never waits for the build: GitHub's minutes are not for
+  # iOS is built and signed on Codemagic (codemagic.yaml) unless `ios_builder`
+  # says GitHub; this only starts it and ends. It never waits for the build: GitHub's minutes are not for
   # watching another service; the result is on Codemagic, by the link in this
   # run's summary.
   deploy_ios:
     name: iOS (Codemagic)
     needs: verify
-    if: github.event_name == 'workflow_dispatch' && inputs.ios
+    if: github.event_name == 'workflow_dispatch' && inputs.ios && inputs.ios_builder != 'github'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -298,3 +303,134 @@ jobs:
                                                   \"BUILD_COMMIT\": \"$GITHUB_SHA\"}}}")
           build=$(echo "$reply" | python3 -c 'import json, sys; print(json.load(sys.stdin)["buildId"])')
           echo "https://codemagic.io/app/$APP_ID/build/$build" >> "$GITHUB_STEP_SUMMARY"
+
+  # The same iOS release on a GitHub Mac, for when Codemagic cannot be used
+  # (`ios_builder`). Step for step what codemagic.yaml does, with the same
+  # signing tools; the two are kept alike. A Mac minute counts as ten of a
+  # private repository's.
+  deploy_ios_github:
+    name: iOS (GitHub)
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' && inputs.ios && inputs.ios_builder == 'github'
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.ASC_KEY_ID }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # All before anything is built: Shorebird releases a version once only.
+      - name: Secrets
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+          IOS_MAPS_API_KEY: ${{ secrets.IOS_MAPS_API_KEY }}
+          ASC_KEY_BASE64: ${{ secrets.ASC_KEY_BASE64 }}
+          CERTIFICATE_PRIVATE_KEY: ${{ secrets.CERTIFICATE_PRIVATE_KEY }}
+        run: |
+          missing=0
+          for name in SHOREBIRD_TOKEN IOS_MAPS_API_KEY ASC_KEY_BASE64 CERTIFICATE_PRIVATE_KEY \
+              APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_KEY_IDENTIFIER; do
+            if [ -z "${!name}" ]; then echo "::error::The secret for $name is not set (docs/RELEASE.md)."; missing=1; fi
+          done
+          exit $missing
+
+      - name: A version above the App Store's
+        run: python3 tool/validate_store_metadata.py --live
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0.6'
+          bundler-cache: true
+          working-directory: ios
+
+      - name: Maps key, packages and tools
+        env:
+          IOS_MAPS_API_KEY: ${{ secrets.IOS_MAPS_API_KEY }}
+        run: |
+          set -e
+          ANDROID_MAPS_API_KEY= tool/write_maps_config.sh
+          flutter pub get
+          flutter build ios --config-only
+          pipx install codemagic-cli-tools==0.73.4
+          curl --proto '=https' --tlsv1.2 -sSf \
+            https://raw.githubusercontent.com/shorebirdtech/install/main/install.sh | bash
+          echo "$HOME/.shorebird/bin" >> "$GITHUB_PATH"
+
+      - name: Code signing
+        env:
+          ASC_KEY_BASE64: ${{ secrets.ASC_KEY_BASE64 }}
+          CERTIFICATE_PRIVATE_KEY: ${{ secrets.CERTIFICATE_PRIVATE_KEY }}
+        run: |
+          set -e
+          # The .p8 as its text or as base64 of it.
+          key="$RUNNER_TEMP/asc_key.p8"
+          case "$ASC_KEY_BASE64" in
+            *"PRIVATE KEY"*) printf '%s\n' "$ASC_KEY_BASE64" > "$key" ;;
+            *) printf '%s' "$ASC_KEY_BASE64" | base64 --decode > "$key" ;;
+          esac
+          echo "APP_STORE_CONNECT_PRIVATE_KEY=@file:$key" >> "$GITHUB_ENV"
+          export APP_STORE_CONNECT_PRIVATE_KEY="@file:$key"
+          keychain initialize
+          for bundle in net.mrecode.mreQuran net.mrecode.mreQuran.PrayerWidget; do
+            app-store-connect fetch-signing-files "$bundle" --type IOS_APP_STORE --create
+          done
+          keychain add-certificates
+          # Writes $HOME/export_options.plist for the profiles fetched. Xcode
+          # must not renumber the build, or patches would not find the release.
+          xcode-project use-profiles \
+            --custom-export-options='{"manageAppVersionAndBuildNumber": false}'
+
+      - name: Release
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+        run: |
+          set -e
+          shorebird release ios --flutter-version "$FLUTTER_VERSION" \
+            --obfuscate --split-debug-info=build/symbols \
+            --export-options-plist="$HOME/export_options.plist"
+
+      - name: Crash symbols to Crashlytics
+        run: |
+          tool/upload_dart_symbols.sh ios \
+            || echo "::warning::Crash symbols not uploaded. The dSYMs are in the artifact."
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: ios-release
+          path: |
+            build/ios/ipa/*.ipa
+            build/symbols/**
+            build/ios/archive/*.xcarchive/dSYMs/**
+
+      # As on Codemagic: with a publish only, and a failure here must not lose
+      # the build, which Shorebird has already recorded.
+      - name: Store page
+        if: env.SUBMIT == 'true'
+        continue-on-error: true
+        working-directory: ios
+        env:
+          STORE_TEXTS: ${{ inputs.store_texts }}
+          UPLOAD_SCREENSHOTS: ${{ inputs.pictures_app_store && 'auto' || 'skip' }}
+        run: bundle exec fastlane release
+
+      # publish: to App Review, released once approved. draft: TestFlight only.
+      - name: Upload to App Store Connect
+        run: |
+          set -e
+          if [ "$SUBMIT" != "true" ]; then
+            app-store-connect publish --path 'build/ios/ipa/*.ipa'
+            exit 0
+          fi
+          python3 - <<'PY'
+          import json, pathlib
+          notes = [{"locale": path.parent.name, "whats_new": path.read_text(encoding="utf-8").strip()}
+                   for path in sorted(pathlib.Path("ios/fastlane/metadata").glob("*/release_notes.txt"))]
+          pathlib.Path("localizations.json").write_text(json.dumps(notes, ensure_ascii=False), encoding="utf-8")
+          PY
+          app-store-connect publish --path 'build/ios/ipa/*.ipa' --app-store --release-type AFTER_APPROVAL \
+            --app-store-version-localizations @file:localizations.json
