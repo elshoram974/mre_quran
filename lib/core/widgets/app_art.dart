@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vector_graphics/vector_graphics.dart';
 
 import '../fallback_assets/fallback_art.dart';
 
@@ -26,7 +26,7 @@ class AppArt extends ConsumerWidget {
     required this.size,
   });
 
-  /// The SVG to show.
+  /// The compiled picture (`.vec`) to show.
   final String asset;
 
   /// The same picture, drawn.
@@ -45,20 +45,19 @@ class AppArt extends ConsumerWidget {
       size: Size.square(inner),
       painter: FallbackArtPainter(draw),
     );
-    final picture = ref
-        .watch(bundledAssetsProvider)
-        .when(
-          data: (files) => files.contains(asset)
-              ? SvgPicture.asset(
-                  asset,
-                  width: inner,
-                  height: inner,
-                  errorBuilder: (_, _, _) => drawn,
-                )
-              : drawn,
-          error: (_, _) => drawn,
-          loading: () => const SizedBox.shrink(),
-        );
+    // The drawing stands in until the picture is read, so the disc is never
+    // empty, and for good where the app does not carry it.
+    final bundled =
+        ref.watch(bundledAssetsProvider).value?.contains(asset) ?? false;
+    final picture = bundled
+        ? VectorGraphic(
+            loader: AssetBytesLoader(asset),
+            width: inner,
+            height: inner,
+            placeholderBuilder: (_) => drawn,
+            errorBuilder: (_, _, _) => drawn,
+          )
+        : drawn;
     return ExcludeSemantics(
       child: Container(
         width: size,

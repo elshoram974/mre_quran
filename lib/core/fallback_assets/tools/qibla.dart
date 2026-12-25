@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../art_colors.dart';
 import '../fallback_art.dart';
 
-/// Draws what `assets/tools/qibla.svg` shows.
+/// Draws what `assets/tools/qibla.vec` shows.
 void paintQibla(Canvas canvas) {
   canvas.drawCircle(const Offset(32, 37), 23, artFill(ArtColors.gold));
   canvas.drawCircle(const Offset(32, 37), 18.5, artFill(ArtColors.cream));

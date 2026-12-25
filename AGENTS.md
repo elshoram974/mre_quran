@@ -52,7 +52,7 @@ The owner's rule: a picture reaches a patched phone as well as a new install.
 - A patch ships Dart only. So every picture the app adds is an asset (`assets/<feature>/`) **and** a drawing in Dart
   of the same motif in `lib/core/fallback_assets/`, shown where the installed app does not have the asset. Show it
   with `AppArt` (or ask `bundledAssetsProvider`, never assume the file is there).
-- Draw both from one source where possible (`tool/build_tool_art.py` writes the SVG, the Dart drawing, the colours
+- Draw both from one source where possible (`tool/build_tool_art.py` writes the compiled picture, the Dart drawing, the colours
   and `docs/ART_SOURCES.md`), so they cannot drift. Never edit the generated files by hand.
 - Record source, licence and SHA-256, and test both paths: the asset is there, and it is not.
 - After adding or changing a picture, send the owner screenshots of the whole screen with the assets and with the

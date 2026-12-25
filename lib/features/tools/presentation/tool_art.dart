@@ -11,7 +11,7 @@ import '../../../core/fallback_assets/tools/arbaeen.dart';
 import '../../../core/fallback_assets/tools/occasions.dart';
 import '../../../core/fallback_assets/fallback_art.dart';
 
-/// The picture on a Tools tile: a shipped SVG, and its drawn stand-in.
+/// The picture on a Tools tile: a shipped picture, and its drawn stand-in.
 enum ToolPicture {
   /// A mosque and a pin: the nearest mosques.
   mosques(paintMosques),
@@ -52,5 +52,5 @@ enum ToolPicture {
   final ArtDrawing draw;
 
   /// The shipped picture.
-  String get asset => 'assets/tools/$name.svg';
+  String get asset => 'assets/tools/$name.vec';
 }

@@ -3907,7 +3907,7 @@ The owner's requests.
 - Under the search, what to read now leads the tab. Then the features as tiles under three headings, nothing folded
   (replacing the fold of D-248 and its saved choice): prayer, adhkar and duas, learning and occasions. Listening has
   no tile, having a tab of its own.
-- Each tile has a picture on a disc of its heading's colour: an SVG in `assets/tools/`, with the same picture drawn
+- Each tile has a picture on a disc of its heading's colour: a compiled `.vec` in `assets/tools/`, with the same picture drawn
   in Dart (`lib/core/fallback_assets/`) for a phone patched without it (AGENTS.md, «Pictures»).
 - The mini player floats on the tab bar's surface. A search for a reciter looks through every reading; choosing one
   of another reading listens in it. Quran search shows the index's own surah rows.

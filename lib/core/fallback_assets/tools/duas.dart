@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../art_colors.dart';
 import '../fallback_art.dart';
 
-/// Draws what `assets/tools/duas.svg` shows.
+/// Draws what `assets/tools/duas.vec` shows.
 void paintDuas(Canvas canvas) {
   canvas.drawPath(
     Path()

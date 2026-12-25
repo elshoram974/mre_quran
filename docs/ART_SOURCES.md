@@ -4,14 +4,14 @@ Drawn for this app in `tool/build_tool_art.py`, which writes them and their Dart
 
 | File (`assets/tools/`) | SHA-256 |
 |---|---|
-| `mosques.svg` | dbf4f8fd216f78dfbe96f1b5886a727de8b4d39f8fd8084a23cb79fc0c7084ce |
-| `qibla.svg` | 0897a0aa0facb2a744aa1f57ba27b41ff3773d64024214a4f0ebd8c36f110471 |
-| `alarms.svg` | 6a0b4efca1dfee184284632b5f14f3b5190c72d7dbd07f9163f37f54e6b85d35 |
-| `calendar.svg` | 8604bb75a2daceb88a141d9e1de8f969c9bf757ccaeb7e13e4e1e3ddbdf1b3b7 |
-| `prayer.svg` | fd356e926a5d657bf31c46183e757705d3887ef8100463a3554744d7ac575d82 |
-| `adhkar.svg` | de93defd88ea867ab08d0f518dca6ecbaeab7a9485b60c826c81afb0f4fe62a1 |
-| `duas.svg` | 53ccba7a42731dee690b484b268dc30e97b895177f0556eed77b7c630ce6da7f |
-| `tasbih.svg` | 9b50e9b09e0800f65f4cafc0ea777df07fb7c37f149164adc66f32ea92513270 |
-| `teaching.svg` | fdbbab79a6864dccca05f1bd496dd8e6184626b7fca7a004aa19ba099fe5f73b |
-| `arbaeen.svg` | cce16399c41343ed0dea81f88d7d8c5dcea16588a155c7eee591bef625ddecbe |
-| `occasions.svg` | e3fb51c24926d8a64ad9b2faccf671a276b5b53068ac5dd373d8f8acd13b4632 |
+| `mosques.vec` | 7b3a3883eb30e1dfbd5646838561f9eb1f01536039a6fd4069c0e8c8f6878dc6 |
+| `qibla.vec` | 87567723f1b969bc2401048f82812ef7994a4f1beb7a26fd93722c5ff7df74bf |
+| `alarms.vec` | aff81c34c2c2d95b9521363eda7485b4a9c5057a298aece590e0f62f658510f0 |
+| `calendar.vec` | 06e3f71b0243acdc961d6d0356dd59f7dfc18179de8fc9ee53c4d602c5a8771d |
+| `prayer.vec` | 28ccfe0a642ad7f824618d7328079ef8babd1d86bb4e7b894aa785f16d685bd0 |
+| `adhkar.vec` | 8ceb2849f7587f6c9d29a6ab78b358310b72bee2d8ac39618655f06b2e4133d8 |
+| `duas.vec` | 51a7a549cc7f23db3295fcebed0e14b7698c396955f0a7fd0b3c8706b2f3df65 |
+| `tasbih.vec` | 73599232d4a257ad1996cf06da5bf7fb9383bb5b64a2284436ffb287bb0bac5f |
+| `teaching.vec` | 2dddb97e8684d422c20f5106f8182801bb2b0f18ea99598276de411d63f80c3c |
+| `arbaeen.vec` | c7b5f4b2322b69676fcf06ef1595a940e565cb28a53b841b7f6cae9f0e2db736 |
+| `occasions.vec` | 00292ec5d8338c9799253755fbc8bce8d816b8f82b36da0d0cdeed4c9f0a1915 |

@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../art_colors.dart';
 import '../fallback_art.dart';
 
-/// Draws what `assets/tools/teaching.svg` shows.
+/// Draws what `assets/tools/teaching.vec` shows.
 void paintTeaching(Canvas canvas) {
   canvas.drawPath(
     Path()

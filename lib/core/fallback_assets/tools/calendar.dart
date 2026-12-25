@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../art_colors.dart';
 import '../fallback_art.dart';
 
-/// Draws what `assets/tools/calendar.svg` shows.
+/// Draws what `assets/tools/calendar.vec` shows.
 void paintCalendar(Canvas canvas) {
   canvas.drawRRect(
     RRect.fromLTRBR(7, 12, 57, 58, const Radius.circular(9)),

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Builds the pictures of the Tools tab, each drawn once here.
 
-One drawing gives both the shipped SVG (assets/tools/, shaded) and its Dart
+One drawing gives both the shipped picture (assets/tools/, shaded, compiled to
+.vec so a phone parses no SVG) and its Dart
 stand-in (lib/core/fallback_assets/tools/, flat), so a phone patched without
 the asset shows the same picture. Run from the repository's root, then
 `dart format lib`.
@@ -11,6 +12,8 @@ import hashlib
 import math
 import pathlib
 import re
+import subprocess
+import tempfile
 
 # Drawn on a square of 64 units; the widget paints the disc behind.
 COLOURS = {
@@ -411,7 +414,7 @@ import 'package:material_ui/material_ui.dart';
 import '../art_colors.dart';
 import '../fallback_art.dart';
 
-/// Draws what `assets/tools/{name}.svg` shows.
+/// Draws what `assets/tools/{name}.vec` shows.
 void paint{name.title()}(Canvas canvas) {{
   {body}
 }}
@@ -424,12 +427,31 @@ def main():
     assets.mkdir(parents=True, exist_ok=True)
     (fallbacks / "tools").mkdir(parents=True, exist_ok=True)
     rows = []
+    sources = tempfile.TemporaryDirectory()
     for picture in PICTURES:
         name, shapes = picture.__name__, picture()
-        data = svg(shapes).encode()
-        (assets / f"{name}.svg").write_bytes(data)
+        source = pathlib.Path(sources.name) / f"{name}.svg"
+        source.write_text(svg(shapes))
+        compiled = assets / f"{name}.vec"
+        subprocess.run(
+            [
+                "dart",
+                "run",
+                "vector_graphics_compiler",
+                "-i",
+                str(source),
+                "-o",
+                str(compiled),
+                # They need a native library and save nothing on shapes this simple.
+                "--no-optimize-masks",
+                "--no-optimize-clips",
+                "--no-optimize-overdraw",
+            ],
+            check=True,
+        )
+        data = compiled.read_bytes()
         (fallbacks / "tools" / f"{name}.dart").write_text(dart(name, shapes))
-        rows.append(f"| `{name}.svg` | {hashlib.sha256(data).hexdigest()} |")
+        rows.append(f"| `{name}.vec` | {hashlib.sha256(data).hexdigest()} |")
     colours = "\n".join(
         f"  /// {re.sub(r'([A-Z])', lambda m: ' ' + m[1].lower(), key).capitalize()}.\n"
         f"  static const Color {key} = Color(0xFF{value});\n"

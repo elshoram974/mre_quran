@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../art_colors.dart';
 import '../fallback_art.dart';
 
-/// Draws what `assets/tools/mosques.svg` shows.
+/// Draws what `assets/tools/mosques.vec` shows.
 void paintMosques(Canvas canvas) {
   canvas.drawRRect(
     RRect.fromLTRBR(5, 52, 55, 56, const Radius.circular(2)),

@@ -1,12 +1,12 @@
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/core/fallback_assets/fallback_art.dart';
 import 'package:mre_quran/core/widgets/app_art.dart';
 import 'package:mre_quran/features/tools/presentation/tool_art.dart';
+import 'package:vector_graphics/vector_graphics.dart';
 
 Widget _all({Set<String>? bundled}) => ProviderScope(
   overrides: [
@@ -52,15 +52,23 @@ void main() {
   testWidgets('an app that carries the pictures shows them', (tester) async {
     await tester.pumpWidget(_all());
     await _load(tester);
-    expect(find.byType(SvgPicture), findsNWidgets(ToolPicture.values.length));
+    expect(
+      find.byType(VectorGraphic),
+      findsNWidgets(ToolPicture.values.length),
+    );
     expect(_drawn, findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('no disc is empty while the pictures are read', (tester) async {
+    await tester.pumpWidget(_all());
+    expect(_drawn, findsNWidgets(ToolPicture.values.length));
   });
 
   testWidgets('a patched app without them draws them', (tester) async {
     await tester.pumpWidget(_all(bundled: const {}));
     await _load(tester);
-    expect(find.byType(SvgPicture), findsNothing);
+    expect(find.byType(VectorGraphic), findsNothing);
     expect(_drawn, findsNWidgets(ToolPicture.values.length));
     expect(tester.takeException(), isNull);
   });

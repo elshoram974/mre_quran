@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../art_colors.dart';
 import '../fallback_art.dart';
 
-/// Draws what `assets/tools/occasions.svg` shows.
+/// Draws what `assets/tools/occasions.vec` shows.
 void paintOccasions(Canvas canvas) {
   canvas.drawCircle(const Offset(32, 6), 4.2, artFill(ArtColors.gold));
   canvas.drawCircle(const Offset(32, 6), 1.8, artFill(ArtColors.cream));

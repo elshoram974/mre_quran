@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../art_colors.dart';
 import '../fallback_art.dart';
 
-/// Draws what `assets/tools/adhkar.svg` shows.
+/// Draws what `assets/tools/adhkar.vec` shows.
 void paintAdhkar(Canvas canvas) {
   canvas.drawCircle(const Offset(24, 39), 13, artFill(ArtColors.gold));
   canvas.drawPath(

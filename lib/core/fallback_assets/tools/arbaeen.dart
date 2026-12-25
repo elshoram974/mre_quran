@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../art_colors.dart';
 import '../fallback_art.dart';
 
-/// Draws what `assets/tools/arbaeen.svg` shows.
+/// Draws what `assets/tools/arbaeen.vec` shows.
 void paintArbaeen(Canvas canvas) {
   canvas.drawRRect(
     RRect.fromLTRBR(15, 12, 49, 52, const Radius.circular(1)),

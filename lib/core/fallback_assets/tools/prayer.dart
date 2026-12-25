@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../art_colors.dart';
 import '../fallback_art.dart';
 
-/// Draws what `assets/tools/prayer.svg` shows.
+/// Draws what `assets/tools/prayer.vec` shows.
 void paintPrayer(Canvas canvas) {
   canvas.drawRRect(
     RRect.fromLTRBR(14, 7, 50, 57, const Radius.circular(4)),
