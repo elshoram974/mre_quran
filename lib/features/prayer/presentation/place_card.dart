@@ -28,6 +28,8 @@ class PlaceCard extends ConsumerWidget {
     required this.onOpenMap,
     this.locateLabel,
     this.footer = const [],
+    this.route,
+    this.underPin,
   });
 
   /// Whose page it is on.
@@ -50,6 +52,12 @@ class PlaceCard extends ConsumerWidget {
 
   /// What the page adds under the buttons.
   final List<Widget> footer;
+
+  /// Lines the small map draws from the place.
+  final List<List<MapPoint>> Function(MapPoint from)? route;
+
+  /// What the small map draws at the place, beneath its pin.
+  final Widget? underPin;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -126,6 +134,8 @@ class PlaceCard extends ConsumerWidget {
                 : (latitude: place.latitude, longitude: place.longitude),
             openTooltip: l10n.placeOpenMap,
             onOpen: onOpenMap,
+            route: route,
+            underPin: underPin,
             actions: [
               AppMapAction.myLocation(
                 tooltip: locateLabel ?? l10n.prayerMapCurrentLocation,

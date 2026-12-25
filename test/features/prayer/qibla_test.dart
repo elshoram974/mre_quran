@@ -4,7 +4,59 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
 import 'package:mre_quran/features/prayer/domain/qibla.dart';
 
+/// The bearing from [a] to [b], degrees clockwise from north.
+double _bearing(
+  ({double latitude, double longitude}) a,
+  ({double latitude, double longitude}) b,
+) {
+  const radians = math.pi / 180;
+  final turn = (b.longitude - a.longitude) * radians;
+  final y = math.sin(turn) * math.cos(b.latitude * radians);
+  final x =
+      math.cos(a.latitude * radians) * math.sin(b.latitude * radians) -
+      math.sin(a.latitude * radians) *
+          math.cos(b.latitude * radians) *
+          math.cos(turn);
+  return (math.atan2(y, x) / radians + 360) % 360;
+}
+
 void main() {
+  for (final (name, latitude, longitude) in [
+    ('Cairo', 30.04, 31.24),
+    ('New York', 40.71, -74.0),
+    ('Jakarta', -6.2, 106.8),
+    ('Honolulu', 21.3, -157.86),
+  ]) {
+    test('the line drawn from $name leaves on the Qibla and ends at the '
+        'Kaaba', () {
+      final route = qiblaRoute((latitude: latitude, longitude: longitude));
+      final [start, next, ...] = route.first;
+      expect(start.latitude, closeTo(latitude, 1e-6));
+      expect(
+        angleBetween(
+          _bearing(start, next),
+          qiblaBearing(PrayerPlace(latitude, longitude)),
+        ).abs(),
+        lessThan(1),
+      );
+      expect(route.last.last.latitude, closeTo(kaaba.latitude, 1e-6));
+      expect(route.last.last.longitude, closeTo(kaaba.longitude, 1e-6));
+      // No piece jumps across the whole map.
+      for (final line in route) {
+        for (var i = 1; i < line.length; i++) {
+          expect(
+            (line[i].longitude - line[i - 1].longitude).abs(),
+            lessThan(180),
+          );
+        }
+      }
+    });
+  }
+
+  test('there is no line to draw at the Kaaba', () {
+    expect(qiblaRoute(kaaba), isEmpty);
+  });
+
   group('qiblaBearing', () {
     // Great-circle bearings to the Kaaba, to within a degree.
     final cases = <String, (double, double, double)>{

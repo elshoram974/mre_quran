@@ -94,6 +94,8 @@ class AppPinMap extends ConsumerStatefulWidget {
     this.onIdle,
     this.hint,
     this.actions = const [],
+    this.route,
+    this.underPin,
   }) : preview = false;
 
   /// A picture of where [initial] is: the pin and the map, with nothing to
@@ -102,6 +104,8 @@ class AppPinMap extends ConsumerStatefulWidget {
     super.key,
     required this.initial,
     required this.zoom,
+    this.route,
+    this.underPin,
   }) : preview = true,
        controller = null,
        onMoveStarted = null,
@@ -112,6 +116,13 @@ class AppPinMap extends ConsumerStatefulWidget {
 
   /// Whether it only shows a place.
   final bool preview;
+
+  /// Lines to draw from the point under the pin, asked again as the map
+  /// moves; none when null.
+  final List<List<MapPoint>> Function(MapPoint from)? route;
+
+  /// Drawn at the point, beneath the pin; it takes no touch.
+  final Widget? underPin;
 
   /// Words at the top saying what to do with the map; none when null.
   final String? hint;
@@ -145,6 +156,9 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
   final Completer<google.GoogleMapController> _google = Completer();
   final osm.MapController _osm = osm.MapController();
   bool? _usesGoogle;
+
+  /// The point under the pin, for the [AppPinMap.route] from it.
+  late final ValueNotifier<MapPoint> _centre = ValueNotifier(widget.initial);
 
   /// Whether the map is moving, which lifts the pin.
   final ValueNotifier<bool> _moving = ValueNotifier(false);
@@ -220,6 +234,7 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
     _transition?.removeStatusListener(_onTransition);
     _osm.dispose();
     _moving.dispose();
+    _centre.dispose();
     super.dispose();
   }
 
@@ -236,6 +251,7 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
           : controller.animateCamera(update));
     } else {
       _osm.move(ll.LatLng(point.latitude, point.longitude), zoom);
+      _centre.value = point;
       widget.onMove?.call(point);
       _rested();
     }
@@ -279,11 +295,16 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
           // No map for the moment the phone is asked which it can draw, and
           // none of Google's while the page is still coming in.
           child: switch (available) {
-            true when _shown => _googleMap(),
+            true when _shown => ValueListenableBuilder<MapPoint>(
+              valueListenable: _centre,
+              builder: (context, centre, _) => _googleMap(context, centre),
+            ),
             false => _osmMap(context),
             _ => const SizedBox.expand(),
           },
         ),
+        if (widget.underPin case final mark?)
+          IgnorePointer(child: Center(child: mark)),
         IgnorePointer(
           child: Center(
             child: ValueListenableBuilder<bool>(
@@ -355,7 +376,19 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
     );
   }
 
-  Widget _googleMap() => google.GoogleMap(
+  Widget _googleMap(BuildContext context, MapPoint centre) => google.GoogleMap(
+    polylines: {
+      for (final (index, line) in (widget.route?.call(centre) ?? []).indexed)
+        google.Polyline(
+          polylineId: google.PolylineId('route$index'),
+          color: Theme.of(context).colorScheme.primary,
+          width: AppTokens.mapLineWidth.round(),
+          points: [
+            for (final point in line)
+              google.LatLng(point.latitude, point.longitude),
+          ],
+        ),
+    },
     initialCameraPosition: google.CameraPosition(
       target: google.LatLng(widget.initial.latitude, widget.initial.longitude),
       zoom: widget.zoom,
@@ -382,10 +415,14 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
         ? AppPalette.darkMapStyle
         : null,
     onCameraMoveStarted: _moveStarted,
-    onCameraMove: (position) => widget.onMove?.call((
-      latitude: position.target.latitude,
-      longitude: position.target.longitude,
-    )),
+    onCameraMove: (position) {
+      final MapPoint target = (
+        latitude: position.target.latitude,
+        longitude: position.target.longitude,
+      );
+      _centre.value = target;
+      widget.onMove?.call(target);
+    },
     onCameraIdle: _rested,
   );
 
@@ -418,12 +455,12 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
           }
         },
         onPositionChanged: (camera, hasGesture) {
-          if (hasGesture) {
-            widget.onMove?.call((
-              latitude: camera.center.latitude,
-              longitude: camera.center.longitude,
-            ));
-          }
+          final MapPoint target = (
+            latitude: camera.center.latitude,
+            longitude: camera.center.longitude,
+          );
+          _centre.value = target;
+          if (hasGesture) widget.onMove?.call(target);
         },
       ),
       children: [
@@ -435,6 +472,23 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
               ? osm.darkModeTileBuilder
               : null,
         ),
+        if (widget.route case final route?)
+          ValueListenableBuilder<MapPoint>(
+            valueListenable: _centre,
+            builder: (context, centre, _) => osm.PolylineLayer(
+              polylines: [
+                for (final line in route(centre))
+                  osm.Polyline(
+                    color: scheme.primary,
+                    strokeWidth: AppTokens.mapLineWidth,
+                    points: [
+                      for (final point in line)
+                        ll.LatLng(point.latitude, point.longitude),
+                    ],
+                  ),
+              ],
+            ),
+          ),
         // The map's makers are credited, as its licence asks.
         Align(
           alignment: AlignmentDirectional.bottomStart,

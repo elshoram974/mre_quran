@@ -3795,3 +3795,11 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
   app's notice and its settings button say what to do, as before. iOS is as before. The start-up read stays silent
   (D-052, whose last sentence this replaces for Android).
 - **Not a new dependency:** `geolocator` already shows the dialog.
+
+## D-239: The Qibla's maps draw the way to the Kaaba and which way the phone points (2026-12-25)
+
+- **Asked (the owner):** a line to the Kaaba and the person's direction on the Qibla's map, and on the large one.
+- **Now:** both maps draw, from the point under the pin, the great-circle way to the Kaaba (so it leaves on the
+  compass's bearing; a straight line on a Mercator map would not) and a beam toward where the top of the phone points.
+  No beam without a compass, or where it cannot be trusted. Google's map and OpenStreetMap's alike; the prayer and
+  mosque maps are as before. Nothing new leaves the phone.

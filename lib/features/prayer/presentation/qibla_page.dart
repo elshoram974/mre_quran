@@ -26,6 +26,7 @@ import 'prayer_labels.dart';
 import 'place_card.dart';
 import 'prayer_no_place.dart';
 import 'qibla_compass.dart';
+import 'qibla_heading_mark.dart';
 import '../../permissions/presentation/permission_warning.dart';
 
 /// A compass that points to the Qibla from the person's approximate place.
@@ -134,6 +135,8 @@ class _QiblaPageState extends ConsumerState<QiblaPage> {
             locating: visit.isLoading,
             onLocate: _take,
             onOpenMap: () => _chooseOnMap(place),
+            route: qiblaRoute,
+            underPin: const QiblaHeadingMark(),
           ),
         ),
       );

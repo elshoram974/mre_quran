@@ -18,6 +18,8 @@ import '../../../core/widgets/place_name_credit.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/prayer_provider.dart';
 import '../domain/prayer_times.dart';
+import '../domain/qibla.dart';
+import 'qibla_heading_mark.dart';
 import 'prayer_labels.dart';
 import 'location_problem_notice.dart';
 import '../../../core/maps/place_name_provider.dart';
@@ -178,6 +180,14 @@ class _PrayerLocationPickerPageState
       initial: initial,
       zoom: selected == null ? _worldZoom : _placeZoom,
       controller: _mapController,
+      // For the Qibla: the way to the Kaaba from the pin, and which way the
+      // phone points.
+      route: widget.owner == PlaceOwner.qibla && selected != null
+          ? qiblaRoute
+          : null,
+      underPin: widget.owner == PlaceOwner.qibla && selected != null
+          ? const QiblaHeadingMark()
+          : null,
       onMoveStarted: () => _mapInteractionStarted = true,
       onMove: (target) => _cameraTarget = target,
       onIdle: _selectCameraTarget,

@@ -13,6 +13,8 @@ class AppMapPreview extends StatelessWidget {
     required this.openTooltip,
     required this.onOpen,
     this.actions = const [],
+    this.route,
+    this.underPin,
   });
 
   /// The place; null while it is read, and only the room is kept.
@@ -26,6 +28,12 @@ class AppMapPreview extends StatelessWidget {
 
   /// Other buttons on the map, the last nearest its foot.
   final List<AppMapAction> actions;
+
+  /// Lines from the place ([AppPinMap.route]).
+  final List<List<MapPoint>> Function(MapPoint from)? route;
+
+  /// Drawn at the place, beneath the pin ([AppPinMap.underPin]).
+  final Widget? underPin;
 
   @override
   Widget build(BuildContext context) {
@@ -46,6 +54,8 @@ class AppMapPreview extends StatelessWidget {
                       key: ValueKey(point),
                       initial: point,
                       zoom: _zoom,
+                      route: route,
+                      underPin: underPin,
                     ),
                   ),
                 ),

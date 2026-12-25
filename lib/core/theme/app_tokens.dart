@@ -152,6 +152,12 @@ abstract final class AppTokens {
   /// How far the pin over a map lifts while the map moves under it.
   static const double mapPinLift = 8;
 
+  /// A line drawn on a map.
+  static const double mapLineWidth = 3;
+
+  /// The room of the beam that shows which way the phone points on a map.
+  static const double mapHeadingSize = 112;
+
   /// Material's top bar when a search field stands in it.
   static const double searchBarHeight = 64;
 

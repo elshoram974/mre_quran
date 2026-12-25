@@ -9,6 +9,59 @@ import 'prayer_times.dart';
 double qiblaBearing(PrayerPlace place) =>
     Qibla(Coordinates(place.latitude, place.longitude)).direction % 360;
 
+/// Where the Kaaba stands.
+const ({double latitude, double longitude}) kaaba = (
+  latitude: 21.4225241,
+  longitude: 39.8261818,
+);
+
+/// The shortest way over the earth from [from] to the Kaaba, as points to draw
+/// on a map: it leaves [from] on [qiblaBearing], where a straight line on a
+/// flat map would not. Cut in two where it crosses the map's edge (longitude
+/// 180); empty at the Kaaba itself.
+List<List<({double latitude, double longitude})>> qiblaRoute(
+  ({double latitude, double longitude}) from,
+) {
+  const steps = 128;
+  const radians = math.pi / 180;
+  List<double> vector(({double latitude, double longitude}) point) {
+    final latitude = point.latitude * radians;
+    final longitude = point.longitude * radians;
+    return [
+      math.cos(latitude) * math.cos(longitude),
+      math.cos(latitude) * math.sin(longitude),
+      math.sin(latitude),
+    ];
+  }
+
+  final a = vector(from);
+  final b = vector(kaaba);
+  final angle = math.acos(
+    (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]).clamp(-1.0, 1.0),
+  );
+  // Within some fifty metres there is no way left to show.
+  if (angle < 1e-5) return const [];
+  final route = [<({double latitude, double longitude})>[]];
+  for (var step = 0; step <= steps; step++) {
+    final share = step / steps;
+    final near = math.sin((1 - share) * angle) / math.sin(angle);
+    final far = math.sin(share * angle) / math.sin(angle);
+    final x = near * a[0] + far * b[0];
+    final y = near * a[1] + far * b[1];
+    final z = near * a[2] + far * b[2];
+    final point = (
+      latitude: math.atan2(z, math.sqrt(x * x + y * y)) / radians,
+      longitude: math.atan2(y, x) / radians,
+    );
+    final last = route.last.lastOrNull;
+    if (last != null && (point.longitude - last.longitude).abs() > 180) {
+      route.add([]);
+    }
+    route.last.add(point);
+  }
+  return route;
+}
+
 /// The eight compass points.
 enum CompassPoint {
   /// 0°.

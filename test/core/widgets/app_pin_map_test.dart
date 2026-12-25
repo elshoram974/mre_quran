@@ -48,6 +48,58 @@ void main() {
     AppMapAction.myLocation(tooltip: locate, onPressed: () {}),
   ];
 
+  for (final usesGoogle in [true, false]) {
+    testWidgets('a route and the mark under the pin are drawn on '
+        '${usesGoogle ? 'Google' : 'OpenStreetMap'}\'s map, from the point '
+        'under the pin as it moves', (tester) async {
+      final controller = AppPinMapController();
+      const mark = Key('mark');
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            googleMapsAvailableProvider.overrideWith((ref) => usesGoogle),
+            mapTileProviderProvider.overrideWithValue(_BlankTiles()),
+          ],
+          child: MaterialApp(
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.light,
+            home: AppPinMap(
+              initial: (latitude: 30, longitude: 31),
+              zoom: 14,
+              controller: controller,
+              route: (from) => [
+                [from, (latitude: 21, longitude: 39)],
+              ],
+              underPin: const SizedBox(key: mark),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      double start() => usesGoogle
+          ? tester
+                .widget<google.GoogleMap>(find.byType(google.GoogleMap))
+                .polylines
+                .single
+                .points
+                .first
+                .latitude
+          : (tester.widget(
+              find.byType(osm.PolylineLayer),
+            ) as osm.PolylineLayer).polylines.single.points.first.latitude;
+      expect(start(), closeTo(30, 0.001));
+      expect(find.byKey(mark), findsOneWidget);
+      // Google's map says where it moved through its own callback.
+      if (!usesGoogle) {
+        await controller.moveTo((latitude: 25, longitude: 31), 14);
+        await tester.pumpAndSettle();
+        expect(start(), closeTo(25, 0.001));
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   Future<void> pumpMap(
     WidgetTester tester, {
     required Size size,
