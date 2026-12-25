@@ -9,7 +9,6 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_card.dart';
-import '../../../core/widgets/app_icon_badge.dart';
 import '../../../core/widgets/app_search_button.dart';
 import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_tile_grid.dart';
@@ -19,6 +18,7 @@ import '../../rating/presentation/rating_prompt_card.dart';
 import '../application/tools_feature_search.dart';
 import '../domain/tools_feature.dart';
 import '../domain/tools_section.dart';
+import 'tool_art.dart';
 import 'tools_feature_view.dart';
 import 'tools_section_view.dart';
 
@@ -35,18 +35,39 @@ class ToolsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final features = ref.watch(featuresProvider);
-    Widget? feature(ToolsFeature it) => features.has(it.appFeature)
+    final scheme = Theme.of(context).colorScheme;
+    // One colour for each heading, so a tile is found by its group too.
+    final prayer = ToolTint(
+      paper: scheme.tertiaryContainer,
+      ink: scheme.onTertiaryContainer,
+      accent: scheme.tertiary,
+    );
+    final dhikr = ToolTint(
+      paper: scheme.primaryContainer,
+      ink: scheme.onPrimaryContainer,
+      accent: scheme.primary,
+    );
+    final learning = ToolTint(
+      paper: scheme.secondaryContainer,
+      ink: scheme.onSecondaryContainer,
+      accent: scheme.secondary,
+    );
+    Widget? feature(ToolsFeature it, ToolPicture picture, ToolTint tint) =>
+        features.has(it.appFeature)
         ? _GridTile(
             key: ValueKey(it),
-            icon: it.icon,
+            picture: picture,
+            tint: tint,
             label: it.title(l10n),
             onTap: () => it.open(context),
           )
         : null;
-    Widget? section(ToolsSection it) => it.allowedBy(features)
+    Widget? section(ToolsSection it, ToolPicture picture, ToolTint tint) =>
+        it.allowedBy(features)
         ? _GridTile(
             key: ValueKey(it),
-            icon: it.icon,
+            picture: picture,
+            tint: tint,
             label: it.label(l10n),
             onTap: () => context.push(it.route.path),
           )
@@ -57,27 +78,27 @@ class ToolsPage extends ConsumerWidget {
       (
         l10n.toolsGroupPrayer,
         [
-          feature(ToolsFeature.mosques),
-          feature(ToolsFeature.qibla),
-          feature(ToolsFeature.prayerAlarms),
-          feature(ToolsFeature.prayerCalendar),
-          section(ToolsSection.prayer),
+          feature(ToolsFeature.mosques, ToolPicture.mosques, prayer),
+          feature(ToolsFeature.qibla, ToolPicture.qibla, prayer),
+          feature(ToolsFeature.prayerAlarms, ToolPicture.alarms, prayer),
+          feature(ToolsFeature.prayerCalendar, ToolPicture.calendar, prayer),
+          section(ToolsSection.prayer, ToolPicture.prayer, prayer),
         ],
       ),
       (
         l10n.toolsGroupDhikr,
         [
-          section(ToolsSection.adhkar),
-          section(ToolsSection.duas),
-          feature(ToolsFeature.tasbih),
+          section(ToolsSection.adhkar, ToolPicture.adhkar, dhikr),
+          section(ToolsSection.duas, ToolPicture.duas, dhikr),
+          feature(ToolsFeature.tasbih, ToolPicture.tasbih, dhikr),
         ],
       ),
       (
         l10n.toolsGroupLearn,
         [
-          feature(ToolsFeature.teaching),
-          feature(ToolsFeature.arbaeen),
-          feature(ToolsFeature.occasions),
+          feature(ToolsFeature.teaching, ToolPicture.teaching, learning),
+          feature(ToolsFeature.arbaeen, ToolPicture.arbaeen, learning),
+          feature(ToolsFeature.occasions, ToolPicture.occasions, learning),
         ],
       ),
     ];
@@ -138,12 +159,14 @@ class _Grid extends StatelessWidget {
 class _GridTile extends StatelessWidget {
   const _GridTile({
     super.key,
-    required this.icon,
+    required this.picture,
+    required this.tint,
     required this.label,
     required this.onTap,
   });
 
-  final IconData icon;
+  final ToolPicture picture;
+  final ToolTint tint;
   final String label;
   final VoidCallback onTap;
 
@@ -162,7 +185,7 @@ class _GridTile extends StatelessWidget {
       onTap: onTap,
       child: Column(
         children: [
-          AppIconBadge(icon),
+          ToolArt(picture, tint: tint, size: AppTokens.badgeLarge),
           const SizedBox(height: AppTokens.spaceSmall),
           Text(
             label,
