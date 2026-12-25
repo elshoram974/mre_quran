@@ -59,7 +59,7 @@ class _BeamPainter extends CustomPainter {
       true,
       Paint()
         ..shader = RadialGradient(
-          colors: [color.withValues(alpha: 0.7), color.withValues(alpha: 0)],
+          colors: [color, color.withValues(alpha: 0.15)],
         ).createShader(bounds),
     );
   }
