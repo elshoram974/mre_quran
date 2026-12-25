@@ -2,7 +2,7 @@
 
 ## Toolchain
 
-- Use the latest stable Flutter (3.50.2, Dart 3.14.2, the version CI pins) on the PATH. No FVM or other version manager.
+- Use the latest stable Flutter (3.50.0, Dart 3.14.0) on the PATH. No FVM or other version manager.
 - Run `flutter pub get` after a dependency change.
 - Run `dart format --output=none --set-exit-if-changed lib test`.
 - Run `flutter analyze` and `python3 tool/affected_tests.py --base HEAD --run` (the tests of what changed, D-160)
