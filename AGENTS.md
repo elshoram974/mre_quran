@@ -120,6 +120,12 @@
   `Positioned` for locale-relative layout. Exception: verified Mushaf page
   geometry may be physical only inside a dedicated renderer, documented inline
   and covered by an RTL/LTR test; it must never leak into ordinary UI.
+- **Direction, `TextAlign` and the box's place are three different things** (owner's rule). The language's
+  `Directionality` says which side is the start and decides first. `TextAlign` moves lines only inside the `Text`'s own
+  box, so on a box as narrow as its words it does nothing. Where the box stands is set by its parent: `Align`,
+  `Row`/`Column` axes, `Expanded` or `Flexible` (a `Flexible` beside an `Expanded` stops in the middle of the row). A
+  fact and its value are `AppLabelValueRow`. Test where the words land (`getRect`) in Arabic and English, not which
+  `TextAlign` was passed (`docs/UI_RULES.md` §4).
 
 ## Tests
 

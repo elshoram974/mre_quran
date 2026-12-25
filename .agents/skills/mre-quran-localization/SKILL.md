@@ -14,6 +14,10 @@ description: Maintain MRE Quran ARB localization, Arabic/English locale state, a
   `PositionedDirectional`, `TextAlign.start`, `TextAlign.end`, and `start`/`end`
   properties. Never add `left`, `right`, `fromLTRB`, or physical alignment for
   locale-relative UI.
+- Directional names alone do not align anything. `TextAlign` moves lines only
+  inside the `Text`'s own box; the box is placed by `Align`, the `Row`/`Column`
+  axes and `Expanded`/`Flexible`. A fact and its value are `AppLabelValueRow`.
+  Test where the words land in both directions.
 - Physical direction is allowed only inside the verified Mushaf page renderer
   for immutable page geometry (for example, a glyph coordinate system). It
   requires an inline `mushaf-physical-geometry` explanation plus a widget test
