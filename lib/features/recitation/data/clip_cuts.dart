@@ -1,4 +1,5 @@
 import '../domain/recitation_item.dart';
+import 'late_cuts.dart';
 
 /// Which part of a reciter's file is played, where it is not all of it
 /// (D-175). The files are not changed.
@@ -15,13 +16,33 @@ abstract final class ClipCuts {
   /// own. A half of an ayah with no measured split is the whole file.
   static ({Duration? start, Duration? end}) of(RecitationItem item) {
     final key = _key(item);
-    final end = _ends[key];
+    final late = LateCuts.of(item.reciterId, item.surah, item.ayah);
+    final end = _ends[key] ?? late?.cut;
     final split = item.half == null ? null : _splits[key];
-    if (split == null) return (start: null, end: end);
+    if (split == null) {
+      final skip = _lateBefore(item)?.skip ?? Duration.zero;
+      return (start: skip == Duration.zero ? null : skip, end: end);
+    }
     return item.half == AyahHalf.first
         ? (start: null, end: split)
         : (start: split, end: end);
   }
+
+  /// The end of the file before [item]'s that is played just before it: the
+  /// first sound of its words, which the host cut late (D-236). Null when its
+  /// file begins with them.
+  static ({int ayah, Duration start, Duration length})? lead(
+    RecitationItem item,
+  ) {
+    if (item.half == AyahHalf.second) return null;
+    final late = _lateBefore(item);
+    if (late == null) return null;
+    return (ayah: item.ayah - 1, start: late.cut, length: late.length);
+  }
+
+  static LateCut? _lateBefore(RecitationItem item) => item.ayah <= 1
+      ? null
+      : LateCuts.of(item.reciterId, item.surah, item.ayah - 1);
 
   /// Whether where to cut [item]'s file in two has been measured.
   static bool splits(RecitationItem item) => _splits.containsKey(_key(item));

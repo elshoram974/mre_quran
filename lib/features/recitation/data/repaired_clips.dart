@@ -28,6 +28,10 @@ abstract final class RepairedClips {
         'e5d9de547e62072d00f6394d33e0bef0348d479bc47f92ff33560fc34e28465e',
     'minshawi-teacher/039006':
         'ebef51487973b354702a902f381e059ffd5a8cfa66add3cc73862c2db94394b7',
+    'minshawi-teacher/043026':
+        '5d898f74ebf45b82fe62edb6729fbb5186d19ae91ce4eb73da48f8c5b78462b9',
+    'minshawi-teacher/043027':
+        'f4df57a3811c82e6e007d0e2b21f14c4a6f026b5dae9501dc158ce44915ddcf3',
     'minshawi-teacher/056079':
         'f4bb7c4bc689e07e6b82bca93b43e427fd66baed84841974f7b2562cc0d4a6ca',
     'minshawi-teacher/056080':
