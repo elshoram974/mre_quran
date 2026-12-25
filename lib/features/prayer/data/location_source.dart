@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../../../core/diagnostics/app_logger.dart';
@@ -31,8 +32,9 @@ abstract interface class LocationSource {
   /// Opens the phone's settings, where [problem] is put right.
   Future<void> openSettings(LocationProblem problem);
 
-  /// Asks for permission if it is needed, then returns a rounded place.
-  /// Returns null when the person says no, or location is off. Call it only
+  /// Asks for permission if it is needed, then returns a rounded place. With
+  /// location off, Android with Google's services offers to switch it on.
+  /// Returns null when the person says no, or location stays off. Call it only
   /// from an action the person took.
   Future<PrayerPlace?> request();
 
@@ -56,17 +58,33 @@ class GeolocatorLocationSource implements LocationSource {
   /// Creates the source.
   const GeolocatorLocationSource();
 
+  /// How long a fix may take.
+  static const Duration _fixLimit = Duration(seconds: 15);
+
+  /// How long with location off at the tap: the system's question and a GPS
+  /// starting cold are inside it.
+  static const Duration _switchOnLimit = Duration(seconds: 60);
+
   @override
   Future<PrayerPlace?> request() => _asking();
 
   Future<PrayerPlace?> _asking({bool exact = false}) async {
     try {
-      if (!await Geolocator.isLocationServiceEnabled()) return null;
+      final on = await Geolocator.isLocationServiceEnabled();
+      // On Android, asking for a fix with location off shows Google's own
+      // «turn on location» dialog. Without Google's services (Huawei) the fix
+      // fails at once, and the app's notice leads to the settings instead.
+      if (!on && defaultTargetPlatform != TargetPlatform.android) return null;
       var permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
       }
-      return await _read(permission, preferFresh: true, exact: exact);
+      return await _read(
+        permission,
+        preferFresh: true,
+        exact: exact,
+        limit: on ? _fixLimit : _switchOnLimit,
+      );
     } on Object catch (error) {
       AppLogger.debug('Location request failed: ${error.runtimeType}');
       return null;
@@ -138,6 +156,7 @@ class GeolocatorLocationSource implements LocationSource {
     LocationPermission permission, {
     required bool preferFresh,
     bool exact = false,
+    Duration limit = _fixLimit,
   }) async {
     PrayerPlace placeOf(Position position) =>
         exact ? _exactPlaceOf(position) : _placeOf(position);
@@ -166,7 +185,7 @@ class GeolocatorLocationSource implements LocationSource {
           accuracy: preferFresh
               ? LocationAccuracy.high
               : LocationAccuracy.medium,
-          timeLimit: const Duration(seconds: 15),
+          timeLimit: limit,
         ),
       );
       final age = DateTime.now().difference(position.timestamp);
@@ -176,6 +195,9 @@ class GeolocatorLocationSource implements LocationSource {
         return placeOf(position);
       }
       return usableCache == null ? null : placeOf(usableCache);
+    } on LocationServiceDisabledException {
+      // Location is off and stayed off: an earlier fix is not an answer.
+      return null;
     } on Object {
       return usableCache == null ? null : placeOf(usableCache);
     }

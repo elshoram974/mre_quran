@@ -3786,3 +3786,12 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
   again if it gave up), at most every fifteen minutes in a release; an optional update is offered once for each newer
   build, a rule already known when the gate is made included; a required update arriving or being taken back leaves
   the app under it where it was.
+
+## D-238: A tap with location off lets Android ask to switch it on (2026-12-25)
+
+- **Asked (the owner):** Android's own dialog to switch location on, in place of being sent to the settings.
+- **Now:** from a tap (*Use my location*, a map's button) Android asks for the fix even with location off, so Google
+  Play services shows its dialog; the wait is then 60 seconds. Refused, or with no Google services (Huawei), the
+  app's notice and its settings button say what to do, as before. iOS is as before. The start-up read stays silent
+  (D-052, whose last sentence this replaces for Android).
+- **Not a new dependency:** `geolocator` already shows the dialog.
