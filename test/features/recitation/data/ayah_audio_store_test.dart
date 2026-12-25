@@ -213,6 +213,11 @@ void main() {
     final target = store(fetcher, idle: const Duration(minutes: 5));
     final token = AyahAudioToken();
     final save = target.save('r1', 1, 1, _url, token: token);
+    // The folder is made on the disk first, which a busy machine takes longer
+    // over than the event queue does: cancel only once the connection is open.
+    for (var waited = 0; waited < 200 && fetcher.opened.isEmpty; waited++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
     await pumpEventQueue();
     token.cancel();
     await expectLater(
