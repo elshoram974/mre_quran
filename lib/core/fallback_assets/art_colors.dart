@@ -65,17 +65,17 @@ abstract final class ArtColors {
   static const Color discPrayer = Color(0xFFDFF0E8);
 
   /// Disc prayer dark.
-  static const Color discPrayerDark = Color(0xFF2F544A);
+  static const Color discPrayerDark = Color(0xFF8FBFAF);
 
   /// Disc dhikr.
   static const Color discDhikr = Color(0xFFFBEDC6);
 
   /// Disc dhikr dark.
-  static const Color discDhikrDark = Color(0xFF514530);
+  static const Color discDhikrDark = Color(0xFFC9B583);
 
   /// Disc learning.
   static const Color discLearning = Color(0xFFE6E8F8);
 
   /// Disc learning dark.
-  static const Color discLearningDark = Color(0xFF3B4064);
+  static const Color discLearningDark = Color(0xFFA9AFD3);
 }

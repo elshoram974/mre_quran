@@ -36,11 +36,11 @@ COLOURS = {
     # The disc behind a picture, painted by the widget: one for each heading,
     # in the light theme and the dark.
     "discPrayer": "DFF0E8",
-    "discPrayerDark": "2F544A",
+    "discPrayerDark": "8FBFAF",
     "discDhikr": "FBEDC6",
-    "discDhikrDark": "514530",
+    "discDhikrDark": "C9B583",
     "discLearning": "E6E8F8",
-    "discLearningDark": "3B4064",
+    "discLearningDark": "A9AFD3",
 }
 # The first colour of a pair is the light one, at the top.
 GOLD = ("goldLight", "gold")
