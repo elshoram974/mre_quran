@@ -29,7 +29,7 @@ abstract final class ClipCuts {
   }
 
   /// The end of the file before [item]'s that is played just before it: the
-  /// first sound of its words, which the host cut late (D-236). Null when its
+  /// first sound of its words, which the host cut late (D-245). Null when its
   /// file begins with them.
   static ({int ayah, Duration start, Duration length})? lead(
     RecitationItem item,

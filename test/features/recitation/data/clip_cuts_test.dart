@@ -50,6 +50,23 @@ void main() {
     },
   );
 
+  test('a file cut late stops at its words, and the next one opens with what '
+      'it took (D-245)', () {
+    const cut = Duration(milliseconds: 17650);
+    const length = Duration(milliseconds: 348);
+
+    expect(ClipCuts.of(item('bukhatir', 2, 58)).end, cut);
+    expect(ClipCuts.lead(item('bukhatir', 2, 59)), (
+      ayah: 58,
+      start: cut,
+      length: length,
+    ));
+    // Nothing is taken from another surah, or given to a second half.
+    expect(ClipCuts.lead(item('bukhatir', 3, 1)), isNull);
+    expect(ClipCuts.lead(item('bukhatir', 2, 59, AyahHalf.second)), isNull);
+    expect(ClipCuts.lead(item('matroud', 37, 141)), isNull);
+  });
+
   test('the next file and another voice play whole', () {
     for (final other in [
       item('warsh-jazaery', 18, 24),

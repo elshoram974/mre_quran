@@ -3768,3 +3768,24 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
   phone's settings plans again.
 - **Not on iOS:** AlarmKit rings and snoozes by itself; the app is not told of an ignored one, so it cannot promise the
   automatic snooze there.
+
+## D-245: A word the file before took is given back (2026-12-25)
+
+- **Asked:** the owner heard ayahs that end by starting the next one (Bukhatir 2:58, Al-Budair 21:103, Matroud 15:39,
+  Al-Ajmi 34:51, Yasser Ad-Dussary 7:67) and asked for the end to be in the silence, for every reciter.
+- **Found:** every ayah file of the 30 EveryAyah reciters was measured. In thousands the words end, a silence follows,
+  and the file closes with 30 to 700 ms of the next ayah's first sound, which the next file then lacks. A check by
+  lengths and by edges alone had not shown it (D-175 looked for copies, and nothing is copied).
+- **Decision:** `LateCuts` (`data/late_cuts.dart`, generated) lists 3,535 such files: where the words are over, how much
+  follows, and the digital silence the next file begins with. The file is played up to the cut, and the next ayah opens
+  with that end of the file before it, as one source (`RecitationSource.lead`; `SourceLayout` keeps the engine's
+  indexes and positions those of the sources). No file is changed or hosted: thousands of repaired copies would not
+  fit the media host.
+- **Offline:** a saved ayah whose neighbour is not saved plays without the lead, never needing the network, and the
+  neighbour is saved for the next time.
+- **How one is listed:** a silence of at least 150 ms before the burst, and a transcription (MMS_FA, on the maker's
+  machine, nothing of it ships) that ends the same way with the burst cut off. 1,600 other candidates failed one of
+  the two and play whole.
+- **Also:** `minshawi-teacher` 43:26 held 43:25's words and 43:27 held 43:26's; both are served by the app (D-230).
+- **Not verified:** by ear, beyond the owner's five. A file that runs into the next with no silence between is not
+  found by this. The bundled lengths are still of the whole files.

@@ -18,7 +18,7 @@ sealed class RecitationSource {
 
   /// What is played just before this recording, as one with it: the first
   /// sound of its words, which the host left at the end of the file before it
-  /// (D-236). Null for nearly every recording.
+  /// (D-245). Null for nearly every recording.
   final RecitationLead? lead;
 
   /// The stretches of this recording that are not played.
@@ -88,7 +88,7 @@ final class NetworkRecitationSource extends RecitationSource {
   int get hashCode => Object.hash(uri, skips.length, start, end, lead);
 }
 
-/// A piece of another recording that opens one (D-236).
+/// A piece of another recording that opens one (D-245).
 @immutable
 class RecitationLead {
   /// Creates a lead of [length], played from [source].
