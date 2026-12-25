@@ -7,6 +7,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_directional_icon.dart';
 import '../../../core/widgets/app_group_card.dart';
+import '../../../core/widgets/app_label_value_row.dart';
 import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/app_tag.dart';
@@ -233,31 +234,33 @@ class _Fact extends StatelessWidget {
             horizontal: AppTokens.cardPadding,
             vertical: AppTokens.spaceMedium,
           ),
-          child: Row(
-            children: [
-              Expanded(child: Text(label, style: theme.textTheme.bodyLarge)),
-              const SizedBox(width: AppTokens.spaceMedium),
-              if (mark != null) ...[
-                IconTheme.merge(
-                  data: IconThemeData(
-                    size: AppTokens.iconMedium,
-                    color: theme.colorScheme.primary,
+          child: AppLabelValueRow(
+            label: Text(label, style: theme.textTheme.bodyLarge),
+            value: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (mark != null) ...[
+                  IconTheme.merge(
+                    data: IconThemeData(
+                      size: AppTokens.iconMedium,
+                      color: theme.colorScheme.primary,
+                    ),
+                    child: mark!,
                   ),
-                  child: mark!,
+                  const SizedBox(width: AppTokens.spaceTiny),
+                ],
+                Flexible(
+                  child: Text(
+                    value,
+                    textAlign: TextAlign.end,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: theme.colorScheme.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
-                const SizedBox(width: AppTokens.spaceTiny),
               ],
-              Flexible(
-                child: Text(
-                  value,
-                  textAlign: TextAlign.end,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),

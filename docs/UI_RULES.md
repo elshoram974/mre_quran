@@ -50,6 +50,14 @@ A page that explains (evidence, the prayer guide, a tafsir) reads in layers, so 
 1. Use window size classes: compact `<600`, medium `600–839`, expanded `>=840`. Branch on constraints, never device names.
 2. Compact and medium use the bottom tab bar; expanded uses the floating rail (`ExpandingNavRail`) and a constrained content column. A short window (under 480 high, a phone on its side) uses the rail at any width: a bar at its foot, under the reader's controls, would cover half the page (`ShellNavigation.bottomBarIn`, owner's report, 2026-12-01). Chrome that comes and goes over the Mushaf floats over it and never resizes the page; the pages and the reader's own floating bars start past the rail's room (`ChromeSideRoom`). In a reader row wide enough for it beside the page pills (about 920) the recitation player is docked in the bottom row beside the page pills, so it covers no more of the page than they do. A reciter's name is one line with an ellipsis, never broken.
 3. Use directional APIs only (`EdgeInsetsDirectional`, `AlignmentDirectional`, `TextAlign.start`/`end`).
+4. **Three things place words; set each one on purpose** (owner's rule, 2026-12-25).
+   - The direction (`Directionality`, from the language) says which side is the start. It decides first.
+   - `TextAlign` moves the lines only inside the `Text`'s own box. A box only as wide as its words shows no change,
+     so `TextAlign.end` alone never takes a short value to the end of a row.
+   - Where that box stands is its parent's business: `Align`, the cross axis of a `Column`, the main axis of a `Row`,
+     and `Expanded` or `Flexible`. A `Flexible` beside an `Expanded` is as narrow as its words and stops in the middle.
+   - A fact and its value are `AppLabelValueRow`. Test where the words land (`getRect` against the row's edge), in
+     Arabic and English, not which `TextAlign` was passed.
 
 ## 5. Loading and state
 
