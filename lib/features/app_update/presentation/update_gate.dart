@@ -38,7 +38,8 @@ class UpdateGate extends ConsumerStatefulWidget {
   ConsumerState<UpdateGate> createState() => _UpdateGateState();
 }
 
-class _UpdateGateState extends ConsumerState<UpdateGate> {
+class _UpdateGateState extends ConsumerState<UpdateGate>
+    with WidgetsBindingObserver {
   /// The newest build already offered in this session.
   int _offered = 0;
   bool _offering = false;
@@ -47,6 +48,8 @@ class _UpdateGateState extends ConsumerState<UpdateGate> {
   @override
   void initState() {
     super.initState();
+    // Made before the router below it, so it hears the system's back first.
+    WidgetsBinding.instance.addObserver(this);
     // What is already known when the gate is made counts too, and a newer
     // build published while the app is open is offered again.
     ref
@@ -64,12 +67,18 @@ class _UpdateGateState extends ConsumerState<UpdateGate> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _retry?.cancel();
     super.dispose();
   }
 
-  /// Offers the update once a session for each newer build, when the app is
-  /// up and nothing is open over the first screen.
+  /// Nothing under a required update is reached by the back button either.
+  @override
+  Future<bool> didPopRoute() async =>
+      ref.read(updateNeedProvider) == UpdateNeed.required;
+
+  /// Offers the update once a session for each newer build, over whatever
+  /// page is open, once the app is up.
   Future<void> _offer() async {
     if (_offering || !mounted) return;
     // Read each time: what was due may not be by now.
@@ -86,8 +95,7 @@ class _UpdateGateState extends ConsumerState<UpdateGate> {
         .currentState;
     if (!ref.read(startupReadyProvider) ||
         ref.read(pendingPolicyProvider) != null ||
-        navigator == null ||
-        navigator.canPop()) {
+        navigator == null) {
       _retry?.cancel();
       _retry = Timer(const Duration(seconds: 5), () => unawaited(_offer()));
       return;
@@ -128,24 +136,38 @@ class _UpdateGateState extends ConsumerState<UpdateGate> {
   }
 }
 
-/// Opens the app's page in the store this install came from; nothing when
-/// its address is not known yet.
-Future<void> openStore(WidgetRef ref) async {
+/// Opens the app's page in the store this install came from; false when its
+/// address is not known or nothing on the device could open it.
+Future<bool> openStore(WidgetRef ref) async {
   try {
     final store = await ref.read(appStoreProvider.future);
     final url = ref.read(storeUrlProvider(store));
-    if (url.isEmpty) return;
-    await ref.read(linkOpenerProvider).open(Uri.parse(url));
+    if (url.isEmpty) return false;
+    return await ref.read(linkOpenerProvider).open(Uri.parse(url));
   } on Object catch (error) {
     AppLogger.debug('Store not opened: ${error.runtimeType}');
+    return false;
   }
 }
 
-class _UpdateRequired extends ConsumerWidget {
+class _UpdateRequired extends ConsumerStatefulWidget {
   const _UpdateRequired();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_UpdateRequired> createState() => _UpdateRequiredState();
+}
+
+class _UpdateRequiredState extends ConsumerState<_UpdateRequired> {
+  /// Set when the store could not be opened: the screen then says how.
+  bool _unopened = false;
+
+  Future<void> _open() async {
+    final opened = await openStore(ref);
+    if (mounted) setState(() => _unopened = !opened);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -177,7 +199,7 @@ class _UpdateRequired extends ConsumerWidget {
                   ),
                   const SizedBox(height: AppTokens.spaceSmall),
                   Text(
-                    linked
+                    linked && !_unopened
                         ? l10n.updateRequiredBody
                         : l10n.updateRequiredByHand(l10n.appTitle),
                     textAlign: TextAlign.center,
@@ -188,7 +210,7 @@ class _UpdateRequired extends ConsumerWidget {
                   if (linked) ...[
                     const SizedBox(height: AppTokens.spaceLarge),
                     FilledButton.icon(
-                      onPressed: () => openStore(ref),
+                      onPressed: _open,
                       icon: const Icon(Icons.open_in_new),
                       label: Text(l10n.updateNow),
                     ),

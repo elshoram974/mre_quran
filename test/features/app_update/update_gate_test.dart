@@ -37,12 +37,15 @@ class _Live implements RemoteConfigSource {
 }
 
 class _Links implements LinkOpener {
+  _Links({this.works = true});
+
+  final bool works;
   final opened = <Uri>[];
 
   @override
   Future<bool> open(Uri uri) async {
     opened.add(uri);
-    return true;
+    return works;
   }
 }
 
@@ -150,6 +153,94 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('when the store cannot be opened, the screen says how to update, '
+      'and the button stays to try again', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          remoteConfigSourceProvider.overrideWithValue(
+            _Source(_rules({'min_build': 9})),
+          ),
+          appVersionProvider.overrideWith(
+            (ref) async => (version: '1.0.0', build: '3'),
+          ),
+          appStoreProvider.overrideWith((ref) async => AppStore.google),
+          linkOpenerProvider.overrideWithValue(_Links(works: false)),
+        ],
+        child: const MaterialApp(
+          locale: Locale('en'),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: UpdateGate(child: Scaffold(body: Text('the app'))),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    await tester.tap(find.text(l10n.updateNow));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.updateRequiredByHand(l10n.appTitle)), findsOneWidget);
+    expect(find.text(l10n.updateNow), findsOneWidget);
+  });
+
+  testWidgets('the offer comes over a page that is open, and a required update '
+      'holds the back button', (tester) async {
+    final source = _Live();
+    final navigator = GlobalKey<NavigatorState>();
+    final router = GoRouter(
+      navigatorKey: navigator,
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => const Scaffold(body: Text('first')),
+          routes: [
+            GoRoute(
+              path: 'open',
+              builder: (_, _) => const Scaffold(body: Text('second')),
+            ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          remoteConfigSourceProvider.overrideWithValue(source),
+          appVersionProvider.overrideWith(
+            (ref) async => (version: '1.0.0', build: '9'),
+          ),
+          appStoreProvider.overrideWith((ref) async => AppStore.google),
+          routerProvider.overrideWithValue(router),
+          startupReadyProvider.overrideWithValue(true),
+        ],
+        child: MaterialApp.router(
+          locale: const Locale('en'),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: router,
+          builder: (context, child) => UpdateGate(child: child!),
+        ),
+      ),
+    );
+    router.go('/open');
+    await tester.pumpAndSettle();
+    final l10n = lookupAppLocalizations(const Locale('en'));
+
+    source.publish(_rules({'current_version': 10, 'show_update': true}));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.updateAvailableTitle), findsOneWidget);
+
+    // Required while the offer is still up: it covers that too.
+    source.publish(_rules({'min_build': 10}));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.updateRequiredTitle), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/open');
+    expect(find.text(l10n.updateRequiredTitle), findsOneWidget);
+  });
 
   testWidgets('a required update with no store address says how, with no '
       'button that would do nothing', (tester) async {

@@ -3813,3 +3813,13 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
   stopped one fetches nothing; a stopped part that arrives is left for the app to unpack. Parts already on their
   way when the button is pressed (about 4 MB each) may still finish. Parts asked for by an earlier version have no
   such check.
+
+## D-241: The update covers everything, and the rules are fetched until they arrive (2026-12-25)
+
+- **Seen (the owner):** builds 8 and 9 asked for no update whatever was published.
+- **Cause:** the Firebase API keys in the app (Android and iOS) answer `API key expired`, so no build fetches
+  anything from Remote Config. The key is renewed in Google Cloud Console; no code can stand in for it.
+- **Also fixed:** a fetch that fails (a slow or dropped connection) is tried again after 5 s, 15 s, 1 min, then
+  every 5 min, and on each return to the app; the first fetch of a run ignores the fifteen-minute cache; the wait
+  is 30 s. The offered update shows over whatever page is open. A required one also holds the back button, and
+  says how to update by hand when the store cannot be opened.
