@@ -60,6 +60,10 @@ Future<bool> detectGoogleServices() async {
 
 /// Where OpenStreetMap's map tiles are fetched from. Tests override it with
 /// tiles that need no network.
+///
+/// A tile that cannot be had (no connection, the server refusing) is left
+/// blank and asked for again when next shown; left to throw, each one was
+/// reported to Crashlytics as a crash.
 final mapTileProviderProvider = Provider<TileProvider>(
-  (ref) => NetworkTileProvider(),
+  (ref) => NetworkTileProvider(silenceExceptions: true),
 );
