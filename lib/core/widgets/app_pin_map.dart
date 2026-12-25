@@ -160,6 +160,9 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
   /// The point under the pin, for the [AppPinMap.route] from it.
   late final ValueNotifier<MapPoint> _centre = ValueNotifier(widget.initial);
 
+  /// Where Google's map last said it was.
+  late MapPoint _target = widget.initial;
+
   /// Whether the map is moving, which lifts the pin.
   final ValueNotifier<bool> _moving = ValueNotifier(false);
 
@@ -170,6 +173,7 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
 
   void _rested() {
     _moving.value = false;
+    if (_usesGoogle ?? false) _centre.value = _target;
     widget.onIdle?.call();
   }
 
@@ -420,7 +424,9 @@ class _AppPinMapState extends ConsumerState<AppPinMap> {
         latitude: position.target.latitude,
         longitude: position.target.longitude,
       );
-      _centre.value = target;
+      _target = target;
+      // Without a route, a move builds nothing again.
+      if (widget.route != null) _centre.value = target;
       widget.onMove?.call(target);
     },
     onCameraIdle: _rested,

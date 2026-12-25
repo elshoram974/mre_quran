@@ -90,12 +90,13 @@ void main() {
             ) as osm.PolylineLayer).polylines.single.points.first.latitude;
       expect(start(), closeTo(30, 0.001));
       expect(find.byKey(mark), findsOneWidget);
-      // Google's map says where it moved through its own callback.
-      if (!usesGoogle) {
+      if (usesGoogle) {
+        maps.pan(const google.LatLng(25, 31));
+      } else {
         await controller.moveTo((latitude: 25, longitude: 31), 14);
-        await tester.pumpAndSettle();
-        expect(start(), closeTo(25, 0.001));
       }
+      await tester.pumpAndSettle();
+      expect(start(), closeTo(25, 0.001));
       expect(tester.takeException(), isNull);
     });
   }
