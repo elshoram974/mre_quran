@@ -3818,7 +3818,10 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
 
 - **Seen (the owner):** builds 8 and 9 asked for no update whatever was published.
 - **Cause:** the Firebase API keys in the app (Android and iOS) answer `API key expired`, so no build fetches
-  anything from Remote Config. The key is renewed in Google Cloud Console; no code can stand in for it.
+  anything from Remote Config. Google refuses the key itself (deleted, replaced or given an end date): it is looked
+  for in Google Cloud Console, under Credentials. Restored, the builds already installed work again. A new key is a
+  store release, not a patch: it goes in `google-services.json`, `GoogleService-Info.plist` and
+  `firebase_options.dart`, and `Firebase.initializeApp` refuses options that differ from the native files.
 - **Also fixed:** a fetch that fails (a slow or dropped connection) is tried again after 5 s, 15 s, 1 min, then
   every 5 min, and on each return to the app; the first fetch of a run ignores the fifteen-minute cache; the wait
   is 30 s. The offered update shows over whatever page is open. A required one also holds the back button, and
@@ -3832,3 +3835,10 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
   allowed), and on the large map only while the pin rests there. A saved or chosen place says it is not where the
   person is and offers to update. The line is drawn down to 3 m from the Kaaba, the Qibla's maps stand closer near
   it (to zoom 19), and within 500 m the page says a small location error turns the direction.
+
+## D-243: A failed reading download is asked for again while the app is open (2026-12-25)
+
+- **Asked (the owner):** what happens when a download fails on a slow connection.
+- **Before:** after each part's three tries the reading rested until the app was come back to or run again.
+- **Now:** it is also asked for again after 15 s, 1 min and 5 min, counted afresh once a part arrives or the person
+  asks; a pause, a stop or a delete ends it.

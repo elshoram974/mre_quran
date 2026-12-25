@@ -1086,6 +1086,49 @@ void main() {
     expect(await isStoppedPart(part(request), root), isFalse);
   });
 
+  test('a failed download is asked for again while the app is open, a few '
+      'times, and never once stopped', () async {
+    final before = MushafPack.retryDelays;
+    addTearDown(() => MushafPack.retryDelays = before);
+    MushafPack.retryDelays = const [
+      Duration(milliseconds: 30),
+      Duration(milliseconds: 60),
+    ];
+    Future<void> rest() =>
+        Future<void>.delayed(const Duration(milliseconds: 400));
+    Future<void> failAll() async {
+      for (final path in [...downloader.running[group]!]) {
+        downloader.finish(group, path, ok: false);
+      }
+    }
+
+    await progress();
+    await pack().start(_text);
+    downloader.enqueued.clear();
+    for (var tried = 0; tried < 2; tried++) {
+      await failAll();
+      await until(() => downloader.enqueued.isNotEmpty);
+      expect(downloader.enqueued, isNotEmpty, reason: 'try $tried');
+      await until(() => downloader.running[group] != null);
+      await rest();
+      downloader.enqueued.clear();
+    }
+    // Its limit reached, it rests.
+    await failAll();
+    await rest();
+    expect(downloader.enqueued, isEmpty);
+    expect((await progress()).failed, isTrue);
+
+    // Asked for by hand, then stopped as the retry waits.
+    await pack().start(_text);
+    await failAll();
+    await until(() => container.read(packFailureProvider) != null);
+    await pack().cancel();
+    downloader.enqueued.clear();
+    await rest();
+    expect(downloader.enqueued, isEmpty);
+  });
+
   test('a part that fails while the download is being stopped is no '
       'failure', () async {
     await progress();

@@ -292,6 +292,20 @@ class MushafPack extends AsyncNotifier<PackProgress> {
   @visibleForTesting
   static Duration settleDelay = const Duration(milliseconds: 1200);
 
+  /// The waits before a download that failed is asked for again while the app
+  /// is open. After the last it rests until the app is come back to.
+  @visibleForTesting
+  static List<Duration> retryDelays = const [
+    Duration(seconds: 15),
+    Duration(minutes: 1),
+    Duration(minutes: 5),
+  ];
+
+  Timer? _retrying;
+
+  /// The tries in a row that brought nothing.
+  int _retries = 0;
+
   /// How often a stopped download's notification is taken down.
   @visibleForTesting
   static Duration dismissDelay = const Duration(seconds: 3);
@@ -370,6 +384,7 @@ class MushafPack extends AsyncNotifier<PackProgress> {
     _halted = false;
     _failed = false;
     _noInternet = false;
+    _retries = 0;
     final results = _downloader.results.listen(_onResult);
     final transfers = _downloader.transfers.listen(_onTransfer);
     final stops = _downloader.stops.listen((stop) => unawaited(_onStop(stop)));
@@ -392,6 +407,7 @@ class MushafPack extends AsyncNotifier<PackProgress> {
       stops.cancel();
       lifecycle.dispose();
       _timer?.cancel();
+      _retrying?.cancel();
       _dismissing?.cancel();
     });
     // Before the downloader is first asked anything, which has it try again
@@ -575,10 +591,25 @@ class MushafPack extends AsyncNotifier<PackProgress> {
     if (!ref.mounted || before == null) return;
     state = AsyncData(progress);
     if (progress.failed && !progress.active && !before.failed) {
+      _retryLater();
       ref
           .read(packFailureProvider.notifier)
           ._tell(edition, noInternet: progress.noInternet);
     }
+  }
+
+  /// Asks again in a while for what a failed download did not bring: a slow
+  /// or dropped connection should not end it for good.
+  void _retryLater() {
+    _retrying?.cancel();
+    if (_retries >= retryDelays.length) return;
+    _retrying = Timer(retryDelays[_retries], () {
+      if (!ref.mounted || _halted || !(state.value?.failed ?? false)) return;
+      // Still unpacking what did arrive: asked once that is done.
+      if (state.value?.installing ?? false) return _retryLater();
+      _retries++;
+      unawaited(_takeUp());
+    });
   }
 
   /// Reads the state afresh and shows it. When a download started or
@@ -650,6 +681,7 @@ class MushafPack extends AsyncNotifier<PackProgress> {
     // A part that fails while the download is being stopped is no failure.
     if (!result.ok && (_halted || _stopping != null)) return;
     if (result.ok) {
+      _retries = 0;
       _transfers[result.path] = 1;
       _unanswered = false;
     } else {
@@ -785,6 +817,9 @@ class MushafPack extends AsyncNotifier<PackProgress> {
   }) async {
     final current = state.value;
     if (current == null || current.active || current.installing) return;
+    // Asked for by the person, the tries begin again.
+    if (ask) _retries = 0;
+    _retrying?.cancel();
     _run++;
     _paused = false;
     _halted = false;
@@ -928,6 +963,8 @@ class MushafPack extends AsyncNotifier<PackProgress> {
   /// on starts from.
   void _showStopped({required bool paused}) {
     _halted = true;
+    _retrying?.cancel();
+    _retries = 0;
     _transfers.clear();
     _sizes.clear();
     _ended.clear();
