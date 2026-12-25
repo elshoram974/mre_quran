@@ -3847,5 +3847,5 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
 
 - **Asked (the owner):** choose GitHub or Codemagic for an iOS release, Codemagic unless said otherwise.
 - **Now:** `ios_builder` in «Release & Deploy». The GitHub job repeats codemagic.yaml with the same signing tools
-  (`codemagic-cli-tools`), so both make the same release.
+  (`codemagic-cli-tools`). Both take an Xcode 27, not necessarily the same one. No release has been made from it yet.
 - **Cost:** a private repository's Mac minute counts as ten, so Codemagic stays the default.

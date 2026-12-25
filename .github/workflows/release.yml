@@ -312,7 +312,8 @@ jobs:
     name: iOS (GitHub)
     needs: verify
     if: github.event_name == 'workflow_dispatch' && inputs.ios && inputs.ios_builder == 'github'
-    runs-on: macos-26
+    # Xcode 27, as Codemagic's `xcode: latest`; neither is held to one release.
+    runs-on: xcode-27
     timeout-minutes: 90
     env:
       APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
