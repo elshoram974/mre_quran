@@ -394,10 +394,26 @@ def adhkar_worry():
         "M 32 56 C 14 44 6 34 6 23 C 6 15 12 9 20 9 C 26 9 30 12 32 17 "
         "C 34 12 38 9 44 9 C 52 9 58 15 58 23 C 58 34 50 44 32 56 Z"
     )
+    # A heart in a bandage wound once across it: one slanted band, so nothing
+    # in it can be read as a cross.
     return [
         path(heart, CORAL),
-        rect(28, 20, 8, 22, 2.5, "white"),
-        rect(21, 27, 22, 8, 2.5, "white"),
+        path("M 5 30 L 56 12 L 60 24 L 11 42 Z", PAPER),
+        circle(27, 28.5, 1.8, "gold"),
+        circle(33, 26.5, 1.8, "gold"),
+        circle(39, 24.3, 1.8, "gold"),
+    ]
+
+
+def adhkar_ruqya():
+    # The Mushaf, closed, and what is recited from it.
+    return [
+        rect(9, 8, 36, 48, 5, TEAL),
+        rect(14, 46, 31, 7, 1.5, PAPER),
+        circle(29, 27, 11, GOLD),
+        path(star(29, 27, 8, 4.5), PAPER),
+        stroke("M 50 23 C 54 28 54 36 50 41", "gold", 3.5),
+        stroke("M 55 17 C 62 26 62 38 55 47", "gold", 3.5),
     ]
 
 
@@ -574,6 +590,7 @@ FOLDERS = {
         adhkar_prayer,
         adhkar_home,
         adhkar_worry,
+        adhkar_ruqya,
         adhkar_janaza,
         adhkar_weather,
         adhkar_social,

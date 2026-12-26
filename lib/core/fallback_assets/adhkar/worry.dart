@@ -20,12 +20,18 @@ void paintAdhkarWorry(Canvas canvas) {
     ArtColors.coralLight,
     ArtColors.coral,
   );
-  canvas.drawRRect(
-    RRect.fromLTRBR(28, 20, 36, 42, const Radius.circular(2.5)),
-    artFill(ArtColors.white),
+  artShadedPath(
+    canvas,
+    Path()
+      ..moveTo(5, 30)
+      ..lineTo(56, 12)
+      ..lineTo(60, 24)
+      ..lineTo(11, 42)
+      ..close(),
+    ArtColors.white,
+    ArtColors.cream,
   );
-  canvas.drawRRect(
-    RRect.fromLTRBR(21, 27, 43, 35, const Radius.circular(2.5)),
-    artFill(ArtColors.white),
-  );
+  canvas.drawCircle(const Offset(27, 28.5), 1.8, artFill(ArtColors.gold));
+  canvas.drawCircle(const Offset(33, 26.5), 1.8, artFill(ArtColors.gold));
+  canvas.drawCircle(const Offset(39, 24.3), 1.8, artFill(ArtColors.gold));
 }

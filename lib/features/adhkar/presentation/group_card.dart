@@ -26,7 +26,7 @@ class GroupCard extends ConsumerWidget {
     final digits = ref.watch(digitsFormatterProvider);
     final title = group.title(Localizations.localeOf(context).languageCode);
     final subtitle = context.l10n.adhkarListCount(count, digits(count));
-    final picture = AdhkarPicture.values.byName(group.icon.name);
+    final picture = AdhkarPicture.of(group);
     return AppArtTile(
       asset: picture.asset,
       draw: picture.draw,

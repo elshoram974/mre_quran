@@ -128,6 +128,8 @@ class Reciter {
     required this.kbps,
     this.style = ReciterStyle.murattal,
     this.basmalaFile,
+    this.basmalaInFirstAyah = false,
+    this.basmalaAddedLater = false,
     this.mirrors = const <ClipMirror>[],
     this.recording,
   });
@@ -158,6 +160,18 @@ class Reciter {
   /// File under [folder] holding the basmala spoken at a surah start, or null
   /// when the reciter has none.
   final String? basmalaFile;
+
+  /// Whether the basmala is said inside each surah's first file. It is then
+  /// played from that file, up to where it ends ([OpeningBasmalas]), and the
+  /// ayah from there, so it is a step of its own as with other reciters.
+  final bool basmalaInFirstAyah;
+
+  /// Whether [basmalaFile] was given to this reciter after surahs of theirs
+  /// could be downloaded without it.
+  final bool basmalaAddedLater;
+
+  /// Whether a surah can open with a basmala of its own.
+  bool get hasBasmalaRecording => basmalaFile != null || basmalaInFirstAyah;
 
   /// Where else the recordings are, in the order to ask. Empty when no other
   /// host was found to carry them.

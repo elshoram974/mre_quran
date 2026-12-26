@@ -21,7 +21,8 @@ Drawn for this app in `tool/build_tool_art.py`, which writes them and their Dart
 | `adhkar_art/wake.vec` | 0c66a5d519eb4b1882b123e7cbda79bfe2a490daa9e0b2c4aa48401602fd305a |
 | `adhkar_art/prayer.vec` | 535fc283a435b107d09cd1f69d27e5cac7c377459d3e8a21e23cc3da12f12d24 |
 | `adhkar_art/home.vec` | 28dae5fdb540a8514efb9e7c38112cb2fa2b491c26e4bddb152bf5ed43eacc61 |
-| `adhkar_art/worry.vec` | c422941be353194660a872f964d49ec297ef8c1740ea10449aba512d6c39b250 |
+| `adhkar_art/worry.vec` | c26a94d1755eb7098aae94c23153adab0f7d63c0455e7f517449eaf7d6f5b587 |
+| `adhkar_art/ruqya.vec` | 68152549db2627f3ebc2ffa2e389f252168c9bbf767686dad6fbd8d57da64d67 |
 | `adhkar_art/janaza.vec` | 20b53dd75b3d3985f48c17787edab2e416fc54e67f06a7a736601c55587c073d |
 | `adhkar_art/weather.vec` | 5aece5d6d7dd4c5bb56129649d4a6e6077f858ce6f2af790674bc6ec258d6513 |
 | `adhkar_art/social.vec` | 313eff86cea1800c9154c2f740c9bb9f78d39de93d9280b4b3e4c9ab6c408f13 |

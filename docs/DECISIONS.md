@@ -3923,26 +3923,36 @@ The owner's requests.
 - **Found:** every ayah file of the 30 EveryAyah reciters was measured. In thousands the words end, a silence follows,
   and the file closes with 30 to 700 ms of the next ayah's first sound, which the next file then lacks. A check by
   lengths and by edges alone had not shown it (D-175 looked for copies, and nothing is copied).
-- **Decision:** `LateCuts` (`data/late_cuts.dart`, generated) lists 3,535 such files: where the words are over, how much
+- **Decision:** `LateCuts` (`data/late_cuts.dart`, generated) lists 4,085 such files: where the words are over, how much
   follows, and the digital silence the next file begins with. The file is played up to the cut, and the next ayah opens
   with that end of the file before it, as one source (`RecitationSource.lead`; `SourceLayout` keeps the engine's
   indexes and positions those of the sources). No file is changed or hosted: thousands of repaired copies would not
   fit the media host.
 - **Offline:** a saved ayah whose neighbour is not saved plays without the lead, never needing the network, and the
   neighbour is saved for the next time.
-- **How one is listed:** a silence of at least 150 ms before the burst, and a transcription (MMS_FA, on the maker's
-  machine, nothing of it ships) that ends the same way with the burst cut off. 1,600 other candidates failed one of
-  the two and play whole.
+- **How one is listed:** a silence and then a burst at the end of the file (5,135 files), then the last words of the
+  ayah and the first of the next aligned with the sound (MMS_FA forced alignment, on the maker's machine; nothing of
+  it ships). 3,501 passed a silence of 150 ms and an unchanged transcription and the alignment did not say the burst
+  is the ayah's own; 584 more were taken where two alignments, of two words and of four, put the next word inside the
+  file at one place. 812 others hold no word of the next ayah, and about 200 stayed unsure and play whole.
+- **The Warsh basmalas:** Yassin Al-Jazaery says it inside each surah's first file (all 112), so a repeated first
+  ayah repeated it. It is now a step of its own from that file (`OpeningBasmalas`, `Reciter.basmalaInFirstAyah`).
+  Ibrahim Al-Dosary's files say none, so his Al-Fatiha 1 is played before each surah; a surah saved before this
+  plays without it offline until that file is had.
 - **Also:** `minshawi-teacher` 43:26 held 43:25's words and 43:27 held 43:26's; both are served by the app (D-230).
 - **Not verified:** by ear, beyond the owner's five. A file that runs into the next with no silence between is not
   found by this. The bundled lengths are still of the whole files.
+- **Surah recordings:** the starts that lie in speech, a sample of the rest, and all of `warsh-abdulbasit-surah`
+  were aligned the same way. 151 starts were moved (145 of them Abdul-Basit's, most where the next ayah had already
+  begun; Shu'ba 2:2, 3:2 and 28:2 cut ayah 1 short). They are in `TimingFixes`, applied over the timing files, so
+  that they can ship in a patch.
 
 ## D-252: One style of tile, and a mini player that moves (2026-12-25)
 
 - **Owner's report:** the Tools tab had pictures while the adhkar pages kept the old icon tiles.
 - **Tiles:** every browsing grid is `AppArtTile` (`docs/UI_RULES.md` §2). The adhkar and duas sections and the Listen
   tab's modes and quick starts got pictures of their own, drawn by `tool/build_tool_art.py` like the tools'. No
-  picture shows a living being. The new assets arrive with the next store release; a patched phone sees the drawings.
+  picture shows a living being. No shape may be read as a cross (owner's request): the worry heart
+  wears one slanted bandage. Ruqyah has a picture of its own, told by its group's id, as the catalogue is an asset. The new assets arrive with the next store release; a patched phone sees the drawings.
 - **Mini player:** it folds only after 64 px read down and is full again after 40 px back up (owner's request, not to
   react to every touch). Play or pause glides between its two places; with animations off it jumps.
-

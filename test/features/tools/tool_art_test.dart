@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/core/fallback_assets/fallback_art.dart';
 import 'package:mre_quran/core/widgets/app_art.dart';
+import 'package:mre_quran/features/adhkar/domain/adhkar_collection.dart';
 import 'package:mre_quran/features/adhkar/presentation/adhkar_art.dart';
 import 'package:mre_quran/features/recitation/presentation/listen_art.dart';
 import 'package:mre_quran/features/tools/presentation/tool_art.dart';
@@ -123,4 +124,12 @@ Future<Uint8List> _pixels(void Function(Canvas canvas) draw) async {
   final data = (await image.toByteData())!;
   image.dispose();
   return data.buffer.asUint8List();
+
+  test('ruqyah has its own picture, told by its group', () {
+    AdhkarPicture of(String id) => AdhkarPicture.of(
+      AdhkarGroup(id: id, titles: const {'ar': 'x'}, icon: AdhkarIcon.worry),
+    );
+    expect(of('ruqya'), AdhkarPicture.ruqya);
+    expect(of('hardship'), AdhkarPicture.worry);
+  });
 }

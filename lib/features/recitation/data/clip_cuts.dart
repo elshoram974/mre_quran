@@ -1,5 +1,6 @@
 import '../domain/recitation_item.dart';
 import 'late_cuts.dart';
+import 'opening_basmalas.dart';
 
 /// Which part of a reciter's file is played, where it is not all of it
 /// (D-175). The files are not changed.
@@ -20,13 +21,26 @@ abstract final class ClipCuts {
     final end = _ends[key] ?? late?.cut;
     final split = item.half == null ? null : _splits[key];
     if (split == null) {
-      final skip = _lateBefore(item)?.skip ?? Duration.zero;
+      final skip =
+          _basmalaEnd(item) ?? _lateBefore(item)?.skip ?? Duration.zero;
       return (start: skip == Duration.zero ? null : skip, end: end);
     }
     return item.half == AyahHalf.first
         ? (start: null, end: split)
         : (start: split, end: end);
   }
+
+  /// The part of [item]'s file that is its basmala: all of a file of its own,
+  /// or the opening of a first ayah's file that says both.
+  static ({Duration? start, Duration? end}) ofBasmala(RecitationItem item) =>
+      (start: null, end: _basmalaEnd(item));
+
+  /// Where the basmala ends in [item]'s own file, when the item says it as a
+  /// step of its own.
+  static Duration? _basmalaEnd(RecitationItem item) =>
+      item.hasBasmala && item.reciter.basmalaInFirstAyah
+      ? OpeningBasmalas.end(item.reciterId, item.surah)
+      : null;
 
   /// The end of the file before [item]'s that is played just before it: the
   /// first sound of its words, which the host cut late (D-251). Null when its

@@ -6,14 +6,17 @@ import '../../../core/fallback_assets/adhkar/prayer.dart';
 import '../../../core/fallback_assets/adhkar/home.dart';
 import '../../../core/fallback_assets/adhkar/worry.dart';
 import '../../../core/fallback_assets/adhkar/janaza.dart';
+import '../../../core/fallback_assets/adhkar/ruqya.dart';
 import '../../../core/fallback_assets/adhkar/weather.dart';
 import '../../../core/fallback_assets/adhkar/social.dart';
 import '../../../core/fallback_assets/adhkar/travel.dart';
 import '../../../core/fallback_assets/adhkar/virtue.dart';
 import '../../../core/fallback_assets/adhkar/generic.dart';
 import '../../../core/fallback_assets/fallback_art.dart';
+import '../domain/adhkar_collection.dart';
 
-/// The picture of a group of adhkar or duas, named as its [AdhkarIcon] is.
+/// The picture of a group of adhkar or duas: named as its [AdhkarIcon] is,
+/// but for a group with a picture of its own.
 enum AdhkarPicture {
   /// Morning.
   sunrise(paintAdhkarSunrise),
@@ -36,6 +39,9 @@ enum AdhkarPicture {
   /// Worry, hardship, and illness.
   worry(paintAdhkarWorry),
 
+  /// Ruqyah, which shares its icon with worry and illness.
+  ruqya(paintAdhkarRuqya),
+
   /// The funeral.
   janaza(paintAdhkarJanaza),
 
@@ -55,6 +61,11 @@ enum AdhkarPicture {
   generic(paintAdhkarGeneric);
 
   const AdhkarPicture(this.draw);
+
+  /// The picture of [group]. Told by the group's id where it has one of its
+  /// own: the catalogue is an asset, which a patch cannot change.
+  factory AdhkarPicture.of(AdhkarGroup group) =>
+      values.asNameMap()[group.id == ruqya.name ? group.id : group.icon.name]!;
 
   /// Draws it where the asset is missing.
   final ArtDrawing draw;
