@@ -42,6 +42,8 @@ jobs:
       - name: Build
         working-directory: app
         run: flutter pub get && flutter build apk --profile --target-platform android-x64
+      - name: ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && ffmpeg -version | head -1
       - name: KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
