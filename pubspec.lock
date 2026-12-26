@@ -904,8 +904,8 @@ packages:
     dependency: "direct main"
     description:
       path: just_audio
-      ref: dcfa648b3f8698fec302e3636d528669de802a09
-      resolved-ref: dcfa648b3f8698fec302e3636d528669de802a09
+      ref: a5207e1eaa30ca38b1ae071591ae6ed1166c5c15
+      resolved-ref: a5207e1eaa30ca38b1ae071591ae6ed1166c5c15
       url: "https://github.com/elshoram974/just_audio"
     source: git
     version: "0.10.6"
