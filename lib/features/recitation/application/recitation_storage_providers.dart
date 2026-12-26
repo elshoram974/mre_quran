@@ -138,9 +138,16 @@ final heardSurahsProvider = FutureProvider.autoDispose<List<HeardSurah>>((
     reciters: reciters,
     durationsOf: (reciter) => ref.read(durationTableProvider(reciter).future),
   );
+  for (final MapEntry(key: id, value: (error, stack)) in job.unloaded.entries) {
+    AppLogger.recovered(error, stack, 'Recitation: $id has no timings');
+  }
   final found = await runner(heardSurahsWork(job));
   for (final id in found.failed) {
-    AppLogger.debug('Recitation: $id has no timings');
+    AppLogger.recovered(
+      StateError('unreadable timings'),
+      StackTrace.current,
+      'Recitation: $id has no timings',
+    );
   }
   return found.surahs;
 });

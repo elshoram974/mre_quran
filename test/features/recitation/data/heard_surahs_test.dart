@@ -48,6 +48,49 @@ void main() {
     );
   });
 
+  test('a surah with its own bit rate is timed by it', () async {
+    final husary = RecitersCatalogue.byId('qalon-husary')!;
+    // 224 kbps for this surah, where the others are 128.
+    final rate = husary.kbpsOf(39);
+    expect(rate, isNot(husary.kbps));
+    final minute = rate * 125 * 60;
+    final out = heardSurahsOf(
+      await job([
+        (
+          url: surahRecordingUri(husary, 39),
+          bytes: minute,
+          complete: false,
+          lastUsed: DateTime(2026),
+          ranges: [(start: 0, end: minute)],
+          length: null,
+        ),
+      ]),
+    );
+    final part = out.surahs.single.parts.single;
+    expect(part.to.inSeconds, closeTo(60, 2));
+  });
+
+  test(
+    'a surah the app hosts is listed when it is all that was heard',
+    () async {
+      var hosted = 0;
+      for (final reciter in reciters) {
+        for (final surah in reciter.recording!.hosted.keys) {
+          final out = heardSurahsOf(
+            await job([kept(surahRecordingUri(reciter, surah))]),
+          );
+          expect(
+            [for (final row in out.surahs) (row.reciterId, row.surah)],
+            [(reciter.id, surah)],
+            reason: '${reciter.id} $surah',
+          );
+          hosted++;
+        }
+      }
+      expect(hosted, isPositive);
+    },
+  );
+
   test('a file kept from the second address is listed', () async {
     final mirrored = [
       for (final reciter in reciters)
