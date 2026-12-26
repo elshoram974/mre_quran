@@ -130,4 +130,30 @@ void main() {
     expect((between - from).distance, greaterThan(20));
     expect((between - to).distance, greaterThan(20));
   });
+
+  testWidgets('a little scroll back up does not fill it', (tester) async {
+    await _pump(tester);
+    final full = _size(tester);
+    await _down(tester);
+    final small = _size(tester);
+    await tester.dragFrom(const Offset(200, 400), const Offset(0, 30));
+    await _settle(tester);
+    expect(_size(tester), small);
+    await tester.dragFrom(const Offset(200, 400), const Offset(0, 100));
+    await _settle(tester);
+    expect(_size(tester), full);
+  });
+
+  testWidgets('a new recitation starts the count again', (tester) async {
+    final h = await _pump(tester);
+    final full = _size(tester);
+    await _down(tester);
+    unawaited(h.controller.stop());
+    await _settle(tester);
+    unawaited(h.controller.playFromAyah(const AyahRef(1, 1)));
+    await _settle(tester);
+    await tester.dragFrom(const Offset(200, 500), const Offset(0, -45));
+    await _settle(tester);
+    expect(_size(tester), full);
+  });
 }

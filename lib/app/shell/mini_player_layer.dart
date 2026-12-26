@@ -190,6 +190,8 @@ class _MiniPlayerLayerState extends ConsumerState<MiniPlayerLayer>
     _shown = shown;
     if (!shown) {
       _compact = false;
+      _way = ScrollDirection.idle;
+      _travel = 0;
       _report(0);
     }
     // Why a recording failed is read whole, with its retry.

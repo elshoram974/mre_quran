@@ -12,6 +12,7 @@ import '../../../core/widgets/app_art_tile.dart';
 import '../../../core/widgets/app_late.dart';
 import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_tile_card.dart';
+import '../../../core/widgets/app_tile_grid.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../quran_index/application/quran_metadata_provider.dart';
 import '../../quran_index/domain/quran_metadata.dart';
@@ -360,36 +361,22 @@ class _QuickStarts extends ConsumerWidget {
         () => controller.playHafsAyah(2, 255),
       ),
     ];
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // Two across on a phone, four on a wider window.
-        final columns =
-            WindowSize.fromWidth(constraints.maxWidth) == WindowSize.compact
-            ? 2
-            : 4;
-        final width =
-            (constraints.maxWidth - AppTokens.spaceSmall * (columns - 1)) /
-            columns;
-        return Wrap(
-          spacing: AppTokens.spaceSmall,
-          runSpacing: AppTokens.spaceSmall,
-          children: [
-            for (final (kind, label, picture, onTap) in tiles)
-              SizedBox(
-                width: width,
-                child: AppArtTile(
-                  key: ValueKey(kind),
-                  asset: picture.asset,
-                  draw: picture.draw,
-                  disc: ArtDisc.dhikr,
-                  label: label,
-                  spoken: l10n.listenQuickLabel(label),
-                  onTap: onTap,
-                ),
-              ),
-          ],
-        );
-      },
+    // Two across on a phone, four on a wider window.
+    return AppTileGrid(
+      columns: (size) => size == WindowSize.compact ? 2 : 4,
+      equalHeights: true,
+      children: [
+        for (final (kind, label, picture, onTap) in tiles)
+          AppArtTile(
+            key: ValueKey(kind),
+            asset: picture.asset,
+            draw: picture.draw,
+            disc: ArtDisc.dhikr,
+            label: label,
+            spoken: l10n.listenQuickLabel(label),
+            onTap: onTap,
+          ),
+      ],
     );
   }
 }

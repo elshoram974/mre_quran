@@ -459,9 +459,11 @@ class _FadeIn extends StatelessWidget {
     duration: MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : AppTokens.motionMedium,
-    curve: Curves.easeIn,
+    // Late, so the words are not drawn over play or pause on its way.
+    curve: const Interval(0.6, 1, curve: Curves.easeIn),
+    // Read out from the start, though not yet seen.
     builder: (context, opacity, child) =>
-        Opacity(opacity: opacity, child: child),
+        Opacity(opacity: opacity, alwaysIncludeSemantics: true, child: child),
     child: child,
   );
 }
