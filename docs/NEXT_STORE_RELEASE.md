@@ -8,7 +8,8 @@
 فلا تُصنع ولا تُعدّل أي صورة باليد.
 
 - [ ] `listening`: شكل المشغّل الصغير تغيّر.
-- [ ] `reciters`: صفحة «استماع» تغيّرت (كارت التشغيل وأزراره).
+- [ ] `reciters`: صفحة «استماع» تغيّرت (كارت التشغيل وأزراره، وصور «السيارة» و«النوم» و«ابدأ بسرعة»).
+- [ ] أي لقطة للأذكار أو الأدعية: أقسامها صارت بالصور.
 - [ ] صفحة «أدوات» برسوماتها الجديدة ليست ضمن الصور: قرار هل تُضاف (لقطة في
       `integration_test/store_screenshots_test.dart` وعنوانها في `tool/store_assets/manifest.json`).
 - [ ] مراجعة باقي اللقطات بالنظر بعد التصوير، وأي تعديلات دُمجت من جلسات أخرى.
@@ -33,4 +34,7 @@ tool/store_screenshots.py appgallery
 - [ ] رفع `version` في `pubspec.yaml` (بعد نشر آخر patch على `1.1.7+9`، لا قبله).
 - [ ] كتابة ملاحظات الإصدار في `android/fastlane/metadata/android/*/changelogs/` وما يقابلها لـ iOS.
 - [ ] `python3 tool/validate_store_metadata.py` يخرج 0.
-- [ ] الإصدار الجديد هو الذي يوصل `assets/tools/*.vec`؛ الـ patch يعرض رسم الـ Dart فقط.
+- [ ] الإصدار الجديد هو الذي يوصل `assets/tools/` و`assets/adhkar_art/` و`assets/listen_art/`؛ الـ patch يعرض رسم
+  الـ Dart فقط.
+- [ ] بعد نشر الإصدار وانتهاء الـ patch على `1.1.7+9`: قرار حذف رسوم الـ Dart من `lib/core/fallback_assets/`
+  (أو حذف ملفات الـ `.vec` والإبقاء على الرسم)، وتعديل قاعدة الصور في `AGENTS.md`.
