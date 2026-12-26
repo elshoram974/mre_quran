@@ -10,6 +10,7 @@ import '../../../core/features/app_feature.dart';
 import '../../../core/features/features_provider.dart';
 import '../../../core/network/network_status.dart';
 import '../../../core/diagnostics/app_logger.dart';
+import '../../../core/remote_config/remote_values_provider.dart';
 import '../../mushaf/application/svg_page_providers.dart';
 import '../../quran_index/application/quran_metadata_provider.dart';
 import '../../quran_index/domain/quran_metadata.dart';
@@ -17,6 +18,7 @@ import '../../quran_text/application/quran_text_providers.dart';
 import '../../settings/application/digits_provider.dart';
 import '../../settings/application/settings_provider.dart';
 import '../data/ayah_audio_fetcher.dart';
+import '../data/ayah_clip_url.dart';
 import '../domain/clip_map.dart';
 import '../domain/last_played.dart';
 import '../domain/playlist.dart';
@@ -247,6 +249,9 @@ final recitationSourceResolverProvider = Provider<RecitationSourceResolver>(
     keptWhole: (url) async => (await ref.read(heardAudioProvider).recordings())
         .any((r) => r.complete && r.url == url),
     forgetKept: ref.watch(heardAudioProvider).remove,
+    mirrorOf: (url) => ref.read(remoteValuesProvider).recitationMirrors
+        ? surahMirrorUri(url)
+        : null,
   ),
 );
 

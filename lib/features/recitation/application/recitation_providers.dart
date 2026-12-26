@@ -44,7 +44,10 @@ final ayahAudioFetcherProvider = Provider<AyahAudioFetcher>(
 
 /// What the player keeps of what was heard (D-253). Tests override it.
 final heardAudioProvider = Provider<HeardAudio>(
-  (ref) => const PlayerHeardAudio(),
+  (ref) => PlayerHeardAudio(
+    capBytes: () async =>
+        (await ref.read(recitationPrefsProvider.future)).storageCapBytes,
+  ),
 );
 
 /// The ayah recordings kept on the phone. Tests override it.

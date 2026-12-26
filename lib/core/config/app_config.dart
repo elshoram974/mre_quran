@@ -45,6 +45,12 @@ abstract final class AppConfig {
   /// hosted in [mediaBase], for the reason of [recitationBase] (D-180).
   static const String surahRecordingBase = 'https://cdn.mp3quran.net/audio/';
 
+  /// A second copy of the surah recordings that have no files for each ayah
+  /// to stand in (D-257): releases of `mre_quran_global`, one a reciter,
+  /// `recitations-<folder, "/" as "-">/SSS.mp3`, byte for byte.
+  static const String recitationMirrorBase =
+      'https://github.com/elshoram974/mre_quran_global/releases/download/';
+
   /// The surah recordings the app serves itself, `<folder>/SSS.mp3`: copies of
   /// those whose original cannot be sought correctly (D-188).
   static const String hostedRecordingBase = '${mediaBase}recitations/';

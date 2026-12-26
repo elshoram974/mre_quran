@@ -106,9 +106,10 @@ int _bytesOf(Iterable<HeardRecording> heard) =>
 /// Whether [url] is a surah recording of [reciter], of [surah] when given.
 bool _isOf(Uri url, Reciter reciter, [int? surah]) =>
     reciter.isSurahRecording &&
-    (surah == null ? _surahs : [surah]).any(
-      (s) => surahRecordingUri(reciter, s) == url,
-    );
+    (surah == null ? _surahs : [surah]).any((s) {
+      final own = surahRecordingUri(reciter, s);
+      return url == own || url == surahMirrorUri(own);
+    });
 
 final List<int> _surahs = [for (var s = 1; s <= 114; s++) s];
 

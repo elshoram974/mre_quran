@@ -24,6 +24,27 @@ Uri surahRecordingUri(Reciter reciter, int surah) {
   return Uri.parse('$base$folder/${surah.toString().padLeft(3, '0')}.mp3');
 }
 
+/// The second address of the surah recording at [url] (D-257), or null when
+/// it has none.
+Uri? surahMirrorUri(Uri url) {
+  final address = url.toString();
+  if (!address.startsWith(AppConfig.surahRecordingBase)) return null;
+  final path = address.substring(AppConfig.surahRecordingBase.length);
+  final slash = path.lastIndexOf('/');
+  if (slash < 0) return null;
+  final folder = path.substring(0, slash);
+  for (final reciter in RecitersCatalogue.all) {
+    final recording = reciter.recording;
+    if (recording == null || !recording.mirrored) continue;
+    if ((recording.folder ?? reciter.folder) != folder) continue;
+    return Uri.parse(
+      '${AppConfig.recitationMirrorBase}'
+      'recitations-${folder.replaceAll('/', '-')}${path.substring(slash)}',
+    );
+  }
+  return null;
+}
+
 /// Where the basmala of [reciter] is on the server. Throws [StateError] when
 /// the reciter has none.
 Uri basmalaClipUri(Reciter reciter) {

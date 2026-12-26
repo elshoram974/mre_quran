@@ -36,8 +36,14 @@ abstract interface class HeardAudio {
 /// [HeardAudio] kept by the player itself. Where the player has no such cache
 /// every call does nothing: the recitation still plays.
 class PlayerHeardAudio implements HeardAudio {
-  /// Creates it.
-  const PlayerHeardAudio();
+  /// Creates it; [capBytes] reads the limit the person set.
+  PlayerHeardAudio({required this._capBytes});
+
+  final Future<int> Function() _capBytes;
+
+  /// Done once the player knows what it keeps: until then it lists and
+  /// removes nothing, though what was heard before is on the phone.
+  Future<void>? _opened;
 
   /// Nothing more is kept while the phone has less than this free.
   static const int minFreeBytes = 200 * 1024 * 1024;
@@ -50,11 +56,24 @@ class PlayerHeardAudio implements HeardAudio {
   static const List<String> _kept = [
     AppConfig.surahRecordingBase,
     AppConfig.hostedRecordingBase,
+    AppConfig.recitationMirrorBase,
     '${AppConfig.mediaFallbackBase}recitations/',
   ];
 
+  Future<void> _open() => _opened ??= () async {
+    var cap = 0;
+    try {
+      cap = await _capBytes();
+    } on Object catch (e, s) {
+      AppLogger.recovered(e, s, 'Recitation: the space limit was not read');
+    }
+    await _configure(cap);
+  }();
+
   @override
-  Future<void> configure(int capBytes) => _try(
+  Future<void> configure(int capBytes) => _opened = _configure(capBytes);
+
+  Future<void> _configure(int capBytes) => _try(
     'open',
     () => StreamAudioCache.configure(
       maxBytes: capBytes > 0 ? capBytes : _noCap,
@@ -66,6 +85,7 @@ class PlayerHeardAudio implements HeardAudio {
 
   @override
   Future<List<HeardRecording>> recordings() => _try('list', () async {
+    await _open();
     final entries = await StreamAudioCache.entries();
     return <HeardRecording>[
       for (final e in entries)
@@ -83,11 +103,16 @@ class PlayerHeardAudio implements HeardAudio {
       _try('free space', StreamAudioCache.freeBytes, null);
 
   @override
-  Future<void> remove(Uri url) =>
-      _try('remove', () => StreamAudioCache.remove('$url'), null);
+  Future<void> remove(Uri url) => _try('remove', () async {
+    await _open();
+    await StreamAudioCache.remove('$url');
+  }, null);
 
   @override
-  Future<void> clear() => _try('clear', StreamAudioCache.clear, null);
+  Future<void> clear() => _try('clear', () async {
+    await _open();
+    await StreamAudioCache.clear();
+  }, null);
 
   /// Runs [action], giving [otherwise] when the platform cannot: the cache is
   /// a help, so a failure is only noted.

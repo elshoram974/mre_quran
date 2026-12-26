@@ -86,6 +86,7 @@ class SurahRecording {
     this.kbps,
     this.opensWithBasmala = false,
     this.hosted = const <int, HostedSurah>{},
+    this.mirrored = false,
   });
 
   /// SHA-256 of that file, checked before it is used.
@@ -105,6 +106,10 @@ class SurahRecording {
 
   /// The surahs whose file the app serves itself, by surah number.
   final Map<int, HostedSurah> hosted;
+
+  /// Whether every file has a second copy of the app's own (D-257), for a
+  /// reciter with no files for each ayah.
+  final bool mirrored;
 
   @override
   bool operator ==(Object other) =>

@@ -4026,3 +4026,15 @@ The owner's requests.
 - **Heard to its end:** a surah the player kept whole is shown as on the phone, like a downloaded one, and plays
   with no internet. It is not a download: past the limit it goes with the rest of what was heard.
 - **Not on other platforms:** only Android and iOS tell the free space; elsewhere nothing is said or held back.
+
+## D-257: the voices with no ayah files have a second copy of their own
+
+- **Asked** (2026-12-26): every reciter has somewhere else to come from when one server stops.
+- **Found:** 30 voices can fall back to their ayah files (D-255). The eight surah-only voices of the other readings
+  had nothing: mp3quran.net's older addresses (`serverN.mp3quran.net`) only redirect to the same CDN.
+- **Decision:** their 912 surah files are copied byte for byte (so the times hold) to releases of
+  `mre_quran_global`, one a reciter (`AppConfig.recitationMirrorBase`, `SurahRecording.mirrored`), made by its
+  workflow `recitation-mirrors.yml`, which checks each size and lists every SHA-256. The app streams, downloads and
+  finds what was heard at either address; the copy is used only when the first does not answer, and the Remote
+  Config switch `recitation_mirrors` (D-135) turns it off.
+- **Rights:** mp3quran.net publishes no terms; the permission request stays open (`docs/PLAN.md` item 7).

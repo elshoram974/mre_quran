@@ -93,10 +93,13 @@ final heardWholeProvider = FutureProvider.family<Set<(int, int)>, String>((
   };
   return {
     for (var surah = 1; surah <= 114; surah++)
-      if (whole.contains(surahRecordingUri(reciter, surah)))
+      if (_addresses(surahRecordingUri(reciter, surah)).any(whole.contains))
         (surah, AyahClip.surahRecordingAyah),
   };
 });
+
+/// Every address of the surah recording at [url].
+List<Uri> _addresses(Uri url) => [url, ?surahMirrorUri(url)];
 
 /// A run of ayahs in one voice, the key of [spanSavedProvider].
 typedef SavedSpanKey = ({String reciterId, AyahRef from, AyahRef to});
@@ -898,11 +901,16 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
         );
 
   /// The mirrors of [file] not yet tried, the healthy ones first.
-  List<Uri> _mirrors(Reciter reciter, AudioFile file) =>
-      ref.read(audioHostHealthProvider).order([
-        for (final mirror in clipUriCandidates(_url(reciter, file)).skip(1))
-          if (!(_tried[file]?.contains(mirror.host) ?? false)) mirror,
-      ]);
+  List<Uri> _mirrors(Reciter reciter, AudioFile file) {
+    final url = _url(reciter, file);
+    return ref.read(audioHostHealthProvider).order([
+      for (final mirror in [
+        ...clipUriCandidates(url).skip(1),
+        ?surahMirrorUri(url),
+      ])
+        if (!(_tried[file]?.contains(mirror.host) ?? false)) mirror,
+    ]);
+  }
 
   /// Where to ask for [file]: the first host, unless it already failed this
   /// file and mirrors are allowed.

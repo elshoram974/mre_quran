@@ -41,6 +41,7 @@ class RecitationSourceResolver {
     this.online,
     this.keptWhole,
     this.forgetKept,
+    this.mirrorOf,
     AudioHostHealth? health,
   }) : _health = health ?? AudioHostHealth();
 
@@ -62,6 +63,9 @@ class RecitationSourceResolver {
 
   /// Drops what the player kept of the recording at a given address.
   final Future<void> Function(Uri url)? forgetKept;
+
+  /// The second address of a surah recording, or null when it has none.
+  final Uri? Function(Uri url)? mirrorOf;
 
   final AudioHostHealth _health;
 
@@ -101,7 +105,9 @@ class RecitationSourceResolver {
     await _store.delete(item.reciterId, surah, ayah);
     // What was kept of the surah as it was heard may be what is broken.
     if (item.reciter.isSurahRecording) {
-      await forgetKept?.call(recitationItemUri(item));
+      for (final uri in _addressesOf(item)) {
+        await forgetKept?.call(uri);
+      }
     }
   }
 
@@ -132,11 +138,35 @@ class RecitationSourceResolver {
   bool _down(Uri recording) =>
       _refused.contains(recording) || _health.isDown(recording);
 
+  /// Every address of [item]'s surah recording, its own first.
+  List<Uri> _addressesOf(RecitationItem item) {
+    final uri = recitationItemUri(item);
+    return [uri, ?mirrorOf?.call(uri)];
+  }
+
+  /// The address [item]'s surah recording is streamed from: one heard to its
+  /// end, else its own unless that will not serve and the second one may.
+  Future<Uri> _streamUri(RecitationItem item) async {
+    final addresses = _addressesOf(item);
+    if (addresses.length == 1) return addresses.first;
+    for (final uri in addresses) {
+      if (await keptWhole?.call(uri) ?? false) return uri;
+    }
+    return addresses.firstWhere(
+      (uri) => !_down(uri),
+      orElse: () => addresses.first,
+    );
+  }
+
   /// Whether the whole of [item]'s surah recording was heard, and so plays
   /// from the phone though it was never saved as a file.
-  Future<bool> _heardWhole(RecitationItem item) async =>
-      item.reciter.isSurahRecording &&
-      (await keptWhole?.call(recitationItemUri(item)) ?? false);
+  Future<bool> _heardWhole(RecitationItem item) async {
+    if (!item.reciter.isSurahRecording) return false;
+    for (final uri in _addressesOf(item)) {
+      if (await keptWhole?.call(uri) ?? false) return true;
+    }
+    return false;
+  }
 
   /// The saved file of [item] (or its basmala), or null.
   Future<File?> savedFile(RecitationItem item, {bool basmala = false}) {
@@ -343,7 +373,7 @@ class RecitationSourceResolver {
       );
     }
     return NetworkRecitationSource(
-      recitationItemUri(item),
+      await _streamUri(item),
       start: clip.start,
       end: clip.end,
       goesOn: goesOn,
@@ -356,14 +386,15 @@ class RecitationSourceResolver {
   /// be played. For a recording of a whole surah only the answer of the server
   /// is asked for, which is that reason (the recording is saved when the
   /// person asks for it, not to recover); when the server will not give it and
-  /// the reciter's ayah files can stand in, returns true and throws nothing.
+  /// the reciter's ayah files or a second address can stand in, returns true
+  /// and throws nothing.
   Future<bool> recover(RecitationItem item, {bool basmala = false}) async {
     if (!item.reciter.isSurahRecording) {
       await _saveAyah(item, basmala);
       return false;
     }
-    final uri = recitationItemUri(item);
     final own = await _ownFileOf(item);
+    final uri = await _streamUri(item);
     if (own != null && _down(uri)) {
       await _saveAyah(own, basmala);
       return false;
@@ -371,7 +402,8 @@ class RecitationSourceResolver {
     try {
       await _store.probe(uri);
     } on AyahAudioException catch (e) {
-      if (own == null) rethrow;
+      final another = _addressesOf(item).any((a) => a != uri && !_down(a));
+      if (own == null && !another) rethrow;
       final status = e.status;
       if (status == 404) {
         _refused.add(uri);
@@ -388,11 +420,15 @@ class RecitationSourceResolver {
     return false;
   }
 
-  /// Gives up on the recording [item] is played from, when its ayah file can
-  /// take its place. Whether it can.
+  /// Gives up on the recording [item] is played from, when its ayah file or a
+  /// second address can take its place. Whether one can.
   Future<bool> standIn(RecitationItem item) async {
-    final uri = recitationItemUri(item);
-    if (await _ownFileOf(item) == null || _down(uri)) return false;
+    final uri = await _streamUri(item);
+    if (_down(uri)) return false;
+    if (await _ownFileOf(item) == null &&
+        !_addressesOf(item).any((a) => a != uri && !_down(a))) {
+      return false;
+    }
     _refused.add(uri);
     return true;
   }

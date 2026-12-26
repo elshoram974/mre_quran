@@ -576,6 +576,7 @@ abstract final class RecitersCatalogue {
       folder: 'ali-hudhaifi/r3',
       kbps: 96,
       recording: SurahRecording(
+        mirrored: true,
         timingsSha256:
             'ab468a78ab8b783b8888f24aecb06227df94b3f4cdf5c7dc88388125dda1207f',
       ),
@@ -588,6 +589,7 @@ abstract final class RecitersCatalogue {
       folder: 'ali-hudhaifi/r2',
       kbps: 128,
       recording: SurahRecording(
+        mirrored: true,
         timingsSha256:
             '4d5eaa92cbe40e9ba4bb3439e9c0c18748d80ca24ea9846a6c7efb1610991179',
       ),
@@ -600,6 +602,7 @@ abstract final class RecitersCatalogue {
       folder: 'mahmoud-husary/r5',
       kbps: 128,
       recording: SurahRecording(
+        mirrored: true,
         timingsSha256:
             '32fad337ff9097bb5e6e657637df9d2b3375d2f1d977e13534035be6901aa296',
         hosted: {
@@ -620,6 +623,7 @@ abstract final class RecitersCatalogue {
       folder: 'muftah-saltani/r1',
       kbps: 128,
       recording: SurahRecording(
+        mirrored: true,
         timingsSha256:
             'd8b47f991d42e3f67a6ea28c74c6ecf3ecb44a1656e361329f790a8b22d85699',
       ),
@@ -632,6 +636,7 @@ abstract final class RecitersCatalogue {
       folder: 'mahmoud-husary/r4',
       kbps: 128,
       recording: SurahRecording(
+        mirrored: true,
         timingsSha256:
             'f6231bde62aaa8eb979ba8b87baf6c80ab834739d4af3b448276131ccf8e4e9a',
       ),
@@ -644,6 +649,7 @@ abstract final class RecitersCatalogue {
       folder: 'mahmoud-husary/r3',
       kbps: 64,
       recording: SurahRecording(
+        mirrored: true,
         timingsSha256:
             '028976adb2666aec76a966a5aef29ac1f145a86cf1d16c069ea8566bec96bf9e',
       ),
@@ -656,6 +662,7 @@ abstract final class RecitersCatalogue {
       folder: 'abdulbasit-abdulsamad/r2',
       kbps: 32,
       recording: SurahRecording(
+        mirrored: true,
         timingsSha256:
             'f3b89d7223245b14917a51aacffb02e08eddeae2bcd02d7b7805436c13174180',
       ),
@@ -671,6 +678,7 @@ abstract final class RecitersCatalogue {
       folder: 'ibrahim-dosari/r1',
       kbps: 40,
       recording: SurahRecording(
+        mirrored: true,
         timingsSha256:
             '708ae7341e19e88a61540ae8916e2c7c49f8db9d1038e08b0338237401cbb97a',
       ),

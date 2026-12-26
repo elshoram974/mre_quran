@@ -384,6 +384,25 @@ void main() {
     expect(state.statusOf(state.entries.single), DownloadStatus.saved);
   });
 
+  test(
+    'a surah voice with no ayah files comes from its second address',
+    () async {
+      final voice = RecitersCatalogue.byId('warsh-husary')!;
+      final c = container();
+      mirrors.set(on: true);
+      await c.read(downloadsProvider.notifier).add(voice, [surah(112, 4)]);
+      await settle();
+      expect(hostsQueued(), {'cdn.mp3quran.net'});
+      downloader.finish(ok: false, hostFailed: true);
+      await settle();
+      expect(hostsQueued(), {'github.com'});
+      downloader.finish();
+      await settle();
+      final state = c.read(downloadsProvider).requireValue;
+      expect(state.statusOf(state.entries.single), DownloadStatus.saved);
+    },
+  );
+
   test('a failure that is not the host stays with everyayah.com', () async {
     final c = container();
     await c.read(downloadsProvider.notifier).add(reciter, [surah(112, 4)]);
