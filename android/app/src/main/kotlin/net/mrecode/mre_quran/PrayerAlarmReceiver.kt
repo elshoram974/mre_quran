@@ -24,8 +24,13 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                     intent.getStringExtra(PrayerAlarmScheduler.EXTRA_KEY).orEmpty(),
                     intent.getLongExtra(PrayerAlarmScheduler.EXTRA_AT, 0),
                 )
-            // The notice hidden by its button, or swiped away: gone for good, its ring untouched.
-            PrayerAlarmScheduler.DISMISS_ACTION, PrayerAlarmScheduler.DELETED_ACTION ->
+            // Swiped away: it comes back. Only the button hides it.
+            PrayerAlarmScheduler.DELETED_ACTION -> PrayerAlarmScheduler.restoreNotice(
+                context,
+                intent.getStringExtra(PrayerAlarmScheduler.EXTRA_NOTICE_KEY).orEmpty(),
+            )
+            // The notice hidden by its button: gone for good, its ring untouched.
+            PrayerAlarmScheduler.DISMISS_ACTION ->
                 PrayerAlarmScheduler.dismissNotice(
                     context,
                     intent.getIntExtra(PrayerAlarmScheduler.EXTRA_ID, -1),

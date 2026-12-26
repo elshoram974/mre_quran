@@ -3975,4 +3975,16 @@ The owner's requests.
 - **Now:** the buttons are at the top of this phone's card, each named by the page it opens; for battery saving, the
   maker's auto start page has its own where the phone has one. Other phones' cards have none: their pages cannot be
   opened from this phone. They open with the channels the app already has, so a patch carries it.
+## D-253: The «upcoming alarm» notice is of the usual importance on Android (2026-12-26)
+
+- **Owner's report:** the notice did not show, even with the shade pulled down. Likely cause, from the code and not
+  seen on a phone: some Android phones tuck away or hide a notice of minimum importance.
+- **Now (owner's request):** default importance, in a new channel (`prayer_alarm_upcoming_heard`), the old ones
+  removed: an icon in the status bar and the notification sound, no banner. This amends the 2026-12-09 amendment.
+  Its buttons stay native, so they work without the app opening.
+- **iOS keeps it silent:** there a notice with a sound also shows a banner.
+- **Ships only with a store release** (Kotlin).
+- **Only the Hide button removes it (owner, same day):** ongoing, and when a swipe still takes it (Android 14 allows
+  that of an ongoing notice) it is shown again without a sound. It still goes when the alarm rings or is stopped. This
+  replaces «a swiped notice is gone for good». On iPhone a notification can always be swiped away.
 
