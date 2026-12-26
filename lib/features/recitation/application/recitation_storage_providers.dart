@@ -4,6 +4,8 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/diagnostics/app_logger.dart';
+import '../../quran_index/domain/quran_metadata.dart';
+import '../../quran_index/application/quran_metadata_provider.dart';
 import '../data/ayah_audio_store.dart';
 import '../data/ayah_clip_url.dart';
 import '../data/heard_audio.dart';
@@ -248,6 +250,43 @@ class RecitationStorageActions {
   Future<void> forgetHeardSurah(String reciterId, int surah) async {
     await _forgetHeard(reciterId, surah);
     _refresh();
+  }
+
+  /// The runs of ayahs (Hafs numbering) that [heard] holds: the whole surah,
+  /// or each kept part, a part with no whole ayah as the ayah it is in.
+  Future<List<({AyahRef from, AyahRef to})>> runsOf(HeardSurah heard) async {
+    final surah = heard.surah;
+    if (heard.whole) {
+      final metadata = await _ref.read(quranMetadataProvider.future);
+      final count = metadata.surahs[surah - 1].ayahCount;
+      return [(from: AyahRef(surah, 1), to: AyahRef(surah, count))];
+    }
+    final reciter = RecitersCatalogue.byId(heard.reciterId);
+    if (reciter == null) return const [];
+    // A part counts its ayahs as the reciter's reading does.
+    final units = await _ref.read(voiceUnitsProvider(reciter).future);
+    final runs = <({AyahRef from, AyahRef to})>[];
+    for (final part in heard.parts) {
+      var from = units.hafsOf(AyahRef(surah, part.first ?? part.within)).first;
+      var to = units.hafsOf(AyahRef(surah, part.last ?? part.within)).last;
+      // Two parts may share an ayah: it is said once.
+      while (runs.isNotEmpty && from.compareTo(runs.last.to) <= 0) {
+        final before = runs.removeLast();
+        if (before.from.compareTo(from) < 0) from = before.from;
+        if (before.to.compareTo(to) > 0) to = before.to;
+      }
+      runs.add((from: from, to: to));
+    }
+    return runs;
+  }
+
+  /// Recites what is kept of [heard], by its own reciter.
+  Future<void> play(HeardSurah heard) async {
+    final runs = await runsOf(heard);
+    if (runs.isEmpty) return;
+    await _ref
+        .read(recitationControllerProvider.notifier)
+        .playSpans(runs, reciterId: heard.reciterId);
   }
 
   /// Forgets everything that was heard.

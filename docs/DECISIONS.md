@@ -4078,3 +4078,12 @@ The owner's requests.
 - **How:** the fork of `just_audio` tells which bytes of a file it keeps. The recordings have one bit rate, so a byte is
   a time (`KeptParts`), off by a few seconds at most. It is native code: a store release.
 - **Said as kept, not heard:** the player loads a little past what was heard, and that is kept too.
+
+## D-263: what was heard is played, not deleted by a press (2026-12-26)
+
+- **Asked (the owner):** a press on a kept surah should not delete it: it should recite it, and what is kept should go
+  into a playlist.
+- **Now:** a press recites the kept parts by their own reciter, an ayah two parts share once. The row's menu adds them
+  to a playlist or deletes them. The «ما استمعت إليه» row deletes all only by its button. This replaces the tap of D-262.
+- **Not promised:** a part that does not start the file may need the network to start; a playlist does not protect what
+  is kept from the space limit.
