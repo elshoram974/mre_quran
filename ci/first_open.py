@@ -1,9 +1,13 @@
-"""Drives the first open on the emulator and keeps what the watchers say."""
+"""Drives the first open on the emulator and keeps what the watchers say.
+
+One calibration run reads where the buttons are; the measured runs then tap
+those places by time alone, as a person does, with nothing reading the screen.
+"""
+import base64
 import pathlib
 import re
 import subprocess
 import sys
-import threading
 import time
 import xml.etree.ElementTree as ET
 
@@ -13,7 +17,7 @@ APP = 'net.mrecode.mre_quran'
 
 
 def adb(*args, check=False, binary=False):
-    result = subprocess.run(['adb', *args], capture_output=True, timeout=120)
+    result = subprocess.run(['adb', *args], capture_output=True, timeout=180)
     if check and result.returncode:
         raise RuntimeError(result.stderr.decode(errors='replace'))
     return result.stdout if binary else result.stdout.decode(errors='replace')
@@ -21,9 +25,8 @@ def adb(*args, check=False, binary=False):
 
 def nodes():
     adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml')
-    xml = adb('shell', 'cat', '/sdcard/ui.xml')
     try:
-        tree = ET.fromstring(xml)
+        tree = ET.fromstring(adb('shell', 'cat', '/sdcard/ui.xml'))
     except ET.ParseError:
         return []
     found = []
@@ -34,82 +37,128 @@ def nodes():
     return found
 
 
-def shot(name):
-    (out / f'{name}.png').write_bytes(adb('exec-out', 'screencap', '-p', binary=True))
-
-
-def note(line):
-    stamp = time.strftime('%H:%M:%S')
-    print(stamp, line, flush=True)
-    adb('shell', 'log', '-t', 'PROBE', f'"{line}"')
-
-
-def find(words, limit):
+def find(word, limit=90):
     end = time.time() + limit
     while time.time() < end:
         for label, x, y in nodes():
-            if any(word in label for word in words):
-                return x, y, label
+            if word in label:
+                return x, y
         time.sleep(1)
+    print('calibration: not found', word, '/'.join(n[0] for n in nodes() if n[0])[:600])
     return None
 
 
-def tap(words, name, limit=40):
-    hit = find(words, limit)
-    shot(name)
-    if hit is None:
-        note(f'not found: {name}; on screen: ' + ' / '.join(n[0] for n in nodes() if n[0])[:600])
-        return False
-    note(f'tap {name}')
-    adb('shell', 'input', 'tap', str(hit[0]), str(hit[1]))
-    return True
+def tap(at):
+    adb('shell', 'input', 'tap', str(at[0]), str(at[1]))
 
 
-def run(name, wait=0, offline=False, clear=True):
+def note(line):
+    print('STEP', line, flush=True)
+    adb('shell', 'log', '-t', 'PROBE', f'"STEP {line}"')
+
+
+def launch(clear=True, offline=False):
     if clear:
         adb('shell', 'pm', 'clear', APP)
-    adb('shell', 'svc', 'wifi', 'disable' if offline else 'enable')
-    adb('shell', 'svc', 'data', 'disable' if offline else 'enable')
-    time.sleep(5)
-    adb('logcat', '-c')
+    state = 'disable' if offline else 'enable'
+    adb('shell', 'svc', 'wifi', state)
+    adb('shell', 'svc', 'data', state)
+    time.sleep(8)
     adb('shell', 'am', 'force-stop', APP)
+    adb('logcat', '-c')
     adb('shell', 'monkey', '-p', APP, '-c', 'android.intent.category.LAUNCHER', '1')
-    note(f'--- {name}: launched')
-    if clear:
-        if find(['أوافق وأتابع', 'لاحقًا'], 60):
-            tap(['أوافق وأتابع'], f'{name}-consent', limit=2)
-        time.sleep(wait)
-        tap(['لاحقًا'], f'{name}-sheet')
-        time.sleep(1)
-        tap(['المتابعة دون تنزيل'], f'{name}-dialog')
-        time.sleep(0.5)
-    else:
-        time.sleep(15)
-    video = subprocess.Popen(['adb', 'shell', 'screenrecord', '--time-limit', '40',
-                              '--bit-rate', '2000000', f'/sdcard/{name}.mp4'])
-    tap(['الأدوات'], f'{name}-before-tools')
-    pressed = time.time()
-    for second in (0.3, 1, 2, 3, 5, 8):
-        time.sleep(max(0, pressed + second - time.time()))
-        shot(f'{name}-tools-{second}s')
-    time.sleep(3)
-    tap(['القرآن', 'المصحف'], f'{name}-back', limit=10)
-    time.sleep(3)
-    shot(f'{name}-end')
-    video.wait(timeout=60)
-    adb('pull', f'/sdcard/{name}.mp4', str(out / f'{name}.mp4'))
+
+
+def picture(name, data):
+    text = base64.b64encode(data).decode()
+    for i in range(0, len(text), 3000):
+        print(f'B64 {name} {text[i:i + 3000]}')
+
+
+def report(name):
     log = adb('logcat', '-d', '-v', 'time')
     (out / f'{name}.log').write_text(log)
+    last = None
     for line in log.splitlines():
-        if 'PROBE' in line or 'Choreographer' in line or ('ANR' in line and APP in line):
-            print(line[:900])
+        if 'PROBE' not in line or 'PROBE_DNS' in line:
+            continue
+        if 'main busy' in line:
+            stack = ' | '.join(line.split('ms: ', 1)[-1].split(' | ')[:8])
+            if stack != last:
+                print(name, line[:18], 'BUSY', stack[:700])
+                last = stack
+        else:
+            print(name, line[:18], line.split('): ', 1)[-1][:200])
+
+
+def record(name, seconds):
+    return subprocess.Popen(['adb', 'shell', 'screenrecord', '--time-limit', str(seconds),
+                             '--bit-rate', '2000000', f'/sdcard/{name}.mp4'])
+
+
+def sheet(name, video):
+    video.wait(timeout=120)
+    movie = out / f'{name}.mp4'
+    adb('pull', f'/sdcard/{name}.mp4', str(movie))
+    tiles = out / f'{name}.jpg'
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(movie), '-vf',
+                    'fps=2,scale=150:-1,tile=8x5', '-frames:v', '1', '-q:v', '6', str(tiles)])
+    if tiles.exists():
+        picture(name, tiles.read_bytes())
+
+
+def measured(name, gap, spots, offline=False, settle=35):
+    launch(offline=offline)
+    time.sleep(settle)
+    video = record(name, 20)
+    time.sleep(1)
+    note('tap later')
+    tap(spots['later'])
+    time.sleep(2)
+    note('tap continue')
+    tap(spots['continue'])
+    time.sleep(gap)
+    note('tap tools')
+    tap(spots['tools'])
+    note('tap tools sent')
+    sheet(name, video)
+    note('end')
+    report(name)
 
 
 adb('install', '-r', '-g', apk, check=True)
-# Without the permissions granted ahead: a person's first open has none.
 adb('shell', 'pm', 'revoke', APP, 'android.permission.POST_NOTIFICATIONS')
-for round_ in (1, 2):
-    run(f'first{round_}')
-run('waited', wait=60)
-run('offline', offline=True)
-run('second', clear=False)
+adb('shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1')
+time.sleep(90)
+
+# Calibration.
+launch()
+spots = {}
+spots['later'] = find('لاحقًا', 180)
+tap(spots['later'])
+time.sleep(2)
+spots['continue'] = find('المتابعة دون تنزيل')
+tap(spots['continue'])
+# The adhan's suggestion comes a while after; put away, the tabs can be read.
+later = find('لاحقًا', 60)
+if later:
+    tap(later)
+    time.sleep(3)
+spots['tools'] = find('الأدوات')
+print('spots', spots)
+report('calibration')
+
+measured('fast1', 0.3, spots)
+measured('fast2', 0.3, spots)
+measured('after3s', 3, spots)
+measured('offline', 0.3, spots, offline=True)
+
+# The data kept: a second launch, for comparison.
+launch(clear=False)
+time.sleep(20)
+video = record('second', 15)
+time.sleep(1)
+note('tap tools')
+tap(spots['tools'])
+sheet('second', video)
+report('second')

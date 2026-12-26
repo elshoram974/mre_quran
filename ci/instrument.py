@@ -25,13 +25,13 @@ void _probe() {
   Timer.periodic(const Duration(milliseconds: 50), (_) {
     final now = watch.elapsedMilliseconds;
     // ignore: avoid_print
-    if (now - last > 400) print('PROBE dart stall ${now - last} ms');
+    if (now - last > 200) print('PROBE dart stall ${now - last} ms');
     last = now;
   });
   WidgetsFlutterBinding.ensureInitialized();
   SchedulerBinding.instance.addTimingsCallback((List<FrameTiming> timings) {
     for (final t in timings) {
-      if (t.buildDuration.inMilliseconds > 200) {
+      if (t.buildDuration.inMilliseconds > 150) {
         // ignore: avoid_print
         print('PROBE slow build ${t.buildDuration.inMilliseconds} ms');
       }
@@ -64,7 +64,7 @@ internal object ProbeWatchdog {
                 val answered = CountDownLatch(1)
                 val asked = SystemClock.uptimeMillis()
                 main.post { answered.countDown() }
-                if (!answered.await(400, TimeUnit.MILLISECONDS)) {
+                if (!answered.await(200, TimeUnit.MILLISECONDS)) {
                     do {
                         val stack = Looper.getMainLooper().thread.stackTrace.take(30).joinToString(" | ")
                         Log.w("PROBE", "main busy ${SystemClock.uptimeMillis() - asked} ms: $stack")
