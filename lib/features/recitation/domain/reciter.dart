@@ -94,20 +94,20 @@ class SurahRecording {
 
   /// The folder of the recordings on mp3quran.net, when [Reciter.folder] is
   /// that of their files for each ayah, which then stand in when the surah's
-  /// recording cannot be had (D-255). Null when [Reciter.folder] is this one.
+  /// recording cannot be had (D-258). Null when [Reciter.folder] is this one.
   final String? folder;
 
   /// Bit rate of the recordings, when it is not [Reciter.kbps].
   final int? kbps;
 
   /// Whether what the recording says before a surah's first ayah, its
-  /// basmala, is heard when the surah is opened (D-254).
+  /// basmala, is heard when the surah is opened (D-257).
   final bool opensWithBasmala;
 
   /// The surahs whose file the app serves itself, by surah number.
   final Map<int, HostedSurah> hosted;
 
-  /// Whether every file has a second copy of the app's own (D-257), for a
+  /// Whether every file has a second copy of the app's own (D-260), for a
   /// reciter with no files for each ayah.
   final bool mirrored;
 
@@ -136,7 +136,7 @@ class HostedSurah {
 
 /// A reciter whose audio is hosted as one MP3 for each ayah on everyayah.com,
 /// or, with a [recording], as one MP3 for each surah on mp3quran.net. Some
-/// have both, the files for each ayah standing in for the surah's (D-255).
+/// have both, the files for each ayah standing in for the surah's (D-258).
 @immutable
 class Reciter {
   /// Creates a reciter.

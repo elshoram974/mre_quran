@@ -9,7 +9,7 @@ import 'package:mre_quran/features/recitation/domain/recitation_item.dart';
 
 import '../../../helpers/fake_ayah_audio_store.dart';
 
-/// Nothing stops because one server does (D-255, D-257).
+/// Nothing stops because one server does (D-258, D-260).
 void main() {
   final reciter = RecitersCatalogue.byId('qalon-husary')!;
   final item = RecitationItem(reciter: reciter, surah: 2, ayah: 5);

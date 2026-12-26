@@ -26,9 +26,9 @@ typedef SurahClip = ({Duration start, Duration? end});
 /// A reciter whose recordings are one for each surah (D-180) is the other way:
 /// the recording is tens of megabytes, so it is played from the phone when the
 /// person saved it, else streamed. The player keeps the parts that were heard
-/// and plays them again without the network (D-253); nothing is fetched ahead.
+/// and plays them again without the network (D-256); nothing is fetched ahead.
 ///
-/// Where such a reciter also has a file for each ayah, those stand in (D-255):
+/// Where such a reciter also has a file for each ayah, those stand in (D-258):
 /// when the surah's recording cannot be had, and when the phone is offline and
 /// only they are saved.
 class RecitationSourceResolver {
@@ -198,7 +198,7 @@ class RecitationSourceResolver {
   ///
   /// [following] is what is to be heard right after it, once each. Those that
   /// go on in the same surah's recording are loaded with it, so the recitation
-  /// is heard as it was recorded, not in pieces (D-254).
+  /// is heard as it was recorded, not in pieces (D-257).
   Future<RecitationSource> resolve(
     RecitationItem item, {
     bool basmala = false,

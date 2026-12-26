@@ -9,7 +9,7 @@ Reads `<reciter id>.json.gz` for each finished reciter and writes
 `lib/features/recitation/data/duration_tables.dart`. A reciter whose results
 are not complete gets no table and is estimated by the app.
 
-A reciter with a file for each ayah and a recording for each surah (D-255) has
+A reciter with a file for each ayah and a recording for each surah (D-258) has
 both tables, the ayahs' first: the surahs' lengths are read from
 `tool/recitation_timing/surah_lengths.json` (from the frames of the
 recordings). Without the audit's results, only those are added again:

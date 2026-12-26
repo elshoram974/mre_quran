@@ -12,7 +12,7 @@ import 'duration_tables.dart';
 /// heard (D-229). Made by `tool/build_audio_durations.py`: for a reciter with
 /// a file for each ayah, 6236 little-endian `uint16` in [ayahUnit]s, in Mushaf
 /// order; for one with a recording for each surah, 114 `uint32` in
-/// milliseconds; for one with both (D-255), the first then the second. Zero is
+/// milliseconds; for one with both (D-258), the first then the second. Zero is
 /// a length not known.
 class DurationTable {
   /// Reads [bytes]; [surahs] when the reciter has recordings of whole surahs.

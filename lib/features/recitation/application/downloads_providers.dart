@@ -78,7 +78,7 @@ final savedFilesProvider = FutureProvider.family<Set<(int, int)>, String>((
 });
 
 /// The surahs of [reciterId] heard to their end, and so kept whole by the
-/// player (D-253), as the keys their downloads would have. Invalidated as the
+/// player (D-256), as the keys their downloads would have. Invalidated as the
 /// recitation moves on.
 final heardWholeProvider = FutureProvider.family<Set<(int, int)>, String>((
   ref,
@@ -508,7 +508,7 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
             e.reciterId == reciter.id && e.from == span.from && e.to == span.to;
         var old = entries.where(same).firstOrNull;
         // Asked again for a reciter who now has one recording for each surah:
-        // that recording is what is wanted, in place of the old files (D-255).
+        // that recording is what is wanted, in place of the old files (D-258).
         if (old != null && old.ayahClips && reciter.isSurahRecording) {
           old = null;
         }
@@ -857,7 +857,7 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
 
   /// The host of [reciter]'s surah recordings would not give [missing] of
   /// [entry]: the same ayahs are fetched as a file for each, where the reciter
-  /// has those (D-255). Whether that was done.
+  /// has those (D-258). Whether that was done.
   Future<bool> _asAyahClips(
     DownloadEntry entry,
     Reciter reciter,

@@ -13,7 +13,7 @@ typedef HeardRecording = ({
 });
 
 /// What the player keeps of the surah recordings it streams: the parts that
-/// were heard, wherever listening began (D-253). The player reads them from
+/// were heard, wherever listening began (D-256). The player reads them from
 /// the phone the next time, and asks the network only for the rest.
 abstract interface class HeardAudio {
   /// Turns it on, keeping at most [capBytes] (0 for no cap), or changes the

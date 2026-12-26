@@ -24,7 +24,7 @@ Uri surahRecordingUri(Reciter reciter, int surah) {
   return Uri.parse('$base$folder/${surah.toString().padLeft(3, '0')}.mp3');
 }
 
-/// The second address of the surah recording at [url] (D-257), or null when
+/// The second address of the surah recording at [url] (D-260), or null when
 /// it has none.
 Uri? surahMirrorUri(Uri url) {
   final address = url.toString();

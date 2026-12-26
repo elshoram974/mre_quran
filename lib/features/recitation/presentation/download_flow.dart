@@ -31,7 +31,7 @@ const int mobileDownloadBytes = 10 * 1024 * 1024;
 
 /// The items of [items] with something not yet on the phone. With
 /// [anyFiles], a file for each ayah will do for a reciter who now has one
-/// recording for each surah (D-255); without, it is that recording which is
+/// recording for each surah (D-258); without, it is that recording which is
 /// asked for.
 Future<List<RecitationItem>> _unsaved(
   ProviderContainer container,

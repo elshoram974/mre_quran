@@ -1916,7 +1916,7 @@
 
 - **Asked:** if everyayah.com goes down, another host takes its place and nothing stops.
 - **Switch:** mirrors are used only when both hold: Remote Config's `use_recitation_mirrors` is true (bundled
-  default true since D-255, so they also serve with no config and where Firebase cannot be reached),
+  default true since D-258, so they also serve with no config and where Firebase cannot be reached),
   and everyayah.com failed that very request (HTTP 404 or 5xx, or unreachable while the phone is online). A 429, 403,
   a page answered with 200, or no connection never goes to a mirror. Turning the switch off holds from the next
   request, and takes back downloads queued from a mirror.
@@ -3963,7 +3963,7 @@ The owner's requests.
 - **Own pictures:** `AppImage` shows any kind of picture from an asset, an address or a file; a file of the same
   name beside a built picture takes its place (`docs/UI_RULES.md` §2).
 
-## D-253: what is heard is kept, by the player itself
+## D-256: what is heard is kept, by the player itself
 
 - **Asked** (2026-12-26): keep every second heard, wherever listening began, as SoundCloud does.
 - **Decision:** a disk cache under the player. What it reads over the network is written as it passes, read from the
@@ -3979,7 +3979,7 @@ The owner's requests.
 - **Not covered:** the storage page does not show its size, and a surah heard whole does not show as downloaded.
   It is native code: a store release, not a patch.
 
-## D-254: a surah's recording is played as one, and the times only follow it
+## D-257: a surah's recording is played as one, and the times only follow it
 
 - **Asked** (2026-12-26): no ayah may be heard cut, or begin with a sound of another; listen by the surah, with the
   ayah shown still changing with the voice, also with no internet.
@@ -3989,10 +3989,10 @@ The owner's requests.
 - **Still cut:** each ayah when it is repeated by itself, and the ends of a range chosen by the person.
 - **The opening:** what a recording says before a surah's first ayah can be heard as its basmala
   (`SurahRecording.opensWithBasmala`), one with the ayah after it.
-- **Offline:** the times are in the app and the sound is the saved surah or what was heard of it (D-253), so nothing
+- **Offline:** the times are in the app and the sound is the saved surah or what was heard of it (D-256), so nothing
   of the ayah shown needs the network. A test plays a whole saved surah and compares the ayah shown with the times.
 
-## D-255: every reciter is heard from surah recordings, and the ayah files stand in
+## D-258: every reciter is heard from surah recordings, and the ayah files stand in
 
 - **Asked** (2026-12-26): all reciters play by the surah, as SoundCloud does, with what is heard kept; and nothing
   stops because one server does.
@@ -4013,10 +4013,10 @@ The owner's requests.
 - **Cost:** Abdul Basit's surah files are 32 kb/s (his ayah files are 192), Al-Hudhaify's and Al-Muaiqly's 64.
 
 
-## D-256: the space limit covers what is heard too, and a full phone is said
+## D-259: the space limit covers what is heard too, and a full phone is said
 
 - **Asked** (2026-12-26): every case of space: the limit in the settings reached, and a phone with none left.
-- **Decision:** one limit covers the saved files and what the player keeps of what is heard (D-253). The player
+- **Decision:** one limit covers the saved files and what the player keeps of what is heard (D-256). The player
   takes the limit itself and drops what was heard longest ago; the saved files get what it leaves. Downloads are
   still never removed and do not count. The storage page shows what was heard, in the total and on its own row, and
   deletes it with the rest (by surah, by reciter, the old ones, all).
@@ -4027,10 +4027,10 @@ The owner's requests.
   with no internet. It is not a download: past the limit it goes with the rest of what was heard.
 - **Not on other platforms:** only Android and iOS tell the free space; elsewhere nothing is said or held back.
 
-## D-257: the voices with no ayah files have a second copy of their own
+## D-260: the voices with no ayah files have a second copy of their own
 
 - **Asked** (2026-12-26): every reciter has somewhere else to come from when one server stops.
-- **Found:** 30 voices can fall back to their ayah files (D-255). The eight surah-only voices of the other readings
+- **Found:** 30 voices can fall back to their ayah files (D-258). The eight surah-only voices of the other readings
   had nothing: mp3quran.net's older addresses (`serverN.mp3quran.net`) only redirect to the same CDN.
 - **Decision:** their 912 surah files are copied byte for byte (so the times hold) to releases of
   `mre_quran_global`, one a reciter (`AppConfig.recitationMirrorBase`, `SurahRecording.mirrored`), made by its

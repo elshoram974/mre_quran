@@ -56,7 +56,7 @@ final savedSurahProvider = Provider.family<SurahSaved, SavedSurahKey>((
   );
   if (total == null || count == 0) return SurahSaved.none;
   // The recording of a whole surah is one file: saved is saved in full. A
-  // reciter who also has a file for each ayah may have only those (D-255).
+  // reciter who also has a file for each ayah may have only those (D-258).
   final reciter = RecitersCatalogue.byId(key.reciterId);
   if (reciter != null &&
       reciter.isSurahRecording &&

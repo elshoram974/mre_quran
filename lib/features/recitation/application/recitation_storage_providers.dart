@@ -93,7 +93,7 @@ final recitationStorageProvider = FutureProvider.autoDispose<RecitationStorage>(
   },
 );
 
-/// The space what was heard takes (D-253): kept by the player itself, apart
+/// The space what was heard takes (D-256): kept by the player itself, apart
 /// from the saved files.
 final heardBytesProvider = FutureProvider.autoDispose<int>((ref) async {
   ref.watch(savedRevisionProvider);

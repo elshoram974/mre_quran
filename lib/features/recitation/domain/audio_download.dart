@@ -56,7 +56,7 @@ List<AudioFile> ayahFilesOf(Iterable<RecitationItem> items) => <AudioFile>{
 
 /// Whether everything [items] play is among [saved] (`(surah, ayah)` keys):
 /// their recordings, or for a reciter who also has a file for each ayah, those
-/// files (D-255).
+/// files (D-258).
 bool allSaved(List<RecitationItem> items, Set<(int, int)> saved) {
   bool here(AudioFile f) => saved.contains((f.surah, f.ayah));
   return audioFilesOf(items).every(here) ||
@@ -127,7 +127,7 @@ class DownloadEntry {
 
   /// Whether it holds the file of each ayah, for a reciter who also has one
   /// recording for each surah: asked before the reciter had them, or because
-  /// their host failed (D-255).
+  /// their host failed (D-258).
   final bool ayahClips;
 
   /// The same entry, [paused] or not.

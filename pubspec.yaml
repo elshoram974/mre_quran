@@ -63,7 +63,7 @@ dependencies:
   firebase_remote_config: ^6.7.1
   flutter_map: ^8.4.0
   latlong2: ^0.10.1
-  # 0.10.6 with a disk cache of what is streamed (D-253). To follow a newer
+  # 0.10.6 with a disk cache of what is streamed (D-256). To follow a newer
   # version, merge it into that branch and move the commit here.
   just_audio:
     git:

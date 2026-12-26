@@ -11,7 +11,7 @@ import 'package:mre_quran/features/recitation/domain/recitation_item.dart';
 
 import '../../../helpers/fake_ayah_audio_store.dart';
 
-/// What is kept from listening, and a phone with no room (D-253, D-255).
+/// What is kept from listening, and a phone with no room (D-256, D-258).
 void main() {
   final reciter = RecitersCatalogue.byId('alafasy')!;
   final item = RecitationItem(reciter: reciter, surah: 2, ayah: 5);

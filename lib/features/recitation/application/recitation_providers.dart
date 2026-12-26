@@ -42,7 +42,7 @@ final ayahAudioFetcherProvider = Provider<AyahAudioFetcher>(
   ),
 );
 
-/// What the player keeps of what was heard (D-253). Tests override it.
+/// What the player keeps of what was heard (D-256). Tests override it.
 final heardAudioProvider = Provider<HeardAudio>(
   (ref) => PlayerHeardAudio(
     capBytes: () async =>
@@ -191,7 +191,7 @@ final voiceUnitsProvider = FutureProvider.family<VoiceUnits, Reciter>((
 });
 
 /// For a reciter of surah recordings who also has a file for each ayah
-/// (D-255): the item whose file says just what [item] says, or null when none
+/// (D-258): the item whose file says just what [item] says, or null when none
 /// does, as where the reading joins or splits the ayah.
 final ayahItemOfProvider =
     Provider<Future<RecitationItem?> Function(RecitationItem item)>(

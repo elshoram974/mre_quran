@@ -21,7 +21,7 @@ sealed class RecitationSource {
 
   /// Whether the recording is loaded on past [end], up to [loadedTo], for the
   /// sources that follow in it: one that starts where this ends is then heard
-  /// with no join between them, only told apart by the time (D-254).
+  /// with no join between them, only told apart by the time (D-257).
   final bool goesOn;
 
   /// Where what is loaded stops when it [goesOn]; null for the recording's end.
@@ -420,7 +420,7 @@ class JustAudioRecitationEngine implements RecitationEngine {
   final Future<void> Function()? _prepare;
 
   /// Done when the player is ready to load: told what to keep of what it
-  /// streams (D-253). Without that it still plays, so a failure is only noted.
+  /// streams (D-256). Without that it still plays, so a failure is only noted.
   late final Future<void> _ready = () async {
     try {
       await _prepare?.call();

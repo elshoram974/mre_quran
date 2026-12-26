@@ -20,7 +20,7 @@ abstract final class AppConfig {
       'https://elshoram974.github.io/mre_quran_global/';
 
   /// The same files as [mediaBase], served by GitHub from the branch itself,
-  /// asked when GitHub Pages cannot give one (D-255).
+  /// asked when GitHub Pages cannot give one (D-258).
   static const String mediaFallbackBase =
       'https://raw.githubusercontent.com/elshoram974/mre_quran_global/global/';
 
@@ -46,7 +46,7 @@ abstract final class AppConfig {
   static const String surahRecordingBase = 'https://cdn.mp3quran.net/audio/';
 
   /// A second copy of the surah recordings that have no files for each ayah
-  /// to stand in (D-257): releases of `mre_quran_global`, one a reciter,
+  /// to stand in (D-260): releases of `mre_quran_global`, one a reciter,
   /// `recitations-<folder, "/" as "-">/SSS.mp3`, byte for byte.
   static const String recitationMirrorBase =
       'https://github.com/elshoram974/mre_quran_global/releases/download/';

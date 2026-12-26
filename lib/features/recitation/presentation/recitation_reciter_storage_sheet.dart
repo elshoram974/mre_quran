@@ -342,7 +342,7 @@ class ReciterStorageSheet extends ConsumerWidget {
 }
 
 /// Whether everything kept of [reciterId] is recordings of whole surahs: one
-/// who also has a file for each ayah may have either (D-255).
+/// who also has a file for each ayah may have either (D-258).
 bool _onlyRecordings(WidgetRef ref, String reciterId) =>
     (RecitersCatalogue.byId(reciterId)?.isSurahRecording ?? false) &&
     (ref

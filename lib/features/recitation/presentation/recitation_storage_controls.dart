@@ -93,7 +93,7 @@ class RecitationStorageLimit extends ConsumerWidget {
 }
 
 /// «ما استمعت إليه»: what the player kept on its own of what was heard
-/// (D-253), and the delete of it.
+/// (D-256), and the delete of it.
 class RecitationStorageHeard extends ConsumerWidget {
   /// Creates the row for [bytes] kept.
   const RecitationStorageHeard({super.key, required this.bytes});
