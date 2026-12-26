@@ -31,6 +31,8 @@ tool/store_screenshots.py appgallery
 
 ## النسخة
 
+- [ ] دمج `claude/smaller-pieces` (المسموع يظهر أثناء التشغيل، نسخة `just_audio` بدفعات نصف ميجا، D-264)، وتجربته
+  على موبايل أندرويد.
 - [ ] دمج `claude/alarm-notice` (إشعار «منبه قادم» بأهمية عادية وبصوت، Kotlin) عند تجهيز الإصدار، لا قبل آخر patch.
 - [ ] رفع `version` في `pubspec.yaml` (بعد نشر آخر patch على `1.1.7+9`، لا قبله).
 - [ ] كتابة ملاحظات الإصدار في `android/fastlane/metadata/android/*/changelogs/` وما يقابلها لـ iOS.

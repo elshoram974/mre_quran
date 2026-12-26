@@ -4087,3 +4087,10 @@ The owner's requests.
   to a playlist or deletes them. The «ما استمعت إليه» row deletes all only by its button. This replaces the tap of D-262.
 - **Not promised:** a part that does not start the file may need the network to start; a playlist does not protect what
   is kept from the space limit.
+
+## D-264: what is being heard is listed while it plays (2026-12-26)
+
+- **Asked (the owner):** what is being heard should show on a refresh, without stopping the recitation.
+- **Why it did not show:** the player lists a piece of its cache only once it is whole, or the load ends.
+- **Now:** the pieces are 512 KB, not 5 MB (the `just_audio` fork). Under what the cache library recommends, which only
+  costs more small files. The page still reads on opening and on a pull. Native code: a store release.
