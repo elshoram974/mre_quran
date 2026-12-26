@@ -1956,7 +1956,11 @@ class RecitationController extends Notifier<RecitationState>
       );
       final RecitationSource source;
       try {
-        source = await _resolver.resolve(item, basmala: slot.basmala);
+        source = await _resolver.resolve(
+          item,
+          basmala: slot.basmala,
+          following: _following(slot),
+        );
       } on Object catch (e, s) {
         if (!_stale(generation)) {
           await _recover(slot, generation, e, s, autoplay: autoplay);
@@ -2043,6 +2047,12 @@ class RecitationController extends Notifier<RecitationState>
     return _extendQueue() ? _first(slot.item + 1, 0, slot.lap) : null;
   }
 
+  /// What is heard right after [slot] in the queue as it is, each once: nothing
+  /// when each ayah is repeated, as the one after it is then itself.
+  Iterable<RecitationItem> _following(_Slot slot) => _each > 1
+      ? const <RecitationItem>[]
+      : state.queue.items.skip(slot.basmala ? slot.item : slot.item + 1);
+
   /// Whether nothing of the queue as it is comes after [slot].
   bool _endsQueue(_Slot slot) =>
       !slot.basmala &&
@@ -2119,6 +2129,7 @@ class RecitationController extends Notifier<RecitationState>
         final source = await _resolver.resolve(
           state.queue.items[next.item],
           basmala: next.basmala,
+          following: _following(next),
         );
         // The append and the reload of what is ahead take turns; the check
         // is made when it is this one's turn.
@@ -2459,6 +2470,9 @@ class RecitationController extends Notifier<RecitationState>
     if (_lengths.known(item) != null) return;
     try {
       final clip = await ref.read(surahClipOfProvider)(item);
+      if (clip != null && item.hasBasmala) {
+        _lengths.planned(item, clip.start, basmala: true);
+      }
       final end =
           clip?.end ?? _lengths.tableOf(item.reciterId)?.surah(item.surah);
       if (clip == null || end == null) return;

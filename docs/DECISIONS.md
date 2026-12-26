@@ -3978,3 +3978,16 @@ The owner's requests.
   this repository.
 - **Not covered:** the storage page does not show its size, and a surah heard whole does not show as downloaded.
   It is native code: a store release, not a patch.
+
+## D-254: a surah's recording is played as one, and the times only follow it
+
+- **Asked** (2026-12-26): no ayah may be heard cut, or begin with a sound of another; listen by the surah, with the
+  ayah shown still changing with the voice, also with no internet.
+- **Decision:** the ayahs of a surah's recording that are heard one after the other are one place in the player, from
+  the first to the last. Their times (D-180) no longer cut the sound: they say when to show the next ayah, and where a
+  seek or a repeat goes. The change is timed to the edge, not left to the position the player tells every 200 ms.
+- **Still cut:** each ayah when it is repeated by itself, and the ends of a range chosen by the person.
+- **The opening:** what a recording says before a surah's first ayah can be heard as its basmala
+  (`SurahRecording.opensWithBasmala`), one with the ayah after it.
+- **Offline:** the times are in the app and the sound is the saved surah or what was heard of it (D-253), so nothing
+  of the ayah shown needs the network. A test plays a whole saved surah and compares the ayah shown with the times.

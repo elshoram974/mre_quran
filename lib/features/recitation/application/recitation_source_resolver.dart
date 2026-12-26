@@ -72,11 +72,18 @@ class RecitationSourceResolver {
 
   /// The source to play [item] (or the basmala that opens it) from: its saved
   /// file, else its address (which is also saved in the background).
+  ///
+  /// [following] is what is to be heard right after it, once each. Those that
+  /// go on in the same surah's recording are loaded with it, so the recitation
+  /// is heard as it was recorded, not in pieces (D-254).
   Future<RecitationSource> resolve(
     RecitationItem item, {
     bool basmala = false,
+    Iterable<RecitationItem> following = const <RecitationItem>[],
   }) async {
-    if (item.reciter.isSurahRecording) return _resolveSurah(item);
+    if (item.reciter.isSurahRecording) {
+      return _resolveSurah(item, basmala: basmala, following: following);
+    }
     final (surah, ayah) = storeKey(item, basmala: basmala);
     // What is cut or stepped over belongs to the ayah's file, never to a
     // basmala.
@@ -168,11 +175,32 @@ class RecitationSourceResolver {
     );
   }
 
-  Future<RecitationSource> _resolveSurah(RecitationItem item) async {
-    final clip = await clipOf?.call(item);
-    if (clip == null) {
+  Future<RecitationSource> _resolveSurah(
+    RecitationItem item, {
+    required bool basmala,
+    required Iterable<RecitationItem> following,
+  }) async {
+    final ayahClip = await clipOf?.call(item);
+    if (ayahClip == null) {
       // The reciter counts no ayah there (the Basmala of Al-Fatiha).
       throw const AyahAudioException(AyahAudioFailure.notFound);
+    }
+    // What opens the surah is what its recording says before the first ayah.
+    final SurahClip clip = basmala
+        ? (start: Duration.zero, end: ayahClip.start)
+        : ayahClip;
+    var goesOn = false;
+    var to = clip.end;
+    for (final next in following) {
+      if (to == null ||
+          next.reciter != item.reciter ||
+          next.surah != item.surah) {
+        break;
+      }
+      final its = await clipOf?.call(next);
+      if (its == null || its.start != to) break;
+      goesOn = true;
+      to = its.end;
     }
     final (surah, ayah) = storeKey(item);
     final file = await _store.fileOf(item.reciterId, surah, ayah);
@@ -186,12 +214,20 @@ class RecitationSourceResolver {
               ),
             ),
       );
-      return FileRecitationSource(file.path, start: clip.start, end: clip.end);
+      return FileRecitationSource(
+        file.path,
+        start: clip.start,
+        end: clip.end,
+        goesOn: goesOn,
+        loadedTo: goesOn ? to : null,
+      );
     }
     return NetworkRecitationSource(
       recitationItemUri(item),
       start: clip.start,
       end: clip.end,
+      goesOn: goesOn,
+      loadedTo: goesOn ? to : null,
     );
   }
 

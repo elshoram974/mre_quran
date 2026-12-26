@@ -10,13 +10,9 @@ abstract final class HeardAudio {
   /// The most that is kept. Past it, the recording heard longest ago goes.
   static const int maxBytes = 1024 * 1024 * 1024;
 
-  static Future<void>? _opened;
-
-  /// Turns it on, once. What is loaded before this is not kept.
-  static Future<void> open() => _opened ??= _try(
-    'open',
-    () => StreamAudioCache.configure(maxBytes: maxBytes),
-  );
+  /// Turns it on. What is loaded before this is not kept.
+  static Future<void> open() =>
+      _try('open', () => StreamAudioCache.configure(maxBytes: maxBytes));
 
   /// Forgets all of it but what is playing.
   static Future<void> clear() => _try('clear', StreamAudioCache.clear);

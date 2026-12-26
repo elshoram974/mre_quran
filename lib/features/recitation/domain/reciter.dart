@@ -82,11 +82,16 @@ class SurahRecording {
   /// every ayah.
   const SurahRecording({
     required this.timingsSha256,
+    this.opensWithBasmala = false,
     this.hosted = const <int, HostedSurah>{},
   });
 
   /// SHA-256 of that file, checked before it is used.
   final String timingsSha256;
+
+  /// Whether what the recording says before a surah's first ayah, its
+  /// basmala, is heard when the surah is opened (D-254).
+  final bool opensWithBasmala;
 
   /// The surahs whose file the app serves itself, by surah number.
   final Map<int, HostedSurah> hosted;
@@ -171,7 +176,10 @@ class Reciter {
   final bool basmalaAddedLater;
 
   /// Whether a surah can open with a basmala of its own.
-  bool get hasBasmalaRecording => basmalaFile != null || basmalaInFirstAyah;
+  bool get hasBasmalaRecording =>
+      basmalaFile != null ||
+      basmalaInFirstAyah ||
+      (recording?.opensWithBasmala ?? false);
 
   /// Where else the recordings are, in the order to ask. Empty when no other
   /// host was found to carry them.
