@@ -39,10 +39,12 @@ def nodes():
 
 def find(word, limit=90):
     end = time.time() + limit
+    before = None
     while time.time() < end:
-        for label, x, y in nodes():
-            if word in label:
-                return x, y
+        at = next(((x, y) for label, x, y in nodes() if word in label), None)
+        if at and at == before:
+            return at
+        before = at
         time.sleep(1)
     print('calibration: not found', word, '/'.join(n[0] for n in nodes() if n[0])[:600])
     return None
@@ -131,21 +133,28 @@ adb('shell', 'pm', 'revoke', APP, 'android.permission.POST_NOTIFICATIONS')
 adb('shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1')
 time.sleep(90)
 
-# Calibration.
-launch()
-spots = {}
-spots['later'] = find('لاحقًا', 180)
-tap(spots['later'])
-time.sleep(2)
-spots['continue'] = find('المتابعة دون تنزيل')
-tap(spots['continue'])
-# The adhan's suggestion comes a while after; put away, the tabs can be read.
-later = find('لاحقًا', 60)
-if later:
-    tap(later)
-    time.sleep(3)
-spots['tools'] = find('الأدوات')
-print('spots', spots)
+# Calibration: the whole first open once, read step by step; again if it missed.
+for attempt in range(3):
+    launch()
+    spots = {'later': find('لاحقًا', 180)}
+    if spots['later']:
+        tap(spots['later'])
+        time.sleep(3)
+        spots['continue'] = find('المتابعة دون تنزيل', 60)
+    if spots.get('continue'):
+        tap(spots['continue'])
+        # The adhan's suggestion comes a while after; put away, the tabs can be read.
+        later = find('لاحقًا', 60)
+        if later:
+            tap(later)
+            time.sleep(3)
+        spots['tools'] = find('أدوات', 60)
+    print('spots', attempt, spots)
+    if all(spots.get(k) for k in ('later', 'continue', 'tools')):
+        break
+    picture(f'calibration{attempt}', adb('exec-out', 'screencap', '-p', binary=True))
+else:
+    sys.exit('calibration failed')
 report('calibration')
 
 measured('fast1', 0.3, spots)
