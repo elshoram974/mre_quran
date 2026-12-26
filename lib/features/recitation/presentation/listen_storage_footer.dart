@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../application/recitation_providers.dart';
 import '../application/recitation_storage_providers.dart';
 
 /// The line at the foot of the Listen page about what is kept on the phone;
@@ -31,8 +32,11 @@ class _ListenStorageFooterState extends ConsumerState<ListenStorageFooter> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final keep = ref.watch(
+      recitationPrefsProvider.select((prefs) => prefs.value?.keepHeard ?? true),
+    );
     return Text(
-      l10n.listenStorage,
+      keep ? l10n.listenStorage : l10n.recKeepOff,
       textAlign: TextAlign.center,
       style: theme.textTheme.bodySmall?.copyWith(
         color: theme.colorScheme.onSurfaceVariant,

@@ -34,16 +34,20 @@ Future<HeardJob> heardJob({
   required Future<DurationTable?> Function(Reciter reciter) durationsOf,
   AssetBundle? bundle,
 }) async {
-  // The folder of a recording names its reciter, without building the
-  // addresses of every surah of every reciter on this thread.
+  // The folder of a recording names its reciter, so only the folders of each
+  // reciter's two addresses are built on this thread, not every surah's.
   final folders = {
     for (final recording in recordings) _folderOf(recording.url),
   };
   final timings = <String, Uint8List>{};
   final durations = <String, DurationTable>{};
   for (final reciter in reciters) {
-    final own = reciter.recording?.folder ?? reciter.folder;
-    if (!folders.any((folder) => folder.endsWith('/$own'))) continue;
+    final first = surahRecordingUri(reciter, 1);
+    final mirror = surahMirrorUri(first);
+    if (!folders.contains(_folderOf(first)) &&
+        (mirror == null || !folders.contains(_folderOf(mirror)))) {
+      continue;
+    }
     try {
       timings[reciter.id] = await surahTimingsBytes(reciter, bundle: bundle);
       final table = await durationsOf(reciter);
