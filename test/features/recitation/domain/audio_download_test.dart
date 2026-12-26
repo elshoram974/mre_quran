@@ -5,7 +5,10 @@ import 'package:mre_quran/features/recitation/domain/ayah_clip.dart';
 import 'package:mre_quran/features/recitation/domain/recitation_item.dart';
 import 'package:mre_quran/features/recitation/domain/reciter.dart';
 
+import '../../../helpers/per_ayah_reciters.dart';
+
 void main() {
+  usePerAyahReciters();
   final hafs = RecitersCatalogue.byId('alafasy')!;
   final qalon = RecitersCatalogue.byId('qalon-hudhaify')!;
 

@@ -18,6 +18,7 @@ import '../../../helpers/fake_audio_downloader.dart';
 import '../../../helpers/fake_ayah_audio_store.dart';
 import '../../../helpers/fake_quran_metadata_source.dart';
 import '../../../helpers/memory_settings_repository.dart';
+import '../../../helpers/per_ayah_reciters.dart';
 
 class _Job implements DownloadJob {
   int kept = 0;
@@ -29,6 +30,7 @@ class _Job implements DownloadJob {
 final _pinnedProvider = FutureProvider(pinnedRecordings);
 
 void main() {
+  usePerAyahReciters();
   late FakeAyahAudioStore store;
   late FakeAudioDownloader downloader;
   late MemoryDownloadsRepository repo;

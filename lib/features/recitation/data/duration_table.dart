@@ -12,21 +12,25 @@ import 'duration_tables.dart';
 /// heard (D-229). Made by `tool/build_audio_durations.py`: for a reciter with
 /// a file for each ayah, 6236 little-endian `uint16` in [ayahUnit]s, in Mushaf
 /// order; for one with a recording for each surah, 114 `uint32` in
-/// milliseconds. Zero is a length not known.
+/// milliseconds; for one with both (D-255), the first then the second. Zero is
+/// a length not known.
 class DurationTable {
-  /// Reads [bytes]; [surahs] when the lengths are of whole surahs.
+  /// Reads [bytes]; [surahs] when the reciter has recordings of whole surahs.
   DurationTable(Uint8List bytes, {required this.surahs})
     : _data = ByteData.sublistView(bytes) {
-    final expected = surahs ? 114 * 4 : 6236 * 2;
-    if (bytes.length != expected) {
+    final both = bytes.length == _ayahBytes + _surahBytes;
+    if (!both && bytes.length != (surahs ? _surahBytes : _ayahBytes)) {
       throw FormatException('a duration table of ${bytes.length} bytes');
     }
   }
 
+  static const int _ayahBytes = 6236 * 2;
+  static const int _surahBytes = 114 * 4;
+
   /// The unit of an ayah's length.
   static const Duration ayahUnit = Duration(milliseconds: 20);
 
-  /// Whether the lengths are of whole surahs.
+  /// Whether the reciter has recordings of whole surahs.
   final bool surahs;
 
   final ByteData _data;
@@ -34,7 +38,7 @@ class DurationTable {
   /// The length of the file of [surah]:[ayah] (Hafs numbering), or null.
   Duration? ayah(int surah, int ayah) {
     // Surah 0 is where a reciter's own basmala file is kept.
-    if (surahs || surah < 1) return null;
+    if (_data.lengthInBytes < _ayahBytes || surah < 1) return null;
     final index = ayahNumberInMushaf(surah, ayah) - 1;
     final units = _data.getUint16(index * 2, Endian.little);
     return units == 0 ? null : ayahUnit * units;
@@ -43,7 +47,8 @@ class DurationTable {
   /// The length of the recording of [surah], or null.
   Duration? surah(int surah) {
     if (!surahs) return null;
-    final ms = _data.getUint32((surah - 1) * 4, Endian.little);
+    final from = _data.lengthInBytes - _surahBytes;
+    final ms = _data.getUint32(from + (surah - 1) * 4, Endian.little);
     return ms == 0 ? null : Duration(milliseconds: ms);
   }
 }

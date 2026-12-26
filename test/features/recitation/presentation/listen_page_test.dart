@@ -122,11 +122,11 @@ void main() {
     final before = fill();
     h.engine.tick(const Duration(seconds: 5));
     await settle(tester);
-    // Without a known length of the whole queue the slider is off, empty.
-    expect(h.state.queueDuration, isNull);
-    expect(tester.widget<Slider>(find.byType(Slider)).onChanged, isNull);
-    expect(fill(), before);
-    expect(fill(), 0);
+    // A surah recording's times give the whole queue's length at once.
+    expect(h.state.queueDuration, isNotNull);
+    expect(tester.widget<Slider>(find.byType(Slider)).onChanged, isNotNull);
+    expect(fill(), greaterThan(before));
+    expect(fill(), h.state.queuePosition.inMilliseconds);
   });
 
   testWidgets('a quick start plays at once with the current reciter', (

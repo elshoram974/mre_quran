@@ -8,6 +8,7 @@ import 'package:mre_quran/features/recitation/presentation/recitation_storage_pa
 
 import '../../../helpers/fake_ayah_audio_store.dart';
 import '../../../helpers/listen_page_app.dart';
+import '../../../helpers/per_ayah_reciters.dart';
 
 const int _mb = 1024 * 1024;
 
@@ -56,6 +57,7 @@ Future<void> _reveal(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
+  usePerAyahReciters();
   testWidgets('shows the total, the readings and the reciters by size', (
     tester,
   ) async {

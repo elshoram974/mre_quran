@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/reciters_catalogue.dart';
+import '../domain/ayah_clip.dart';
 import '../../quran_index/application/quran_metadata_provider.dart';
 import 'downloads_providers.dart';
 import 'recitation_controller.dart';
@@ -54,8 +55,22 @@ final savedSurahProvider = Provider.family<SurahSaved, SavedSurahKey>((
     savedCountsProvider(key.reciterId).select((c) => c.value?[key.surah] ?? 0),
   );
   if (total == null || count == 0) return SurahSaved.none;
-  // The recording of a whole surah is one file: saved is saved in full.
-  if (RecitersCatalogue.byId(key.reciterId)?.isSurahRecording ?? false) {
+  // The recording of a whole surah is one file: saved is saved in full. A
+  // reciter who also has a file for each ayah may have only those (D-255).
+  final reciter = RecitersCatalogue.byId(key.reciterId);
+  if (reciter != null &&
+      reciter.isSurahRecording &&
+      (!reciter.hasAyahClips ||
+          ref.watch(
+            savedFilesProvider(key.reciterId).select(
+              (files) =>
+                  files.value?.contains((
+                    key.surah,
+                    AyahClip.surahRecordingAyah,
+                  )) ??
+                  false,
+            ),
+          ))) {
     return SurahSaved.full;
   }
   return count >= total ? SurahSaved.full : SurahSaved.partial;

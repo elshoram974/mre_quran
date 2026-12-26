@@ -82,12 +82,22 @@ class SurahRecording {
   /// every ayah.
   const SurahRecording({
     required this.timingsSha256,
+    this.folder,
+    this.kbps,
     this.opensWithBasmala = false,
     this.hosted = const <int, HostedSurah>{},
   });
 
   /// SHA-256 of that file, checked before it is used.
   final String timingsSha256;
+
+  /// The folder of the recordings on mp3quran.net, when [Reciter.folder] is
+  /// that of their files for each ayah, which then stand in when the surah's
+  /// recording cannot be had (D-255). Null when [Reciter.folder] is this one.
+  final String? folder;
+
+  /// Bit rate of the recordings, when it is not [Reciter.kbps].
+  final int? kbps;
 
   /// Whether what the recording says before a surah's first ayah, its
   /// basmala, is heard when the surah is opened (D-254).
@@ -120,7 +130,8 @@ class HostedSurah {
 }
 
 /// A reciter whose audio is hosted as one MP3 for each ayah on everyayah.com,
-/// or, with a [recording], as one MP3 for each surah on mp3quran.net.
+/// or, with a [recording], as one MP3 for each surah on mp3quran.net. Some
+/// have both, the files for each ayah standing in for the surah's (D-255).
 @immutable
 class Reciter {
   /// Creates a reciter.
@@ -155,8 +166,8 @@ class Reciter {
   final Map<String, String> names;
 
   /// The folder of the recordings on their host: EveryAyah's, for example
-  /// `Alafasy_128kbps`, or with a [recording] mp3quran.net's, for example
-  /// `ali-hudhaifi/r2`.
+  /// `Alafasy_128kbps`, or mp3quran.net's, for example `ali-hudhaifi/r2`,
+  /// when the [recording] names no folder of its own.
   final String folder;
 
   /// Bit rate of the files in kilobits per second.
@@ -192,11 +203,15 @@ class Reciter {
   /// Whether the recordings are one for each surah.
   bool get isSurahRecording => recording != null;
 
+  /// Whether there is a recording for each ayah: [folder] holds them.
+  bool get hasAyahClips => recording == null || recording!.folder != null;
+
   /// The name in [languageCode], falling back to Arabic.
   String name(String languageCode) => names[languageCode] ?? names['ar']!;
 
   /// The bit rate of the file of [surah].
-  int kbpsOf(int surah) => recording?.hosted[surah]?.kbps ?? kbps;
+  int kbpsOf(int surah) =>
+      recording?.hosted[surah]?.kbps ?? recording?.kbps ?? kbps;
 
   @override
   bool operator ==(Object other) => other is Reciter && other.id == id;

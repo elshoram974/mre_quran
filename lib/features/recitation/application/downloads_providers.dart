@@ -86,14 +86,15 @@ final spanSavedProvider = Provider.family<bool, SavedSpanKey>((ref, key) {
   final metadata = ref.watch(quranMetadataProvider).value;
   final saved = ref.watch(savedFilesProvider(key.reciterId)).value;
   if (reciter == null || metadata == null || saved == null) return false;
-  return audioFilesOf(
+  return allSaved(
     RecitationQueue.spanItems(
       reciter,
       key.from,
       key.to,
       (s) => metadata.surahs[s - 1].ayahCount,
     ),
-  ).every((f) => saved.contains((f.surah, f.ayah)));
+    saved,
+  );
 });
 
 /// How a run stands in the download queue.
@@ -306,6 +307,9 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
   /// again and again.
   final Set<AudioFile> _missed = {};
 
+  /// The files whose host refused or could not be reached.
+  final Set<AudioFile> _hostRefused = <AudioFile>{};
+
   /// Where each queued file was asked from, the files the first host failed,
   /// and the mirrors that failed them.
   final Map<AudioFile, Uri> _asked = {};
@@ -462,7 +466,12 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
       for (final span in spans) {
         bool same(DownloadEntry e) =>
             e.reciterId == reciter.id && e.from == span.from && e.to == span.to;
-        final old = entries.where(same).firstOrNull;
+        var old = entries.where(same).firstOrNull;
+        // Asked again for a reciter who now has one recording for each surah:
+        // that recording is what is wanted, in place of the old files (D-255).
+        if (old != null && old.ayahClips && reciter.isSurahRecording) {
+          old = null;
+        }
         added.add(
           old?.withPaused(false) ??
               DownloadEntry(
@@ -732,6 +741,9 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
         for (final f in missing)
           if (!_missed.contains(f)) f,
       ].take(batchSize).toList();
+      if (batch.isEmpty && await _asAyahClips(entry, reciter, missing)) {
+        return _step();
+      }
       if (batch.isEmpty) {
         state = AsyncData(
           _now.copyWith(
@@ -786,7 +798,29 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
     }
   }
 
+  /// The host of [reciter]'s surah recordings would not give [missing] of
+  /// [entry]: the same ayahs are fetched as a file for each, where the reciter
+  /// has those (D-255). Whether that was done.
+  Future<bool> _asAyahClips(
+    DownloadEntry entry,
+    Reciter reciter,
+    List<AudioFile> missing,
+  ) async {
+    if (!reciter.isSurahRecording || !reciter.hasAyahClips) return false;
+    if (entry.ayahClips || !missing.any(_hostRefused.contains)) return false;
+    final entries = [
+      for (final e in _now.entries) e.id == entry.id ? e.asAyahClips() : e,
+    ];
+    _files.remove(entry.id);
+    _repin(entries);
+    state = AsyncData(_now.copyWith(entries: entries));
+    await _save(entries);
+    await _remeasure();
+    return true;
+  }
+
   void _forgetFailures() {
+    _hostRefused.clear();
     _missed.clear();
     _failedOver.clear();
     _tried.clear();
@@ -823,6 +857,7 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
   /// Notes that [file] did not come: asked again from a mirror, or given up.
   void _failed(Reciter reciter, AudioTaskResult result) {
     final file = result.file;
+    if (result.hostFailed) _hostRefused.add(file);
     final url = _asked[file];
     if (url != null && url != _url(reciter, file)) {
       (_tried[file] ??= {}).add(url.host);

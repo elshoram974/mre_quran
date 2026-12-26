@@ -10,8 +10,10 @@ import 'package:mre_quran/features/recitation/domain/recitation_item.dart';
 import 'package:mre_quran/features/recitation/domain/reciter.dart';
 
 import '../../../helpers/fake_ayah_audio_store.dart';
+import '../../../helpers/per_ayah_reciters.dart';
 
 void main() {
+  usePerAyahReciters();
   final reciter = RecitersCatalogue.byId('alafasy')!;
   late FakeAyahAudioStore store;
   late RecitationSourceResolver resolver;

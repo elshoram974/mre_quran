@@ -3991,3 +3991,24 @@ The owner's requests.
   (`SurahRecording.opensWithBasmala`), one with the ayah after it.
 - **Offline:** the times are in the app and the sound is the saved surah or what was heard of it (D-253), so nothing
   of the ayah shown needs the network. A test plays a whole saved surah and compares the ayah shown with the times.
+
+## D-255: every reciter is heard from surah recordings, and the ayah files stand in
+
+- **Asked** (2026-12-26): all reciters play by the surah, as SoundCloud does, with what is heard kept; and nothing
+  stops because one server does.
+- **Decision:** the 29 Hafs voices and Warsh Al-Jazaery have a `SurahRecording` (mp3quran.net, D-180) and keep
+  their ayah files (EveryAyah). The surah recording is played. When its host refuses a surah (404, or 5xx or
+  unreachable with the phone online), or the phone is offline and only the ayah's file is kept, that ayah is played
+  from its file, which has its own mirrors (D-135). A download whose host fails turns into the ayah files; a
+  download made before this change keeps its ayah files and stays playable. Where a recording opens with no
+  basmala, the reciter's own basmala file is played before it.
+- **Only Warsh Al-Dosary** has no surah recording that says the same as its files; its sheikh has a second voice
+  by the surah (`warsh-dosary-surah`).
+- **Times:** mp3quran.net's, set on the pauses (`tool/recitation_timing/surah_timings.py`). Three it lacks or gets
+  wrong are in `filled_times.json`.
+- **Al-Imran of Al-Minshawi with children:** mp3quran.net's file has no ayahs 75 to 92, so the app serves a copy
+  with them put in from EveryAyah (`mre_quran_global`, `recitations/README.md`).
+- **Two halves of an ayah** (a Mushaf that counts it as two) are said once by a surah recording counted as Hafs:
+  nothing says where its file would be cut.
+- **Cost:** Abdul Basit's surah files are 32 kb/s (his ayah files are 192), Al-Hudhaify's and Al-Muaiqly's 64.
+

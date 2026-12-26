@@ -18,14 +18,18 @@ Stages, each cached in --work and resumable:
 from __future__ import annotations
 
 import json
+import pathlib
 
 import numpy as np
 
-from common import (TIMINGS, Cache, arguments, ayah_keys, fetch, levels, sound)
+from common import (APP, TIMINGS, Cache, arguments, ayah_keys, fetch, levels, sound)
 
 STAGES = ['fetch', 'write']
 API = 'https://www.mp3quran.net/api/v3/ayat_timing'
 AUDIO = 'https://cdn.mp3quran.net/audio/'
+#: The starts mp3quran does not give, or gives wrongly, found in the sound,
+#: and the recordings the app serves in place of mp3quran's.
+FILLED = pathlib.Path(__file__).with_name('filled_times.json')
 #: Reciter id in the app: (mp3quran's read, its folder).
 READS = {
     'alafasy': (123, 'mishary-alafasy/r1'),
@@ -82,24 +86,44 @@ def _snap(db: np.ndarray, speech: float, ms: int) -> tuple[int, float]:
     return best * 10 + 5, round(speech - float(db[best]), 1)
 
 
-def fetch_stage(work) -> None:
+def _counts(voice: str) -> list[int]:
+    """The ayahs of each surah in the reading of [voice]."""
     counts = [0] * 115
-    for key in ayah_keys():
-        counts[int(key[:3])] += 1
+    if voice.startswith('warsh'):
+        text = (APP / 'assets/quran/riwayat/warsh_kfqc.txt').read_text(encoding='utf-8')
+        for line in text.split('\n'):
+            parts = line.split('|')
+            if len(parts) >= 4 and parts[0].isdigit():
+                counts[int(parts[0])] += 1
+    else:
+        for key in ayah_keys():
+            counts[int(key[:3])] += 1
+    return counts
+
+
+def fetch_stage(work) -> None:
+    counts = {voice: _counts(voice) for voice in READS}
+    known = json.loads(FILLED.read_text(encoding='utf-8'))
+    filled, hosted = known['starts'], known.get('audio', {})
 
     def one(job):
         voice, surah = job
         read, folder = READS[voice]
         given = json.loads(fetch(f'{API}?surah={surah}&read={read}'))
         starts = {int(x['ayah']): int(x['start_time']) for x in given if int(x['ayah']) >= 1}
-        row = {'r': voice, 's': surah, 'count': counts[surah]}
-        if sorted(starts) != list(range(1, counts[surah] + 1)):
-            return {**row, 'bad': f'{len(starts)} times for {counts[surah]} ayahs'}
-        samples = sound(f'{AUDIO}{folder}/{surah:03d}.mp3', 8000)
+        own = filled.get(f'{voice}/{surah}', {})
+        starts.update({int(ayah): ms for ayah, ms in own.items()})
+        starts = {a: ms for a, ms in starts.items() if a <= counts[voice][surah]}
+        count = counts[voice][surah]
+        row = {'r': voice, 's': surah, 'count': count}
+        if sorted(starts) != list(range(1, count + 1)):
+            return {**row, 'bad': f'{len(starts)} times for {count} ayahs'}
+        url = hosted.get(f'{voice}/{surah}', f'{AUDIO}{folder}/{surah:03d}.mp3')
+        samples = sound(url, 8000)
         db, speech = levels(samples, 8000)
         length = len(samples) // 8
         times, depths = [], []
-        for ayah in range(1, counts[surah] + 1):
+        for ayah in range(1, count + 1):
             ms, depth = _snap(db, speech, starts[ayah])
             times.append(ms)
             depths.append(depth)

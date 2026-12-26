@@ -22,6 +22,12 @@ AudioFile audioFileOf(RecitationItem item, {bool basmala = false}) {
       ayah: AyahClip.surahRecordingAyah,
     );
   }
+  return ayahFileOf(item, basmala: basmala);
+}
+
+/// The key of the file of [item]'s own ayah, or with [basmala] of its basmala,
+/// for a reciter with a file for each ayah ([Reciter.hasAyahClips]).
+AudioFile ayahFileOf(RecitationItem item, {bool basmala = false}) {
   var surah = item.surah;
   var ayah = item.ayah;
   if (basmala && !item.reciter.basmalaInFirstAyah) {
@@ -39,6 +45,24 @@ List<AudioFile> audioFilesOf(Iterable<RecitationItem> items) => <AudioFile>{
     audioFileOf(item),
   ],
 }.toList();
+
+/// The files [items] play when each ayah is its own file, each once.
+List<AudioFile> ayahFilesOf(Iterable<RecitationItem> items) => <AudioFile>{
+  for (final item in items) ...[
+    if (item.hasBasmala) ayahFileOf(item, basmala: true),
+    ayahFileOf(item),
+  ],
+}.toList();
+
+/// Whether everything [items] play is among [saved] (`(surah, ayah)` keys):
+/// their recordings, or for a reciter who also has a file for each ayah, those
+/// files (D-255).
+bool allSaved(List<RecitationItem> items, Set<(int, int)> saved) {
+  bool here(AudioFile f) => saved.contains((f.surah, f.ayah));
+  return audioFilesOf(items).every(here) ||
+      (items.every((i) => i.reciter.hasAyahClips) &&
+          ayahFilesOf(items).every(here));
+}
 
 /// A run of ayahs, in Hafs numbering, both ends included.
 typedef AyahSpan = ({AyahRef from, AyahRef to});
@@ -79,6 +103,7 @@ class DownloadEntry {
     required this.to,
     required this.createdAt,
     this.paused = false,
+    this.ayahClips = false,
   });
 
   /// Stable identity.
@@ -100,19 +125,36 @@ class DownloadEntry {
   /// when they ask.
   final bool paused;
 
+  /// Whether it holds the file of each ayah, for a reciter who also has one
+  /// recording for each surah: asked before the reciter had them, or because
+  /// their host failed (D-255).
+  final bool ayahClips;
+
   /// The same entry, [paused] or not.
-  DownloadEntry withPaused(bool paused) => DownloadEntry(
-    id: id,
-    reciterId: reciterId,
-    from: from,
-    to: to,
-    createdAt: createdAt,
-    paused: paused,
-  );
+  DownloadEntry withPaused(bool paused) =>
+      _copy(paused: paused, ayahClips: ayahClips);
+
+  /// The same entry, fetched as a file for each ayah.
+  DownloadEntry asAyahClips() => _copy(paused: paused, ayahClips: true);
+
+  DownloadEntry _copy({required bool paused, required bool ayahClips}) =>
+      DownloadEntry(
+        id: id,
+        reciterId: reciterId,
+        from: from,
+        to: to,
+        createdAt: createdAt,
+        paused: paused,
+        ayahClips: ayahClips,
+      );
 
   /// The recordings it holds, said by [reciter].
-  List<AudioFile> files(Reciter reciter, HafsAyahCount ayahCount) =>
-      audioFilesOf(RecitationQueue.spanItems(reciter, from, to, ayahCount));
+  List<AudioFile> files(Reciter reciter, HafsAyahCount ayahCount) {
+    final items = RecitationQueue.spanItems(reciter, from, to, ayahCount);
+    return ayahClips && reciter.hasAyahClips
+        ? ayahFilesOf(items)
+        : audioFilesOf(items);
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -122,10 +164,12 @@ class DownloadEntry {
       other.from == from &&
       other.to == to &&
       other.createdAt == createdAt &&
-      other.paused == paused;
+      other.paused == paused &&
+      other.ayahClips == ayahClips;
 
   @override
-  int get hashCode => Object.hash(id, reciterId, from, to, createdAt, paused);
+  int get hashCode =>
+      Object.hash(id, reciterId, from, to, createdAt, paused, ayahClips);
 
   @override
   String toString() => 'DownloadEntry($id, $reciterId, $from-$to)';

@@ -47,6 +47,10 @@ After the audio audit finishes a reciter (or a file of theirs changes), run
 
 ## Voices that are one recording for each surah (D-180)
 
+Since D-255 the Hafs voices and `warsh-jazaery` are played this way too, from the read and folder listed in
+`tool/recitation_timing/surah_timings.py` (`READS`), with their ayah files standing in. The table below is of the
+voices that have no ayah files.
+
 Qalun, Ad-Douri and Shu'ba have no EveryAyah set. Their voices are mp3quran.net's files, `https://cdn.mp3quran.net/audio/<folder>/<surah as 001>.mp3`
 (`AppConfig.surahRecordingBase`), with the time each ayah begins, in the reading's own count, in
 `assets/recitation/timings/<reciterId>.txt` (`surah|ayah|startMs`). Both parts of the work are checked by tests:

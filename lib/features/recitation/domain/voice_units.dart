@@ -20,10 +20,23 @@ class VoiceUnits {
   /// reading to the Hafs ayah(s) it is, and knows the Hafs ayahs the reading
   /// counts as two even where it does not list the second of them (see
   /// [ClipMap.new]).
-  VoiceUnits(this._own) : isIdentity = _own == ClipMap.identity;
+  VoiceUnits(this._own)
+    : isIdentity = _own == ClipMap.identity,
+      _joinsHalves = false;
+
+  VoiceUnits._whole()
+    : _own = ClipMap.identity,
+      isIdentity = true,
+      _joinsHalves = true;
 
   /// The units of a reading that counts as Hafs: each Hafs ayah is one.
   static final VoiceUnits identity = VoiceUnits(ClipMap.identity);
+
+  /// The units of a surah recording counted as Hafs: each Hafs ayah is one,
+  /// and nothing says where to cut it, so its two halves are said as one.
+  static final VoiceUnits whole = VoiceUnits._whole();
+
+  final bool _joinsHalves;
 
   final ClipMap _own;
 
@@ -55,7 +68,7 @@ class VoiceUnits {
   ({List<RecitationItem> items, List<int> indexOf}) divide(
     List<RecitationItem> items,
   ) {
-    if (isIdentity) {
+    if (isIdentity && !_joinsHalves) {
       return (
         items: items,
         indexOf: <int>[for (var i = 0; i < items.length; i++) i],

@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/features/app_feature.dart';
 import '../../../core/features/features_provider.dart';
+import '../../../core/network/network_status.dart';
 import '../../../core/diagnostics/app_logger.dart';
 import '../../mushaf/application/svg_page_providers.dart';
 import '../../quran_index/application/quran_metadata_provider.dart';
@@ -232,6 +233,10 @@ final recitationSourceResolverProvider = Provider<RecitationSourceResolver>(
   (ref) => RecitationSourceResolver(
     ref.watch(ayahAudioStoreProvider),
     clipOf: ref.watch(surahClipOfProvider),
+    ayahItemOf: ref.watch(ayahItemOfProvider),
+    health: ref.watch(audioHostHealthProvider),
+    online: () async =>
+        await ref.read(networkKindProvider)() != NetworkKind.offline,
   ),
 );
 
@@ -2661,8 +2666,10 @@ class RecitationController extends Notifier<RecitationState>
       var kind = RecitationErrorKind.other;
       if (_recovered.add((item, failed.basmala))) {
         try {
-          await _resolver.recover(item, basmala: failed.basmala);
+          final other = await _resolver.recover(item, basmala: failed.basmala);
           if (_stale(generation)) return;
+          // Another source now: it has its own chance to be recovered.
+          if (other) _recovered.remove((item, failed.basmala));
           _loading = null;
           await _startAt(failed, generation, autoplay: autoplay);
           return;
@@ -2676,6 +2683,13 @@ class RecitationController extends Notifier<RecitationState>
         } on Object catch (e, s) {
           AppLogger.recovered(e, s, 'Recitation could not recover a clip');
         }
+      } else if (await _resolver.standIn(item)) {
+        // The recording answers and still does not play: the ayah's file.
+        if (_stale(generation)) return;
+        _recovered.remove((item, failed.basmala));
+        _loading = null;
+        await _startAt(failed, generation, autoplay: autoplay);
+        return;
       } else {
         // The saved file was fetched and still does not play.
         _recovered.remove((item, failed.basmala));

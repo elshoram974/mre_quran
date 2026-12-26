@@ -33,6 +33,7 @@ import '../../../helpers/fake_recitation_engine.dart';
 import '../../../helpers/memory_last_played_repository.dart';
 import '../../../helpers/memory_playlists_repository.dart';
 import '../../../helpers/memory_recitation_prefs_repository.dart';
+import '../../../helpers/per_ayah_reciters.dart';
 
 Future<void> _pump() async {
   for (var i = 0; i < 8; i++) {
@@ -41,6 +42,7 @@ Future<void> _pump() async {
 }
 
 void main() {
+  usePerAyahReciters();
   TestWidgetsFlutterBinding.ensureInitialized();
 
   final reciter = RecitersCatalogue.byId('alafasy')!;

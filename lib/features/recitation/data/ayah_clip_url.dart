@@ -20,9 +20,8 @@ Uri surahRecordingUri(Reciter reciter, int surah) {
   final base = reciter.recording?.hosted.containsKey(surah) ?? false
       ? AppConfig.hostedRecordingBase
       : AppConfig.surahRecordingBase;
-  return Uri.parse(
-    '$base${reciter.folder}/${surah.toString().padLeft(3, '0')}.mp3',
-  );
+  final folder = reciter.recording?.folder ?? reciter.folder;
+  return Uri.parse('$base$folder/${surah.toString().padLeft(3, '0')}.mp3');
 }
 
 /// Where the basmala of [reciter] is on the server. Throws [StateError] when
@@ -40,10 +39,15 @@ Uri recitationItemUri(RecitationItem item, {bool basmala = false}) {
   if (item.reciter.isSurahRecording) {
     return surahRecordingUri(item.reciter, item.surah);
   }
-  return basmala && !item.reciter.basmalaInFirstAyah
-      ? basmalaClipUri(item.reciter)
-      : ayahClipUri(item.reciter, item.clip);
+  return ayahItemUri(item, basmala: basmala);
 }
+
+/// Where the file of [item]'s own ayah, or of its basmala, is, for a reciter
+/// who has one for each ayah ([Reciter.hasAyahClips]).
+Uri ayahItemUri(RecitationItem item, {bool basmala = false}) =>
+    basmala && !item.reciter.basmalaInFirstAyah
+    ? basmalaClipUri(item.reciter)
+    : ayahClipUri(item.reciter, item.clip);
 
 /// Every address of the recording at [url]: [url] itself, then the same
 /// reciter's mirrors. Just [url] when it is not a reciter's file.

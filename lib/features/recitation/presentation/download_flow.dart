@@ -29,11 +29,15 @@ const int largeDownloadBytes = 100 * 1024 * 1024;
 /// On mobile data, downloads of more than this are asked about first.
 const int mobileDownloadBytes = 10 * 1024 * 1024;
 
-/// The items of [items] with something not yet on the phone.
+/// The items of [items] with something not yet on the phone. With
+/// [anyFiles], a file for each ayah will do for a reciter who now has one
+/// recording for each surah (D-255); without, it is that recording which is
+/// asked for.
 Future<List<RecitationItem>> _unsaved(
   ProviderContainer container,
-  Iterable<RecitationItem> items,
-) async {
+  Iterable<RecitationItem> items, {
+  bool anyFiles = false,
+}) async {
   final store = container.read(ayahAudioStoreProvider);
   final saved = <String, Set<(int, int)>>{};
   final missing = <RecitationItem>[];
@@ -41,9 +45,10 @@ Future<List<RecitationItem>> _unsaved(
     final files = saved[item.reciterId] ??= await store.savedFiles(
       item.reciterId,
     );
-    if (audioFilesOf([item]).any((f) => !files.contains((f.surah, f.ayah)))) {
-      missing.add(item);
-    }
+    final here = anyFiles
+        ? allSaved([item], files)
+        : audioFilesOf([item]).every((f) => files.contains((f.surah, f.ayah)));
+    if (!here) missing.add(item);
   }
   return missing;
 }
@@ -195,7 +200,7 @@ Future<void> changeReciterWithNotice(
     return controller.changeReciter(reciter);
   }
   final revoiced = await controller.itemsRevoicedBy(reciter);
-  final missing = await _unsaved(container, revoiced);
+  final missing = await _unsaved(container, revoiced, anyFiles: true);
   if (missing.isEmpty) return controller.changeReciter(reciter);
   final network = await container.read(networkKindProvider)();
   if (!context.mounted) return;
