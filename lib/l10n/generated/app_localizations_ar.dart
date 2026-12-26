@@ -5039,6 +5039,37 @@ class AppLocalizationsAr extends AppLocalizations {
       'يُجلب من جديد عند الاستماع. ما حمّلته يبقى.';
 
   @override
+  String recHeardPart(String from, String to) {
+    return 'محفوظ من $from إلى $to';
+  }
+
+  @override
+  String recHeardAyahs(String from, String to) {
+    return 'من الآية $from إلى الآية $to';
+  }
+
+  @override
+  String recHeardOneAyah(String ayah) {
+    return 'الآية $ayah';
+  }
+
+  @override
+  String recHeardWithin(String ayah) {
+    return 'جزء من الآية $ayah';
+  }
+
+  @override
+  String get recHeardInfo => 'الآيات المحفوظة';
+
+  @override
+  String get recHeardInUse => 'يعمل الآن، احذفه بعد إيقاف التلاوة.';
+
+  @override
+  String recHeardSurahClearTitle(String surah) {
+    return 'حذف المحفوظ من $surah؟';
+  }
+
+  @override
   String get recLowSpace =>
       'مساحة الهاتف قليلة: التلاوة تعمل، لكن لا يُحفظ ما تستمع إليه.';
 

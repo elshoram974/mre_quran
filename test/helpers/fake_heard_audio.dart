@@ -1,4 +1,5 @@
 import 'package:mre_quran/features/recitation/data/heard_audio.dart';
+import 'package:mre_quran/features/recitation/domain/kept_parts.dart';
 
 /// Stands in for what the player keeps of what was heard.
 class FakeHeardAudio implements HeardAudio {
@@ -15,13 +16,21 @@ class FakeHeardAudio implements HeardAudio {
   final List<int> caps = <int>[];
 
   /// Keeps [bytes] of [url].
-  void keep(Uri url, {int bytes = 1024, bool complete = true, DateTime? at}) =>
-      kept.add((
-        url: url,
-        bytes: bytes,
-        complete: complete,
-        lastUsed: at ?? DateTime.now(),
-      ));
+  void keep(
+    Uri url, {
+    int bytes = 1024,
+    bool complete = true,
+    DateTime? at,
+    List<ByteRange>? ranges,
+    int? length,
+  }) => kept.add((
+    url: url,
+    bytes: bytes,
+    complete: complete,
+    lastUsed: at ?? DateTime.now(),
+    ranges: ranges ?? [(start: 0, end: bytes)],
+    length: length ?? (complete ? bytes : null),
+  ));
 
   @override
   Future<void> configure(int capBytes) async => caps.add(capBytes);

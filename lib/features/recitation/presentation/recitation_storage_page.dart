@@ -16,6 +16,7 @@ import '../../../core/widgets/empty_state.dart';
 import '../application/recitation_storage_providers.dart';
 import 'recitation_reciter_storage_sheet.dart';
 import 'recitation_storage_controls.dart';
+import 'recitation_storage_heard_surahs.dart';
 import 'recitation_storage_summary.dart';
 
 /// What recitation keeps on the phone: the space used in all, by reading and
@@ -53,6 +54,7 @@ class RecitationStoragePage extends ConsumerWidget {
           edgeOffset: MediaQuery.paddingOf(context).top,
           onRefresh: () {
             ref.invalidate(heardBytesProvider);
+            ref.invalidate(heardSurahsProvider);
             return ref.refresh(recitationStorageProvider.future);
           },
           child: _Content(storage: data, padding: padding),
@@ -112,6 +114,7 @@ class _Content extends ConsumerWidget {
         if (heard > 0) ...[
           const SizedBox(height: AppTokens.spaceMedium),
           RecitationStorageHeard(bytes: heard),
+          const RecitationStorageHeardSurahs(),
         ],
         const SizedBox(height: AppTokens.spaceMedium),
         AppTileCard(

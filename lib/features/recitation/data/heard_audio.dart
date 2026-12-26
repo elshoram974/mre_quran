@@ -3,6 +3,7 @@ import 'package:just_audio/just_audio.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/diagnostics/app_logger.dart';
+import '../domain/kept_parts.dart';
 
 /// What is kept of one recording that was streamed.
 typedef HeardRecording = ({
@@ -10,6 +11,8 @@ typedef HeardRecording = ({
   int bytes,
   bool complete,
   DateTime lastUsed,
+  List<ByteRange> ranges,
+  int? length,
 });
 
 /// What the player keeps of the surah recordings it streams: the parts that
@@ -94,6 +97,8 @@ class PlayerHeardAudio implements HeardAudio {
           bytes: e.bytes,
           complete: e.complete,
           lastUsed: e.lastUsed,
+          ranges: e.ranges,
+          length: e.length,
         ),
     ];
   }, const <HeardRecording>[]);

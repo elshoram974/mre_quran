@@ -8,6 +8,7 @@ import '../data/ayah_audio_store.dart';
 import '../data/ayah_clip_url.dart';
 import '../data/heard_audio.dart';
 import '../data/reciters_catalogue.dart';
+import '../domain/kept_parts.dart';
 import '../domain/reciter.dart';
 import 'downloads_providers.dart';
 import 'listen_providers.dart';
@@ -100,6 +101,82 @@ final heardBytesProvider = FutureProvider.autoDispose<int>((ref) async {
   return _bytesOf(await ref.watch(heardAudioProvider).recordings());
 });
 
+/// One surah of one reciter of which something heard is on the phone.
+typedef HeardSurah = ({
+  String reciterId,
+  int surah,
+  List<KeptPart> parts,
+  bool whole,
+  DateTime lastUsed,
+});
+
+final Expando<Map<Uri, (Reciter, int)>> _owners = Expando();
+
+/// Whose surah each address of a recording is, worked out once for a list.
+Map<Uri, (Reciter, int)> _ownersOf(List<Reciter> reciters) =>
+    _owners[reciters] ??= {
+      for (final reciter in reciters)
+        if (reciter.isSurahRecording)
+          for (final surah in _surahs) ...{
+            surahRecordingUri(reciter, surah): (reciter, surah),
+            ?surahMirrorUri(surahRecordingUri(reciter, surah)): (
+              reciter,
+              surah,
+            ),
+          },
+    };
+
+/// What is on the phone of what was heard, surah by surah, the last heard
+/// first. The two addresses of a file count as one.
+final heardSurahsProvider = FutureProvider.autoDispose<List<HeardSurah>>((
+  ref,
+) async {
+  ref.watch(savedRevisionProvider);
+  final recordings = await ref.watch(heardAudioProvider).recordings();
+  if (recordings.isEmpty) return const [];
+  final owners = _ownersOf(RecitersCatalogue.all);
+  final grouped = <(Reciter, int), List<HeardRecording>>{};
+  for (final recording in recordings) {
+    final owner = owners[recording.url];
+    if (owner != null) (grouped[owner] ??= []).add(recording);
+  }
+  // Watched before the first wait, as a provider may not watch after one.
+  final tables = {
+    for (final (reciter, _) in grouped.keys)
+      reciter: (
+        ref.watch(surahTimingsProvider(reciter).future),
+        ref.watch(durationTableProvider(reciter).future),
+      ),
+  };
+  final found = <HeardSurah>[];
+  for (final MapEntry(key: (reciter, surah), value: files) in grouped.entries) {
+    try {
+      final (timings, durations) = tables[reciter]!;
+      final parts = KeptParts.of(
+        ranges: [for (final file in files) ...file.ranges],
+        length: files.map((file) => file.length).nonNulls.firstOrNull,
+        kbps: reciter.kbpsOf(surah),
+        timings: await timings,
+        duration: (await durations)?.surah(surah),
+        surah: surah,
+      );
+      if (parts.isEmpty) continue;
+      found.add((
+        reciterId: reciter.id,
+        surah: surah,
+        parts: parts,
+        whole: files.any((file) => file.complete),
+        lastUsed: files
+            .map((file) => file.lastUsed)
+            .reduce((a, b) => a.isAfter(b) ? a : b),
+      ));
+    } on Object catch (e, s) {
+      AppLogger.recovered(e, s, 'Recitation: ${reciter.id} has no timings');
+    }
+  }
+  return found..sort((a, b) => b.lastUsed.compareTo(a.lastUsed));
+});
+
 int _bytesOf(Iterable<HeardRecording> heard) =>
     heard.fold(0, (sum, recording) => sum + recording.bytes);
 
@@ -167,6 +244,12 @@ class RecitationStorageActions {
     }
   }
 
+  /// Forgets what was heard of one surah, keeping what was downloaded.
+  Future<void> forgetHeardSurah(String reciterId, int surah) async {
+    await _forgetHeard(reciterId, surah);
+    _refresh();
+  }
+
   /// Forgets everything that was heard.
   Future<void> forgetHeard() async {
     await _heard.clear();
@@ -177,6 +260,7 @@ class RecitationStorageActions {
     unawaited(_downloads.remeasure());
     _ref.invalidate(heardBytesProvider);
     _ref.invalidate(heardWholeProvider);
+    _ref.invalidate(heardSurahsProvider);
     _ref.invalidate(recitationStorageProvider);
     _ref.invalidate(reciterSurahsProvider);
     _ref.invalidate(savedCountsProvider);
@@ -273,6 +357,7 @@ final recitationStorageKeeperProvider = Provider<RecitationStorageKeeper>((
     (_, _) {
       ref.invalidate(heardWholeProvider);
       ref.invalidate(heardBytesProvider);
+      ref.invalidate(heardSurahsProvider);
     },
   );
   // A change of the cap applies at once.

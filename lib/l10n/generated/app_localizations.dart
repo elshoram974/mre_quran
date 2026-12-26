@@ -8269,6 +8269,48 @@ abstract class AppLocalizations {
   /// **'It is fetched again when you listen. Downloads stay.'**
   String get recHeardClearMessage;
 
+  /// No description provided for @recHeardPart.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept from {from} to {to}'**
+  String recHeardPart(String from, String to);
+
+  /// No description provided for @recHeardAyahs.
+  ///
+  /// In en, this message translates to:
+  /// **'Ayah {from} to ayah {to}'**
+  String recHeardAyahs(String from, String to);
+
+  /// No description provided for @recHeardOneAyah.
+  ///
+  /// In en, this message translates to:
+  /// **'Ayah {ayah}'**
+  String recHeardOneAyah(String ayah);
+
+  /// No description provided for @recHeardWithin.
+  ///
+  /// In en, this message translates to:
+  /// **'Part of ayah {ayah}'**
+  String recHeardWithin(String ayah);
+
+  /// No description provided for @recHeardInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Ayahs kept'**
+  String get recHeardInfo;
+
+  /// No description provided for @recHeardInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'It is playing now: delete it after you stop.'**
+  String get recHeardInUse;
+
+  /// No description provided for @recHeardSurahClearTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete what is kept of {surah}?'**
+  String recHeardSurahClearTitle(String surah);
+
   /// No description provided for @recLowSpace.
   ///
   /// In en, this message translates to:

@@ -5050,6 +5050,37 @@ class AppLocalizationsEn extends AppLocalizations {
       'It is fetched again when you listen. Downloads stay.';
 
   @override
+  String recHeardPart(String from, String to) {
+    return 'Kept from $from to $to';
+  }
+
+  @override
+  String recHeardAyahs(String from, String to) {
+    return 'Ayah $from to ayah $to';
+  }
+
+  @override
+  String recHeardOneAyah(String ayah) {
+    return 'Ayah $ayah';
+  }
+
+  @override
+  String recHeardWithin(String ayah) {
+    return 'Part of ayah $ayah';
+  }
+
+  @override
+  String get recHeardInfo => 'Ayahs kept';
+
+  @override
+  String get recHeardInUse => 'It is playing now: delete it after you stop.';
+
+  @override
+  String recHeardSurahClearTitle(String surah) {
+    return 'Delete what is kept of $surah?';
+  }
+
+  @override
   String get recLowSpace =>
       'Little space is left on the phone: the recitation plays, but what you hear is not kept.';
 

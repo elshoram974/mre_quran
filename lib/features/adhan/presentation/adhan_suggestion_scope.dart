@@ -38,10 +38,9 @@ class _AdhanSuggestionScopeState extends ConsumerState<AdhanSuggestionScope> {
     super.initState();
     // Asked as the app opens, so an opening closed early is counted too. A
     // store that cannot be read is taken for a first one.
-    _firstOpening = ref
-        .read(adhanSuggestionStoreProvider)
-        .takeFirstOpening()
-        .onError((_, _) => true);
+    _firstOpening = Future.sync(
+      () => ref.read(adhanSuggestionStoreProvider).takeFirstOpening(),
+    ).onError((_, _) => true);
     _timer = Timer.periodic(
       const Duration(seconds: 10),
       (_) => unawaited(_offer()),

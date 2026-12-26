@@ -4068,3 +4068,13 @@ The owner's requests.
 
 - **Asked (the owner):** the first opening already shows the printed Mushaf sheet and its warning; this one comes another time.
 - **Now:** `AdhanSuggestionScope` stays quiet in the first opening and offers from the second.
+
+## D-262: the storage page lists what was heard, surah by surah (2026-12-26)
+
+- **Asked (the owner):** what is kept shows without a whole download: the surah, from which time to which, and on a hint
+  the ayahs.
+- **Now:** under «ما استمعت إليه» each surah and reciter has its kept parts, an (i) naming their ayahs, and a tap that
+  forgets it. This closes what D-256 left out.
+- **How:** the fork of `just_audio` tells which bytes of a file it keeps. The recordings have one bit rate, so a byte is
+  a time (`KeptParts`), off by a few seconds at most. It is native code: a store release.
+- **Said as kept, not heard:** the player loads a little past what was heard, and that is kept too.

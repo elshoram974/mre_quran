@@ -126,6 +126,33 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   });
 
+  testWidgets('each surah heard shows its parts and, on a tap, its ayahs', (
+    tester,
+  ) async {
+    final url = surahRecordingUri(
+      RecitersCatalogue.byId('qalon-hudhaify')!,
+      112,
+    );
+    final heard = FakeHeardAudio()..keep(url, bytes: 4 * _mb);
+    await pumpListenPage(
+      tester,
+      store: FakeAyahAudioStore(),
+      home: const RecitationStoragePage(),
+      overrides: [heardAudioProvider.overrideWithValue(heard)],
+    );
+    await settle(tester);
+    final row = find.byKey(const ValueKey('recHeard-qalon-hudhaify-112'));
+    await _reveal(tester, row);
+    expect(find.textContaining('السورة كاملة'), findsOneWidget);
+    await tester.tap(
+      find.descendant(of: row, matching: find.byIcon(Icons.info_outline)),
+    );
+    await settle(tester);
+    expect(find.textContaining('من الآية ١ إلى الآية'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 10));
+    await settle(tester);
+  });
+
   testWidgets('a failure reads as an error with retry', (tester) async {
     final store = _store()..failListing = true;
     await _pump(tester, store: store);
