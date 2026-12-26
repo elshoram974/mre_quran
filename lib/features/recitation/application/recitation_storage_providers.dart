@@ -265,13 +265,19 @@ class RecitationStorageActions {
     if (reciter == null) return const [];
     // A part counts its ayahs as the reciter's reading does.
     final units = await _ref.read(voiceUnitsProvider(reciter).future);
-    return [
-      for (final part in heard.parts)
-        (
-          from: units.hafsOf(AyahRef(surah, part.first ?? part.within)).first,
-          to: units.hafsOf(AyahRef(surah, part.last ?? part.within)).last,
-        ),
-    ];
+    final runs = <({AyahRef from, AyahRef to})>[];
+    for (final part in heard.parts) {
+      var from = units.hafsOf(AyahRef(surah, part.first ?? part.within)).first;
+      var to = units.hafsOf(AyahRef(surah, part.last ?? part.within)).last;
+      // Two parts may share an ayah: it is said once.
+      while (runs.isNotEmpty && from.compareTo(runs.last.to) <= 0) {
+        final before = runs.removeLast();
+        if (before.from.compareTo(from) < 0) from = before.from;
+        if (before.to.compareTo(to) > 0) to = before.to;
+      }
+      runs.add((from: from, to: to));
+    }
+    return runs;
   }
 
   /// Recites what is kept of [heard], by its own reciter.
