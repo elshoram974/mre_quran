@@ -99,3 +99,16 @@ text = activity.read_text()
 text, n = re.subn(r'(super\.onCreate\([^)]*\))', r'\1\n        ProbeWatchdog.start()', text, count=1)
 assert n == 1, 'no onCreate in MainActivity'
 activity.write_text(text)
+
+# The candidate fix: a tab shown for the first time comes at once, no fade.
+if sys.argv[2] == 'instant-first':
+    edit(router, '  late final Set<int> _visible = {widget.index};\n',
+         '  late final Set<int> _visible = {widget.index};\n'
+         '  late final Set<int> _seen = {widget.index};\n'
+         '  bool _instant = false;\n')
+    edit(router, '    super.didUpdateWidget(oldWidget);\n    if (MediaQuery.disableAnimationsOf(context)) {',
+         '    super.didUpdateWidget(oldWidget);\n'
+         '    if (widget.index != oldWidget.index) _instant = _seen.add(widget.index);\n'
+         '    if (_instant || MediaQuery.disableAnimationsOf(context)) {')
+    edit(router, '    final duration = MediaQuery.disableAnimationsOf(context)\n        ? Duration.zero\n        : AppTokens.motionMedium;\n    return Stack(',
+         '    final duration = _instant || MediaQuery.disableAnimationsOf(context)\n        ? Duration.zero\n        : AppTokens.motionMedium;\n    return Stack(')

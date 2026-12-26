@@ -16,17 +16,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: store
-            ref: ff44268a8ad26c6e6caebd667345ba208ba2bfcc
-          - name: main
-            ref: aaae3c9737f8c7a3a0b3bfb76476b88f664cfce2
+          - name: as-is
+          - name: instant-first
     steps:
       - uses: actions/checkout@v7
         with:
           path: probe
       - uses: actions/checkout@v7
         with:
-          ref: ${{ matrix.ref }}
+          ref: aaae3c9737f8c7a3a0b3bfb76476b88f664cfce2
           path: app
           fetch-depth: 0
       - uses: actions/setup-java@v6
@@ -38,7 +36,7 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
       - name: Add the stall watchers to this copy
-        run: python3 probe/ci/instrument.py app
+        run: python3 probe/ci/instrument.py app ${{ matrix.name }}
       - name: Build
         working-directory: app
         run: flutter pub get && flutter build apk --profile --target-platform android-x64

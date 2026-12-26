@@ -91,6 +91,8 @@ def report(name):
     (out / f'{name}.log').write_text(log)
     last = None
     for line in log.splitlines():
+        if 'Impeller' in line and name == 'calibration':
+            print(name, line[:18], line.split('): ', 1)[-1][:200])
         if 'PROBE' not in line or 'PROBE_DNS' in line:
             continue
         if 'main busy' in line:
@@ -174,9 +176,43 @@ else:
     sys.exit('calibration failed')
 report('calibration')
 
-measured('fast1', 0.3, spots)
-measured('after3s', 3, spots)
-measured('fast2', 0.3, spots)
-measured('offline', 0.3, spots, offline=True)
-# Any other tab: is it the Tools page, or any first change of tab?
-measured('listen', 0.3, {**spots, 'tools': (spots['tools'][0] + 150, spots['tools'][1])})
+
+
+def visits(name, spots):
+    """Each tab twice: what the first visit costs, and the next."""
+    # Reader -> Tools -> Listen -> Tools -> Listen.
+    taps = [('tools1', spots['tools']), ('listen1', (815, spots['tools'][1])),
+            ('tools2', (405, spots['tools'][1])), ('listen2', (815, spots['tools'][1]))]
+    for label, at in taps:
+        note(f'tap {label}')
+        tap(at)
+        time.sleep(6)
+    picture(f'{name}-end', adb('exec-out', 'screencap', '-p', binary=True))
+    note('end')
+    report(name)
+
+
+def clear_prompts():
+    for word in ('لاحقًا', 'المتابعة دون تنزيل', 'لاحقًا'):
+        at = find(word, 25)
+        if at:
+            tap(at)
+            time.sleep(3)
+
+
+for round_ in (1, 2):
+    launch()
+    time.sleep(35)
+    note('tap later')
+    tap(spots['later'])
+    time.sleep(2)
+    note('tap continue')
+    tap(spots['continue'])
+    time.sleep(1)
+    visits(f'cleared{round_}', spots)
+    # The same install again, its data kept.
+    launch(clear=False)
+    time.sleep(20)
+    clear_prompts()
+    time.sleep(5)
+    visits(f'kept{round_}', spots)
