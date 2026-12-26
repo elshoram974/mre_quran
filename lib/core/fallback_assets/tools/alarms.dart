@@ -10,13 +10,13 @@ void paintAlarms(Canvas canvas) {
     Path()
       ..moveTo(18, 51)
       ..lineTo(13, 58),
-    artLine(ArtColors.ink, 4.5),
+    artLine(ArtColors.slate, 4.5),
   );
   canvas.drawPath(
     Path()
       ..moveTo(46, 51)
       ..lineTo(51, 58),
-    artLine(ArtColors.ink, 4.5),
+    artLine(ArtColors.slate, 4.5),
   );
   artShadedPath(
     canvas,
@@ -40,11 +40,11 @@ void paintAlarms(Canvas canvas) {
     Path()
       ..moveTo(32, 15)
       ..lineTo(32, 10),
-    artLine(ArtColors.ink, 3.5),
+    artLine(ArtColors.slate, 3.5),
   );
   canvas.drawRRect(
     RRect.fromLTRBR(26, 5, 38, 10, const Radius.circular(2.5)),
-    artFill(ArtColors.ink),
+    artFill(ArtColors.slate),
   );
   canvas.drawCircle(
     const Offset(32, 36),

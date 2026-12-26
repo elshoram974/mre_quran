@@ -1,9 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:vector_graphics/vector_graphics.dart';
 
 import '../fallback_assets/fallback_art.dart';
+import 'app_image.dart';
 
 /// The files the installed app carries. A patch brings new code but no new
 /// assets, so a picture added since the release is not among them.
@@ -14,7 +14,23 @@ final bundledAssetsProvider = FutureProvider<Set<String>>(
           .toSet(),
 );
 
+/// The formats a picture put in an assets folder by hand may have. One found
+/// beside the compiled picture, under the same name, is shown instead of it.
+const List<String> _ownFormats = ['svg', 'png', 'webp', 'jpg', 'jpeg', 'gif'];
+
+/// Which file of [bundled] shows the picture built as [asset]: the one put
+/// there by hand, else [asset] itself, else null when the app carries neither.
+String? pictureFile(String asset, Set<String> bundled) {
+  final stem = asset.substring(0, asset.lastIndexOf('.'));
+  for (final format in _ownFormats) {
+    if (bundled.contains('$stem.$format')) return '$stem.$format';
+  }
+  return bundled.contains(asset) ? asset : null;
+}
+
 /// A picture on a disc: the shipped [asset] where the app has it, else [draw]n.
+/// A picture of the same name in another format takes its place
+/// ([pictureFile]).
 /// Decoration: the words beside it say what it is.
 class AppArt extends ConsumerWidget {
   /// Creates the picture, [size] across.
@@ -22,7 +38,6 @@ class AppArt extends ConsumerWidget {
     super.key,
     required this.asset,
     required this.draw,
-    required this.disc,
     required this.size,
   });
 
@@ -31,9 +46,6 @@ class AppArt extends ConsumerWidget {
 
   /// The same picture, drawn.
   final ArtDrawing draw;
-
-  /// The colour of the disc behind it.
-  final Color disc;
 
   /// Width and height of the disc.
   final double size;
@@ -47,23 +59,24 @@ class AppArt extends ConsumerWidget {
     );
     // The drawing stands in until the picture is read, so the disc is never
     // empty, and for good where the app does not carry it.
-    final bundled =
-        ref.watch(bundledAssetsProvider).value?.contains(asset) ?? false;
-    final picture = bundled
-        ? VectorGraphic(
-            loader: AssetBytesLoader(asset),
-            width: inner,
-            height: inner,
-            placeholderBuilder: (_) => drawn,
-            errorBuilder: (_, _, _) => drawn,
-          )
-        : drawn;
+    final file = pictureFile(
+      asset,
+      ref.watch(bundledAssetsProvider).value ?? const {},
+    );
+    final picture = file == null
+        ? drawn
+        : AppImage(file, width: inner, height: inner, fallback: drawn);
     return ExcludeSemantics(
       child: Container(
         width: size,
         height: size,
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: disc, shape: BoxShape.circle),
+        // The accent the person chose, pale on a light paper and deep on a
+        // dark one. The picture is the same on both.
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.primaryContainer,
+          shape: BoxShape.circle,
+        ),
         child: picture,
       ),
     );

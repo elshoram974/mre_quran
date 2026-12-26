@@ -44,7 +44,6 @@ class ListenQuickModes extends ConsumerWidget {
               key: const ValueKey('modeCar'),
               asset: ListenPicture.car.asset,
               draw: ListenPicture.car.draw,
-              disc: ArtDisc.dhikr,
               label: l10n.listenModeCar,
               spoken: l10n.listenModeCarLabel,
               onTap: () {
@@ -60,7 +59,6 @@ class ListenQuickModes extends ConsumerWidget {
               key: const ValueKey('modeSleep'),
               asset: ListenPicture.sleep.asset,
               draw: ListenPicture.sleep.draw,
-              disc: ArtDisc.dhikr,
               label: l10n.listenModeSleep,
               spoken: l10n.listenModeSleepLabel,
               onTap: () {

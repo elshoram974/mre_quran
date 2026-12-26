@@ -2,7 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 
 /// The colours the app's pictures are drawn in, the same in both themes:
-/// only the disc behind them changes.
+/// only the disc behind them changes (`AppArt`).
 abstract final class ArtColors {
   /// Ink.
   static const Color ink = Color(0xFF2B2A36);
@@ -60,22 +60,4 @@ abstract final class ArtColors {
 
   /// Wood light.
   static const Color woodLight = Color(0xFFBE8447);
-
-  /// Disc prayer.
-  static const Color discPrayer = Color(0xFFDFF0E8);
-
-  /// Disc prayer dark.
-  static const Color discPrayerDark = Color(0xFF8FBFAF);
-
-  /// Disc dhikr.
-  static const Color discDhikr = Color(0xFFFBEDC6);
-
-  /// Disc dhikr dark.
-  static const Color discDhikrDark = Color(0xFFC9B583);
-
-  /// Disc learning.
-  static const Color discLearning = Color(0xFFE6E8F8);
-
-  /// Disc learning dark.
-  static const Color discLearningDark = Color(0xFFA9AFD3);
 }

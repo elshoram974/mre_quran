@@ -53,13 +53,13 @@ void paintAdhkarWake(Canvas canvas) {
     Path()
       ..moveTo(20, 52)
       ..lineTo(15, 58),
-    artLine(ArtColors.ink, 4),
+    artLine(ArtColors.slate, 4),
   );
   canvas.drawPath(
     Path()
       ..moveTo(44, 52)
       ..lineTo(49, 58),
-    artLine(ArtColors.ink, 4),
+    artLine(ArtColors.slate, 4),
   );
   canvas.drawPath(
     Path()

@@ -371,7 +371,6 @@ class _QuickStarts extends ConsumerWidget {
             key: ValueKey(kind),
             asset: picture.asset,
             draw: picture.draw,
-            disc: ArtDisc.dhikr,
             label: label,
             spoken: l10n.listenQuickLabel(label),
             onTap: onTap,

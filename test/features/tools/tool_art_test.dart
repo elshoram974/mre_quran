@@ -22,12 +22,7 @@ Widget _all({Set<String>? bundled}) => ProviderScope(
     home: Wrap(
       children: [
         for (final picture in ToolPicture.values)
-          AppArt(
-            asset: picture.asset,
-            draw: picture.draw,
-            disc: Colors.white,
-            size: 64,
-          ),
+          AppArt(asset: picture.asset, draw: picture.draw, size: 64),
       ],
     ),
   ),

@@ -35,28 +35,22 @@ class ToolsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final features = ref.watch(featuresProvider);
-    // One disc for each heading, so a tile is found by its group too.
-    const prayer = ArtDisc.prayer;
-    const dhikr = ArtDisc.dhikr;
-    const learning = ArtDisc.learning;
-    Widget? feature(ToolsFeature it, ToolPicture picture, ArtDisc disc) =>
+    Widget? feature(ToolsFeature it, ToolPicture picture) =>
         features.has(it.appFeature)
         ? AppArtTile(
             key: ValueKey(it),
             asset: picture.asset,
             draw: picture.draw,
-            disc: disc,
             label: it.title(l10n),
             onTap: () => it.open(context),
           )
         : null;
-    Widget? section(ToolsSection it, ToolPicture picture, ArtDisc disc) =>
+    Widget? section(ToolsSection it, ToolPicture picture) =>
         it.allowedBy(features)
         ? AppArtTile(
             key: ValueKey(it),
             asset: picture.asset,
             draw: picture.draw,
-            disc: disc,
             label: it.label(l10n),
             onTap: () => context.push(it.route.path),
           )
@@ -67,27 +61,27 @@ class ToolsPage extends ConsumerWidget {
       (
         l10n.toolsGroupPrayer,
         [
-          feature(ToolsFeature.mosques, ToolPicture.mosques, prayer),
-          feature(ToolsFeature.qibla, ToolPicture.qibla, prayer),
-          feature(ToolsFeature.prayerAlarms, ToolPicture.alarms, prayer),
-          feature(ToolsFeature.prayerCalendar, ToolPicture.calendar, prayer),
-          section(ToolsSection.prayer, ToolPicture.prayer, prayer),
+          feature(ToolsFeature.mosques, ToolPicture.mosques),
+          feature(ToolsFeature.qibla, ToolPicture.qibla),
+          feature(ToolsFeature.prayerAlarms, ToolPicture.alarms),
+          feature(ToolsFeature.prayerCalendar, ToolPicture.calendar),
+          section(ToolsSection.prayer, ToolPicture.prayer),
         ],
       ),
       (
         l10n.toolsGroupDhikr,
         [
-          section(ToolsSection.adhkar, ToolPicture.adhkar, dhikr),
-          section(ToolsSection.duas, ToolPicture.duas, dhikr),
-          feature(ToolsFeature.tasbih, ToolPicture.tasbih, dhikr),
+          section(ToolsSection.adhkar, ToolPicture.adhkar),
+          section(ToolsSection.duas, ToolPicture.duas),
+          feature(ToolsFeature.tasbih, ToolPicture.tasbih),
         ],
       ),
       (
         l10n.toolsGroupLearn,
         [
-          feature(ToolsFeature.teaching, ToolPicture.teaching, learning),
-          feature(ToolsFeature.arbaeen, ToolPicture.arbaeen, learning),
-          feature(ToolsFeature.occasions, ToolPicture.occasions, learning),
+          feature(ToolsFeature.teaching, ToolPicture.teaching),
+          feature(ToolsFeature.arbaeen, ToolPicture.arbaeen),
+          feature(ToolsFeature.occasions, ToolPicture.occasions),
         ],
       ),
     ];

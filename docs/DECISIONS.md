@@ -3958,3 +3958,8 @@ The owner's requests.
   wears one slanted bandage. Ruqyah has a picture of its own, told by its group's id, as the catalogue is an asset. The new assets arrive with the next store release; a patched phone sees the drawings.
 - **Mini player:** it folds only after 64 px read down and is full again after 40 px back up (owner's request, not to
   react to every touch). Play or pause glides between its two places; with animations off it jumps.
+- **Discs:** one colour, the chosen accent's `primaryContainer`, so it follows the person's colour in both themes
+  (owner's request). The picture itself is one for every theme.
+- **Own pictures:** `AppImage` shows any kind of picture from an asset, an address or a file; a file of the same
+  name beside a built picture takes its place (`docs/UI_RULES.md` §2).
+

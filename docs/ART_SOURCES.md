@@ -6,7 +6,7 @@ Drawn for this app in `tool/build_tool_art.py`, which writes them and their Dart
 |---|---|
 | `tools/mosques.vec` | 7b3a3883eb30e1dfbd5646838561f9eb1f01536039a6fd4069c0e8c8f6878dc6 |
 | `tools/qibla.vec` | 87567723f1b969bc2401048f82812ef7994a4f1beb7a26fd93722c5ff7df74bf |
-| `tools/alarms.vec` | aff81c34c2c2d95b9521363eda7485b4a9c5057a298aece590e0f62f658510f0 |
+| `tools/alarms.vec` | 010a5facc77fefd859e83ca03c50fb87c849f3104683402cb59a046aa5d81b0a |
 | `tools/calendar.vec` | 06e3f71b0243acdc961d6d0356dd59f7dfc18179de8fc9ee53c4d602c5a8771d |
 | `tools/prayer.vec` | 28ccfe0a642ad7f824618d7328079ef8babd1d86bb4e7b894aa785f16d685bd0 |
 | `tools/adhkar.vec` | 8ceb2849f7587f6c9d29a6ab78b358310b72bee2d8ac39618655f06b2e4133d8 |
@@ -18,7 +18,7 @@ Drawn for this app in `tool/build_tool_art.py`, which writes them and their Dart
 | `adhkar_art/sunrise.vec` | a965309b380feb06a5761e8a31a9812aec6e006c93814e0b47fb58204e0357b1 |
 | `adhkar_art/sunset.vec` | 0278740a8074f0c969e724fd4caef06e0929dcdabf400d4de26b49ad513100b8 |
 | `adhkar_art/sleep.vec` | 94a2ee4661f30bb39a95ab003e7d064887245787d8e0310d3c37d67ebb3bf09d |
-| `adhkar_art/wake.vec` | 0c66a5d519eb4b1882b123e7cbda79bfe2a490daa9e0b2c4aa48401602fd305a |
+| `adhkar_art/wake.vec` | e6d354c2c3cafdbdc6466ffcb4e59394d903ba342e247f04b57c80b3d486aa3f |
 | `adhkar_art/prayer.vec` | 535fc283a435b107d09cd1f69d27e5cac7c377459d3e8a21e23cc3da12f12d24 |
 | `adhkar_art/home.vec` | 28dae5fdb540a8514efb9e7c38112cb2fa2b491c26e4bddb152bf5ed43eacc61 |
 | `adhkar_art/worry.vec` | c26a94d1755eb7098aae94c23153adab0f7d63c0455e7f517449eaf7d6f5b587 |

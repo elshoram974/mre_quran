@@ -30,7 +30,6 @@ class GroupCard extends ConsumerWidget {
     return AppArtTile(
       asset: picture.asset,
       draw: picture.draw,
-      disc: ArtDisc.dhikr,
       label: title,
       subtitle: subtitle,
       onTap: () => context.push(AppRoute.adhkarGroupPath(group.id)),
