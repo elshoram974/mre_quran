@@ -82,6 +82,9 @@ class _Content extends ConsumerWidget {
     final playing = ref.watch(playingReciterIdsProvider);
     final readings = storage.readingIds;
     final heard = ref.watch(heardBytesProvider).value ?? 0;
+    // Tells the player of a new limit or choice made here, also when Listen,
+    // which starts it, was never opened.
+    ref.watch(recitationStorageKeeperProvider);
     final surahs = ref.watch(heardSurahsProvider).value ?? const [];
     final empty = storage.isEmpty && heard == 0;
     return ListView(
