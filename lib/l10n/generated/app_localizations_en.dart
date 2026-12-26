@@ -604,8 +604,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adhkarFavoriteRemove => 'Remove from favourites';
 
   @override
-  String adhkarListCount(String count) {
-    return '$count lists';
+  String adhkarListCount(int count, String formatted) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$formatted lists',
+      one: '$formatted list',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1699,6 +1705,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get qiblaPlaceUse => 'Show the Qibla from here';
+
+  @override
+  String get qiblaNotHere =>
+      'This direction is from a saved or chosen place, not from where you are now. Update your location for the right one.';
+
+  @override
+  String get qiblaUpdatePlace => 'Update my location';
+
+  @override
+  String get qiblaNearKaaba =>
+      'You are very close to the Kaaba, where a small location error turns the direction. If you can see the Kaaba, face it.';
 
   @override
   String get qiblaPlaceNote =>
@@ -4379,13 +4396,25 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String listenCarBackSpoken(String seconds) {
-    return 'Back $seconds seconds';
+  String listenCarBackSpoken(int count, String seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Back $seconds seconds',
+      one: 'Back $seconds second',
+    );
+    return '$_temp0';
   }
 
   @override
-  String listenCarForwardSpoken(String seconds) {
-    return 'Forward $seconds seconds';
+  String listenCarForwardSpoken(int count, String seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Forward $seconds seconds',
+      one: 'Forward $seconds second',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5908,4 +5937,161 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get mushafCloseHintBack =>
       'Swipe left to right to close the Mushaf on its back';
+
+  @override
+  String get occasionsTitle => 'Occasions';
+
+  @override
+  String get occasionsTileSubtitle =>
+      'How long until Ramadan, the Eids and the blessed days';
+
+  @override
+  String get occasionsKeywords =>
+      'occasion, occasions, ramadan, eid, isra, miraj, dhul hijjah, arafah, ashura, hijri new year, zakat al-fitr';
+
+  @override
+  String get occasionNewYear => 'Hijri New Year';
+
+  @override
+  String get occasionAshura => 'Ashura';
+
+  @override
+  String get occasionIsraMiraj => 'Remembrance of al-Isra\' and al-Mi\'raj';
+
+  @override
+  String get occasionRamadan => 'First of Ramadan';
+
+  @override
+  String get occasionLastTen => 'The last ten nights of Ramadan';
+
+  @override
+  String get occasionZakatFitr => 'Zakat al-Fitr';
+
+  @override
+  String get occasionEidFitr => 'Eid al-Fitr';
+
+  @override
+  String get occasionDhulHijjah => 'The ten days of Dhu al-Hijjah';
+
+  @override
+  String get occasionArafah => 'The Day of Arafah';
+
+  @override
+  String get occasionEidAdha => 'Eid al-Adha';
+
+  @override
+  String get occasionNewYearNotice =>
+      'Tomorrow is the first of Muharram, a new Hijri year.';
+
+  @override
+  String get occasionIsraMirajNotice =>
+      'Tomorrow is 27 Rajab, the date al-Isra\' and al-Mi\'raj is commonly remembered on; the date is not established.';
+
+  @override
+  String get occasionRamadanNotice =>
+      'By the calendar, Ramadan begins tomorrow. May Allah let you fast and pray through it.';
+
+  @override
+  String get occasionLastTenNotice =>
+      'The last ten nights have begun, and Laylat al-Qadr is among them.';
+
+  @override
+  String get occasionZakatFitrNotice =>
+      'Remember Zakat al-Fitr before the Eid prayer.';
+
+  @override
+  String get occasionDhulHijjahNotice =>
+      'The ten days of Dhu al-Hijjah begin tomorrow; good deeds in them are dearest to Allah.';
+
+  @override
+  String occasionIn(int days, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'In $count days',
+      one: 'Tomorrow',
+      zero: 'Today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get occasionsNote =>
+      'The reminder comes at 9 pm the evening before. Dates follow the Umm al-Qura calendar and may differ by a day from the moon sighting where you are. Ashura and Arafah are reminded of with the fasting reminders, the Eids with the prayer alerts.';
+
+  @override
+  String fridayAyahSource(String number) {
+    return 'Surat al-Jumu\'ah, ayah $number';
+  }
+
+  @override
+  String get prayerAyahPageTitle => 'An ayah about the prayer';
+
+  @override
+  String get prayerAyahCopy => 'Copy the ayah';
+
+  @override
+  String playerSkipBack(int count, String seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Back $seconds seconds',
+      one: 'Back $seconds second',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String playerSkipForward(int count, String seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Forward $seconds seconds',
+      one: 'Forward $seconds second',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get playerNextSurah => 'Next surah';
+
+  @override
+  String get playerPreviousSurah => 'Previous surah';
+
+  @override
+  String get playerButtons => 'Player buttons';
+
+  @override
+  String get playerSkipLength => 'Back and forward jump';
+
+  @override
+  String playerSeconds(String seconds) {
+    return '${seconds}s';
+  }
+
+  @override
+  String get playerStepUnit => 'Previous and next move by';
+
+  @override
+  String get playerStepAyah => 'Ayah';
+
+  @override
+  String get playerStepSurah => 'Surah';
+
+  @override
+  String indexPageShort(String page) {
+    return 'p. $page';
+  }
+
+  @override
+  String get playlistAddShort => 'Add to list';
+
+  @override
+  String get toolsGroupPrayer => 'Prayer';
+
+  @override
+  String get toolsGroupDhikr => 'Adhkar and duas';
+
+  @override
+  String get toolsGroupLearn => 'Learning and occasions';
 }

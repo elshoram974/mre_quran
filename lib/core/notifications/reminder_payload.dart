@@ -5,6 +5,9 @@ abstract final class ReminderPayload {
   /// Payload that opens the prayer times.
   static const String prayerTimes = 'prayer:times';
 
+  /// Payload that opens the occasions.
+  static const String occasions = 'occasions';
+
   /// Payload that opens the prayer alarms.
   static const String prayerAlarms = 'prayer:alarms';
 

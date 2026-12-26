@@ -15,7 +15,15 @@ class RecitationPrefs {
     this.repeat = defaultRepeat,
     this.continueToEnd = true,
     this.favouriteSheikhs = const <String>[],
+    this.skipSeconds = defaultSkipSeconds,
+    this.stepBySurah = false,
   });
+
+  /// The jumps offered to the player's two seconds buttons.
+  static const List<int> skipChoices = [5, 10, 15, 30];
+
+  /// The jump of a new install.
+  static const int defaultSkipSeconds = 10;
 
   /// Default download cap: 1 GiB.
   static const int defaultStorageCapBytes = 1024 * 1024 * 1024;
@@ -69,6 +77,14 @@ class RecitationPrefs {
   /// The ids of the sheikhs the person starred, listed first in the picker.
   final List<String> favouriteSheikhs;
 
+  /// Seconds the player's back and forward buttons jump, one of
+  /// [skipChoices].
+  final int skipSeconds;
+
+  /// Whether the player's previous and next go a surah at a time, not an
+  /// ayah.
+  final bool stepBySurah;
+
   /// Returns a copy with the given changes; [speed] and [repeat] are clamped.
   ///
   /// Set [clearQiraaOverride] to go back to following the Mushaf edition.
@@ -84,6 +100,8 @@ class RecitationPrefs {
     int? repeat,
     bool? continueToEnd,
     List<String>? favouriteSheikhs,
+    int? skipSeconds,
+    bool? stepBySurah,
   }) {
     return RecitationPrefs(
       qiraaOverride: clearQiraaOverride
@@ -98,6 +116,8 @@ class RecitationPrefs {
       repeat: (repeat ?? this.repeat).clamp(minRepeat, maxRepeat),
       continueToEnd: continueToEnd ?? this.continueToEnd,
       favouriteSheikhs: favouriteSheikhs ?? this.favouriteSheikhs,
+      skipSeconds: skipSeconds ?? this.skipSeconds,
+      stepBySurah: stepBySurah ?? this.stepBySurah,
     );
   }
 
@@ -122,7 +142,9 @@ class RecitationPrefs {
       other.speed == speed &&
       other.repeat == repeat &&
       other.continueToEnd == continueToEnd &&
-      _sameFavourites(other.favouriteSheikhs);
+      _sameFavourites(other.favouriteSheikhs) &&
+      other.skipSeconds == skipSeconds &&
+      other.stepBySurah == stepBySurah;
 
   @override
   int get hashCode => Object.hash(
@@ -138,5 +160,7 @@ class RecitationPrefs {
     repeat,
     continueToEnd,
     Object.hashAll(favouriteSheikhs),
+    skipSeconds,
+    stepBySurah,
   );
 }

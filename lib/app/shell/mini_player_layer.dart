@@ -22,6 +22,11 @@ import '../../features/recitation/presentation/mini_player.dart';
 /// the tree does not change when the player comes and goes, so no tab loses
 /// its state. It slides in and out, at once when animations are off or the
 /// keyboard comes.
+///
+/// It folds to a small pill while the page is read down, and is full again
+/// when it is scrolled up (D-249), each only after the page has moved a little
+/// that way, so a finger settling on the page does not set it off. The page's room stays that of the full
+/// player, so nothing under it is laid out again.
 class MiniPlayerLayer extends ConsumerStatefulWidget {
   /// Creates the layer over [child], the tabs.
   const MiniPlayerLayer({
@@ -30,6 +35,7 @@ class MiniPlayerLayer extends ConsumerStatefulWidget {
     required this.child,
     this.pushed = false,
     this.onRoom,
+    this.page,
   });
 
   /// Whether this tab shows the player. False on the Mushaf, which has its
@@ -42,6 +48,10 @@ class MiniPlayerLayer extends ConsumerStatefulWidget {
   /// Whether [child] is a page pushed over the shell, with no shell around it
   /// to paint behind the player or keep it off the screen's sides.
   final bool pushed;
+
+  /// Which page [child] shows, such as the tab. The player is full again when
+  /// it changes.
+  final Object? page;
 
   /// Told how much of the page's foot the player takes, above the bar's own
   /// room, as it is drawn (large text included), and zero without it.
@@ -94,6 +104,60 @@ class _MiniPlayerLayerState extends ConsumerState<MiniPlayerLayer>
   @override
   void didChangeMetrics() => setState(() {});
 
+  @override
+  void didUpdateWidget(MiniPlayerLayer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.page != widget.page) {
+      _compact = false;
+      _travel = 0;
+    }
+  }
+
+  bool _compact = false;
+
+  // Whether the player is on the page, so its scrolling is its business.
+  bool _shown = false;
+
+  // The way the person is scrolling, and how far the page has gone that way.
+  ScrollDirection _way = ScrollDirection.idle;
+  double _travel = 0;
+
+  bool _onScroll(ScrollNotification scroll) {
+    final metrics = scroll.metrics;
+    if (!_shown || metrics.axis != Axis.vertical) return false;
+    var compact = _compact;
+    if (scroll is UserScrollNotification) {
+      // Turning back starts the count again.
+      if (scroll.direction != ScrollDirection.idle &&
+          scroll.direction != _way) {
+        _way = scroll.direction;
+        _travel = 0;
+      }
+    } else if (scroll is ScrollUpdateNotification ||
+        scroll is ScrollEndNotification) {
+      if (metrics.pixels <= metrics.minScrollExtent) {
+        compact = false;
+        _travel = 0;
+      } else if (scroll is ScrollUpdateNotification && !metrics.outOfRange) {
+        // Not the bounce at an end, which goes the other way by itself.
+        final delta = scroll.scrollDelta ?? 0;
+        if (_way == ScrollDirection.reverse && delta > 0) {
+          _travel += delta;
+          // A screen reader keeps every control.
+          if (_travel >= AppTokens.playerFoldDrag &&
+              !MediaQuery.accessibleNavigationOf(context)) {
+            compact = true;
+          }
+        } else if (_way == ScrollDirection.forward && delta < 0) {
+          _travel -= delta;
+          if (_travel >= AppTokens.playerUnfoldDrag) compact = false;
+        }
+      }
+    }
+    if (compact != _compact) setState(() => _compact = compact);
+    return false;
+  }
+
   double _room = 0;
 
   // The player's height as drawn, its gaps included; a first guess until it
@@ -123,7 +187,20 @@ class _MiniPlayerLayerState extends ConsumerState<MiniPlayerLayer>
     // `MediaQuery`.
     final keyboard = View.of(context).viewInsets.bottom > 0;
     final shown = widget.enabled && active && !keyboard;
-    if (!shown) _report(0);
+    _shown = shown;
+    if (!shown) {
+      _compact = false;
+      _way = ScrollDirection.idle;
+      _travel = 0;
+      _report(0);
+    }
+    // Why a recording failed is read whole, with its retry.
+    final failed = ref.watch(
+      recitationControllerProvider.select(
+        (s) => s.status == RecitationStatus.error,
+      ),
+    );
+    final compact = _compact && !failed;
     final layer = TweenAnimationBuilder<double>(
       tween: Tween<double>(end: shown ? 1 : 0),
       duration: keyboard || media.disableAnimations
@@ -160,16 +237,19 @@ class _MiniPlayerLayerState extends ConsumerState<MiniPlayerLayer>
               bottom: 0,
               child: FractionalTranslation(
                 translation: Offset(0, 1 - t),
-                child: _MeasureHeight(
-                  onHeight: (height) =>
-                      _measured(height - media.padding.bottom, shown: shown),
-                  child: _player(media.padding.bottom),
+                child: _player(
+                  media.padding.bottom,
+                  compact: compact,
+                  shown: shown,
                 ),
               ),
             ),
         ],
       ),
-      child: widget.child,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _onScroll,
+        child: widget.child,
+      ),
     );
     if (!widget.pushed) return layer;
     return Material(
@@ -187,7 +267,7 @@ class _MiniPlayerLayerState extends ConsumerState<MiniPlayerLayer>
     });
   }
 
-  Widget _player(double bottom) {
+  Widget _player(double bottom, {required bool compact, required bool shown}) {
     final player = ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: AppTokens.playerBarMaxWidth),
       child: Padding(
@@ -197,7 +277,19 @@ class _MiniPlayerLayerState extends ConsumerState<MiniPlayerLayer>
           top: AppTokens.spaceSmall,
           bottom: bottom + AppTokens.spaceSmall,
         ),
-        child: const MiniPlayer(),
+        child: Align(
+          alignment: AlignmentDirectional.bottomCenter,
+          heightFactor: 1,
+          child: MiniPlayer(
+            compact: compact,
+            // Only the full player is the page's room.
+            onHeight: (height) {
+              if (!compact) {
+                _measured(height + AppTokens.spaceSmall * 2, shown: shown);
+              }
+            },
+          ),
+        ),
       ),
     );
     if (!widget.pushed) return player;
@@ -241,35 +333,5 @@ class _SnackBarsAboveMiniPlayerState extends State<SnackBarsAboveMiniPlayer> {
       ),
       child: widget.builder((room) => setState(() => _room = room)),
     );
-  }
-}
-
-class _MeasureHeight extends SingleChildRenderObjectWidget {
-  const _MeasureHeight({required this.onHeight, super.child});
-
-  final ValueChanged<double> onHeight;
-
-  @override
-  RenderObject createRenderObject(BuildContext context) =>
-      _RenderMeasureHeight(onHeight);
-
-  @override
-  void updateRenderObject(
-    BuildContext context,
-    _RenderMeasureHeight renderObject,
-  ) => renderObject
-    ..onHeight = onHeight
-    ..markNeedsLayout();
-}
-
-class _RenderMeasureHeight extends RenderProxyBox {
-  _RenderMeasureHeight(this.onHeight);
-
-  ValueChanged<double> onHeight;
-
-  @override
-  void performLayout() {
-    super.performLayout();
-    onHeight(size.height);
   }
 }

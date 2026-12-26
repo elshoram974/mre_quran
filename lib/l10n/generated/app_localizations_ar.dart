@@ -595,8 +595,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adhkarFavoriteRemove => 'أزِل من المفضلة';
 
   @override
-  String adhkarListCount(String count) {
-    return '$count قائمة';
+  String adhkarListCount(int count, String formatted) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$formatted قائمة',
+      many: '$formatted قائمة',
+      few: '$formatted قوائم',
+      two: 'قائمتان',
+      one: 'قائمة واحدة',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1688,6 +1697,17 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get qiblaPlaceUse => 'اعرض القبلة من هنا';
+
+  @override
+  String get qiblaNotHere =>
+      'الاتجاه محسوب من مكان محفوظ أو مختار، لا من مكانك الآن. حدّث موقعك ليكون صحيحًا.';
+
+  @override
+  String get qiblaUpdatePlace => 'حدّث موقعي';
+
+  @override
+  String get qiblaNearKaaba =>
+      'أنت قريب جدًا من الكعبة، وخطأ بسيط في تحديد الموقع يغيّر الاتجاه. إن رأيت الكعبة فاتجه إليها.';
 
   @override
   String get qiblaPlaceNote =>
@@ -4358,13 +4378,25 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String listenCarBackSpoken(String seconds) {
-    return 'ارجع $seconds ثانية';
+  String listenCarBackSpoken(int count, String seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ارجع $seconds ثانية',
+      few: 'ارجع $seconds ثوانٍ',
+    );
+    return '$_temp0';
   }
 
   @override
-  String listenCarForwardSpoken(String seconds) {
-    return 'تقدم $seconds ثانية';
+  String listenCarForwardSpoken(int count, String seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تقدم $seconds ثانية',
+      few: 'تقدم $seconds ثوانٍ',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5887,4 +5919,161 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get mushafCloseHintBack =>
       'اسحب من الشمال لليمين لتغلق المصحف على ظهره';
+
+  @override
+  String get occasionsTitle => 'المناسبات';
+
+  @override
+  String get occasionsTileSubtitle =>
+      'كم باقي على رمضان والأعياد والأيام الفاضلة';
+
+  @override
+  String get occasionsKeywords =>
+      'مناسبة، مناسبات، رمضان، عيد، الإسراء، المعراج، ذو الحجة، عرفة، عاشوراء، رأس السنة الهجرية، زكاة الفطر';
+
+  @override
+  String get occasionNewYear => 'رأس السنة الهجرية';
+
+  @override
+  String get occasionAshura => 'عاشوراء';
+
+  @override
+  String get occasionIsraMiraj => 'ذكرى الإسراء والمعراج';
+
+  @override
+  String get occasionRamadan => 'أول رمضان';
+
+  @override
+  String get occasionLastTen => 'العشر الأواخر من رمضان';
+
+  @override
+  String get occasionZakatFitr => 'زكاة الفطر';
+
+  @override
+  String get occasionEidFitr => 'عيد الفطر';
+
+  @override
+  String get occasionDhulHijjah => 'عشر ذي الحجة';
+
+  @override
+  String get occasionArafah => 'يوم عرفة';
+
+  @override
+  String get occasionEidAdha => 'عيد الأضحى';
+
+  @override
+  String get occasionNewYearNotice => 'غدًا أول المحرم، بداية عام هجري جديد.';
+
+  @override
+  String get occasionIsraMirajNotice =>
+      'غدًا ٢٧ رجب، وهو التاريخ المشهور لذكرى الإسراء والمعراج، ولم يثبت تحديده.';
+
+  @override
+  String get occasionRamadanNotice =>
+      'غدًا أول رمضان حسب التقويم. بلّغك الله صيامه وقيامه.';
+
+  @override
+  String get occasionLastTenNotice => 'بدأت العشر الأواخر، وفيها ليلة القدر.';
+
+  @override
+  String get occasionZakatFitrNotice => 'لا تنسَ زكاة الفطر قبل صلاة العيد.';
+
+  @override
+  String get occasionDhulHijjahNotice =>
+      'غدًا أول عشر ذي الحجة، والعمل الصالح فيها أحب إلى الله.';
+
+  @override
+  String occasionIn(int days, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'بعد $count يوم',
+      many: 'بعد $count يومًا',
+      few: 'بعد $count أيام',
+      two: 'بعد يومين',
+      one: 'غدًا',
+      zero: 'اليوم',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get occasionsNote =>
+      'يأتيك التذكير التاسعة مساء اليوم السابق. التواريخ حسب تقويم أم القرى وقد تختلف يومًا عن رؤية الهلال في بلدك. تذكير عاشوراء وعرفة مع تذكيرات الصيام، والعيدين مع تنبيهات الصلاة.';
+
+  @override
+  String fridayAyahSource(String number) {
+    return 'سورة الجمعة، الآية $number';
+  }
+
+  @override
+  String get prayerAyahPageTitle => 'آية الصلاة';
+
+  @override
+  String get prayerAyahCopy => 'نسخ الآية';
+
+  @override
+  String playerSkipBack(int count, String seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'رجوع $seconds ثانية',
+      few: 'رجوع $seconds ثوانٍ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String playerSkipForward(int count, String seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تقديم $seconds ثانية',
+      few: 'تقديم $seconds ثوانٍ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get playerNextSurah => 'السورة التالية';
+
+  @override
+  String get playerPreviousSurah => 'السورة السابقة';
+
+  @override
+  String get playerButtons => 'أزرار المشغّل';
+
+  @override
+  String get playerSkipLength => 'مدة التقديم والرجوع';
+
+  @override
+  String playerSeconds(String seconds) {
+    return '$seconds ث';
+  }
+
+  @override
+  String get playerStepUnit => 'زرّا السابق والتالي';
+
+  @override
+  String get playerStepAyah => 'آية';
+
+  @override
+  String get playerStepSurah => 'سورة';
+
+  @override
+  String indexPageShort(String page) {
+    return 'ص $page';
+  }
+
+  @override
+  String get playlistAddShort => 'أضف لقائمة';
+
+  @override
+  String get toolsGroupPrayer => 'الصلاة';
+
+  @override
+  String get toolsGroupDhikr => 'الأذكار والدعاء';
+
+  @override
+  String get toolsGroupLearn => 'تعلّم ومناسبات';
 }

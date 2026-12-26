@@ -51,6 +51,9 @@ enum ReminderChannel {
   /// The reminder, the evening before, of a day it is sunnah to fast.
   fasting('fasting_reminders_v2'),
 
+  /// The reminder, the evening before, of an occasion of the Hijri year.
+  occasions('occasion_reminders'),
+
   /// The reminders the person made for themselves.
   custom('custom_reminders_v2'),
 

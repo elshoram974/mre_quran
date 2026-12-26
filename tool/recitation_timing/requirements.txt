@@ -1,0 +1,5 @@
+# And `ffmpeg` on the PATH.
+numpy==2.5.3
+openvino==2026.5.1
+torch==2.16.0
+torchaudio==2.11.1

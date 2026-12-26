@@ -16,8 +16,11 @@ import '../../../core/widgets/app_pin_map.dart';
 import '../../../core/widgets/app_place_search.dart';
 import '../../../core/widgets/place_name_credit.dart';
 import '../../settings/application/digits_provider.dart';
+import '../application/place_providers.dart';
 import '../application/prayer_provider.dart';
 import '../domain/prayer_times.dart';
+import '../domain/qibla.dart';
+import 'qibla_heading_mark.dart';
 import 'prayer_labels.dart';
 import 'location_problem_notice.dart';
 import '../../../core/maps/place_name_provider.dart';
@@ -61,6 +64,9 @@ class _PrayerLocationPickerPageState
   PrayerPlace? _deviceFix;
   MapPoint? _cameraTarget;
   bool _mapInteractionStarted = false;
+
+  /// Whether the map is moving: the pin is then over nowhere the phone is.
+  bool _mapMoving = false;
   bool _restoredStart = false;
   bool _locating = false;
 
@@ -108,6 +114,19 @@ class _PrayerLocationPickerPageState
     ref.watch(prayerProvider);
     final start = _start;
     final selected = _selected ?? start;
+    // Which way the phone points means something only where the phone is: a
+    // fix read on this page, or the one the Qibla's page read.
+    final qibla = widget.owner == PlaceOwner.qibla;
+    final here = qibla
+        ? ref.watch(visitPlaceProvider(PlaceOwner.qibla)).value
+        : null;
+    final onHere =
+        !_mapMoving &&
+        selected != null &&
+        (selected == _deviceFix?.rounded() ||
+            (here != null && !here.picked && selected == here.rounded()) ||
+            selected == _deviceFix ||
+            (here != null && !here.picked && selected == here));
     final initial = selected == null
         ? _world
         : (latitude: selected.latitude, longitude: selected.longitude);
@@ -176,11 +195,21 @@ class _PrayerLocationPickerPageState
     );
     final map = AppPinMap(
       initial: initial,
-      zoom: selected == null ? _worldZoom : _placeZoom,
+      zoom: selected == null ? _worldZoom : _zoomAt(selected),
       controller: _mapController,
-      onMoveStarted: () => _mapInteractionStarted = true,
+      // For the Qibla: the way to the Kaaba from the pin, and which way the
+      // phone points.
+      route: qibla && selected != null ? qiblaRoute : null,
+      underPin: qibla && onHere ? const QiblaHeadingMark() : null,
+      onMoveStarted: () {
+        _mapInteractionStarted = true;
+        if (qibla) setState(() => _mapMoving = true);
+      },
       onMove: (target) => _cameraTarget = target,
-      onIdle: _selectCameraTarget,
+      onIdle: () {
+        if (_mapMoving) setState(() => _mapMoving = false);
+        _selectCameraTarget();
+      },
       hint: switch (widget.owner) {
         PlaceOwner.adhan => l10n.prayerMapHint,
         PlaceOwner.qibla => l10n.qiblaPlaceHint,
@@ -424,8 +453,14 @@ class _PrayerLocationPickerPageState
     await _animateTo(point);
   }
 
-  Future<void> _animateTo(MapPoint target) =>
-      _mapController.moveTo(target, _placeZoom);
+  Future<void> _animateTo(MapPoint target) => _mapController.moveTo(
+    target,
+    widget.owner == PlaceOwner.qibla ? qiblaZoom(target) : _placeZoom,
+  );
+
+  double _zoomAt(PrayerPlace place) => widget.owner == PlaceOwner.qibla
+      ? qiblaZoom((latitude: place.latitude, longitude: place.longitude))
+      : _placeZoom;
 
   void _selectCameraTarget() {
     final target = _cameraTarget;

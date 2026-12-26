@@ -147,6 +147,7 @@ Future<_Harness> _pump(
         clockProvider.overrideWithValue(() => DateTime(2026, 10, 8, 9)),
         initialFeaturesProvider.overrideWithValue(features),
         prayerHadithSourceProvider.overrideWithValue(DiskPrayerHadithSource()),
+        fakeFridayAyah,
         settingsRepositoryProvider.overrideWithValue(
           MemorySettingsRepository(),
         ),

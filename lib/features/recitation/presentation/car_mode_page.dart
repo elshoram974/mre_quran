@@ -8,6 +8,7 @@ import '../../quran_index/application/quran_metadata_provider.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/last_played_provider.dart';
 import '../application/recitation_controller.dart';
+import '../application/recitation_providers.dart';
 import '../domain/queue_timeline.dart';
 import 'player_controls.dart';
 
@@ -242,7 +243,13 @@ class _Controls extends ConsumerWidget {
     final status = ref.watch(
       recitationControllerProvider.select((s) => s.status),
     );
-    final seconds = digits(recitationSkip.inSeconds);
+    final (chosen, bySurah) = ref.watch(
+      recitationPrefsProvider.select(
+        (p) => (p.value?.skipSeconds, p.value?.stepBySurah ?? false),
+      ),
+    );
+    final jump = chosen == null ? recitationSkip : Duration(seconds: chosen);
+    final seconds = digits(jump.inSeconds);
     Future<void> skip(Duration by) async {
       final at = ref.read(recitationControllerProvider).queuePosition + by;
       await controller.seekInQueue(at < Duration.zero ? Duration.zero : at);
@@ -251,14 +258,14 @@ class _Controls extends ConsumerWidget {
     final previous = _CarButton(
       key: const ValueKey('carPrevious'),
       icon: playerPreviousIcon(context),
-      label: l10n.recBarPrevious,
-      onPressed: controller.previous,
+      label: bySurah ? l10n.playerPreviousSurah : l10n.recBarPrevious,
+      onPressed: bySurah ? controller.previousSection : controller.previous,
     );
     final next = _CarButton(
       key: const ValueKey('carNext'),
       icon: playerNextIcon(context),
-      label: l10n.recBarNext,
-      onPressed: controller.next,
+      label: bySurah ? l10n.playerNextSurah : l10n.recBarNext,
+      onPressed: bySurah ? controller.nextSection : controller.next,
     );
     final play = PlayerPlayPause(status: status, size: AppTokens.carPlay);
     // Large words need the whole width: play goes above the two steps.
@@ -289,8 +296,8 @@ class _Controls extends ConsumerWidget {
               child: _CarButton(
                 key: const ValueKey('carBack'),
                 label: l10n.listenCarBack(seconds),
-                spoken: l10n.listenCarBackSpoken(seconds),
-                onPressed: () => skip(-recitationSkip),
+                spoken: l10n.listenCarBackSpoken(jump.inSeconds, seconds),
+                onPressed: () => skip(-jump),
               ),
             ),
             const SizedBox(width: AppTokens.spaceSmall),
@@ -298,8 +305,8 @@ class _Controls extends ConsumerWidget {
               child: _CarButton(
                 key: const ValueKey('carForward'),
                 label: l10n.listenCarForward(seconds),
-                spoken: l10n.listenCarForwardSpoken(seconds),
-                onPressed: () => skip(recitationSkip),
+                spoken: l10n.listenCarForwardSpoken(jump.inSeconds, seconds),
+                onPressed: () => skip(jump),
               ),
             ),
           ],

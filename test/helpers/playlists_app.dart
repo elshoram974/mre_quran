@@ -68,7 +68,8 @@ Future<PlaylistsHarness> pumpPlaylistsApp(
   List<Playlist> playlists = const <Playlist>[],
   Locale locale = const Locale('ar'),
   ThemeData? theme,
-  Size size = const Size(390, 844),
+  // Tall enough for the Listen tab down to the playlists.
+  Size size = const Size(390, 1100),
   double textScale = 1,
   MushafEdition edition = MushafEditions.hafs,
   ClipMap? clipMap,

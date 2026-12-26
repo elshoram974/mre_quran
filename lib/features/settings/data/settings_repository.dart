@@ -42,7 +42,6 @@ class LocalSettingsRepository implements SettingsRepository {
   static const _adhkarFontScaleKey = 'settings.adhkar_font_scale';
   static const _textUntilOnlineKey = 'settings.text_until_online';
   static const _mosqueRadiusKey = 'settings.mosque_radius';
-  static const _toolsFeaturesOpenKey = 'settings.tools_features_open';
   static const _tafsirBookKey = 'settings.tafsir_book';
 
   @override
@@ -73,18 +72,11 @@ class LocalSettingsRepository implements SettingsRepository {
       (
         _preferences.getBool(_countingSoundsKey),
         _preferences.getInt(_mosqueRadiusKey),
-        _preferences.getBool(_toolsFeaturesOpenKey),
         _preferences.getString(_tafsirBookKey),
         _preferences.getBool(_announcementsKey),
       ).wait,
     ).wait;
-    final (
-      countingSounds,
-      mosqueRadius,
-      toolsFeaturesOpen,
-      tafsirBook,
-      announcements,
-    ) = tools;
+    final (countingSounds, mosqueRadius, tafsirBook, announcements) = tools;
     final (
       theme,
       locale,
@@ -153,7 +145,6 @@ class LocalSettingsRepository implements SettingsRepository {
           ? widgetLocale!
           : 'app',
       mosqueRadius: (mosqueRadius ?? 0).clamp(0, 50000),
-      toolsFeaturesOpen: toolsFeaturesOpen ?? true,
       tafsirBook: tafsirBook ?? AppSettings.muyassarTafsir,
     );
   }
@@ -218,8 +209,6 @@ class LocalSettingsRepository implements SettingsRepository {
         _preferences.setBool(_textUntilOnlineKey, settings.textUntilOnline),
       if (changed((value) => value.mosqueRadius))
         _preferences.setInt(_mosqueRadiusKey, settings.mosqueRadius),
-      if (changed((value) => value.toolsFeaturesOpen))
-        _preferences.setBool(_toolsFeaturesOpenKey, settings.toolsFeaturesOpen),
       if (changed((value) => value.tafsirBook))
         _preferences.setString(_tafsirBookKey, settings.tafsirBook),
       if (changed((value) => value.readerPageLayout))

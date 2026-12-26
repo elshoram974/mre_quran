@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
@@ -36,9 +34,9 @@ class RevelationTag extends StatelessWidget {
   }
 }
 
-/// A row of the surah list: its number, its name, where it was revealed, how
-/// many ayahs it has and its place in the order of revelation, the page it
-/// begins on, and a button for more about it.
+/// A row of the surah list: its number, its name, where it was revealed and
+/// how many ayahs it has, the page it begins on, and a button for more about
+/// it.
 class SurahTile extends StatelessWidget {
   /// Creates a row for [surah].
   const SurahTile({
@@ -48,6 +46,7 @@ class SurahTile extends StatelessWidget {
     required this.onTap,
     this.onInfo,
     this.current = false,
+    this.showRevelationOrder = false,
   });
 
   /// Surah to show.
@@ -65,6 +64,10 @@ class SurahTile extends StatelessWidget {
   /// Whether the reader is in this surah now.
   final bool current;
 
+  /// Whether its place in the order of revelation is told too: only where
+  /// the list is in that order, the sheet of facts has it otherwise.
+  final bool showRevelationOrder;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -75,18 +78,18 @@ class SurahTile extends StatelessWidget {
       title: name,
       // In English, what the name means.
       subtitle: name == surah.arabicName ? null : surah.englishName,
-      tags: [
-        RevelationTag(surah),
-        AppTag(
-          l10n.ayahCount(surah.ayahCount, digits(surah.ayahCount)),
-          tone: AppTagTone.neutral,
-        ),
-        AppTag(
+      // The surah's name as the Mushaf writes it.
+      titleFont: name == surah.arabicName ? AppTokens.quranFontFamily : null,
+      mark: RevelationMark(surah.revelation),
+      details: [
+        surah.revelation == Revelation.meccan
+            ? l10n.revelationMeccan
+            : l10n.revelationMedinan,
+        l10n.ayahCount(surah.ayahCount, digits(surah.ayahCount)),
+        if (showRevelationOrder)
           l10n.revelationOrderTag(digits(surah.revelationOrder)),
-          tone: AppTagTone.neutral,
-        ),
-      ],
-      page: l10n.pageNumber(digits(surah.startPage)),
+      ].join(' · '),
+      page: digits(surah.startPage),
       onTap: onTap,
       current: current,
       info: onInfo == null
@@ -144,7 +147,7 @@ class JuzTile extends StatelessWidget {
       subtitle: l10n.juzStartsAt(surahName, digits(juz.ayah)),
       opening: opening,
       openingFont: openingFont,
-      page: l10n.pageNumber(digits(juz.startPage)),
+      page: digits(juz.startPage),
       onTap: onTap,
       current: current,
     );
@@ -195,7 +198,7 @@ class HizbTile extends StatelessWidget {
       subtitle: l10n.juzStartsAt(surahName, digits(hizb.ayah)),
       opening: opening,
       openingFont: openingFont,
-      page: l10n.pageNumber(digits(hizb.startPage)),
+      page: digits(hizb.startPage),
       onTap: onTap,
       current: current,
     );
@@ -236,7 +239,7 @@ class SajdaTile extends StatelessWidget {
       number: digits(sajda.number),
       title: l10n.sajdaTitle(surahName),
       subtitle: l10n.sajdaAt(digits(sajda.ayah), digits(juz)),
-      page: l10n.pageNumber(digits(sajda.startPage)),
+      page: digits(sajda.startPage),
       onTap: onTap,
     );
   }
@@ -246,29 +249,41 @@ class SajdaTile extends StatelessWidget {
 /// to.
 class IndexSectionHeader extends StatelessWidget {
   /// Creates a heading reading [title].
-  const IndexSectionHeader({super.key, required this.title});
+  const IndexSectionHeader({
+    super.key,
+    required this.title,
+    this.padding = AppTokens.indexHeaderPadding,
+  });
 
   /// What the group is.
   final String title;
+
+  /// The room around it.
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return Padding(
-      padding: AppTokens.indexHeaderPadding,
+      padding: padding,
       child: Semantics(
         header: true,
         child: Row(
           children: [
             Text(
               title,
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: scheme.primary,
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(width: AppTokens.spaceMedium),
-            Expanded(child: Divider(height: 1, color: scheme.outlineVariant)),
+            Expanded(
+              child: Divider(
+                height: 1,
+                color: scheme.outlineVariant.withValues(alpha: 0.5),
+              ),
+            ),
           ],
         ),
       ),
@@ -276,30 +291,62 @@ class IndexSectionHeader extends StatelessWidget {
   }
 }
 
-/// A numbered row of the index and of search results: the number in a star,
-/// the title, then a line of text, the opening words of the place, or tags,
-/// and the page at the end.
+/// Where a row stands among rows drawn as one sheet. A row with none above it
+/// in the tree stands alone, as a sheet of its own.
+class IndexGroupPlace extends InheritedWidget {
+  /// Places [child] in a group.
+  const IndexGroupPlace({
+    super.key,
+    required this.first,
+    required this.last,
+    this.divided = true,
+    required super.child,
+  });
+
+  /// Whether it is the top row of its sheet.
+  final bool first;
+
+  /// Whether it is the bottom row of its sheet.
+  final bool last;
+
+  /// Whether a hairline parts it from the row above: not under a heading,
+  /// which parts them itself.
+  final bool divided;
+
+  @override
+  bool updateShouldNotify(IndexGroupPlace old) =>
+      first != old.first || last != old.last || divided != old.divided;
+}
+
+/// A numbered row of the index and of search results: the number, the title,
+/// then a line of text, the opening words of the place, or its details, and
+/// the page at the end.
 class IndexRow extends StatelessWidget {
   /// Creates a row.
   const IndexRow({
     super.key,
     required this.number,
     required this.title,
+    this.titleFont,
     this.subtitle,
     this.opening,
     this.openingFont,
-    this.tags = const [],
+    this.mark,
+    this.details,
     required this.page,
     required this.onTap,
     this.info,
     this.current = false,
   });
 
-  /// Number in the badge, already formatted.
+  /// Number at the start, already formatted.
   final String number;
 
   /// Main line.
   final String title;
+
+  /// The font of [title], when not the app's.
+  final String? titleFont;
 
   /// Second line.
   final String? subtitle;
@@ -310,16 +357,19 @@ class IndexRow extends StatelessWidget {
   /// The font of [opening].
   final String? openingFont;
 
-  /// Small facts under the title.
-  final List<Widget> tags;
+  /// A small drawing before [details].
+  final Widget? mark;
 
-  /// Page label at the end.
+  /// A quiet line of facts under the title.
+  final String? details;
+
+  /// The page at the end, its number already formatted.
   final String page;
 
   /// Called when the row is tapped.
   final VoidCallback onTap;
 
-  /// A button before the page label, such as one for more about the row.
+  /// A button after the page, such as one for more about the row.
   final Widget? info;
 
   /// Whether the reader is here now: the row is marked, and says so.
@@ -327,161 +377,179 @@ class IndexRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final subtitle = this.subtitle;
     final opening = this.opening;
+    final details = this.details;
+    final scale = MediaQuery.textScalerOf(context).scale(1);
     // With large text the page goes under the title, so the title keeps the
     // row's width.
-    final stacked =
-        MediaQuery.textScalerOf(context).scale(1) >= AppTokens.stackTextScale;
+    final stacked = scale >= AppTokens.stackTextScale;
+    final quiet = theme.textTheme.bodySmall?.copyWith(
+      color: scheme.onSurfaceVariant,
+    );
+    // Named, as a bare number beside the row's own reads as another of it.
     final pageLabel = Text(
-      page,
+      l10n.indexPageShort(page),
+      semanticsLabel: l10n.pageNumber(page),
       style: theme.textTheme.labelMedium?.copyWith(
         color: scheme.onSurfaceVariant,
       ),
     );
-    final tags = [
-      if (current)
-        AppTag(
-          context.l10n.indexYouAreHere,
-          icon: Icons.auto_stories_rounded,
-          tone: AppTagTone.primary,
-        ),
-      ...this.tags,
-    ];
-    final radius = BorderRadius.circular(AppTokens.radiusField);
-    return PressScale(
-      child: Material(
-        color: current ? scheme.secondaryContainer : scheme.surfaceContainerLow,
-        shape: RoundedRectangleBorder(
-          borderRadius: radius,
-          side: current
-              ? BorderSide(color: scheme.primary, width: 1.5)
-              : BorderSide.none,
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Semantics(
-            selected: current,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minHeight: AppTokens.indexRowMinHeight,
-              ),
-              child: Padding(
-                padding: AppTokens.indexRowPadding,
-                child: Row(
-                  children: [
-                    _NumberStar(number),
-                    const SizedBox(width: AppTokens.spaceMedium),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
+    final place = context.dependOnInheritedWidgetOfExactType<IndexGroupPlace>();
+    final first = place?.first ?? true;
+    final last = place?.last ?? true;
+    const corner = Radius.circular(AppTokens.radiusCard);
+    final line = BorderSide(
+      color: scheme.outlineVariant.withValues(alpha: 0.5),
+    );
+    final row = Material(
+      color: current ? scheme.secondaryContainer : scheme.surfaceContainerLow,
+      borderRadius: BorderRadius.vertical(
+        top: first ? corner : Radius.zero,
+        bottom: last ? corner : Radius.zero,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Semantics(
+          selected: current,
+          child: Stack(
+            children: [
+              // A hairline parts it from the row above, clear of the number.
+              if (!first && (place?.divided ?? true))
+                PositionedDirectional(
+                  top: 0,
+                  start: AppTokens.indexDividerIndent,
+                  end: AppTokens.cardPadding,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(border: Border(top: line)),
+                    child: const SizedBox(width: double.infinity),
+                  ),
+                ),
+              ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: AppTokens.indexRowMinHeight,
+                ),
+                child: Padding(
+                  padding: AppTokens.indexRowPadding,
+                  child: Row(
+                    children: [
+                      ConstrainedBox(
+                        // Grows with the text, so three digits fit.
+                        constraints: BoxConstraints(
+                          minWidth: AppTokens.indexNumberWidth * scale,
+                        ),
+                        child: Text(
+                          number,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: scheme.primary,
+                            fontWeight: FontWeight.w700,
                           ),
-                          if (subtitle != null) ...[
-                            const SizedBox(height: AppTokens.spaceHairline),
-                            Text(
-                              subtitle,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                          if (opening != null) ...[
-                            const SizedBox(height: AppTokens.spaceTiny),
-                            Text(
-                              opening,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontFamily: openingFont,
-                                fontSize: theme.textTheme.titleMedium?.fontSize,
-                                color: scheme.primary,
-                                height: 1.6,
-                              ),
-                            ),
-                          ],
-                          if (tags.isNotEmpty) ...[
-                            const SizedBox(height: AppTokens.tagGap),
-                            Wrap(
-                              spacing: AppTokens.tagGap,
-                              runSpacing: AppTokens.tagGap,
-                              children: tags,
-                            ),
-                          ],
-                          if (stacked) ...[
-                            const SizedBox(height: AppTokens.spaceTiny),
-                            pageLabel,
-                          ],
-                        ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: AppTokens.spaceSmall),
-                    if (stacked)
-                      ?info
-                    else
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [?info, pageLabel],
+                      const SizedBox(width: AppTokens.spaceMedium),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              title,
+                              style: titleFont == null
+                                  ? theme.textTheme.titleMedium?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                    )
+                                  : theme.textTheme.titleLarge?.copyWith(
+                                      fontFamily: titleFont,
+                                      height: 1.7,
+                                    ),
+                            ),
+                            // The Mushaf's letters hang low under the line.
+                            if (titleFont != null)
+                              SizedBox(height: AppTokens.quranNameRoom * scale),
+                            if (subtitle != null) ...[
+                              const SizedBox(height: AppTokens.spaceHairline),
+                              Text(subtitle, style: quiet),
+                            ],
+                            if (opening != null) ...[
+                              const SizedBox(height: AppTokens.spaceTiny),
+                              Text(
+                                opening,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontFamily: openingFont,
+                                  fontSize:
+                                      theme.textTheme.titleMedium?.fontSize,
+                                  color: scheme.primary,
+                                  height: 1.6,
+                                ),
+                              ),
+                            ],
+                            if (details != null || current)
+                              Wrap(
+                                spacing: AppTokens.spaceSmall,
+                                runSpacing: AppTokens.spaceHairline,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  if (details != null)
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        if (mark case final mark?) ...[
+                                          IconTheme.merge(
+                                            data: IconThemeData(
+                                              size: AppTokens.iconTiny,
+                                              color: scheme.onSurfaceVariant,
+                                            ),
+                                            child: mark,
+                                          ),
+                                          const SizedBox(
+                                            width: AppTokens.tagGap,
+                                          ),
+                                        ],
+                                        Flexible(
+                                          child: Text(details, style: quiet),
+                                        ),
+                                      ],
+                                    ),
+                                  if (current)
+                                    Text(
+                                      l10n.indexYouAreHere,
+                                      style: quiet?.copyWith(
+                                        color: scheme.primary,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            if (stacked) ...[
+                              const SizedBox(height: AppTokens.spaceTiny),
+                              pageLabel,
+                            ],
+                          ],
+                        ),
                       ),
-                  ],
+                      const SizedBox(width: AppTokens.spaceSmall),
+                      if (!stacked) pageLabel,
+                      if (info case final info?)
+                        info
+                      else
+                        const SizedBox(width: AppTokens.spaceSmall),
+                    ],
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
         ),
       ),
     );
-  }
-}
-
-/// A number in an eight-pointed star, as Mushafs number their surahs. It grows
-/// with the text, up to half as large again, so a three-digit number fits.
-class _NumberStar extends StatelessWidget {
-  const _NumberStar(this.number);
-
-  final String number;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.5);
-    final side = 30.0 * scale;
-    Widget square(double angle) => Transform.rotate(
-      angle: angle,
-      child: Container(
-        width: side,
-        height: side,
-        decoration: BoxDecoration(
-          color: scheme.primaryContainer,
-          borderRadius: BorderRadius.circular(side / 6),
-        ),
-      ),
-    );
-    return SizedBox.square(
-      dimension: side * math.sqrt2,
-      child: Stack(
-        alignment: AlignmentDirectional.center,
-        children: [
-          square(0),
-          square(math.pi / 4),
-          Text(
-            number,
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: scheme.onPrimaryContainer,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-      ),
-    );
+    // Only a row that stands alone gives under the finger: one of a joined
+    // sheet would open a gap around itself.
+    return first && last ? PressScale(child: row) : row;
   }
 }

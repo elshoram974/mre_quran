@@ -323,6 +323,8 @@ abstract final class RecitersCatalogue {
       names: {'ar': 'إبراهيم الدوسري', 'en': 'Ibrahim Al-Dosary'},
       folder: 'warsh/warsh_ibrahim_aldosary_128kbps',
       kbps: 128,
+      basmalaFile: '001001.mp3',
+      basmalaAddedLater: true,
     ),
     Reciter(
       id: 'warsh-jazaery',
@@ -331,6 +333,7 @@ abstract final class RecitersCatalogue {
       names: {'ar': 'ياسين الجزائري', 'en': 'Yassin Al-Jazaery'},
       folder: 'warsh/warsh_yassin_al_jazaery_64kbps',
       kbps: 64,
+      basmalaInFirstAyah: true,
     ),
     // The recordings of the other readings are one for each surah, from
     // mp3quran.net, with the start of each ayah in the reading's own count

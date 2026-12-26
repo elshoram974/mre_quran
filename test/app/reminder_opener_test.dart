@@ -320,6 +320,7 @@ void main() {
         ReminderChannel.adhkar,
         ReminderChannel.prayer,
         ReminderChannel.fasting,
+        ReminderChannel.occasions,
         ReminderChannel.custom,
         ReminderChannel.alarm,
       ]);

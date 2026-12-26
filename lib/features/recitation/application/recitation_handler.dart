@@ -70,16 +70,17 @@ class RecitationLabels {
 
   /// [control] with its name in the app's language, which Android reads out
   /// for the button.
-  MediaControl named(MediaControl control) {
+  MediaControl named(MediaControl control, [Duration? step]) {
     final l10n = _l10n;
-    final seconds = formatNumber(recitationSkip.inSeconds);
+    final count = (step ?? recitationSkip).inSeconds;
+    final seconds = formatNumber(count);
     final label = switch (control.action) {
       MediaAction.play => l10n.recBarPlay,
       MediaAction.pause => l10n.recBarPause,
       MediaAction.stop => l10n.recBarStop,
       MediaAction.skipToPrevious => l10n.recitationControlPrevious,
       MediaAction.skipToNext => l10n.recitationControlNext,
-      MediaAction.rewind => l10n.listenCarBackSpoken(seconds),
+      MediaAction.rewind => l10n.listenCarBackSpoken(count, seconds),
       _ => control.label,
     };
     return control.copyWith(label: label);
@@ -108,6 +109,9 @@ abstract interface class RecitationCommands {
 
   /// Moves [by] through the whole queue, backwards when negative.
   Future<void> skipBy(Duration by);
+
+  /// How far the back and forward buttons move, as the person chose.
+  Duration get skipStep;
 
   /// Moves to [position] on the notification's bar, which runs over the surah
   /// being heard.
@@ -288,7 +292,7 @@ class RecitationHandler extends BaseAudioHandler {
       if (playing) MediaControl.pause else MediaControl.play,
       MediaControl.skipToNext,
       MediaControl.stop,
-    ].map((c) => labels?.named(c) ?? c).toList();
+    ].map((c) => labels?.named(c, commands?.skipStep) ?? c).toList();
   }
 
   @override
@@ -304,10 +308,10 @@ class RecitationHandler extends BaseAudioHandler {
   Future<void> skipToPrevious() async => commands?.previousSection();
 
   @override
-  Future<void> rewind() async => commands?.skipBy(-recitationSkip);
+  Future<void> rewind() async => commands?.skipBy(-commands!.skipStep);
 
   @override
-  Future<void> fastForward() async => commands?.skipBy(recitationSkip);
+  Future<void> fastForward() async => commands?.skipBy(commands!.skipStep);
 
   @override
   Future<void> seek(Duration position) async => commands?.seekInSurah(position);

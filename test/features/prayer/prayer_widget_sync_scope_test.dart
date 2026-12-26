@@ -195,7 +195,9 @@ void main() {
     final names = [
       for (final time in times) (time as Map<Object?, Object?>)['name'],
     ];
-    expect(names, containsAll(['Fajr', 'Dhuhr', 'Asr']));
+    expect(names, containsAll(['Fajr', 'Asr']));
+    // The times start today, and on a Friday noon is Jumu'ah.
+    expect(names, anyOf(contains('Dhuhr'), contains("Jumu'ah")));
     // The clock is English: AM or PM, not the Arabic ص and م.
     final first = (times.first as Map<Object?, Object?>)['time'] as String;
     expect(first, matches(RegExp(r'[AP]M$')));

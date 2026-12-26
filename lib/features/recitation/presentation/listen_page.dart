@@ -8,10 +8,11 @@ import '../../../core/l10n/l10n.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
-import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_art_tile.dart';
 import '../../../core/widgets/app_late.dart';
 import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_tile_card.dart';
+import '../../../core/widgets/app_tile_grid.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../quran_index/application/quran_metadata_provider.dart';
 import '../../quran_index/domain/quran_metadata.dart';
@@ -19,6 +20,7 @@ import '../application/recitation_controller.dart';
 import '../application/recitation_providers.dart';
 import 'downloads_tile.dart';
 import 'listen_head_card.dart';
+import 'listen_art.dart';
 import 'listen_modes.dart';
 import 'listen_options.dart';
 import 'listen_storage_footer.dart';
@@ -332,106 +334,48 @@ class _QuickStarts extends ConsumerWidget {
     String surah(int n) =>
         l10n.listenQuickSurah(metadata?.surahs[n - 1].nameIn(language) ?? '$n');
     final controller = ref.read(recitationControllerProvider.notifier);
-    final tiles = <(_Quick, String, IconData, VoidCallback)>[
+    final tiles = <(_Quick, String, ListenPicture, VoidCallback)>[
       (
         _Quick.beginning,
         l10n.listenQuickBeginning,
-        Icons.first_page_rounded,
+        ListenPicture.begin,
         () => controller.playSurah(1),
       ),
       (
         _Quick.mulk,
         surah(_mulk),
-        Icons.nights_stay_outlined,
+        ListenPicture.mulk,
         () => controller.playSurah(_mulk),
       ),
       (
         _Quick.kahf,
         surah(_kahf),
-        Icons.auto_stories_outlined,
+        ListenPicture.kahf,
         () => controller.playSurah(_kahf),
       ),
       (
         _Quick.kursi,
         l10n.listenQuickKursi,
-        Icons.shield_moon_outlined,
+        ListenPicture.kursi,
         // Hafs numbering: the clips' own, whatever the Mushaf's edition.
         () => controller.playHafsAyah(2, 255),
       ),
     ];
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // Two across on a phone, four on a wider window.
-        final columns =
-            WindowSize.fromWidth(constraints.maxWidth) == WindowSize.compact
-            ? 2
-            : 4;
-        final width =
-            (constraints.maxWidth - AppTokens.spaceSmall * (columns - 1)) /
-            columns;
-        return Wrap(
-          spacing: AppTokens.spaceSmall,
-          runSpacing: AppTokens.spaceSmall,
-          children: [
-            for (final (kind, label, icon, onTap) in tiles)
-              SizedBox(
-                width: width,
-                child: _QuickTile(
-                  key: ValueKey(kind),
-                  label: label,
-                  icon: icon,
-                  onTap: onTap,
-                ),
-              ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _QuickTile extends StatelessWidget {
-  const _QuickTile({
-    super.key,
-    required this.label,
-    required this.icon,
-    required this.onTap,
-  });
-
-  final String label;
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Semantics(
-      button: true,
-      label: context.l10n.listenQuickLabel(label),
-      excludeSemantics: true,
-      onTap: onTap,
-      child: AppCard(
-        padding: const EdgeInsetsDirectional.symmetric(
-          horizontal: AppTokens.spaceMedium,
-          vertical: AppTokens.spaceMedium,
-        ),
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: AppTokens.playButton),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, color: theme.colorScheme.primary),
-              const SizedBox(height: AppTokens.spaceSmall),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleSmall,
-              ),
-            ],
+    // Two across on a phone, four on a wider window.
+    return AppTileGrid(
+      columns: (size) => size == WindowSize.compact ? 2 : 4,
+      equalHeights: true,
+      children: [
+        for (final (kind, label, picture, onTap) in tiles)
+          AppArtTile(
+            key: ValueKey(kind),
+            asset: picture.asset,
+            draw: picture.draw,
+            label: label,
+            spoken: l10n.listenQuickLabel(label),
+            onTap: onTap,
           ),
-        ),
-      ),
+      ],
     );
   }
 }

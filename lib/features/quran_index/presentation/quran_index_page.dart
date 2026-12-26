@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mre_fields/mre_fields.dart';
@@ -52,10 +53,11 @@ enum _SurahFilter { all, meccan, medinan }
 /// Surah, juz, hizb, sajda and bookmark index. Pops with where to go.
 ///
 /// The five lists are pages of a tab view: swipe between them, or pick one
-/// above. The tabs and the search field stay at the top while a list
-/// scrolls under them. The surahs can be narrowed to the Meccan or the
-/// Medinan ones and put in the order of revelation, and each has a sheet of
-/// facts about it.
+/// above. The tabs stay at the top while a list scrolls under them. The search
+/// field, and on the surahs their filters, slide away as a list is read down
+/// and come back as soon as it is scrolled up (D-249). The surahs can be
+/// narrowed to the Meccan or the Medinan ones and put in the order of
+/// revelation, and each has a sheet of facts about it.
 class QuranIndexPage extends ConsumerStatefulWidget {
   const QuranIndexPage({
     super.key,
@@ -86,6 +88,13 @@ class QuranIndexPage extends ConsumerStatefulWidget {
 class _QuranIndexPageState extends ConsumerState<QuranIndexPage>
     with SingleTickerProviderStateMixin {
   final TextEditingController _search = TextEditingController();
+
+  /// Whether the search field and the filters are slid away. Its own notifier,
+  /// so the lists are not rebuilt with it.
+  final ValueNotifier<bool> _folded = ValueNotifier(false);
+
+  /// The part that slides away, measured to know when a list is long enough.
+  final GlobalKey _fold = GlobalKey();
   _SurahFilter _filter = _SurahFilter.all;
   bool _byRevelation = false;
 
@@ -113,8 +122,36 @@ class _QuranIndexPageState extends ConsumerState<QuranIndexPage>
   late final int _openedOn = _tabs.index;
 
   void _onTab() {
-    // Rebuild once the tab settles, so the selector follows a swipe.
+    // Rebuild once the tab settles, so the selector follows a swipe. The next
+    // list may be too short to bring the search back by scrolling.
+    _folded.value = false;
     if (!_tabs.indexIsChanging) setState(() {});
+  }
+
+  bool _onScroll(ScrollNotification scroll) {
+    final metrics = scroll.metrics;
+    if (metrics.axis != Axis.vertical) return false;
+    if (scroll is UserScrollNotification) {
+      switch (scroll.direction) {
+        case ScrollDirection.reverse:
+          // Only a list that still scrolls once the room is its own, or it
+          // could not be scrolled back. A screen reader keeps the field.
+          final height = _fold.currentContext?.size?.height ?? 0;
+          if (_search.text.isEmpty &&
+              !MediaQuery.accessibleNavigationOf(context) &&
+              metrics.maxScrollExtent > height) {
+            _folded.value = true;
+          }
+        case ScrollDirection.forward:
+          _folded.value = false;
+        case ScrollDirection.idle:
+      }
+    } else if ((scroll is ScrollUpdateNotification ||
+            scroll is ScrollEndNotification) &&
+        metrics.pixels <= metrics.minScrollExtent) {
+      _folded.value = false;
+    }
+    return false;
   }
 
   @override
@@ -123,11 +160,16 @@ class _QuranIndexPageState extends ConsumerState<QuranIndexPage>
       ..removeListener(_onTab)
       ..dispose();
     _search.dispose();
+    _folded.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => _page(context, constraints.maxHeight),
+  );
+
+  Widget _page(BuildContext context, double height) {
     final l10n = context.l10n;
     final searcher = ref.watch(indexSearcherProvider);
     final data = searcher.value;
@@ -142,6 +184,9 @@ class _QuranIndexPageState extends ConsumerState<QuranIndexPage>
             juz: metadata.juzOfPage(page).number,
             hizb: metadata.quarterOfPage(page).hizb,
           );
+    // A short window has no room to keep the filters over its list: they
+    // lead the list there, and scroll away with it.
+    final short = height < ShellNavigation.shortWindowHeight;
     // Drawn at once: the close button, the tabs and the search field are in
     // place while the bundled index is read, inert; its lists fill in under
     // them when it comes.
@@ -165,6 +210,13 @@ class _QuranIndexPageState extends ConsumerState<QuranIndexPage>
               child: Center(child: CircularProgressIndicator.adaptive()),
             );
     } else {
+      final filters = _SurahFilterBar(
+        metadata: data.metadata,
+        filter: _filter,
+        byRevelation: _byRevelation,
+        onFilter: (filter) => setState(() => _filter = filter),
+        onByRevelation: (on) => setState(() => _byRevelation = on),
+      );
       lists = TabBarView(
         controller: _tabs,
         children: [
@@ -176,11 +228,10 @@ class _QuranIndexPageState extends ConsumerState<QuranIndexPage>
               query: _search.text,
               filter: _filter,
               byRevelation: _byRevelation,
-              onFilter: (filter) => setState(() => _filter = filter),
-              onByRevelation: (on) => setState(() => _byRevelation = on),
               scroll: tab.index == _tabs.index ? widget.sheetScroll : null,
               inSheet: widget.sheetScroll != null,
               here: here,
+              leading: short && tab == _IndexTab.surahs ? filters : null,
               openAtHere:
                   widget.opening != IndexOpening.top && tab.index == _openedOn,
             ),
@@ -217,6 +268,21 @@ class _QuranIndexPageState extends ConsumerState<QuranIndexPage>
                       : null,
                 ),
                 onQuery: () => setState(() {}),
+                folded: _folded,
+                foldKey: _fold,
+                filters:
+                    data != null &&
+                        !short &&
+                        _offered[_tabs.index] == _IndexTab.surahs
+                    ? _SurahFilterBar(
+                        metadata: data.metadata,
+                        filter: _filter,
+                        byRevelation: _byRevelation,
+                        onFilter: (filter) => setState(() => _filter = filter),
+                        onByRevelation: (on) =>
+                            setState(() => _byRevelation = on),
+                      )
+                    : null,
               ),
             ),
           ),
@@ -225,7 +291,10 @@ class _QuranIndexPageState extends ConsumerState<QuranIndexPage>
               duration: MediaQuery.disableAnimationsOf(context)
                   ? Duration.zero
                   : AppTokens.motionMedium,
-              child: lists,
+              child: NotificationListener<ScrollNotification>(
+                onNotification: _onScroll,
+                child: lists,
+              ),
             ),
           ),
         ],
@@ -248,7 +317,16 @@ class _IndexHeader extends StatelessWidget {
     required this.controller,
     required this.onTab,
     required this.onQuery,
+    required this.folded,
+    required this.foldKey,
+    required this.filters,
   });
+
+  final ValueNotifier<bool> folded;
+  final Key foldKey;
+
+  /// The surahs' filters, under the search field on their tab.
+  final Widget? filters;
 
   final List<_IndexTab> offered;
   final _IndexTab tab;
@@ -285,17 +363,126 @@ class _IndexHeader extends StatelessWidget {
                   _IndexTab.bookmarks: l10n.bookmarks,
               },
             ),
-            const SizedBox(height: 12),
-            MRETextField(
-              controller: controller,
-              hintText: l10n.indexSearchHint,
-              prefixIcon: const Icon(Icons.search),
-              showClearButton: true,
-              textInputAction: TextInputAction.search,
-              onChanged: (_) => onQuery(),
+            _FoldAway(
+              folded: folded,
+              child: Column(
+                key: foldKey,
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(
+                    height: AppTokens.spaceSmall + AppTokens.spaceTiny,
+                  ),
+                  MRETextField(
+                    controller: controller,
+                    hintText: l10n.indexSearchHint,
+                    prefixIcon: const Icon(Icons.search),
+                    showClearButton: true,
+                    textInputAction: TextInputAction.search,
+                    onChanged: (_) => onQuery(),
+                  ),
+                  if (filters case final filters?)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        top: AppTokens.spaceTiny,
+                      ),
+                      child: filters,
+                    ),
+                ],
+              ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Slides [child] up out of sight while [folded], keeping it in the tree.
+class _FoldAway extends StatelessWidget {
+  const _FoldAway({required this.folded, required this.child});
+
+  final ValueNotifier<bool> folded;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: folded,
+    child: child,
+    builder: (context, folded, child) => ClipRect(
+      child: AnimatedAlign(
+        alignment: AlignmentDirectional.bottomCenter,
+        heightFactor: folded ? 0 : 1,
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : AppTokens.motionMedium,
+        curve: Curves.easeOut,
+        child: IgnorePointer(
+          ignoring: folded,
+          child: ExcludeSemantics(
+            excluding: folded,
+            child: ExcludeFocus(excluding: folded, child: child!),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// All, Meccan or Medinan, each with how many surahs it has, and the order of
+/// revelation, in one row that scrolls sideways when it must.
+class _SurahFilterBar extends ConsumerWidget {
+  const _SurahFilterBar({
+    required this.metadata,
+    required this.filter,
+    required this.byRevelation,
+    required this.onFilter,
+    required this.onByRevelation,
+  });
+
+  final QuranMetadata metadata;
+  final _SurahFilter filter;
+  final bool byRevelation;
+  final ValueChanged<_SurahFilter> onFilter;
+  final ValueChanged<bool> onByRevelation;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final digits = ref.watch(digitsFormatterProvider);
+    int count(Revelation kind) =>
+        metadata.surahs.where((surah) => surah.revelation == kind).length;
+    Widget choice(_SurahFilter value, String label) => ChoiceChip(
+      label: Text(label),
+      selected: filter == value,
+      onSelected: (_) => onFilter(value),
+    );
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        spacing: AppTokens.spaceSmall,
+        children: [
+          choice(_SurahFilter.all, l10n.indexFilterAll),
+          choice(
+            _SurahFilter.meccan,
+            l10n.indexFilterCount(
+              l10n.revelationMeccan,
+              digits(count(Revelation.meccan)),
+            ),
+          ),
+          choice(
+            _SurahFilter.medinan,
+            l10n.indexFilterCount(
+              l10n.revelationMedinan,
+              digits(count(Revelation.medinan)),
+            ),
+          ),
+          FilterChip(
+            label: Text(l10n.indexSortRevelation),
+            selected: byRevelation,
+            onSelected: onByRevelation,
+          ),
+        ],
       ),
     );
   }
@@ -310,12 +497,11 @@ class _IndexList extends ConsumerWidget {
     required this.query,
     required this.filter,
     required this.byRevelation,
-    required this.onFilter,
-    required this.onByRevelation,
     required this.scroll,
     required this.inSheet,
     required this.here,
     required this.openAtHere,
+    required this.leading,
   });
 
   final IndexSearcher searcher;
@@ -323,8 +509,6 @@ class _IndexList extends ConsumerWidget {
   final String query;
   final _SurahFilter filter;
   final bool byRevelation;
-  final ValueChanged<_SurahFilter> onFilter;
-  final ValueChanged<bool> onByRevelation;
   final ScrollController? scroll;
   final bool inSheet;
 
@@ -333,6 +517,9 @@ class _IndexList extends ConsumerWidget {
 
   /// Whether the list opens scrolled to the reader's place.
   final bool openAtHere;
+
+  /// The surahs' filters, where they scroll with the list.
+  final Widget? leading;
 
   /// Whether [line] is the reader's place.
   bool _isHere(_IndexLine line) => switch (line) {
@@ -367,16 +554,13 @@ class _IndexList extends ConsumerWidget {
     final metadata = searcher.metadata;
     final grouped = query.trim().isEmpty;
     return switch (tab) {
-      _IndexTab.surahs => [
-        const _SurahFilters(),
-        ..._withJuzHeadings<Surah>(
-          _surahs(),
-          // In the order of revelation the juz no longer follow each other.
-          grouped: grouped && !byRevelation,
-          juz: (surah) => metadata.juzOf(AyahRef(surah.number, 1)),
-          row: _SurahRow.new,
-        ),
-      ],
+      _IndexTab.surahs => _withJuzHeadings<Surah>(
+        _surahs(),
+        // In the order of revelation the juz no longer follow each other.
+        grouped: grouped && !byRevelation,
+        juz: (surah) => metadata.juzOf(AyahRef(surah.number, 1)),
+        row: _SurahRow.new,
+      ),
       _IndexTab.juz => [for (final juz in searcher.juzs(query)) _JuzRow(juz)],
       _IndexTab.hizb => _withJuzHeadings<Hizb>(
         searcher.hizbs(query),
@@ -436,20 +620,17 @@ class _IndexList extends ConsumerWidget {
         : null;
     final font = text == null ? null : appQuranFont(text);
     final lines = _lines();
-    final surahCount = lines.whereType<_SurahRow>().length;
 
-    if (lines.isEmpty || (tab == _IndexTab.surahs && surahCount == 0)) {
+    if (lines.isEmpty) {
       return Column(
         children: [
-          if (tab == _IndexTab.surahs)
+          if (leading != null)
             Padding(
-              padding: EdgeInsetsDirectional.fromSTEB(
-                padding.start,
-                4,
-                padding.end,
-                0,
+              padding: EdgeInsetsDirectional.only(
+                start: padding.start,
+                end: padding.end,
               ),
-              child: _filterBar(context, metadata, digits),
+              child: leading,
             ),
           Expanded(
             child: Padding(
@@ -460,6 +641,7 @@ class _IndexList extends ConsumerWidget {
         ],
       );
     }
+    if (leading != null) lines.insert(0, const _Leading());
     final target = openAtHere && here != null ? lines.indexWhere(_isHere) : -1;
     return _OpensAt(
       scroll: scroll,
@@ -476,12 +658,26 @@ class _IndexList extends ConsumerWidget {
         ),
         itemCount: lines.length,
         itemBuilder: (context, index) => mark(index, switch (lines[index]) {
-          _SurahFilters() => _filterBar(context, metadata, digits),
-          _JuzHeading(:final juz) => IndexSectionHeader(
-            title: l10n.juzTitle(digits(juz)),
+          _Leading() => leading!,
+          _JuzHeading(:final juz) => _heading(
+            context,
+            lines,
+            index,
+            IndexSectionHeader(
+              title: l10n.juzTitle(digits(juz)),
+              // Inside the surahs' sheet it takes no more than a line.
+              padding: tab == _IndexTab.surahs
+                  ? const EdgeInsetsDirectional.symmetric(
+                      vertical: AppTokens.spaceTiny,
+                    )
+                  : AppTokens.indexHeaderPadding,
+            ),
           ),
-          _SurahRow(:final surah) => _rowPadding(
+          _SurahRow(:final surah) => _grouped(
+            lines,
+            index,
             SurahTile(
+              showRevelationOrder: byRevelation,
               surah: surah,
               current: surah.number == here?.surah,
               digits: digits,
@@ -498,7 +694,9 @@ class _IndexList extends ConsumerWidget {
               },
             ),
           ),
-          _JuzRow(:final juz) => _rowPadding(
+          _JuzRow(:final juz) => _grouped(
+            lines,
+            index,
             JuzTile(
               juz: juz,
               current: juz.number == here?.juz,
@@ -509,7 +707,9 @@ class _IndexList extends ConsumerWidget {
               onTap: () => open(juz.startPage),
             ),
           ),
-          _HizbRow(:final hizb) => _rowPadding(
+          _HizbRow(:final hizb) => _grouped(
+            lines,
+            index,
             HizbTile(
               hizb: hizb,
               current: hizb.number == here?.hizb,
@@ -520,7 +720,9 @@ class _IndexList extends ConsumerWidget {
               onTap: () => open(hizb.startPage),
             ),
           ),
-          _SajdaRow(:final sajda) => _rowPadding(
+          _SajdaRow(:final sajda) => _grouped(
+            lines,
+            index,
             SajdaTile(
               sajda: sajda,
               surahName: metadata.surah(sajda.surah).nameIn(language),
@@ -534,52 +736,44 @@ class _IndexList extends ConsumerWidget {
     );
   }
 
-  static Widget _rowPadding(Widget row) =>
-      Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: row);
+  /// Whether line [at] ends the sheet of the lines beside it. The surahs are
+  /// one sheet with the juz headings inside it, as most of the first ones
+  /// stand alone in theirs; elsewhere a heading parts two sheets.
+  bool _ends(List<_IndexLine> lines, int at) =>
+      at < 0 ||
+      at >= lines.length ||
+      lines[at] is _Leading ||
+      (lines[at] is _JuzHeading && tab != _IndexTab.surahs);
 
-  /// All, Meccan or Medinan, each with how many surahs it has, and the
-  /// order of revelation.
-  Widget _filterBar(
+  /// [row] placed in its sheet.
+  Widget _grouped(List<_IndexLine> lines, int index, Widget row) =>
+      IndexGroupPlace(
+        first: _ends(lines, index - 1),
+        last: _ends(lines, index + 1),
+        divided: index == 0 || lines[index - 1] is! _JuzHeading,
+        child: row,
+      );
+
+  /// A juz heading, on the sheet's own paper in the surah list.
+  Widget _heading(
     BuildContext context,
-    QuranMetadata metadata,
-    String Function(int) digits,
+    List<_IndexLine> lines,
+    int index,
+    Widget heading,
   ) {
-    final l10n = context.l10n;
-    int count(Revelation kind) =>
-        metadata.surahs.where((surah) => surah.revelation == kind).length;
-    Widget choice(_SurahFilter value, String label) => ChoiceChip(
-      label: Text(label),
-      selected: filter == value,
-      onSelected: (_) => onFilter(value),
-    );
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Wrap(
-        spacing: AppTokens.spaceSmall,
-        runSpacing: AppTokens.spaceTiny,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          choice(_SurahFilter.all, l10n.indexFilterAll),
-          choice(
-            _SurahFilter.meccan,
-            l10n.indexFilterCount(
-              l10n.revelationMeccan,
-              digits(count(Revelation.meccan)),
-            ),
-          ),
-          choice(
-            _SurahFilter.medinan,
-            l10n.indexFilterCount(
-              l10n.revelationMedinan,
-              digits(count(Revelation.medinan)),
-            ),
-          ),
-          FilterChip(
-            label: Text(l10n.indexSortRevelation),
-            selected: byRevelation,
-            onSelected: onByRevelation,
-          ),
-        ],
+    if (tab != _IndexTab.surahs) return heading;
+    return Material(
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
+      borderRadius: BorderRadius.vertical(
+        top: _ends(lines, index - 1)
+            ? const Radius.circular(AppTokens.radiusCard)
+            : Radius.zero,
+      ),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.symmetric(
+          horizontal: AppTokens.cardPadding,
+        ),
+        child: heading,
       ),
     );
   }
@@ -590,9 +784,9 @@ sealed class _IndexLine {
   const _IndexLine();
 }
 
-/// The filters at the top of the surah list.
-class _SurahFilters extends _IndexLine {
-  const _SurahFilters();
+/// The filters leading the surah list in a short window.
+class _Leading extends _IndexLine {
+  const _Leading();
 }
 
 class _JuzHeading extends _IndexLine {

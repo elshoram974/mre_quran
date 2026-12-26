@@ -76,7 +76,7 @@ class RecitationItem {
     reciter: other,
     surah: surah,
     ayah: ayah,
-    hasBasmala: basmalaWanted && other.basmalaFile != null,
+    hasBasmala: basmalaWanted && other.hasBasmalaRecording,
     basmalaWanted: basmalaWanted,
     entryId: entryId,
     half: half,
@@ -180,7 +180,7 @@ class RecitationQueue {
       reciter: reciter,
       surah: surah,
       ayah: ayah,
-      hasBasmala: opens && reciter.basmalaFile != null,
+      hasBasmala: opens && reciter.hasBasmalaRecording,
       basmalaWanted: opens,
     );
   }

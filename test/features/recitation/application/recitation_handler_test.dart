@@ -1,5 +1,6 @@
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mre_quran/features/recitation/domain/queue_timeline.dart';
 import 'package:mre_quran/features/recitation/application/recitation_handler.dart';
 import 'package:mre_quran/features/settings/application/digits_provider.dart';
 import 'package:mre_quran/features/recitation/data/reciters_catalogue.dart';
@@ -18,6 +19,8 @@ class _Commands implements RecitationCommands {
   Future<void> previousSection() async => calls.add('previous');
   @override
   Future<void> skipBy(Duration by) async => calls.add('skip ${by.inSeconds}');
+  @override
+  Duration get skipStep => recitationSkip;
   @override
   Future<void> seekInSurah(Duration position) async =>
       calls.add('seek $position');
@@ -142,7 +145,7 @@ void main() {
     play(handler);
     expect(
       [for (final c in handler.playbackState.value.controls) c.label],
-      ['السابق', 'ارجع ١٥ ثانية', 'إيقاف مؤقت', 'التالي', 'إيقاف'],
+      ['السابق', 'ارجع ١٠ ثوانٍ', 'إيقاف مؤقت', 'التالي', 'إيقاف'],
     );
   });
 
@@ -183,8 +186,8 @@ void main() {
       'pause',
       'next',
       'previous',
-      'skip -15',
-      'skip 15',
+      'skip -10',
+      'skip 10',
       'next',
       'seek 0:00:01.000000',
       'speed 1.5',

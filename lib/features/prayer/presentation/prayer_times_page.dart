@@ -511,6 +511,8 @@ class _Content extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           AppCard(
+            // No room around the switches: their ripple reaches the edges.
+            padding: EdgeInsetsDirectional.zero,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

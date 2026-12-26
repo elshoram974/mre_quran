@@ -322,7 +322,10 @@ class BackgroundPackDownloader implements PackDownloader {
           retries: 3,
           metaData: support,
           displayName: request,
-          options: TaskOptions(onTaskFinished: unpackArrivedPart),
+          options: TaskOptions(
+            beforeTaskStart: refuseStoppedPart,
+            onTaskFinished: unpackArrivedPart,
+          ),
         ),
     ]);
   }

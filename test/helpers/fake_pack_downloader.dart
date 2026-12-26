@@ -125,10 +125,18 @@ class FakePackDownloader implements PackDownloader {
   @override
   Future<List<String>> pending(String group) async => [...?running[group]];
 
+  /// How many cancels leave the parts where they are, as a phone that did
+  /// not take them all back.
+  int stubborn = 0;
+
   @override
   Future<void> cancel(String group) async {
     cancelled.add(group);
     await takingBack?.future;
+    if (stubborn > 0) {
+      stubborn--;
+      return;
+    }
     running.remove(group);
   }
 }

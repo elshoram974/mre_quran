@@ -29,6 +29,16 @@ void main() {
 
     test('shows each hadith in the notice where it can be acted on, and '
         'still opens one that is in none', () {
+      for (final id in PrayerHadithBook.notUrging) {
+        expect(book.byId(id), isNotNull, reason: id);
+      }
+      for (final slot in HadithSlot.values) {
+        expect(
+          book.of(slot).length,
+          greaterThanOrEqualTo(3),
+          reason: slot.name,
+        );
+      }
       for (final (id, occasion) in [
         ('congregation-twenty-seven', HadithOccasion.adhan),
         ('say-as-the-muadhdhin-says', HadithOccasion.adhan),
@@ -53,7 +63,10 @@ void main() {
         // Every one of the occasion's comes round, and no other.
         expect(shown, {
           for (final hadith in book.hadiths)
-            if (hadith.occasion == occasion) hadith.id,
+            if (hadith.occasion == occasion &&
+                !(occasion == HadithOccasion.adhan &&
+                    PrayerHadithBook.notUrging.contains(hadith.id)))
+              hadith.id,
         }, reason: occasion.name);
       }
     });

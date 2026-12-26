@@ -3768,3 +3768,198 @@ only `debug`. No analytics dependency. Messages are never promotional (Apple 4.5
   phone's settings plans again.
 - **Not on iOS:** AlarmKit rings and snoozes by itself; the app is not told of an ignored one, so it cannot promise the
   automatic snooze there.
+
+## D-236: A stopped reading stays stopped, and pages saved by reading are counted (2026-12-25)
+
+- **Reported (the owner):** after a pause or a cancel the download carried on by itself and lost its buttons; a
+  reading whose pages were saved by reading them offered no way to remove them.
+- **Now:** a pause or a stop ends the «being made ready» state at once (what had arrived is unpacked quietly), and
+  parts the system still holds for a download nobody asks for (`wanted.json` gone) are cancelled again. While parts
+  are unpacked and others still come, the pause and cancel buttons stay. The pack counts again when a page is saved
+  outside a download, so the card offers delete.
+
+## D-237: The update rules are followed while the app is open (2026-12-25)
+
+- **Reported (the owner):** the update did not seem to work. The comparison with the installed build was right; the
+  gaps were around it.
+- **Now:** Remote Config is fetched again each time the app comes to the front (and the realtime listener is set
+  again if it gave up), at most every fifteen minutes in a release; an optional update is offered once for each newer
+  build, a rule already known when the gate is made included; a required update arriving or being taken back leaves
+  the app under it where it was.
+
+## D-238: A tap with location off lets Android ask to switch it on (2026-12-25)
+
+- **Asked (the owner):** Android's own dialog to switch location on, in place of being sent to the settings.
+- **Now:** from a tap (*Use my location*, a map's button) Android asks for the fix even with location off, so Google
+  Play services shows its dialog; the wait is then 60 seconds. Refused, or with no Google services (Huawei), the
+  app's notice and its settings button say what to do, as before. iOS is as before. The start-up read stays silent
+  (D-052, whose last sentence this replaces for Android).
+- **Not a new dependency:** `geolocator` already shows the dialog.
+
+## D-239: The Qibla's maps draw the way to the Kaaba and which way the phone points (2026-12-25)
+
+- **Asked (the owner):** a line to the Kaaba and the person's direction on the Qibla's map, and on the large one.
+- **Now:** both maps draw, from the point under the pin, the great-circle way to the Kaaba (so it leaves on the
+  compass's bearing; a straight line on a Mercator map would not) and a beam toward where the top of the phone points.
+  No beam without a compass, or where it cannot be trusted. Google's map and OpenStreetMap's alike; the prayer and
+  mosque maps are as before. Nothing new leaves the phone.
+
+## D-240: A part of a stopped download never starts (2026-12-25)
+
+- **Seen (the owner):** after a pause or a cancel the reading went on downloading, not only looking so.
+- **Cause:** `background_downloader` takes parts back one at a time, and waits for each part's finished callback
+  (which unpacks) before it cancels its work; the system meanwhile starts the parts not yet reached.
+- **Now:** each part asks before it starts (`beforeTaskStart`) whether its request is still the one kept, and a
+  stopped one fetches nothing; a stopped part that arrives is left for the app to unpack. Parts already on their
+  way when the button is pressed (about 4 MB each) may still finish. Parts asked for by an earlier version have no
+  such check.
+
+## D-241: The update covers everything, and the rules are fetched until they arrive (2026-12-25)
+
+- **Seen (the owner):** builds 8 and 9 asked for no update whatever was published.
+- **Cause:** the Firebase API keys in the app (Android and iOS) answer `API key expired`, so no build fetches
+  anything from Remote Config. Google refuses the key itself (deleted, replaced or given an end date): it is looked
+  for in Google Cloud Console, under Credentials. Restored, the builds already installed work again. A new key is a
+  store release, not a patch: it goes in `google-services.json`, `GoogleService-Info.plist` and
+  `firebase_options.dart`, and `Firebase.initializeApp` refuses options that differ from the native files.
+- **Also fixed:** a fetch that fails (a slow or dropped connection) is tried again after 5 s, 15 s, 1 min, then
+  every 5 min, and on each return to the app; the first fetch of a run ignores the fifteen-minute cache; the wait
+  is 30 s. The offered update shows over whatever page is open. A required one also holds the back button, and
+  says how to update by hand when the store cannot be opened.
+
+## D-242: The phone's direction only where the phone is, and closer maps at the Kaaba (2026-12-25)
+
+- **Asked (the owner):** the person's direction on the map only for where they are; a saved place must be updated
+  or confirmed; see the Qibla from around Mecca and inside the Grand Mosque.
+- **Now:** the beam is drawn on the small map only for a fix of this visit (read silently on opening, where
+  allowed), and on the large map only while the pin rests there. A saved or chosen place says it is not where the
+  person is and offers to update. The line is drawn down to 3 m from the Kaaba, the Qibla's maps stand closer near
+  it (to zoom 19), and within 500 m the page says a small location error turns the direction.
+
+## D-243: A failed reading download is asked for again while the app is open (2026-12-25)
+
+- **Asked (the owner):** what happens when a download fails on a slow connection.
+- **Before:** after each part's three tries the reading rested until the app was come back to or run again.
+- **Now:** it is also asked for again after 15 s, 1 min and 5 min, counted afresh once a part arrives or the person
+  asks; a pause, a stop or a delete ends it.
+
+## D-244: iOS can be released from a GitHub Mac too (2026-12-25)
+
+- **Asked (the owner):** choose GitHub or Codemagic for an iOS release, Codemagic unless said otherwise.
+- **Now:** `ios_builder` in «Release & Deploy». The GitHub job repeats codemagic.yaml with the same signing tools
+  (`codemagic-cli-tools`). Both take an Xcode 27, not necessarily the same one. No release has been made from it yet.
+- **Cost:** a private repository's Mac minute counts as ten, so Codemagic stays the default.
+
+## D-245: The index is quiet sheets of rows (2026-12-25)
+
+- **Asked (the owner):** the surah list is tiring on the eye: a card to each row, a star, three tags and a button.
+- **Now:** the rows of the index share one sheet between headings, parted by hairlines. A surah is its number, its name
+  in the Quran font (in Arabic), one quiet line «مدنية · ١٧٦ آية», the page number alone (a screen reader hears «صفحة»)
+  and the button for more. Its place in the order of revelation is told only when the list is in that order; the sheet
+  of facts has it always. Juz, hizb and sajda rows are drawn the same way, and search results keep a sheet each.
+
+## D-246: A preview map waits for its list to rest, and stays (2026-12-25)
+
+- **Asked (the owner):** pages with a map stutter a little as they are scrolled down.
+- **Cause:** Google's map is a view of the phone's own, made on its main thread (it cannot be made on an isolate). In a
+  lazy list it was made while the list moved, and thrown away and made again each time it came back.
+- **Now:** a preview makes it once the list rests, and keeps it while its page lives.
+  Until then its room shimmers.
+- **Not done:** Flutter's newer platform views (HCPP, Android 14 with Vulkan) are opt-in on stable 3.50 and need a store
+  release; try them on real phones before turning them on. Not measured on a device.
+
+## D-247: The Friday adhan shows the ayah of Al-Jumu'ah (2026-12-25)
+
+- **Asked (the owner):** at a prayer show what urges a Muslim to it; on Friday the ayah of the call (62:9) rather than
+  the hadith of the hour of answer. Keep the hadith on missing Asr: it urges more.
+- **Now:** 62:9 is in every Friday adhan notice and on the page it opens, its words read from the verified Quran text.
+  The hadith list is not edited (a bundled asset would need a store release). The other Friday adhan hadith are no
+  longer shown; those before the prayer stay.
+- Adhan hadith that do not urge to the prayer itself (what to say at the call, the voluntary prayers) are left out of
+  the rounds (`PrayerHadithBook.notUrging`).
+
+## D-248: The occasions, and the Tools tab's features as one list (2026-12-25)
+
+- **Asked (the owner):** reminders of the important days; the features list did not look good.
+- **Now:** «المناسبات» counts down to each, with a reminder at 9 pm the evening before, on until turned off. Ashura,
+  Arafah and the Eids have none of their own, as the fasting reminders and prayer alerts cover them. The night journey
+  is worded as remembered on a date that is not established, with no act of worship named. The Mawlid is not listed.
+- It is under the `reminders` feature, so a Remote Config list already sent does not hide it.
+- The folded features are rows of one card.
+- On the iPhone the occasions' reminders are held ahead of everything else in its 64, so they come with the app never
+  run near their day.
+
+## D-249: The index's search and the mini player make room as a page is read down (2026-12-25)
+
+The owner's request.
+
+- In the index the tabs stay; the search field and the surahs' filters, now one row, slide away as a list is read down
+  and come back on the first scroll up. They stay for a list too short to scroll without them, during a search, and
+  with a screen reader.
+- The mini player folds to a pill (play, what is playing, stop) the same way, and is full again on scrolling up, at the
+  top, on another tab, or when a recording fails. The page's room stays that of the full player, so scrolling lays
+  nothing out again.
+
+## D-250: The features lead the Tools tab, and the player jumps by seconds (2026-12-25)
+
+The owner's requests.
+
+- Under the search, what to read now leads the tab. Then the features as tiles under three headings, nothing folded
+  (replacing the fold of D-248 and its saved choice): prayer, adhkar and duas, learning and occasions. Listening has
+  no tile, having a tab of its own.
+- Each tile has a picture on a disc of its heading's colour: a compiled `.vec` in `assets/tools/`, with the same picture drawn
+  in Dart (`lib/core/fallback_assets/`) for a phone patched without it (AGENTS.md, «Pictures»).
+- The mini player floats on the tab bar's surface. A search for a reciter looks through every reading; choosing one
+  of another reading listens in it. Quran search shows the index's own surah rows.
+- The large players have back and forward buttons of 10 seconds, or 5, 15 or 30 as chosen, and their previous and next
+  go an ayah or, as chosen, a surah.
+- The mini player's pill is one row: play ringed by the ayah's progress, and what is playing. Its surface grows and
+  shrinks between the two.
+
+## D-251: A word the file before took is given back (2026-12-25)
+
+- **Asked:** the owner heard ayahs that end by starting the next one (Bukhatir 2:58, Al-Budair 21:103, Matroud 15:39,
+  Al-Ajmi 34:51, Yasser Ad-Dussary 7:67) and asked for the end to be in the silence, for every reciter.
+- **Found:** every ayah file of the 30 EveryAyah reciters was measured. In thousands the words end, a silence follows,
+  and the file closes with 30 to 700 ms of the next ayah's first sound, which the next file then lacks. A check by
+  lengths and by edges alone had not shown it (D-175 looked for copies, and nothing is copied).
+- **Decision:** `LateCuts` (`data/late_cuts.dart`, generated) lists 4,085 such files: where the words are over, how much
+  follows, and the digital silence the next file begins with. The file is played up to the cut, and the next ayah opens
+  with that end of the file before it, as one source (`RecitationSource.lead`; `SourceLayout` keeps the engine's
+  indexes and positions those of the sources). No file is changed or hosted: thousands of repaired copies would not
+  fit the media host.
+- **Offline:** a saved ayah whose neighbour is not saved plays without the lead, never needing the network, and the
+  neighbour is saved for the next time.
+- **How one is listed:** a silence and then a burst at the end of the file (5,135 files), then the last words of the
+  ayah and the first of the next aligned with the sound (MMS_FA forced alignment, on the maker's machine; nothing of
+  it ships). 3,501 passed a silence of 150 ms and an unchanged transcription and the alignment did not say the burst
+  is the ayah's own; 584 more were taken where two alignments, of two words and of four, put the next word inside the
+  file at one place. 812 others hold no word of the next ayah, and about 200 stayed unsure and play whole.
+- **The Warsh basmalas:** Yassin Al-Jazaery says it inside each surah's first file (all 112), so a repeated first
+  ayah repeated it. It is now a step of its own from that file (`OpeningBasmalas`, `Reciter.basmalaInFirstAyah`).
+  Ibrahim Al-Dosary's files say none, so his Al-Fatiha 1 is played before each surah; a surah saved before this
+  plays without it offline until that file is had.
+- **Also:** `minshawi-teacher` 43:26 held 43:25's words and 43:27 held 43:26's; both are served by the app (D-230).
+- **Not verified:** by ear, beyond the owner's five. A file that runs into the next with no silence between is not
+  found by this. The bundled lengths are still of the whole files.
+- **Surah recordings:** the starts that lie in speech, a sample of the rest, and all of `warsh-abdulbasit-surah`
+  were aligned the same way. 151 starts were moved (145 of them Abdul-Basit's, most where the next ayah had already
+  begun; Shu'ba 2:2, 3:2 and 28:2 cut ayah 1 short). They are in `TimingFixes`, applied over the timing files, so
+  that they can ship in a patch.
+- **Making them again:** `tool/recitation_timing/` (its README); the three data files come out of it unchanged from
+  what the first run found.
+
+## D-252: One style of tile, and a mini player that moves (2026-12-25)
+
+- **Owner's report:** the Tools tab had pictures while the adhkar pages kept the old icon tiles.
+- **Tiles:** every browsing grid is `AppArtTile` (`docs/UI_RULES.md` §2). The adhkar and duas sections and the Listen
+  tab's modes and quick starts got pictures of their own, drawn by `tool/build_tool_art.py` like the tools'. No
+  picture shows a living being. No shape may be read as a cross (owner's request): the worry heart
+  wears one slanted bandage. Ruqyah has a picture of its own, told by its group's id, as the catalogue is an asset. The new assets arrive with the next store release; a patched phone sees the drawings.
+- **Mini player:** it folds only after 64 px read down and is full again after 40 px back up (owner's request, not to
+  react to every touch). Play or pause glides between its two places; with animations off it jumps.
+- **Discs:** one colour, the chosen accent's `primaryContainer`, so it follows the person's colour in both themes
+  (owner's request). The picture itself is one for every theme.
+- **Own pictures:** `AppImage` shows any kind of picture from an asset, an address or a file; a file of the same
+  name beside a built picture takes its place (`docs/UI_RULES.md` §2).
+

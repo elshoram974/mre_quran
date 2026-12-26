@@ -14,7 +14,7 @@ import '../../helpers/prayer_hadith_fixtures.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  final book = DiskPrayerHadithSource.book();
+  final book = plannedHadithBook();
   NoticePhone? open;
   tearDown(() {
     open?.close();
@@ -38,7 +38,8 @@ void main() {
   Iterable<Held> atTime(NoticePhone p) =>
       p.held().where((h) => h.kind == Kind.atTime);
 
-  PrayerHadith saidOf(Held h) => book.forPrayer(h.prayer, h.at)!;
+  PrayerHadith saidOf(Held h) =>
+      book.shownAt(HadithOccasion.adhan, h.prayer, h.at)!;
 
   void expectCarried(NoticePhone p) {
     expect(atTime(p), isNotEmpty);
@@ -111,7 +112,7 @@ void main() {
     expectCarried(p);
   });
 
-  test('Friday\'s noon takes the Friday prayer\'s hadith', () async {
+  test('Friday\'s adhan takes the ayah of Al-Jumu\'ah', () async {
     final p = phone();
     await p.start();
     final fridays = atTime(p).where(
@@ -119,8 +120,8 @@ void main() {
     );
     expect(fridays, isNotEmpty);
     for (final h in fridays) {
-      expect(saidOf(h).slot, HadithSlot.jumuah);
-      expect(h.body, contains(saidOf(h).text));
+      expect(saidOf(h).id, PrayerHadith.fridayAyahId);
+      expect(h.body, contains('﴿${saidOf(h).text}﴾'));
     }
   });
 

@@ -15,6 +15,7 @@ import 'package:mre_quran/features/mushaf/application/svg_page_providers.dart';
 import 'package:mre_quran/features/mushaf/data/pack_downloader.dart';
 import 'package:mre_quran/features/mushaf/data/pack_unpacker.dart';
 import 'package:mre_quran/features/mushaf/data/svg_page_store.dart';
+import 'package:mre_quran/features/mushaf/data/watched_page_store.dart';
 
 import '../../helpers/fake_pack_downloader.dart';
 import '../../helpers/svg_page_fixtures.dart';
@@ -651,6 +652,105 @@ void main() {
     expect(downloader.notificationRequests, 1);
   });
 
+  for (final pausing in [true, false]) {
+    test('parts the system kept after ${pausing ? 'a pause' : 'a cancel'} are '
+        'taken back again, not shown as downloading', () async {
+      await progress();
+      final notifier = container.read(
+        mushafPackProvider(MushafEditions.hafs).notifier,
+      );
+      await notifier.start(_text);
+      downloader.stubborn = 1;
+      await (pausing ? notifier.pause() : notifier.cancel());
+      await settled();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final state = await progress();
+      expect((state.active, state.paused), (false, pausing));
+      expect(downloader.cancelled, [group, group]);
+      expect(await downloader.pending(group), isEmpty);
+    });
+
+    test('${pausing ? 'pausing' : 'cancelling'} while parts are unpacked '
+        'shows it stopped at once, not still being made ready', () async {
+      await progress();
+      final notifier = container.read(
+        mushafPackProvider(MushafEditions.hafs).notifier,
+      );
+      await notifier.start(_text);
+      Future<void>? stopping;
+      final seen = <PackProgress>[];
+      container.listen(mushafPackProvider(MushafEditions.hafs), (_, next) {
+        final value = next.value;
+        if (value == null) return;
+        if (stopping != null) seen.add(value);
+        if (value.active && value.installing) {
+          stopping ??= Future(pausing ? notifier.pause : notifier.cancel);
+        }
+      });
+      final [svg, _] = parts();
+      arrivedPart(svg);
+      downloader.finish(group, svg.path);
+      for (var i = 0; i < 100 && stopping == null; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      await stopping;
+      await settled();
+      final state = await progress();
+      expect(
+        (state.active, state.installing, state.paused),
+        (false, false, pausing),
+      );
+      final stopped = seen.indexWhere((value) => !value.active);
+      expect(
+        seen.skip(stopped).where((value) => value.installing || value.active),
+        isEmpty,
+      );
+      // What had arrived is kept.
+      expect(state.done, 3);
+    });
+  }
+
+  test('parts left by a download nobody asks for are not taken up by a new '
+      'run', () async {
+    downloader.running[group] = ['$svgPath@0-9'];
+    final state = await progress();
+    expect(state.active, isFalse);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(downloader.cancelled, [group]);
+  });
+
+  test(
+    'pages that come onto the device outside a download are counted',
+    () async {
+      final store = WatchedPageStore(
+        root: () async => root,
+        manifest: () async => fixtureManifest(),
+        fetchRange: server.fetchRange,
+        index: fixtureIndex,
+      );
+      addTearDown(store.close);
+      final watched = ProviderContainer(
+        overrides: [
+          initialFeaturesProvider.overrideWithValue(Features.all),
+          packDownloaderProvider.overrideWithValue(downloader),
+          downloadJobProvider.overrideWithValue(job),
+          networkKindProvider.overrideWithValue(() async => NetworkKind.wifi),
+          serverAnswersProvider.overrideWithValue((_) async => true),
+          svgPageStoreProvider.overrideWith((ref, edition) => store),
+        ],
+      );
+      addTearDown(watched.dispose);
+      final pack = mushafPackProvider(MushafEditions.hafs);
+      watched.listen(pack, (_, _) {});
+      expect((await watched.read(pack.future)).done, 0);
+      arrived('svg');
+      arrived('json');
+      await store.install();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(watched.read(pack).value!.done, 6);
+    },
+  );
+
   test('cancel keeps the pages; delete removes them', () async {
     arrived('svg');
     arrived('json');
@@ -955,6 +1055,78 @@ void main() {
     expect(await wantedStore().wanted(), isNotNull);
     await heard((await wantedStore().wantedRequest())!);
     expect(await wantedStore().wanted(), isNull);
+  });
+
+  test('a part of a download no longer asked for is not started', () async {
+    await progress();
+    await pack().start(_text);
+    Task part(String request) => DownloadTask(
+      url: 'https://example.com/part',
+      directory: 'mushaf/svg/hafs-kfqc/pack',
+      displayName: request,
+    );
+    final request = downloader.requests[group]!;
+    expect(await isStoppedPart(part(request), root), isFalse);
+    // Asked for anew since: the older parts are not the ones wanted.
+    expect(await isStoppedPart(part('earlier'), root), isTrue);
+    await pack().pause();
+    expect(await isStoppedPart(part(request), root), isTrue);
+    // Nothing that cannot be told stops a part.
+    expect(await isStoppedPart(part(''), root), isFalse);
+    expect(
+      await isStoppedPart(part(request), Directory('${root.path}/nowhere')),
+      isFalse,
+    );
+    await wantedStore().setWanted(_text);
+    final file = root
+        .listSync(recursive: true)
+        .whereType<File>()
+        .singleWhere((file) => file.path.endsWith('wanted.json'));
+    file.writeAsStringSync('{"requ');
+    expect(await isStoppedPart(part(request), root), isFalse);
+  });
+
+  test('a failed download is asked for again while the app is open, a few '
+      'times, and never once stopped', () async {
+    final before = MushafPack.retryDelays;
+    addTearDown(() => MushafPack.retryDelays = before);
+    MushafPack.retryDelays = const [
+      Duration(milliseconds: 30),
+      Duration(milliseconds: 60),
+    ];
+    Future<void> rest() =>
+        Future<void>.delayed(const Duration(milliseconds: 400));
+    Future<void> failAll() async {
+      for (final path in [...downloader.running[group]!]) {
+        downloader.finish(group, path, ok: false);
+      }
+    }
+
+    await progress();
+    await pack().start(_text);
+    downloader.enqueued.clear();
+    for (var tried = 0; tried < 2; tried++) {
+      await failAll();
+      await until(() => downloader.enqueued.isNotEmpty);
+      expect(downloader.enqueued, isNotEmpty, reason: 'try $tried');
+      await until(() => downloader.running[group] != null);
+      await rest();
+      downloader.enqueued.clear();
+    }
+    // Its limit reached, it rests.
+    await failAll();
+    await rest();
+    expect(downloader.enqueued, isEmpty);
+    expect((await progress()).failed, isTrue);
+
+    // Asked for by hand, then stopped as the retry waits.
+    await pack().start(_text);
+    await failAll();
+    await until(() => container.read(packFailureProvider) != null);
+    await pack().cancel();
+    downloader.enqueued.clear();
+    await rest();
+    expect(downloader.enqueued, isEmpty);
   });
 
   test('a part that fails while the download is being stopped is no '

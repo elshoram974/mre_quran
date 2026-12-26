@@ -364,13 +364,13 @@ void main() {
       tester,
     ) async {
       final h = await pumpPlaylistsApp(tester, playlists: [_kursi]);
-      expect(find.byKey(const ValueKey('add-playing')), findsNothing);
+      expect(find.text('أضف لقائمة'), findsNothing);
       await h.controller.playSpan(
         from: const AyahRef(2, 2),
         to: const AyahRef(2, 4),
       );
       await settlePlaylists(tester);
-      await _tap(tester, find.byKey(const ValueKey('add-playing')));
+      await _tap(tester, find.text('أضف لقائمة'));
       expect(find.text('السورة الحالية'), findsOneWidget);
       expect(find.text('الآية الحالية'), findsOneWidget);
       await _tap(tester, find.textContaining('المقطع الجاري'));
@@ -385,7 +385,7 @@ void main() {
       final h = await pumpPlaylistsApp(tester);
       await h.controller.playSurah(112);
       await settlePlaylists(tester);
-      await _tap(tester, find.byKey(const ValueKey('add-playing')));
+      await _tap(tester, find.text('أضف لقائمة'));
       expect(find.textContaining('المقطع الجاري'), findsNothing);
       expect(find.text('السورة الحالية'), findsOneWidget);
     });

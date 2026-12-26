@@ -76,10 +76,12 @@ class ClipLengths {
     if (given != null || item.reciter.isSurahRecording) return given;
     final file = audioFileOf(item, basmala: basmala);
     var length = _tables[item.reciterId]?.ayah(file.surah, file.ayah);
-    if (length == null || basmala) return length;
+    if (length == null) return null;
+    if (basmala) return ClipCuts.ofBasmala(item).end ?? length;
     final (:start, :end) = ClipCuts.of(item);
     if (end != null && end < length) length = end;
     if (start != null) length -= start;
+    length += ClipCuts.lead(item)?.length ?? Duration.zero;
     return length > Duration.zero ? length : null;
   }
 
@@ -105,10 +107,13 @@ class ClipLengths {
     if (_exact.containsKey(key)) return;
     final bytesPerSecond = item.reciter.kbps * 1000 / 8;
     var length = Duration(microseconds: (bytes / bytesPerSecond * 1e6).round());
-    if (!basmala) {
+    if (basmala) {
+      length = ClipCuts.ofBasmala(item).end ?? length;
+    } else {
       final (:start, :end) = ClipCuts.of(item);
       if (end != null && end < length) length = end;
       if (start != null) length -= start;
+      length += ClipCuts.lead(item)?.length ?? Duration.zero;
     }
     if (length <= Duration.zero) return;
     _sized[key] = length;

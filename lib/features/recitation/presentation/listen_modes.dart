@@ -7,9 +7,10 @@ import '../../../core/features/features_provider.dart';
 import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
-import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_art_tile.dart';
 import '../application/last_played_provider.dart';
 import '../application/recitation_controller.dart';
+import 'listen_art.dart';
 import 'sleep_timer_sheet.dart';
 
 /// Two big tiles for the two ways people listen without looking: the car,
@@ -39,9 +40,10 @@ class ListenQuickModes extends ConsumerWidget {
       children: [
         if (car)
           Expanded(
-            child: _ModeTile(
+            child: AppArtTile(
               key: const ValueKey('modeCar'),
-              icon: Icons.directions_car_rounded,
+              asset: ListenPicture.car.asset,
+              draw: ListenPicture.car.draw,
               label: l10n.listenModeCar,
               spoken: l10n.listenModeCarLabel,
               onTap: () {
@@ -53,9 +55,10 @@ class ListenQuickModes extends ConsumerWidget {
         if (car && sleep) const SizedBox(width: AppTokens.spaceSmall),
         if (sleep)
           Expanded(
-            child: _ModeTile(
+            child: AppArtTile(
               key: const ValueKey('modeSleep'),
-              icon: Icons.bedtime_rounded,
+              asset: ListenPicture.sleep.asset,
+              draw: ListenPicture.sleep.draw,
               label: l10n.listenModeSleep,
               spoken: l10n.listenModeSleepLabel,
               onTap: () {
@@ -65,58 +68,6 @@ class ListenQuickModes extends ConsumerWidget {
             ),
           ),
       ],
-    );
-  }
-}
-
-class _ModeTile extends StatelessWidget {
-  const _ModeTile({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.spoken,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final String spoken;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Semantics(
-      button: true,
-      label: spoken,
-      excludeSemantics: true,
-      onTap: onTap,
-      child: AppCard(
-        padding: const EdgeInsetsDirectional.symmetric(
-          horizontal: AppTokens.spaceMedium,
-          vertical: AppTokens.spaceMedium,
-        ),
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: AppTokens.playButton),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                size: AppTokens.iconMedium * 1.5,
-                color: theme.colorScheme.primary,
-              ),
-              const SizedBox(height: AppTokens.spaceSmall),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleMedium,
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

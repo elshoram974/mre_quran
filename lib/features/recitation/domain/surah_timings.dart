@@ -42,6 +42,27 @@ class SurahTimings {
     return SurahTimings._(starts);
   }
 
+  /// These timings with the starts in [fixes] (milliseconds by surah then
+  /// ayah) in place of their own. One that names no timed ayah, or would not
+  /// lie between its neighbours, is left out.
+  SurahTimings corrected(Map<int, Map<int, int>> fixes) {
+    if (fixes.isEmpty) return this;
+    final starts = <int, List<int>>{..._starts};
+    for (final MapEntry(key: surah, value: ayahs) in fixes.entries) {
+      if (!starts.containsKey(surah)) continue;
+      final list = <int>[...starts[surah]!];
+      for (final MapEntry(key: ayah, value: ms) in ayahs.entries) {
+        final i = ayah - 1;
+        if (i < 0 || i >= list.length) continue;
+        if (i > 0 && ms <= list[i - 1]) continue;
+        if (i + 1 < list.length && ms >= list[i + 1]) continue;
+        list[i] = ms;
+      }
+      starts[surah] = list;
+    }
+    return SurahTimings._(starts);
+  }
+
   /// A last ayah is never taken to be shorter than this when a recording's
   /// size is estimated.
   static const int _minimumLastMs = 5000;

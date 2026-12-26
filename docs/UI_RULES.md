@@ -27,7 +27,9 @@ The single rule file for UI/UX. `AGENTS.md` points here. The design plan is in
 3. Bottom sheets: `AppSheet` only. A tall one is draggable and rests wherever it is let go, from a third of the screen to the full height under the status bar (no snapping; a flick up takes it to the top, a pull below a third or a quick flick down closes it), and it always sits above the keyboard and clear of the system navigation bar. Never `showModalBottomSheet`, `GlassModalSheet`, or a hand-built sheet in a screen. Every sheet heads itself with `AppSheetTitle` (the glyph on the app's star, the title, a line under it, its buttons at the end); a sheet that asks, warns or explains is an `AppPrompt`. Yes/no questions use `AppConfirmSheet` (`destructive` when something is lost); times use `AppTimePicker`.
 4. Switches: `AppSwitchTile`. Cards: `AppCard` (pass `onTap`, never wrap it in your own `InkWell`); a card holding Quran text: `AppSurfaceCard`; the top highlight of a screen: `AppHeroCard`; a leading icon: `AppIconBadge`; a card that is one row: `AppTileCard`; a card of rows: `AppGroupCard`; the few actions used most at the top of an actions sheet, side by side: `AppActionStrip` (the rest under it in an `AppGroupCard`, an arrow on a row that opens another sheet); headings between groups: `AppSectionHeader`; small labels: `AppTag`; a hint or error line: `AppNotice`; how much of something is had or done: `AppProgressRing` (painted once, filled the way the text runs); a loading placeholder: inside `AppLate`, so a wait under `AppTokens.loaderDelay` shows none. Text inputs: `MRETextField` / `MRETextFormField` from `mre_fields`.
 5. An icon says what the thing is. A GPS target or a location pin is only for a place on the earth, never for a place in the Mushaf (D-155).
-6. Do not restyle a field, button, or card per screen. Change the theme or the shared widget.
+6. A tile in a grid the person browses (Tools, adhkar and duas sections, the Listen tab's modes and quick starts) is an `AppArtTile`: a picture on its disc (`ArtDisc`), the label under it. A row, a setting, an action and a sheet keep a line icon (`AppIconBadge`). One grid or list never mixes the two.
+7. A picture of any kind from anywhere (asset, web address, file; `.vec`, SVG or raster) is `AppImage`, with a `fallback`. The picture of a tile is changed by hand by putting a file of the same name beside the built one (`assets/tools/qibla.png` replaces `qibla.vec`); it reaches phones with the next store release, and its source, licence and SHA-256 are recorded as `AGENTS.md` asks (not in `docs/ART_SOURCES.md`, which is generated).
+8. Do not restyle a field, button, or card per screen. Change the theme or the shared widget.
 
 ## 2b. Explanatory text
 
@@ -50,6 +52,14 @@ A page that explains (evidence, the prayer guide, a tafsir) reads in layers, so 
 1. Use window size classes: compact `<600`, medium `600–839`, expanded `>=840`. Branch on constraints, never device names.
 2. Compact and medium use the bottom tab bar; expanded uses the floating rail (`ExpandingNavRail`) and a constrained content column. A short window (under 480 high, a phone on its side) uses the rail at any width: a bar at its foot, under the reader's controls, would cover half the page (`ShellNavigation.bottomBarIn`, owner's report, 2026-12-01). Chrome that comes and goes over the Mushaf floats over it and never resizes the page; the pages and the reader's own floating bars start past the rail's room (`ChromeSideRoom`). In a reader row wide enough for it beside the page pills (about 920) the recitation player is docked in the bottom row beside the page pills, so it covers no more of the page than they do. A reciter's name is one line with an ellipsis, never broken.
 3. Use directional APIs only (`EdgeInsetsDirectional`, `AlignmentDirectional`, `TextAlign.start`/`end`).
+4. **Three things place words; set each one on purpose** (owner's rule, 2026-12-25).
+   - The direction (`Directionality`, from the language) says which side is the start. It decides first.
+   - `TextAlign` moves the lines only inside the `Text`'s own box. A box only as wide as its words shows no change,
+     so `TextAlign.end` alone never takes a short value to the end of a row.
+   - Where that box stands is its parent's business: `Align`, the cross axis of a `Column`, the main axis of a `Row`,
+     and `Expanded` or `Flexible`. A `Flexible` beside an `Expanded` is as narrow as its words and stops in the middle.
+   - A fact and its value are `AppLabelValueRow`. Test where the words land (`getRect` against the row's edge), in
+     Arabic and English, not which `TextAlign` was passed.
 
 ## 5. Loading and state
 
@@ -73,7 +83,11 @@ A page that explains (evidence, the prayer guide, a tafsir) reads in layers, so 
 
 1. Short, purposeful animations (200–300 ms). Implicit first. Respect `MediaQuery.disableAnimations`.
 2. Use the platform's own sheet motion (glass on iOS, Material on Android). Do not fake it. The phone's tab bar is the exception the owner chose: the same expanding pill on both platforms, glass on iOS.
-   A tappable card (`AppCard`, `AppSurfaceCard`, `AppTileCard`, the index rows) gives a little under the finger and springs back (`PressScale`, `AppTokens.pressScale`, 120 ms): it only listens, so the tap, ripple and scrolling are unchanged, and it stays still when animations are off. New tappable cards get it by being built from those widgets.
+   **A press effect takes the shape of what is pressed** (owner's rule, 2026-12-25): every `InkWell` has a `Material`
+   above it with the same corners and `clipBehavior`, or the same `borderRadius`/`customBorder` itself; rows of one
+   card ripple edge to edge, with no padding of the card above the first or below the last, and the card rounds them; nothing that is part of a joined surface shrinks on press. Words
+   in the Quran font get room for their tails (`AppTokens.quranNameRoom`).
+   A tappable card (`AppCard`, `AppSurfaceCard`, `AppTileCard`, an index row standing alone) gives a little under the finger and springs back (`PressScale`, `AppTokens.pressScale`, 120 ms): it only listens, so the tap, ripple and scrolling are unchanged, and it stays still when animations are off. New tappable cards get it by being built from those widgets.
 3. Vibration goes through the static functions of `Haptics` (`select`, `tick`, `step`, `celebrate`) in `lib/core/haptics`; never `HapticFeedback` or a plugin directly. The Settings switch turns it off for every call.
 
 ## 7. Navigation

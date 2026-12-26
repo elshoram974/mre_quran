@@ -17,6 +17,7 @@ import 'package:mre_quran/features/adhan/data/ios_adhan_sounds.dart';
 import 'package:mre_quran/features/adhkar/application/adhkar_providers.dart';
 import 'package:mre_quran/features/adhkar/application/reminders_provider.dart';
 import 'package:mre_quran/features/fasting/application/fasting_reminders_provider.dart';
+import 'package:mre_quran/features/occasions/application/occasions_provider.dart';
 import 'package:mre_quran/features/prayer/application/prayer_alarms_provider.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
 import 'package:mre_quran/features/prayer/data/prayer_alarm_platform.dart';
@@ -417,6 +418,7 @@ class NoticePhone {
       prayerHadithSourceProvider.overrideWithValue(
         hadith ?? DiskPrayerHadithSource(),
       ),
+      fakeFridayAyah,
       initialFeaturesProvider.overrideWithValue(features),
     ];
   }
@@ -446,6 +448,7 @@ class NoticePhone {
       started
         ..listen(remindersProvider, (_, _) {})
         ..listen(fastingRemindersProvider, (_, _) {})
+        ..listen(occasionRemindersProvider, (_, _) {})
         ..listen(customRemindersProvider, (_, _) {})
         ..listen(prayerAlarmsProvider, (_, _) {})
         ..listen(reminderClockWatcherProvider, (_, _) {});

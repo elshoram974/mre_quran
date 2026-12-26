@@ -95,6 +95,16 @@ void main() {
     idleTimeout: idle,
   );
 
+  /// Waits until [fetcher] has been asked. The folder and the partial file
+  /// are made on the disk first, which a busy machine takes longer over than
+  /// turns of the event queue do.
+  Future<void> asked(_FakeFetcher fetcher) async {
+    for (var waited = 0; waited < 2000 && fetcher.opened.isEmpty; waited++) {
+      await Future<void>.delayed(const Duration(milliseconds: 1));
+    }
+    await pumpEventQueue();
+  }
+
   /// Saves one ayah of [bytes] bytes and stamps it as used [age] ago.
   Future<void> put(
     FileAyahAudioStore target,
@@ -118,9 +128,7 @@ void main() {
     final target = store(fetcher);
     // The first ayah of a reciter: the folder holds nothing else yet.
     final saving = target.save('husary', 1, 1, _url);
-    while (fetcher.opened.isEmpty) {
-      await Future<void>.delayed(const Duration(milliseconds: 1));
-    }
+    await asked(fetcher);
     // What the storage cap does when a recitation starts.
     await target.trim(1 << 30);
     fetcher.gate!.complete();
@@ -213,7 +221,7 @@ void main() {
     final target = store(fetcher, idle: const Duration(minutes: 5));
     final token = AyahAudioToken();
     final save = target.save('r1', 1, 1, _url, token: token);
-    await pumpEventQueue();
+    await asked(fetcher);
     token.cancel();
     await expectLater(
       save.timeout(const Duration(seconds: 1)),
@@ -257,11 +265,8 @@ void main() {
     final target = store(fetcher);
     final token = AyahAudioToken();
     final save = target.save('r1', 1, 1, _url, token: token);
-    // The request is out, waiting for its answer. The file work before it can
-    // take more than a turn of the event queue on a loaded machine.
-    while (fetcher.opened.isEmpty) {
-      await Future<void>.delayed(const Duration(milliseconds: 1));
-    }
+    // The request is out, waiting for its answer.
+    await asked(fetcher);
     token.cancel();
     await expectLater(save, _failure(AyahAudioFailure.cancelled));
     fetcher.gate!.complete();
@@ -307,19 +312,18 @@ void main() {
 
   test('a folder deleted mid-download fails as network', () async {
     final body = StreamController<List<int>>();
-    final target = store(
-      _FakeFetcher(
-        answers: {
-          _url.toString(): () =>
-              AyahAudioResponse(contentLength: 4, body: body.stream),
-        },
-      ),
+    final fetcher = _FakeFetcher(
+      answers: {
+        _url.toString(): () =>
+            AyahAudioResponse(contentLength: 4, body: body.stream),
+      },
     );
+    final target = store(fetcher);
     final failed = expectLater(
       target.save('r1', 1, 1, _url),
       _failure(AyahAudioFailure.network),
     );
-    await pumpEventQueue();
+    await asked(fetcher);
     body.add([1, 2]);
     await pumpEventQueue();
     Directory('${folder.path}/r1').deleteSync(recursive: true);
@@ -347,7 +351,7 @@ void main() {
       first,
       _failure(AyahAudioFailure.cancelled),
     );
-    await pumpEventQueue();
+    await asked(fetcher);
     a.cancel();
     await firstFailed;
     await pumpEventQueue();

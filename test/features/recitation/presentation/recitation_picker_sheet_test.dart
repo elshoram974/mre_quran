@@ -81,8 +81,9 @@ void main() {
       'lost', (tester) async {
     await _open(tester);
     await _search(tester, 'الحصري');
+    // Found in other readings too, so each says which it is of.
     expect(
-      find.text('مرتّل · مجوَّد · المعلّم مع وقفة للترديد'),
+      find.textContaining('مرتّل · مجوَّد · المعلّم مع وقفة للترديد · '),
       findsOneWidget,
     );
     await tester.tap(_sheikh('husary'));
@@ -102,6 +103,19 @@ void main() {
         reason: sheikh.id,
       );
     }
+  });
+
+  testWidgets('the search looks through every reading, and a sheikh of '
+      'another is heard in his', (tester) async {
+    final h = await _open(tester);
+    expect(_sheikh('douri-saltani'), findsNothing);
+    await _search(tester, 'السلطني');
+    expect(_sheikh('douri-saltani'), findsOneWidget);
+    await tester.tap(_sheikh('douri-saltani'));
+    await _settle(tester);
+    expect(find.byType(ReciterPickerSheet), findsNothing);
+    expect(h.container.read(listeningQiraaProvider).id, 'douri');
+    expect(h.container.read(currentReciterProvider).sheikhId, 'douri-saltani');
   });
 
   testWidgets('a style chosen is remembered and the sheet closes', (

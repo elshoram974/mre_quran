@@ -29,6 +29,8 @@ class LocalRecitationPrefsRepository implements RecitationPrefsRepository {
   static const _repeatKey = 'recitation.repeat';
   static const _continueKey = 'recitation.continueToEnd';
   static const _favouritesKey = 'recitation.favouriteSheikhs';
+  static const _skipKey = 'recitation.skipSeconds';
+  static const _stepSurahKey = 'recitation.stepBySurah';
 
   @override
   Future<RecitationPrefs> load() async {
@@ -46,7 +48,13 @@ class LocalRecitationPrefsRepository implements RecitationPrefsRepository {
     final int? cap = await _preferences.getInt(_capKey);
     final double? speed = await _preferences.getDouble(_speedKey);
     final int? repeat = await _preferences.getInt(_repeatKey);
+    final int? skip = await _preferences.getInt(_skipKey);
     return RecitationPrefs(
+      skipSeconds: RecitationPrefs.skipChoices.contains(skip)
+          ? skip!
+          : defaults.skipSeconds,
+      stepBySurah:
+          await _preferences.getBool(_stepSurahKey) ?? defaults.stepBySurah,
       qiraaOverride: await _preferences.getString(_qiraaKey),
       lastReciterByQiraa: _decode(await _preferences.getString(_reciterKey)),
       storageCapBytes: cap != null && cap >= 0 ? cap : defaults.storageCapBytes,
@@ -96,6 +104,8 @@ class LocalRecitationPrefsRepository implements RecitationPrefsRepository {
     await _preferences.setInt(_repeatKey, prefs.repeat);
     await _preferences.setBool(_continueKey, prefs.continueToEnd);
     await _preferences.setStringList(_favouritesKey, prefs.favouriteSheikhs);
+    await _preferences.setInt(_skipKey, prefs.skipSeconds);
+    await _preferences.setBool(_stepSurahKey, prefs.stepBySurah);
   }
 
   static Map<String, String> _decode(String? raw) {

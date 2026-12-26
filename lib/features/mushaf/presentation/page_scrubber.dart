@@ -335,7 +335,8 @@ class _PageScrubberState extends State<PageScrubber>
                     ),
                   ),
                   if (status != null)
-                    Flexible(
+                    // Expanded, so the words end where the row ends.
+                    Expanded(
                       child: Padding(
                         padding: const EdgeInsetsDirectional.only(
                           end: AppTokens.spaceSmall,

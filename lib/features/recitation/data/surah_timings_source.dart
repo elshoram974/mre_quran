@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../../core/assets/app_assets.dart';
 import '../domain/reciter.dart';
 import '../domain/surah_timings.dart';
+import 'timing_fixes.dart';
 
 /// Reads the bundled start times of the ayahs of [reciter], whose recordings
 /// are one for each surah, and refuses a file whose SHA-256 is not the one
@@ -24,5 +25,6 @@ Future<SurahTimings> readSurahTimings(
   if (sha256.convert(bytes).toString() != recording.timingsSha256) {
     throw StateError('$asset does not match its checksum');
   }
-  return SurahTimings.parse(utf8.decode(bytes));
+  return SurahTimings.parse(utf8.decode(bytes))
+      .corrected(TimingFixes.of(reciter.id));
 }

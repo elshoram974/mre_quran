@@ -211,7 +211,7 @@
   "adhkarSections": "الأقسام",
   "adhkarFavoriteAdd": "أضِف إلى المفضلة",
   "adhkarFavoriteRemove": "أزِل من المفضلة",
-  "adhkarListCount": "{count} قائمة",
+  "adhkarListCount": "{count, plural, =1{قائمة واحدة} =2{قائمتان} few{{formatted} قوائم} many{{formatted} قائمة} other{{formatted} قائمة}}",
   "weeklyReminders": "تذكيرات أسبوعية",
   "weeklyReminderWhen": "كل {day} · {time}",
   "adhkarPrayerSection": "بعد كل صلاة",
@@ -925,6 +925,9 @@
   "qiblaPlaceHint": "حرّك الخريطة حتى يشير طرف الدبوس إلى مكانك",
   "qiblaPlaceMapNote": "لاتجاه القبلة وحدها. مكان مواقيت الصلاة يبقى كما هو.",
   "qiblaPlaceUse": "اعرض القبلة من هنا",
+  "qiblaNotHere": "الاتجاه محسوب من مكان محفوظ أو مختار، لا من مكانك الآن. حدّث موقعك ليكون صحيحًا.",
+  "qiblaUpdatePlace": "حدّث موقعي",
+  "qiblaNearKaaba": "أنت قريب جدًا من الكعبة، وخطأ بسيط في تحديد الموقع يغيّر الاتجاه. إن رأيت الكعبة فاتجه إليها.",
   "qiblaPlaceNote": "الاتجاه يُحسب على هاتفك، والخريطة الصغيرة تُجلب من خدمة الخرائط.",
   "compassNorth": "الشمال",
   "compassNorthEast": "الشمال الشرقي",
@@ -2612,17 +2615,17 @@
       }
     }
   },
-  "listenCarBackSpoken": "ارجع {seconds} ثانية",
+  "listenCarBackSpoken": "{count, plural, few{ارجع {seconds} ثوانٍ} other{ارجع {seconds} ثانية}}",
   "@listenCarBackSpoken": {
-    "placeholders": {
+    "placeholders": {"count": {"type": "int"}, 
       "seconds": {
         "type": "String"
       }
     }
   },
-  "listenCarForwardSpoken": "تقدم {seconds} ثانية",
+  "listenCarForwardSpoken": "{count, plural, few{تقدم {seconds} ثوانٍ} other{تقدم {seconds} ثانية}}",
   "@listenCarForwardSpoken": {
-    "placeholders": {
+    "placeholders": {"count": {"type": "int"}, 
       "seconds": {
         "type": "String"
       }
@@ -3080,5 +3083,56 @@
   "mushafCoverOpen": "افتح المصحف",
   "fastingTimeShared": "الوقت واحد لكل تذكيرات الصيام",
   "mushafCloseHintFront": "اسحب من اليمين للشمال لتغلق المصحف وترى غلافه",
-  "mushafCloseHintBack": "اسحب من الشمال لليمين لتغلق المصحف على ظهره"
+  "mushafCloseHintBack": "اسحب من الشمال لليمين لتغلق المصحف على ظهره",
+  "occasionsTitle": "المناسبات",
+  "occasionsTileSubtitle": "كم باقي على رمضان والأعياد والأيام الفاضلة",
+  "occasionsKeywords": "مناسبة، مناسبات، رمضان، عيد، الإسراء، المعراج، ذو الحجة، عرفة، عاشوراء، رأس السنة الهجرية، زكاة الفطر",
+  "occasionNewYear": "رأس السنة الهجرية",
+  "occasionAshura": "عاشوراء",
+  "occasionIsraMiraj": "ذكرى الإسراء والمعراج",
+  "occasionRamadan": "أول رمضان",
+  "occasionLastTen": "العشر الأواخر من رمضان",
+  "occasionZakatFitr": "زكاة الفطر",
+  "occasionEidFitr": "عيد الفطر",
+  "occasionDhulHijjah": "عشر ذي الحجة",
+  "occasionArafah": "يوم عرفة",
+  "occasionEidAdha": "عيد الأضحى",
+  "occasionNewYearNotice": "غدًا أول المحرم، بداية عام هجري جديد.",
+  "occasionIsraMirajNotice": "غدًا ٢٧ رجب، وهو التاريخ المشهور لذكرى الإسراء والمعراج، ولم يثبت تحديده.",
+  "occasionRamadanNotice": "غدًا أول رمضان حسب التقويم. بلّغك الله صيامه وقيامه.",
+  "occasionLastTenNotice": "بدأت العشر الأواخر، وفيها ليلة القدر.",
+  "occasionZakatFitrNotice": "لا تنسَ زكاة الفطر قبل صلاة العيد.",
+  "occasionDhulHijjahNotice": "غدًا أول عشر ذي الحجة، والعمل الصالح فيها أحب إلى الله.",
+  "occasionIn": "{days, plural, =0{اليوم} =1{غدًا} =2{بعد يومين} few{بعد {count} أيام} many{بعد {count} يومًا} other{بعد {count} يوم}}",
+  "@occasionIn": {"placeholders": {"days": {"type": "int"}, "count": {"type": "String"}}},
+  "occasionsNote": "يأتيك التذكير التاسعة مساء اليوم السابق. التواريخ حسب تقويم أم القرى وقد تختلف يومًا عن رؤية الهلال في بلدك. تذكير عاشوراء وعرفة مع تذكيرات الصيام، والعيدين مع تنبيهات الصلاة.",
+  "fridayAyahSource": "سورة الجمعة، الآية {number}",
+  "@fridayAyahSource": {"placeholders": {"number": {"type": "String"}}},
+  "prayerAyahPageTitle": "آية الصلاة",
+  "prayerAyahCopy": "نسخ الآية",
+  "playerSkipBack": "{count, plural, few{رجوع {seconds} ثوانٍ} other{رجوع {seconds} ثانية}}",
+  "@playerSkipBack": {
+    "placeholders": {"count": {"type": "int"}, "seconds": {"type": "String"}}
+  },
+  "playerSkipForward": "{count, plural, few{تقديم {seconds} ثوانٍ} other{تقديم {seconds} ثانية}}",
+  "@playerSkipForward": {
+    "placeholders": {"count": {"type": "int"}, "seconds": {"type": "String"}}
+  },
+  "playerNextSurah": "السورة التالية",
+  "playerPreviousSurah": "السورة السابقة",
+  "playerButtons": "أزرار المشغّل",
+  "playerSkipLength": "مدة التقديم والرجوع",
+  "playerSeconds": "{seconds} ث",
+  "@playerSeconds": {
+    "placeholders": {"seconds": {"type": "String"}}
+  },
+  "playerStepUnit": "زرّا السابق والتالي",
+  "playerStepAyah": "آية",
+  "playerStepSurah": "سورة",
+  "indexPageShort": "ص {page}",
+  "@indexPageShort": {"placeholders": {"page": {"type": "String"}}},
+  "playlistAddShort": "أضف لقائمة",
+  "toolsGroupPrayer": "الصلاة",
+  "toolsGroupDhikr": "الأذكار والدعاء",
+  "toolsGroupLearn": "تعلّم ومناسبات"
 }

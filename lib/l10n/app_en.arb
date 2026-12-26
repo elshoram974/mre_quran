@@ -243,10 +243,13 @@
   "adhkarSections": "Sections",
   "adhkarFavoriteAdd": "Add to favourites",
   "adhkarFavoriteRemove": "Remove from favourites",
-  "adhkarListCount": "{count} lists",
+  "adhkarListCount": "{count, plural, =1{{formatted} list} other{{formatted} lists}}",
   "@adhkarListCount": {
     "placeholders": {
       "count": {
+        "type": "int"
+      },
+      "formatted": {
         "type": "String"
       }
     }
@@ -1061,6 +1064,9 @@
   "qiblaPlaceHint": "Move the map until the tip of the pin points at where you are",
   "qiblaPlaceMapNote": "Only for the Qibla. The place of your prayer times stays as it is.",
   "qiblaPlaceUse": "Show the Qibla from here",
+  "qiblaNotHere": "This direction is from a saved or chosen place, not from where you are now. Update your location for the right one.",
+  "qiblaUpdatePlace": "Update my location",
+  "qiblaNearKaaba": "You are very close to the Kaaba, where a small location error turns the direction. If you can see the Kaaba, face it.",
   "qiblaPlaceNote": "The direction is worked out on your phone; the small map comes from the map service.",
   "compassNorth": "north",
   "compassNorthEast": "north-east",
@@ -3108,17 +3114,17 @@
       }
     }
   },
-  "listenCarBackSpoken": "Back {seconds} seconds",
+  "listenCarBackSpoken": "{count, plural, =1{Back {seconds} second} other{Back {seconds} seconds}}",
   "@listenCarBackSpoken": {
-    "placeholders": {
+    "placeholders": {"count": {"type": "int"}, 
       "seconds": {
         "type": "String"
       }
     }
   },
-  "listenCarForwardSpoken": "Forward {seconds} seconds",
+  "listenCarForwardSpoken": "{count, plural, =1{Forward {seconds} second} other{Forward {seconds} seconds}}",
   "@listenCarForwardSpoken": {
-    "placeholders": {
+    "placeholders": {"count": {"type": "int"}, 
       "seconds": {
         "type": "String"
       }
@@ -3981,5 +3987,56 @@
   "mushafCoverOpen": "Open the Mushaf",
   "fastingTimeShared": "One time for all the fasting reminders",
   "mushafCloseHintFront": "Swipe right to left to close the Mushaf and see its cover",
-  "mushafCloseHintBack": "Swipe left to right to close the Mushaf on its back"
+  "mushafCloseHintBack": "Swipe left to right to close the Mushaf on its back",
+  "occasionsTitle": "Occasions",
+  "occasionsTileSubtitle": "How long until Ramadan, the Eids and the blessed days",
+  "occasionsKeywords": "occasion, occasions, ramadan, eid, isra, miraj, dhul hijjah, arafah, ashura, hijri new year, zakat al-fitr",
+  "occasionNewYear": "Hijri New Year",
+  "occasionAshura": "Ashura",
+  "occasionIsraMiraj": "Remembrance of al-Isra' and al-Mi'raj",
+  "occasionRamadan": "First of Ramadan",
+  "occasionLastTen": "The last ten nights of Ramadan",
+  "occasionZakatFitr": "Zakat al-Fitr",
+  "occasionEidFitr": "Eid al-Fitr",
+  "occasionDhulHijjah": "The ten days of Dhu al-Hijjah",
+  "occasionArafah": "The Day of Arafah",
+  "occasionEidAdha": "Eid al-Adha",
+  "occasionNewYearNotice": "Tomorrow is the first of Muharram, a new Hijri year.",
+  "occasionIsraMirajNotice": "Tomorrow is 27 Rajab, the date al-Isra' and al-Mi'raj is commonly remembered on; the date is not established.",
+  "occasionRamadanNotice": "By the calendar, Ramadan begins tomorrow. May Allah let you fast and pray through it.",
+  "occasionLastTenNotice": "The last ten nights have begun, and Laylat al-Qadr is among them.",
+  "occasionZakatFitrNotice": "Remember Zakat al-Fitr before the Eid prayer.",
+  "occasionDhulHijjahNotice": "The ten days of Dhu al-Hijjah begin tomorrow; good deeds in them are dearest to Allah.",
+  "occasionIn": "{days, plural, =0{Today} =1{Tomorrow} other{In {count} days}}",
+  "@occasionIn": {"placeholders": {"days": {"type": "int"}, "count": {"type": "String"}}},
+  "occasionsNote": "The reminder comes at 9 pm the evening before. Dates follow the Umm al-Qura calendar and may differ by a day from the moon sighting where you are. Ashura and Arafah are reminded of with the fasting reminders, the Eids with the prayer alerts.",
+  "fridayAyahSource": "Surat al-Jumu'ah, ayah {number}",
+  "@fridayAyahSource": {"placeholders": {"number": {"type": "String"}}},
+  "prayerAyahPageTitle": "An ayah about the prayer",
+  "prayerAyahCopy": "Copy the ayah",
+  "playerSkipBack": "{count, plural, =1{Back {seconds} second} other{Back {seconds} seconds}}",
+  "@playerSkipBack": {
+    "placeholders": {"count": {"type": "int"}, "seconds": {"type": "String"}}
+  },
+  "playerSkipForward": "{count, plural, =1{Forward {seconds} second} other{Forward {seconds} seconds}}",
+  "@playerSkipForward": {
+    "placeholders": {"count": {"type": "int"}, "seconds": {"type": "String"}}
+  },
+  "playerNextSurah": "Next surah",
+  "playerPreviousSurah": "Previous surah",
+  "playerButtons": "Player buttons",
+  "playerSkipLength": "Back and forward jump",
+  "playerSeconds": "{seconds}s",
+  "@playerSeconds": {
+    "placeholders": {"seconds": {"type": "String"}}
+  },
+  "playerStepUnit": "Previous and next move by",
+  "playerStepAyah": "Ayah",
+  "playerStepSurah": "Surah",
+  "indexPageShort": "p. {page}",
+  "@indexPageShort": {"placeholders": {"page": {"type": "String"}}},
+  "playlistAddShort": "Add to list",
+  "toolsGroupPrayer": "Prayer",
+  "toolsGroupDhikr": "Adhkar and duas",
+  "toolsGroupLearn": "Learning and occasions"
 }

@@ -13,6 +13,7 @@ import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/core/theme/app_tokens.dart';
 import 'package:mre_quran/core/widgets/app_map_credit.dart';
 import 'package:mre_quran/core/widgets/app_pin_map.dart';
+import 'package:mre_quran/core/widgets/app_shimmer.dart';
 import 'package:mre_quran/l10n/generated/app_localizations.dart';
 
 import '../../helpers/fake_maps.dart';
@@ -47,6 +48,110 @@ void main() {
     AppMapAction(icon: Icons.fullscreen, tooltip: expand, onPressed: () {}),
     AppMapAction.myLocation(tooltip: locate, onPressed: () {}),
   ];
+
+  for (final usesGoogle in [true, false]) {
+    testWidgets('a route and the mark under the pin are drawn on '
+        '${usesGoogle ? 'Google' : 'OpenStreetMap'}\'s map, from the point '
+        'under the pin as it moves', (tester) async {
+      final controller = AppPinMapController();
+      const mark = Key('mark');
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            googleMapsAvailableProvider.overrideWith((ref) => usesGoogle),
+            mapTileProviderProvider.overrideWithValue(_BlankTiles()),
+          ],
+          child: MaterialApp(
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.light,
+            home: AppPinMap(
+              initial: (latitude: 30, longitude: 31),
+              zoom: 14,
+              controller: controller,
+              route: (from) => [
+                [from, (latitude: 21, longitude: 39)],
+              ],
+              underPin: const SizedBox(key: mark),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      double start() => usesGoogle
+          ? tester
+                .widget<google.GoogleMap>(find.byType(google.GoogleMap))
+                .polylines
+                .single
+                .points
+                .first
+                .latitude
+          : (tester.widget(
+              find.byType(osm.PolylineLayer),
+            ) as osm.PolylineLayer).polylines.single.points.first.latitude;
+      expect(start(), closeTo(30, 0.001));
+      expect(find.byKey(mark), findsOneWidget);
+      if (usesGoogle) {
+        maps.pan(const google.LatLng(25, 31));
+      } else {
+        await controller.moveTo((latitude: 25, longitude: 31), 14);
+      }
+      await tester.pumpAndSettle();
+      expect(start(), closeTo(25, 0.001));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('a preview in a list makes Google\'s map once the list rests, '
+      'and keeps it when it scrolls away and back', (tester) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [googleMapsAvailableProvider.overrideWith((ref) => true)],
+        child: MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.light,
+          home: ListView(
+            controller: controller,
+            children: const [
+              SizedBox(height: 900),
+              SizedBox(
+                height: 200,
+                child: AppPinMap.preview(
+                  initial: (latitude: 30, longitude: 31),
+                  zoom: 14,
+                ),
+              ),
+              SizedBox(height: 3000),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final map = find.byType(google.GoogleMap, skipOffstage: false);
+    // A finger still on the list, moving it: the map is not made yet.
+    final drag = await tester.startGesture(
+      tester.getCenter(find.byType(ListView)),
+    );
+    await drag.moveBy(const Offset(0, -30));
+    await drag.moveBy(const Offset(0, -500));
+    await tester.pump();
+    expect(map, findsNothing);
+    expect(find.byType(AppShimmer), findsOneWidget);
+    await drag.up();
+    await tester.pumpAndSettle();
+    expect(map, findsOneWidget);
+    expect(find.byType(AppShimmer), findsNothing);
+    final made = tester.state(find.byType(AppPinMap, skipOffstage: false));
+    controller.jumpTo(3000);
+    await tester.pumpAndSettle();
+    controller.jumpTo(500);
+    await tester.pumpAndSettle();
+    expect(tester.state(find.byType(AppPinMap, skipOffstage: false)), made);
+  });
 
   Future<void> pumpMap(
     WidgetTester tester, {

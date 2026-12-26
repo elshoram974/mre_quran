@@ -35,6 +35,7 @@ class AppCard extends StatelessWidget {
       return AppSurfaceCard(padding: padding, onTap: onTap, child: child);
     }
     final content = Padding(padding: padding, child: child);
+    final radius = BorderRadius.circular(AppTokens.radiusCard);
     final card = GlassContainer.card(
       useOwnLayer: true,
       quality: GlassQuality.standard,
@@ -42,16 +43,16 @@ class AppCard extends StatelessWidget {
       shape: const LiquidRoundedSuperellipse(
         borderRadius: AppTokens.radiusCard,
       ),
-      child: onTap == null
-          ? content
-          : Material(
-              type: MaterialType.transparency,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(AppTokens.radiusCard),
-                onTap: onTap,
-                child: content,
-              ),
-            ),
+      // Always a Material above the content, so rows inside (ListTile,
+      // switches) paint their ink on the card and within its corners.
+      child: Material(
+        type: MaterialType.transparency,
+        borderRadius: radius,
+        clipBehavior: Clip.antiAlias,
+        child: onTap == null
+            ? content
+            : InkWell(borderRadius: radius, onTap: onTap, child: content),
+      ),
     );
     return onTap == null ? card : PressScale(child: card);
   }

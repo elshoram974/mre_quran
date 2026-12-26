@@ -452,7 +452,8 @@ void main() {
   }
 
   testWidgets('the prayer times page leads to it', (tester) async {
-    await _pump(tester, home: const PrayerTimesPage());
+    // A tab: the shell gives it its Scaffold.
+    await _pump(tester, home: const Scaffold(body: PrayerTimesPage()));
     await revealOnPage(tester, find.text('تقويم الصلاة'));
     await tester.tap(find.text('تقويم الصلاة'));
     await tester.pumpAndSettle();

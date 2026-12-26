@@ -26,6 +26,7 @@ import 'prayer_labels.dart';
 import 'place_card.dart';
 import 'prayer_no_place.dart';
 import 'qibla_compass.dart';
+import 'qibla_heading_mark.dart';
 import '../../permissions/presentation/permission_warning.dart';
 
 /// A compass that points to the Qibla from the person's approximate place.
@@ -72,6 +73,9 @@ class _QiblaPageState extends ConsumerState<QiblaPage> {
   }
 
   static const PlaceOwner _owner = PlaceOwner.qibla;
+
+  static ({double latitude, double longitude}) _pointOf(PrayerPlace place) =>
+      (latitude: place.latitude, longitude: place.longitude);
 
   // A person who left and came back may have walked: read again.
   late final AppLifecycleListener _lifecycle = AppLifecycleListener(
@@ -127,6 +131,10 @@ class _QiblaPageState extends ConsumerState<QiblaPage> {
         key: const ValueKey(_View.compass),
         child: _Compass(
           qibla: place == null ? null : qiblaBearing(place),
+          // Only a fix of this visit is where the person is.
+          elsewhere: place != null && !loading && !(shown?.now ?? false),
+          nearKaaba: place != null && metresToKaaba(_pointOf(place)) < 500,
+          onLocate: _take,
           source: PlaceCard(
             key: const ValueKey('qiblaSource'),
             owner: _owner,
@@ -134,6 +142,10 @@ class _QiblaPageState extends ConsumerState<QiblaPage> {
             locating: visit.isLoading,
             onLocate: _take,
             onOpenMap: () => _chooseOnMap(place),
+            route: qiblaRoute,
+            // Which way the phone points means something only where it is.
+            underPin: (shown?.now ?? false) ? const QiblaHeadingMark() : null,
+            zoom: place == null ? 14 : qiblaZoom(_pointOf(place)),
           ),
         ),
       );
@@ -156,7 +168,24 @@ class _QiblaPageState extends ConsumerState<QiblaPage> {
 }
 
 class _Compass extends ConsumerWidget {
-  const _Compass({required this.qibla, required this.source});
+  const _Compass({
+    required this.qibla,
+    required this.elsewhere,
+    required this.nearKaaba,
+    required this.onLocate,
+    required this.source,
+  });
+
+  /// Whether the direction is from a saved or a picked place, not from where
+  /// the phone is now.
+  final bool elsewhere;
+
+  /// Whether the Kaaba is a few steps away, where a fix's error turns the
+  /// direction.
+  final bool nearKaaba;
+
+  /// Takes the phone's place.
+  final VoidCallback onLocate;
 
   /// Where the direction is from.
   final Widget source;
@@ -244,6 +273,24 @@ class _Compass extends ConsumerWidget {
                 AppNotice(l10n.qiblaHintCalibrate, icon: Icons.gesture),
               ],
               const SizedBox(height: 8),
+              // Above the place they speak of; the dial and its hints do not
+              // move as they come.
+              if (elsewhere) ...[
+                AppNotice(
+                  l10n.qiblaNotHere,
+                  important: true,
+                  action: TextButton.icon(
+                    onPressed: onLocate,
+                    icon: const Icon(Icons.my_location),
+                    label: Text(l10n.qiblaUpdatePlace),
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+              if (nearKaaba) ...[
+                AppNotice(l10n.qiblaNearKaaba),
+                const SizedBox(height: 8),
+              ],
               // What to do with the phone stays by the dial; where the
               // direction is from follows.
               source,

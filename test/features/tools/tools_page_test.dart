@@ -25,91 +25,60 @@ import '../../helpers/memory_settings_repository.dart';
 /// The tile of [section] on the tab.
 Finder _tile(ToolsSection section) => find.byKey(ValueKey(section));
 
-/// The tiles of the grid, in the order they are shown.
-final List<Finder> _gridTiles = [
-  for (final section in ToolsSection.pages) _tile(section),
-  for (final feature in ToolsFeature.tiled) find.byKey(ValueKey(feature)),
+/// The row of the adhkar, duas and tasbih, a whole row of one heading.
+final List<Finder> _dhikrRow = [
+  _tile(ToolsSection.adhkar),
+  _tile(ToolsSection.duas),
+  find.byKey(const ValueKey(ToolsFeature.tasbih)),
 ];
 
 void main() {
-  group('the sections grid', () {
-    testWidgets('Arabic RTL on a phone: six tiles, two across, the first on '
-        'the right, the two of a row of one size', (tester) async {
-      await pumpAdhkarApp(tester);
+  group('the grids', () {
+    testWidgets('Arabic RTL on a phone: under three headings, three across, '
+        'the first on the right, a row of one size', (tester) async {
+      await pumpAdhkarApp(tester, size: const Size(390, 2000));
       expect(
         Directionality.of(tester.element(find.byType(ToolsPage))),
         TextDirection.rtl,
       );
-      final tiles = [for (final finder in _gridTiles) tester.getRect(finder)];
-      // Prayer guide and adhkar, duas and tasbih, lessons and forty hadith.
-      expect(tiles.map((r) => r.top).toSet(), hasLength(3));
-      for (final tile in tiles) {
-        expect(tile.width, tiles.first.width);
+      final three = [for (final finder in _dhikrRow) tester.getRect(finder)];
+      for (final tile in three) {
+        expect(tile.width, closeTo(three.first.width, 0.5));
+        expect(tile.height, closeTo(three.first.height, 0.5));
       }
-      for (var row = 0; row < 3; row++) {
-        // The two of a row are of one height, so no row ends in a gap.
-        expect(tiles[row * 2].size, tiles[row * 2 + 1].size);
-        expect(
-          tiles[row * 2].center.dx,
-          greaterThan(tiles[row * 2 + 1].center.dx),
-        );
-        expect(tiles[row * 2].top, tiles[row * 2 + 1].top);
+      expect(three.map((r) => r.top).toSet(), hasLength(1));
+      expect(three[0].center.dx, greaterThan(three[1].center.dx));
+      expect(three[1].center.dx, greaterThan(three[2].center.dx));
+      for (final heading in ['الصلاة', 'الأذكار والدعاء', 'تعلّم ومناسبات']) {
+        expect(find.text(heading), findsOneWidget, reason: heading);
       }
-      for (final label in [
-        'دليل الصلاة',
-        'الأذكار',
-        'الأدعية',
-        'المسبحة',
-        'تحفيظ الصغار',
-        'الأربعون النووية',
-      ]) {
-        expect(find.text(label), findsOneWidget, reason: label);
-      }
+      expect(
+        find.byKey(const ValueKey(ToolsFeature.listen)),
+        findsNothing,
+        reason: 'it has a tab of its own',
+      );
       expect(find.text('ابحث في الأذكار والأدعية والصلاة'), findsOneWidget);
     });
 
     testWidgets('English LTR: the first of a row on the left', (tester) async {
-      await pumpAdhkarApp(tester, locale: 'en');
-      expect(
-        Directionality.of(tester.element(find.byType(ToolsPage))),
-        TextDirection.ltr,
-      );
-      for (final label in [
-        'Prayer guide',
-        'Adhkar',
-        'Duas',
-        'Tasbih',
-        'Forty Hadith of an-Nawawi',
-      ]) {
-        expect(find.text(label), findsOneWidget, reason: label);
-      }
-      // Left to right: the first of each row on the left.
-      expect(
-        tester.getCenter(_tile(ToolsSection.prayer)).dx,
-        lessThan(tester.getCenter(_tile(ToolsSection.adhkar)).dx),
-      );
-      expect(
-        tester.getCenter(_tile(ToolsSection.duas)).dx,
-        lessThan(
-          tester.getCenter(find.byKey(const ValueKey(ToolsFeature.tasbih))).dx,
-        ),
-      );
+      await pumpAdhkarApp(tester, locale: 'en', size: const Size(390, 2000));
+      expect(find.text('Adhkar and duas'), findsOneWidget);
+      final xs = [for (final f in _dhikrRow) tester.getCenter(f).dx];
+      expect(xs[0], lessThan(xs[1]));
+      expect(xs[1], lessThan(xs[2]));
     });
 
-    for (final (name, size, rows) in [
-      ('compact: three rows of two', const Size(320, 640), 3),
-      ('medium: two rows of three', const Size(700, 900), 2),
-      ('expanded: two rows of three', const Size(1100, 800), 2),
+    for (final (name, size) in [
+      ('compact', const Size(320, 640)),
+      ('medium', const Size(700, 900)),
+      ('expanded', const Size(1100, 800)),
     ]) {
-      testWidgets(name, (tester) async {
+      testWidgets('$name: a heading\'s three are one row', (tester) async {
         await pumpAdhkarApp(tester, size: size);
         expect(tester.takeException(), isNull);
-        final tops = <double>{};
-        for (final tile in _gridTiles) {
-          await scrollToFind(tester, tile);
-          tops.add(tester.getTopLeft(tile).dy);
-        }
-        expect(tops, hasLength(rows));
+        await scrollToFind(tester, _dhikrRow.last);
+        final tops = {for (final t in _dhikrRow) tester.getTopLeft(t).dy};
+        expect(tops, hasLength(1));
       });
     }
 
@@ -123,7 +92,7 @@ void main() {
         theme: AppTheme.dark,
       );
       expect(tester.takeException(), isNull);
-      // The suggestion above them pushes the tiles down the tab.
+      // What is above them pushes the tiles down the tab.
       for (final section in ToolsSection.pages) {
         await scrollToFind(tester, _tile(section));
         expect(_tile(section), findsOneWidget);
@@ -160,21 +129,19 @@ void main() {
       ('expanded', const Size(1100, 2400)),
     ]) {
       // Tall, so the whole tab is built and its order can be read.
-      testWidgets('$name: what to read now leads, then the sections, then '
-          'the features', (tester) async {
-        await pumpAdhkarApp(
-          tester,
-          size: size,
-          settings: MemorySettingsRepository(),
-        );
+      testWidgets('$name: what to read now leads, then prayer, adhkar and '
+          'learning', (tester) async {
+        await pumpAdhkarApp(tester, size: size);
         expect(tester.takeException(), isNull);
-        final now = tester.getTopLeft(find.byType(CollectionCard).first).dy;
-        final sections = tester.getTopLeft(_tile(ToolsSection.prayer)).dy;
-        final features = tester
-            .getTopLeft(find.byKey(const ValueKey('toolsFeaturesHeader')))
-            .dy;
-        expect(now, lessThan(sections));
-        expect(sections, lessThan(features));
+        double top(Finder finder) => tester.getTopLeft(finder).dy;
+        final now = top(find.byType(CollectionCard).first);
+        final prayer = top(find.byKey(const ValueKey(ToolsFeature.mosques)));
+        final dhikr = top(_tile(ToolsSection.adhkar));
+        final learn = top(find.byKey(const ValueKey(ToolsFeature.teaching)));
+        expect(top(find.byType(AppSearchButton)), lessThan(now));
+        expect(now, lessThan(prayer));
+        expect(prayer, lessThan(dhikr));
+        expect(dhikr, lessThan(learn));
         expect(find.text('المقترح الآن'), findsOneWidget);
       });
     }
@@ -207,31 +174,17 @@ void main() {
   });
 
   group('the features', () {
-    testWidgets('the lessons are in the grid, above the folded features', (
+    testWidgets('the lessons are in the grid and open their page', (
       tester,
     ) async {
-      final settings = MemorySettingsRepository();
-      await pumpAdhkarApp(
-        tester,
-        settings: settings,
-        size: const Size(390, 1400),
-      );
-      final lessons = find.byKey(const ValueKey(ToolsFeature.teaching));
-      final header = find.byKey(const ValueKey('toolsFeaturesHeader'));
-      expect(
-        tester.getBottomLeft(lessons).dy,
-        lessThan(tester.getTopLeft(header).dy),
-      );
-      await tester.tap(header);
-      await tester.pumpAndSettle();
-      expect(lessons, findsOneWidget);
-      await tester.tap(lessons);
+      await pumpAdhkarApp(tester, size: const Size(390, 2000));
+      await tester.tap(find.byKey(const ValueKey(ToolsFeature.teaching)));
       await tester.pumpAndSettle();
       expect(find.byType(TeachingPage), findsOneWidget);
     });
 
     testWidgets('the tasbih is in the grid and opens its page', (tester) async {
-      await pumpAdhkarApp(tester, size: const Size(390, 1400));
+      await pumpAdhkarApp(tester, size: const Size(390, 2000));
       final tasbih = find.byKey(const ValueKey(ToolsFeature.tasbih));
       expect(tasbih, findsOneWidget);
       await tester.tap(tasbih);
@@ -242,7 +195,7 @@ void main() {
     testWidgets('the forty hadith are in the grid and open their page', (
       tester,
     ) async {
-      await pumpAdhkarApp(tester, size: const Size(390, 1400));
+      await pumpAdhkarApp(tester, size: const Size(390, 2000));
       final hadith = find.byKey(const ValueKey(ToolsFeature.arbaeen));
       expect(hadith, findsOneWidget);
       await tester.tap(hadith);
@@ -256,10 +209,9 @@ void main() {
       (ToolsFeature.qibla, 'القبلة'),
       (ToolsFeature.prayerAlarms, 'منبهات الصلاة'),
       (ToolsFeature.prayerCalendar, 'تقويم الصلاة'),
-      (ToolsFeature.listen, 'الاستماع للقرآن'),
     ]) {
       testWidgets('$title is on the tab and opens its page', (tester) async {
-        await pumpAdhkarApp(tester, settings: MemorySettingsRepository());
+        await pumpAdhkarApp(tester);
         final row = find.byKey(ValueKey(feature));
         await tapVisible(tester, row);
         await tester.pumpAndSettle();
@@ -267,84 +219,15 @@ void main() {
       });
     }
 
-    testWidgets('sit under the sections, and fold away; the fold is saved', (
+    testWidgets('the nearest mosque and the Qibla are on the first screen', (
       tester,
     ) async {
-      final settings = MemorySettingsRepository();
-      // Tall, so the features under the lessons are built.
-      const tall = Size(390, 1400);
-      await pumpAdhkarApp(tester, settings: settings, size: tall);
-      final mosques = find.byKey(const ValueKey(ToolsFeature.mosques));
-      expect(
-        tester.getTopLeft(mosques).dy,
-        greaterThan(tester.getBottomLeft(_tile(ToolsSection.adhkar)).dy),
-      );
-      final header = find.byKey(const ValueKey('toolsFeaturesHeader'));
-      expect(
-        tester.getSemantics(header),
-        matchesSemantics(
-          label: 'المزايا',
-          isButton: true,
-          hasExpandedState: true,
-          isExpanded: true,
-          hasTapAction: true,
-        ),
-      );
-      await tester.tap(header);
-      await tester.pumpAndSettle();
-      expect(mosques, findsNothing);
-      expect(settings.settings.toolsFeaturesOpen, isFalse);
-      // Opened again, the tab remembers.
-      await pumpAdhkarApp(tester, settings: settings, size: tall);
-      expect(mosques, findsNothing);
-      await tester.tap(header);
-      await tester.pumpAndSettle();
-      expect(mosques, findsOneWidget);
-      expect(settings.settings.toolsFeaturesOpen, isTrue);
+      await pumpAdhkarApp(tester, size: const Size(390, 844));
+      for (final feature in [ToolsFeature.mosques, ToolsFeature.qibla]) {
+        final tile = find.byKey(ValueKey(feature));
+        expect(tile.hitTestable(), findsOneWidget, reason: feature.name);
+      }
     });
-
-    for (final (locale, title, rtl) in [
-      ('ar', 'المزايا', true),
-      ('en', 'Features', false),
-    ]) {
-      testWidgets('the fold header is a card with its chevron at the end: '
-          '$locale', (tester) async {
-        await pumpAdhkarApp(
-          tester,
-          locale: locale,
-          size: const Size(390, 1400),
-        );
-        final header = find.byKey(const ValueKey('toolsFeaturesHeader'));
-        final card = find.descendant(
-          of: header,
-          matching: find.byType(Material),
-        );
-        expect(card, findsWidgets);
-        final material = tester.widget<Material>(card.first);
-        expect(material.clipBehavior, Clip.antiAlias);
-        expect(material.shape, isA<RoundedRectangleBorder>());
-        final chevron = find.descendant(
-          of: header,
-          matching: find.byIcon(Icons.expand_more),
-        );
-        final words = find.descendant(of: header, matching: find.text(title));
-        final box = tester.getRect(header);
-        if (rtl) {
-          expect(tester.getCenter(chevron).dx, lessThan(box.left + 48));
-          expect(
-            tester.getCenter(chevron).dx,
-            lessThan(tester.getCenter(words).dx),
-          );
-        } else {
-          expect(tester.getCenter(chevron).dx, greaterThan(box.right - 48));
-          expect(
-            tester.getCenter(chevron).dx,
-            greaterThan(tester.getCenter(words).dx),
-          );
-        }
-        expect(tester.takeException(), isNull);
-      });
-    }
 
     testWidgets('the search finds them by the words people use', (
       tester,

@@ -50,11 +50,19 @@ class ReciterPickerSheet extends ConsumerWidget {
         // The Mushaf's own reading is "follow the Mushaf", not a pin.
         .setQiraa(qiraa == mushafQiraa ? null : qiraa);
 
-    void pickReciter(Reciter reciter) {
+    Future<void> pickReciter(Reciter reciter) async {
       final container = ProviderScope.containerOf(context);
-      final navigator = Navigator.of(context);
-      navigator.pop();
-      changeReciterWithNotice(navigator.context, container, reciter);
+      final host = Navigator.of(context).context;
+      Navigator.of(context).pop();
+      // Found by the search in another reading: listen in that one.
+      if (reciter.qiraaId != listening.id) {
+        final qiraa = Qiraa.byId(reciter.qiraaId);
+        await container
+            .read(recitationPrefsProvider.notifier)
+            .setQiraa(qiraa == mushafQiraa ? null : qiraa);
+      }
+      if (!host.mounted) return;
+      await changeReciterWithNotice(host, container, reciter);
     }
 
     return Column(
@@ -108,6 +116,7 @@ class ReciterPickerSheet extends ConsumerWidget {
             key: ValueKey('chooser-${listening.id}'),
             scroll: scroll,
             sheikhs: RecitersCatalogue.sheikhsOf(listening.id),
+            searched: RecitersCatalogue.sheikhs,
             chosenId: chosen.id,
             onPick: pickReciter,
           ),

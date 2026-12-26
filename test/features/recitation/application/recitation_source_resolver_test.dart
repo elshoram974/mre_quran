@@ -66,6 +66,68 @@ void main() {
     expect((await resolver.resolve(kahf(24))).end, isNull);
   });
 
+  group('a word the file before took (D-251)', () {
+    final bukhatir = RecitersCatalogue.byId('bukhatir')!;
+    final next = RecitationItem(reciter: bukhatir, surah: 2, ayah: 59);
+
+    test('streams from that file', () async {
+      final lead = (await resolver.resolve(next)).lead!;
+      expect(lead.length, const Duration(milliseconds: 348));
+      expect(lead.source.start, const Duration(milliseconds: 17650));
+      expect(
+        (lead.source as NetworkRecitationSource).uri.path,
+        endsWith('/002058.mp3'),
+      );
+    });
+
+    test('comes from the phone when that file is saved', () async {
+      store.saved.addAll(['bukhatir/2/58', 'bukhatir/2/59']);
+      final source = await resolver.resolve(next);
+      expect(source.lead!.source, isA<FileRecitationSource>());
+    });
+
+    test('is left out, and saved for next time, rather than make a saved '
+        'ayah need the network', () async {
+      store.saved.add('bukhatir/2/59');
+      expect((await resolver.resolve(next)).lead, isNull);
+      await Future<void>.delayed(Duration.zero);
+      expect(store.saves, ['bukhatir/2/58']);
+    });
+  });
+
+  group('the Warsh basmalas (D-251)', () {
+    RecitationItem opening(String id) => RecitationItem(
+      reciter: RecitersCatalogue.byId(id)!,
+      surah: 112,
+      ayah: 1,
+      hasBasmala: true,
+    );
+
+    test('one said inside the first file is played from it, apart from the '
+        'ayah', () async {
+      final item = opening('warsh-jazaery');
+      final basmala = await resolver.resolve(item, basmala: true);
+      final ayah = await resolver.resolve(item);
+      expect(basmala.end, isNotNull);
+      expect(ayah.start, basmala.end);
+      await Future<void>.delayed(Duration.zero);
+      expect(store.saves.toSet(), {'warsh-jazaery/112/1'});
+    });
+
+    test('one added later is silent rather than make a saved ayah need the '
+        'network', () async {
+      store.saved.add('warsh-dosary/112/1');
+      final source = await resolver.resolve(
+        opening('warsh-dosary'),
+        basmala: true,
+      );
+      expect(source, isA<FileRecitationSource>());
+      expect(source.end, const Duration(milliseconds: 1));
+      await Future<void>.delayed(Duration.zero);
+      expect(store.saves, ['warsh-dosary/1/1']);
+    });
+  });
+
   test('half an ayah is played from, or up to, where it divides', () async {
     final dosary = RecitersCatalogue.byId('warsh-dosary')!;
     RecitationItem kursi(AyahHalf half) =>

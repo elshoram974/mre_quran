@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_surface_style.dart';
 import '../../../core/theme/app_tokens.dart';
 
 /// A raised, rounded surface floating over the page: the reader's toolbar
@@ -14,10 +15,15 @@ class ReaderFloatingSurface extends StatelessWidget {
       horizontal: AppTokens.spaceTiny,
     ),
     this.shape = const StadiumBorder(),
+    this.soft = false,
   });
 
+  /// Whether it floats as the tab bar does, on a hairline edge and a faint
+  /// wide shadow, rather than on the reader's firmer one.
+  final bool soft;
+
   /// Its outline: a pill, unless it holds more than one row.
-  final ShapeBorder shape;
+  final OutlinedBorder shape;
 
   /// Content.
   final Widget child;
@@ -28,14 +34,22 @@ class ReaderFloatingSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: scheme.surfaceContainerLowest,
-      elevation: 3,
+    final style = AppSurfaceStyle.of(context);
+    final surface = Material(
+      color: soft ? style.raised : scheme.surfaceContainerLowest,
+      elevation: soft ? 0 : 3,
       shadowColor: scheme.shadow.withValues(alpha: 0.35),
       surfaceTintColor: Colors.transparent,
-      shape: shape,
+      shape: soft
+          ? shape.copyWith(side: BorderSide(color: style.hairline))
+          : shape,
       clipBehavior: Clip.antiAlias,
       child: Padding(padding: padding, child: child),
+    );
+    if (!soft) return surface;
+    return DecoratedBox(
+      decoration: ShapeDecoration(shape: shape, shadows: style.floatingShadow),
+      child: surface,
     );
   }
 }

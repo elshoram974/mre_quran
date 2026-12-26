@@ -5,6 +5,7 @@ import '../../../core/widgets/app_select_field.dart';
 import '../../prayer/application/prayer_provider.dart' show prayerNameOn;
 import '../../prayer/domain/prayer_alerts.dart';
 import '../../prayer/domain/prayer_times.dart';
+import '../../../core/widgets/app_label_value_row.dart';
 
 /// The delay of the after-prayer adhkar reminder: smart by default (after the
 /// iqama and the prayer, with the minutes each prayer gets), or a number of
@@ -69,21 +70,16 @@ class AfterPrayerAdhkarSetting extends StatelessWidget {
           for (final prayer in DailyPrayer.values)
             Padding(
               padding: const EdgeInsetsDirectional.only(top: 4),
-              child: Row(
+              child: AppLabelValueRow(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: Text(prayerNameOn(l10n, prayer, day))),
-                  const SizedBox(width: 12),
-                  Flexible(
-                    child: Text(
-                      l10n.adhkarPrayerAfterAutoRow(
-                        digits(settings.afterMinutesFor(prayer, day)),
-                      ),
-                      textAlign: TextAlign.end,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
+                label: Text(prayerNameOn(l10n, prayer, day)),
+                value: Text(
+                  l10n.adhkarPrayerAfterAutoRow(
+                    digits(settings.afterMinutesFor(prayer, day)),
                   ),
-                ],
+                  textAlign: TextAlign.end,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ),
             ),
         ],

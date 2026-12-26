@@ -43,14 +43,21 @@ abstract final class PrayerHadithText {
     AppLocalizations l10n,
     PrayerHadith hadith,
     String Function(int number) number,
-  ) => '${narrator(l10n, hadith)} · ${source(l10n, hadith, number)}';
+  ) => switch (hadith.ayah) {
+    final ayah? => l10n.fridayAyahSource(number(ayah.ayah)),
+    null => '${narrator(l10n, hadith)} · ${source(l10n, hadith, number)}',
+  };
+
+  /// The words as quoted: an ayah between its ornate brackets.
+  static String words(PrayerHadith hadith) =>
+      hadith.ayah == null ? hadith.text : '﴿${hadith.text}﴾';
 
   /// What a notice carries of it: the words, then their credit.
   static String body(
     AppLocalizations l10n,
     PrayerHadith hadith,
     String Function(int number) number,
-  ) => '${hadith.text}\n${credit(l10n, hadith, number)}';
+  ) => '${words(hadith)}\n${credit(l10n, hadith, number)}';
 
   /// What a tap on the notice opens.
   static String payload(PrayerHadith hadith) =>

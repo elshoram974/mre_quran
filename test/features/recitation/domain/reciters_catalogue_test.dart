@@ -19,10 +19,16 @@ void main() {
     }
   });
 
-  test('warsh reciters have no basmala file', () {
-    for (final Reciter r in RecitersCatalogue.of('warsh')) {
-      expect(r.basmalaFile, isNull);
-    }
+  test('which Warsh reciters open a surah with a basmala of its own', () {
+    // Al-Dosary's files say none, so it is his Al-Fatiha 1 (D-251).
+    expect(RecitersCatalogue.byId('warsh-dosary')!.basmalaFile, '001001.mp3');
+    final jazaery = RecitersCatalogue.byId('warsh-jazaery')!;
+    expect(jazaery.basmalaFile, isNull);
+    expect(jazaery.basmalaInFirstAyah, isTrue);
+    expect(
+      RecitersCatalogue.byId('warsh-husary')!.hasBasmalaRecording,
+      isFalse,
+    );
   });
 
   test('lookup and defaults', () {

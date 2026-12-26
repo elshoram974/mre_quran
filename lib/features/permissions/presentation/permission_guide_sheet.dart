@@ -245,6 +245,9 @@ class _Section extends StatelessWidget {
           color: tag == null ? surfaces.hairline : theme.colorScheme.primary,
         ),
       ),
+      // The header's ripple keeps to the card's corners, and runs square into
+      // the steps under it when the card is open.
+      clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -252,7 +255,6 @@ class _Section extends StatelessWidget {
             button: true,
             expanded: open,
             child: InkWell(
-              borderRadius: radius,
               onTap: () => onToggle(!open),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(

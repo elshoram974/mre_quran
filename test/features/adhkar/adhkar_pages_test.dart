@@ -174,6 +174,7 @@ void main() {
       testWidgets('lays out without error when $name', (tester) async {
         await pumpAdhkarApp(tester, size: size);
         expect(tester.takeException(), isNull);
+        await scrollToFind(tester, find.text('الأدعية'));
         expect(find.text('الأدعية'), findsOneWidget);
         await tapVisible(tester, find.text('الأذكار'));
         await tester.pumpAndSettle();
@@ -185,7 +186,9 @@ void main() {
     testWidgets('survives dark mode and text scaled to 2', (tester) async {
       await pumpAdhkarApp(tester, theme: AppTheme.dark, textScale: 2);
       expect(tester.takeException(), isNull);
+      await scrollToFind(tester, find.text('أذكار الصباح'));
       expect(find.text('أذكار الصباح'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:mre_quran/features/prayer/data/location_source.dart';
@@ -9,6 +10,10 @@ class _LocationPlatform extends GeolocatorPlatform {
   LocationSettings? requestedSettings;
   bool failCurrent = false;
   bool serviceEnabled = true;
+
+  /// What the person answers Google's «turn on location» dialog; null where
+  /// there is none (no Google services), so a fix fails at once.
+  bool? switchesOn;
   int currentReads = 0;
 
   @override
@@ -26,6 +31,10 @@ class _LocationPlatform extends GeolocatorPlatform {
   }) async {
     requestedSettings = locationSettings;
     currentReads++;
+    if (!serviceEnabled) {
+      if (switchesOn != true) throw const LocationServiceDisabledException();
+      serviceEnabled = true;
+    }
     if (failCurrent) throw StateError('location unavailable');
     return current!;
   }
@@ -88,6 +97,45 @@ void main() {
       await const GeolocatorLocationSource().quiet(),
       PrayerPlace(30.04, 31.2357),
     );
+    expect(platform.currentReads, 0);
+  });
+
+  test('with location off, a tap lets Android ask to switch it on, and '
+      'gives it the time to be answered', () async {
+    platform
+      ..serviceEnabled = false
+      ..switchesOn = true
+      ..current = _position(30.0444, DateTime.now());
+    expect(
+      await const GeolocatorLocationSource().request(),
+      PrayerPlace(30.0444, 31.2357),
+    );
+    expect(platform.requestedSettings?.timeLimit, const Duration(seconds: 60));
+  });
+
+  for (final (name, answer) in [
+    ('the person says no', false),
+    ('there is no Google to ask', null),
+  ]) {
+    test(
+      'location stays off when $name, and an earlier fix is not used',
+      () async {
+        platform
+          ..serviceEnabled = false
+          ..switchesOn = answer
+          ..cached = _position(30.04, DateTime.now());
+        const source = GeolocatorLocationSource();
+        expect(await source.request(), isNull);
+        expect(await source.problem(), LocationProblem.serviceOff);
+      },
+    );
+  }
+
+  test('off Android, location off asks the phone for nothing', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    platform.serviceEnabled = false;
+    expect(await const GeolocatorLocationSource().request(), isNull);
     expect(platform.currentReads, 0);
   });
 
