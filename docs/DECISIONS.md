@@ -3942,3 +3942,8 @@ The owner's requests.
 - **Also:** `minshawi-teacher` 43:26 held 43:25's words and 43:27 held 43:26's; both are served by the app (D-230).
 - **Not verified:** by ear, beyond the owner's five. A file that runs into the next with no silence between is not
   found by this. The bundled lengths are still of the whole files.
+- **Surah recordings:** the starts that lie in speech, a sample of the rest, and all of `warsh-abdulbasit-surah`
+  were aligned the same way. 151 starts were moved (145 of them Abdul-Basit's, most where the next ayah had already
+  begun; Shu'ba 2:2, 3:2 and 28:2 cut ayah 1 short). They are in `TimingFixes`, applied over the timing files, so
+  that they can ship in a patch.
+
