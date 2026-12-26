@@ -4,7 +4,10 @@ import 'package:mre_quran/features/recitation/application/clip_lengths.dart';
 import 'package:mre_quran/features/recitation/data/reciters_catalogue.dart';
 import 'package:mre_quran/features/recitation/domain/recitation_item.dart';
 
+import '../../../helpers/per_ayah_reciters.dart';
+
 void main() {
+  usePerAyahReciters();
   final reciter = RecitersCatalogue.byId('alafasy')!;
   RecitationItem item(int ayah, {bool basmala = false}) => RecitationItem(
     reciter: reciter,

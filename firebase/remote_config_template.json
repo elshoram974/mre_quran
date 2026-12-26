@@ -64,9 +64,9 @@
         },
         "use_recitation_mirrors": {
           "defaultValue": {
-            "value": "false"
+            "value": "true"
           },
-          "description": "true: إذا تعطل everyayah.com (404 أو 5xx أو لا يُوصل إليه والجهاز متصل) تُجلب التلاوة من مرآة للقارئ نفسه. false (الافتراضي): everyayah.com وحده.",
+          "description": "true (الافتراضي): إذا تعطل everyayah.com (404 أو 5xx أو لا يُوصل إليه والجهاز متصل) تُجلب التلاوة من مرآة للقارئ نفسه. false: everyayah.com وحده.",
           "valueType": "BOOLEAN"
         }
       }

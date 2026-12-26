@@ -171,7 +171,8 @@ void main() {
   testWidgets('progress line follows the whole queue', (tester) async {
     final h = await _pump(tester);
     await _play(tester, h);
-    h.engine.length(const Duration(seconds: 10));
+    // The player measures the ayah as long as its times in the surah say.
+    h.engine.length(h.state.timeline.lengthOf(h.state.index));
     h.engine.tick(const Duration(seconds: 5));
     await _settle(tester);
     final line = tester.widget<LinearProgressIndicator>(

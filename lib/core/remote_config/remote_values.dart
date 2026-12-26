@@ -139,7 +139,7 @@ class RemoteValues {
     this.received = false,
     this.privacyPolicyUrl = '',
     this.privacyPolicyVersion = 0,
-    this.recitationMirrors = false,
+    this.recitationMirrors = true,
     this.ratingPrompt = const RatingPromptConfig(),
   });
 
@@ -185,8 +185,11 @@ class RemoteValues {
       received: true,
       privacyPolicyUrl: _webAddress(value(privacyPolicyUrlKey)) ?? '',
       privacyPolicyVersion: int.tryParse(value(privacyPolicyVersionKey)) ?? 0,
-      recitationMirrors:
-          value(recitationMirrorsKey).trim().toLowerCase() == 'true',
+      // Unset is the default, on: only a written value turns the mirrors off.
+      recitationMirrors: const {
+        '',
+        'true',
+      }.contains(value(recitationMirrorsKey).trim().toLowerCase()),
       ratingPrompt: RatingPromptConfig.fromJson(json(ratingPromptKey)),
     );
   }
@@ -247,7 +250,7 @@ class RemoteValues {
     contactWhatsAppKey: '',
     privacyPolicyUrlKey: '',
     privacyPolicyVersionKey: AppConfig.privacyPolicyVersion,
-    recitationMirrorsKey: false,
+    recitationMirrorsKey: true,
     ratingPromptKey: jsonEncode(const RatingPromptConfig().toJson()),
   };
 

@@ -153,11 +153,15 @@ class FileAyahAudioStore implements AyahAudioStore {
     Future<Directory> Function()? directory,
     DateTime Function()? clock,
     this.idleTimeout = const Duration(seconds: 20),
+    this.onDeleteAll,
   }) : _directory = directory ?? _supportFolder,
        _clock = clock ?? DateTime.now;
 
   /// Where files come from.
   final AyahAudioFetcher fetcher;
+
+  /// Clears what is kept of the recordings elsewhere, when everything is removed.
+  final Future<void> Function()? onDeleteAll;
 
   /// How long a download may go without a byte before it fails as network.
   final Duration idleTimeout;
@@ -352,6 +356,10 @@ class FileAyahAudioStore implements AyahAudioStore {
       } on FileSystemException {
         // The folder is gone; so is the partial.
       }
+      // A full phone is not the server's failure.
+      if (error is FileSystemException && isNoSpace(error)) {
+        throw const AyahAudioException(AyahAudioFailure.storage);
+      }
       throw error is TimeoutException || error is FileSystemException
           ? const AyahAudioException(AyahAudioFailure.network)
           : error;
@@ -477,6 +485,7 @@ class FileAyahAudioStore implements AyahAudioStore {
 
   @override
   Future<void> deleteAll() async {
+    await onDeleteAll?.call();
     final root = await _folder;
     if (await root.exists()) await root.delete(recursive: true);
     _changed();
@@ -655,3 +664,8 @@ class _SharedDownload {
 
   late final Future<File> future;
 }
+
+/// Whether [error] is the disk refusing more: no space left, or the quota
+/// used up (their codes on Android and on iOS).
+bool isNoSpace(FileSystemException error) =>
+    const <int>{28, 69, 122}.contains(error.osError?.errorCode);

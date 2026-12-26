@@ -6,10 +6,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/downloads/checked_downloads.dart';
 import '../../core/downloads/wanted_downloads.dart';
+import '../../core/l10n/l10n.dart';
 import '../../core/theme/app_tokens.dart';
+import '../../core/widgets/app_snack_bar.dart';
 import '../../features/recitation/application/downloads_providers.dart';
 import '../../features/recitation/application/recitation_controller.dart';
+import '../../features/recitation/application/recitation_providers.dart';
 import '../../features/recitation/application/recitation_storage_providers.dart';
+import '../../features/recitation/data/heard_audio.dart';
 import '../../features/recitation/presentation/mini_player.dart';
 
 /// Lays the [MiniPlayer] at the foot of the tabs' content, above the floating
@@ -115,6 +119,20 @@ class _MiniPlayerLayerState extends ConsumerState<MiniPlayerLayer>
 
   bool _compact = false;
 
+  // Said once: the phone is too full for what is heard to be kept.
+  bool _toldLowSpace = false;
+
+  Future<void> _tellLowSpace() async {
+    if (_toldLowSpace) return;
+    final free = await ref.read(heardAudioProvider).freeBytes();
+    if (!mounted || free == null || free >= PlayerHeardAudio.minFreeBytes) {
+      return;
+    }
+    _toldLowSpace = true;
+    ScaffoldMessenger.maybeOf(context)
+        ?.showSnackBar(AppSnackBar(context.l10n.recLowSpace));
+  }
+
   // Whether the player is on the page, so its scrolling is its business.
   bool _shown = false;
 
@@ -177,7 +195,15 @@ class _MiniPlayerLayerState extends ConsumerState<MiniPlayerLayer>
   Widget build(BuildContext context) {
     // Keeps the saved audio under its cap once a recitation starts. The
     // shell is always there to do it, under any pushed page.
-    if (!widget.pushed) ref.watch(recitationStorageKeeperProvider);
+    if (!widget.pushed) {
+      ref.watch(recitationStorageKeeperProvider);
+      ref.listen(recitationControllerProvider.select((s) => s.isActive), (
+        _,
+        active,
+      ) {
+        if (active) unawaited(_tellLowSpace());
+      });
+    }
     final active = ref.watch(
       recitationControllerProvider.select((s) => s.isActive),
     );

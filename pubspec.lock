@@ -330,7 +330,7 @@ packages:
     source: hosted
     version: "3.0.0"
   fake_async:
-    dependency: transitive
+    dependency: "direct dev"
     description:
       name: fake_async
       sha256: "5368f224a74523e8d2e7399ea1638b37aecfca824a3cc4dfdf77bf1fa905ac44"
@@ -903,10 +903,11 @@ packages:
   just_audio:
     dependency: "direct main"
     description:
-      name: just_audio
-      sha256: e60aa97b233ddea025e13dfac59195207f528fa5e9e4a4a49a8c0766701e5fe6
-      url: "https://pub.dev"
-    source: hosted
+      path: just_audio
+      ref: "5a907f432d3efacf84070380b27262f76abd7463"
+      resolved-ref: "5a907f432d3efacf84070380b27262f76abd7463"
+      url: "https://github.com/elshoram974/just_audio"
+    source: git
     version: "0.10.6"
   just_audio_platform_interface:
     dependency: transitive

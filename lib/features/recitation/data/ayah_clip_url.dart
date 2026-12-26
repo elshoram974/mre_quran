@@ -20,9 +20,29 @@ Uri surahRecordingUri(Reciter reciter, int surah) {
   final base = reciter.recording?.hosted.containsKey(surah) ?? false
       ? AppConfig.hostedRecordingBase
       : AppConfig.surahRecordingBase;
-  return Uri.parse(
-    '$base${reciter.folder}/${surah.toString().padLeft(3, '0')}.mp3',
-  );
+  final folder = reciter.recording?.folder ?? reciter.folder;
+  return Uri.parse('$base$folder/${surah.toString().padLeft(3, '0')}.mp3');
+}
+
+/// The second address of the surah recording at [url] (D-260), or null when
+/// it has none.
+Uri? surahMirrorUri(Uri url) {
+  final address = url.toString();
+  if (!address.startsWith(AppConfig.surahRecordingBase)) return null;
+  final path = address.substring(AppConfig.surahRecordingBase.length);
+  final slash = path.lastIndexOf('/');
+  if (slash < 0) return null;
+  final folder = path.substring(0, slash);
+  for (final reciter in RecitersCatalogue.all) {
+    final recording = reciter.recording;
+    if (recording == null || !recording.mirrored) continue;
+    if ((recording.folder ?? reciter.folder) != folder) continue;
+    return Uri.parse(
+      '${AppConfig.recitationMirrorBase}'
+      'recitations-${folder.replaceAll('/', '-')}${path.substring(slash)}',
+    );
+  }
+  return null;
 }
 
 /// Where the basmala of [reciter] is on the server. Throws [StateError] when
@@ -40,15 +60,24 @@ Uri recitationItemUri(RecitationItem item, {bool basmala = false}) {
   if (item.reciter.isSurahRecording) {
     return surahRecordingUri(item.reciter, item.surah);
   }
-  return basmala && !item.reciter.basmalaInFirstAyah
-      ? basmalaClipUri(item.reciter)
-      : ayahClipUri(item.reciter, item.clip);
+  return ayahItemUri(item, basmala: basmala);
 }
 
+/// Where the file of [item]'s own ayah, or of its basmala, is, for a reciter
+/// who has one for each ayah ([Reciter.hasAyahClips]).
+Uri ayahItemUri(RecitationItem item, {bool basmala = false}) =>
+    basmala && !item.reciter.basmalaInFirstAyah
+    ? basmalaClipUri(item.reciter)
+    : ayahClipUri(item.reciter, item.clip);
+
 /// Every address of the recording at [url]: [url] itself, then the same
-/// reciter's mirrors. Just [url] when it is not a reciter's file.
+/// reciter's mirrors, or, for a file the app serves, the other address of its
+/// media host. Just [url] when it is neither.
 List<Uri> clipUriCandidates(Uri url) {
   final address = url.toString();
+  if (address.startsWith(AppConfig.mediaBase)) {
+    return AppConfig.mediaCandidates(url);
+  }
   for (final reciter in RecitersCatalogue.all) {
     final folder = '${AppConfig.recitationBase}${reciter.folder}/';
     if (!address.startsWith(folder)) continue;

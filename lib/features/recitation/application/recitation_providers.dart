@@ -11,6 +11,7 @@ import '../data/duration_table.dart';
 import '../data/audio_host_health.dart';
 import '../data/ayah_audio_fetcher.dart';
 import '../data/ayah_audio_store.dart';
+import '../data/heard_audio.dart';
 import '../data/fallback_ayah_audio_fetcher.dart';
 import '../data/recitation_prefs_repository.dart';
 import '../data/reciters_catalogue.dart';
@@ -41,9 +42,20 @@ final ayahAudioFetcherProvider = Provider<AyahAudioFetcher>(
   ),
 );
 
+/// What the player keeps of what was heard (D-256). Tests override it.
+final heardAudioProvider = Provider<HeardAudio>(
+  (ref) => PlayerHeardAudio(
+    capBytes: () async =>
+        (await ref.read(recitationPrefsProvider.future)).storageCapBytes,
+  ),
+);
+
 /// The ayah recordings kept on the phone. Tests override it.
 final ayahAudioStoreProvider = Provider<AyahAudioStore>(
-  (ref) => FileAyahAudioStore(fetcher: ref.watch(ayahAudioFetcherProvider)),
+  (ref) => FileAyahAudioStore(
+    fetcher: ref.watch(ayahAudioFetcherProvider),
+    onDeleteAll: ref.watch(heardAudioProvider).clear,
+  ),
 );
 
 /// The saved recitation choices. Tests override it.
@@ -173,10 +185,25 @@ final voiceUnitsProvider = FutureProvider.family<VoiceUnits, Reciter>((
   final edition = MushafEditions.byId(Qiraa.byId(reciter.qiraaId).editionId);
   if (edition == null) return VoiceUnits.identity;
   final map = await ref.watch(hafsMapProvider(edition).future);
-  if (map.isEmpty) return VoiceUnits.identity;
+  if (map.isEmpty) return VoiceUnits.whole;
   final timings = await ref.watch(surahTimingsProvider(reciter).future);
   return VoiceUnits(ClipMap(map, ayahCount: timings.ayahCount));
 });
+
+/// For a reciter of surah recordings who also has a file for each ayah
+/// (D-258): the item whose file says just what [item] says, or null when none
+/// does, as where the reading joins or splits the ayah.
+final ayahItemOfProvider =
+    Provider<Future<RecitationItem?> Function(RecitationItem item)>(
+      (ref) => (item) async {
+        final units = await ref.read(voiceUnitsProvider(item.reciter).future);
+        final hafs = units.hafsItemsOf(item);
+        return hafs.length == 1 &&
+                (units.isIdentity || hafs.single.half == null)
+            ? hafs.single
+            : null;
+      },
+    );
 
 /// Where an item lies in the recording of its surah, for a reciter whose
 /// recordings are one for each surah; null for another reciter's item, or one

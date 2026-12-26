@@ -10,8 +10,10 @@ import 'package:mre_quran/features/recitation/domain/recitation_item.dart';
 import 'package:mre_quran/features/recitation/domain/reciter.dart';
 
 import '../../../helpers/fake_ayah_audio_store.dart';
+import '../../../helpers/per_ayah_reciters.dart';
 
 void main() {
+  usePerAyahReciters();
   final reciter = RecitersCatalogue.byId('alafasy')!;
   late FakeAyahAudioStore store;
   late RecitationSourceResolver resolver;
@@ -309,6 +311,68 @@ void main() {
       expect(source.end, clip.end);
       await Future<void>.delayed(Duration.zero);
       expect(store.saves, isEmpty);
+    });
+
+    group('what follows in the recording is loaded with it', () {
+      // Ayahs of ten seconds each, after five seconds that open the surah.
+      SurahClip ayah(int n) => (
+        start: Duration(seconds: 10 * n - 5),
+        end: n == 7 ? null : Duration(seconds: 10 * n + 5),
+      );
+      RecitationSourceResolver timed() => RecitationSourceResolver(
+        store,
+        clipOf: (item) async => ayah(item.ayah),
+      );
+
+      test('up to the last ayah that goes on', () async {
+        final source = await timed().resolve(
+          unit(3),
+          following: [unit(4), unit(5), unit(3)],
+        );
+        expect(source.end, ayah(3).end);
+        expect(source.goesOn, isTrue);
+        expect(source.loadedTo, ayah(5).end);
+      });
+
+      test('to the end of the recording with the last ayah', () async {
+        final source = await timed().resolve(
+          unit(6),
+          following: [
+            unit(7),
+            RecitationItem(reciter: qalon, surah: 3, ayah: 1),
+          ],
+        );
+        expect((source.goesOn, source.loadedTo), (true, null));
+      });
+
+      test('nothing of another ayah or surah', () async {
+        for (final next in [
+          unit(3),
+          unit(5),
+          RecitationItem(reciter: qalon, surah: 3, ayah: 4),
+        ]) {
+          final source = await timed().resolve(unit(3), following: [next]);
+          expect((source.goesOn, source.loadedTo), (false, null));
+        }
+      });
+
+      test('the opening of a surah runs into its first ayah', () async {
+        final source = await timed().resolve(
+          unit(1),
+          basmala: true,
+          following: [unit(1), unit(2)],
+        );
+        expect((source.start, source.end), (Duration.zero, ayah(1).start));
+        expect(source.loadedTo, ayah(2).end);
+        expect(source.runsInto(await timed().resolve(unit(1))), isTrue);
+      });
+
+      test('from the saved file too', () async {
+        store.saved.add('qalon-hudhaify/2/0');
+        final source = await timed().resolve(unit(1), following: [unit(2)]);
+        expect(source, isA<FileRecitationSource>());
+        expect(source.loadedTo, ayah(2).end);
+      });
     });
 
     test('plays the same clip from the saved surah file', () async {

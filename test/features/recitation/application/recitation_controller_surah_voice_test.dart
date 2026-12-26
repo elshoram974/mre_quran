@@ -25,6 +25,7 @@ import 'package:mre_quran/features/recitation/domain/sleep_timer.dart';
 import 'package:mre_quran/features/recitation/domain/surah_timings.dart';
 import 'package:mre_quran/features/settings/application/digits_provider.dart';
 
+import '../../../helpers/fake_audio_player.dart';
 import '../../../helpers/fake_ayah_audio_store.dart';
 import '../../../helpers/fake_quran_metadata_source.dart';
 import '../../../helpers/fake_recitation_engine.dart';
@@ -73,6 +74,7 @@ void main() {
     String? qiraa,
     MushafEdition edition = MushafEditions.qalon,
     ClipMap? map,
+    RecitationEngine? realEngine,
     DurationTable? table,
   }) {
     lastPlayedRepo = MemoryLastPlayedRepository(null);
@@ -81,7 +83,7 @@ void main() {
     final handler = RecitationHandler();
     container = ProviderContainer(
       overrides: [
-        recitationEngineProvider.overrideWithValue(engine),
+        recitationEngineProvider.overrideWithValue(realEngine ?? engine),
         durationTableProvider.overrideWith((ref, _) => table),
         ayahAudioStoreProvider.overrideWithValue(store),
         recitationHandlerProvider.overrideWith((ref) async => handler),
@@ -216,6 +218,42 @@ void main() {
         expect(current().queueEstimated, isFalse);
       },
     );
+
+    test('the ayah shown is the one being said, all through a surah '
+        'played as one recording', () async {
+      final player = FakeAudioPlayer(
+        byHand: true,
+        recordingLength: const Duration(hours: 1),
+      );
+      build(realEngine: JustAudioRecitationEngine(player: player));
+      // Nothing is asked of the network: the times are the app's own.
+      store.saved.add('qalon-hudhaify/36/0');
+      await controller().playSurah(36);
+      await _pump();
+      expect(player.playing, isTrue);
+
+      const step = Duration(milliseconds: 200);
+      final last = timings.ayahCount(36);
+      final seen = <int>{};
+      var at = timings.start(36, 1);
+      final end = timings.start(36, last) + step;
+      while (at < end) {
+        player.advance(step);
+        at += step;
+        await _pump();
+        final shown = container.read(currentAyahProvider)!;
+        expect(shown.surah, 36);
+        seen.add(shown.ayah);
+        // Never early, and late by no more than one report of the position.
+        const slack = Duration(milliseconds: 45);
+        expect(at + slack, greaterThanOrEqualTo(timings.start(36, shown.ayah)));
+        final over = timings.end(36, shown.ayah);
+        if (over != null) expect(at, lessThan(over + step));
+      }
+      expect(seen, {for (var a = 1; a <= last; a++) a});
+      expect(player.seeks, isEmpty);
+      expect(player.heard, hasLength(1));
+    });
 
     test('a surah goes ayah by ayah, each from its own start', () async {
       build();

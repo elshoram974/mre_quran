@@ -9,7 +9,10 @@ import 'package:mre_quran/features/recitation/data/duration_tables.dart';
 import 'package:mre_quran/features/recitation/data/reciters_catalogue.dart';
 import 'package:mre_quran/features/recitation/domain/recitation_item.dart';
 
+import '../../../helpers/per_ayah_reciters.dart';
+
 void main() {
+  usePerAyahReciters();
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('every bundled table is the one listed, and reads', () async {

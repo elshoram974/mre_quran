@@ -15,6 +15,7 @@ import 'package:mre_quran/features/recitation/presentation/full_player_sheet.dar
 import 'package:mre_quran/features/recitation/presentation/queue_seek_bar.dart';
 
 import '../../../helpers/recitation_bar_app.dart';
+import '../../../helpers/per_ayah_reciters.dart';
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 10; i++) {
@@ -99,6 +100,7 @@ Iterable<Element> _buttons(WidgetTester tester) => find
     .evaluate();
 
 void main() {
+  usePerAyahReciters();
   test('the item at a time is kept inside the queue', () {
     expect(QueueSeekBar.safeItemIndex(3, 0), isNull);
     expect(QueueSeekBar.safeItemIndex(9, 5), 4);
