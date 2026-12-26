@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mre_quran/core/widgets/app_art.dart';
 import 'package:mre_quran/app/quran_app.dart';
 import 'package:mre_quran/app/router.dart';
 import 'package:mre_quran/app/shell/expanding_nav_bar.dart';
@@ -230,12 +231,19 @@ void main() {
       expect(app.container.read(recitationControllerProvider).item!.surah, 18);
     });
 
-    testWidgets('the tiles use real icons and name themselves in English', (
+    testWidgets('the tiles carry pictures and name themselves in English', (
       tester,
     ) async {
       await _pump(tester, start: AppRoute.listen.path, locale: 'en');
-      expect(find.byIcon(Icons.directions_car_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.bedtime_rounded), findsOneWidget);
+      for (final key in const ['modeCar', 'modeSleep']) {
+        expect(
+          find.descendant(
+            of: find.byKey(ValueKey(key)),
+            matching: find.byType(AppArt),
+          ),
+          findsOneWidget,
+        );
+      }
       expect(find.text('Car'), findsOneWidget);
       expect(find.text('Sleep'), findsOneWidget);
     });
@@ -260,6 +268,12 @@ void main() {
   ) async {
     await _pump(tester, start: AppRoute.listen.path);
     final tile = find.byKey(const ValueKey('playlist-tile-a'));
+    // Below the fold, where the list has not built it yet.
+    await tester.scrollUntilVisible(
+      tile,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.ensureVisible(tile);
     await tester.pumpAndSettle();
     await tester.tap(tile);

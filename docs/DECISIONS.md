@@ -3936,3 +3936,13 @@ The owner's requests.
 - **Also:** `minshawi-teacher` 43:26 held 43:25's words and 43:27 held 43:26's; both are served by the app (D-230).
 - **Not verified:** by ear, beyond the owner's five. A file that runs into the next with no silence between is not
   found by this. The bundled lengths are still of the whole files.
+
+## D-252: One style of tile, and a mini player that moves (2026-12-25)
+
+- **Owner's report:** the Tools tab had pictures while the adhkar pages kept the old icon tiles.
+- **Tiles:** every browsing grid is `AppArtTile` (`docs/UI_RULES.md` §2). The adhkar and duas sections and the Listen
+  tab's modes and quick starts got pictures of their own, drawn by `tool/build_tool_art.py` like the tools'. No
+  picture shows a living being. The new assets arrive with the next store release; a patched phone sees the drawings.
+- **Mini player:** it folds only after 64 px read down and is full again after 40 px back up (owner's request, not to
+  react to every touch). Play or pause glides between its two places; with animations off it jumps.
+

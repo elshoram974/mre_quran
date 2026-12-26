@@ -5,14 +5,12 @@ import 'package:go_router/go_router.dart';
 import '../../../core/features/app_feature.dart';
 import '../../../core/features/features_provider.dart';
 import '../../../app/router.dart';
-import '../../../core/fallback_assets/art_colors.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
-import '../../../core/widgets/app_art.dart';
-import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_search_button.dart';
 import '../../../core/widgets/app_section_header.dart';
+import '../../../core/widgets/app_art_tile.dart';
 import '../../../core/widgets/app_tile_grid.dart';
 import '../../adhkar/presentation/adhkar_now.dart';
 import '../../adhkar/presentation/reminders_tile.dart';
@@ -38,25 +36,26 @@ class ToolsPage extends ConsumerWidget {
     final l10n = context.l10n;
     final features = ref.watch(featuresProvider);
     // One disc for each heading, so a tile is found by its group too.
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final prayer = dark ? ArtColors.discPrayerDark : ArtColors.discPrayer;
-    final dhikr = dark ? ArtColors.discDhikrDark : ArtColors.discDhikr;
-    final learning = dark ? ArtColors.discLearningDark : ArtColors.discLearning;
-    Widget? feature(ToolsFeature it, ToolPicture picture, Color disc) =>
+    const prayer = ArtDisc.prayer;
+    const dhikr = ArtDisc.dhikr;
+    const learning = ArtDisc.learning;
+    Widget? feature(ToolsFeature it, ToolPicture picture, ArtDisc disc) =>
         features.has(it.appFeature)
-        ? _GridTile(
+        ? AppArtTile(
             key: ValueKey(it),
-            picture: picture,
+            asset: picture.asset,
+            draw: picture.draw,
             disc: disc,
             label: it.title(l10n),
             onTap: () => it.open(context),
           )
         : null;
-    Widget? section(ToolsSection it, ToolPicture picture, Color disc) =>
+    Widget? section(ToolsSection it, ToolPicture picture, ArtDisc disc) =>
         it.allowedBy(features)
-        ? _GridTile(
+        ? AppArtTile(
             key: ValueKey(it),
-            picture: picture,
+            asset: picture.asset,
+            draw: picture.draw,
             disc: disc,
             label: it.label(l10n),
             onTap: () => context.push(it.route.path),
@@ -143,52 +142,4 @@ class _Grid extends StatelessWidget {
       children: tiles,
     );
   }
-}
-
-/// A tile of a grid: an icon over a name, the whole of it a button.
-class _GridTile extends StatelessWidget {
-  const _GridTile({
-    super.key,
-    required this.picture,
-    required this.disc,
-    required this.label,
-    required this.onTap,
-  });
-
-  final ToolPicture picture;
-  final Color disc;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: label,
-    // The node replaces its children's semantics, so it carries the tap.
-    onTap: onTap,
-    excludeSemantics: true,
-    child: AppCard(
-      padding: const EdgeInsetsDirectional.symmetric(
-        horizontal: AppTokens.spaceSmall,
-        vertical: AppTokens.spaceMedium,
-      ),
-      onTap: onTap,
-      child: Column(
-        children: [
-          AppArt(
-            asset: picture.asset,
-            draw: picture.draw,
-            disc: disc,
-            size: AppTokens.badgeLarge,
-          ),
-          const SizedBox(height: AppTokens.spaceSmall),
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.labelLarge,
-          ),
-        ],
-      ),
-    ),
-  );
 }

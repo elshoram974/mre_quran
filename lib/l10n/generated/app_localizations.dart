@@ -1159,8 +1159,8 @@ abstract class AppLocalizations {
   /// No description provided for @adhkarListCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} lists'**
-  String adhkarListCount(String count);
+  /// **'{count, plural, =1{{formatted} list} other{{formatted} lists}}'**
+  String adhkarListCount(int count, String formatted);
 
   /// No description provided for @weeklyReminders.
   ///

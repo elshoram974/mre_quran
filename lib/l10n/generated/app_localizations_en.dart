@@ -604,8 +604,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adhkarFavoriteRemove => 'Remove from favourites';
 
   @override
-  String adhkarListCount(String count) {
-    return '$count lists';
+  String adhkarListCount(int count, String formatted) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$formatted lists',
+      one: '$formatted list',
+    );
+    return '$_temp0';
   }
 
   @override

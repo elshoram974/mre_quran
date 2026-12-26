@@ -595,8 +595,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adhkarFavoriteRemove => 'أزِل من المفضلة';
 
   @override
-  String adhkarListCount(String count) {
-    return '$count قائمة';
+  String adhkarListCount(int count, String formatted) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$formatted قائمة',
+      many: '$formatted قائمة',
+      few: '$formatted قوائم',
+      two: 'قائمتان',
+      one: 'قائمة واحدة',
+    );
+    return '$_temp0';
   }
 
   @override

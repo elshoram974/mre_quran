@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Builds the pictures of the Tools tab, each drawn once here.
+"""Builds the app's pictures (Tools, adhkar groups, Listen), each drawn once here.
 
-One drawing gives both the shipped picture (assets/tools/, shaded, compiled to
+One drawing gives both the shipped picture (assets/, shaded, compiled to
 .vec so a phone parses no SVG) and its Dart
-stand-in (lib/core/fallback_assets/tools/, shaded the same way), so a phone patched without
+stand-in (lib/core/fallback_assets/, shaded the same way), so a phone patched without
 the asset shows the same picture. Run from the repository's root, then
 `dart format lib`.
 """
@@ -305,19 +305,292 @@ def occasions():
     ]
 
 
-PICTURES = [
-    mosques,
-    qibla,
-    alarms,
-    calendar,
-    prayer,
-    adhkar,
-    duas,
-    tasbih,
-    teaching,
-    arbaeen,
-    occasions,
-]
+def adhkar_sunrise():
+    shapes = [circle(32, 40, 15, GOLD)]
+    for angle in (180, 225, 270, 315, 360):
+        a = math.radians(angle)
+        shapes.append(
+            stroke(
+                f"M {32 + 20 * math.cos(a):.1f} {40 + 20 * math.sin(a):.1f} "
+                f"L {32 + 27 * math.cos(a):.1f} {40 + 27 * math.sin(a):.1f}",
+                "gold",
+                3.5,
+            )
+        )
+    return shapes + [
+        rect(5, 41, 54, 7, 3.5, TEAL),
+        rect(14, 51, 36, 5, 2.5, TEAL),
+    ]
+
+
+def adhkar_sunset():
+    return [
+        circle(32, 37, 17, CORAL),
+        path("M 4 40 C 16 33 26 45 38 39 C 46 35 54 38 60 41 C 52 58 14 58 4 40 Z", INDIGO),
+        stroke("M 18 48 C 26 45 34 50 46 46", "indigoLight", 2.4),
+        path(star(52, 14, 5, 2, 4), GOLD),
+        path(star(13, 18, 3.5, 1.4, 4), GOLD),
+    ]
+
+
+def moon_shape(dx, dy):
+    values = [(30, 8), (14, 12), (10, 34), (22, 46), (33, 56), (50, 52), (55, 42), (39, 47), (23, 30), (30, 8)]
+    p = [f"{x + dx:g} {y + dy:g}" for x, y in values]
+    return f"M {p[0]} C {p[1]} {p[2]} {p[3]} C {p[4]} {p[5]} {p[6]} C {p[7]} {p[8]} {p[9]} Z"
+
+
+def adhkar_sleep():
+    return [
+        path(moon_shape(-2, 2), INDIGO),
+        path(star(46, 16, 8, 3.2, 4), GOLD),
+        path(star(55, 31, 4.5, 1.8, 4), GOLD),
+        path(star(36, 9, 3.5, 1.4, 4), GOLD),
+    ]
+
+
+def adhkar_wake():
+    bell = "M 14 24 C 13 16 20 11 27 14 Z"
+    return [
+        path(bell, GOLD),
+        path(mirror(bell), GOLD),
+        circle(32, 35, 20, TEAL),
+        circle(32, 35, 15, PAPER),
+        stroke("M 32 25 L 32 35 L 39 39", "ink", 3.5),
+        stroke("M 20 52 L 15 58", "ink", 4),
+        stroke("M 44 52 L 49 58", "ink", 4),
+        stroke("M 6 14 L 11 18", "gold", 3),
+        stroke("M 58 14 L 53 18", "gold", 3),
+    ]
+
+
+def adhkar_prayer():
+    return [
+        rect(6, 52, 52, 4, 2, TEAL),
+        rect(8, 24, 7, 29, 1, PAPER),
+        rect(49, 24, 7, 29, 1, PAPER),
+        path("M 7 25 L 11.5 13 L 16 25 Z", GOLD),
+        path("M 48 25 L 52.5 13 L 57 25 Z", GOLD),
+        rect(17, 36, 30, 17, 1, PAPER),
+        path("M 18 37 C 18 26 27 26 32 18 C 37 26 46 26 46 37 Z", TEAL),
+        stroke("M 32 18 L 32 12", "gold", 2),
+        circle(32, 11, 2.2, GOLD),
+        path("M 27 53 L 27 46 C 27 40 37 40 37 46 L 37 53 Z", TEAL),
+    ]
+
+
+def adhkar_home():
+    return [
+        rect(13, 28, 38, 28, 3, PAPER),
+        rect(41, 11, 7, 14, 1.5, "wood"),
+        path("M 4 32 L 32 7 L 60 32 L 55 37 L 32 17 L 9 37 Z", CORAL),
+        path("M 26 56 L 26 43 C 26 36 38 36 38 43 L 38 56 Z", TEAL),
+        rect(17, 36, 6, 8, 1.5, GOLD),
+        rect(41, 36, 6, 8, 1.5, GOLD),
+    ]
+
+
+def adhkar_worry():
+    heart = (
+        "M 32 56 C 14 44 6 34 6 23 C 6 15 12 9 20 9 C 26 9 30 12 32 17 "
+        "C 34 12 38 9 44 9 C 52 9 58 15 58 23 C 58 34 50 44 32 56 Z"
+    )
+    return [
+        path(heart, CORAL),
+        rect(28, 20, 8, 22, 2.5, "white"),
+        rect(21, 27, 22, 8, 2.5, "white"),
+    ]
+
+
+def adhkar_janaza():
+    return [
+        stroke("M 32 58 L 32 36", "teal", 3.5),
+        path("M 32 50 C 24 50 17 46 14 39 C 23 37 30 42 32 50 Z", TEAL),
+        path("M 32 50 C 40 50 47 46 50 39 C 41 37 34 42 32 50 Z", TEAL),
+        circle(32, 11, 8, INDIGO),
+        circle(43, 19, 8, INDIGO),
+        circle(39, 31, 8, INDIGO),
+        circle(25, 31, 8, INDIGO),
+        circle(21, 19, 8, INDIGO),
+        circle(32, 22, 7, GOLD),
+    ]
+
+
+def adhkar_weather():
+    cloud = (
+        "M 15 41 C 7 41 4 35 6 30 C 8 25 13 24 17 25 C 18 16 25 11 33 12 "
+        "C 40 13 44 18 45 23 C 53 21 60 26 59 33 C 58 39 53 41 48 41 Z"
+    )
+    shapes = [circle(46, 18, 10, GOLD), path(cloud, INDIGO)]
+    for x in (19, 32, 45):
+        shapes.append(stroke(f"M {x} 47 L {x - 4} 56", "tealLight", 3.5))
+    return shapes
+
+
+def adhkar_social():
+    return [
+        path(
+            "M 6 17 C 6 11 10 7 16 7 L 34 7 C 40 7 44 11 44 17 L 44 27 C 44 33 40 37 34 37 "
+            "L 20 37 L 10 45 L 12 36 C 8 35 6 32 6 27 Z",
+            TEAL,
+        ),
+        path(
+            "M 24 33 C 24 28 28 25 33 25 L 49 25 C 55 25 58 29 58 34 L 58 44 C 58 49 55 52 52 53 "
+            "L 54 61 L 44 54 L 33 54 C 28 54 24 50 24 45 Z",
+            CORAL,
+        ),
+        circle(33, 40, 2.6, "white"),
+        circle(41, 40, 2.6, "white"),
+        circle(49, 40, 2.6, "white"),
+    ]
+
+
+def adhkar_travel():
+    return [
+        stroke("M 6 56 C 14 54 18 50 20 46", "sand", 3),
+        path(
+            "M 57 7 C 60 10 58 15 54 19 L 45 28 L 51 53 L 46 56 L 35 37 L 25 46 L 26 54 "
+            "L 22 57 L 17 47 L 7 42 L 10 38 L 18 39 L 27 29 L 8 18 L 11 13 L 36 19 L 45 10 "
+            "C 49 6 54 4 57 7 Z",
+            INDIGO,
+        ),
+        circle(13, 9, 3, GOLD),
+    ]
+
+
+def adhkar_virtue():
+    return [
+        path(star(27, 34, 23, 9, 4), GOLD),
+        path(star(49, 14, 11, 4.4, 4), CORAL),
+        path(star(50, 50, 8, 3.2, 4), TEAL),
+    ]
+
+
+def adhkar_generic():
+    page = "M 8 19 C 17 14 26 16 31 21 L 31 50 C 26 46 17 45 8 48 Z"
+    shapes = [
+        path(
+            "M 4 21 C 16 14 26 17 32 22 C 38 17 48 14 60 21 L 60 53 "
+            "C 48 48 38 50 32 56 C 26 50 16 48 4 53 Z",
+            TEAL,
+        ),
+        path(page, PAPER),
+        path(mirror(page), PAPER),
+    ]
+    for y in (27, 34, 41):
+        line = f"M 13 {y - 1} C 18 {y - 2} 23 {y - 1} 26 {y + 1}"
+        shapes.append(stroke(line, "sand", 2))
+        shapes.append(stroke(mirror(line), "sand", 2))
+    return shapes
+
+
+def listen_car():
+    return [
+        rect(10, 44, 10, 13, 3, "ink"),
+        rect(44, 44, 10, 13, 3, "ink"),
+        path("M 13 30 L 18 15 C 19 12 21 11 24 11 L 40 11 C 43 11 45 12 46 15 L 51 30 Z", CORAL),
+        path("M 19 28 L 23 17 L 41 17 L 45 28 Z", PAPER),
+        rect(6, 28, 52, 21, 7, CORAL),
+        circle(16, 38, 4.2, GOLD),
+        circle(48, 38, 4.2, GOLD),
+        rect(25, 39, 14, 4, 2, "cream"),
+    ]
+
+
+def listen_sleep():
+    return [
+        path(moon_shape(-6, -2), INDIGO),
+        circle(43, 43, 15, GOLD),
+        circle(43, 43, 11, PAPER),
+        stroke("M 43 36 L 43 43 L 48 46", "ink", 3),
+        path(star(47, 12, 6, 2.4, 4), GOLD),
+    ]
+
+
+def listen_begin():
+    return [
+        circle(32, 32, 25, TEAL),
+        path("M 25 19 L 47 32 L 25 45 Z", PAPER),
+        rect(15, 19, 5, 26, 2, PAPER),
+    ]
+
+
+def listen_mulk():
+    crown = "M 10 45 L 8 19 L 22 31 L 32 12 L 42 31 L 56 19 L 54 45 Z"
+    return [
+        path(crown, GOLD),
+        rect(10, 47, 44, 8, 3, GOLD),
+        circle(8, 17, 3.5, CORAL),
+        circle(32, 10, 3.5, CORAL),
+        circle(56, 17, 3.5, CORAL),
+        circle(32, 37, 4, TEAL),
+        circle(20, 40, 2.6, CRIMSON),
+        circle(44, 40, 2.6, CRIMSON),
+    ]
+
+
+def listen_kahf():
+    return [
+        path("M 2 55 L 20 22 C 24 15 28 17 31 21 L 36 13 C 39 9 42 10 45 15 L 62 55 Z", WOOD),
+        path("M 20 55 L 20 46 C 20 30 44 30 44 46 L 44 55 Z", "ink"),
+        circle(14, 12, 6, GOLD),
+        rect(2, 53, 60, 5, 2.5, TEAL),
+    ]
+
+
+def listen_kursi():
+    shield = (
+        "M 32 5 C 40 11 48 13 56 13 C 56 36 48 51 32 60 C 16 51 8 36 8 13 "
+        "C 16 13 24 11 32 5 Z"
+    )
+    return [
+        path(shield, TEAL),
+        stroke(shield, "gold", 3),
+        path(star(32, 31, 14, 7, 8), GOLD),
+        circle(32, 31, 4, "cream"),
+    ]
+
+
+# Each folder's pictures: where their assets go, and the drawings. A name is
+# the function's, without the folder before it.
+FOLDERS = {
+    "tools": [
+        mosques,
+        qibla,
+        alarms,
+        calendar,
+        prayer,
+        adhkar,
+        duas,
+        tasbih,
+        teaching,
+        arbaeen,
+        occasions,
+    ],
+    "adhkar": [
+        adhkar_sunrise,
+        adhkar_sunset,
+        adhkar_sleep,
+        adhkar_wake,
+        adhkar_prayer,
+        adhkar_home,
+        adhkar_worry,
+        adhkar_janaza,
+        adhkar_weather,
+        adhkar_social,
+        adhkar_travel,
+        adhkar_virtue,
+        adhkar_generic,
+    ],
+    "listen": [
+        listen_car,
+        listen_sleep,
+        listen_begin,
+        listen_mulk,
+        listen_kahf,
+        listen_kursi,
+    ],
+}
+ASSETS = {"tools": "tools", "adhkar": "adhkar_art", "listen": "listen_art"}
 
 
 def svg(shapes):
@@ -363,7 +636,7 @@ def svg(shapes):
     )
 
 
-def dart(name, shapes):
+def dart(folder, name, shapes):
     def shade(fill):
         # The two colours of a gradient, or None for a solid fill.
         if isinstance(fill, str) or fill[0] == fill[1]:
@@ -422,50 +695,53 @@ def dart(name, shapes):
                 f"const Radius.circular({r:g})), {paint(fill, x, y, x + w, y + h)});"
             )
     body = "\n  ".join(lines)
+    prefix = "" if folder == "tools" else folder.title()
     return f"""// Generated by tool/build_tool_art.py: change the drawing there.
 import 'package:material_ui/material_ui.dart';
 
 import '../art_colors.dart';
 import '../fallback_art.dart';
 
-/// Draws what `assets/tools/{name}.vec` shows.
-void paint{name.title()}(Canvas canvas) {{
+/// Draws what `assets/{ASSETS[folder]}/{name}.vec` shows.
+void paint{prefix}{name.title()}(Canvas canvas) {{
   {body}
 }}
 """
 
 
 def main():
-    assets = pathlib.Path("assets/tools")
     fallbacks = pathlib.Path("lib/core/fallback_assets")
-    assets.mkdir(parents=True, exist_ok=True)
-    (fallbacks / "tools").mkdir(parents=True, exist_ok=True)
     rows = []
     sources = tempfile.TemporaryDirectory()
-    for picture in PICTURES:
-        name, shapes = picture.__name__, picture()
-        source = pathlib.Path(sources.name) / f"{name}.svg"
-        source.write_text(svg(shapes))
-        compiled = assets / f"{name}.vec"
-        subprocess.run(
-            [
-                "dart",
-                "run",
-                "vector_graphics_compiler",
-                "-i",
-                str(source),
-                "-o",
-                str(compiled),
-                # They need a native library and save nothing on shapes this simple.
-                "--no-optimize-masks",
-                "--no-optimize-clips",
-                "--no-optimize-overdraw",
-            ],
-            check=True,
-        )
-        data = compiled.read_bytes()
-        (fallbacks / "tools" / f"{name}.dart").write_text(dart(name, shapes))
-        rows.append(f"| `{name}.vec` | {hashlib.sha256(data).hexdigest()} |")
+    for folder, pictures in FOLDERS.items():
+        assets = pathlib.Path("assets") / ASSETS[folder]
+        assets.mkdir(parents=True, exist_ok=True)
+        (fallbacks / folder).mkdir(parents=True, exist_ok=True)
+        for picture in pictures:
+            name = picture.__name__.removeprefix(f"{folder}_")
+            shapes = picture()
+            source = pathlib.Path(sources.name) / f"{folder}_{name}.svg"
+            source.write_text(svg(shapes))
+            compiled = assets / f"{name}.vec"
+            subprocess.run(
+                [
+                    "dart",
+                    "run",
+                    "vector_graphics_compiler",
+                    "-i",
+                    str(source),
+                    "-o",
+                    str(compiled),
+                    # They need a native library and save nothing on shapes this simple.
+                    "--no-optimize-masks",
+                    "--no-optimize-clips",
+                    "--no-optimize-overdraw",
+                ],
+                check=True,
+            )
+            data = compiled.read_bytes()
+            (fallbacks / folder / f"{name}.dart").write_text(dart(folder, name, shapes))
+            rows.append(f"| `{ASSETS[folder]}/{name}.vec` | {hashlib.sha256(data).hexdigest()} |")
     colours = "\n".join(
         f"  /// {re.sub(r'([A-Z])', lambda m: ' ' + m[1].lower(), key).capitalize()}.\n"
         f"  static const Color {key} = Color(0xFF{value});\n"
@@ -483,7 +759,7 @@ def main():
         "Drawn for this app in `tool/build_tool_art.py`, which writes them and their "
         "Dart stand-ins. No outside source; they are the app's own work, under its "
         "own terms, and need no attribution.\n\n"
-        "| File (`assets/tools/`) | SHA-256 |\n|---|---|\n" + "\n".join(rows) + "\n"
+        "| File (`assets/`) | SHA-256 |\n|---|---|\n" + "\n".join(rows) + "\n"
     )
 
 

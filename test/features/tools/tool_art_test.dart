@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/core/fallback_assets/fallback_art.dart';
 import 'package:mre_quran/core/widgets/app_art.dart';
+import 'package:mre_quran/features/adhkar/presentation/adhkar_art.dart';
+import 'package:mre_quran/features/recitation/presentation/listen_art.dart';
 import 'package:mre_quran/features/tools/presentation/tool_art.dart';
 import 'package:vector_graphics/vector_graphics.dart';
 
@@ -46,8 +48,12 @@ Future<void> _load(WidgetTester tester) async {
 
 void main() {
   test('every picture has its file', () {
-    for (final picture in ToolPicture.values) {
-      expect(File(picture.asset).existsSync(), isTrue, reason: picture.name);
+    for (final asset in [
+      for (final p in ToolPicture.values) p.asset,
+      for (final p in AdhkarPicture.values) p.asset,
+      for (final p in ListenPicture.values) p.asset,
+    ]) {
+      expect(File(asset).existsSync(), isTrue, reason: asset);
     }
   });
 
@@ -77,15 +83,19 @@ void main() {
 
   testWidgets('each drawing looks as its picture does', (tester) async {
     await tester.runAsync(() async {
-      for (final picture in ToolPicture.values) {
+      for (final picture in [
+        for (final p in ToolPicture.values) (p.asset, p.draw),
+        for (final p in AdhkarPicture.values) (p.asset, p.draw),
+        for (final p in ListenPicture.values) (p.asset, p.draw),
+      ]) {
         final shipped = await vg.loadPicture(
-          AssetBytesLoader(picture.asset),
+          AssetBytesLoader(picture.$1),
           null,
         );
         final a = await _pixels(
           (canvas) => canvas.drawPicture(shipped.picture),
         );
-        final b = await _pixels(picture.draw);
+        final b = await _pixels(picture.$2);
         shipped.picture.dispose();
         var total = 0;
         var worst = 0;
@@ -96,8 +106,8 @@ void main() {
         }
         final mean = total / a.length;
         // ignore: avoid_print, the figures the owner asks for
-        print('${picture.name}: mean ${mean.toStringAsFixed(3)}, max $worst');
-        expect(mean, lessThan(0.5), reason: picture.name);
+        print('${picture.$1}: mean ${mean.toStringAsFixed(3)}, max $worst');
+        expect(mean, lessThan(0.5), reason: picture.$1);
       }
     });
   });

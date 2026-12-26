@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -25,7 +26,7 @@ import 'sleep_timer_sheet.dart';
 /// It draws nothing while no recitation is active (loading, playing, paused
 /// or failed). A recording that cannot be played says why in plain words, with
 /// a retry. The width is the parent's to set, except when [compact].
-class MiniPlayer extends ConsumerWidget {
+class MiniPlayer extends ConsumerStatefulWidget {
   /// Creates the mini player.
   const MiniPlayer({super.key, this.compact = false, this.onHeight});
 
@@ -38,7 +39,24 @@ class MiniPlayer extends ConsumerWidget {
   final ValueChanged<double>? onHeight;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MiniPlayer> createState() => _MiniPlayerState();
+}
+
+class _MiniPlayerState extends ConsumerState<MiniPlayer> {
+  // Play or pause is one button in both shapes: it is moved, not made again,
+  // and glides from where it was.
+  final GlobalKey<_GlideState> _play = GlobalKey<_GlideState>();
+
+  @override
+  void didUpdateWidget(MiniPlayer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Read before this build moves it, while it still stands where it was.
+    if (oldWidget.compact != widget.compact) _play.currentState?.leave();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = widget.compact;
     final active = ref.watch(
       recitationControllerProvider.select((state) => state.isActive),
     );
@@ -63,13 +81,13 @@ class MiniPlayer extends ConsumerWidget {
             duration: still ? Duration.zero : AppTokens.motionMedium,
             curve: Curves.easeInOutCubic,
             child: AppMeasureHeight(
-              onHeight: onHeight ?? (_) {},
+              onHeight: widget.onHeight ?? (_) {},
               child: compact
-                  ? const _MiniBody(compact: true)
-                  : const Stack(
+                  ? _MiniBody(compact: true, play: _play)
+                  : Stack(
                       children: [
-                        _MiniBody(compact: false),
-                        PositionedDirectional(
+                        _MiniBody(compact: false, play: _play),
+                        const PositionedDirectional(
                           bottom: 0,
                           start: AppTokens.spaceMedium,
                           end: AppTokens.spaceMedium,
@@ -87,9 +105,12 @@ class MiniPlayer extends ConsumerWidget {
 
 /// The row: the Mushaf, the words (or the retry), play or pause, next, stop.
 class _MiniBody extends ConsumerWidget {
-  const _MiniBody({required this.compact});
+  const _MiniBody({required this.compact, required this.play});
 
   final bool compact;
+
+  /// Carries play or pause from one shape to the other.
+  final GlobalKey<_GlideState> play;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -135,9 +156,13 @@ class _MiniBody extends ConsumerWidget {
             AppProgressRing(
               value: _played(ref),
               size: AppTokens.minTarget,
-              child: PlayerPlayPause(
-                status: status,
-                size: AppTokens.minTarget - AppTokens.spaceMedium,
+              child: _Glide(
+                key: play,
+                drawnSize: AppTokens.minTarget - AppTokens.spaceMedium,
+                child: PlayerPlayPause(
+                  status: status,
+                  size: AppTokens.minTarget - AppTokens.spaceMedium,
+                ),
               ),
             ),
             Flexible(
@@ -273,7 +298,11 @@ class _MiniBody extends ConsumerWidget {
             ),
           ),
           if (!failed) ...[
-            PlayerPlayPause(status: status, size: AppTokens.minTarget),
+            _Glide(
+              key: play,
+              drawnSize: AppTokens.minTarget,
+              child: PlayerPlayPause(status: status, size: AppTokens.minTarget),
+            ),
             if (roomForNext)
               IconButton(
                 tooltip: bySurah ? l10n.playerNextSurah : l10n.recBarNext,
@@ -297,6 +326,122 @@ class _MiniBody extends ConsumerWidget {
     return LayoutBuilder(
       builder: (context, constraints) =>
           row(constraints.maxWidth >= AppTokens.miniPlayerNextMinWidth),
+    );
+  }
+}
+
+/// Carries [child] from where it stood to where it now is, growing or
+/// shrinking on the way, after [_GlideState.leave].
+class _Glide extends StatefulWidget {
+  const _Glide({super.key, required this.drawnSize, required this.child});
+
+  /// How wide [child] is drawn, which may be less than the room it takes.
+  final double drawnSize;
+
+  final Widget child;
+
+  @override
+  State<_Glide> createState() => _GlideState();
+}
+
+class _GlideState extends State<_Glide> with SingleTickerProviderStateMixin {
+  late final AnimationController _motion = AnimationController(
+    vsync: this,
+    duration: AppTokens.motionMedium,
+    value: 1,
+  );
+
+  // Where it was drawn, on the screen.
+  Rect? _from;
+
+  /// Notes where [child] stands, before it is moved.
+  void leave() {
+    if (MediaQuery.disableAnimationsOf(context)) return;
+    final box = context.findRenderObject();
+    if (box is! _RenderGlide || !box.attached || !box.hasSize) return;
+    _from = box.drawn;
+    _motion.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _motion.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _GlideBox(state: this, child: widget.child);
+}
+
+class _GlideBox extends SingleChildRenderObjectWidget {
+  const _GlideBox({required this.state, required super.child});
+
+  final _GlideState state;
+
+  @override
+  _RenderGlide createRenderObject(BuildContext context) => _RenderGlide(state);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderGlide renderObject) =>
+      renderObject.markNeedsPaint();
+}
+
+/// Paints its child on the way from the old place to its own. The place is
+/// read at each frame, as the surface around it is still changing size.
+class _RenderGlide extends RenderProxyBox {
+  _RenderGlide(this._state);
+
+  final _GlideState _state;
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _state._motion.addListener(markNeedsPaint);
+  }
+
+  @override
+  void detach() {
+    _state._motion.removeListener(markNeedsPaint);
+    super.detach();
+  }
+
+  // Where the child is drawn now, on the screen.
+  Rect get drawn {
+    final here = Rect.fromCircle(
+      center: localToGlobal(size.center(Offset.zero)),
+      radius: _state.widget.drawnSize / 2,
+    );
+    final from = _state._from;
+    final t = Curves.easeInOutCubic.transform(_state._motion.value);
+    return from == null || t >= 1 ? here : Rect.lerp(from, here, t)!;
+  }
+
+  Matrix4 get _onTheWay {
+    final middle = size.center(Offset.zero);
+    final now = drawn;
+    final move = now.center - localToGlobal(middle);
+    final scale = now.width / _state.widget.drawnSize;
+    // About the middle, then on its way.
+    return Matrix4.identity()
+      ..translateByDouble(middle.dx + move.dx, middle.dy + move.dy, 0, 1)
+      ..scaleByDouble(scale, scale, 1, 1)
+      ..translateByDouble(-middle.dx, -middle.dy, 0, 1);
+  }
+
+  // Where it is painted is where it is, for anything that asks.
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) =>
+      transform.multiply(_onTheWay);
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    layer = context.pushTransform(
+      needsCompositing,
+      offset,
+      _onTheWay,
+      super.paint,
+      oldLayer: layer as TransformLayer?,
     );
   }
 }

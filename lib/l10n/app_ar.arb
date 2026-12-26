@@ -211,7 +211,7 @@
   "adhkarSections": "الأقسام",
   "adhkarFavoriteAdd": "أضِف إلى المفضلة",
   "adhkarFavoriteRemove": "أزِل من المفضلة",
-  "adhkarListCount": "{count} قائمة",
+  "adhkarListCount": "{count, plural, =1{قائمة واحدة} =2{قائمتان} few{{formatted} قوائم} many{{formatted} قائمة} other{{formatted} قائمة}}",
   "weeklyReminders": "تذكيرات أسبوعية",
   "weeklyReminderWhen": "كل {day} · {time}",
   "adhkarPrayerSection": "بعد كل صلاة",

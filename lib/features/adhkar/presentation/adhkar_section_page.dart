@@ -89,6 +89,7 @@ class _Content extends StatelessWidget {
           AppSectionHeader(title: l10n.adhkarSections),
           AppTileGrid(
             columns: AppTileGrid.tiles,
+            equalHeights: true,
             children: [
               if (catalog case final catalog?)
                 for (final group in catalog.groupsIn(section))

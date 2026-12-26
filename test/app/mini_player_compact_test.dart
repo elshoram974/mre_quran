@@ -105,4 +105,29 @@ void main() {
     await _settle(tester);
     expect(_size(tester), full);
   });
+
+  testWidgets('a finger settling on the page does not fold it', (tester) async {
+    await _pump(tester);
+    final full = _size(tester);
+    await tester.dragFrom(const Offset(200, 500), const Offset(0, -45));
+    await _settle(tester);
+    expect(_size(tester), full);
+  });
+
+  testWidgets('play or pause glides to its new place', (tester) async {
+    await _pump(tester);
+    final button = find.byTooltip('إيقاف مؤقت');
+    Offset shown() => tester.getCenter(button);
+    final from = shown();
+    await tester.dragFrom(const Offset(200, 500), const Offset(0, -400));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 90));
+    final between = shown();
+    await _settle(tester);
+    final to = shown();
+    // On its way: well clear of both ends.
+    expect((to - from).distance, greaterThan(40));
+    expect((between - from).distance, greaterThan(20));
+    expect((between - to).distance, greaterThan(20));
+  });
 }

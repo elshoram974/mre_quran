@@ -69,6 +69,8 @@ class PlayerPlayPause extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final iconSize = size > AppTokens.playButton
         ? AppTokens.iconMedium * 2
+        : size < AppTokens.minTarget
+        ? AppTokens.iconMedium
         : AppTokens.iconMedium + AppTokens.spaceSmall;
     return IconButton.filled(
       tooltip: loading
@@ -76,7 +78,13 @@ class PlayerPlayPause extends ConsumerWidget {
           : playing
           ? l10n.recBarPause
           : l10n.recBarPlay,
-      style: playerPlayStyle(scheme, size),
+      // Smaller than a touch target, it is drawn that small: the room around
+      // it still takes the tap, and a ring around it shows.
+      style: size < AppTokens.minTarget
+          ? playerPlayStyle(scheme, size).copyWith(
+              padding: const WidgetStatePropertyAll(EdgeInsetsDirectional.zero),
+            )
+          : playerPlayStyle(scheme, size),
       onPressed: loading
           ? null
           : playing

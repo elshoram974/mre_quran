@@ -23,8 +23,9 @@ import '../../features/recitation/presentation/mini_player.dart';
 /// its state. It slides in and out, at once when animations are off or the
 /// keyboard comes.
 ///
-/// It folds to a small pill while the page is read down, and is full again as
-/// soon as it is scrolled up (D-249). The page's room stays that of the full
+/// It folds to a small pill while the page is read down, and is full again
+/// when it is scrolled up (D-249), each only after the page has moved a little
+/// that way, so a finger settling on the page does not set it off. The page's room stays that of the full
 /// player, so nothing under it is laid out again.
 class MiniPlayerLayer extends ConsumerStatefulWidget {
   /// Creates the layer over [child], the tabs.
@@ -106,7 +107,10 @@ class _MiniPlayerLayerState extends ConsumerState<MiniPlayerLayer>
   @override
   void didUpdateWidget(MiniPlayerLayer oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.page != widget.page) _compact = false;
+    if (oldWidget.page != widget.page) {
+      _compact = false;
+      _travel = 0;
+    }
   }
 
   bool _compact = false;
@@ -114,23 +118,41 @@ class _MiniPlayerLayerState extends ConsumerState<MiniPlayerLayer>
   // Whether the player is on the page, so its scrolling is its business.
   bool _shown = false;
 
+  // The way the person is scrolling, and how far the page has gone that way.
+  ScrollDirection _way = ScrollDirection.idle;
+  double _travel = 0;
+
   bool _onScroll(ScrollNotification scroll) {
     final metrics = scroll.metrics;
     if (!_shown || metrics.axis != Axis.vertical) return false;
     var compact = _compact;
     if (scroll is UserScrollNotification) {
-      if (scroll.direction == ScrollDirection.reverse) {
-        // A screen reader keeps every control.
-        compact =
-            metrics.maxScrollExtent > 0 &&
-            !MediaQuery.accessibleNavigationOf(context);
-      } else if (scroll.direction == ScrollDirection.forward) {
-        compact = false;
+      // Turning back starts the count again.
+      if (scroll.direction != ScrollDirection.idle &&
+          scroll.direction != _way) {
+        _way = scroll.direction;
+        _travel = 0;
       }
-    } else if ((scroll is ScrollUpdateNotification ||
-            scroll is ScrollEndNotification) &&
-        metrics.pixels <= metrics.minScrollExtent) {
-      compact = false;
+    } else if (scroll is ScrollUpdateNotification ||
+        scroll is ScrollEndNotification) {
+      if (metrics.pixels <= metrics.minScrollExtent) {
+        compact = false;
+        _travel = 0;
+      } else if (scroll is ScrollUpdateNotification && !metrics.outOfRange) {
+        // Not the bounce at an end, which goes the other way by itself.
+        final delta = scroll.scrollDelta ?? 0;
+        if (_way == ScrollDirection.reverse && delta > 0) {
+          _travel += delta;
+          // A screen reader keeps every control.
+          if (_travel >= AppTokens.playerFoldDrag &&
+              !MediaQuery.accessibleNavigationOf(context)) {
+            compact = true;
+          }
+        } else if (_way == ScrollDirection.forward && delta < 0) {
+          _travel -= delta;
+          if (_travel >= AppTokens.playerUnfoldDrag) compact = false;
+        }
+      }
     }
     if (compact != _compact) setState(() => _compact = compact);
     return false;

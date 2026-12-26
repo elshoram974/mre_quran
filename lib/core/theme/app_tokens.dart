@@ -223,6 +223,12 @@ abstract final class AppTokens {
   /// The play and pause button of the recitation bar.
   static const double playButton = 56;
 
+  /// How far a page is scrolled down before the mini player folds.
+  static const double playerFoldDrag = 64;
+
+  /// How far it is scrolled back up before the mini player is full again.
+  static const double playerUnfoldDrag = 40;
+
   /// Least height of the mini player.
   static const double miniPlayerHeight = 64;
 

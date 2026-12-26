@@ -243,10 +243,13 @@
   "adhkarSections": "Sections",
   "adhkarFavoriteAdd": "Add to favourites",
   "adhkarFavoriteRemove": "Remove from favourites",
-  "adhkarListCount": "{count} lists",
+  "adhkarListCount": "{count, plural, =1{{formatted} list} other{{formatted} lists}}",
   "@adhkarListCount": {
     "placeholders": {
       "count": {
+        "type": "int"
+      },
+      "formatted": {
         "type": "String"
       }
     }
