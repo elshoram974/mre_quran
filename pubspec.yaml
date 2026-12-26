@@ -111,6 +111,8 @@ flutter:
     - assets/prayer_guide/
     - assets/arbaeen/
     - assets/prayer_hadith/
+    # The pictures of the Tools tab, drawn by tool/build_tool_art.py.
+    - assets/tools/
     - assets/adhan/
     - assets/reminders/
     # The privacy policy as hosted, for a first launch offline (D-132).

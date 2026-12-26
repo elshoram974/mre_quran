@@ -2,7 +2,7 @@
 
 ## Toolchain
 
-- Use the latest stable Flutter (3.50.0, Dart 3.14.0) on the PATH. No FVM or other version manager.
+- Use the latest stable Flutter (3.50.2, Dart 3.14.2, the version CI pins) on the PATH. No FVM or other version manager.
 - Run `flutter pub get` after a dependency change.
 - Run `dart format --output=none --set-exit-if-changed lib test`.
 - Run `flutter analyze` and `python3 tool/affected_tests.py --base HEAD --run` (the tests of what changed, D-160)
@@ -44,6 +44,21 @@
 - Only commit checked, immutable source files with a documented provenance and SHA-256.
 - Keep derived search keys separate from verbatim Quran text.
 - Do not add images, page scans, fonts, audio, tafsir, or translations without recording source, licence, checksum, and attribution.
+
+## Pictures
+
+The owner's rule: a picture reaches a patched phone as well as a new install.
+
+- A patch ships Dart only. So every picture the app adds is an asset (`assets/<feature>/`) **and** a drawing in Dart
+  of the same motif in `lib/core/fallback_assets/`, shown where the installed app does not have the asset. Show it
+  with `AppArt` (or ask `bundledAssetsProvider`, never assume the file is there).
+- Draw both from one source where possible (`tool/build_tool_art.py` writes the compiled picture, the Dart drawing, the colours
+  and `docs/ART_SOURCES.md`), so they cannot drift. Never edit the generated files by hand.
+- Record source, licence and SHA-256, and test both paths: the asset is there, and it is not.
+- After adding or changing a picture, send the owner screenshots of the whole screen with the assets and with the
+  drawings, light and dark.
+- A patch with a new asset needs `allow_asset_diffs` in `patch.yml`; the asset itself arrives with the next store
+  release.
 
 ## Platforms and stores
 

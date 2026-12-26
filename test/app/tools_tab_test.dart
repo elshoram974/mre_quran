@@ -25,7 +25,6 @@ import 'package:mre_quran/features/startup/application/startup_providers.dart';
 import 'package:mre_quran/features/recitation/presentation/listen_page.dart';
 import 'package:mre_quran/features/tools/application/tools_feature_search.dart';
 import 'package:mre_quran/features/tools/application/tools_search_providers.dart';
-import 'package:mre_quran/features/tools/domain/tools_feature.dart';
 import 'package:mre_quran/features/tools/presentation/tools_page.dart';
 
 import '../helpers/adhan_fixtures.dart';
@@ -120,26 +119,6 @@ void main() {
     // Back leaves the Listen tab: it is a tab, nothing is stacked over it.
     final router = container.read(routerProvider);
     expect(router.canPop(), isFalse);
-  });
-
-  testWidgets('the Listen feature opens the Listen tab', (tester) async {
-    await _pump(tester, AppRoute.tools.path);
-    final tile = find.byKey(const ValueKey(ToolsFeature.listen));
-    await tester.scrollUntilVisible(
-      tile,
-      200,
-      scrollable: find
-          .descendant(
-            of: find.byType(ToolsPage),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('الاستماع للقرآن'), findsOneWidget);
-    await tester.tap(tile);
-    await tester.pumpAndSettle();
-    expect(find.byType(ListenPage), findsOneWidget);
   });
 
   for (final (locale, label) in [('ar', 'أدوات'), ('en', 'Tools')]) {

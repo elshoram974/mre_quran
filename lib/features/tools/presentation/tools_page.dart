@@ -5,9 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../../../core/features/app_feature.dart';
 import '../../../core/features/features_provider.dart';
 import '../../../app/router.dart';
+import '../../../core/fallback_assets/art_colors.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_art.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_search_button.dart';
 import '../../../core/widgets/app_section_header.dart';
@@ -35,39 +37,27 @@ class ToolsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final features = ref.watch(featuresProvider);
-    final scheme = Theme.of(context).colorScheme;
-    // One colour for each heading, so a tile is found by its group too.
-    final prayer = ToolTint(
-      paper: scheme.tertiaryContainer,
-      ink: scheme.onTertiaryContainer,
-      accent: scheme.tertiary,
-    );
-    final dhikr = ToolTint(
-      paper: scheme.primaryContainer,
-      ink: scheme.onPrimaryContainer,
-      accent: scheme.primary,
-    );
-    final learning = ToolTint(
-      paper: scheme.secondaryContainer,
-      ink: scheme.onSecondaryContainer,
-      accent: scheme.secondary,
-    );
-    Widget? feature(ToolsFeature it, ToolPicture picture, ToolTint tint) =>
+    // One disc for each heading, so a tile is found by its group too.
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final prayer = dark ? ArtColors.discPrayerDark : ArtColors.discPrayer;
+    final dhikr = dark ? ArtColors.discDhikrDark : ArtColors.discDhikr;
+    final learning = dark ? ArtColors.discLearningDark : ArtColors.discLearning;
+    Widget? feature(ToolsFeature it, ToolPicture picture, Color disc) =>
         features.has(it.appFeature)
         ? _GridTile(
             key: ValueKey(it),
             picture: picture,
-            tint: tint,
+            disc: disc,
             label: it.title(l10n),
             onTap: () => it.open(context),
           )
         : null;
-    Widget? section(ToolsSection it, ToolPicture picture, ToolTint tint) =>
+    Widget? section(ToolsSection it, ToolPicture picture, Color disc) =>
         it.allowedBy(features)
         ? _GridTile(
             key: ValueKey(it),
             picture: picture,
-            tint: tint,
+            disc: disc,
             label: it.label(l10n),
             onTap: () => context.push(it.route.path),
           )
@@ -160,13 +150,13 @@ class _GridTile extends StatelessWidget {
   const _GridTile({
     super.key,
     required this.picture,
-    required this.tint,
+    required this.disc,
     required this.label,
     required this.onTap,
   });
 
   final ToolPicture picture;
-  final ToolTint tint;
+  final Color disc;
   final String label;
   final VoidCallback onTap;
 
@@ -185,7 +175,12 @@ class _GridTile extends StatelessWidget {
       onTap: onTap,
       child: Column(
         children: [
-          ToolArt(picture, tint: tint, size: AppTokens.badgeLarge),
+          AppArt(
+            asset: picture.asset,
+            draw: picture.draw,
+            disc: disc,
+            size: AppTokens.badgeLarge,
+          ),
           const SizedBox(height: AppTokens.spaceSmall),
           Text(
             label,
