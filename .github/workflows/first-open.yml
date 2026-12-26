@@ -17,9 +17,9 @@ jobs:
       matrix:
         include:
           - name: store
-            ref: ff44268a
+            ref: ff44268a8ad26c6e6caebd667345ba208ba2bfcc
           - name: main
-            ref: aaae3c97
+            ref: aaae3c9737f8c7a3a0b3bfb76476b88f664cfce2
     steps:
       - uses: actions/checkout@v7
         with:
@@ -92,7 +92,9 @@ jobs:
         run: |
           git config user.name ci && git config user.email ci@localhost
           git checkout -q origin/main
-          git merge -q --no-edit origin/claude/guide-buttons
+          # Both branches add to the end of the decisions: keep both.
+          echo 'docs/DECISIONS.md merge=union' >> .git/info/attributes
+          git merge -q --no-edit origin/claude/player-press
           git merge -q --no-edit origin/claude/alarm-notice
       - uses: subosito/flutter-action@v2
         with:
