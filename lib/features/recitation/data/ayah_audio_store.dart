@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:path_provider/path_provider.dart';
 
@@ -592,9 +593,6 @@ class FileAyahAudioStore implements AyahAudioStore {
     }
   }
 
-  static String _baseName(String path) =>
-      path.substring(path.lastIndexOf(RegExp(r'[/\\]')) + 1);
-
   static int _bytes(List<_Entry> entries) =>
       entries.fold(0, (sum, entry) => sum + entry.bytes);
 
@@ -607,33 +605,45 @@ class FileAyahAudioStore implements AyahAudioStore {
   Future<List<_Entry>> _entries({String? reciterId}) async {
     if (reciterId != null) _checked(reciterId);
     final root = await _folder;
-    if (!await root.exists()) return const [];
-    final entries = <_Entry>[];
-    await for (final folder in root.list()) {
-      if (folder is! Directory) continue;
-      final id = _baseName(folder.path);
-      if (reciterId != null && id != reciterId) continue;
-      await for (final entity in folder.list()) {
-        if (entity is! File) continue;
-        final clip = AyahClip.parseFileName(id, _baseName(entity.path));
-        if (clip == null) continue;
-        final stat = await entity.stat();
-        if (stat.type == FileSystemEntityType.notFound) continue;
-        entries.add(
-          _Entry(
-            reciterId: id,
-            surah: clip.surah,
-            ayah: clip.ayah,
-            file: entity,
-            bytes: stat.size,
-            modified: stat.modified,
-          ),
-        );
-      }
-    }
-    return entries;
+    return Isolate.run(_walk(root.path, reciterId));
   }
 }
+
+String _baseName(String path) =>
+    path.substring(path.lastIndexOf(RegExp(r'[/\\]')) + 1);
+
+/// The walk of the saved files under [root], as work for another isolate: with
+/// many reciters kept it is tens of thousands of files, never read on the
+/// screen's thread. A function of its own, so that it holds only what it is
+/// given.
+List<_Entry> Function() _walk(String root, String? reciterId) => () {
+  final folder = Directory(root);
+  if (!folder.existsSync()) return const [];
+  final entries = <_Entry>[];
+  for (final child in folder.listSync()) {
+    if (child is! Directory) continue;
+    final id = _baseName(child.path);
+    if (reciterId != null && id != reciterId) continue;
+    for (final entity in child.listSync()) {
+      if (entity is! File) continue;
+      final clip = AyahClip.parseFileName(id, _baseName(entity.path));
+      if (clip == null) continue;
+      final stat = entity.statSync();
+      if (stat.type == FileSystemEntityType.notFound) continue;
+      entries.add(
+        _Entry(
+          reciterId: id,
+          surah: clip.surah,
+          ayah: clip.ayah,
+          file: entity,
+          bytes: stat.size,
+          modified: stat.modified,
+        ),
+      );
+    }
+  }
+  return entries;
+};
 
 /// One saved ayah file.
 class _Entry {
