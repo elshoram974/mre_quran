@@ -14,7 +14,7 @@ name: Release & Deploy
 
 on:
   pull_request:
-    branches: [main, production]
+    branches: [production]
   push:
     branches: [production]
   workflow_dispatch:
