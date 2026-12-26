@@ -43,12 +43,13 @@ internal object PrayerAlarmScheduler {
     const val SNOOZE_STOP_ACTION = "net.mrecode.mre_quran.PRAYER_ALARM_SNOOZE_STOP"
 
     /**
-     * A channel of low importance: the notice has its icon in the status bar and
-     * makes no sound and no banner. Of the lowest, some phones hid it altogether.
+     * A channel of the usual importance: the notice has its icon in the status bar
+     * and the phone's notification sound, and no banner over the screen. Of the
+     * lowest, some phones hid it altogether.
      * A channel's importance cannot be changed once made, so this has its own id,
      * and the ones before it are removed.
      */
-    private const val NOTICE_CHANNEL = "prayer_alarm_upcoming_low"
+    private const val NOTICE_CHANNEL = "prayer_alarm_upcoming_heard"
     private val OLD_NOTICE_CHANNELS = listOf("prayer_alarm_upcoming", "prayer_alarm_upcoming_quiet")
     private const val NOTICE_TAG = "prayer_alarm_upcoming"
     private const val SKIPPED_PREFERENCES = "prayer_alarm_skipped"
@@ -86,7 +87,7 @@ internal object PrayerAlarmScheduler {
     /**
      * Replaces every alarm with [alarms] (a JSON array) sharing [config]. A
      * ring the person skipped stays skipped. A ring that carries a `noticeAt`
-     * (and a `noticeBody`) also gets a quiet notice at that moment, which goes
+     * (and a `noticeBody`) also gets a notice at that moment, which goes
      * when the ring comes, is skipped, hidden, switched off or deleted; one already
      * inside its window is shown now.
      */
@@ -235,7 +236,7 @@ internal object PrayerAlarmScheduler {
     private fun skippedPreferences(context: Context) = BootSafeStorage.preferences(context, SKIPPED_PREFERENCES)
 
     /**
-     * Shows the quiet notice «upcoming alarm» of [entry] with a Skip button and a Hide button;
+     * Shows the notice «upcoming alarm» of [entry] with a Skip button and a Hide button;
      * it times out at the ring. Returns whether it is shown (not when the ring
      * has come, the person hid this notice, or the phone allows no notifications).
      *
@@ -255,7 +256,7 @@ internal object PrayerAlarmScheduler {
                 NotificationChannel(
                     NOTICE_CHANNEL,
                     config.optString("channelName", "Prayer alarms"),
-                    NotificationManager.IMPORTANCE_LOW,
+                    NotificationManager.IMPORTANCE_DEFAULT,
                 ),
             )
         }
@@ -272,11 +273,10 @@ internal object PrayerAlarmScheduler {
                 .setContentTitle(config.optString("noticeTitle", "Upcoming alarm"))
                 .setContentText(entry.optString("body"))
                 .setCategory(NotificationCompat.CATEGORY_EVENT)
-                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setWhen(came)
                 .setShowWhen(true)
-                .setSilent(true)
                 .setOnlyAlertOnce(true)
                 .setTimeoutAfter(left)
                 .setContentIntent(show(context))
