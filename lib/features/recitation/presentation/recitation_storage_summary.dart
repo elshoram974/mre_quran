@@ -18,17 +18,24 @@ String readingName(BuildContext context, String readingId) {
 /// The total space used, with a bar of how it splits by reading.
 class RecitationStorageSummary extends ConsumerWidget {
   /// Creates the card for [storage].
-  const RecitationStorageSummary({super.key, required this.storage});
+  const RecitationStorageSummary({
+    super.key,
+    required this.storage,
+    this.heard = 0,
+  });
 
   /// What is saved.
   final RecitationStorage storage;
+
+  /// What was heard and kept, apart from the saved files.
+  final int heard;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final digits = ref.watch(displayDigitsFormatterProvider);
-    final total = formatStorageSize(l10n, storage.totalBytes, digits);
+    final total = formatStorageSize(l10n, storage.totalBytes + heard, digits);
     final readings = storage.readingIds;
     final colors = _segmentColors(theme.colorScheme);
     return AppCard(
@@ -54,6 +61,8 @@ class RecitationStorageSummary extends ConsumerWidget {
                 height: AppTokens.spaceMedium,
                 child: Row(
                   key: const ValueKey('recStorageSplit'),
+                  // A bare colour has no height of its own.
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     for (var i = 0; i < readings.length; i++)
                       if (storage.bytesOfReading(readings[i]) > 0)
@@ -61,6 +70,13 @@ class RecitationStorageSummary extends ConsumerWidget {
                           flex: storage.bytesOfReading(readings[i]),
                           child: ColoredBox(color: colors[i % colors.length]),
                         ),
+                    if (heard > 0)
+                      Expanded(
+                        flex: heard,
+                        child: ColoredBox(
+                          color: colors[readings.length % colors.length],
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -76,6 +92,13 @@ class RecitationStorageSummary extends ConsumerWidget {
                     label:
                         '${readingName(context, readings[i])} · '
                         '${formatStorageSize(l10n, storage.bytesOfReading(readings[i]), digits)}',
+                  ),
+                if (heard > 0)
+                  _LegendDot(
+                    color: colors[readings.length % colors.length],
+                    label:
+                        '${l10n.recHeardTitle} · '
+                        '${formatStorageSize(l10n, heard, digits)}',
                   ),
               ],
             ),

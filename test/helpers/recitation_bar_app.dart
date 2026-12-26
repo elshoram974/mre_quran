@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
@@ -54,6 +55,7 @@ Future<RecitationBarHarness> pumpRecitationBar(
   bool dense = false,
   RecitationPrefs prefs = const RecitationPrefs(),
   Widget Function(BuildContext context)? body,
+  List<Override> overrides = const <Override>[],
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -89,6 +91,7 @@ Future<RecitationBarHarness> pumpRecitationBar(
       printedEditionProvider.overrideWithValue(edition),
       clipMapProvider.overrideWith((ref) => ClipMap.identity),
       networkKindProvider.overrideWithValue(() async => NetworkKind.wifi),
+      ...overrides,
     ],
   );
   addTearDown(container.dispose);

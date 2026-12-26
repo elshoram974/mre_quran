@@ -4012,3 +4012,15 @@ The owner's requests.
   nothing says where its file would be cut.
 - **Cost:** Abdul Basit's surah files are 32 kb/s (his ayah files are 192), Al-Hudhaify's and Al-Muaiqly's 64.
 
+
+## D-256: the space limit covers what is heard too, and a full phone is said
+
+- **Asked** (2026-12-26): every case of space: the limit in the settings reached, and a phone with none left.
+- **Decision:** one limit covers the saved files and what the player keeps of what is heard (D-253). The player
+  takes the limit itself and drops what was heard longest ago; the saved files get what it leaves. Downloads are
+  still never removed and do not count. The storage page shows what was heard, in the total and on its own row, and
+  deletes it with the rest (by surah, by reciter, the old ones, all).
+- **The phone:** the player keeps nothing once less than 200 MB is free and plays on by streaming; this is said once
+  in a session. An ayah file that cannot be written is streamed, not shown as a failure. A download larger than the
+  room left (less 100 MB) is not begun, and says both sizes; one that fills the phone stops as "out of space".
+- **Not on other platforms:** only Android and iOS tell the free space; elsewhere nothing is said or held back.

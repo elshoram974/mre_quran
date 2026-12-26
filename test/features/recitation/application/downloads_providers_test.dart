@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/core/downloads/download_job.dart';
 import 'package:mre_quran/core/remote_config/remote_values.dart';
@@ -9,6 +10,7 @@ import 'package:mre_quran/features/recitation/application/downloads_providers.da
 import 'package:mre_quran/features/recitation/application/recitation_providers.dart';
 import 'package:mre_quran/features/recitation/application/recitation_storage_providers.dart';
 import 'package:mre_quran/features/recitation/data/downloads_repository.dart';
+import 'package:mre_quran/features/recitation/data/ayah_clip_url.dart';
 import 'package:mre_quran/features/recitation/data/reciters_catalogue.dart';
 import 'package:mre_quran/features/recitation/domain/audio_download.dart';
 import 'package:mre_quran/features/recitation/domain/recitation_item.dart';
@@ -17,6 +19,8 @@ import 'package:mre_quran/features/settings/application/settings_provider.dart';
 import '../../../helpers/fake_audio_downloader.dart';
 import '../../../helpers/fake_ayah_audio_store.dart';
 import '../../../helpers/fake_quran_metadata_source.dart';
+import '../../../helpers/fake_heard_audio.dart';
+import '../../../helpers/memory_recitation_prefs_repository.dart';
 import '../../../helpers/memory_settings_repository.dart';
 import '../../../helpers/per_ayah_reciters.dart';
 
@@ -41,9 +45,10 @@ void main() {
   late _Switch mirrors;
   late _Job job;
 
-  ProviderContainer container() {
+  ProviderContainer container([List<Override> more = const []]) {
     final c = ProviderContainer(
       overrides: [
+        ...more,
         ayahAudioStoreProvider.overrideWithValue(store),
         audioDownloaderProvider.overrideWithValue(downloader),
         downloadJobProvider.overrideWithValue(job),
@@ -448,6 +453,64 @@ void main() {
     expect(await store.savedFiles(reciter.id), isNot(contains((114, 1))));
     await c.read(recitationStorageActionsProvider).deleteSurah(reciter.id, 112);
     expect(c.read(downloadsProvider).requireValue.entries, isEmpty);
+  });
+
+  group('with what was heard kept too', () {
+    final voice = RecitersCatalogue.byId('qalon-hudhaify')!;
+    late FakeHeardAudio heard;
+
+    ProviderContainer withHeard() => container([
+      heardAudioProvider.overrideWithValue(heard),
+      recitationPrefsRepositoryProvider.overrideWithValue(
+        MemoryRecitationPrefsRepository(),
+      ),
+    ]);
+
+    setUp(() => heard = FakeHeardAudio());
+
+    test('the limit on the space is on both together', () async {
+      heard.keep(surahRecordingUri(voice, 112), bytes: 1024);
+      final c = withHeard();
+      final cap = (await c.read(recitationPrefsProvider.future))
+          .storageCapBytes;
+      final keeper = c.read(recitationStorageKeeperProvider);
+      expect(await keeper.capBytes(), cap - 1024);
+      // More heard than the limit: the saved files get no room.
+      heard.keep(surahRecordingUri(voice, 113), bytes: cap);
+      expect(await keeper.capBytes(), 1);
+    });
+
+    test('deleting a surah or a reciter forgets what was heard', () async {
+      heard
+        ..keep(surahRecordingUri(voice, 112))
+        ..keep(surahRecordingUri(voice, 113))
+        ..keep(Uri.parse('https://example.test/other.mp3'));
+      final actions = withHeard().read(recitationStorageActionsProvider);
+      await actions.deleteSurah(voice.id, 112);
+      expect(
+        heard.kept.map((r) => r.url),
+        isNot(contains(surahRecordingUri(voice, 112))),
+      );
+      expect(heard.kept, hasLength(2));
+      await actions.deleteReciter(voice.id);
+      expect(heard.kept.single.url.host, 'example.test');
+    });
+
+    test('cleaning up removes what was not heard for a month', () async {
+      final now = DateTime.now();
+      heard
+        ..keep(
+          surahRecordingUri(voice, 112),
+          bytes: 100,
+          at: now.subtract(const Duration(days: 40)),
+        )
+        ..keep(surahRecordingUri(voice, 113), bytes: 7, at: now);
+      final freed = await withHeard()
+          .read(recitationStorageActionsProvider)
+          .cleanOld();
+      expect(freed, 100);
+      expect(heard.kept.single.bytes, 7);
+    });
   });
 
   test('the saved entries survive their text, and bad ones are dropped', () {

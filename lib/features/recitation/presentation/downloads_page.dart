@@ -118,7 +118,10 @@ class _DownloadCard extends ConsumerWidget {
       DownloadStatus.waiting => l10n.dlStatusWaiting(percent),
       DownloadStatus.paused => l10n.dlStatusPaused(percent),
       DownloadStatus.failed => l10n.dlStatusFailed(percent),
+      DownloadStatus.noSpace => l10n.dlStatusNoSpace(percent),
     };
+    final stopped =
+        status == DownloadStatus.failed || status == DownloadStatus.noSpace;
     // A surah's recording is tens of megabytes: what the entry keeps is said.
     final keptBytes =
         (RecitersCatalogue.byId(entry.reciterId)?.isSurahRecording ?? false)
@@ -191,15 +194,10 @@ class _DownloadCard extends ConsumerWidget {
                         value: _Action.pause,
                         child: Text(l10n.dlPause),
                       ),
-                    if (status == DownloadStatus.paused ||
-                        status == DownloadStatus.failed)
+                    if (status == DownloadStatus.paused || stopped)
                       PopupMenuItem(
                         value: _Action.resume,
-                        child: Text(
-                          status == DownloadStatus.failed
-                              ? l10n.dlRetry
-                              : l10n.dlResume,
-                        ),
+                        child: Text(stopped ? l10n.dlRetry : l10n.dlResume),
                       ),
                     PopupMenuItem(
                       value: _Action.delete,
@@ -242,8 +240,7 @@ class _DownloadCard extends ConsumerWidget {
                     onPressed: () => _run(context, ref, _Action.pause, name),
                     icon: const Icon(Icons.pause_rounded),
                   )
-                else if (status == DownloadStatus.paused ||
-                    status == DownloadStatus.failed)
+                else if (status == DownloadStatus.paused || stopped)
                   IconButton(
                     tooltip: l10n.dlResumeName(name),
                     onPressed: () => _run(context, ref, _Action.resume, name),

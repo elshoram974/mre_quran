@@ -3,10 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/features/recitation/application/recitation_providers.dart';
 import 'package:mre_quran/features/recitation/application/recitation_storage_providers.dart';
+import 'package:mre_quran/features/recitation/data/ayah_clip_url.dart';
+import 'package:mre_quran/features/recitation/data/reciters_catalogue.dart';
 import 'package:mre_quran/features/recitation/presentation/listen_page.dart';
 import 'package:mre_quran/features/recitation/presentation/recitation_storage_page.dart';
 
 import '../../../helpers/fake_ayah_audio_store.dart';
+import '../../../helpers/fake_heard_audio.dart';
 import '../../../helpers/listen_page_app.dart';
 import '../../../helpers/per_ayah_reciters.dart';
 
@@ -93,6 +96,34 @@ void main() {
     expect(_text('تُحفظ الآية تلقائيًا عند سماعها'), findsOneWidget);
     expect(find.byKey(const ValueKey('recStorageDeleteAll')), findsNothing);
     expect(find.byKey(const ValueKey('recStorageCap')), findsOneWidget);
+  });
+
+  testWidgets('what was heard is shown with its size, and can be deleted', (
+    tester,
+  ) async {
+    final heard = FakeHeardAudio()
+      ..keep(
+        surahRecordingUri(RecitersCatalogue.byId('qalon-hudhaify')!, 112),
+        bytes: 7 * _mb,
+      );
+    await pumpListenPage(
+      tester,
+      store: FakeAyahAudioStore(),
+      home: const RecitationStoragePage(),
+      overrides: [heardAudioProvider.overrideWithValue(heard)],
+    );
+    await settle(tester);
+    expect(find.text('ما استمعت إليه'), findsOneWidget);
+    // In the total, in its part of it, and on its own row.
+    expect(_text('٧ ميجا'), findsNWidgets(3));
+    expect(_text('لا توجد تلاوات محفوظة بعد'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('recStorageHeard')));
+    await settle(tester);
+    await tester.tap(find.text('حذف').last);
+    await settle(tester);
+    expect(heard.kept, isEmpty);
+    expect(find.byKey(const ValueKey('recStorageHeard')), findsNothing);
+    await tester.pump(const Duration(seconds: 5));
   });
 
   testWidgets('a failure reads as an error with retry', (tester) async {

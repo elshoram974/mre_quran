@@ -42,11 +42,16 @@ final ayahAudioFetcherProvider = Provider<AyahAudioFetcher>(
   ),
 );
 
+/// What the player keeps of what was heard (D-253). Tests override it.
+final heardAudioProvider = Provider<HeardAudio>(
+  (ref) => const PlayerHeardAudio(),
+);
+
 /// The ayah recordings kept on the phone. Tests override it.
 final ayahAudioStoreProvider = Provider<AyahAudioStore>(
   (ref) => FileAyahAudioStore(
     fetcher: ref.watch(ayahAudioFetcherProvider),
-    onDeleteAll: HeardAudio.clear,
+    onDeleteAll: ref.watch(heardAudioProvider).clear,
   ),
 );
 

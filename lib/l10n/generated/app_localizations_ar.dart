@@ -5007,6 +5007,25 @@ class AppLocalizationsAr extends AppLocalizations {
   String get recStorageCapNone => 'بلا حد';
 
   @override
+  String get recHeardTitle => 'ما استمعت إليه';
+
+  @override
+  String recHeardHint(String size) {
+    return '$size · يُحفظ تلقائيًا ليُعاد بلا إنترنت';
+  }
+
+  @override
+  String get recHeardClearTitle => 'حذف ما حُفظ من الاستماع؟';
+
+  @override
+  String get recHeardClearMessage =>
+      'يُجلب من جديد عند الاستماع. ما حمّلته يبقى.';
+
+  @override
+  String get recLowSpace =>
+      'مساحة الهاتف قليلة: التلاوة تعمل، لكن لا يُحفظ ما تستمع إليه.';
+
+  @override
   String get recStorageCleanTitle => 'تنظيف القديم';
 
   @override
@@ -5184,6 +5203,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get dlOffline => 'لا يوجد اتصال بالإنترنت. اتصل ثم حمّل.';
 
   @override
+  String dlNoSpace(String size, String free) {
+    return 'مساحة الهاتف لا تكفي: التحميل نحو $size والمتاح $free.';
+  }
+
+  @override
   String dlConfirmTitle(String size) {
     return 'تحميل نحو $size؟';
   }
@@ -5222,6 +5246,11 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String dlStatusFailed(String percent) {
     return 'لم يكتمل · $percent٪. تأكد من الإنترنت ثم أعد المحاولة.';
+  }
+
+  @override
+  String dlStatusNoSpace(String percent) {
+    return 'لم يكتمل · $percent٪. مساحة الهاتف امتلأت: أفرغ بعضها ثم أعد المحاولة.';
   }
 
   @override

@@ -51,7 +51,10 @@ class RecitationStoragePage extends ConsumerWidget {
       body = Builder(
         builder: (context) => RefreshIndicator(
           edgeOffset: MediaQuery.paddingOf(context).top,
-          onRefresh: () => ref.refresh(recitationStorageProvider.future),
+          onRefresh: () {
+            ref.invalidate(heardBytesProvider);
+            return ref.refresh(recitationStorageProvider.future);
+          },
           child: _Content(storage: data, padding: padding),
         ),
       );
@@ -76,11 +79,13 @@ class _Content extends ConsumerWidget {
     final l10n = context.l10n;
     final playing = ref.watch(playingReciterIdsProvider);
     final readings = storage.readingIds;
+    final heard = ref.watch(heardBytesProvider).value ?? 0;
+    final empty = storage.isEmpty && heard == 0;
     return ListView(
       padding: padding,
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
-        if (storage.isEmpty)
+        if (empty)
           SizedBox(
             height: AppTokens.emptyStateHeight,
             child: EmptyState(
@@ -90,7 +95,7 @@ class _Content extends ConsumerWidget {
             ),
           )
         else ...[
-          RecitationStorageSummary(storage: storage),
+          RecitationStorageSummary(storage: storage, heard: heard),
           for (final reading in readings) ...[
             const SizedBox(height: AppTokens.spaceSection),
             AppSectionHeader(title: readingName(context, reading)),
@@ -104,6 +109,10 @@ class _Content extends ConsumerWidget {
             ],
           ],
         ],
+        if (heard > 0) ...[
+          const SizedBox(height: AppTokens.spaceMedium),
+          RecitationStorageHeard(bytes: heard),
+        ],
         const SizedBox(height: AppTokens.spaceMedium),
         AppTileCard(
           key: const ValueKey('recStorageDownloads'),
@@ -115,12 +124,12 @@ class _Content extends ConsumerWidget {
         ),
         const SizedBox(height: AppTokens.spaceMedium),
         const RecitationStorageLimit(),
-        if (!storage.isEmpty) ...[
+        if (!empty) ...[
           const SizedBox(height: AppTokens.spaceMedium),
           const RecitationStorageClean(),
           const SizedBox(height: AppTokens.spaceSection),
           AppSectionHeader(title: l10n.recStorageDangerTitle),
-          RecitationStorageDeleteAll(storage: storage),
+          RecitationStorageDeleteAll(storage: storage, heard: heard),
         ],
       ],
     );

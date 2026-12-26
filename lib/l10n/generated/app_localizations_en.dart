@@ -5018,6 +5018,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recStorageCapNone => 'No limit';
 
   @override
+  String get recHeardTitle => 'Kept from listening';
+
+  @override
+  String recHeardHint(String size) {
+    return '$size · kept on its own, to play again with no internet';
+  }
+
+  @override
+  String get recHeardClearTitle => 'Delete what was kept from listening?';
+
+  @override
+  String get recHeardClearMessage =>
+      'It is fetched again when you listen. Downloads stay.';
+
+  @override
+  String get recLowSpace =>
+      'Little space is left on the phone: the recitation plays, but what you hear is not kept.';
+
+  @override
   String get recStorageCleanTitle => 'Clean up old recitation';
 
   @override
@@ -5195,6 +5214,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dlOffline => 'No internet. Connect, then download.';
 
   @override
+  String dlNoSpace(String size, String free) {
+    return 'Not enough space on the phone: the download is about $size and $free are free.';
+  }
+
+  @override
   String dlConfirmTitle(String size) {
     return 'Download about $size?';
   }
@@ -5234,6 +5258,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String dlStatusFailed(String percent) {
     return 'Not finished · $percent%. Check the internet and try again.';
+  }
+
+  @override
+  String dlStatusNoSpace(String percent) {
+    return 'Not finished · $percent%. The phone is out of space: free some and try again.';
   }
 
   @override

@@ -8215,6 +8215,36 @@ abstract class AppLocalizations {
   /// **'No limit'**
   String get recStorageCapNone;
 
+  /// No description provided for @recHeardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept from listening'**
+  String get recHeardTitle;
+
+  /// No description provided for @recHeardHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} · kept on its own, to play again with no internet'**
+  String recHeardHint(String size);
+
+  /// No description provided for @recHeardClearTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete what was kept from listening?'**
+  String get recHeardClearTitle;
+
+  /// No description provided for @recHeardClearMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'It is fetched again when you listen. Downloads stay.'**
+  String get recHeardClearMessage;
+
+  /// No description provided for @recLowSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Little space is left on the phone: the recitation plays, but what you hear is not kept.'**
+  String get recLowSpace;
+
   /// No description provided for @recStorageCleanTitle.
   ///
   /// In en, this message translates to:
@@ -8497,6 +8527,12 @@ abstract class AppLocalizations {
   /// **'No internet. Connect, then download.'**
   String get dlOffline;
 
+  /// No description provided for @dlNoSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough space on the phone: the download is about {size} and {free} are free.'**
+  String dlNoSpace(String size, String free);
+
   /// No description provided for @dlConfirmTitle.
   ///
   /// In en, this message translates to:
@@ -8550,6 +8586,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not finished · {percent}%. Check the internet and try again.'**
   String dlStatusFailed(String percent);
+
+  /// No description provided for @dlStatusNoSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Not finished · {percent}%. The phone is out of space: free some and try again.'**
+  String dlStatusNoSpace(String percent);
 
   /// No description provided for @dlPause.
   ///

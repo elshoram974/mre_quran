@@ -1,31 +1,108 @@
 import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/diagnostics/app_logger.dart';
 
-/// What the player keeps of the recordings it streams: the parts that were
-/// heard, wherever listening began (D-253). The player reads them from the
-/// phone the next time, and asks the network only for the rest.
-abstract final class HeardAudio {
-  /// The most that is kept. Past it, the recording heard longest ago goes.
-  static const int maxBytes = 1024 * 1024 * 1024;
+/// What is kept of one recording that was streamed.
+typedef HeardRecording = ({
+  Uri url,
+  int bytes,
+  bool complete,
+  DateTime lastUsed,
+});
 
-  /// Turns it on. What is loaded before this is not kept.
-  static Future<void> open() =>
-      _try('open', () => StreamAudioCache.configure(maxBytes: maxBytes));
+/// What the player keeps of the surah recordings it streams: the parts that
+/// were heard, wherever listening began (D-253). The player reads them from
+/// the phone the next time, and asks the network only for the rest.
+abstract interface class HeardAudio {
+  /// Turns it on, keeping at most [capBytes] (0 for no cap), or changes the
+  /// cap. Past it, what was heard longest ago goes.
+  Future<void> configure(int capBytes);
+
+  /// Everything kept.
+  Future<List<HeardRecording>> recordings();
+
+  /// The bytes free on the phone, or null when that cannot be told.
+  Future<int?> freeBytes();
+
+  /// Forgets what is kept of [url], unless it is playing.
+  Future<void> remove(Uri url);
 
   /// Forgets all of it but what is playing.
-  static Future<void> clear() => _try('clear', StreamAudioCache.clear);
+  Future<void> clear();
+}
 
-  /// Runs [action]. Without the cache the recitation still plays, so a failure
-  /// is only noted.
-  static Future<void> _try(String what, Future<void> Function() action) async {
+/// [HeardAudio] kept by the player itself. Where the player has no such cache
+/// every call does nothing: the recitation still plays.
+class PlayerHeardAudio implements HeardAudio {
+  /// Creates it.
+  const PlayerHeardAudio();
+
+  /// Nothing more is kept while the phone has less than this free.
+  static const int minFreeBytes = 200 * 1024 * 1024;
+
+  /// The cap given to the player when the person set none.
+  static const int _noCap = 1 << 50;
+
+  /// Only surah recordings are kept this way: an ayah's file is saved by the
+  /// app itself.
+  static const List<String> _kept = [
+    AppConfig.surahRecordingBase,
+    AppConfig.hostedRecordingBase,
+    '${AppConfig.mediaFallbackBase}recitations/',
+  ];
+
+  @override
+  Future<void> configure(int capBytes) => _try(
+    'open',
+    () => StreamAudioCache.configure(
+      maxBytes: capBytes > 0 ? capBytes : _noCap,
+      minFreeBytes: minFreeBytes,
+      only: _kept,
+    ),
+    null,
+  );
+
+  @override
+  Future<List<HeardRecording>> recordings() => _try('list', () async {
+    final entries = await StreamAudioCache.entries();
+    return <HeardRecording>[
+      for (final e in entries)
+        (
+          url: Uri.parse(e.url),
+          bytes: e.bytes,
+          complete: e.complete,
+          lastUsed: e.lastUsed,
+        ),
+    ];
+  }, const <HeardRecording>[]);
+
+  @override
+  Future<int?> freeBytes() =>
+      _try('free space', StreamAudioCache.freeBytes, null);
+
+  @override
+  Future<void> remove(Uri url) =>
+      _try('remove', () => StreamAudioCache.remove('$url'), null);
+
+  @override
+  Future<void> clear() => _try('clear', StreamAudioCache.clear, null);
+
+  /// Runs [action], giving [otherwise] when the platform cannot: the cache is
+  /// a help, so a failure is only noted.
+  static Future<T> _try<T>(
+    String what,
+    Future<T> Function() action,
+    T otherwise,
+  ) async {
     try {
-      await action();
+      return await action();
     } on MissingPluginException {
       // Nothing is kept on this platform.
     } on PlatformException catch (e) {
       AppLogger.debug('Recitation: heard audio, $what failed (${e.code})');
     }
+    return otherwise;
   }
 }

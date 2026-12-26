@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:just_audio/just_audio.dart';
 import 'package:meta/meta.dart';
 
-import '../data/heard_audio.dart';
+import '../../../core/diagnostics/app_logger.dart';
 import '../domain/clip_skip.dart';
 
 /// Something the engine can play: a saved file or a network address.
@@ -403,8 +403,9 @@ abstract interface class RecitationEngine {
 
 /// [RecitationEngine] over `just_audio`.
 class JustAudioRecitationEngine implements RecitationEngine {
-  /// Creates the engine. [player] is for tests that bring their own.
-  JustAudioRecitationEngine({AudioPlayer? player})
+  /// Creates the engine; [prepare] is awaited before the first recording is
+  /// loaded. [player] is for tests that bring their own.
+  JustAudioRecitationEngine({AudioPlayer? player, this._prepare})
     : _player = player ?? AudioPlayer() {
     _subscriptions
       ..add(_player.positionStream.listen(_onPosition))
@@ -416,8 +417,17 @@ class JustAudioRecitationEngine implements RecitationEngine {
 
   final AudioPlayer _player;
 
-  /// Done when the player keeps what it streams (D-253).
-  late final Future<void> _heard = HeardAudio.open();
+  final Future<void> Function()? _prepare;
+
+  /// Done when the player is ready to load: told what to keep of what it
+  /// streams (D-253). Without that it still plays, so a failure is only noted.
+  late final Future<void> _ready = () async {
+    try {
+      await _prepare?.call();
+    } on Object catch (e, s) {
+      AppLogger.recovered(e, s, 'Recitation could not be prepared');
+    }
+  }();
   final SourceLayout _layout = SourceLayout();
 
   /// The stretches to step over, one list for each source.
@@ -587,7 +597,7 @@ class JustAudioRecitationEngine implements RecitationEngine {
   @override
   Future<void> setSource(RecitationSource source) async {
     final move = ++_moves;
-    await _heard;
+    await _ready;
     // Another load or a stop came while the cache was being opened.
     if (move != _moves) throw const RecitationLoadSuperseded();
     try {

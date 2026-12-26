@@ -356,6 +356,10 @@ class FileAyahAudioStore implements AyahAudioStore {
       } on FileSystemException {
         // The folder is gone; so is the partial.
       }
+      // A full phone is not the server's failure.
+      if (error is FileSystemException && isNoSpace(error)) {
+        throw const AyahAudioException(AyahAudioFailure.storage);
+      }
       throw error is TimeoutException || error is FileSystemException
           ? const AyahAudioException(AyahAudioFailure.network)
           : error;
@@ -660,3 +664,8 @@ class _SharedDownload {
 
   late final Future<File> future;
 }
+
+/// Whether [error] is the disk refusing more: no space left, or the quota
+/// used up (their codes on Android and on iOS).
+bool isNoSpace(FileSystemException error) =>
+    const <int>{28, 69, 122}.contains(error.osError?.errorCode);

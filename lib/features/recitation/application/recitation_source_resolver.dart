@@ -39,6 +39,8 @@ class RecitationSourceResolver {
     this.clipOf,
     this.ayahItemOf,
     this.online,
+    this.keptWhole,
+    this.forgetKept,
     AudioHostHealth? health,
   }) : _health = health ?? AudioHostHealth();
 
@@ -53,6 +55,13 @@ class RecitationSourceResolver {
 
   /// Whether the phone has a connection; taken to have one when not told.
   final Future<bool> Function()? online;
+
+  /// Whether the player kept the whole recording at a given address as it was
+  /// heard.
+  final Future<bool> Function(Uri url)? keptWhole;
+
+  /// Drops what the player kept of the recording at a given address.
+  final Future<void> Function(Uri url)? forgetKept;
 
   final AudioHostHealth _health;
 
@@ -90,6 +99,10 @@ class RecitationSourceResolver {
       (surah, ayah) = _ayahKey(own, basmala: basmala);
     }
     await _store.delete(item.reciterId, surah, ayah);
+    // What was kept of the surah as it was heard may be what is broken.
+    if (item.reciter.isSurahRecording) {
+      await forgetKept?.call(recitationItemUri(item));
+    }
   }
 
   static (int surah, int ayah) _ayahKey(
@@ -119,6 +132,12 @@ class RecitationSourceResolver {
   bool _down(Uri recording) =>
       _refused.contains(recording) || _health.isDown(recording);
 
+  /// Whether the whole of [item]'s surah recording was heard, and so plays
+  /// from the phone though it was never saved as a file.
+  Future<bool> _heardWhole(RecitationItem item) async =>
+      item.reciter.isSurahRecording &&
+      (await keptWhole?.call(recitationItemUri(item)) ?? false);
+
   /// The saved file of [item] (or its basmala), or null.
   Future<File?> savedFile(RecitationItem item, {bool basmala = false}) {
     final (surah, ayah) = storeKey(item, basmala: basmala);
@@ -132,7 +151,16 @@ class RecitationSourceResolver {
       return true;
     }
     final own = await _ownFileOf(item);
-    return own != null && await _ayahSaved(own, basmala: item.hasBasmala);
+    if (own != null && await _ayahSaved(own, basmala: item.hasBasmala)) {
+      return true;
+    }
+    if (!await _heardWhole(item)) return false;
+    // A basmala its recording does not say is a file of its own.
+    return !item.hasBasmala ||
+        own == null ||
+        ((await clipOf?.call(item))?.start ?? Duration.zero) >=
+            _shortestOpening ||
+        await _savedAyah(own, basmala: true) != null;
   }
 
   /// The source to play [item] (or the basmala that opens it) from: its saved
@@ -257,12 +285,14 @@ class RecitationSourceResolver {
     final file = await _store.fileOf(item.reciterId, surah, ayah);
     final own = await _ownFileOf(item);
     // The connection is only asked about where the ayah's own file is saved
-    // and could stand in.
+    // and could stand in. A surah heard to its end plays from the phone
+    // whatever its host does.
     if (file == null &&
         own != null &&
         (_down(recitationItemUri(item)) ||
             (await _ayahSaved(own, basmala: item.hasBasmala) &&
-                !(await online?.call() ?? true)))) {
+                !(await online?.call() ?? true))) &&
+        !await _heardWhole(item)) {
       return _resolveAyah(own, basmala: basmala);
     }
     final ayahClip = await clipOf?.call(item);
@@ -367,14 +397,16 @@ class RecitationSourceResolver {
     return true;
   }
 
-  Future<void> _saveAyah(RecitationItem item, bool basmala) {
+  Future<void> _saveAyah(RecitationItem item, bool basmala) async {
     final (surah, ayah) = _ayahKey(item, basmala: basmala);
-    return _store.save(
-      item.reciterId,
-      surah,
-      ayah,
-      ayahItemUri(item, basmala: basmala),
-    );
+    final uri = ayahItemUri(item, basmala: basmala);
+    try {
+      await _store.save(item.reciterId, surah, ayah, uri);
+    } on AyahAudioException catch (e) {
+      if (e.failure != AyahAudioFailure.storage) rethrow;
+      // No room to keep it: that it can be had is enough, to stream it again.
+      await _store.probe(uri);
+    }
   }
 
   /// Saves the first [prefetchCount] of [upcoming] that are not saved yet

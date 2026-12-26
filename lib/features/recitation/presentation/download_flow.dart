@@ -142,6 +142,22 @@ Future<void> startDownload(
     if (!context.mounted) return;
     final (bytes, words) = _size(context, container, missing, letters, lengths);
     size = words;
+    final free = await container.read(heardAudioProvider).freeBytes();
+    if (free != null && bytes > free - downloadFreeFloor) {
+      _say(
+        messenger,
+        l10n.dlNoSpace(
+          size,
+          formatStorageSize(
+            l10n,
+            free,
+            container.read(displayDigitsFormatterProvider),
+          ),
+        ),
+      );
+      return;
+    }
+    if (!context.mounted) return;
     final mobile =
         network == NetworkKind.mobile && bytes >= mobileDownloadBytes;
     if (mobile || bytes >= largeDownloadBytes) {

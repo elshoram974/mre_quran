@@ -199,6 +199,9 @@ class DownloadProgress {
       total == 0 ? 0 : ((done + partial) / total).clamp(0.0, 1.0);
 }
 
+/// A download stops rather than leave the phone with less than this free.
+const int downloadFreeFloor = 100 * 1024 * 1024;
+
 /// Where an entry stands.
 enum DownloadStatus {
   /// All of it is on the phone.
@@ -215,6 +218,9 @@ enum DownloadStatus {
 
   /// The last try did not bring all of it.
   failed,
+
+  /// It stopped because the phone has no room for more.
+  noSpace,
 }
 
 /// Every download request and how far each has come.
@@ -225,6 +231,7 @@ class DownloadsState {
     this.progress = const <String, DownloadProgress>{},
     this.activeId,
     this.failed = const <String>{},
+    this.lowSpace = false,
   });
 
   /// The requests, newest first.
@@ -239,11 +246,16 @@ class DownloadsState {
   /// The entries whose last try left something out.
   final Set<String> failed;
 
+  /// Whether the phone had no room when something last failed.
+  final bool lowSpace;
+
   /// Where [entry] stands.
   DownloadStatus statusOf(DownloadEntry entry) {
     if (progress[entry.id]?.complete ?? false) return DownloadStatus.saved;
     if (entry.paused) return DownloadStatus.paused;
-    if (failed.contains(entry.id)) return DownloadStatus.failed;
+    if (failed.contains(entry.id)) {
+      return lowSpace ? DownloadStatus.noSpace : DownloadStatus.failed;
+    }
     return activeId == entry.id
         ? DownloadStatus.downloading
         : DownloadStatus.waiting;
@@ -255,11 +267,13 @@ class DownloadsState {
     Map<String, DownloadProgress>? progress,
     String? Function()? activeId,
     Set<String>? failed,
+    bool? lowSpace,
   }) => DownloadsState(
     entries: entries ?? this.entries,
     progress: progress ?? this.progress,
     activeId: activeId == null ? this.activeId : activeId(),
     failed: failed ?? this.failed,
+    lowSpace: lowSpace ?? this.lowSpace,
   );
 }
 
@@ -496,6 +510,7 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
           entries: entries,
           progress: progress,
           failed: _now.failed.difference({for (final e in added) e.id}),
+          lowSpace: false,
         ),
       );
       await _save(entries);
@@ -525,7 +540,7 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
       _tookUp = false;
       if (_now.failed.isEmpty) return;
       _forgetFailures();
-      state = AsyncData(_now.copyWith(failed: const {}));
+      state = AsyncData(_now.copyWith(failed: const {}, lowSpace: false));
     });
     await remeasure();
   }
@@ -545,7 +560,11 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
       if (_now.activeId == id && paused) await _stopActive();
       _forgetFailures();
       state = AsyncData(
-        _now.copyWith(entries: entries, failed: _now.failed.difference({id})),
+        _now.copyWith(
+          entries: entries,
+          failed: _now.failed.difference({id}),
+          lowSpace: false,
+        ),
       );
       await _save(entries);
       await _step();
@@ -744,6 +763,18 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
       if (batch.isEmpty && await _asAyahClips(entry, reciter, missing)) {
         return _step();
       }
+      // A full phone takes no more, whatever the host does.
+      if (missing.isNotEmpty && await _outOfSpace()) {
+        state = AsyncData(
+          _now.copyWith(
+            progress: progress,
+            activeId: () => null,
+            failed: {..._now.failed, entry.id},
+            lowSpace: true,
+          ),
+        );
+        continue;
+      }
       if (batch.isEmpty) {
         state = AsyncData(
           _now.copyWith(
@@ -817,6 +848,11 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
     await _save(entries);
     await _remeasure();
     return true;
+  }
+
+  Future<bool> _outOfSpace() async {
+    final free = await ref.read(heardAudioProvider).freeBytes();
+    return free != null && free < downloadFreeFloor;
   }
 
   void _forgetFailures() {

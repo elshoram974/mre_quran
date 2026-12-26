@@ -69,7 +69,7 @@ dependencies:
     git:
       url: https://github.com/elshoram974/just_audio
       path: just_audio
-      ref: 7ba381ae7b353eca236d0b41ffc9eb6f80b2acb9
+      ref: 5a907f432d3efacf84070380b27262f76abd7463
   audio_service: ^0.18.19
   audio_session: ^0.2.4
   flutter_widget_from_html_core: ^0.17.4

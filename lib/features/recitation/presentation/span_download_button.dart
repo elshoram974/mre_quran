@@ -111,7 +111,7 @@ class SpanDownloadButton extends ConsumerWidget {
               Icons.play_arrow_rounded,
               () => unawaited(notifier.resume(download.entryId)),
             ),
-            DownloadStatus.failed => (
+            DownloadStatus.failed || DownloadStatus.noSpace => (
               l10n.dlResumeName(name),
               Icons.refresh_rounded,
               () => unawaited(notifier.resume(download.entryId)),
