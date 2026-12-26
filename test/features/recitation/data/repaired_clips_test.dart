@@ -10,7 +10,7 @@ void main() {
     AyahClip(reciterId: reciterId, surah: surah, ayah: ayah),
   );
 
-  test('a broken ayah comes from the app and has no mirror', () {
+  test('a broken ayah comes from the app, from either address of its media', () {
     final url = uri('minshawi-teacher', 39, 6);
 
     expect(
@@ -18,7 +18,14 @@ void main() {
       'https://elshoram974.github.io/mre_quran_global/recitations/repairs/'
       'Minshawy_Teacher_128kbps/039006.mp3',
     );
-    expect(clipUriCandidates(url), <Uri>[url]);
+    // Never from a mirror of EveryAyah, which holds the broken file.
+    expect(clipUriCandidates(url), <Uri>[
+      url,
+      Uri.parse(
+        'https://raw.githubusercontent.com/elshoram974/mre_quran_global/global/'
+        'recitations/repairs/Minshawy_Teacher_128kbps/039006.mp3',
+      ),
+    ]);
   });
 
   test('its neighbour still comes from EveryAyah', () {

@@ -126,6 +126,38 @@ class TafsirBookStore {
     required void Function(int surah) onSaved,
     required Future<void> stopped,
   }) async {
+    Future<void> from(String base, List<int> surahs) => _downloadFrom(
+      base,
+      book,
+      surahs,
+      notice: notice,
+      onSaved: onSaved,
+      stopped: stopped,
+    );
+    try {
+      await from(AppConfig.mediaBase, surahs);
+    } on TafsirDownloadException {
+      // What the media host would not give is asked of its other address.
+      final here = await kept(book);
+      final rest = [
+        for (final surah in surahs)
+          if (!here.contains(surah)) surah,
+      ];
+      if (rest.isNotEmpty) await from(AppConfig.mediaFallbackBase, rest);
+    }
+  }
+
+  static Uri _address(String base, TafsirBook book, int surah) =>
+      Uri.parse('${base}tafsir/${book.id}/$surah.json.gz');
+
+  Future<void> _downloadFrom(
+    String base,
+    TafsirBook book,
+    List<int> surahs, {
+    required DownloadNotice notice,
+    required void Function(int surah) onSaved,
+    required Future<void> stopped,
+  }) async {
     final system = downloads!;
     final asked = {for (final surah in surahs) _path(book, surah): surah};
     final left = <String, String>{};
@@ -161,19 +193,14 @@ class TafsirBookStore {
       for (final path in asked.keys) {
         if (held[path] case final id?) left[path] = id;
       }
-      final files = [
-        for (final MapEntry(key: path, value: surah) in asked.entries)
-          (
-            url: Uri.parse(
-              '${AppConfig.mediaBase}tafsir/${book.id}/$surah.json.gz',
-            ),
-            path: path,
-            sha256: book.files[surah - 1].sha256,
-          ),
-      ];
+      CheckedFile file(String base, String path, int surah) => (
+        url: _address(base, book, surah),
+        path: path,
+        sha256: book.files[surah - 1].sha256,
+      );
       final missing = [
-        for (final file in files)
-          if (!left.containsKey(file.path)) file,
+        for (final MapEntry(key: path, value: surah) in asked.entries)
+          if (!left.containsKey(path)) file(base, path, surah),
       ];
       // The checksum is of the file itself.
       const headers = {HttpHeaders.acceptEncodingHeader: 'identity'};
@@ -187,8 +214,13 @@ class TafsirBookStore {
           Wanted(
             key: _key(book),
             group: _group,
+            // Asked again with the app closed, the two addresses take turns.
             files: [
-              for (final file in files) [file],
+              for (final MapEntry(key: path, value: surah) in asked.entries)
+                [
+                  file(AppConfig.mediaBase, path, surah),
+                  file(AppConfig.mediaFallbackBase, path, surah),
+                ],
             ],
             notice: notice,
             headers: headers,
@@ -239,16 +271,35 @@ class TafsirBookStore {
       if (read != null) return read;
       await kept.delete();
     }
-    final bytes = await _fetch(
-      Uri.parse('${AppConfig.mediaBase}tafsir/${book.id}/$surah.json.gz'),
+    final (bytes, read) = await _fetchChecked(
+      _address(AppConfig.mediaBase, book, surah),
+      expected,
     );
-    final read = await _read(bytes, expected);
-    if (read == null) throw const TafsirDownloadException('checksum mismatch');
     await folder.create(recursive: true);
     final part = File('${kept.path}.part');
     await part.writeAsBytes(bytes, flush: true);
     await part.rename(kept.path);
     return read;
+  }
+
+  /// The file at [url], as it came and as read, from the first of its
+  /// addresses that gives the one with [expected] as its SHA-256.
+  Future<(Uint8List, TafsirSurah)> _fetchChecked(
+    Uri url,
+    String expected,
+  ) async {
+    TafsirDownloadException? failure;
+    for (final address in AppConfig.mediaCandidates(url)) {
+      try {
+        final bytes = await _fetch(address);
+        final read = await _read(bytes, expected);
+        if (read != null) return (bytes, read);
+        failure ??= const TafsirDownloadException('checksum mismatch');
+      } on TafsirDownloadException catch (error) {
+        failure ??= error;
+      }
+    }
+    throw failure!;
   }
 
   /// The surah in [bytes], off the main isolate; null when their SHA-256 is

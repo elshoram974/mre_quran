@@ -50,9 +50,13 @@ Uri ayahItemUri(RecitationItem item, {bool basmala = false}) =>
     : ayahClipUri(item.reciter, item.clip);
 
 /// Every address of the recording at [url]: [url] itself, then the same
-/// reciter's mirrors. Just [url] when it is not a reciter's file.
+/// reciter's mirrors, or, for a file the app serves, the other address of its
+/// media host. Just [url] when it is neither.
 List<Uri> clipUriCandidates(Uri url) {
   final address = url.toString();
+  if (address.startsWith(AppConfig.mediaBase)) {
+    return AppConfig.mediaCandidates(url);
+  }
   for (final reciter in RecitersCatalogue.all) {
     final folder = '${AppConfig.recitationBase}${reciter.folder}/';
     if (!address.startsWith(folder)) continue;

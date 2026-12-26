@@ -123,6 +123,17 @@ void main() {
       );
     });
 
+    test('asks the media\'s other address when the first gives none', () async {
+      final asked = <String>[];
+      final half = store((uri) async {
+        asked.add(uri.host);
+        if (uri.host == 'raw.githubusercontent.com') return bytes;
+        throw const TafsirDownloadException('HTTP 503');
+      });
+      expect((await half.surah(_book(bytes), 2)).texts, ['قول']);
+      expect(asked, ['elshoram974.github.io', 'raw.githubusercontent.com']);
+    });
+
     test('never keeps a file that is not the catalogue\'s', () async {
       final wrong = store((_) async => _file(['غيره'], [0]));
       await expectLater(

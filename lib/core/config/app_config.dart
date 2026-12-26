@@ -19,6 +19,22 @@ abstract final class AppConfig {
   static const String mediaBase =
       'https://elshoram974.github.io/mre_quran_global/';
 
+  /// The same files as [mediaBase], served by GitHub from the branch itself,
+  /// asked when GitHub Pages cannot give one (D-255).
+  static const String mediaFallbackBase =
+      'https://raw.githubusercontent.com/elshoram974/mre_quran_global/global/';
+
+  /// Every address of the file at [url]: [url] itself, then, for one under
+  /// [mediaBase], the same file under [mediaFallbackBase].
+  static List<Uri> mediaCandidates(Uri url) {
+    final address = url.toString();
+    if (!address.startsWith(mediaBase)) return [url];
+    return [
+      url,
+      Uri.parse('$mediaFallbackBase${address.substring(mediaBase.length)}'),
+    ];
+  }
+
   /// Where the recitation's ayah recordings come from: EveryAyah, one MP3
   /// per ayah under each reciter's folder. Not hosted in [mediaBase] by the
   /// owner's choice (D-120); change it here to point at a mirror.
