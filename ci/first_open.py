@@ -41,7 +41,13 @@ def find(word, limit=90):
     end = time.time() + limit
     before = None
     while time.time() < end:
-        at = next(((x, y) for label, x, y in nodes() if word in label), None)
+        seen = nodes()
+        wait = next(((x, y) for label, x, y in seen if label == 'Wait'), None)
+        if wait:
+            tap(wait)
+            time.sleep(3)
+            continue
+        at = next(((x, y) for label, x, y in seen if word in label), None)
         if at and at == before:
             return at
         before = at
@@ -60,6 +66,9 @@ def note(line):
 
 
 def launch(clear=True, offline=False):
+    # The emulator's launcher hangs on a slow runner; a fresh one has no box up.
+    adb('shell', 'am', 'force-stop', 'com.google.android.apps.nexuslauncher')
+    adb('shell', 'am', 'broadcast', '-a', 'android.intent.action.CLOSE_SYSTEM_DIALOGS')
     if clear:
         adb('shell', 'pm', 'clear', APP)
     state = 'disable' if offline else 'enable'
