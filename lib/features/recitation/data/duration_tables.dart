@@ -38,7 +38,7 @@ const Map<String, String> durationTableSha256 = <String, String>{
   'minshawi-mujawwad':
       '4d7baa70763c6f6f63db109109a360e627266e1d0240ff4ca6ed4778f50ebbde',
   'minshawi-teacher':
-      'f65225fb95643a0ca50ec69f9cb3392ef97475633e0cefb8606b681f75a4885d',
+      'a0f2a297a11fc4266fe1dbcb1424da1525a9132a498195e745c8e163cb3eb8dd',
   'muaiqly': '3aec6c3e900ba8619be6a117badd1363e1456b1fd4793186a8b965974863bdbd',
   'qalon-hudhaify':
       '2ece54b178ecff32ad50b6ebf02b0366d29e8f4306f701906c153e76e6061f42',
