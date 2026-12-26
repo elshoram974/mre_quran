@@ -5775,6 +5775,21 @@ class AppLocalizationsEn extends AppLocalizations {
       'Menu names can differ a little between versions. If you cannot find an option, search for its name in Settings.';
 
   @override
+  String get guideOpenNotifications => 'Open notification settings';
+
+  @override
+  String get guideOpenExact => 'Open Alarms & reminders';
+
+  @override
+  String get guideOpenFullScreen => 'Open full screen settings';
+
+  @override
+  String get guideOpenBattery => 'Open the app\'s and battery settings';
+
+  @override
+  String get guideOpenAutostart => 'Open auto start';
+
+  @override
   String get guideThisPhone => 'Your phone';
 
   @override

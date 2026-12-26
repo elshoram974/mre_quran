@@ -9463,6 +9463,36 @@ abstract class AppLocalizations {
   /// **'Menu names can differ a little between versions. If you cannot find an option, search for its name in Settings.'**
   String get guideVersionNote;
 
+  /// No description provided for @guideOpenNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Open notification settings'**
+  String get guideOpenNotifications;
+
+  /// No description provided for @guideOpenExact.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Alarms & reminders'**
+  String get guideOpenExact;
+
+  /// No description provided for @guideOpenFullScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open full screen settings'**
+  String get guideOpenFullScreen;
+
+  /// No description provided for @guideOpenBattery.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the app\'s and battery settings'**
+  String get guideOpenBattery;
+
+  /// No description provided for @guideOpenAutostart.
+  ///
+  /// In en, this message translates to:
+  /// **'Open auto start'**
+  String get guideOpenAutostart;
+
   /// No description provided for @guideThisPhone.
   ///
   /// In en, this message translates to:

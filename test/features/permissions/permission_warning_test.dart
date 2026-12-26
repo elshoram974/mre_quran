@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -245,6 +247,53 @@ void main() {
     await tester.tap(find.text('Samsung'));
     await tester.pumpAndSettle();
     expect(find.text(samsung), findsOneWidget);
+  });
+
+  testWidgets('the guide’s buttons stand in this phone’s card, and open the '
+      'maker’s page and the app’s', (tester) async {
+    final fakes = _Fakes()
+      ..adhan.unrestricted = false
+      ..adhan.autostart = true
+      ..phone.brand = PhoneMaker.xiaomi;
+    await _pump(tester, fakes);
+    unawaited(showPermissionGuide(_context, permission: AppPermission.battery));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(ar.guideOpenAutostart));
+    await tester.tap(find.text(ar.guideOpenBattery));
+    await tester.pumpAndSettle();
+    expect(fakes.adhan.autostartOpened, 1);
+    expect(fakes.adhan.settingsOpened, 1);
+    // Above this phone's steps, and on no other phone's card.
+    final first = ar.guideBackgroundXiaomi('x').split('\n').first;
+    expect(
+      tester.getRect(find.text(ar.guideOpenBattery)).bottom,
+      lessThan(tester.getRect(find.textContaining(first.substring(0, 12))).top),
+    );
+    await tester.ensureVisible(find.text('Samsung'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Samsung'));
+    await tester.pumpAndSettle();
+    expect(find.text(ar.guideOpenBattery), findsOneWidget);
+  });
+
+  testWidgets('with no page of the maker’s, one button; notifications already '
+      'allowed still open their settings', (tester) async {
+    final fakes = _Fakes();
+    await _pump(tester, fakes);
+    unawaited(showPermissionGuide(_context, permission: AppPermission.battery));
+    await tester.pumpAndSettle();
+    expect(find.text(ar.guideOpenAutostart), findsNothing);
+    Navigator.of(_context).pop();
+    await tester.pumpAndSettle();
+
+    unawaited(
+      showPermissionGuide(_context, permission: AppPermission.notifications),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(ar.guideOpenNotifications));
+    await tester.pumpAndSettle();
+    expect(fakes.alarms.notificationSettingsOpened, 1);
   });
 
   testWidgets('a page watches once each time it comes on screen', (

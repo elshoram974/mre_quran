@@ -3969,3 +3969,10 @@ The owner's requests.
   or altogether. The first keeps the alarm on and dismisses that one ring, as the notice's button does; the row says
   so and offers it back. Closing the question changes nothing. With no ring ahead (no place), it is switched off.
 
+## D-255: The guide's settings buttons stand in this phone's card (2026-12-26)
+
+- **Owner's report:** people get lost. The one «open the settings» button was under every maker's card, off screen.
+- **Now:** the buttons are at the top of this phone's card, each named by the page it opens; for battery saving, the
+  maker's auto start page has its own where the phone has one. Other phones' cards have none: their pages cannot be
+  opened from this phone. They open with the channels the app already has, so a patch carries it.
+

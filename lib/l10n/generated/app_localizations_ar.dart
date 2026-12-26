@@ -5757,6 +5757,21 @@ class AppLocalizationsAr extends AppLocalizations {
       'قد تختلف أسماء القوائم قليلًا من إصدار لآخر. إن لم تجد الخيار فابحث عن اسمه في بحث الإعدادات.';
 
   @override
+  String get guideOpenNotifications => 'فتح إعدادات الإشعارات';
+
+  @override
+  String get guideOpenExact => 'فتح «المنبهات والتذكيرات»';
+
+  @override
+  String get guideOpenFullScreen => 'فتح إعدادات ملء الشاشة';
+
+  @override
+  String get guideOpenBattery => 'فتح إعدادات التطبيق والبطارية';
+
+  @override
+  String get guideOpenAutostart => 'فتح التشغيل التلقائي';
+
+  @override
   String get guideThisPhone => 'هاتفك';
 
   @override
