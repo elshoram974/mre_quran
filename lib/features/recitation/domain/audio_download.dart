@@ -24,7 +24,7 @@ AudioFile audioFileOf(RecitationItem item, {bool basmala = false}) {
   }
   var surah = item.surah;
   var ayah = item.ayah;
-  if (basmala) {
+  if (basmala && !item.reciter.basmalaInFirstAyah) {
     final shared = item.reciter.basmalaFile == '001001.mp3';
     surah = shared ? 1 : AyahClip.basmalaSurah;
     ayah = shared ? 1 : AyahClip.basmalaAyah;

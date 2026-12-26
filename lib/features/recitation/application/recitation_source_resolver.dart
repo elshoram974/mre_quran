@@ -83,9 +83,13 @@ class RecitationSourceResolver {
         ? const <ClipSkip>[]
         : ClipSkips.of(item.reciterId, surah, ayah);
     final (:start, :end) = basmala
-        ? (start: null, end: null)
+        ? ClipCuts.ofBasmala(item)
         : ClipCuts.of(item);
     final file = await _store.fileOf(item.reciterId, surah, ayah);
+    if (basmala && file == null) {
+      final silent = await _savedWithoutBasmala(item);
+      if (silent != null) return silent;
+    }
     final lead = basmala ? null : await _leadOf(item, saved: file != null);
     if (file != null) {
       unawaited(
@@ -113,6 +117,20 @@ class RecitationSourceResolver {
       start: start,
       end: end,
       lead: lead,
+    );
+  }
+
+  /// What stands for a basmala that [item]'s reciter was given after its ayah
+  /// was saved: nothing to hear, rather than a saved ayah needing the network.
+  /// The basmala is saved for the next time.
+  Future<RecitationSource?> _savedWithoutBasmala(RecitationItem item) async {
+    if (!item.reciter.basmalaAddedLater) return null;
+    final ayah = await savedFile(item);
+    if (ayah == null) return null;
+    unawaited(_saveQuietly(item, recitationItemUri(item, basmala: true), true));
+    return FileRecitationSource(
+      ayah.path,
+      end: const Duration(milliseconds: 1),
     );
   }
 
