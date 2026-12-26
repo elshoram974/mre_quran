@@ -14,15 +14,31 @@ import 'timing_fixes.dart';
 Future<SurahTimings> readSurahTimings(
   Reciter reciter, {
   AssetBundle? bundle,
+}) async => parseSurahTimings(
+  reciter,
+  await surahTimingsBytes(reciter, bundle: bundle),
+);
+
+/// The bundled file of [reciter]'s start times, unread. Throws a [StateError]
+/// when the reciter has none.
+Future<Uint8List> surahTimingsBytes(
+  Reciter reciter, {
+  AssetBundle? bundle,
 }) async {
-  final recording = reciter.recording;
-  if (recording == null) {
+  if (reciter.recording == null) {
     throw StateError('${reciter.id} has no surah recordings');
   }
+  final data = await (bundle ?? rootBundle).load(
+    AppAssets.surahTimings(reciter.id),
+  );
+  return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+}
+
+/// The start times in [bytes], the file [surahTimingsBytes] gave for
+/// [reciter]. Needs no Flutter binding, so it runs in any isolate.
+SurahTimings parseSurahTimings(Reciter reciter, Uint8List bytes) {
   final asset = AppAssets.surahTimings(reciter.id);
-  final data = await (bundle ?? rootBundle).load(asset);
-  final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
-  if (sha256.convert(bytes).toString() != recording.timingsSha256) {
+  if (sha256.convert(bytes).toString() != reciter.recording?.timingsSha256) {
     throw StateError('$asset does not match its checksum');
   }
   return SurahTimings.parse(utf8.decode(bytes))

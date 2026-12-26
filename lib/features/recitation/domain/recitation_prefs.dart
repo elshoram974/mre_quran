@@ -17,6 +17,7 @@ class RecitationPrefs {
     this.favouriteSheikhs = const <String>[],
     this.skipSeconds = defaultSkipSeconds,
     this.stepBySurah = false,
+    this.keepHeard = true,
   });
 
   /// The jumps offered to the player's two seconds buttons.
@@ -85,6 +86,10 @@ class RecitationPrefs {
   /// ayah.
   final bool stepBySurah;
 
+  /// Whether what is listened to stays on the phone on its own. Off, nothing
+  /// new is kept: what is there already stays, and downloads are untouched.
+  final bool keepHeard;
+
   /// Returns a copy with the given changes; [speed] and [repeat] are clamped.
   ///
   /// Set [clearQiraaOverride] to go back to following the Mushaf edition.
@@ -102,6 +107,7 @@ class RecitationPrefs {
     List<String>? favouriteSheikhs,
     int? skipSeconds,
     bool? stepBySurah,
+    bool? keepHeard,
   }) {
     return RecitationPrefs(
       qiraaOverride: clearQiraaOverride
@@ -118,6 +124,7 @@ class RecitationPrefs {
       favouriteSheikhs: favouriteSheikhs ?? this.favouriteSheikhs,
       skipSeconds: skipSeconds ?? this.skipSeconds,
       stepBySurah: stepBySurah ?? this.stepBySurah,
+      keepHeard: keepHeard ?? this.keepHeard,
     );
   }
 
@@ -144,7 +151,8 @@ class RecitationPrefs {
       other.continueToEnd == continueToEnd &&
       _sameFavourites(other.favouriteSheikhs) &&
       other.skipSeconds == skipSeconds &&
-      other.stepBySurah == stepBySurah;
+      other.stepBySurah == stepBySurah &&
+      other.keepHeard == keepHeard;
 
   @override
   int get hashCode => Object.hash(
@@ -162,5 +170,6 @@ class RecitationPrefs {
     Object.hashAll(favouriteSheikhs),
     skipSeconds,
     stepBySurah,
+    keepHeard,
   );
 }

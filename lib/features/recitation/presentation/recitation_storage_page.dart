@@ -13,6 +13,7 @@ import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../application/recitation_providers.dart';
 import '../application/recitation_storage_providers.dart';
 import 'recitation_reciter_storage_sheet.dart';
 import 'recitation_storage_controls.dart';
@@ -53,8 +54,7 @@ class RecitationStoragePage extends ConsumerWidget {
         builder: (context) => RefreshIndicator(
           edgeOffset: MediaQuery.paddingOf(context).top,
           onRefresh: () {
-            ref.invalidate(heardBytesProvider);
-            ref.invalidate(heardSurahsProvider);
+            ref.invalidate(heardRecordingsProvider);
             return ref.refresh(recitationStorageProvider.future);
           },
           child: _Content(storage: data, padding: padding),
@@ -82,6 +82,7 @@ class _Content extends ConsumerWidget {
     final playing = ref.watch(playingReciterIdsProvider);
     final readings = storage.readingIds;
     final heard = ref.watch(heardBytesProvider).value ?? 0;
+    final surahs = ref.watch(heardSurahsProvider).value ?? const [];
     final empty = storage.isEmpty && heard == 0;
     return ListView(
       padding: padding,
@@ -93,7 +94,14 @@ class _Content extends ConsumerWidget {
             child: EmptyState(
               icon: Icons.library_music_outlined,
               title: l10n.recStorageEmptyTitle,
-              message: l10n.recStorageEmptyMessage,
+              message:
+                  ref.watch(
+                    recitationPrefsProvider.select(
+                      (prefs) => prefs.value?.keepHeard ?? true,
+                    ),
+                  )
+                  ? l10n.recStorageEmptyMessage
+                  : l10n.recKeepOff,
             ),
           )
         else ...[
@@ -111,11 +119,6 @@ class _Content extends ConsumerWidget {
             ],
           ],
         ],
-        if (heard > 0) ...[
-          const SizedBox(height: AppTokens.spaceMedium),
-          RecitationStorageHeard(bytes: heard),
-          const RecitationStorageHeardSurahs(),
-        ],
         const SizedBox(height: AppTokens.spaceMedium),
         AppTileCard(
           key: const ValueKey('recStorageDownloads'),
@@ -126,6 +129,8 @@ class _Content extends ConsumerWidget {
               GoRouter.maybeOf(context)?.push(AppRoute.listenDownloads.path),
         ),
         const SizedBox(height: AppTokens.spaceMedium),
+        const RecitationStorageKeep(),
+        const SizedBox(height: AppTokens.spaceMedium),
         const RecitationStorageLimit(),
         if (!empty) ...[
           const SizedBox(height: AppTokens.spaceMedium),
@@ -133,6 +138,12 @@ class _Content extends ConsumerWidget {
           const SizedBox(height: AppTokens.spaceSection),
           AppSectionHeader(title: l10n.recStorageDangerTitle),
           RecitationStorageDeleteAll(storage: storage, heard: heard),
+        ],
+        // Last, so that what is above stays in reach: there can be thousands.
+        if (heard > 0) ...[
+          const SizedBox(height: AppTokens.spaceSection),
+          RecitationStorageHeard(bytes: heard),
+          for (final surah in surahs) RecitationStorageHeardSurah(surah),
         ],
       ],
     );

@@ -15,6 +15,9 @@ class FakeHeardAudio implements HeardAudio {
   /// Every cap it was given.
   final List<int> caps = <int>[];
 
+  /// Whether each of those asked for what is heard to be kept.
+  final List<bool> keeps = <bool>[];
+
   /// Keeps [bytes] of [url].
   void keep(
     Uri url, {
@@ -33,7 +36,10 @@ class FakeHeardAudio implements HeardAudio {
   ));
 
   @override
-  Future<void> configure(int capBytes) async => caps.add(capBytes);
+  Future<void> configure(int capBytes, {required bool keep}) async {
+    caps.add(capBytes);
+    keeps.add(keep);
+  }
 
   @override
   Future<List<HeardRecording>> recordings() async => List.of(kept);

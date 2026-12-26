@@ -7,6 +7,8 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_confirm_sheet.dart';
 import '../../../core/widgets/app_select_field.dart';
+import '../../../core/widgets/app_switch_tile.dart';
+import '../../../core/widgets/app_warning_dialog.dart';
 import '../../../core/widgets/app_snack_bar.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../settings/application/digits_provider.dart';
@@ -92,6 +94,44 @@ class RecitationStorageLimit extends ConsumerWidget {
   }
 }
 
+/// Whether what is listened to is kept. On until the person says otherwise,
+/// and turning it off asks first.
+class RecitationStorageKeep extends ConsumerWidget {
+  /// Creates the switch.
+  const RecitationStorageKeep({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final keep = ref.watch(
+      recitationPrefsProvider.select((prefs) => prefs.value?.keepHeard ?? true),
+    );
+    return AppSwitchTile(
+      key: const ValueKey('recStorageKeep'),
+      value: keep,
+      icon: Icons.save_alt_rounded,
+      title: l10n.recKeepTitle,
+      subtitle: keep ? l10n.recKeepOn : l10n.recKeepOff,
+      onChanged: (on) async {
+        if (!on) {
+          final sure = await AppWarningDialog.show(
+            context: context,
+            title: l10n.recKeepOffTitle,
+            message: l10n.recKeepOffMessage,
+            emphasis: l10n.recKeepOffStays,
+            actionLabel: l10n.recKeepOffConfirm,
+            dismissLabel: l10n.recStorageCancel,
+          );
+          if (!sure || !context.mounted) return;
+        }
+        await ref
+            .read(recitationPrefsProvider.notifier)
+            .change((prefs) => prefs.copyWith(keepHeard: on));
+      },
+    );
+  }
+}
+
 /// «ما استمعت إليه»: what the player kept on its own of what was heard
 /// (D-256), and the delete of it.
 class RecitationStorageHeard extends ConsumerWidget {
@@ -109,7 +149,14 @@ class RecitationStorageHeard extends ConsumerWidget {
       key: const ValueKey('recStorageHeard'),
       icon: Icons.history_rounded,
       title: l10n.recHeardTitle,
-      subtitle: l10n.recHeardHint(formatStorageSize(l10n, bytes, digits)),
+      subtitle:
+          ref.watch(
+            recitationPrefsProvider.select(
+              (prefs) => prefs.value?.keepHeard ?? true,
+            ),
+          )
+          ? l10n.recHeardHint(formatStorageSize(l10n, bytes, digits))
+          : l10n.recHeardHintOff(formatStorageSize(l10n, bytes, digits)),
       // Only the button deletes: a press on the row does nothing.
       trailing: IconButton(
         tooltip: l10n.recHeardClearTitle,
