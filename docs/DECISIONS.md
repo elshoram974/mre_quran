@@ -3946,4 +3946,6 @@ The owner's requests.
   were aligned the same way. 151 starts were moved (145 of them Abdul-Basit's, most where the next ayah had already
   begun; Shu'ba 2:2, 3:2 and 28:2 cut ayah 1 short). They are in `TimingFixes`, applied over the timing files, so
   that they can ship in a patch.
+- **Making them again:** `tool/recitation_timing/` (its README); the three data files come out of it unchanged from
+  what the first run found.
 
