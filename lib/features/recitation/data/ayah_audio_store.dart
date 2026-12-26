@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../domain/ayah_clip.dart';
 import 'ayah_audio_fetcher.dart';
+import 'heard_file.dart';
 
 /// What one reciter has on the phone.
 class StoredReciter {
@@ -202,6 +203,10 @@ class FileAyahAudioStore implements AyahAudioStore {
     return File('${(await _folder).path}/$id/$name');
   }
 
+  /// Where the recording is saved, whether or not it is there.
+  Future<File> targetOf(String reciterId, int surah, int ayah) =>
+      _file(reciterId, surah, ayah);
+
   @override
   Future<File?> fileOf(String reciterId, int surah, int ayah) async {
     final file = await _file(reciterId, surah, ayah);
@@ -375,7 +380,7 @@ class FileAyahAudioStore implements AyahAudioStore {
 
   @override
   Future<void> delete(String reciterId, int surah, int ayah) async {
-    await _delete(await _file(reciterId, surah, ayah));
+    await _deleteRecording(await _file(reciterId, surah, ayah));
     await _removeEmptyFolders();
     _changed();
   }
@@ -405,7 +410,7 @@ class FileAyahAudioStore implements AyahAudioStore {
   @override
   Future<void> deleteFiles(String reciterId, Iterable<(int, int)> files) async {
     for (final (surah, ayah) in files) {
-      await _delete(await _file(reciterId, surah, ayah));
+      await _deleteRecording(await _file(reciterId, surah, ayah));
     }
     await _removeEmptyFolders();
     _changed();
@@ -457,12 +462,12 @@ class FileAyahAudioStore implements AyahAudioStore {
   }
 
   @override
-  Future<int> totalBytes() async => _bytes(await _entries());
+  Future<int> totalBytes() async => _bytes(await _entries(heard: true));
 
   @override
   Future<void> deleteSurah(String reciterId, int surah) async {
-    for (final entry in await _entries(reciterId: reciterId)) {
-      if (entry.surah == surah) await _delete(entry.file);
+    for (final entry in await _entries(reciterId: reciterId, heard: true)) {
+      if (entry.surah == surah) await _deleteEntry(entry);
     }
     await _removeEmptyFolders();
     _changed();
@@ -490,7 +495,7 @@ class FileAyahAudioStore implements AyahAudioStore {
     bool Function(String reciterId, int surah, int ayah)? pinned,
   }) async {
     final entries = [
-      for (final entry in await _entries())
+      for (final entry in await _entries(heard: true))
         if (!(pinned?.call(entry.reciterId, entry.surah, entry.ayah) ?? false))
           entry,
     ];
@@ -509,7 +514,7 @@ class FileAyahAudioStore implements AyahAudioStore {
           ..sort((a, b) => a.modified.compareTo(b.modified));
     for (final entry in candidates) {
       if (total <= maxBytes) break;
-      await _delete(entry.file);
+      await _deleteEntry(entry);
       total -= entry.bytes;
       freed += entry.bytes;
     }
@@ -525,12 +530,12 @@ class FileAyahAudioStore implements AyahAudioStore {
   }) async {
     final limit = _clock().subtract(age);
     var freed = 0;
-    for (final entry in await _entries()) {
+    for (final entry in await _entries(heard: true)) {
       if (!entry.modified.isBefore(limit)) continue;
       if (pinned?.call(entry.reciterId, entry.surah, entry.ayah) ?? false) {
         continue;
       }
-      await _delete(entry.file);
+      await _deleteEntry(entry);
       freed += entry.bytes;
     }
     await _removeEmptyFolders();
@@ -569,6 +574,24 @@ class FileAyahAudioStore implements AyahAudioStore {
     }
   }
 
+  /// Removes a saved recording, and what was only heard of it.
+  Future<void> _deleteRecording(File target) async {
+    await _delete(target);
+    await _delete(File('${target.path}${HeardFile.suffix}'));
+    await _delete(File('${target.path}${HeardFile.noteSuffix}'));
+  }
+
+  Future<void> _deleteEntry(_Entry entry) async {
+    final path = entry.file.path;
+    await _deleteRecording(
+      File(
+        path.endsWith(HeardFile.suffix)
+            ? path.substring(0, path.length - HeardFile.suffix.length)
+            : path,
+      ),
+    );
+  }
+
   Future<void> _removeEmptyFolders() async {
     final root = await _folder;
     if (!await root.exists()) return;
@@ -593,9 +616,10 @@ class FileAyahAudioStore implements AyahAudioStore {
       .map((entry) => entry.modified)
       .reduce((a, b) => a.isAfter(b) ? a : b);
 
-  /// Every saved ayah file, of [reciterId] when given. `.part` and unknown
-  /// files are skipped.
-  Future<List<_Entry>> _entries({String? reciterId}) async {
+  /// Every saved ayah file, of [reciterId] when given, and with [heard] what
+  /// is kept of recordings only heard in part (D-252), which takes room but is
+  /// not a saved file. `.part` and unknown files are skipped.
+  Future<List<_Entry>> _entries({String? reciterId, bool heard = false}) async {
     if (reciterId != null) _checked(reciterId);
     final root = await _folder;
     if (!await root.exists()) return const [];
@@ -606,17 +630,27 @@ class FileAyahAudioStore implements AyahAudioStore {
       if (reciterId != null && id != reciterId) continue;
       await for (final entity in folder.list()) {
         if (entity is! File) continue;
-        final clip = AyahClip.parseFileName(id, _baseName(entity.path));
+        var name = _baseName(entity.path);
+        final part = heard && name.endsWith(HeardFile.suffix);
+        if (part) {
+          name = name.substring(0, name.length - HeardFile.suffix.length);
+        }
+        final clip = AyahClip.parseFileName(id, name);
         if (clip == null) continue;
         final stat = await entity.stat();
         if (stat.type == FileSystemEntityType.notFound) continue;
+        // The file of a part is as long as the last byte heard, not as what is
+        // in it.
+        final bytes = part
+            ? (await HeardFile.open(File('${folder.path}/$name'))).ranges.bytes
+            : stat.size;
         entries.add(
           _Entry(
             reciterId: id,
             surah: clip.surah,
             ayah: clip.ayah,
             file: entity,
-            bytes: stat.size,
+            bytes: bytes,
             modified: stat.modified,
           ),
         );

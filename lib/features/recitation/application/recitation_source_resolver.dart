@@ -28,7 +28,12 @@ typedef SurahClip = ({Duration start, Duration? end});
 class RecitationSourceResolver {
   /// Creates a resolver over [store]. [clipOf] says where an item lies in its
   /// surah's recording.
-  RecitationSourceResolver(this._store, {this.clipOf});
+  RecitationSourceResolver(this._store, {this.clipOf, this.keepHeard});
+
+  /// Gives the address that plays [url] while keeping what is heard of it as
+  /// the recording named (D-252). Null where nothing is kept that way.
+  final Future<Uri> Function(String reciterId, int surah, int ayah, Uri url)?
+  keepHeard;
 
   /// Where [item] lies in its surah's recording, for a reciter whose
   /// recordings are one for each surah.
@@ -120,6 +125,17 @@ class RecitationSourceResolver {
     );
   }
 
+  /// The address to play [uri] from so that what is heard of it is kept, or
+  /// [uri] itself where nothing keeps it.
+  Future<Uri> _keptAsHeard(Uri uri, (String, int, int) file) async {
+    try {
+      return await keepHeard?.call(file.$1, file.$2, file.$3, uri) ?? uri;
+    } on Object catch (e, s) {
+      AppLogger.recovered(e, s, 'Recitation could not keep what is heard');
+      return uri;
+    }
+  }
+
   /// What stands for a basmala that [item]'s reciter was given after its ayah
   /// was saved: nothing to hear, rather than a saved ayah needing the network.
   /// The basmala is saved for the next time.
@@ -187,8 +203,9 @@ class RecitationSourceResolver {
       );
       return FileRecitationSource(file.path, start: clip.start, end: clip.end);
     }
+    final uri = recitationItemUri(item);
     return NetworkRecitationSource(
-      recitationItemUri(item),
+      await _keptAsHeard(uri, (item.reciterId, surah, ayah)),
       start: clip.start,
       end: clip.end,
     );
