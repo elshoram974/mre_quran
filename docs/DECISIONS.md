@@ -1916,7 +1916,7 @@
 
 - **Asked:** if everyayah.com goes down, another host takes its place and nothing stops.
 - **Switch:** mirrors are used only when both hold: Remote Config's `use_recitation_mirrors` is true (bundled
-  default false, so with no config, before consent or where Firebase cannot be reached only everyayah.com is used),
+  default true since D-255, so they also serve with no config and where Firebase cannot be reached),
   and everyayah.com failed that very request (HTTP 404 or 5xx, or unreachable while the phone is online). A 429, 403,
   a page answered with 200, or no connection never goes to a mirror. Turning the switch off holds from the next
   request, and takes back downloads queued from a mirror.
