@@ -4093,4 +4093,5 @@ The owner's requests.
 - **Asked (the owner):** what is being heard should show on a refresh, without stopping the recitation.
 - **Why it did not show:** the player lists a piece of its cache only once it is whole, or the load ends.
 - **Now:** the pieces are 512 KB, not 5 MB (the `just_audio` fork). Under what the cache library recommends, which only
-  costs more small files. The page still reads on opening and on a pull. Native code: a store release.
+  costs more small files. Starting a surah no longer waits, on the main thread, for a cache of many pieces to open.
+  The page still reads on opening and on a pull. Native code: a store release.
