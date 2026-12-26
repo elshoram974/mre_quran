@@ -1365,7 +1365,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alarmUpcomingHint =>
-      'A quiet notice that the next alarm is coming, with no status-bar icon. It has a button to stop today\'s alarm only. Swipe it away, or on Android use its hide button, to remove the notice and keep the alarm. A tap opens the alarms page.';
+      'A quiet notice that the next alarm is coming, with no sound and no banner. It has a button to stop today\'s alarm only. Swipe it away, or on Android use its hide button, to remove the notice and keep the alarm. A tap opens the alarms page.';
 
   @override
   String get alarmUpcomingOff => 'Off';

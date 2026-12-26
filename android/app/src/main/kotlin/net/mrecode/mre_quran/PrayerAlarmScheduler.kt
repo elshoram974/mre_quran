@@ -43,12 +43,13 @@ internal object PrayerAlarmScheduler {
     const val SNOOZE_STOP_ACTION = "net.mrecode.mre_quran.PRAYER_ALARM_SNOOZE_STOP"
 
     /**
-     * A channel of the lowest importance: the notice sits in the shade and puts no
-     * icon in the status bar. A channel's importance cannot be changed once made, so
-     * this has its own id, and the first one is removed.
+     * A channel of low importance: the notice has its icon in the status bar and
+     * makes no sound and no banner. Of the lowest, some phones hid it altogether.
+     * A channel's importance cannot be changed once made, so this has its own id,
+     * and the ones before it are removed.
      */
-    private const val NOTICE_CHANNEL = "prayer_alarm_upcoming_quiet"
-    private const val OLD_NOTICE_CHANNEL = "prayer_alarm_upcoming"
+    private const val NOTICE_CHANNEL = "prayer_alarm_upcoming_low"
+    private val OLD_NOTICE_CHANNELS = listOf("prayer_alarm_upcoming", "prayer_alarm_upcoming_quiet")
     private const val NOTICE_TAG = "prayer_alarm_upcoming"
     private const val SKIPPED_PREFERENCES = "prayer_alarm_skipped"
 
@@ -249,12 +250,12 @@ internal object PrayerAlarmScheduler {
         if (dismissed(context).has(entry.getString("key"))) return false
         val manager = context.getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            manager.deleteNotificationChannel(OLD_NOTICE_CHANNEL)
+            OLD_NOTICE_CHANNELS.forEach(manager::deleteNotificationChannel)
             manager.createNotificationChannel(
                 NotificationChannel(
                     NOTICE_CHANNEL,
                     config.optString("channelName", "Prayer alarms"),
-                    NotificationManager.IMPORTANCE_MIN,
+                    NotificationManager.IMPORTANCE_LOW,
                 ),
             )
         }
@@ -271,7 +272,7 @@ internal object PrayerAlarmScheduler {
                 .setContentTitle(config.optString("noticeTitle", "Upcoming alarm"))
                 .setContentText(entry.optString("body"))
                 .setCategory(NotificationCompat.CATEGORY_EVENT)
-                .setPriority(NotificationCompat.PRIORITY_MIN)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setWhen(came)
                 .setShowWhen(true)

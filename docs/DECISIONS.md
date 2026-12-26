@@ -3963,3 +3963,12 @@ The owner's requests.
 - **Own pictures:** `AppImage` shows any kind of picture from an asset, an address or a file; a file of the same
   name beside a built picture takes its place (`docs/UI_RULES.md` §2).
 
+## D-253: The «upcoming alarm» notice is of low importance, not the lowest (2026-12-26)
+
+- **Owner's report:** the notice did not show, even with the shade pulled down. Likely cause, from the code and not
+  seen on a phone: some Android phones tuck away or hide a notice of minimum importance.
+- **Now:** low importance, in a new channel (`prayer_alarm_upcoming_low`), the old ones removed: an icon in the status
+  bar, no sound, no banner. This amends the 2026-12-09 amendment. Its buttons stay native, so they work without the
+  app opening.
+- **Ships only with a store release** (Kotlin).
+

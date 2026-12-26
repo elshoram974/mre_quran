@@ -31,6 +31,7 @@ tool/store_screenshots.py appgallery
 
 ## النسخة
 
+- [ ] دمج `claude/alarm-notice` (إشعار «منبه قادم» بأولوية أعلى، Kotlin) عند تجهيز الإصدار، لا قبل آخر patch.
 - [ ] رفع `version` في `pubspec.yaml` (بعد نشر آخر patch على `1.1.7+9`، لا قبله).
 - [ ] كتابة ملاحظات الإصدار في `android/fastlane/metadata/android/*/changelogs/` وما يقابلها لـ iOS.
 - [ ] `python3 tool/validate_store_metadata.py` يخرج 0.
