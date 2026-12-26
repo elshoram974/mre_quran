@@ -77,6 +77,27 @@ final savedFilesProvider = FutureProvider.family<Set<(int, int)>, String>((
   return ref.watch(ayahAudioStoreProvider).savedFiles(reciterId);
 });
 
+/// The surahs of [reciterId] heard to their end, and so kept whole by the
+/// player (D-253), as the keys their downloads would have. Invalidated as the
+/// recitation moves on.
+final heardWholeProvider = FutureProvider.family<Set<(int, int)>, String>((
+  ref,
+  reciterId,
+) async {
+  ref.watch(savedRevisionProvider);
+  final reciter = RecitersCatalogue.byId(reciterId);
+  if (reciter == null || !reciter.isSurahRecording) return const {};
+  final whole = {
+    for (final r in await ref.watch(heardAudioProvider).recordings())
+      if (r.complete) r.url,
+  };
+  return {
+    for (var surah = 1; surah <= 114; surah++)
+      if (whole.contains(surahRecordingUri(reciter, surah)))
+        (surah, AyahClip.surahRecordingAyah),
+  };
+});
+
 /// A run of ayahs in one voice, the key of [spanSavedProvider].
 typedef SavedSpanKey = ({String reciterId, AyahRef from, AyahRef to});
 
@@ -86,6 +107,8 @@ final spanSavedProvider = Provider.family<bool, SavedSpanKey>((ref, key) {
   final metadata = ref.watch(quranMetadataProvider).value;
   final saved = ref.watch(savedFilesProvider(key.reciterId)).value;
   if (reciter == null || metadata == null || saved == null) return false;
+  // A surah heard to its end is on the phone as a downloaded one is.
+  final heard = ref.watch(heardWholeProvider(key.reciterId)).value;
   return allSaved(
     RecitationQueue.spanItems(
       reciter,
@@ -93,7 +116,7 @@ final spanSavedProvider = Provider.family<bool, SavedSpanKey>((ref, key) {
       key.to,
       (s) => metadata.surahs[s - 1].ayahCount,
     ),
-    saved,
+    {...saved, ...?heard},
   );
 });
 

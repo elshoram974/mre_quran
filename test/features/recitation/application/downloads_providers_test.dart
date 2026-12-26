@@ -480,6 +480,25 @@ void main() {
       expect(await keeper.capBytes(), 1);
     });
 
+    test('a surah heard to its end shows as on the phone', () async {
+      final url = surahRecordingUri(voice, 112);
+      final key = (
+        reciterId: voice.id,
+        from: const AyahRef(112, 1),
+        to: const AyahRef(112, 4),
+      );
+      for (final complete in [false, true]) {
+        heard.kept.clear();
+        heard.keep(url, complete: complete);
+        final c = withHeard();
+        final sub = c.listen(spanSavedProvider(key), (_, _) {});
+        await c.read(quranMetadataProvider.future);
+        await c.read(savedFilesProvider(voice.id).future);
+        await c.read(heardWholeProvider(voice.id).future);
+        expect(sub.read(), complete);
+      }
+    });
+
     test('deleting a surah or a reciter forgets what was heard', () async {
       heard
         ..keep(surahRecordingUri(voice, 112))

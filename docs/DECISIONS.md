@@ -4023,4 +4023,6 @@ The owner's requests.
 - **The phone:** the player keeps nothing once less than 200 MB is free and plays on by streaming; this is said once
   in a session. An ayah file that cannot be written is streamed, not shown as a failure. A download larger than the
   room left (less 100 MB) is not begun, and says both sizes; one that fills the phone stops as "out of space".
+- **Heard to its end:** a surah the player kept whole is shown as on the phone, like a downloaded one, and plays
+  with no internet. It is not a download: past the limit it goes with the rest of what was heard.
 - **Not on other platforms:** only Android and iOS tell the free space; elsewhere nothing is said or held back.

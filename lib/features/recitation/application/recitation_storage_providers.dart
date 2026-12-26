@@ -175,6 +175,7 @@ class RecitationStorageActions {
   void _refresh() {
     unawaited(_downloads.remeasure());
     _ref.invalidate(heardBytesProvider);
+    _ref.invalidate(heardWholeProvider);
     _ref.invalidate(recitationStorageProvider);
     _ref.invalidate(reciterSurahsProvider);
     _ref.invalidate(savedCountsProvider);
@@ -263,6 +264,16 @@ final recitationStorageKeeperProvider = Provider<RecitationStorageKeeper>((
       keeper.trimSoon();
     }
   });
+  // A surah just heard to its end shows as on the phone.
+  ref.listen(
+    recitationControllerProvider.select(
+      (state) => (state.isActive, state.item?.surah),
+    ),
+    (_, _) {
+      ref.invalidate(heardWholeProvider);
+      ref.invalidate(heardBytesProvider);
+    },
+  );
   // A change of the cap applies at once.
   ref.listen(
     recitationPrefsProvider.select((prefs) => prefs.value?.storageCapBytes),
