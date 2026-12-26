@@ -77,6 +77,30 @@ final savedFilesProvider = FutureProvider.family<Set<(int, int)>, String>((
   return ref.watch(ayahAudioStoreProvider).savedFiles(reciterId);
 });
 
+/// The surahs of [reciterId] heard to their end, and so kept whole by the
+/// player (D-256), as the keys their downloads would have. Invalidated as the
+/// recitation moves on.
+final heardWholeProvider = FutureProvider.family<Set<(int, int)>, String>((
+  ref,
+  reciterId,
+) async {
+  ref.watch(savedRevisionProvider);
+  final reciter = RecitersCatalogue.byId(reciterId);
+  if (reciter == null || !reciter.isSurahRecording) return const {};
+  final whole = {
+    for (final r in await ref.watch(heardAudioProvider).recordings())
+      if (r.complete) r.url,
+  };
+  return {
+    for (var surah = 1; surah <= 114; surah++)
+      if (_addresses(surahRecordingUri(reciter, surah)).any(whole.contains))
+        (surah, AyahClip.surahRecordingAyah),
+  };
+});
+
+/// Every address of the surah recording at [url].
+List<Uri> _addresses(Uri url) => [url, ?surahMirrorUri(url)];
+
 /// A run of ayahs in one voice, the key of [spanSavedProvider].
 typedef SavedSpanKey = ({String reciterId, AyahRef from, AyahRef to});
 
@@ -86,14 +110,17 @@ final spanSavedProvider = Provider.family<bool, SavedSpanKey>((ref, key) {
   final metadata = ref.watch(quranMetadataProvider).value;
   final saved = ref.watch(savedFilesProvider(key.reciterId)).value;
   if (reciter == null || metadata == null || saved == null) return false;
-  return audioFilesOf(
+  // A surah heard to its end is on the phone as a downloaded one is.
+  final heard = ref.watch(heardWholeProvider(key.reciterId)).value;
+  return allSaved(
     RecitationQueue.spanItems(
       reciter,
       key.from,
       key.to,
       (s) => metadata.surahs[s - 1].ayahCount,
     ),
-  ).every((f) => saved.contains((f.surah, f.ayah)));
+    {...saved, ...?heard},
+  );
 });
 
 /// How a run stands in the download queue.
@@ -198,6 +225,9 @@ class DownloadProgress {
       total == 0 ? 0 : ((done + partial) / total).clamp(0.0, 1.0);
 }
 
+/// A download stops rather than leave the phone with less than this free.
+const int downloadFreeFloor = 100 * 1024 * 1024;
+
 /// Where an entry stands.
 enum DownloadStatus {
   /// All of it is on the phone.
@@ -214,6 +244,9 @@ enum DownloadStatus {
 
   /// The last try did not bring all of it.
   failed,
+
+  /// It stopped because the phone has no room for more.
+  noSpace,
 }
 
 /// Every download request and how far each has come.
@@ -224,6 +257,7 @@ class DownloadsState {
     this.progress = const <String, DownloadProgress>{},
     this.activeId,
     this.failed = const <String>{},
+    this.lowSpace = false,
   });
 
   /// The requests, newest first.
@@ -238,11 +272,16 @@ class DownloadsState {
   /// The entries whose last try left something out.
   final Set<String> failed;
 
+  /// Whether the phone had no room when something last failed.
+  final bool lowSpace;
+
   /// Where [entry] stands.
   DownloadStatus statusOf(DownloadEntry entry) {
     if (progress[entry.id]?.complete ?? false) return DownloadStatus.saved;
     if (entry.paused) return DownloadStatus.paused;
-    if (failed.contains(entry.id)) return DownloadStatus.failed;
+    if (failed.contains(entry.id)) {
+      return lowSpace ? DownloadStatus.noSpace : DownloadStatus.failed;
+    }
     return activeId == entry.id
         ? DownloadStatus.downloading
         : DownloadStatus.waiting;
@@ -254,11 +293,13 @@ class DownloadsState {
     Map<String, DownloadProgress>? progress,
     String? Function()? activeId,
     Set<String>? failed,
+    bool? lowSpace,
   }) => DownloadsState(
     entries: entries ?? this.entries,
     progress: progress ?? this.progress,
     activeId: activeId == null ? this.activeId : activeId(),
     failed: failed ?? this.failed,
+    lowSpace: lowSpace ?? this.lowSpace,
   );
 }
 
@@ -305,6 +346,9 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
   /// What failed in this run of the active entry, so it is not asked for
   /// again and again.
   final Set<AudioFile> _missed = {};
+
+  /// The files whose host refused or could not be reached.
+  final Set<AudioFile> _hostRefused = <AudioFile>{};
 
   /// Where each queued file was asked from, the files the first host failed,
   /// and the mirrors that failed them.
@@ -462,7 +506,12 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
       for (final span in spans) {
         bool same(DownloadEntry e) =>
             e.reciterId == reciter.id && e.from == span.from && e.to == span.to;
-        final old = entries.where(same).firstOrNull;
+        var old = entries.where(same).firstOrNull;
+        // Asked again for a reciter who now has one recording for each surah:
+        // that recording is what is wanted, in place of the old files (D-258).
+        if (old != null && old.ayahClips && reciter.isSurahRecording) {
+          old = null;
+        }
         added.add(
           old?.withPaused(false) ??
               DownloadEntry(
@@ -487,6 +536,7 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
           entries: entries,
           progress: progress,
           failed: _now.failed.difference({for (final e in added) e.id}),
+          lowSpace: false,
         ),
       );
       await _save(entries);
@@ -516,7 +566,7 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
       _tookUp = false;
       if (_now.failed.isEmpty) return;
       _forgetFailures();
-      state = AsyncData(_now.copyWith(failed: const {}));
+      state = AsyncData(_now.copyWith(failed: const {}, lowSpace: false));
     });
     await remeasure();
   }
@@ -536,7 +586,11 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
       if (_now.activeId == id && paused) await _stopActive();
       _forgetFailures();
       state = AsyncData(
-        _now.copyWith(entries: entries, failed: _now.failed.difference({id})),
+        _now.copyWith(
+          entries: entries,
+          failed: _now.failed.difference({id}),
+          lowSpace: false,
+        ),
       );
       await _save(entries);
       await _step();
@@ -732,6 +786,21 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
         for (final f in missing)
           if (!_missed.contains(f)) f,
       ].take(batchSize).toList();
+      if (batch.isEmpty && await _asAyahClips(entry, reciter, missing)) {
+        return _step();
+      }
+      // A full phone takes no more, whatever the host does.
+      if (missing.isNotEmpty && await _outOfSpace()) {
+        state = AsyncData(
+          _now.copyWith(
+            progress: progress,
+            activeId: () => null,
+            failed: {..._now.failed, entry.id},
+            lowSpace: true,
+          ),
+        );
+        continue;
+      }
       if (batch.isEmpty) {
         state = AsyncData(
           _now.copyWith(
@@ -786,7 +855,34 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
     }
   }
 
+  /// The host of [reciter]'s surah recordings would not give [missing] of
+  /// [entry]: the same ayahs are fetched as a file for each, where the reciter
+  /// has those (D-258). Whether that was done.
+  Future<bool> _asAyahClips(
+    DownloadEntry entry,
+    Reciter reciter,
+    List<AudioFile> missing,
+  ) async {
+    if (!reciter.isSurahRecording || !reciter.hasAyahClips) return false;
+    if (entry.ayahClips || !missing.any(_hostRefused.contains)) return false;
+    final entries = [
+      for (final e in _now.entries) e.id == entry.id ? e.asAyahClips() : e,
+    ];
+    _files.remove(entry.id);
+    _repin(entries);
+    state = AsyncData(_now.copyWith(entries: entries));
+    await _save(entries);
+    await _remeasure();
+    return true;
+  }
+
+  Future<bool> _outOfSpace() async {
+    final free = await ref.read(heardAudioProvider).freeBytes();
+    return free != null && free < downloadFreeFloor;
+  }
+
   void _forgetFailures() {
+    _hostRefused.clear();
     _missed.clear();
     _failedOver.clear();
     _tried.clear();
@@ -805,11 +901,16 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
         );
 
   /// The mirrors of [file] not yet tried, the healthy ones first.
-  List<Uri> _mirrors(Reciter reciter, AudioFile file) =>
-      ref.read(audioHostHealthProvider).order([
-        for (final mirror in clipUriCandidates(_url(reciter, file)).skip(1))
-          if (!(_tried[file]?.contains(mirror.host) ?? false)) mirror,
-      ]);
+  List<Uri> _mirrors(Reciter reciter, AudioFile file) {
+    final url = _url(reciter, file);
+    return ref.read(audioHostHealthProvider).order([
+      for (final mirror in [
+        ...clipUriCandidates(url).skip(1),
+        ?surahMirrorUri(url),
+      ])
+        if (!(_tried[file]?.contains(mirror.host) ?? false)) mirror,
+    ]);
+  }
 
   /// Where to ask for [file]: the first host, unless it already failed this
   /// file and mirrors are allowed.
@@ -823,6 +924,7 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
   /// Notes that [file] did not come: asked again from a mirror, or given up.
   void _failed(Reciter reciter, AudioTaskResult result) {
     final file = result.file;
+    if (result.hostFailed) _hostRefused.add(file);
     final url = _asked[file];
     if (url != null && url != _url(reciter, file)) {
       (_tried[file] ??= {}).add(url.host);

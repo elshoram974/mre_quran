@@ -1254,6 +1254,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alarmEidOnly => 'Rings on the two Eids only.';
 
   @override
+  String get alarmStopTitle => 'Turn off the alarm';
+
+  @override
+  String get alarmStopOnce => 'The next ring only';
+
+  @override
+  String alarmStopOnceHint(String when) {
+    return 'It will not ring $when, and rings as usual after that.';
+  }
+
+  @override
+  String get alarmStopAlways => 'Turn it off altogether';
+
+  @override
+  String get alarmStopAlwaysHint => 'It stays off until you turn it on again.';
+
+  @override
   String get alarmOff => 'Off';
 
   @override
@@ -1365,7 +1382,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alarmUpcomingHint =>
-      'A quiet notice that the next alarm is coming, with no status-bar icon. It has a button to stop today\'s alarm only. Swipe it away, or on Android use its hide button, to remove the notice and keep the alarm. A tap opens the alarms page.';
+      'A notice that the next alarm is coming, with no banner over the screen. It has a button to stop today\'s alarm only. To remove the notice and keep the alarm, use its hide button on Android, or swipe it away on iPhone. A tap opens the alarms page.';
 
   @override
   String get alarmUpcomingOff => 'Off';
@@ -5018,6 +5035,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recStorageCapNone => 'No limit';
 
   @override
+  String get recHeardTitle => 'Kept from listening';
+
+  @override
+  String recHeardHint(String size) {
+    return '$size · kept on its own, to play again with no internet';
+  }
+
+  @override
+  String get recHeardClearTitle => 'Delete what was kept from listening?';
+
+  @override
+  String get recHeardClearMessage =>
+      'It is fetched again when you listen. Downloads stay.';
+
+  @override
+  String get recLowSpace =>
+      'Little space is left on the phone: the recitation plays, but what you hear is not kept.';
+
+  @override
   String get recStorageCleanTitle => 'Clean up old recitation';
 
   @override
@@ -5195,6 +5231,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dlOffline => 'No internet. Connect, then download.';
 
   @override
+  String dlNoSpace(String size, String free) {
+    return 'Not enough space on the phone: the download is about $size and $free are free.';
+  }
+
+  @override
   String dlConfirmTitle(String size) {
     return 'Download about $size?';
   }
@@ -5234,6 +5275,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String dlStatusFailed(String percent) {
     return 'Not finished · $percent%. Check the internet and try again.';
+  }
+
+  @override
+  String dlStatusNoSpace(String percent) {
+    return 'Not finished · $percent%. The phone is out of space: free some and try again.';
   }
 
   @override
@@ -5756,6 +5802,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get guideVersionNote =>
       'Menu names can differ a little between versions. If you cannot find an option, search for its name in Settings.';
+
+  @override
+  String get guideOpenNotifications => 'Open notification settings';
+
+  @override
+  String get guideOpenExact => 'Open Alarms & reminders';
+
+  @override
+  String get guideOpenFullScreen => 'Open full screen settings';
+
+  @override
+  String get guideOpenBattery => 'Open the app\'s and battery settings';
+
+  @override
+  String get guideOpenAutostart => 'Open auto start';
 
   @override
   String get guideThisPhone => 'Your phone';

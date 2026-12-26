@@ -117,7 +117,7 @@ void main() {
 
   group('the readings with a recording of each surah', () {
     final recordings = RecitersCatalogue.all
-        .where((Reciter r) => r.isSurahRecording)
+        .where((Reciter r) => r.isSurahRecording && !r.hasAyahClips)
         .toList();
 
     test(
@@ -165,7 +165,7 @@ void main() {
     test('the two voices of one sheikh are of different readings', () {
       expect(RecitersCatalogue.byId('qalon-husary')!.sheikhId, 'qalon-husary');
       expect(RecitersCatalogue.byId('douri-husary')!.sheikhId, 'douri-husary');
-      expect(RecitersCatalogue.byId('husary')!.isSurahRecording, isFalse);
+      expect(RecitersCatalogue.byId('husary')!.hasAyahClips, isTrue);
     });
   });
 }

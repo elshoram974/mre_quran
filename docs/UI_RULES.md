@@ -83,7 +83,7 @@ A page that explains (evidence, the prayer guide, a tafsir) reads in layers, so 
 
 1. Short, purposeful animations (200–300 ms). Implicit first. Respect `MediaQuery.disableAnimations`.
 2. Use the platform's own sheet motion (glass on iOS, Material on Android). Do not fake it. The phone's tab bar is the exception the owner chose: the same expanding pill on both platforms, glass on iOS.
-   **A press effect takes the shape of what is pressed** (owner's rule, 2026-12-25): every `InkWell` has a `Material`
+   **A press effect takes the shape of what is pressed** (owner's rule, 2026-12-25): every `InkWell` has a `Material` A tile that opens something takes the press on all of it: one `InkWell` around the whole surface, the buttons on it keeping their own, never an `InkWell` around the words alone (owner's report: the mini player).
    above it with the same corners and `clipBehavior`, or the same `borderRadius`/`customBorder` itself; rows of one
    card ripple edge to edge, with no padding of the card above the first or below the last, and the card rounds them; nothing that is part of a joined surface shrinks on press. Words
    in the Quran font get room for their tails (`AppTokens.quranNameRoom`).

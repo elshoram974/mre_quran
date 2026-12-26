@@ -126,6 +126,28 @@ class PermissionChecker {
     }
   }
 
+  /// Opens the settings [permission] is in, for the person following the
+  /// steps: unlike [fix], it goes there though the permission may be given.
+  Future<void> openSettings(AppPermission permission) async {
+    if (permission == AppPermission.notifications) {
+      if (!await _ref.read(reminderSchedulerProvider).isAllowed()) {
+        return fix(permission);
+      }
+      if (_android) {
+        await _ref.read(prayerAlarmPlatformProvider).openNotificationSettings();
+      } else {
+        await _ref.read(appSettingsOpenerProvider)();
+      }
+      return;
+    }
+    // iPhone has one page for the app, and no battery channel.
+    if (permission == AppPermission.battery && !_android) {
+      await _ref.read(appSettingsOpenerProvider)();
+      return;
+    }
+    await fix(permission);
+  }
+
   /// Puts [permission] right: asks the system where it still asks, else opens
   /// the setting it is in. Call it from the person's tap.
   Future<void> fix(AppPermission permission) async {

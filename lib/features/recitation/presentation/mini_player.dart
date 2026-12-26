@@ -77,24 +77,31 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer> {
           soft: true,
           // The surface itself grows and shrinks between the two, and what
           // it then holds fades in.
-          child: AnimatedSize(
-            duration: still ? Duration.zero : AppTokens.motionMedium,
-            curve: Curves.easeInOutCubic,
-            child: AppMeasureHeight(
-              onHeight: widget.onHeight ?? (_) {},
-              child: compact
-                  ? _MiniBody(compact: true, play: _play)
-                  : Stack(
-                      children: [
-                        _MiniBody(compact: false, play: _play),
-                        const PositionedDirectional(
-                          bottom: 0,
-                          start: AppTokens.spaceMedium,
-                          end: AppTokens.spaceMedium,
-                          child: _MiniProgress(),
-                        ),
-                      ],
-                    ),
+          // A press anywhere but on a button opens the full player, and its
+          // effect fills the whole surface, to its outline.
+          child: InkWell(
+            // Said by the words, which name what a tap does.
+            excludeFromSemantics: true,
+            onTap: () => showFullPlayer(context),
+            child: AnimatedSize(
+              duration: still ? Duration.zero : AppTokens.motionMedium,
+              curve: Curves.easeInOutCubic,
+              child: AppMeasureHeight(
+                onHeight: widget.onHeight ?? (_) {},
+                child: compact
+                    ? _MiniBody(compact: true, play: _play)
+                    : Stack(
+                        children: [
+                          _MiniBody(compact: false, play: _play),
+                          const PositionedDirectional(
+                            bottom: 0,
+                            start: AppTokens.spaceMedium,
+                            end: AppTokens.spaceMedium,
+                            child: _MiniProgress(),
+                          ),
+                        ],
+                      ),
+              ),
             ),
           ),
         ),
@@ -170,27 +177,24 @@ class _MiniBody extends ConsumerWidget {
                 button: true,
                 hint: l10n.playerOpen,
                 onTap: () => showFullPlayer(context),
-                child: InkWell(
-                  onTap: () => showFullPlayer(context),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minHeight: AppTokens.minTarget,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: AppTokens.minTarget,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      start: AppTokens.spaceSmall,
+                      end: AppTokens.spaceMedium,
                     ),
-                    child: Padding(
-                      padding: const EdgeInsetsDirectional.only(
-                        start: AppTokens.spaceSmall,
-                        end: AppTokens.spaceMedium,
-                      ),
-                      child: Align(
-                        widthFactor: 1,
-                        heightFactor: 1,
-                        child: _FadeIn(
-                          child: Text(
-                            first,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelLarge,
-                          ),
+                    child: Align(
+                      widthFactor: 1,
+                      heightFactor: 1,
+                      child: _FadeIn(
+                        child: Text(
+                          first,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelLarge,
                         ),
                       ),
                     ),
@@ -277,21 +281,18 @@ class _MiniBody extends ConsumerWidget {
               button: true,
               hint: l10n.playerOpen,
               onTap: () => showFullPlayer(context),
-              child: InkWell(
-                onTap: () => showFullPlayer(context),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minHeight: AppTokens.miniPlayerHeight,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: AppTokens.miniPlayerHeight,
+                ),
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.symmetric(
+                    horizontal: AppTokens.spaceSmall,
+                    vertical: AppTokens.spaceSmall,
                   ),
-                  child: Padding(
-                    padding: const EdgeInsetsDirectional.symmetric(
-                      horizontal: AppTokens.spaceSmall,
-                      vertical: AppTokens.spaceSmall,
-                    ),
-                    child: Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: _FadeIn(child: text),
-                    ),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: _FadeIn(child: text),
                   ),
                 ),
               ),

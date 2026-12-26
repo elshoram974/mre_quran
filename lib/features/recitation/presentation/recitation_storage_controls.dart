@@ -92,6 +92,42 @@ class RecitationStorageLimit extends ConsumerWidget {
   }
 }
 
+/// «ما استمعت إليه»: what the player kept on its own of what was heard
+/// (D-256), and the delete of it.
+class RecitationStorageHeard extends ConsumerWidget {
+  /// Creates the row for [bytes] kept.
+  const RecitationStorageHeard({super.key, required this.bytes});
+
+  /// What it takes on the phone.
+  final int bytes;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final digits = ref.watch(displayDigitsFormatterProvider);
+    return AppTileCard(
+      key: const ValueKey('recStorageHeard'),
+      icon: Icons.history_rounded,
+      title: l10n.recHeardTitle,
+      subtitle: l10n.recHeardHint(formatStorageSize(l10n, bytes, digits)),
+      onTap: () async {
+        final confirmed = await AppConfirmSheet.show(
+          context: context,
+          title: l10n.recHeardClearTitle,
+          message: l10n.recHeardClearMessage,
+          confirmLabel: l10n.recStorageDeleteConfirm,
+          cancelLabel: l10n.recStorageCancel,
+          icon: Icons.delete_outline,
+          destructive: true,
+        );
+        if (!confirmed) return;
+        await ref.read(recitationStorageActionsProvider).forgetHeard();
+        if (context.mounted) showStorageFreed(context, ref, bytes);
+      },
+    );
+  }
+}
+
 /// «تنظيف القديم»: removes what was not played for 30 days.
 class RecitationStorageClean extends ConsumerWidget {
   /// Creates the row.
@@ -123,10 +159,17 @@ class RecitationStorageClean extends ConsumerWidget {
 /// «حذف كل التلاوات المحفوظة», apart from everything else on the page.
 class RecitationStorageDeleteAll extends ConsumerWidget {
   /// Creates the button for [storage].
-  const RecitationStorageDeleteAll({super.key, required this.storage});
+  const RecitationStorageDeleteAll({
+    super.key,
+    required this.storage,
+    this.heard = 0,
+  });
 
   /// What would be deleted.
   final RecitationStorage storage;
+
+  /// What was heard and kept, deleted with it.
+  final int heard;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -147,7 +190,7 @@ class RecitationStorageDeleteAll extends ConsumerWidget {
           context: context,
           title: l10n.recStorageDeleteAllTitle,
           message: l10n.recStorageDeleteAllMessage(
-            formatStorageSize(l10n, storage.totalBytes, digits),
+            formatStorageSize(l10n, storage.totalBytes + heard, digits),
           ),
           confirmLabel: l10n.recStorageDeleteConfirm,
           cancelLabel: l10n.recStorageCancel,
@@ -158,7 +201,7 @@ class RecitationStorageDeleteAll extends ConsumerWidget {
         try {
           await ref.read(recitationStorageActionsProvider).deleteAll();
           if (context.mounted) {
-            showStorageFreed(context, ref, storage.totalBytes);
+            showStorageFreed(context, ref, storage.totalBytes + heard);
           }
         } on Object {
           if (context.mounted) {

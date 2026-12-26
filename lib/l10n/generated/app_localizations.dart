@@ -2206,6 +2206,36 @@ abstract class AppLocalizations {
   /// **'Rings on the two Eids only.'**
   String get alarmEidOnly;
 
+  /// No description provided for @alarmStopTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off the alarm'**
+  String get alarmStopTitle;
+
+  /// No description provided for @alarmStopOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'The next ring only'**
+  String get alarmStopOnce;
+
+  /// No description provided for @alarmStopOnceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It will not ring {when}, and rings as usual after that.'**
+  String alarmStopOnceHint(String when);
+
+  /// No description provided for @alarmStopAlways.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn it off altogether'**
+  String get alarmStopAlways;
+
+  /// No description provided for @alarmStopAlwaysHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It stays off until you turn it on again.'**
+  String get alarmStopAlwaysHint;
+
   /// No description provided for @alarmOff.
   ///
   /// In en, this message translates to:
@@ -2383,7 +2413,7 @@ abstract class AppLocalizations {
   /// No description provided for @alarmUpcomingHint.
   ///
   /// In en, this message translates to:
-  /// **'A quiet notice that the next alarm is coming, with no status-bar icon. It has a button to stop today\'s alarm only. Swipe it away, or on Android use its hide button, to remove the notice and keep the alarm. A tap opens the alarms page.'**
+  /// **'A notice that the next alarm is coming, with no banner over the screen. It has a button to stop today\'s alarm only. To remove the notice and keep the alarm, use its hide button on Android, or swipe it away on iPhone. A tap opens the alarms page.'**
   String get alarmUpcomingHint;
 
   /// No description provided for @alarmUpcomingOff.
@@ -8215,6 +8245,36 @@ abstract class AppLocalizations {
   /// **'No limit'**
   String get recStorageCapNone;
 
+  /// No description provided for @recHeardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept from listening'**
+  String get recHeardTitle;
+
+  /// No description provided for @recHeardHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} · kept on its own, to play again with no internet'**
+  String recHeardHint(String size);
+
+  /// No description provided for @recHeardClearTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete what was kept from listening?'**
+  String get recHeardClearTitle;
+
+  /// No description provided for @recHeardClearMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'It is fetched again when you listen. Downloads stay.'**
+  String get recHeardClearMessage;
+
+  /// No description provided for @recLowSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Little space is left on the phone: the recitation plays, but what you hear is not kept.'**
+  String get recLowSpace;
+
   /// No description provided for @recStorageCleanTitle.
   ///
   /// In en, this message translates to:
@@ -8497,6 +8557,12 @@ abstract class AppLocalizations {
   /// **'No internet. Connect, then download.'**
   String get dlOffline;
 
+  /// No description provided for @dlNoSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough space on the phone: the download is about {size} and {free} are free.'**
+  String dlNoSpace(String size, String free);
+
   /// No description provided for @dlConfirmTitle.
   ///
   /// In en, this message translates to:
@@ -8550,6 +8616,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not finished · {percent}%. Check the internet and try again.'**
   String dlStatusFailed(String percent);
+
+  /// No description provided for @dlStatusNoSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Not finished · {percent}%. The phone is out of space: free some and try again.'**
+  String dlStatusNoSpace(String percent);
 
   /// No description provided for @dlPause.
   ///
@@ -9432,6 +9504,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Menu names can differ a little between versions. If you cannot find an option, search for its name in Settings.'**
   String get guideVersionNote;
+
+  /// No description provided for @guideOpenNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Open notification settings'**
+  String get guideOpenNotifications;
+
+  /// No description provided for @guideOpenExact.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Alarms & reminders'**
+  String get guideOpenExact;
+
+  /// No description provided for @guideOpenFullScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open full screen settings'**
+  String get guideOpenFullScreen;
+
+  /// No description provided for @guideOpenBattery.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the app\'s and battery settings'**
+  String get guideOpenBattery;
+
+  /// No description provided for @guideOpenAutostart.
+  ///
+  /// In en, this message translates to:
+  /// **'Open auto start'**
+  String get guideOpenAutostart;
 
   /// No description provided for @guideThisPhone.
   ///

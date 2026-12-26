@@ -19,10 +19,12 @@ class _DiskBundle extends CachingAssetBundle {
       ByteData.sublistView(Uint8List.fromList(File(key).readAsBytesSync()));
 }
 
-/// How many ayahs each surah has in the text of the reading with [edition].
+/// How many ayahs each surah has in the text of the reading with [edition];
+/// the Hafs edition is drawn from its pages, so its text is Tanzil's.
 Map<int, int> _counts(MushafEdition edition) {
   final counts = <int, int>{};
-  for (final line in File(edition.text!.asset).readAsLinesSync()) {
+  final asset = edition.text?.asset ?? 'assets/quran/quran-uthmani.txt';
+  for (final line in File(asset).readAsLinesSync()) {
     final parts = line.split('|');
     final surah = int.tryParse(parts.first);
     final ayah = parts.length > 1 ? int.tryParse(parts[1]) : null;
@@ -39,8 +41,15 @@ void main() {
       .where((reciter) => reciter.isSurahRecording)
       .toList();
 
-  test('the reciters with a recording of each surah are the eight chosen', () {
-    expect(reciters.map((r) => r.id), [
+  test('every reciter but one has a recording of each surah', () {
+    expect(
+      RecitersCatalogue.all.where((r) => !r.isSurahRecording).map((r) => r.id),
+      ['warsh-dosary'],
+    );
+  });
+
+  test('those with no file for each ayah are the eight chosen', () {
+    expect(reciters.where((r) => !r.hasAyahClips).map((r) => r.id), [
       'shubah-hudhaify',
       'qalon-hudhaify',
       'qalon-husary',
@@ -118,7 +127,7 @@ void main() {
     Object? noRecording;
     try {
       await readSurahTimings(
-        RecitersCatalogue.byId('alafasy')!,
+        RecitersCatalogue.byId('warsh-dosary')!,
         bundle: _DiskBundle(),
       );
     } on StateError catch (error) {
@@ -143,7 +152,8 @@ void main() {
         for (final MapEntry(key: surah, value: hosted)
             in reciter.recording!.hosted.entries) {
           final file = File(
-            '../mre_quran_global/recitations/${reciter.folder}/'
+            '../mre_quran_global/recitations/'
+            '${reciter.recording!.folder ?? reciter.folder}/'
             '${surah.toString().padLeft(3, '0')}.mp3',
           );
           expect(file.existsSync(), isTrue, reason: file.path);

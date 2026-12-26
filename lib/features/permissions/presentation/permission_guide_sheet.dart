@@ -12,6 +12,7 @@ import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/app_sheet_title.dart';
 import '../../../core/widgets/app_tag.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../adhan/application/adhan_providers.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/permission_providers.dart';
 import '../domain/app_permission.dart';
@@ -135,6 +136,7 @@ class _PermissionGuideBodyState extends ConsumerState<PermissionGuideBody> {
     final sections = maker == null
         ? const <GuideSection>[]
         : GuideSection.of(topic, maker);
+    final openers = _openers(l10n);
     return Padding(
       padding: EdgeInsetsDirectional.fromSTEB(
         AppTokens.gutterCompact,
@@ -160,25 +162,59 @@ class _PermissionGuideBodyState extends ConsumerState<PermissionGuideBody> {
               tag: index == 0 ? l10n.guideThisPhone : null,
               steps: guideSteps(l10n, topic, section, app).split('\n'),
               digits: digits,
+              // Only this phone's settings can be opened from here.
+              actions: index == 0 ? openers : const [],
               open: _open[section] ?? index == 0,
               onToggle: (open) => setState(() => _open[section] = open),
             ),
           ],
-          const SizedBox(height: AppTokens.spaceLarge),
-          FilledButton.icon(
-            onPressed: () => unawaited(
-              ref.read(permissionCheckerProvider).fix(widget.permission),
-            ),
-            icon: const Icon(Icons.settings_outlined),
-            label: Text(
-              widget.permission == AppPermission.alarmVolume
-                  ? l10n.permSoundSettings
-                  : l10n.permOpenSettings,
-            ),
-          ),
+          // Until the phone says who made it, the buttons stand alone.
+          if (sections.isEmpty)
+            for (final opener in openers) ...[
+              const SizedBox(height: AppTokens.spaceSmall),
+              opener,
+            ],
         ],
       ),
     );
+  }
+
+  /// A button for each settings page the steps go through, named by it.
+  List<Widget> _openers(AppLocalizations l10n) {
+    final permission = widget.permission;
+    final checker = ref.read(permissionCheckerProvider);
+    Widget button(String label, Future<void> Function() open, IconData icon) =>
+        FilledButton.icon(
+          onPressed: () => unawaited(open()),
+          icon: Icon(icon),
+          label: Text(label, textAlign: TextAlign.center),
+        );
+    // The maker's own page, apart from the battery's, where it has one.
+    final autostart =
+        permission == AppPermission.battery &&
+        (ref.watch(adhanAutostartProvider).value ?? false);
+    return [
+      if (autostart)
+        button(
+          l10n.guideOpenAutostart,
+          ref.read(adhanPlatformProvider).openAutostartSettings,
+          Icons.settings_outlined,
+        ),
+      button(
+        switch (permission) {
+          AppPermission.notifications => l10n.guideOpenNotifications,
+          AppPermission.exactAlarms => l10n.guideOpenExact,
+          AppPermission.fullScreen => l10n.guideOpenFullScreen,
+          AppPermission.battery => l10n.guideOpenBattery,
+          AppPermission.alarmVolume => l10n.permSoundSettings,
+          AppPermission.location => l10n.permOpenSettings,
+        },
+        () => checker.openSettings(permission),
+        permission == AppPermission.battery
+            ? Icons.battery_alert_outlined
+            : Icons.settings_outlined,
+      ),
+    ];
   }
 }
 
@@ -189,6 +225,7 @@ class _Section extends StatelessWidget {
     required this.tag,
     required this.steps,
     required this.digits,
+    required this.actions,
     required this.open,
     required this.onToggle,
   });
@@ -197,6 +234,9 @@ class _Section extends StatelessWidget {
   final String? tag;
   final List<String> steps;
   final String Function(int) digits;
+
+  /// The buttons that open the settings, above the steps.
+  final List<Widget> actions;
   final bool open;
   final ValueChanged<bool> onToggle;
 
@@ -218,6 +258,7 @@ class _Section extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: AppTokens.spaceSmall,
               children: [
+                ...actions,
                 for (final (index, step) in steps.indexed)
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,

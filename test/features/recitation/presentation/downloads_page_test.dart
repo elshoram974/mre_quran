@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,12 +7,14 @@ import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
 import 'package:mre_quran/features/recitation/application/downloads_providers.dart';
 import 'package:mre_quran/features/recitation/application/recitation_controller.dart';
+import 'package:mre_quran/features/recitation/application/recitation_providers.dart';
 import 'package:mre_quran/features/recitation/data/reciters_catalogue.dart';
 import 'package:mre_quran/features/recitation/domain/audio_download.dart';
 import 'package:mre_quran/features/recitation/presentation/downloads_page.dart';
 
 import '../../../helpers/fake_audio_downloader.dart';
 import '../../../helpers/fake_ayah_audio_store.dart';
+import '../../../helpers/fake_heard_audio.dart';
 import '../../../helpers/playlists_app.dart';
 
 void main() {
@@ -136,5 +139,47 @@ void main() {
     await settlePlaylists(tester);
     expect(downloader.batches, hasLength(1));
     await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('a download larger than the phone has room for is not begun', (
+    tester,
+  ) async {
+    final downloader = FakeAudioDownloader();
+    await pumpPlaylistsApp(
+      tester,
+      home: const DownloadsPage(),
+      overrides: [
+        ...faked(downloader: downloader),
+        heardAudioProvider.overrideWithValue(
+          FakeHeardAudio(free: 300 * 1024 * 1024),
+        ),
+      ],
+    );
+    await tester.tap(find.byKey(const ValueKey('dl-new')));
+    await settlePlaylists(tester);
+    await tester.tap(find.byKey(const ValueKey('dl-whole')));
+    await settlePlaylists(tester);
+    expect(find.textContaining('مساحة الهاتف لا تكفي'), findsOneWidget);
+    expect(downloader.batches, isEmpty);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('a download stopped by a full phone says so', (tester) async {
+    await pumpPlaylistsApp(
+      tester,
+      home: const DownloadsPage(),
+      overrides: [
+        ...faked(entries: [entries.last]),
+        heardAudioProvider.overrideWithValue(FakeHeardAudio(free: 1024)),
+      ],
+    );
+    await settlePlaylists(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DownloadsPage)),
+    );
+    await container.read(downloadsProvider.notifier).resume('s');
+    await settlePlaylists(tester);
+    expect(find.textContaining('مساحة الهاتف امتلأت'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

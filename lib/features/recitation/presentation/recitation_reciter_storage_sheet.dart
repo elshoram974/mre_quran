@@ -12,6 +12,7 @@ import '../../../core/widgets/app_tag.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../quran_index/application/quran_metadata_provider.dart';
 import '../../settings/application/digits_provider.dart';
+import '../application/downloads_providers.dart';
 import '../application/recitation_storage_providers.dart';
 import '../data/ayah_audio_store.dart';
 import '../data/reciters_catalogue.dart';
@@ -44,8 +45,7 @@ class ReciterStorageTile extends ConsumerWidget {
     final digits = ref.watch(displayDigitsFormatterProvider);
     final now = ref.watch(clockProvider)();
     final stored = reciter.stored;
-    final wholeSurahs =
-        RecitersCatalogue.byId(reciter.reciterId)?.isSurahRecording ?? false;
+    final wholeSurahs = _onlyRecordings(ref, reciter.reciterId);
     final count = digits('${stored.files}');
     final subtitle = [
       '${wholeSurahs ? l10n.recStorageRecordings(stored.files, count) : l10n.ayahCount(stored.files, count)} · '
@@ -106,7 +106,8 @@ class ReciterStorageSheet extends ConsumerWidget {
     final metadata = ref.watch(quranMetadataProvider).value;
     final now = ref.watch(clockProvider)();
     final list = surahs.value;
-    final wholeSurahs =
+    final files = ref.watch(savedFilesProvider(reciterId)).value;
+    final surahRecordings =
         RecitersCatalogue.byId(reciterId)?.isSurahRecording ?? false;
     // Everything was deleted from here: nothing is left to show.
     if (list != null && list.isEmpty) {
@@ -183,7 +184,14 @@ class ReciterStorageSheet extends ConsumerWidget {
                     final name = isBasmala
                         ? l10n.basmalaName
                         : info?.nameIn(l10n.localeName) ?? digits('$number');
-                    final saved = wholeSurahs
+                    final whole =
+                        surahRecordings &&
+                        (files?.contains((
+                              number,
+                              AyahClip.surahRecordingAyah,
+                            )) ??
+                            false);
+                    final saved = whole
                         ? l10n.recStorageSurahWhole
                         : isBasmala || info == null
                         ? l10n.ayahCount(surah.files, digits('${surah.files}'))
@@ -332,3 +340,13 @@ class ReciterStorageSheet extends ConsumerWidget {
     }
   }
 }
+
+/// Whether everything kept of [reciterId] is recordings of whole surahs: one
+/// who also has a file for each ayah may have either (D-258).
+bool _onlyRecordings(WidgetRef ref, String reciterId) =>
+    (RecitersCatalogue.byId(reciterId)?.isSurahRecording ?? false) &&
+    (ref
+            .watch(savedFilesProvider(reciterId))
+            .value
+            ?.every((f) => f.$2 == AyahClip.surahRecordingAyah) ??
+        true);

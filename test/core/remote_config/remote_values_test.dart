@@ -86,7 +86,8 @@ void main() {
     expect(values.privacyPolicyUrl, 'https://example.org/privacy');
     expect(values.privacyPolicyVersion, 2);
     expect(values.recitationMirrors, isTrue);
-    for (final text in ['false', '1', 'yes', '']) {
+    expect(read({}).recitationMirrors, isTrue);
+    for (final text in ['false', '1', 'yes']) {
       expect(
         read({RemoteValues.recitationMirrorsKey: text}).recitationMirrors,
         isFalse,
@@ -171,7 +172,7 @@ void main() {
       }
       expect(values.contactEmail, isEmpty);
       expect(values.contactWhatsApp, isEmpty);
-      expect(values.recitationMirrors, isFalse);
+      expect(values.recitationMirrors, isTrue);
     }
   });
 

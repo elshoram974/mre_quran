@@ -15,6 +15,9 @@ enum AyahAudioFailure {
   /// The bytes received are not the whole file.
   integrity,
 
+  /// The file could not be written: the phone has no room for it.
+  storage,
+
   /// The person cancelled.
   cancelled,
 }

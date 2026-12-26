@@ -74,6 +74,7 @@ class LocalDownloadsRepository implements DownloadsRepository {
         'ta': e.to.ayah,
         'ms': e.createdAt.millisecondsSinceEpoch,
         'paused': e.paused,
+        'clips': e.ayahClips,
       },
   ]);
 
@@ -106,6 +107,8 @@ class LocalDownloadsRepository implements DownloadsRepository {
                 },
               ),
               paused: item['paused'] == true,
+              // Kept before this was written: a file for each ayah.
+              ayahClips: item['clips'] != false,
             ),
       ];
     } on FormatException {

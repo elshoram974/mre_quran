@@ -10,6 +10,8 @@ import 'package:mre_quran/features/recitation/data/ayah_clip_url.dart';
 import 'package:mre_quran/features/recitation/data/fallback_ayah_audio_fetcher.dart';
 import 'package:mre_quran/features/recitation/data/reciters_catalogue.dart';
 
+import '../../../helpers/per_ayah_reciters.dart';
+
 /// Answers each host as [hosts] says: a failure to throw, a response, or by
 /// default a whole recording.
 class _Hosts implements AyahAudioFetcher {
@@ -39,6 +41,7 @@ const String _islamic = 'cdn.islamic.network';
 const String _quranicAudio = 'mirrors.quranicaudio.com';
 
 void main() {
+  usePerAyahReciters();
   final url = Uri.parse(
     'https://everyayah.com/data/Alafasy_128kbps/002255.mp3',
   );

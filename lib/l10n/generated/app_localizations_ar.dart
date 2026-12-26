@@ -1240,6 +1240,23 @@ class AppLocalizationsAr extends AppLocalizations {
   String get alarmEidOnly => 'يرن في يومي العيد فقط.';
 
   @override
+  String get alarmStopTitle => 'إيقاف المنبه';
+
+  @override
+  String get alarmStopOnce => 'المرة القادمة فقط';
+
+  @override
+  String alarmStopOnceHint(String when) {
+    return 'لن يرن $when، ثم يرن بعدها كالمعتاد.';
+  }
+
+  @override
+  String get alarmStopAlways => 'إيقافه نهائيًا';
+
+  @override
+  String get alarmStopAlwaysHint => 'يبقى متوقفًا حتى تشغّله من جديد.';
+
+  @override
   String get alarmOff => 'متوقف';
 
   @override
@@ -1353,7 +1370,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get alarmUpcomingHint =>
-      'إشعار هادئ بأن المنبه القادم قريب، بلا أيقونة في شريط الحالة. فيه زر لإيقاف المنبه اليوم فقط. ويمكن إزالة الإشعار وإبقاء المنبه بسحبه، أو في أندرويد بزر الإخفاء. والضغط عليه يفتح صفحة المنبهات.';
+      'إشعار بأن المنبه القادم قريب، من غير نافذة منبثقة. فيه زر لإيقاف المنبه اليوم فقط. ولإزالة الإشعار مع بقاء المنبه: زر الإخفاء في أندرويد، أو سحبه في آيفون. والضغط عليه يفتح صفحة المنبهات.';
 
   @override
   String get alarmUpcomingOff => 'بدون';
@@ -5007,6 +5024,25 @@ class AppLocalizationsAr extends AppLocalizations {
   String get recStorageCapNone => 'بلا حد';
 
   @override
+  String get recHeardTitle => 'ما استمعت إليه';
+
+  @override
+  String recHeardHint(String size) {
+    return '$size · يُحفظ تلقائيًا ليُعاد بلا إنترنت';
+  }
+
+  @override
+  String get recHeardClearTitle => 'حذف ما حُفظ من الاستماع؟';
+
+  @override
+  String get recHeardClearMessage =>
+      'يُجلب من جديد عند الاستماع. ما حمّلته يبقى.';
+
+  @override
+  String get recLowSpace =>
+      'مساحة الهاتف قليلة: التلاوة تعمل، لكن لا يُحفظ ما تستمع إليه.';
+
+  @override
   String get recStorageCleanTitle => 'تنظيف القديم';
 
   @override
@@ -5184,6 +5220,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get dlOffline => 'لا يوجد اتصال بالإنترنت. اتصل ثم حمّل.';
 
   @override
+  String dlNoSpace(String size, String free) {
+    return 'مساحة الهاتف لا تكفي: التحميل نحو $size والمتاح $free.';
+  }
+
+  @override
   String dlConfirmTitle(String size) {
     return 'تحميل نحو $size؟';
   }
@@ -5222,6 +5263,11 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String dlStatusFailed(String percent) {
     return 'لم يكتمل · $percent٪. تأكد من الإنترنت ثم أعد المحاولة.';
+  }
+
+  @override
+  String dlStatusNoSpace(String percent) {
+    return 'لم يكتمل · $percent٪. مساحة الهاتف امتلأت: أفرغ بعضها ثم أعد المحاولة.';
   }
 
   @override
@@ -5738,6 +5784,21 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get guideVersionNote =>
       'قد تختلف أسماء القوائم قليلًا من إصدار لآخر. إن لم تجد الخيار فابحث عن اسمه في بحث الإعدادات.';
+
+  @override
+  String get guideOpenNotifications => 'فتح إعدادات الإشعارات';
+
+  @override
+  String get guideOpenExact => 'فتح «المنبهات والتذكيرات»';
+
+  @override
+  String get guideOpenFullScreen => 'فتح إعدادات ملء الشاشة';
+
+  @override
+  String get guideOpenBattery => 'فتح إعدادات التطبيق والبطارية';
+
+  @override
+  String get guideOpenAutostart => 'فتح التشغيل التلقائي';
 
   @override
   String get guideThisPhone => 'هاتفك';

@@ -8,7 +8,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/features/app_feature.dart';
 import '../../../core/features/features_provider.dart';
+import '../../../core/network/network_status.dart';
 import '../../../core/diagnostics/app_logger.dart';
+import '../../../core/remote_config/remote_values_provider.dart';
 import '../../mushaf/application/svg_page_providers.dart';
 import '../../quran_index/application/quran_metadata_provider.dart';
 import '../../quran_index/domain/quran_metadata.dart';
@@ -16,6 +18,7 @@ import '../../quran_text/application/quran_text_providers.dart';
 import '../../settings/application/digits_provider.dart';
 import '../../settings/application/settings_provider.dart';
 import '../data/ayah_audio_fetcher.dart';
+import '../data/ayah_clip_url.dart';
 import '../domain/clip_map.dart';
 import '../domain/last_played.dart';
 import '../domain/playlist.dart';
@@ -222,7 +225,14 @@ final recitationLettersProvider = FutureProvider<int? Function(AyahRef)>((
 
 /// The engine, made on first use. Tests override it.
 final recitationEngineProvider = Provider<RecitationEngine>((ref) {
-  final engine = JustAudioRecitationEngine();
+  final engine = JustAudioRecitationEngine(
+    // What is heard is kept within the person's limit on the space.
+    prepare: () async => ref
+        .read(heardAudioProvider)
+        .configure(
+          (await ref.read(recitationPrefsProvider.future)).storageCapBytes,
+        ),
+  );
   ref.onDispose(engine.dispose);
   return engine;
 });
@@ -232,6 +242,16 @@ final recitationSourceResolverProvider = Provider<RecitationSourceResolver>(
   (ref) => RecitationSourceResolver(
     ref.watch(ayahAudioStoreProvider),
     clipOf: ref.watch(surahClipOfProvider),
+    ayahItemOf: ref.watch(ayahItemOfProvider),
+    health: ref.watch(audioHostHealthProvider),
+    online: () async =>
+        await ref.read(networkKindProvider)() != NetworkKind.offline,
+    keptWhole: (url) async => (await ref.read(heardAudioProvider).recordings())
+        .any((r) => r.complete && r.url == url),
+    forgetKept: ref.watch(heardAudioProvider).remove,
+    mirrorOf: (url) => ref.read(remoteValuesProvider).recitationMirrors
+        ? surahMirrorUri(url)
+        : null,
   ),
 );
 
@@ -1956,7 +1976,11 @@ class RecitationController extends Notifier<RecitationState>
       );
       final RecitationSource source;
       try {
-        source = await _resolver.resolve(item, basmala: slot.basmala);
+        source = await _resolver.resolve(
+          item,
+          basmala: slot.basmala,
+          following: _following(slot),
+        );
       } on Object catch (e, s) {
         if (!_stale(generation)) {
           await _recover(slot, generation, e, s, autoplay: autoplay);
@@ -2043,6 +2067,12 @@ class RecitationController extends Notifier<RecitationState>
     return _extendQueue() ? _first(slot.item + 1, 0, slot.lap) : null;
   }
 
+  /// What is heard right after [slot] in the queue as it is, each once: nothing
+  /// when each ayah is repeated, as the one after it is then itself.
+  Iterable<RecitationItem> _following(_Slot slot) => _each > 1
+      ? const <RecitationItem>[]
+      : state.queue.items.skip(slot.basmala ? slot.item : slot.item + 1);
+
   /// Whether nothing of the queue as it is comes after [slot].
   bool _endsQueue(_Slot slot) =>
       !slot.basmala &&
@@ -2119,6 +2149,7 @@ class RecitationController extends Notifier<RecitationState>
         final source = await _resolver.resolve(
           state.queue.items[next.item],
           basmala: next.basmala,
+          following: _following(next),
         );
         // The append and the reload of what is ahead take turns; the check
         // is made when it is this one's turn.
@@ -2459,6 +2490,9 @@ class RecitationController extends Notifier<RecitationState>
     if (_lengths.known(item) != null) return;
     try {
       final clip = await ref.read(surahClipOfProvider)(item);
+      if (clip != null && item.hasBasmala) {
+        _lengths.planned(item, clip.start, basmala: true);
+      }
       final end =
           clip?.end ?? _lengths.tableOf(item.reciterId)?.surah(item.surah);
       if (clip == null || end == null) return;
@@ -2647,8 +2681,10 @@ class RecitationController extends Notifier<RecitationState>
       var kind = RecitationErrorKind.other;
       if (_recovered.add((item, failed.basmala))) {
         try {
-          await _resolver.recover(item, basmala: failed.basmala);
+          final other = await _resolver.recover(item, basmala: failed.basmala);
           if (_stale(generation)) return;
+          // Another source now: it has its own chance to be recovered.
+          if (other) _recovered.remove((item, failed.basmala));
           _loading = null;
           await _startAt(failed, generation, autoplay: autoplay);
           return;
@@ -2662,6 +2698,13 @@ class RecitationController extends Notifier<RecitationState>
         } on Object catch (e, s) {
           AppLogger.recovered(e, s, 'Recitation could not recover a clip');
         }
+      } else if (await _resolver.standIn(item)) {
+        // The recording answers and still does not play: the ayah's file.
+        if (_stale(generation)) return;
+        _recovered.remove((item, failed.basmala));
+        _loading = null;
+        await _startAt(failed, generation, autoplay: autoplay);
+        return;
       } else {
         // The saved file was fetched and still does not play.
         _recovered.remove((item, failed.basmala));

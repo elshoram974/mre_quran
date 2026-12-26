@@ -1916,7 +1916,7 @@
 
 - **Asked:** if everyayah.com goes down, another host takes its place and nothing stops.
 - **Switch:** mirrors are used only when both hold: Remote Config's `use_recitation_mirrors` is true (bundled
-  default false, so with no config, before consent or where Firebase cannot be reached only everyayah.com is used),
+  default true since D-258, so they also serve with no config and where Firebase cannot be reached),
   and everyayah.com failed that very request (HTTP 404 or 5xx, or unreachable while the phone is online). A 429, 403,
   a page answered with 200, or no connection never goes to a mirror. Turning the switch off holds from the next
   request, and takes back downloads queued from a mirror.
@@ -3963,3 +3963,103 @@ The owner's requests.
 - **Own pictures:** `AppImage` shows any kind of picture from an asset, an address or a file; a file of the same
   name beside a built picture takes its place (`docs/UI_RULES.md` §2).
 
+## D-254: Switching an alarm off asks for how long (2026-12-26)
+
+- **Owner's request:** as a phone's alarm clock does. The switch asks: the next ring only (named by its day and time),
+  or altogether. The first keeps the alarm on and dismisses that one ring, as the notice's button does; the row says
+  so and offers it back. Closing the question changes nothing. With no ring ahead (no place), it is switched off.
+
+## D-255: The guide's settings buttons stand in this phone's card (2026-12-26)
+
+- **Owner's report:** people get lost. The one «open the settings» button was under every maker's card, off screen.
+- **Now:** the buttons are at the top of this phone's card, each named by the page it opens; for battery saving, the
+  maker's auto start page has its own where the phone has one. Other phones' cards have none: their pages cannot be
+  opened from this phone. They open with the channels the app already has, so a patch carries it.
+## D-253: The «upcoming alarm» notice is of the usual importance on Android (2026-12-26)
+
+- **Owner's report:** the notice did not show, even with the shade pulled down. Likely cause, from the code and not
+  seen on a phone: some Android phones tuck away or hide a notice of minimum importance.
+- **Now (owner's request):** default importance, in a new channel (`prayer_alarm_upcoming_heard`), the old ones
+  removed: an icon in the status bar and the notification sound, no banner. This amends the 2026-12-09 amendment.
+  Its buttons stay native, so they work without the app opening.
+- **iOS keeps it silent:** there a notice with a sound also shows a banner.
+- **Ships only with a store release** (Kotlin).
+- **Only the Hide button removes it (owner, same day):** ongoing, and when a swipe still takes it (Android 14 allows
+  that of an ongoing notice) it is shown again without a sound. It still goes when the alarm rings or is stopped. This
+  replaces «a swiped notice is gone for good». On iPhone a notification can always be swiped away.
+
+## D-256: what is heard is kept, by the player itself
+
+- **Asked** (2026-12-26): keep every second heard, wherever listening began, as SoundCloud does.
+- **Decision:** a disk cache under the player. What it reads over the network is written as it passes, read from the
+  phone the next time, and only the parts never heard are asked for. 1 GB, the recording heard longest ago first out,
+  kept out of the backup and where the system does not empty it. Removing everything in the storage page removes it.
+- **How:** `just_audio` 0.10.6 from the owner's fork, `elshoram974/just_audio`, branch `claude/stream-cache`, pinned by
+  commit in `pubspec.yaml`. The cache is `reedom/just_audio`'s: ExoPlayer's `SimpleCache` on Android and an
+  `AVAssetResourceLoader` on iOS. Changed in the fork: where it is kept, and on iOS at most about three minutes are
+  loaded ahead (AVPlayer takes the whole file otherwise).
+- **Not chosen:** a proxy on the phone, as `LockCachingAudioSource` and `http_cache_stream` are (it needs cleartext
+  HTTP allowed, which the owner does not want); downloading beside playing (twice the data); a copy of the package in
+  this repository.
+- **Not covered:** the storage page does not show its size, and a surah heard whole does not show as downloaded.
+  It is native code: a store release, not a patch.
+
+## D-257: a surah's recording is played as one, and the times only follow it
+
+- **Asked** (2026-12-26): no ayah may be heard cut, or begin with a sound of another; listen by the surah, with the
+  ayah shown still changing with the voice, also with no internet.
+- **Decision:** the ayahs of a surah's recording that are heard one after the other are one place in the player, from
+  the first to the last. Their times (D-180) no longer cut the sound: they say when to show the next ayah, and where a
+  seek or a repeat goes. The change is timed to the edge, not left to the position the player tells every 200 ms.
+- **Still cut:** each ayah when it is repeated by itself, and the ends of a range chosen by the person.
+- **The opening:** what a recording says before a surah's first ayah can be heard as its basmala
+  (`SurahRecording.opensWithBasmala`), one with the ayah after it.
+- **Offline:** the times are in the app and the sound is the saved surah or what was heard of it (D-256), so nothing
+  of the ayah shown needs the network. A test plays a whole saved surah and compares the ayah shown with the times.
+
+## D-258: every reciter is heard from surah recordings, and the ayah files stand in
+
+- **Asked** (2026-12-26): all reciters play by the surah, as SoundCloud does, with what is heard kept; and nothing
+  stops because one server does.
+- **Decision:** the 29 Hafs voices and Warsh Al-Jazaery have a `SurahRecording` (mp3quran.net, D-180) and keep
+  their ayah files (EveryAyah). The surah recording is played. When its host refuses a surah (404, or 5xx or
+  unreachable with the phone online), or the phone is offline and only the ayah's file is kept, that ayah is played
+  from its file, which has its own mirrors (D-135). A download whose host fails turns into the ayah files; a
+  download made before this change keeps its ayah files and stays playable. Where a recording opens with no
+  basmala, the reciter's own basmala file is played before it.
+- **Only Warsh Al-Dosary** has no surah recording that says the same as its files; its sheikh has a second voice
+  by the surah (`warsh-dosary-surah`).
+- **Times:** mp3quran.net's, set on the pauses (`tool/recitation_timing/surah_timings.py`). Three it lacks or gets
+  wrong are in `filled_times.json`.
+- **Al-Imran of Al-Minshawi with children:** mp3quran.net's file has no ayahs 75 to 92, so the app serves a copy
+  with them put in from EveryAyah (`mre_quran_global`, `recitations/README.md`).
+- **Two halves of an ayah** (a Mushaf that counts it as two) are said once by a surah recording counted as Hafs:
+  nothing says where its file would be cut.
+- **Cost:** Abdul Basit's surah files are 32 kb/s (his ayah files are 192), Al-Hudhaify's and Al-Muaiqly's 64.
+
+
+## D-259: the space limit covers what is heard too, and a full phone is said
+
+- **Asked** (2026-12-26): every case of space: the limit in the settings reached, and a phone with none left.
+- **Decision:** one limit covers the saved files and what the player keeps of what is heard (D-256). The player
+  takes the limit itself and drops what was heard longest ago; the saved files get what it leaves. Downloads are
+  still never removed and do not count. The storage page shows what was heard, in the total and on its own row, and
+  deletes it with the rest (by surah, by reciter, the old ones, all).
+- **The phone:** the player keeps nothing once less than 200 MB is free and plays on by streaming; this is said once
+  in a session. An ayah file that cannot be written is streamed, not shown as a failure. A download larger than the
+  room left (less 100 MB) is not begun, and says both sizes; one that fills the phone stops as "out of space".
+- **Heard to its end:** a surah the player kept whole is shown as on the phone, like a downloaded one, and plays
+  with no internet. It is not a download: past the limit it goes with the rest of what was heard.
+- **Not on other platforms:** only Android and iOS tell the free space; elsewhere nothing is said or held back.
+
+## D-260: the voices with no ayah files have a second copy of their own
+
+- **Asked** (2026-12-26): every reciter has somewhere else to come from when one server stops.
+- **Found:** 30 voices can fall back to their ayah files (D-258). The eight surah-only voices of the other readings
+  had nothing: mp3quran.net's older addresses (`serverN.mp3quran.net`) only redirect to the same CDN.
+- **Decision:** their 912 surah files are copied byte for byte (so the times hold) to releases of
+  `mre_quran_global`, one a reciter (`AppConfig.recitationMirrorBase`, `SurahRecording.mirrored`), made by its
+  workflow `recitation-mirrors.yml`, which checks each size and lists every SHA-256. The app streams, downloads and
+  finds what was heard at either address; the copy is used only when the first does not answer, and the Remote
+  Config switch `recitation_mirrors` (D-135) turns it off.
+- **Rights:** mp3quran.net publishes no terms; the permission request stays open (`docs/PLAN.md` item 7).

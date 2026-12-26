@@ -263,7 +263,8 @@ void main() {
       _expectTargets(tester);
 
       h.engine
-        ..length(const Duration(seconds: 10))
+        // The player measures the ayah as long as its times in the surah say.
+        ..length(h.state.timeline.lengthOf(h.state.index))
         ..tick(const Duration(seconds: 5));
       await tester.pump();
       expect(

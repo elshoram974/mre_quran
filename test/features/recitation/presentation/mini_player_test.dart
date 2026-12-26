@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mre_quran/features/mushaf/presentation/reader_bar.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/core/theme/app_tokens.dart';
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
@@ -170,7 +171,8 @@ void main() {
   testWidgets('progress line follows the whole queue', (tester) async {
     final h = await _pump(tester);
     await _play(tester, h);
-    h.engine.length(const Duration(seconds: 10));
+    // The player measures the ayah as long as its times in the surah say.
+    h.engine.length(h.state.timeline.lengthOf(h.state.index));
     h.engine.tick(const Duration(seconds: 5));
     await _settle(tester);
     final line = tester.widget<LinearProgressIndicator>(
@@ -195,6 +197,21 @@ void main() {
     final h = await _pump(tester);
     await _play(tester, h);
     await tester.tap(find.text('سورة الفاتحة · آية ١'));
+    await _settle(tester);
+    expect(find.byType(FullPlayerSheet), findsOneWidget);
+  });
+
+  testWidgets('a press off the words opens it too, and its effect fills the '
+      'whole bar', (tester) async {
+    final h = await _pump(tester);
+    await _play(tester, h);
+    final bar = tester.getRect(find.byType(ReaderFloatingSurface));
+    // The one ink well around the bar, as large as the bar itself.
+    final press = find
+        .ancestor(of: find.byType(AnimatedSize), matching: find.byType(InkWell))
+        .first;
+    expect(tester.getRect(press), bar);
+    await tester.tapAt(Offset(bar.center.dx, bar.top + 3));
     await _settle(tester);
     expect(find.byType(FullPlayerSheet), findsOneWidget);
   });

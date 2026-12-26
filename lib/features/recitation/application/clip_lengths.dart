@@ -38,8 +38,11 @@ class ClipLengths {
       <String, Map<AyahRef, Duration>>{};
   final Map<String, double> _rate = <String, double>{};
 
+  // What opens a surah's recording is its own; other basmalas are one file.
   static String _key(RecitationItem item, bool basmala) => basmala
-      ? '${item.reciterId}|basmala'
+      ? item.reciter.isSurahRecording
+            ? '${item.reciterId}|${item.surah}|basmala'
+            : '${item.reciterId}|basmala'
       : '${item.reciterId}|${item.surah}|${item.ayah}|${item.half?.index}';
 
   /// Remembers that the recording (the basmala's when [basmala]) of [item]
@@ -55,12 +58,12 @@ class ClipLengths {
     _sample(item, basmala, length);
   }
 
-  /// Remembers that the ayah of [item] is [length] long as the app's own data
-  /// says, known before it is heard.
-  void planned(RecitationItem item, Duration length) {
+  /// Remembers that the ayah of [item], or with [basmala] what opens it, is
+  /// [length] long as the app's own data says, known before it is heard.
+  void planned(RecitationItem item, Duration length, {bool basmala = false}) {
     if (length <= Duration.zero) return;
-    _planned[_key(item, false)] = length;
-    _sample(item, false, length);
+    _planned[_key(item, basmala)] = length;
+    _sample(item, basmala, length);
   }
 
   /// The bundled lengths of [reciterId]'s recordings.

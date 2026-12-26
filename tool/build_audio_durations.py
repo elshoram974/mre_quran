@@ -8,6 +8,13 @@ Reads `<reciter id>.json.gz` for each finished reciter and writes
 `lib/features/recitation/data/duration_table.dart`) and the checksums in
 `lib/features/recitation/data/duration_tables.dart`. A reciter whose results
 are not complete gets no table and is estimated by the app.
+
+A reciter with a file for each ayah and a recording for each surah (D-258) has
+both tables, the ayahs' first: the surahs' lengths are read from
+`tool/recitation_timing/surah_lengths.json` (from the frames of the
+recordings). Without the audit's results, only those are added again:
+
+    python3 tool/build_audio_durations.py --surah-lengths
 """
 
 from __future__ import annotations
@@ -59,29 +66,18 @@ def table(result: dict, starts: list[int]) -> bytes | None:
     return struct.pack("<6236H", *units)
 
 
-def main() -> None:
-    results = pathlib.Path(sys.argv[1])
-    catalogue = (FEATURE / "reciters_catalogue.dart").read_text()
-    known = set(re.findall(r"id: '([^']+)'", catalogue))
-    starts = surah_starts()
-    ASSETS.mkdir(parents=True, exist_ok=True)
-    checksums = {}
-    for path in sorted(results.glob("*.json.gz")):
-        reciter = path.name.removesuffix(".json.gz")
-        if reciter not in known:
-            continue
-        with gzip.open(path, "rt") as file:
-            data = table(json.load(file), starts)
-        if data is None:
-            print(f"{reciter}: incomplete, left out")
-            continue
-        (ASSETS / f"{reciter}.bin").write_bytes(data)
-        checksums[reciter] = hashlib.sha256(data).hexdigest()
-    for stale in ASSETS.glob("*.bin"):
-        if stale.stem not in checksums:
-            stale.unlink()
+def surah_lengths() -> dict[str, bytes]:
+    """The table of surah lengths of each reciter with both kinds."""
+    path = APP / "tool/recitation_timing/surah_lengths.json"
+    return {
+        reciter: struct.pack("<114I", *lengths)
+        for reciter, lengths in json.loads(path.read_text()).items()
+    }
+
+
+def checksum_table(checksums: dict[str, str]) -> None:
     entries = ""
-    for name, digest in checksums.items():
+    for name, digest in sorted(checksums.items()):
         entry = f"  '{name}': '{digest}',"
         # Laid out as `dart format` would.
         if len(entry) > 80:
@@ -94,6 +90,48 @@ def main() -> None:
         "const Map<String, String> durationTableSha256 = <String, String>{\n"
         f"{entries}}};\n"
     )
+
+
+def add_surah_lengths() -> None:
+    whole = surah_lengths()
+    checksums = {}
+    for path in ASSETS.glob("*.bin"):
+        data = path.read_bytes()
+        if path.stem in whole and len(data) >= 6236 * 2:
+            data = data[: 6236 * 2] + whole[path.stem]
+            path.write_bytes(data)
+        checksums[path.stem] = hashlib.sha256(data).hexdigest()
+    checksum_table(checksums)
+
+
+def main() -> None:
+    if sys.argv[1] == "--surah-lengths":
+        add_surah_lengths()
+        return
+    results = pathlib.Path(sys.argv[1])
+    catalogue = (FEATURE / "reciters_catalogue.dart").read_text()
+    known = set(re.findall(r"id: '([^']+)'", catalogue))
+    starts = surah_starts()
+    ASSETS.mkdir(parents=True, exist_ok=True)
+    checksums = {}
+    whole = surah_lengths()
+    for path in sorted(results.glob("*.json.gz")):
+        reciter = path.name.removesuffix(".json.gz")
+        if reciter not in known:
+            continue
+        with gzip.open(path, "rt") as file:
+            data = table(json.load(file), starts)
+        if data is None:
+            print(f"{reciter}: incomplete, left out")
+            continue
+        if reciter in whole and len(data) == 6236 * 2:
+            data += whole[reciter]
+        (ASSETS / f"{reciter}.bin").write_bytes(data)
+        checksums[reciter] = hashlib.sha256(data).hexdigest()
+    for stale in ASSETS.glob("*.bin"):
+        if stale.stem not in checksums:
+            stale.unlink()
+    checksum_table(checksums)
     size = sum(f.stat().st_size for f in ASSETS.glob("*.bin"))
     print(f"{len(checksums)} reciters, {size} bytes")
 

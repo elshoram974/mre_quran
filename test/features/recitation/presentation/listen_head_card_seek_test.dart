@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/features/recitation/presentation/queue_seek_bar.dart';
 
 import '../../../helpers/listen_page_app.dart';
+import '../../../helpers/per_ayah_reciters.dart';
 
 Slider _slider(WidgetTester tester) => tester.widget<Slider>(
   find.descendant(of: find.byType(QueueSeekBar), matching: find.byType(Slider)),
@@ -21,6 +22,7 @@ String _time(int seconds, bool rtl) {
 }
 
 void main() {
+  usePerAyahReciters();
   for (final locale in const [Locale('ar'), Locale('en')]) {
     final rtl = locale.languageCode == 'ar';
     group('now-playing card in ${locale.languageCode}', () {

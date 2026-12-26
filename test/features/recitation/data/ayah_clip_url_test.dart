@@ -5,7 +5,10 @@ import 'package:mre_quran/features/recitation/domain/ayah_clip.dart';
 import 'package:mre_quran/features/recitation/domain/recitation_item.dart';
 import 'package:mre_quran/features/recitation/domain/reciter.dart';
 
+import '../../../helpers/per_ayah_reciters.dart';
+
 void main() {
+  usePerAyahReciters();
   final Reciter alafasy = RecitersCatalogue.byId('alafasy')!;
 
   test('an ayah clip is under the reciter folder', () {

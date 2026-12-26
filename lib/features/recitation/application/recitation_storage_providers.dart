@@ -1,10 +1,14 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/diagnostics/app_logger.dart';
 import '../data/ayah_audio_store.dart';
+import '../data/ayah_clip_url.dart';
+import '../data/heard_audio.dart';
 import '../data/reciters_catalogue.dart';
+import '../domain/reciter.dart';
 import 'downloads_providers.dart';
 import 'listen_providers.dart';
 import 'recitation_controller.dart';
@@ -89,6 +93,26 @@ final recitationStorageProvider = FutureProvider.autoDispose<RecitationStorage>(
   },
 );
 
+/// The space what was heard takes (D-256): kept by the player itself, apart
+/// from the saved files.
+final heardBytesProvider = FutureProvider.autoDispose<int>((ref) async {
+  ref.watch(savedRevisionProvider);
+  return _bytesOf(await ref.watch(heardAudioProvider).recordings());
+});
+
+int _bytesOf(Iterable<HeardRecording> heard) =>
+    heard.fold(0, (sum, recording) => sum + recording.bytes);
+
+/// Whether [url] is a surah recording of [reciter], of [surah] when given.
+bool _isOf(Uri url, Reciter reciter, [int? surah]) =>
+    reciter.isSurahRecording &&
+    (surah == null ? _surahs : [surah]).any((s) {
+      final own = surahRecordingUri(reciter, s);
+      return url == own || url == surahMirrorUri(own);
+    });
+
+final List<int> _surahs = [for (var s = 1; s <= 114; s++) s];
+
 /// What [reciterId] has saved, by surah (0 is the basmala).
 final reciterSurahsProvider = FutureProvider.autoDispose
     .family<List<StoredSurah>, String>((ref, reciterId) {
@@ -130,8 +154,29 @@ class RecitationStorageActions {
 
   DownloadsNotifier get _downloads => _ref.read(downloadsProvider.notifier);
 
+  HeardAudio get _heard => _ref.read(heardAudioProvider);
+
+  /// Forgets what was heard of [reciterId], of [surah] when given.
+  Future<void> _forgetHeard(String reciterId, [int? surah]) async {
+    final reciter = RecitersCatalogue.byId(reciterId);
+    if (reciter == null) return;
+    for (final recording in await _heard.recordings()) {
+      if (_isOf(recording.url, reciter, surah)) {
+        await _heard.remove(recording.url);
+      }
+    }
+  }
+
+  /// Forgets everything that was heard.
+  Future<void> forgetHeard() async {
+    await _heard.clear();
+    _refresh();
+  }
+
   void _refresh() {
     unawaited(_downloads.remeasure());
+    _ref.invalidate(heardBytesProvider);
+    _ref.invalidate(heardWholeProvider);
     _ref.invalidate(recitationStorageProvider);
     _ref.invalidate(reciterSurahsProvider);
     _ref.invalidate(savedCountsProvider);
@@ -141,6 +186,7 @@ class RecitationStorageActions {
   Future<void> deleteSurah(String reciterId, int surah) async {
     await _downloads.forget(reciterId: reciterId, surah: surah);
     await _store.deleteSurah(reciterId, surah);
+    await _forgetHeard(reciterId, surah);
     _refresh();
   }
 
@@ -148,6 +194,7 @@ class RecitationStorageActions {
   Future<void> deleteReciter(String reciterId) async {
     await _downloads.forget(reciterId: reciterId);
     await _store.deleteReciter(reciterId);
+    await _forgetHeard(reciterId);
     _refresh();
   }
 
@@ -161,10 +208,16 @@ class RecitationStorageActions {
   /// Removes what was not played for [oldAge], keeping the downloads; returns
   /// the bytes freed.
   Future<int> cleanOld() async {
-    final freed = await _store.trimOlderThan(
+    var freed = await _store.trimOlderThan(
       oldAge,
       pinned: await pinnedRecordings(_ref),
     );
+    final limit = DateTime.now().subtract(oldAge);
+    for (final recording in await _heard.recordings()) {
+      if (!recording.lastUsed.isBefore(limit)) continue;
+      await _heard.remove(recording.url);
+      freed += recording.bytes;
+    }
     _refresh();
     return freed;
   }
@@ -178,10 +231,17 @@ const Duration keeperSpareRecent = Duration(minutes: 1);
 final recitationStorageKeeperProvider = Provider<RecitationStorageKeeper>((
   ref,
 ) {
+  final heard = ref.watch(heardAudioProvider);
   final keeper = RecitationStorageKeeper(
     store: ref.watch(ayahAudioStoreProvider),
-    capBytes: () async =>
-        (await ref.read(recitationPrefsProvider.future)).storageCapBytes,
+    // The limit is on both together: the saved files make room for what the
+    // player keeps of what is heard.
+    capBytes: () async {
+      final cap = (await ref.read(recitationPrefsProvider.future))
+          .storageCapBytes;
+      if (cap <= 0) return 0;
+      return math.max(cap - _bytesOf(await heard.recordings()), 1);
+    },
     keepReciters: () => {
       ref.read(currentReciterProvider).id,
       ...ref.read(playingReciterIdsProvider),
@@ -198,13 +258,30 @@ final recitationStorageKeeperProvider = Provider<RecitationStorageKeeper>((
     _,
     active,
   ) {
-    if (active) keeper.start();
+    if (active) {
+      keeper.start();
+    } else if (keeper.started) {
+      // What was heard has grown the player's share.
+      keeper.trimSoon();
+    }
   });
+  // A surah just heard to its end shows as on the phone.
+  ref.listen(
+    recitationControllerProvider.select(
+      (state) => (state.isActive, state.item?.surah),
+    ),
+    (_, _) {
+      ref.invalidate(heardWholeProvider);
+      ref.invalidate(heardBytesProvider);
+    },
+  );
   // A change of the cap applies at once.
   ref.listen(
     recitationPrefsProvider.select((prefs) => prefs.value?.storageCapBytes),
     (previous, next) {
-      if (previous != null && previous != next) keeper.trimSoon();
+      if (previous == null || next == null || previous == next) return;
+      unawaited(heard.configure(next));
+      keeper.trimSoon();
     },
   );
   return keeper;

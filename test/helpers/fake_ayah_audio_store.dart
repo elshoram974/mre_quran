@@ -54,9 +54,13 @@ class FakeAyahAudioStore implements AyahAudioStore {
   /// Every [probe], as the address asked.
   final List<String> probes = <String>[];
 
+  /// Takes a probe's place: the server answers though [failure] is set.
+  void Function(Uri url)? onProbe;
+
   @override
   Future<void> probe(Uri url) async {
     probes.add(url.toString());
+    if (onProbe case final answer?) return answer(url);
     final fail = failure;
     if (fail != null) throw AyahAudioException(fail);
   }
