@@ -205,7 +205,13 @@ void main() {
       );
       await settle(tester);
       expect(find.text('Add to a playlist'), findsOneWidget);
-      await tester.tap(find.text('Delete'));
+      // The page has a delete of its own further down: the menu's is meant.
+      await tester.tap(
+        find.descendant(
+          of: find.byWidgetPredicate((w) => w is PopupMenuItem),
+          matching: find.text('Delete'),
+        ),
+      );
       await settle(tester);
       expect(heard.kept, hasLength(1));
       await tester.tap(find.text('Delete').last);
