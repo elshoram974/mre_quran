@@ -112,6 +112,14 @@ void main() {
       }
     });
   });
+
+  test('ruqyah has its own picture, told by its group', () {
+    AdhkarPicture of(String id) => AdhkarPicture.of(
+      AdhkarGroup(id: id, titles: const {'ar': 'x'}, icon: AdhkarIcon.worry),
+    );
+    expect(of('ruqya'), AdhkarPicture.ruqya);
+    expect(of('hardship'), AdhkarPicture.worry);
+  });
 }
 
 /// What [draw] paints on the 64-unit square, four pixels to a unit.
@@ -124,12 +132,4 @@ Future<Uint8List> _pixels(void Function(Canvas canvas) draw) async {
   final data = (await image.toByteData())!;
   image.dispose();
   return data.buffer.asUint8List();
-
-  test('ruqyah has its own picture, told by its group', () {
-    AdhkarPicture of(String id) => AdhkarPicture.of(
-      AdhkarGroup(id: id, titles: const {'ar': 'x'}, icon: AdhkarIcon.worry),
-    );
-    expect(of('ruqya'), AdhkarPicture.ruqya);
-    expect(of('hardship'), AdhkarPicture.worry);
-  });
 }
