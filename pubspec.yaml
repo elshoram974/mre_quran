@@ -1,7 +1,7 @@
 name: mre_quran
 description: An Arabic-first Quran application.
 publish_to: none
-version: 1.2.7+10
+version: 1.2.8+11
 
 environment:
   sdk: ^3.14.0
