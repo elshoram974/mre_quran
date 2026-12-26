@@ -45,8 +45,10 @@ final ayahAudioFetcherProvider = Provider<AyahAudioFetcher>(
 /// What the player keeps of what was heard (D-256). Tests override it.
 final heardAudioProvider = Provider<HeardAudio>(
   (ref) => PlayerHeardAudio(
-    capBytes: () async =>
-        (await ref.read(recitationPrefsProvider.future)).storageCapBytes,
+    choice: () async {
+      final prefs = await ref.read(recitationPrefsProvider.future);
+      return (capBytes: prefs.storageCapBytes, keep: prefs.keepHeard);
+    },
   ),
 );
 

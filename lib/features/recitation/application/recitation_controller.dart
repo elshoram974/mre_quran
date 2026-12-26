@@ -227,11 +227,12 @@ final recitationLettersProvider = FutureProvider<int? Function(AyahRef)>((
 final recitationEngineProvider = Provider<RecitationEngine>((ref) {
   final engine = JustAudioRecitationEngine(
     // What is heard is kept within the person's limit on the space.
-    prepare: () async => ref
-        .read(heardAudioProvider)
-        .configure(
-          (await ref.read(recitationPrefsProvider.future)).storageCapBytes,
-        ),
+    prepare: () async {
+      final prefs = await ref.read(recitationPrefsProvider.future);
+      await ref
+          .read(heardAudioProvider)
+          .configure(prefs.storageCapBytes, keep: prefs.keepHeard);
+    },
   );
   ref.onDispose(engine.dispose);
   return engine;
@@ -249,6 +250,7 @@ final recitationSourceResolverProvider = Provider<RecitationSourceResolver>(
     keptWhole: (url) async => (await ref.read(heardAudioProvider).recordings())
         .any((r) => r.complete && r.url == url),
     forgetKept: ref.watch(heardAudioProvider).remove,
+    keeps: () => ref.read(recitationPrefsProvider).value?.keepHeard ?? true,
     mirrorOf: (url) => ref.read(remoteValuesProvider).recitationMirrors
         ? surahMirrorUri(url)
         : null,

@@ -5024,6 +5024,33 @@ class AppLocalizationsAr extends AppLocalizations {
   String get recStorageCapNone => 'بلا حد';
 
   @override
+  String get recKeepTitle => 'حفظ ما أستمع إليه';
+
+  @override
+  String get recKeepOn => 'يبقى على الهاتف ليُعاد بلا إنترنت';
+
+  @override
+  String get recKeepOff => 'استماع من الإنترنت فقط، ولا يُحفظ شيء جديد';
+
+  @override
+  String get recKeepOffTitle => 'إيقاف حفظ ما تستمع إليه؟';
+
+  @override
+  String get recKeepOffMessage =>
+      'لن يُحفظ شيء جديد، وكل استماع سيحتاج إلى الإنترنت ويستهلك من باقتك.';
+
+  @override
+  String get recKeepOffStays => 'المحفوظ من قبل وما حمّلته يبقى كما هو.';
+
+  @override
+  String get recKeepOffConfirm => 'إيقاف الحفظ';
+
+  @override
+  String recHeardHintOff(String size) {
+    return '$size · من استماع سابق، ولا يُضاف إليه';
+  }
+
+  @override
   String get recHeardTitle => 'ما استمعت إليه';
 
   @override

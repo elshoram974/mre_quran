@@ -5035,6 +5035,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recStorageCapNone => 'No limit';
 
   @override
+  String get recKeepTitle => 'Keep what I listen to';
+
+  @override
+  String get recKeepOn =>
+      'It stays on the phone, to play again with no internet';
+
+  @override
+  String get recKeepOff => 'Listening online only: nothing new is kept';
+
+  @override
+  String get recKeepOffTitle => 'Stop keeping what you listen to?';
+
+  @override
+  String get recKeepOffMessage =>
+      'Nothing new will be kept, so every listen will need the internet and use your data.';
+
+  @override
+  String get recKeepOffStays =>
+      'What is kept already, and your downloads, stay as they are.';
+
+  @override
+  String get recKeepOffConfirm => 'Stop keeping';
+
+  @override
+  String recHeardHintOff(String size) {
+    return '$size · from earlier listening, nothing is added';
+  }
+
+  @override
   String get recHeardTitle => 'Kept from listening';
 
   @override

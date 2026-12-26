@@ -26,6 +26,23 @@ void main() {
     resolver = RecitationSourceResolver(store);
   });
 
+  test('with keeping off, listening saves no file', () async {
+    var keep = false;
+    resolver = RecitationSourceResolver(store, keeps: () => keep);
+    final source = await resolver.resolve(ayah(1));
+    expect(source, isA<NetworkRecitationSource>());
+    resolver.prefetch([ayah(2), ayah(3)]);
+    expect(await resolver.recover(ayah(1)), isFalse);
+    await Future<void>.delayed(Duration.zero);
+    expect(store.saves, isEmpty);
+
+    // Back on, the same listening is kept again.
+    keep = true;
+    await resolver.resolve(ayah(2));
+    await Future<void>.delayed(Duration.zero);
+    expect(store.saves, isNotEmpty);
+  });
+
   test('a saved file is played from the phone and marked used', () async {
     store.saved.add('alafasy/2/1');
     final source = await resolver.resolve(ayah(1));

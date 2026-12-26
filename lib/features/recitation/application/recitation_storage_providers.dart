@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:isolate';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,13 +10,15 @@ import '../../quran_index/application/quran_metadata_provider.dart';
 import '../data/ayah_audio_store.dart';
 import '../data/ayah_clip_url.dart';
 import '../data/heard_audio.dart';
+import '../data/heard_surahs.dart';
 import '../data/reciters_catalogue.dart';
-import '../domain/kept_parts.dart';
 import '../domain/reciter.dart';
 import 'downloads_providers.dart';
 import 'listen_providers.dart';
 import 'recitation_controller.dart';
 import 'recitation_providers.dart';
+
+export '../data/heard_surahs.dart' show HeardSurah;
 
 /// The reading shown for reciters that the catalogue does not know (an old
 /// download of a reciter since removed).
@@ -96,101 +99,66 @@ final recitationStorageProvider = FutureProvider.autoDispose<RecitationStorage>(
   },
 );
 
+/// Everything the player keeps of what was heard, read once for the page.
+final heardRecordingsProvider =
+    FutureProvider.autoDispose<List<HeardRecording>>((ref) {
+      ref.watch(savedRevisionProvider);
+      return ref.watch(heardAudioProvider).recordings();
+    });
+
 /// The space what was heard takes (D-256): kept by the player itself, apart
 /// from the saved files.
-final heardBytesProvider = FutureProvider.autoDispose<int>((ref) async {
-  ref.watch(savedRevisionProvider);
-  return _bytesOf(await ref.watch(heardAudioProvider).recordings());
-});
+final heardBytesProvider = FutureProvider.autoDispose<int>(
+  (ref) async => _bytesOf(await ref.watch(heardRecordingsProvider.future)),
+);
 
-/// One surah of one reciter of which something heard is on the phone.
-typedef HeardSurah = ({
-  String reciterId,
-  int surah,
-  List<KeptPart> parts,
-  bool whole,
-  DateTime lastUsed,
-});
+/// Runs heavy work off the interface thread. Widget tests run it in place.
+typedef HeardRunner = Future<R> Function<R>(FutureOr<R> Function() work);
 
-final Expando<Map<Uri, (Reciter, int)>> _owners = Expando();
-
-/// Whose surah each address of a recording is, worked out once for a list.
-Map<Uri, (Reciter, int)> _ownersOf(List<Reciter> reciters) =>
-    _owners[reciters] ??= {
-      for (final reciter in reciters)
-        if (reciter.isSurahRecording)
-          for (final surah in _surahs) ...{
-            surahRecordingUri(reciter, surah): (reciter, surah),
-            ?surahMirrorUri(surahRecordingUri(reciter, surah)): (
-              reciter,
-              surah,
-            ),
-          },
-    };
+/// How [heardSurahsProvider] works its list out.
+final heardRunnerProvider = Provider<HeardRunner>((ref) => Isolate.run);
 
 /// What is on the phone of what was heard, surah by surah, the last heard
-/// first. The two addresses of a file count as one.
+/// first. Worked out off the interface thread: with every reciter heard it is
+/// thousands of files and a timing table for each.
 final heardSurahsProvider = FutureProvider.autoDispose<List<HeardSurah>>((
   ref,
 ) async {
-  ref.watch(savedRevisionProvider);
-  final recordings = await ref.watch(heardAudioProvider).recordings();
+  final runner = ref.watch(heardRunnerProvider);
+  final recordings = await ref.watch(heardRecordingsProvider.future);
   if (recordings.isEmpty) return const [];
-  final owners = _ownersOf(RecitersCatalogue.all);
-  final grouped = <(Reciter, int), List<HeardRecording>>{};
-  for (final recording in recordings) {
-    final owner = owners[recording.url];
-    if (owner != null) (grouped[owner] ??= []).add(recording);
+  final reciters = [
+    for (final reciter in RecitersCatalogue.all)
+      if (reciter.isSurahRecording) reciter,
+  ];
+  // Only the files of the app are loaded here; all the reading of them is
+  // done with the rest.
+  final job = await heardJob(
+    recordings: recordings,
+    reciters: reciters,
+    durationsOf: (reciter) => ref.read(durationTableProvider(reciter).future),
+  );
+  final found = await runner(heardSurahsWork(job));
+  for (final id in found.failed) {
+    AppLogger.debug('Recitation: $id has no timings');
   }
-  // Watched before the first wait, as a provider may not watch after one.
-  final tables = {
-    for (final (reciter, _) in grouped.keys)
-      reciter: (
-        ref.watch(surahTimingsProvider(reciter).future),
-        ref.watch(durationTableProvider(reciter).future),
-      ),
-  };
-  final found = <HeardSurah>[];
-  for (final MapEntry(key: (reciter, surah), value: files) in grouped.entries) {
-    try {
-      final (timings, durations) = tables[reciter]!;
-      final parts = KeptParts.of(
-        ranges: [for (final file in files) ...file.ranges],
-        length: files.map((file) => file.length).nonNulls.firstOrNull,
-        kbps: reciter.kbpsOf(surah),
-        timings: await timings,
-        duration: (await durations)?.surah(surah),
-        surah: surah,
-      );
-      if (parts.isEmpty) continue;
-      found.add((
-        reciterId: reciter.id,
-        surah: surah,
-        parts: parts,
-        whole: files.any((file) => file.complete),
-        lastUsed: files
-            .map((file) => file.lastUsed)
-            .reduce((a, b) => a.isAfter(b) ? a : b),
-      ));
-    } on Object catch (e, s) {
-      AppLogger.recovered(e, s, 'Recitation: ${reciter.id} has no timings');
-    }
-  }
-  return found..sort((a, b) => b.lastUsed.compareTo(a.lastUsed));
+  return found.surahs;
 });
 
 int _bytesOf(Iterable<HeardRecording> heard) =>
     heard.fold(0, (sum, recording) => sum + recording.bytes);
 
-/// Whether [url] is a surah recording of [reciter], of [surah] when given.
-bool _isOf(Uri url, Reciter reciter, [int? surah]) =>
-    reciter.isSurahRecording &&
-    (surah == null ? _surahs : [surah]).any((s) {
-      final own = surahRecordingUri(reciter, s);
-      return url == own || url == surahMirrorUri(own);
-    });
-
-final List<int> _surahs = [for (var s = 1; s <= 114; s++) s];
+/// The addresses of [reciter]'s surah recordings, of [surah] when given: built
+/// once for a whole list of files.
+Set<Uri> _addressesOf(Reciter reciter, [int? surah]) {
+  if (!reciter.isSurahRecording) return const {};
+  return {
+    for (var s = surah ?? 1; s <= (surah ?? 114); s++) ...[
+      surahRecordingUri(reciter, s),
+      ?surahMirrorUri(surahRecordingUri(reciter, s)),
+    ],
+  };
+}
 
 /// What [reciterId] has saved, by surah (0 is the basmala).
 final reciterSurahsProvider = FutureProvider.autoDispose
@@ -239,8 +207,9 @@ class RecitationStorageActions {
   Future<void> _forgetHeard(String reciterId, [int? surah]) async {
     final reciter = RecitersCatalogue.byId(reciterId);
     if (reciter == null) return;
+    final own = _addressesOf(reciter, surah);
     for (final recording in await _heard.recordings()) {
-      if (_isOf(recording.url, reciter, surah)) {
+      if (own.contains(recording.url)) {
         await _heard.remove(recording.url);
       }
     }
@@ -297,9 +266,8 @@ class RecitationStorageActions {
 
   void _refresh() {
     unawaited(_downloads.remeasure());
-    _ref.invalidate(heardBytesProvider);
+    _ref.invalidate(heardRecordingsProvider);
     _ref.invalidate(heardWholeProvider);
-    _ref.invalidate(heardSurahsProvider);
     _ref.invalidate(recitationStorageProvider);
     _ref.invalidate(reciterSurahsProvider);
     _ref.invalidate(savedCountsProvider);
@@ -395,16 +363,19 @@ final recitationStorageKeeperProvider = Provider<RecitationStorageKeeper>((
     ),
     (_, _) {
       ref.invalidate(heardWholeProvider);
-      ref.invalidate(heardBytesProvider);
-      ref.invalidate(heardSurahsProvider);
+      ref.invalidate(heardRecordingsProvider);
     },
   );
-  // A change of the cap applies at once.
+  // A change of the cap, or of keeping at all, applies at once.
   ref.listen(
-    recitationPrefsProvider.select((prefs) => prefs.value?.storageCapBytes),
+    recitationPrefsProvider.select(
+      (prefs) => (prefs.value?.storageCapBytes, prefs.value?.keepHeard),
+    ),
     (previous, next) {
-      if (previous == null || next == null || previous == next) return;
-      unawaited(heard.configure(next));
+      final (cap, keep) = next;
+      if (previous?.$1 == null || cap == null || keep == null) return;
+      if (previous == next) return;
+      unawaited(heard.configure(cap, keep: keep));
       keeper.trimSoon();
     },
   );

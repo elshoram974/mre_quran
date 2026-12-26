@@ -53,8 +53,7 @@ class RecitationStoragePage extends ConsumerWidget {
         builder: (context) => RefreshIndicator(
           edgeOffset: MediaQuery.paddingOf(context).top,
           onRefresh: () {
-            ref.invalidate(heardBytesProvider);
-            ref.invalidate(heardSurahsProvider);
+            ref.invalidate(heardRecordingsProvider);
             return ref.refresh(recitationStorageProvider.future);
           },
           child: _Content(storage: data, padding: padding),
@@ -82,6 +81,7 @@ class _Content extends ConsumerWidget {
     final playing = ref.watch(playingReciterIdsProvider);
     final readings = storage.readingIds;
     final heard = ref.watch(heardBytesProvider).value ?? 0;
+    final surahs = ref.watch(heardSurahsProvider).value ?? const [];
     final empty = storage.isEmpty && heard == 0;
     return ListView(
       padding: padding,
@@ -111,11 +111,6 @@ class _Content extends ConsumerWidget {
             ],
           ],
         ],
-        if (heard > 0) ...[
-          const SizedBox(height: AppTokens.spaceMedium),
-          RecitationStorageHeard(bytes: heard),
-          const RecitationStorageHeardSurahs(),
-        ],
         const SizedBox(height: AppTokens.spaceMedium),
         AppTileCard(
           key: const ValueKey('recStorageDownloads'),
@@ -126,6 +121,8 @@ class _Content extends ConsumerWidget {
               GoRouter.maybeOf(context)?.push(AppRoute.listenDownloads.path),
         ),
         const SizedBox(height: AppTokens.spaceMedium),
+        const RecitationStorageKeep(),
+        const SizedBox(height: AppTokens.spaceMedium),
         const RecitationStorageLimit(),
         if (!empty) ...[
           const SizedBox(height: AppTokens.spaceMedium),
@@ -133,6 +130,12 @@ class _Content extends ConsumerWidget {
           const SizedBox(height: AppTokens.spaceSection),
           AppSectionHeader(title: l10n.recStorageDangerTitle),
           RecitationStorageDeleteAll(storage: storage, heard: heard),
+        ],
+        // Last, so that what is above stays in reach: there can be thousands.
+        if (heard > 0) ...[
+          const SizedBox(height: AppTokens.spaceSection),
+          RecitationStorageHeard(bytes: heard),
+          for (final surah in surahs) RecitationStorageHeardSurah(surah),
         ],
       ],
     );

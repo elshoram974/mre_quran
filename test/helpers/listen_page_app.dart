@@ -11,6 +11,7 @@ import 'package:mre_quran/features/recitation/application/recitation_controller.
 import 'package:mre_quran/features/recitation/application/recitation_handler.dart';
 import 'package:mre_quran/features/recitation/application/playlists_providers.dart';
 import 'package:mre_quran/features/recitation/application/recitation_providers.dart';
+import 'package:mre_quran/features/recitation/application/recitation_storage_providers.dart';
 import 'package:mre_quran/features/recitation/domain/playlist.dart';
 import 'package:mre_quran/features/recitation/domain/clip_map.dart';
 import 'package:mre_quran/features/recitation/domain/last_played.dart';
@@ -75,6 +76,8 @@ Future<ListenPageHarness> pumpListenPage(
       recitationEngineProvider.overrideWithValue(engine),
       // The bar's lengths are what the fake player says.
       durationTableProvider.overrideWith((ref, _) => null),
+      // In place: an isolate never finishes under a test's clock.
+      heardRunnerProvider.overrideWithValue(<R>(work) async => await work()),
       ayahAudioStoreProvider.overrideWithValue(audio),
       recitationHandlerProvider.overrideWith(
         (ref) async => RecitationHandler(),

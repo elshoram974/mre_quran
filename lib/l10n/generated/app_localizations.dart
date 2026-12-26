@@ -8245,6 +8245,54 @@ abstract class AppLocalizations {
   /// **'No limit'**
   String get recStorageCapNone;
 
+  /// No description provided for @recKeepTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep what I listen to'**
+  String get recKeepTitle;
+
+  /// No description provided for @recKeepOn.
+  ///
+  /// In en, this message translates to:
+  /// **'It stays on the phone, to play again with no internet'**
+  String get recKeepOn;
+
+  /// No description provided for @recKeepOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening online only: nothing new is kept'**
+  String get recKeepOff;
+
+  /// No description provided for @recKeepOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop keeping what you listen to?'**
+  String get recKeepOffTitle;
+
+  /// No description provided for @recKeepOffMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing new will be kept, so every listen will need the internet and use your data.'**
+  String get recKeepOffMessage;
+
+  /// No description provided for @recKeepOffStays.
+  ///
+  /// In en, this message translates to:
+  /// **'What is kept already, and your downloads, stay as they are.'**
+  String get recKeepOffStays;
+
+  /// No description provided for @recKeepOffConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop keeping'**
+  String get recKeepOffConfirm;
+
+  /// No description provided for @recHeardHintOff.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} · from earlier listening, nothing is added'**
+  String recHeardHintOff(String size);
+
   /// No description provided for @recHeardTitle.
   ///
   /// In en, this message translates to:

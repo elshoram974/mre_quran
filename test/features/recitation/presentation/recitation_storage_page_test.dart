@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mre_quran/features/recitation/presentation/recitation_storage_heard_surahs.dart';
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
 import 'package:mre_quran/features/recitation/domain/playlist.dart';
 import 'package:mre_quran/features/recitation/domain/reciter.dart';
@@ -121,10 +122,11 @@ void main() {
       overrides: [heardAudioProvider.overrideWithValue(heard)],
     );
     await settle(tester);
-    expect(find.text('ما استمعت إليه'), findsOneWidget);
-    // In the total, in its part of it, and on its own row.
-    expect(_text('٧ ميجا'), findsNWidgets(3));
+    // In the total and in its part of it, then on its own row further down.
+    expect(_text('٧ ميجا'), findsNWidgets(2));
     expect(_text('لا توجد تلاوات محفوظة بعد'), findsNothing);
+    await _reveal(tester, find.byKey(const ValueKey('recStorageHeard')));
+    expect(find.text('ما استمعت إليه'), findsOneWidget);
     // A press on the row deletes nothing.
     await tester.tap(find.byKey(const ValueKey('recStorageHeard')));
     await settle(tester);
@@ -390,6 +392,122 @@ void main() {
         ['5-7 alafasy', '20-21 alafasy'],
       );
     });
+  });
+
+  group('keeping what is heard', () {
+    final keep = find.byKey(const ValueKey('recStorageKeep'));
+
+    Future<ListenPageHarness> open(
+      WidgetTester tester,
+      FakeHeardAudio heard,
+    ) async {
+      final harness = await pumpListenPage(
+        tester,
+        store: FakeAyahAudioStore(),
+        home: const RecitationStoragePage(),
+        overrides: [heardAudioProvider.overrideWithValue(heard)],
+      );
+      await settle(tester);
+      await _reveal(tester, keep);
+      return harness;
+    }
+
+    bool isOn(WidgetTester tester) => tester
+        .widget<SwitchListTile>(
+          find.descendant(of: keep, matching: find.byType(SwitchListTile)),
+        )
+        .value;
+
+    Future<void> press(WidgetTester tester, Finder finder) async {
+      await tester.tap(finder);
+      await settle(tester);
+    }
+
+    testWidgets('is on, and turning it off asks first', (tester) async {
+      final heard = FakeHeardAudio();
+      final harness = await open(tester, heard);
+      bool saved() =>
+          harness.container.read(recitationPrefsProvider).value!.keepHeard;
+      expect(isOn(tester), isTrue);
+
+      await press(tester, keep);
+      expect(find.text('إيقاف حفظ ما تستمع إليه؟'), findsOneWidget);
+      await press(tester, find.text('إلغاء'));
+      expect(isOn(tester), isTrue);
+      expect(saved(), isTrue);
+
+      await press(tester, keep);
+      await press(tester, find.text('إيقاف الحفظ'));
+      expect(isOn(tester), isFalse);
+      expect(saved(), isFalse);
+
+      // Turning it on again asks nothing.
+      await press(tester, keep);
+      expect(isOn(tester), isTrue);
+      expect(saved(), isTrue);
+    });
+
+    testWidgets('the player hears of it, and keeps hearing after a new cap', (
+      tester,
+    ) async {
+      final heard = FakeHeardAudio();
+      final harness = await open(tester, heard);
+      harness.container.read(recitationStorageKeeperProvider);
+      await press(tester, keep);
+      await press(tester, find.text('إيقاف الحفظ'));
+      expect(heard.keeps.last, isFalse);
+      await harness.container
+          .read(recitationPrefsProvider.notifier)
+          .change((p) => p.copyWith(storageCapBytes: 500 * _mb));
+      await settle(tester);
+      expect(heard.caps.last, 500 * _mb);
+      expect(heard.keeps.last, isFalse);
+      await tester.pump(const Duration(seconds: 10));
+    });
+  });
+
+  testWidgets('thousands kept: only the rows on screen are built', (
+    tester,
+  ) async {
+    RecitersCatalogue.debugReciters = null;
+    addTearDown(usePerAyahReciters);
+    final heard = FakeHeardAudio();
+    final reciters = [
+      for (final reciter in RecitersCatalogue.all)
+        if (reciter.isSurahRecording) reciter,
+    ].take(8);
+    for (final reciter in reciters) {
+      for (var surah = 1; surah <= 114; surah++) {
+        heard.keep(surahRecordingUri(reciter, surah), bytes: _mb);
+      }
+    }
+    final harness = await pumpListenPage(
+      tester,
+      store: FakeAyahAudioStore(),
+      home: const RecitationStoragePage(),
+      overrides: [heardAudioProvider.overrideWithValue(heard)],
+    );
+    await settle(tester);
+    final rows = harness.container.read(heardSurahsProvider).value!;
+    expect(rows.length, heard.kept.length);
+    int built() => tester
+        .widgetList(
+          find.byType(RecitationStorageHeardSurah, skipOffstage: false),
+        )
+        .length;
+    expect(built(), lessThan(20));
+    await _reveal(
+      tester,
+      find.byKey(
+        ValueKey('recHeard-${rows.first.reciterId}-${rows.first.surah}'),
+      ),
+    );
+    expect(built(), lessThan(20));
+    await harness.container
+        .read(recitationStorageActionsProvider)
+        .deleteReciter(rows.first.reciterId);
+    await settle(tester);
+    expect(heard.kept, hasLength(7 * 114));
   });
 
   testWidgets('a failure reads as an error with retry', (tester) async {

@@ -4087,3 +4087,12 @@ The owner's requests.
   to a playlist or deletes them. The «ما استمعت إليه» row deletes all only by its button. This replaces the tap of D-262.
 - **Not promised:** a part that does not start the file may need the network to start; a playlist does not protect what
   is kept from the space limit.
+
+## D-265: what is heard can be left unkept, and a big store never holds the screen (2026-12-26)
+
+- **Asked (the owner):** some listen to every reciter: no hitch whatever is kept. And a switch for listening online
+  only, on by default, that warns before it is turned off.
+- **The switch** (storage page): off, the player is told to keep nothing new (more free space asked for than any phone
+  has, so what is kept still plays) and listening saves no ayah file. Downloads are the person's own and stay.
+- **Off the screen's thread:** the kept list is worked out in another isolate, the page builds only the rows on screen,
+  and a delete builds a reciter's addresses once, not for every file.
