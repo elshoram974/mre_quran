@@ -1,0 +1,36 @@
+# الناقص قبل رفع النسخة الجديدة على المتاجر
+
+يُحذف هذا الملف بعد رفع النسخة. ولا يخص الـ patch.
+
+## صور المتاجر
+
+آخر تصوير كان قبل تعديلات 2026-12-25. يلزم إعادة التصوير على محاكي لكل مقاس (`docs/STORE_METADATA.md`)،
+فلا تُصنع ولا تُعدّل أي صورة باليد.
+
+- [ ] `listening`: شكل المشغّل الصغير تغيّر.
+- [ ] `reciters`: صفحة «استماع» تغيّرت (كارت التشغيل وأزراره).
+- [ ] صفحة «أدوات» برسوماتها الجديدة ليست ضمن الصور: قرار هل تُضاف (لقطة في
+      `integration_test/store_screenshots_test.dart` وعنوانها في `tool/store_assets/manifest.json`).
+- [ ] مراجعة باقي اللقطات بالنظر بعد التصوير، وأي تعديلات دُمجت من جلسات أخرى.
+
+الأوامر، مرة لكل مقاس:
+
+```
+tool/store_screenshots.py play-phone <device>    # ومعها صورة المتجر الرئيسية وصور Huawei
+tool/store_screenshots.py play-7 <device>
+tool/store_screenshots.py play-10 <device>
+tool/store_screenshots.py iphone <device>        # ومعها header وsearch
+tool/store_screenshots.py ipad <device>
+tool/store_screenshots.py duo-outer <device>
+tool/store_screenshots.py duo-inner <device>
+tool/store_screenshots.py appgallery
+```
+
+- [ ] رفع `app_assets/screens_mockup/ios/{header,search}/` باليد في App Store Connect.
+
+## النسخة
+
+- [ ] رفع `version` في `pubspec.yaml` (بعد نشر آخر patch على `1.1.7+9`، لا قبله).
+- [ ] كتابة ملاحظات الإصدار في `android/fastlane/metadata/android/*/changelogs/` وما يقابلها لـ iOS.
+- [ ] `python3 tool/validate_store_metadata.py` يخرج 0.
+- [ ] الإصدار الجديد هو الذي يوصل `assets/tools/*.vec`؛ الـ patch يعرض رسم الـ Dart فقط.
