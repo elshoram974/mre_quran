@@ -13,6 +13,7 @@ import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../application/recitation_providers.dart';
 import '../application/recitation_storage_providers.dart';
 import 'recitation_reciter_storage_sheet.dart';
 import 'recitation_storage_controls.dart';
@@ -93,7 +94,14 @@ class _Content extends ConsumerWidget {
             child: EmptyState(
               icon: Icons.library_music_outlined,
               title: l10n.recStorageEmptyTitle,
-              message: l10n.recStorageEmptyMessage,
+              message:
+                  ref.watch(
+                    recitationPrefsProvider.select(
+                      (prefs) => prefs.value?.keepHeard ?? true,
+                    ),
+                  )
+                  ? l10n.recStorageEmptyMessage
+                  : l10n.recKeepOff,
             ),
           )
         else ...[
