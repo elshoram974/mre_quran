@@ -1,9 +1,9 @@
 New:
-• What you listen to is kept, plays offline and shows while it plays.
+• What you hear is kept, plays offline and lists as it plays.
 • Press a kept surah to play it, or add it to a playlist.
 • A switch to keep nothing and listen online only.
 • A faster Storage page when much is kept.
-• Smoother recitation: a surah plays as one, with a second source.
+• Smoother recitation, with a second source.
 • New Tools pictures and a softer mini player.
 • Occasions page and the Friday ayah.
 • The way to the Kaaba on the maps.
