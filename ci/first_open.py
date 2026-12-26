@@ -123,7 +123,15 @@ def measured(name, gap, spots, offline=False, settle=35):
     note('tap tools')
     tap(spots['tools'])
     note('tap tools sent')
+    # Which threads are busy while it happens.
+    pid = adb('shell', 'pidof', APP).strip()
+    for moment in (1, 2, 4):
+        time.sleep(1 if moment < 4 else 2)
+        top = adb('shell', 'top', '-H', '-b', '-n', '1', '-p', pid)
+        busy = [' '.join(l.split()) for l in top.splitlines()[5:11]]
+        print(name, 'TOP', f'{moment}s', ' || '.join(busy))
     sheet(name, video)
+    picture(f'{name}-end', adb('exec-out', 'screencap', '-p', binary=True))
     note('end')
     report(name)
 
@@ -158,16 +166,8 @@ else:
 report('calibration')
 
 measured('fast1', 0.3, spots)
-measured('fast2', 0.3, spots)
 measured('after3s', 3, spots)
+measured('fast2', 0.3, spots)
 measured('offline', 0.3, spots, offline=True)
-
-# The data kept: a second launch, for comparison.
-launch(clear=False)
-time.sleep(20)
-video = record('second', 15)
-time.sleep(1)
-note('tap tools')
-tap(spots['tools'])
-sheet('second', video)
-report('second')
+# Any other tab: is it the Tools page, or any first change of tab?
+measured('listen', 0.3, {**spots, 'tools': (spots['tools'][0] + 150, spots['tools'][1])})

@@ -30,16 +30,33 @@ void _probe() {
   });
   WidgetsFlutterBinding.ensureInitialized();
   SchedulerBinding.instance.addTimingsCallback((List<FrameTiming> timings) {
+    var build = 0;
+    var raster = 0;
+    var span = 0;
     for (final t in timings) {
-      if (t.buildDuration.inMilliseconds > 150) {
-        // ignore: avoid_print
-        print('PROBE slow build ${t.buildDuration.inMilliseconds} ms');
+      if (t.buildDuration.inMilliseconds > build) {
+        build = t.buildDuration.inMilliseconds;
       }
+      if (t.rasterDuration.inMilliseconds > raster) {
+        raster = t.rasterDuration.inMilliseconds;
+      }
+      if (t.totalSpan.inMilliseconds > span) span = t.totalSpan.inMilliseconds;
     }
+    // ignore: avoid_print
+    print('PROBE frames ${timings.length} build $build raster $raster span $span');
   });
 }
 '''
 main.write_text(text)
+
+router = root / 'lib/app/router.dart'
+edit(router, '                  onEnd: duration == Duration.zero\n',
+     """                  onEnd: duration == Duration.zero\n""")
+edit(router, '                      : () {\n                          if (mounted &&',
+     """                      : () {\n                          debugPrintSynchronously('PROBE fade end $i of ${widget.index}');\n                          if (mounted &&""")
+edit(router, '  Widget build(BuildContext context) {\n    final duration = MediaQuery.disableAnimationsOf(context)\n        ? Duration.zero\n        : AppTokens.motionMedium;\n    return Stack(',
+     """  Widget build(BuildContext context) {\n    debugPrintSynchronously('PROBE shell ${widget.index} still ${MediaQuery.disableAnimationsOf(context)}');\n    final duration = MediaQuery.disableAnimationsOf(context)\n        ? Duration.zero\n        : AppTokens.motionMedium;\n    return Stack(""")
+edit(router, "import '", "import 'package:flutter/foundation.dart' show debugPrintSynchronously;\nimport '")
 
 kotlin = root / 'android/app/src/main/kotlin/net/mrecode/mre_quran'
 (kotlin / 'ProbeWatchdog.kt').write_text('''package net.mrecode.mre_quran
