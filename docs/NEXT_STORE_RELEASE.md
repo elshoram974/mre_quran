@@ -33,7 +33,7 @@ tool/store_screenshots.py appgallery
 
 - [ ] تجربة المشغل الجديد (نسخة `just_audio` بدفعات نصف ميجا، D-264 وD-265) قبل الإصدار: على أندرويد أن المسموع
   يظهر أثناء التشغيل، وعلى آيفون حقيقي أنه لا تهنيج مع محفوظ كبير. وهي كود أصلي، فلا patch من `main` على
-  إصدار `1.1.8+10`؛ آخر ما يصلح له patch هو الـcommit `709b52d9`.
+  إصدار `1.1.8+10`؛ آخر ما يصلح له patch هو الـcommit `83e09a10`.
 - [ ] رفع `version` في `pubspec.yaml` (بعد نشر آخر patch على `1.1.7+9`، لا قبله).
 - [ ] كتابة ملاحظات الإصدار في `android/fastlane/metadata/android/*/changelogs/` وما يقابلها لـ iOS.
 - [ ] `python3 tool/validate_store_metadata.py` يخرج 0.
