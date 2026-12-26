@@ -35,7 +35,7 @@ internal object PrayerAlarmScheduler {
     const val NOTICE_ACTION = "net.mrecode.mre_quran.PRAYER_ALARM_NOTICE"
     const val SKIP_ACTION = "net.mrecode.mre_quran.PRAYER_ALARM_SKIP"
 
-    /** The notice's «hide» button, and the notice swiped away: it goes and stays gone; the ring is not touched. */
+    /** The notice's «hide» button: it goes and stays gone; the ring is not touched. */
     const val DISMISS_ACTION = "net.mrecode.mre_quran.PRAYER_ALARM_NOTICE_DISMISS"
     const val DELETED_ACTION = "net.mrecode.mre_quran.PRAYER_ALARM_NOTICE_DELETED"
     const val EXTRA_NOTICE_KEY = "noticeKey"
@@ -161,13 +161,29 @@ internal object PrayerAlarmScheduler {
     }
 
     /**
-     * The person hid the notice [noticeKey] of the ring due at [ringAt] (button or swipe, posted as
+     * The person hid the notice [noticeKey] of the ring due at [ringAt] (its button, posted as
      * [id]): it goes and is remembered, so a re-plan, a restart or a twin of its alarm does not show
      * it again. The ring itself is not touched.
      */
     fun dismissNotice(context: Context, id: Int, noticeKey: String, ringAt: Long) {
         if (noticeKey.isNotEmpty()) saveDismissed(context, dismissed(context).put(noticeKey, ringAt))
         cancelNotice(context, id)
+    }
+
+    /**
+     * The notice [noticeKey] was swiped away, which Android 14 allows of an ongoing one too: it is
+     * shown again, without a sound. Only its Hide button takes it away for good.
+     */
+    fun restoreNotice(context: Context, noticeKey: String) {
+        val config = chain.config(context) ?: return
+        for (alarm in chain.entries(context)) {
+            val noticeAt = alarm.optLong("noticeAt", 0L)
+            if (noticeAt <= 0L) continue
+            val entry = noticeEntry(alarm, noticeAt)
+            if (entry.getString("key") != noticeKey) continue
+            postNotice(context, entry, config, quiet = true)
+            return
+        }
     }
 
     /**
@@ -245,7 +261,7 @@ internal object PrayerAlarmScheduler {
      * It is kept while the notice is shown, so a re-plan does not make it new.
      */
     @SuppressLint("MissingPermission")
-    private fun postNotice(context: Context, entry: JSONObject, config: JSONObject): Boolean {
+    private fun postNotice(context: Context, entry: JSONObject, config: JSONObject, quiet: Boolean = false): Boolean {
         val left = entry.getLong("ringAt") - System.currentTimeMillis()
         if (left <= 0 || !NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
         if (dismissed(context).has(entry.getString("key"))) return false
@@ -278,6 +294,8 @@ internal object PrayerAlarmScheduler {
                 .setWhen(came)
                 .setShowWhen(true)
                 .setOnlyAlertOnce(true)
+                .setOngoing(true)
+                .setSilent(quiet)
                 .setTimeoutAfter(left)
                 .setContentIntent(show(context))
                 .setDeleteIntent(noticeIntent(context, DELETED_ACTION, "deleted", id, noticeKey, entry.getLong("ringAt")))
@@ -306,7 +324,7 @@ internal object PrayerAlarmScheduler {
         return true
     }
 
-    /** What hides the notice [noticeKey] of the ring due at [ringAt]: its button, or [DELETED_ACTION] when it is swiped away. */
+    /** What the notice [noticeKey] of the ring due at [ringAt] sends: its Hide button, or [DELETED_ACTION] when it is swiped away. */
     private fun noticeIntent(context: Context, action: String, host: String, id: Int, noticeKey: String, ringAt: Long): PendingIntent =
         PendingIntent.getBroadcast(
             context,

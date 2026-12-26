@@ -3972,3 +3972,7 @@ The owner's requests.
   Its buttons stay native, so they work without the app opening.
 - **iOS keeps it silent:** there a notice with a sound also shows a banner.
 - **Ships only with a store release** (Kotlin).
+- **Only the Hide button removes it (owner, same day):** ongoing, and when a swipe still takes it (Android 14 allows
+  that of an ongoing notice) it is shown again without a sound. It still goes when the alarm rings or is stopped. This
+  replaces «a swiped notice is gone for good». On iPhone a notification can always be swiped away.
+
