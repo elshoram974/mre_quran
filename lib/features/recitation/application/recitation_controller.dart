@@ -250,7 +250,9 @@ final recitationSourceResolverProvider = Provider<RecitationSourceResolver>(
     keptWhole: (url) async => (await ref.read(heardAudioProvider).recordings())
         .any((r) => r.complete && r.url == url),
     forgetKept: ref.watch(heardAudioProvider).remove,
-    keeps: () => ref.read(recitationPrefsProvider).value?.keepHeard ?? true,
+    // Waited for: playback may start before the choice is read.
+    keeps: () async =>
+        (await ref.read(recitationPrefsProvider.future)).keepHeard,
     mirrorOf: (url) => ref.read(remoteValuesProvider).recitationMirrors
         ? surahMirrorUri(url)
         : null,

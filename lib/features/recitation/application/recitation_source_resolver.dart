@@ -70,9 +70,7 @@ class RecitationSourceResolver {
 
   /// Whether what is listened to is kept on the phone; taken to be when not
   /// told.
-  final bool Function()? keeps;
-
-  bool get _keeping => keeps?.call() ?? true;
+  final Future<bool> Function()? keeps;
 
   final AudioHostHealth _health;
 
@@ -444,7 +442,7 @@ class RecitationSourceResolver {
     final (surah, ayah) = _ayahKey(item, basmala: basmala);
     final uri = ayahItemUri(item, basmala: basmala);
     // Nothing is kept: that it can be had is enough, to stream it again.
-    if (!_keeping) return _store.probe(uri);
+    if (keeps != null && !await keeps!()) return _store.probe(uri);
     try {
       await _store.save(item.reciterId, surah, ayah, uri);
     } on AyahAudioException catch (e) {
@@ -458,7 +456,6 @@ class RecitationSourceResolver {
   /// (a basmala included), replacing the previous prefetch.
   void prefetch(List<RecitationItem> upcoming) {
     cancelPrefetch();
-    if (!_keeping) return;
     final token = _prefetchToken = AyahAudioToken();
     for (final item in upcoming.take(prefetchCount)) {
       if (item.reciter.isSurahRecording) continue;
@@ -471,6 +468,7 @@ class RecitationSourceResolver {
       try {
         final (surah, ayah) = storeKey(item, basmala: basmala);
         if (await _store.fileOf(item.reciterId, surah, ayah) != null) continue;
+        if (keeps != null && !await keeps!()) return;
         if (token.isCancelled) return;
         await _store.save(
           item.reciterId,
@@ -488,7 +486,7 @@ class RecitationSourceResolver {
   }
 
   Future<void> _saveQuietly(RecitationItem item, Uri uri, bool basmala) async {
-    if (!_keeping) return;
+    if (keeps != null && !await keeps!()) return;
     final (surah, ayah) = _ayahKey(item, basmala: basmala);
     try {
       await _store.save(item.reciterId, surah, ayah, uri);

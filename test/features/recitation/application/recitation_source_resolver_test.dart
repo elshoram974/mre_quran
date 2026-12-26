@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/core/config/app_config.dart';
 import 'package:mre_quran/features/recitation/application/recitation_engine.dart';
@@ -28,7 +30,7 @@ void main() {
 
   test('with keeping off, listening saves no file', () async {
     var keep = false;
-    resolver = RecitationSourceResolver(store, keeps: () => keep);
+    resolver = RecitationSourceResolver(store, keeps: () async => keep);
     final source = await resolver.resolve(ayah(1));
     expect(source, isA<NetworkRecitationSource>());
     resolver.prefetch([ayah(2), ayah(3)]);
@@ -41,6 +43,18 @@ void main() {
     await resolver.resolve(ayah(2));
     await Future<void>.delayed(Duration.zero);
     expect(store.saves, isNotEmpty);
+  });
+
+  test('nothing is saved while the choice is still being read', () async {
+    final choice = Completer<bool>();
+    resolver = RecitationSourceResolver(store, keeps: () => choice.future);
+    await resolver.resolve(ayah(1));
+    resolver.prefetch([ayah(2)]);
+    await Future<void>.delayed(Duration.zero);
+    expect(store.saves, isEmpty);
+    choice.complete(false);
+    await Future<void>.delayed(Duration.zero);
+    expect(store.saves, isEmpty);
   });
 
   test('a saved file is played from the phone and marked used', () async {
