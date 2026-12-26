@@ -24,7 +24,8 @@ typedef SurahClip = ({Duration start, Duration? end});
 ///
 /// A reciter whose recordings are one for each surah (D-180) is the other way:
 /// the recording is tens of megabytes, so it is played from the phone when the
-/// person saved it, else streamed, and never kept or fetched ahead unasked.
+/// person saved it, else streamed. The player keeps the parts that were heard
+/// and plays them again without the network (D-253); nothing is fetched ahead.
 class RecitationSourceResolver {
   /// Creates a resolver over [store]. [clipOf] says where an item lies in its
   /// surah's recording.

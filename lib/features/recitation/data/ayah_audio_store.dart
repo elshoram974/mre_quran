@@ -153,11 +153,15 @@ class FileAyahAudioStore implements AyahAudioStore {
     Future<Directory> Function()? directory,
     DateTime Function()? clock,
     this.idleTimeout = const Duration(seconds: 20),
+    this.onDeleteAll,
   }) : _directory = directory ?? _supportFolder,
        _clock = clock ?? DateTime.now;
 
   /// Where files come from.
   final AyahAudioFetcher fetcher;
+
+  /// Clears what is kept of the recordings elsewhere, when everything is removed.
+  final Future<void> Function()? onDeleteAll;
 
   /// How long a download may go without a byte before it fails as network.
   final Duration idleTimeout;
@@ -477,6 +481,7 @@ class FileAyahAudioStore implements AyahAudioStore {
 
   @override
   Future<void> deleteAll() async {
+    await onDeleteAll?.call();
     final root = await _folder;
     if (await root.exists()) await root.delete(recursive: true);
     _changed();

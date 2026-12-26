@@ -11,6 +11,7 @@ import '../data/duration_table.dart';
 import '../data/audio_host_health.dart';
 import '../data/ayah_audio_fetcher.dart';
 import '../data/ayah_audio_store.dart';
+import '../data/heard_audio.dart';
 import '../data/fallback_ayah_audio_fetcher.dart';
 import '../data/recitation_prefs_repository.dart';
 import '../data/reciters_catalogue.dart';
@@ -43,7 +44,10 @@ final ayahAudioFetcherProvider = Provider<AyahAudioFetcher>(
 
 /// The ayah recordings kept on the phone. Tests override it.
 final ayahAudioStoreProvider = Provider<AyahAudioStore>(
-  (ref) => FileAyahAudioStore(fetcher: ref.watch(ayahAudioFetcherProvider)),
+  (ref) => FileAyahAudioStore(
+    fetcher: ref.watch(ayahAudioFetcherProvider),
+    onDeleteAll: HeardAudio.clear,
+  ),
 );
 
 /// The saved recitation choices. Tests override it.

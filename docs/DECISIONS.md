@@ -3963,3 +3963,18 @@ The owner's requests.
 - **Own pictures:** `AppImage` shows any kind of picture from an asset, an address or a file; a file of the same
   name beside a built picture takes its place (`docs/UI_RULES.md` §2).
 
+## D-253: what is heard is kept, by the player itself
+
+- **Asked** (2026-12-26): keep every second heard, wherever listening began, as SoundCloud does.
+- **Decision:** a disk cache under the player. What it reads over the network is written as it passes, read from the
+  phone the next time, and only the parts never heard are asked for. 1 GB, the recording heard longest ago first out,
+  kept out of the backup and where the system does not empty it. Removing everything in the storage page removes it.
+- **How:** `just_audio` 0.10.6 from the owner's fork, `elshoram974/just_audio`, branch `claude/stream-cache`, pinned by
+  commit in `pubspec.yaml`. The cache is `reedom/just_audio`'s: ExoPlayer's `SimpleCache` on Android and an
+  `AVAssetResourceLoader` on iOS. Changed in the fork: where it is kept, and on iOS at most about three minutes are
+  loaded ahead (AVPlayer takes the whole file otherwise).
+- **Not chosen:** a proxy on the phone, as `LockCachingAudioSource` and `http_cache_stream` are (it needs cleartext
+  HTTP allowed, which the owner does not want); downloading beside playing (twice the data); a copy of the package in
+  this repository.
+- **Not covered:** the storage page does not show its size, and a surah heard whole does not show as downloaded.
+  It is native code: a store release, not a patch.

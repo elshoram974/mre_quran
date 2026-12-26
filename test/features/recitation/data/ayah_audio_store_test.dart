@@ -485,6 +485,22 @@ void main() {
     expect(await target.reciters(), isEmpty);
   });
 
+  test('removing everything also forgets what the player kept', () async {
+    var forgotten = 0;
+    final target = FileAyahAudioStore(
+      fetcher: _FakeFetcher(),
+      directory: () async => folder,
+      onDeleteAll: () async => forgotten++,
+    );
+    await put(target, 'a', 1, 1);
+
+    await target.deleteReciter('a');
+    expect(forgotten, 0);
+
+    await target.deleteAll();
+    expect(forgotten, 1);
+  });
+
   test('trim removes the least recently used first', () async {
     final target = store(_FakeFetcher());
     await put(target, 'a', 1, 1, age: const Duration(days: 3));

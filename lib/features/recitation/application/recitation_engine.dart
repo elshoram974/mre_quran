@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:just_audio/just_audio.dart';
 import 'package:meta/meta.dart';
 
+import '../data/heard_audio.dart';
 import '../domain/clip_skip.dart';
 
 /// Something the engine can play: a saved file or a network address.
@@ -325,6 +326,7 @@ class JustAudioRecitationEngine implements RecitationEngine {
 
   @override
   Future<void> setSource(RecitationSource source) async {
+    await HeardAudio.open();
     try {
       _skips
         ..clear()
