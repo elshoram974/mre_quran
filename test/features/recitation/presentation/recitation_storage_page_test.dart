@@ -452,7 +452,6 @@ void main() {
     ) async {
       final heard = FakeHeardAudio();
       final harness = await open(tester, heard);
-      harness.container.read(recitationStorageKeeperProvider);
       await press(tester, keep);
       await press(tester, find.text('إيقاف الحفظ'));
       expect(heard.keeps.last, isFalse);
