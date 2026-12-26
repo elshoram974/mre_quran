@@ -693,6 +693,20 @@ class RecitationController extends Notifier<RecitationState>
     repeatEach: repeatEach,
   );
 
+  /// Plays [runs] of ayahs (Hafs numbering), one after the other as one
+  /// queue, each as [playSpan] would.
+  Future<void> playSpans(
+    List<({AyahRef from, AyahRef to})> runs, {
+    String? reciterId,
+  }) => _playBuilt(() async {
+    final metadata = await ref.read(quranMetadataProvider.future);
+    final reciter = _reciterFor(reciterId);
+    return RecitationQueue(<RecitationItem>[
+      for (final run in runs)
+        ..._spanItems(metadata, reciter, run.from, run.to),
+    ]);
+  });
+
   Reciter _reciterFor(String? id, [Reciter? fallback]) =>
       (id == null ? null : RecitersCatalogue.byId(id)) ??
       fallback ??

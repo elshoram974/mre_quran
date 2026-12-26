@@ -110,20 +110,25 @@ class RecitationStorageHeard extends ConsumerWidget {
       icon: Icons.history_rounded,
       title: l10n.recHeardTitle,
       subtitle: l10n.recHeardHint(formatStorageSize(l10n, bytes, digits)),
-      onTap: () async {
-        final confirmed = await AppConfirmSheet.show(
-          context: context,
-          title: l10n.recHeardClearTitle,
-          message: l10n.recHeardClearMessage,
-          confirmLabel: l10n.recStorageDeleteConfirm,
-          cancelLabel: l10n.recStorageCancel,
-          icon: Icons.delete_outline,
-          destructive: true,
-        );
-        if (!confirmed) return;
-        await ref.read(recitationStorageActionsProvider).forgetHeard();
-        if (context.mounted) showStorageFreed(context, ref, bytes);
-      },
+      // Only the button deletes: a press on the row does nothing.
+      trailing: IconButton(
+        tooltip: l10n.recHeardClearTitle,
+        icon: const Icon(Icons.delete_outline),
+        onPressed: () async {
+          final confirmed = await AppConfirmSheet.show(
+            context: context,
+            title: l10n.recHeardClearTitle,
+            message: l10n.recHeardClearMessage,
+            confirmLabel: l10n.recStorageDeleteConfirm,
+            cancelLabel: l10n.recStorageCancel,
+            icon: Icons.delete_outline,
+            destructive: true,
+          );
+          if (!confirmed) return;
+          await ref.read(recitationStorageActionsProvider).forgetHeard();
+          if (context.mounted) showStorageFreed(context, ref, bytes);
+        },
+      ),
     );
   }
 }

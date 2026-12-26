@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
+import 'package:mre_quran/features/recitation/application/recitation_controller.dart';
 import 'package:mre_quran/features/recitation/application/recitation_providers.dart';
 import 'package:mre_quran/features/recitation/application/recitation_storage_providers.dart';
 import 'package:mre_quran/features/recitation/data/ayah_clip_url.dart';
@@ -117,7 +118,11 @@ void main() {
     // In the total, in its part of it, and on its own row.
     expect(_text('٧ ميجا'), findsNWidgets(3));
     expect(_text('لا توجد تلاوات محفوظة بعد'), findsNothing);
+    // A press on the row deletes nothing.
     await tester.tap(find.byKey(const ValueKey('recStorageHeard')));
+    await settle(tester);
+    expect(heard.kept, isNotEmpty);
+    await tester.tap(find.byTooltip('حذف ما حُفظ من الاستماع؟'));
     await settle(tester);
     await tester.tap(find.text('حذف').last);
     await settle(tester);
@@ -151,6 +156,64 @@ void main() {
     expect(find.textContaining('من الآية ١ إلى الآية'), findsOneWidget);
     await tester.pump(const Duration(seconds: 10));
     await settle(tester);
+  });
+
+  group('a heard surah', () {
+    const id = 'qalon-hudhaify';
+    final row = find.byKey(const ValueKey('recHeard-$id-112'));
+
+    Future<(FakeHeardAudio, ListenPageHarness)> open(
+      WidgetTester tester, {
+      Locale locale = const Locale('ar'),
+    }) async {
+      final heard = FakeHeardAudio()
+        ..keep(
+          surahRecordingUri(RecitersCatalogue.byId(id)!, 112),
+          bytes: 4 * _mb,
+        );
+      final harness = await pumpListenPage(
+        tester,
+        store: FakeAyahAudioStore(),
+        home: const RecitationStoragePage(),
+        locale: locale,
+        overrides: [heardAudioProvider.overrideWithValue(heard)],
+      );
+      await settle(tester);
+      await _reveal(tester, row);
+      return (heard, harness);
+    }
+
+    testWidgets('a tap recites it by its own reciter and deletes nothing', (
+      tester,
+    ) async {
+      final (heard, harness) = await open(tester);
+      await tester.tap(row);
+      await settle(tester);
+      final state = harness.container.read(recitationControllerProvider);
+      expect(state.queue.items.map((i) => i.reciterId).toSet(), {id});
+      expect(state.queue.items.map((i) => i.surah).toSet(), {112});
+      expect(heard.kept, hasLength(1));
+      expect(find.byType(AlertDialog), findsNothing);
+      await tester.pump(const Duration(seconds: 10));
+      await settle(tester);
+    });
+
+    testWidgets('its menu adds it to a playlist or deletes it', (tester) async {
+      final (heard, _) = await open(tester, locale: const Locale('en'));
+      await tester.tap(
+        find.descendant(of: row, matching: find.byIcon(Icons.more_vert)),
+      );
+      await settle(tester);
+      expect(find.text('Add to a playlist'), findsOneWidget);
+      await tester.tap(find.text('Delete'));
+      await settle(tester);
+      expect(heard.kept, hasLength(1));
+      await tester.tap(find.text('Delete').last);
+      await settle(tester);
+      expect(heard.kept, isEmpty);
+      await tester.pump(const Duration(seconds: 10));
+      await settle(tester);
+    });
   });
 
   testWidgets('a failure reads as an error with retry', (tester) async {

@@ -52,6 +52,9 @@ class VoiceUnits {
     return <AyahRef>[half == AyahHalf.first ? all.first : all.last];
   }
 
+  /// The Hafs ayahs the reading's ayah [own] is.
+  List<AyahRef> hafsOf(AyahRef own) => _own.hafsOf(own);
+
   /// The reading's ayah that [item] plays, or null where it counts none.
   AyahRef? ayahOf(RecitationItem item) =>
       ayahsOf(item.ayahRef, half: item.half).firstOrNull;
