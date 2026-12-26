@@ -1240,6 +1240,23 @@ class AppLocalizationsAr extends AppLocalizations {
   String get alarmEidOnly => 'يرن في يومي العيد فقط.';
 
   @override
+  String get alarmStopTitle => 'إيقاف المنبه';
+
+  @override
+  String get alarmStopOnce => 'المرة القادمة فقط';
+
+  @override
+  String alarmStopOnceHint(String when) {
+    return 'لن يرن $when، ثم يرن بعدها كالمعتاد.';
+  }
+
+  @override
+  String get alarmStopAlways => 'إيقافه نهائيًا';
+
+  @override
+  String get alarmStopAlwaysHint => 'يبقى متوقفًا حتى تشغّله من جديد.';
+
+  @override
   String get alarmOff => 'متوقف';
 
   @override

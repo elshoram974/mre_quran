@@ -1254,6 +1254,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alarmEidOnly => 'Rings on the two Eids only.';
 
   @override
+  String get alarmStopTitle => 'Turn off the alarm';
+
+  @override
+  String get alarmStopOnce => 'The next ring only';
+
+  @override
+  String alarmStopOnceHint(String when) {
+    return 'It will not ring $when, and rings as usual after that.';
+  }
+
+  @override
+  String get alarmStopAlways => 'Turn it off altogether';
+
+  @override
+  String get alarmStopAlwaysHint => 'It stays off until you turn it on again.';
+
+  @override
   String get alarmOff => 'Off';
 
   @override

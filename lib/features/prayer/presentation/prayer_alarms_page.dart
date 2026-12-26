@@ -40,6 +40,7 @@ import '../application/prayer_alarms_provider.dart';
 import '../application/prayer_provider.dart';
 import '../domain/prayer_alarm.dart';
 import '../domain/prayer_times.dart';
+import 'alarm_off_sheet.dart';
 import 'prayer_labels.dart';
 
 /// The alarms the person set before or after a prayer: each with its switch,
@@ -52,13 +53,26 @@ class PrayerAlarmsPage extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     PrayerAlarm alarm,
-    bool on,
-  ) async {
+    bool on, {
+    AlarmRing? next,
+  }) async {
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
-    final now = await ref
-        .read(prayerAlarmsProvider.notifier)
-        .setEnabled(alarm.id, on);
+    final notifier = ref.read(prayerAlarmsProvider.notifier);
+    // Off with a ring ahead: that one only, or altogether, is asked.
+    if (!on && next != null) {
+      final displayDigits = ref.read(displayDigitsFormatterProvider);
+      final off = await showAlarmOffSheet(
+        context,
+        next: _ringMoment(context, displayDigits, next.at),
+      );
+      if (off == null) return;
+      if (off == AlarmOff.once) {
+        await notifier.skip(next.key, next.at);
+        return;
+      }
+    }
+    final now = await notifier.setEnabled(alarm.id, on);
     if (!on || !context.mounted) return;
     final warned = await warnIfMissing(
       context,
@@ -222,7 +236,11 @@ class PrayerAlarmsPage extends ConsumerWidget {
                         alarm: alarm,
                         when: alarmWhen(l10n, alarm, number),
                         days: _daysLine(context, alarm),
-                        next: _nextLine(context, displayDigits, next[alarm.id]),
+                        next: _nextLine(
+                          context,
+                          displayDigits,
+                          next[alarm.id]?.at,
+                        ),
                         dismissed: switch (dismissed[alarm.id]) {
                           null => null,
                           final ring => l10n.alarmDismissed(
@@ -233,7 +251,13 @@ class PrayerAlarmsPage extends ConsumerWidget {
                             .read(prayerAlarmsProvider.notifier)
                             .turnBackOn(dismissed[alarm.id]!.key),
                         onTap: () => _open(context, ref, alarm.id),
-                        onChanged: (on) => _toggle(context, ref, alarm, on),
+                        onChanged: (on) => _toggle(
+                          context,
+                          ref,
+                          alarm,
+                          on,
+                          next: next[alarm.id],
+                        ),
                       ),
                   ],
                 ),
@@ -317,14 +341,14 @@ class PrayerAlarmsPage extends ConsumerWidget {
   /// By alarm id, for each alarm in [list] that is on: when it rings next,
   /// and the soonest of its rings the person dismissed from its notice. None
   /// for one that is off, or when there is no place.
-  static (Map<String, DateTime>, Map<String, AlarmRing>) _nextRings(
+  static (Map<String, AlarmRing>, Map<String, AlarmRing>) _nextRings(
     WidgetRef ref,
     List<PrayerAlarm> list,
   ) {
     final skipped = ref.watch(skippedRingsProvider).value ?? const {};
     final prayer = ref.watch(prayerProvider).value;
     final place = prayer?.place;
-    final next = <String, DateTime>{};
+    final next = <String, AlarmRing>{};
     final dismissed = <String, AlarmRing>{};
     if (place == null || !list.any((alarm) => alarm.enabled)) {
       return (next, dismissed);
@@ -340,7 +364,7 @@ class PrayerAlarmsPage extends ConsumerWidget {
       if (skipped.containsKey(ring.key)) {
         dismissed.putIfAbsent(ring.alarm.id, () => ring);
       } else {
-        next.putIfAbsent(ring.alarm.id, () => ring.at);
+        next.putIfAbsent(ring.alarm.id, () => ring);
       }
     }
     return (next, dismissed);

@@ -7,9 +7,23 @@ import 'package:mre_quran/core/notifications/reminder_payload.dart';
 import 'package:mre_quran/core/notifications/reminder_scheduler.dart';
 import 'package:mre_quran/features/prayer/application/prayer_alarms_provider.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_alarm.dart';
+import 'package:mre_quran/features/prayer/presentation/alarm_off_sheet.dart';
 import 'package:mre_quran/features/prayer/presentation/prayer_alarms_page.dart';
 
 import '../../helpers/prayer_pages.dart';
+
+/// Switches off the alarm at [at] and answers how, altogether unless [off]
+/// says otherwise.
+Future<void> _switchOff(
+  WidgetTester tester, {
+  int at = 0,
+  AlarmOff off = AlarmOff.always,
+}) async {
+  await tester.tap(find.byType(Switch).at(at));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(ValueKey(off)));
+  await tester.pumpAndSettle();
+}
 
 void main() {
   testWidgets('with none set, it says so; an alarm added rings before Fajr '
@@ -79,8 +93,7 @@ void main() {
     // other is let go (D-235).
     expect(h.alarmClock.config?.alarmIds, ['a']);
     // The alarm's switch, above the alarm settings' vibration switch.
-    await tester.tap(find.byType(Switch).first);
-    await tester.pumpAndSettle();
+    await _switchOff(tester);
     expect(h.alarms.alarms.single.enabled, isFalse);
     expect(h.alarmClock.rings, isEmpty);
     expect(h.alarmClock.keptOnCancel, isEmpty);
@@ -451,6 +464,34 @@ void main() {
       expect(h.alarmClock.rings.first.key, first.key);
     });
 
+    testWidgets('switching off asks: the next ring only leaves it on, and '
+        'closing the question changes nothing', (tester) async {
+      final h = await pumpPrayerPage(
+        tester,
+        home: const PrayerAlarmsPage(),
+        alarms: const [fajr],
+      );
+      await tester.pumpAndSettle();
+      final first = h.alarmClock.rings.first;
+
+      await tester.tap(find.byType(Switch).first);
+      await tester.pumpAndSettle();
+      expect(find.text('المرة القادمة فقط'), findsOneWidget);
+      expect(find.textContaining('لن يرن '), findsOneWidget);
+      Navigator.of(tester.element(find.text('المرة القادمة فقط'))).pop();
+      await tester.pumpAndSettle();
+      expect(h.alarms.alarms.single.enabled, isTrue);
+      expect(h.alarmClock.rings.first.key, first.key);
+
+      await _switchOff(tester, off: AlarmOff.once);
+      expect(h.alarms.alarms.single.enabled, isTrue);
+      expect(h.alarmClock.rings.any((ring) => ring.key == first.key), isFalse);
+      expect(find.textContaining('أُوقف'), findsOneWidget);
+      await tester.tap(find.text('إعادة تشغيله'));
+      await tester.pumpAndSettle();
+      expect(h.alarmClock.rings.first.key, first.key);
+    });
+
     testWidgets('switching an alarm off and on again, or deleting it, '
         'forgets what was dismissed', (tester) async {
       final h = await pumpPrayerPage(
@@ -461,8 +502,7 @@ void main() {
       await tester.pumpAndSettle();
       final first = h.alarmClock.rings.first;
       h.alarmClock.skippedRings[first.key] = first.at;
-      await tester.tap(find.byType(Switch).first);
-      await tester.pumpAndSettle();
+      await _switchOff(tester);
       await tester.tap(find.byType(Switch).first);
       await tester.pumpAndSettle();
       expect(h.alarmClock.skippedRings, isEmpty);
@@ -488,8 +528,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('يرن بعد ذلك'), findsNWidgets(2));
       final before = h.alarmClock.rings.length;
-      await tester.tap(find.byType(Switch).first);
-      await tester.pumpAndSettle();
+      await _switchOff(tester);
       expect(h.alarms.alarms.first.enabled, isFalse);
       expect(h.alarms.alarms.last.enabled, isTrue);
       expect(find.textContaining('يرن بعد ذلك'), findsOneWidget);
@@ -499,8 +538,7 @@ void main() {
         isTrue,
       );
       // Off with its sole sibling off too: nothing at all.
-      await tester.tap(find.byType(Switch).at(1));
-      await tester.pumpAndSettle();
+      await _switchOff(tester, at: 1);
       expect(h.alarmClock.rings, isEmpty);
       expect(find.textContaining('يرن بعد ذلك'), findsNothing);
       await tester.tap(find.byType(Switch).first);
@@ -520,8 +558,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(fajr.weekdays, isEmpty);
-      await tester.tap(find.byType(Switch).first);
-      await tester.pumpAndSettle();
+      await _switchOff(tester);
       expect(h.alarmClock.rings, isEmpty);
       await tester.tap(find.byType(Switch).first);
       await tester.pumpAndSettle();
@@ -583,8 +620,7 @@ void main() {
       expect(first.channel, ReminderChannel.alarm);
       expect(first.title, 'منبه قادم');
       expect(first.body, startsWith('منبه الفجر الساعة '));
-      await tester.tap(find.byType(Switch).first);
-      await tester.pumpAndSettle();
+      await _switchOff(tester);
       expect(h.scheduler.once.keys.any(PrayerAlarmPlan.owns), isFalse);
     }, variant: _iPhone);
 

@@ -724,6 +724,18 @@
   "alarmNoPlace": "Choose your place on the prayer times page first, so the alarms' times can be worked out.",
   "alarmJumuahOnly": "Rings on Fridays only.",
   "alarmEidOnly": "Rings on the two Eids only.",
+  "alarmStopTitle": "Turn off the alarm",
+  "alarmStopOnce": "The next ring only",
+  "alarmStopOnceHint": "It will not ring {when}, and rings as usual after that.",
+  "@alarmStopOnceHint": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "alarmStopAlways": "Turn it off altogether",
+  "alarmStopAlwaysHint": "It stays off until you turn it on again.",
   "alarmOff": "Off",
   "alarmAnchorEid": "Eid prayer",
   "alarmBefore": "{length} before {prayer}",

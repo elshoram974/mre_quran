@@ -612,6 +612,18 @@
   "alarmNoPlace": "اختر مكانك من صفحة المواقيت أولًا، لتُحسب أوقات المنبهات.",
   "alarmJumuahOnly": "يرن يوم الجمعة فقط.",
   "alarmEidOnly": "يرن في يومي العيد فقط.",
+  "alarmStopTitle": "إيقاف المنبه",
+  "alarmStopOnce": "المرة القادمة فقط",
+  "alarmStopOnceHint": "لن يرن {when}، ثم يرن بعدها كالمعتاد.",
+  "@alarmStopOnceHint": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "alarmStopAlways": "إيقافه نهائيًا",
+  "alarmStopAlwaysHint": "يبقى متوقفًا حتى تشغّله من جديد.",
   "alarmOff": "متوقف",
   "alarmAnchorEid": "صلاة العيد",
   "alarmBefore": "قبل {prayer} بـ {length}",

@@ -2206,6 +2206,36 @@ abstract class AppLocalizations {
   /// **'Rings on the two Eids only.'**
   String get alarmEidOnly;
 
+  /// No description provided for @alarmStopTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off the alarm'**
+  String get alarmStopTitle;
+
+  /// No description provided for @alarmStopOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'The next ring only'**
+  String get alarmStopOnce;
+
+  /// No description provided for @alarmStopOnceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It will not ring {when}, and rings as usual after that.'**
+  String alarmStopOnceHint(String when);
+
+  /// No description provided for @alarmStopAlways.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn it off altogether'**
+  String get alarmStopAlways;
+
+  /// No description provided for @alarmStopAlwaysHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It stays off until you turn it on again.'**
+  String get alarmStopAlwaysHint;
+
   /// No description provided for @alarmOff.
   ///
   /// In en, this message translates to:

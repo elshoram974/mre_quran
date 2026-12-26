@@ -3963,3 +3963,9 @@ The owner's requests.
 - **Own pictures:** `AppImage` shows any kind of picture from an asset, an address or a file; a file of the same
   name beside a built picture takes its place (`docs/UI_RULES.md` §2).
 
+## D-254: Switching an alarm off asks for how long (2026-12-26)
+
+- **Owner's request:** as a phone's alarm clock does. The switch asks: the next ring only (named by its day and time),
+  or altogether. The first keeps the alarm on and dismisses that one ring, as the notice's button does; the row says
+  so and offers it back. Closing the question changes nothing. With no ring ahead (no place), it is switched off.
+
