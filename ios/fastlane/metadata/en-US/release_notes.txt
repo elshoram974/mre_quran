@@ -1,8 +1,8 @@
 New:
-• The Qibla is worked out from where you are now, so it is more exact.
-• A small map on prayer times, Qibla and nearest mosque, each keeping its place.
-• Cleaner ayah starts and ends in recitation, and a steady seek bar.
-• Previous at the start of an ayah goes to the one before.
-• Downloads go on with the app closed, and can be stopped.
-• Close the Mushaf like a book.
-• A switch for app news in Settings.
+• What you listen to is kept and plays offline; Storage shows the parts and ayahs.
+• Smoother recitation: a surah plays as one, with a second source if one fails.
+• Tools with new pictures, and a softer mini player.
+• Occasions page and the Friday ayah.
+• The way to the Kaaba drawn on the maps.
+• Turning an alarm off asks: next time only, or altogether.
+• Fixes for downloads, updates and ayah timing.
