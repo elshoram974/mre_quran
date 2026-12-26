@@ -5,11 +5,23 @@ import 'package:shared_preferences/shared_preferences.dart';
 abstract interface class AdhanSuggestionStore {
   Future<DateTime?> lastShown();
   Future<void> markShown(DateTime when);
+
+  /// Whether this is the first time the app is opened, noting that it was.
+  /// The first opening has sheets of its own, so the suggestion waits.
+  Future<bool> takeFirstOpening();
 }
 
 class _LocalAdhanSuggestionStore implements AdhanSuggestionStore {
   final SharedPreferencesAsync _preferences = SharedPreferencesAsync();
   static const _key = 'adhan.suggestion.lastShown';
+  static const _openedKey = 'adhan.suggestion.opened';
+
+  @override
+  Future<bool> takeFirstOpening() async {
+    if (await _preferences.getBool(_openedKey) ?? false) return false;
+    await _preferences.setBool(_openedKey, true);
+    return true;
+  }
 
   @override
   Future<DateTime?> lastShown() async {

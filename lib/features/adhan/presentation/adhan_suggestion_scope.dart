@@ -15,7 +15,8 @@ import '../../startup/application/startup_providers.dart';
 import '../application/adhan_providers.dart';
 import '../application/adhan_suggestion.dart';
 
-/// Offers setup after startup, only when prayer alerts or adhan are off.
+/// Offers setup after startup, only when prayer alerts or adhan are off, and
+/// from the second time the app is opened.
 class AdhanSuggestionScope extends ConsumerStatefulWidget {
   const AdhanSuggestionScope({required this.child, super.key});
 
@@ -30,10 +31,17 @@ class _AdhanSuggestionScopeState extends ConsumerState<AdhanSuggestionScope> {
   Timer? _timer;
   int _attempts = 0;
   bool _checking = false;
+  late final Future<bool> _firstOpening;
 
   @override
   void initState() {
     super.initState();
+    // Asked as the app opens, so an opening closed early is counted too. A
+    // store that cannot be read is taken for a first one.
+    _firstOpening = ref
+        .read(adhanSuggestionStoreProvider)
+        .takeFirstOpening()
+        .onError((_, _) => true);
     _timer = Timer.periodic(
       const Duration(seconds: 10),
       (_) => unawaited(_offer()),
@@ -69,6 +77,11 @@ class _AdhanSuggestionScopeState extends ConsumerState<AdhanSuggestionScope> {
     }
     _checking = true;
     try {
+      if (await _firstOpening) {
+        _timer?.cancel();
+        return;
+      }
+      if (!mounted) return;
       final prayer = await ref.read(prayerProvider.future);
       final adhan = await ref.read(adhanSettingsProvider.future);
       final hints = await ref.read(hintsProvider.future);

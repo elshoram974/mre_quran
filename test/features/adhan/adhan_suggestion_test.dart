@@ -29,7 +29,12 @@ class _Hints implements HintsRepository {
 }
 
 class _Store implements AdhanSuggestionStore {
+  _Store({this.first = false});
+
+  final bool first;
   DateTime? last;
+  @override
+  Future<bool> takeFirstOpening() async => first;
   @override
   Future<DateTime?> lastShown() async => last;
   @override
@@ -90,6 +95,48 @@ void main() {
       );
     },
   );
+
+  testWidgets('nothing is offered the first time the app is opened', (
+    tester,
+  ) async {
+    final store = _Store(first: true);
+    final router = GoRouter(
+      initialLocation: AppRoute.reader.path,
+      routes: [
+        GoRoute(
+          path: AppRoute.reader.path,
+          builder: (_, _) => const Scaffold(body: Text('Reader')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          routerProvider.overrideWithValue(router),
+          startupReadyProvider.overrideWithValue(true),
+          hintsRepositoryProvider.overrideWithValue(_Hints()),
+          adhanSuggestionStoreProvider.overrideWithValue(store),
+          prayerProvider.overrideWith(_Prayer.new),
+          adhanSettingsProvider.overrideWith(_Adhan.new),
+          clockProvider.overrideWithValue(() => now),
+        ],
+        child: MaterialApp.router(
+          locale: const Locale('ar'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: appLocalizationsDelegates,
+          routerConfig: router,
+          builder: (_, child) => AdhanSuggestionScope(child: child!),
+        ),
+      ),
+    );
+    for (var tick = 0; tick < 3; tick++) {
+      await tester.pump(const Duration(seconds: 10));
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('فعّل تنبيهات الصلاة والأذان'), findsNothing);
+    expect(store.last, isNull);
+  });
 
   for (final (locale, title, action) in [
     ('ar', 'فعّل تنبيهات الصلاة والأذان', 'إعداد مواقيت الصلاة'),

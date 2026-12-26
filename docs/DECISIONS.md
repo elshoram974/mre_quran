@@ -4063,3 +4063,8 @@ The owner's requests.
   finds what was heard at either address; the copy is used only when the first does not answer, and the Remote
   Config switch `recitation_mirrors` (D-135) turns it off.
 - **Rights:** mp3quran.net publishes no terms; the permission request stays open (`docs/PLAN.md` item 7).
+
+## D-261: The prayer alerts are not offered the first time the app is opened (2026-12-26)
+
+- **Asked (the owner):** the first opening already shows the printed Mushaf sheet and its warning; this one comes another time.
+- **Now:** `AdhanSuggestionScope` stays quiet in the first opening and offers from the second.
