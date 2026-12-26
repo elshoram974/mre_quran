@@ -60,24 +60,24 @@ void main() {
   });
 
   group('corrected', () {
-  final timings = SurahTimings.parse('2|1|1000\n2|2|5000\n2|3|9000');
+    final timings = SurahTimings.parse('2|1|1000\n2|2|5000\n2|3|9000');
 
-  test('a corrected start replaces the timed one', () {
-    final fixed = timings.corrected({
-      2: {2: 6000},
+    test('a corrected start replaces the timed one', () {
+      final fixed = timings.corrected({
+        2: {2: 6000},
+      });
+      expect(fixed.start(2, 2), const Duration(seconds: 6));
+      expect(fixed.end(2, 1), const Duration(seconds: 6));
+      expect(timings.start(2, 2), const Duration(seconds: 5));
     });
-    expect(fixed.start(2, 2), const Duration(seconds: 6));
-    expect(fixed.end(2, 1), const Duration(seconds: 6));
-    expect(timings.start(2, 2), const Duration(seconds: 5));
-  });
 
-  test('one that is out of place is left out', () {
-    final fixed = timings.corrected({
-      2: {2: 9500, 7: 100},
-      3: {1: 0},
+    test('one that is out of place is left out', () {
+      final fixed = timings.corrected({
+        2: {2: 9500, 7: 100},
+        3: {1: 0},
+      });
+      expect(fixed.start(2, 2), const Duration(seconds: 5));
+      expect(fixed.has(3, 1), isFalse);
     });
-    expect(fixed.start(2, 2), const Duration(seconds: 5));
-    expect(fixed.has(3, 1), isFalse);
-  });
   });
 }
