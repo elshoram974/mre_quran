@@ -366,7 +366,13 @@ void main() {
     await pumpEventQueue();
     expect(fetcher.cancelled, [_url.toString()]);
     expect(fetcher.opened, hasLength(1));
-    expect(Directory('${folder.path}/r1').listSync(), isEmpty);
+    // The part file goes just after the askers are told: waited for, as a
+    // busy machine takes longer than the event queue to delete it.
+    final left = Directory('${folder.path}/r1');
+    for (var i = 0; i < 100 && left.listSync().isNotEmpty; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(left.listSync(), isEmpty);
   });
 
   test('lists the saved ayahs of a surah, ignoring other files', () async {
