@@ -70,12 +70,14 @@ import '../helpers/prayer_alarm_fixtures.dart';
 // above the player, and a snack bar must show above it too.
 
 /// The pages without the player: the Mushaf has its own, and car mode, the
-/// sleep screen and the adhan are full screens with their own controls.
+/// sleep screen, the adhan and the ayah video, which plays a voice of its own,
+/// are full screens with their own controls.
 const Set<AppRoute> _without = {
   AppRoute.reader,
   AppRoute.listenSleep,
   AppRoute.listenCar,
   AppRoute.adhan,
+  AppRoute.ayahVideo,
 };
 
 String _path(AppRoute route) => switch (route) {

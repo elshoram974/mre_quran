@@ -207,7 +207,8 @@ class AyahVideoExporter(private val context: Context) {
         val fit: Effect =
             Presentation.createForWidthAndHeight(video.width, video.height, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
         val background = EditedMediaItem.Builder(shown).setRemoveAudio(true)
-            .apply { if (video.isImage) setFrameRate(FRAME_RATE) }
+            // A picture has no length of its own: the Transformer refuses one without it here too.
+            .apply { if (video.isImage) setDurationUs(video.totalMs * 1000).setFrameRate(FRAME_RATE) }
             .setEffects(Effects(emptyList(), listOf(fit))).build()
         val voices = video.voices.map {
             val cut = MediaItem.ClippingConfiguration.Builder().setStartPositionMs(it.startMs).setEndPositionMs(it.endMs)
