@@ -176,12 +176,12 @@ final phoneTiltProvider = Provider.autoDispose<PhoneTilt?>((ref) {
 
 /// How close to the Qibla, in degrees, the phone must come to count as
 /// facing it.
-const double qiblaTolerance = 2;
+const double qiblaTolerance = 3;
 
 /// How far from the Qibla, in degrees, the phone must turn away before it no
 /// longer counts as facing it. Wider than [qiblaTolerance], so a hand that
 /// trembles at the edge does not make the claim blink on and off.
-const double qiblaRelease = 3;
+const double qiblaRelease = 4;
 
 /// Whether the phone points at the Qibla, the bearing [qibla]: it comes in at
 /// [qiblaTolerance] and goes out only past [qiblaRelease]. Null until the

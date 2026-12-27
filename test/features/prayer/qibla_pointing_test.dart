@@ -15,7 +15,7 @@ class _Heading extends Notifier<double?> {
 void main() {
   const qibla = 136.0;
 
-  test('facing the Qibla comes in at 2 degrees and goes out past 3', () {
+  test('facing the Qibla comes in at 3 degrees and goes out past 4', () {
     final container = ProviderContainer(
       overrides: [
         compassHeadingProvider.overrideWith((ref) => ref.watch(_heading)),
@@ -27,19 +27,19 @@ void main() {
         container.read(_heading.notifier).set(heading);
 
     expect(pointing.read(), isNull);
-    turnTo(qibla + 2.5);
-    expect(pointing.read(), isFalse, reason: 'not yet within 2°');
-    turnTo(qibla + 1.9);
+    turnTo(qibla + 3.5);
+    expect(pointing.read(), isFalse, reason: 'not yet within 3°');
+    turnTo(qibla + 2.9);
     expect(pointing.read(), isTrue);
     // A trembling hand at the edge keeps the claim.
-    turnTo(qibla + 2.8);
+    turnTo(qibla + 3.8);
     expect(pointing.read(), isTrue);
-    turnTo(qibla - 2.9);
+    turnTo(qibla - 3.9);
     expect(pointing.read(), isTrue);
-    turnTo(qibla + 3.1);
+    turnTo(qibla + 4.1);
     expect(pointing.read(), isFalse);
-    // Coming back, 2.5° is not yet enough.
-    turnTo(qibla + 2.5);
+    // Coming back, 3.5° is not yet enough.
+    turnTo(qibla + 3.5);
     expect(pointing.read(), isFalse);
     turnTo(qibla);
     expect(pointing.read(), isTrue);

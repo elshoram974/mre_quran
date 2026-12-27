@@ -4112,7 +4112,7 @@ The owner's requests.
   said they faced it. The cause in their hands is not known.
 - **Found by replaying a turn:** the steadied needle runs a little behind a turning phone, and "facing the Qibla" held
   up to 6° off, on the side the person had turned to, with no number to turn back by.
-- **Decision:** facing the Qibla comes in within 2° and goes out past 3° (amends D-088). Once the needle has caught
+- **Decision:** facing the Qibla comes in within 3° and goes out past 4° (amends D-088). Once the needle has caught
   up, a phone further off is told which way to turn and by how many degrees.
 - **Also:** the Kaaba on the dial stands upright; turned with the card it leaned by the Qibla's bearing.
 - **Rejected:** a needle that follows a turn closely: it shakes more while the phone is still (the owner's call).
