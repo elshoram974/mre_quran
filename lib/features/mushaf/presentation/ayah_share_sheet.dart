@@ -18,11 +18,11 @@ import '../../../core/sharing/app_share_text.dart';
 import '../../../core/sharing/sharer.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_sheet.dart';
-import '../../../core/widgets/app_select_field.dart';
-import '../../quran_index/domain/quran_metadata.dart';
+import '../../../core/widgets/app_stepper.dart';
 import '../../quran_text/domain/ayah_range.dart';
 import '../../quran_text/domain/ayah_share_text.dart';
 import '../../quran_text/domain/ayah_texts.dart';
+import '../../quran_text/presentation/ayah_range_field.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/ayah_printer.dart';
 import 'ayah_share_card.dart';
@@ -89,14 +89,6 @@ class _AyahShareSheetState extends ConsumerState<AyahShareSheet> {
     // Read before the first picture is taken, so the card carries the icon.
     unawaited(precacheImage(const AssetImage(AppAssets.appIcon), context));
   }
-
-  void _moveStart(AyahRef start) => setState(
-    () => _range = _order.moveStart(_range, start, limit: ayahShareLimit),
-  );
-
-  void _moveEnd(AyahRef end) => setState(
-    () => _range = _order.moveEnd(_range, end, limit: ayahShareLimit),
-  );
 
   String _text() => ayahShareText(
     context,
@@ -177,7 +169,6 @@ class _AyahShareSheetState extends ConsumerState<AyahShareSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
     final digits = ref.watch(digitsFormatterProvider);
     final frame =
         ref.watch(settingsProvider).value?.surahFrame ??
@@ -190,14 +181,6 @@ class _AyahShareSheetState extends ConsumerState<AyahShareSheet> {
     if (_cards.length != pictures.length) {
       _cards = [for (final _ in pictures) GlobalKey()];
     }
-    final surahs = [
-      for (final surah in widget.text.metadata.surahs)
-        if (_order.ayahCount(surah.number) > 0)
-          AppSelectOption<int>(
-            value: surah.number,
-            label: '${digits(surah.number)}. ${surah.nameIn(l10n.localeName)}',
-          ),
-    ];
     const gutter = EdgeInsetsDirectional.symmetric(
       horizontal: AppTokens.gutterCompact,
     );
@@ -218,53 +201,25 @@ class _AyahShareSheetState extends ConsumerState<AyahShareSheet> {
                   icon: Icons.ios_share_outlined,
                 ),
                 const SizedBox(height: AppTokens.spaceSmall),
-                _RangeEnd(
-                  label: l10n.shareFrom,
-                  ayah: _range.start,
-                  surahs: surahs,
-                  digits: digits,
-                  onSurah: (surah) => _moveStart(AyahRef(surah, 1)),
-                  onLess: _order.indexOf(_range.start) > 0
-                      ? () => _moveStart(_order.step(_range.start, -1))
-                      : null,
-                  onMore: _order.indexOf(_range.start) < _order.total - 1
-                      ? () => _moveStart(_order.step(_range.start, 1))
-                      : null,
+                AyahRangeField(
+                  text: widget.text,
+                  range: _range,
+                  limit: ayahShareLimit,
+                  onChanged: (range) => setState(() => _range = range),
                 ),
                 const SizedBox(height: AppTokens.spaceSmall),
-                _RangeEnd(
-                  label: l10n.shareTo,
-                  ayah: _range.end,
-                  surahs: surahs,
-                  digits: digits,
-                  onSurah: (surah) => _moveEnd(AyahRef(surah, 1)),
-                  onLess: _order.indexOf(_range.end) > 0
-                      ? () => _moveEnd(_order.step(_range.end, -1))
-                      : null,
-                  onMore: _order.indexOf(_range.end) < _order.total - 1
-                      ? () => _moveEnd(_order.step(_range.end, 1))
-                      : null,
-                ),
-                const SizedBox(height: AppTokens.spaceSmall),
-                Text(
-                  '${l10n.selectionCount(_order.length(_range), digits(_order.length(_range)))}'
-                  ' · ${l10n.shareLimit(digits(ayahShareLimit))}',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                // One ayah is one picture.
+                if (!_range.isSingle)
+                  _PictureCount(
+                    count: pictures.length,
+                    most: math.min(
+                      _order.length(_range),
+                      AyahShareText.maxPictures,
+                    ),
+                    automatic: _split == null,
+                    digits: digits,
+                    onChanged: (count) => setState(() => _split = count),
                   ),
-                ),
-                const SizedBox(height: AppTokens.spaceSmall),
-                _PictureCount(
-                  count: pictures.length,
-                  most: math.min(
-                    _order.length(_range),
-                    AyahShareText.maxPictures,
-                  ),
-                  automatic: _split == null,
-                  digits: digits,
-                  onChanged: (count) => setState(() => _split = count),
-                ),
                 const SizedBox(height: AppTokens.spaceSmall),
                 // The pictures as they will be sent, scaled to the sheet.
                 for (final (index, refs) in pictures.indexed)
@@ -303,168 +258,56 @@ class _AyahShareSheetState extends ConsumerState<AyahShareSheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: _copy,
-                        icon: const Icon(Icons.copy_outlined),
-                        label: Text(l10n.copyText),
-                      ),
-                    ),
-                    const SizedBox(width: AppTokens.spaceSmall),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: _busy ? null : _shareText,
-                        icon: const Icon(Icons.notes_rounded),
-                        label: Text(
-                          l10n.shareAsText,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppTokens.spaceSmall),
                 FilledButton.icon(
                   onPressed: _busy ? null : _shareImages,
                   icon: const Icon(Icons.image_outlined),
                   label: Text(l10n.shareAsImage),
                 ),
                 const SizedBox(height: AppTokens.spaceSmall),
-                OutlinedButton.icon(
-                  onPressed: _busy ? null : _printImages,
-                  icon: const Icon(Icons.print_outlined),
-                  label: Text(l10n.printAyahs),
+                Row(
+                  spacing: AppTokens.spaceSmall,
+                  children: [
+                    for (final (icon, label, hint, onPressed) in [
+                      (Icons.copy_outlined, l10n.copyText, null, _copy),
+                      (
+                        Icons.notes_rounded,
+                        l10n.shareTextShort,
+                        l10n.shareAsText,
+                        _busy ? null : _shareText,
+                      ),
+                      (
+                        Icons.print_outlined,
+                        l10n.printShort,
+                        l10n.printAyahs,
+                        _busy ? null : _printImages,
+                      ),
+                    ])
+                      Expanded(
+                        child: Tooltip(
+                          message: hint ?? label,
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsetsDirectional.symmetric(
+                                horizontal: AppTokens.spaceSmall,
+                              ),
+                            ),
+                            onPressed: onPressed,
+                            icon: Icon(icon),
+                            label: Text(
+                              label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ],
             ),
           ),
         ),
       ],
-    );
-  }
-}
-
-/// One end of the range: its surah, picked from the list, and its ayah,
-/// stepped down and up (past a surah's end into the next).
-class _RangeEnd extends StatelessWidget {
-  const _RangeEnd({
-    required this.label,
-    required this.ayah,
-    required this.surahs,
-    required this.digits,
-    required this.onSurah,
-    required this.onLess,
-    required this.onMore,
-  });
-
-  final String label;
-  final AyahRef ayah;
-  final List<AppSelectOption<int>> surahs;
-  final String Function(int) digits;
-  final ValueChanged<int> onSurah;
-  final VoidCallback? onLess;
-  final VoidCallback? onMore;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(label, style: theme.textTheme.labelLarge),
-        const SizedBox(height: 4),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              flex: 3,
-              child: AppSelectField<int>(
-                label: l10n.shareSurah,
-                sheetTitle: '${l10n.shareSurah} · $label',
-                options: surahs,
-                value: ayah.surah,
-                onChanged: onSurah,
-              ),
-            ),
-            const SizedBox(width: AppTokens.spaceSmall),
-            Expanded(
-              flex: 2,
-              child: _AyahStepper(
-                label: l10n.shareAyahField,
-                value: digits(ayah.ayah),
-                onLess: onLess,
-                onMore: onMore,
-                lessTooltip: l10n.previousAyah,
-                moreTooltip: l10n.nextAyah,
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-/// A number with a step down and a step up, under its label.
-class _AyahStepper extends StatelessWidget {
-  const _AyahStepper({
-    required this.label,
-    required this.value,
-    required this.onLess,
-    required this.onMore,
-    required this.lessTooltip,
-    required this.moreTooltip,
-  });
-
-  final String label;
-  final String value;
-  final VoidCallback? onLess;
-  final VoidCallback? onMore;
-  final String lessTooltip;
-  final String moreTooltip;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(AppTokens.radiusField),
-      ),
-      child: Padding(
-        padding: const EdgeInsetsDirectional.symmetric(vertical: 4),
-        child: Column(
-          children: [
-            Text(label, style: theme.textTheme.labelMedium),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                IconButton(
-                  tooltip: lessTooltip,
-                  onPressed: onLess,
-                  icon: const Icon(Icons.remove_rounded),
-                ),
-                Expanded(
-                  child: Text(
-                    value,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.titleLarge,
-                  ),
-                ),
-                IconButton(
-                  tooltip: moreTooltip,
-                  onPressed: onMore,
-                  icon: const Icon(Icons.add_rounded),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -499,30 +342,21 @@ class _PictureCount extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+      spacing: AppTokens.spaceSmall,
       children: [
         Expanded(
-          flex: 3,
-          child: _AyahStepper(
-            label: l10n.sharePicturesField,
-            value: digits(count),
-            onLess: count > 1 ? () => onChanged(count - 1) : null,
-            onMore: count < most ? () => onChanged(count + 1) : null,
-            lessTooltip: l10n.sharePicturesFewer,
-            moreTooltip: l10n.sharePicturesMore,
+          child: AppStepper(
+            label: '${l10n.sharePicturesField}: ${digits(count)}',
+            decreaseLabel: l10n.sharePicturesFewer,
+            increaseLabel: l10n.sharePicturesMore,
+            onDecrease: count > 1 ? () => onChanged(count - 1) : null,
+            onIncrease: count < most ? () => onChanged(count + 1) : null,
           ),
         ),
-        const SizedBox(width: AppTokens.spaceSmall),
-        Expanded(
-          flex: 2,
-          child: FilterChip(
-            label: SizedBox(
-              width: double.infinity,
-              child: Text(l10n.sharePicturesAuto, textAlign: TextAlign.center),
-            ),
-            selected: automatic,
-            onSelected: (_) => onChanged(null),
-          ),
+        FilterChip(
+          label: Text(l10n.sharePicturesAuto),
+          selected: automatic,
+          onSelected: (_) => onChanged(null),
         ),
       ],
     );

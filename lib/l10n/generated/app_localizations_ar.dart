@@ -2681,6 +2681,48 @@ class AppLocalizationsAr extends AppLocalizations {
       'تعرض الصور التصميم الافتراضي. على iPhone تتبع الأداة إعداداتك ومظهر الشاشة الرئيسية.';
 
   @override
+  String get rangeStart => 'البداية';
+
+  @override
+  String get rangeEnd => 'النهاية';
+
+  @override
+  String get rangeStartMore => 'آية قبلها';
+
+  @override
+  String get rangeStartLess => 'بدون أول آية';
+
+  @override
+  String get rangeEndMore => 'آية بعدها';
+
+  @override
+  String get rangeEndLess => 'بدون آخر آية';
+
+  @override
+  String get rangeOpen => 'اختر من النص';
+
+  @override
+  String get rangePickTitle => 'اختيار الآيات';
+
+  @override
+  String get rangePickFirst => 'اضغط أول آية';
+
+  @override
+  String get rangePickLast => 'اضغط آخر آية، أو «تم» لآية واحدة';
+
+  @override
+  String get rangeGoTo => 'اذهب إلى آية';
+
+  @override
+  String get rangeDone => 'تم';
+
+  @override
+  String get shareTextShort => 'نص';
+
+  @override
+  String get printShort => 'طباعة';
+
+  @override
   String get copyText => 'نسخ';
 
   @override
@@ -2899,16 +2941,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get shareFrom => 'من';
-
-  @override
-  String get shareTo => 'إلى';
-
-  @override
   String get shareSurah => 'السورة';
-
-  @override
-  String get shareAyahField => 'الآية';
 
   @override
   String sharePicture(String index, String count) {

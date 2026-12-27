@@ -4545,6 +4545,90 @@ abstract class AppLocalizations {
   /// **'Previews show the default designs. On iPhone, widgets follow your choices and Home Screen appearance.'**
   String get widgetPreviewIosHint;
 
+  /// No description provided for @rangeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get rangeStart;
+
+  /// No description provided for @rangeEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get rangeEnd;
+
+  /// No description provided for @rangeStartMore.
+  ///
+  /// In en, this message translates to:
+  /// **'One ayah before'**
+  String get rangeStartMore;
+
+  /// No description provided for @rangeStartLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Without the first ayah'**
+  String get rangeStartLess;
+
+  /// No description provided for @rangeEndMore.
+  ///
+  /// In en, this message translates to:
+  /// **'One ayah after'**
+  String get rangeEndMore;
+
+  /// No description provided for @rangeEndLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Without the last ayah'**
+  String get rangeEndLess;
+
+  /// No description provided for @rangeOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'choose from the text'**
+  String get rangeOpen;
+
+  /// No description provided for @rangePickTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose ayahs'**
+  String get rangePickTitle;
+
+  /// No description provided for @rangePickFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Press the first ayah'**
+  String get rangePickFirst;
+
+  /// No description provided for @rangePickLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Press the last ayah, or Done for one'**
+  String get rangePickLast;
+
+  /// No description provided for @rangeGoTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to ayah'**
+  String get rangeGoTo;
+
+  /// No description provided for @rangeDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get rangeDone;
+
+  /// No description provided for @shareTextShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get shareTextShort;
+
+  /// No description provided for @printShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Print'**
+  String get printShort;
+
   /// No description provided for @copyText.
   ///
   /// In en, this message translates to:
@@ -4893,29 +4977,11 @@ abstract class AppLocalizations {
   /// **'Up to {count} ayahs at a time'**
   String shareLimit(String count);
 
-  /// No description provided for @shareFrom.
-  ///
-  /// In en, this message translates to:
-  /// **'From'**
-  String get shareFrom;
-
-  /// No description provided for @shareTo.
-  ///
-  /// In en, this message translates to:
-  /// **'To'**
-  String get shareTo;
-
   /// No description provided for @shareSurah.
   ///
   /// In en, this message translates to:
   /// **'Surah'**
   String get shareSurah;
-
-  /// No description provided for @shareAyahField.
-  ///
-  /// In en, this message translates to:
-  /// **'Ayah'**
-  String get shareAyahField;
 
   /// No description provided for @sharePicture.
   ///

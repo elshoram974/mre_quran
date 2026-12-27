@@ -1800,6 +1800,20 @@
   "printAyahs": "Print verses",
   "printFailed": "Could not print. Please try again.",
   "widgetPreviewIosHint": "Previews show the default designs. On iPhone, widgets follow your choices and Home Screen appearance.",
+  "rangeStart": "Start",
+  "rangeEnd": "End",
+  "rangeStartMore": "One ayah before",
+  "rangeStartLess": "Without the first ayah",
+  "rangeEndMore": "One ayah after",
+  "rangeEndLess": "Without the last ayah",
+  "rangeOpen": "choose from the text",
+  "rangePickTitle": "Choose ayahs",
+  "rangePickFirst": "Press the first ayah",
+  "rangePickLast": "Press the last ayah, or Done for one",
+  "rangeGoTo": "Go to ayah",
+  "rangeDone": "Done",
+  "shareTextShort": "Text",
+  "printShort": "Print",
   "copyText": "Copy",
   "ayahsCopied": "Copied",
   "shareFailed": "Could not share",
@@ -1944,10 +1958,7 @@
       }
     }
   },
-  "shareFrom": "From",
-  "shareTo": "To",
   "shareSurah": "Surah",
-  "shareAyahField": "Ayah",
   "sharePicture": "Picture {index} of {count}",
   "@sharePicture": {
     "placeholders": {

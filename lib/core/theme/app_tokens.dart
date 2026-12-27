@@ -248,6 +248,12 @@ abstract final class AppTokens {
   /// The room the sleep timer's time takes in the mini player.
   static const double miniPlayerTimerWidth = 72;
 
+  /// The narrowest a card may be to put both ends of a range side by side.
+  static const double rangeEndsWidth = 300;
+
+  /// The line height of ayahs written with all their marks.
+  static const double quranLineHeight = 1.9;
+
   /// Widest the players grow on a large window: past it their controls drift
   /// apart.
   static const double playerBarMaxWidth = 640;

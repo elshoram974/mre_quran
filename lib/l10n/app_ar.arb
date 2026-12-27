@@ -1419,6 +1419,20 @@
   "printAyahs": "طباعة الآيات",
   "printFailed": "تعذرت الطباعة. حاول مرة أخرى.",
   "widgetPreviewIosHint": "تعرض الصور التصميم الافتراضي. على iPhone تتبع الأداة إعداداتك ومظهر الشاشة الرئيسية.",
+  "rangeStart": "البداية",
+  "rangeEnd": "النهاية",
+  "rangeStartMore": "آية قبلها",
+  "rangeStartLess": "بدون أول آية",
+  "rangeEndMore": "آية بعدها",
+  "rangeEndLess": "بدون آخر آية",
+  "rangeOpen": "اختر من النص",
+  "rangePickTitle": "اختيار الآيات",
+  "rangePickFirst": "اضغط أول آية",
+  "rangePickLast": "اضغط آخر آية، أو «تم» لآية واحدة",
+  "rangeGoTo": "اذهب إلى آية",
+  "rangeDone": "تم",
+  "shareTextShort": "نص",
+  "printShort": "طباعة",
   "copyText": "نسخ",
   "ayahsCopied": "تم النسخ",
   "shareFailed": "تعذّرت المشاركة",
@@ -1563,10 +1577,7 @@
       }
     }
   },
-  "shareFrom": "من",
-  "shareTo": "إلى",
   "shareSurah": "السورة",
-  "shareAyahField": "الآية",
   "sharePicture": "صورة {index} من {count}",
   "@sharePicture": {
     "placeholders": {

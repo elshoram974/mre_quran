@@ -4171,6 +4171,15 @@ The owner's requests.
   The ayahs left of the surah are behind a button, for jumping to one.
 - **Patch:** Dart only, and no icon that 1.2.8+11 does not ship.
 
+## D-272: Ayahs are chosen from their text (2026-12-28)
+
+- **Reported (the owner):** choosing ayahs in the share sheet was not easy or pleasant. It was two forms, «من» and «إلى»,
+  where + at the start took an ayah away, and they pushed the picture off the screen.
+- **Now** (`AyahRangeField`): one card with what is chosen. + is an ayah more and − an ayah
+  less at both ends. Pressing it opens the surah's text at the ayah: press the first, then the last.
+- The number of pictures shows only when there is more than one ayah. Copy, text and print share one row.
+- **Patch:** Dart only, and no icon that 1.2.8+11 does not ship.
+
 ## D-273: One dhikr or dua can be starred (2026-12-28)
 
 - **Asked (the owner):** a like or a favourite for the adhkar and the duas. Only a whole list could be starred, and only
