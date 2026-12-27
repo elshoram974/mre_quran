@@ -42,9 +42,8 @@ String videoClock(WidgetRef ref, Duration length) =>
 /// The names of what a video is made of.
 extension VideoWords on BuildContext {
   /// What [clip], the [number]th of the person's own, is called.
-  String clipName(OwnClip clip, int number) => clip.isImage
-      ? l10n.videoClipPicture('$number')
-      : l10n.videoClipFilm('$number');
+  String clipName(OwnClip clip, String number) =>
+      clip.isImage ? l10n.videoClipPicture(number) : l10n.videoClipFilm(number);
 
   /// The name of [section].
   String sectionName(VideoSection section) => l10n.videoSection(section.name);

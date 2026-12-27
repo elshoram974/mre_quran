@@ -4192,8 +4192,16 @@ The owner's requests.
   sea recordings are a few seconds long: the loop lays pieces of them over each other, and a gull is taken out of the
   sea.
 - **Suggestions** (`docs/AYAH_VIDEO_SUGGESTIONS.md`) are chosen by meaning for the owner to review, not measured.
+- **The person's own** pictures and films, up to ten, are shown one after the other and round again until the recitation
+  ends; a film can be cut, a picture among others stays 2 to 15 seconds, and one alone stays all along. Their own sound is
+  left out.
 - **Kept:** each video is kept with its design, to be shared or changed again, and is listed with its size in the
   storage page until the person deletes it. The recitations' limit and clean-up do not touch them.
+- **Watched** in the app (`VideoViewerPage`), swiped between like a gallery, one leading on to the next. A star puts one
+  first. The backgrounds are watched the same way; one not on the phone plays from where it is hosted while it downloads,
+  then from the phone. That downloads it twice the first time, a few megabytes at most, for no wait.
+- **Saved to the phone** when asked, with no storage permission: Android 10 and later into the gallery, older ones where
+  the person picks in the system's screen, iOS into Photos with leave to add only.
 - **Not a patch:** it needs native code, a plugin (`image_picker`) and assets. An app without them has no «فيديو»
   button (`videoSupportedProvider`), so the pictures have no drawings in Dart: an exception to the rule of `AGENTS.md`,
   since nothing shows them there.

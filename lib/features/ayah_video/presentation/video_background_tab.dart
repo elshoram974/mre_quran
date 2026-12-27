@@ -215,7 +215,9 @@ class _Backgrounds extends ConsumerWidget {
         ),
         if (all.isNotEmpty)
           Padding(
-            padding: gutter,
+            padding: gutter.add(
+              const EdgeInsetsDirectional.only(top: AppTokens.spaceSmall),
+            ),
             child: AppTileCard(
               key: const ValueKey('videoBrowse'),
               icon: Icons.play_circle_outline_rounded,

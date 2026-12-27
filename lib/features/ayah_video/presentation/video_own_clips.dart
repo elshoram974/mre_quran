@@ -9,6 +9,7 @@ import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/app_sheet_title.dart';
 import '../../../core/widgets/app_snack_bar.dart';
+import '../../settings/application/digits_provider.dart';
 import '../application/video_editor.dart';
 import '../application/video_matches.dart';
 import '../application/ayah_video_providers.dart';
@@ -112,7 +113,7 @@ Future<void> addOwnClips(
   }
 }
 
-class _Clip extends StatelessWidget {
+class _Clip extends ConsumerWidget {
   const _Clip({
     super.key,
     required this.clip,
@@ -125,11 +126,12 @@ class _Clip extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final digits = ref.watch(displayDigitsFormatterProvider);
     return Semantics(
       button: true,
-      label: context.clipName(clip, number),
+      label: context.clipName(clip, digits('$number')),
       excludeSemantics: true,
       onTap: onTap,
       child: Column(
@@ -150,13 +152,11 @@ class _Clip extends StatelessWidget {
               ),
             ),
           ),
-          Consumer(
-            builder: (context, ref, _) => Text(
-              videoClock(ref, Duration(milliseconds: clip.ms)),
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              style: theme.textTheme.labelSmall,
-            ),
+          Text(
+            videoClock(ref, Duration(milliseconds: clip.ms)),
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            style: theme.textTheme.labelSmall,
           ),
         ],
       ),
@@ -255,7 +255,10 @@ class _ClipSheetState extends ConsumerState<_ClipSheet> {
         spacing: AppTokens.spaceSmall,
         children: [
           AppSheetTitle(
-            context.clipName(clip, _index + 1),
+            context.clipName(
+              clip,
+              ref.watch(displayDigitsFormatterProvider)('${_index + 1}'),
+            ),
             icon: clip.isImage ? Icons.image_outlined : Icons.movie_outlined,
           ),
           SizedBox(
