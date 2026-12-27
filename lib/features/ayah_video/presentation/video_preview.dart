@@ -19,7 +19,9 @@ import '../data/preview_sound.dart';
 import '../data/video_exporter.dart';
 import '../domain/ayah_video.dart';
 import '../domain/own_clip.dart';
+import '../domain/video_shape.dart';
 import 'video_art.dart';
+import 'video_framed.dart';
 
 /// The video as it will be: the background moving, the ayahs coming together
 /// over it, and the recitation when it is played.
@@ -33,6 +35,9 @@ class VideoPreview extends ConsumerStatefulWidget {
     required this.sounds,
     required this.waiting,
     required this.making,
+    required this.framing,
+    required this.full,
+    required this.onFull,
   });
 
   /// What is behind.
@@ -53,6 +58,15 @@ class VideoPreview extends ConsumerStatefulWidget {
 
   /// Whether the video is being made: the phone's decoder is needed there.
   final bool making;
+
+  /// The shape of the video, and how its background stands in it.
+  final VideoFraming framing;
+
+  /// Whether it has the whole screen, and what gives or takes it.
+  final bool full;
+
+  /// See [full].
+  final VoidCallback onFull;
 
   @override
   ConsumerState<VideoPreview> createState() => _VideoPreviewState();
@@ -230,22 +244,24 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
         Expanded(
           child: Center(
             child: AspectRatio(
-              aspectRatio: VideoArt.aspectRatio,
+              aspectRatio: widget.framing.shape.aspectRatio,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(AppTokens.radiusCard),
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
                     ExcludeSemantics(
-                      child: switch (_own) {
-                        final OwnClip clip => VideoClipStill(clip),
-                        null => VideoSceneStill(widget.scene),
-                      },
+                      child: VideoFramed(
+                        framing: widget.framing,
+                        child: switch (_own) {
+                          final OwnClip clip => VideoClipStill(clip),
+                          null => VideoSceneStill(widget.scene),
+                        },
+                      ),
                     ),
                     if (loop != null)
-                      FittedBox(
-                        fit: BoxFit.cover,
-                        clipBehavior: Clip.hardEdge,
+                      VideoFramed(
+                        framing: widget.framing,
                         child: SizedBox(
                           width: loop.width,
                           height: loop.height,
@@ -260,10 +276,25 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
                           child: CustomPaint(painter: _ArtPainter(art, _now)),
                         ),
                       ),
+                    // With the whole screen, anywhere on it plays and pauses.
+                    if (widget.full && ready)
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        excludeFromSemantics: true,
+                        onTap: _toggle,
+                      ),
                     if (widget.waiting)
                       const AppLate(
                         child: Center(child: CircularProgressIndicator()),
                       ),
+                    PositionedDirectional(
+                      end: AppTokens.spaceSmall,
+                      top: AppTokens.spaceSmall,
+                      child: VideoFullButton(
+                        full: widget.full,
+                        onPressed: widget.onFull,
+                      ),
+                    ),
                     if (ready)
                       PositionedDirectional(
                         end: AppTokens.spaceSmall,
@@ -313,6 +344,36 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
       ],
     );
   }
+}
+
+/// Gives a video the whole screen, or takes it back.
+class VideoFullButton extends StatelessWidget {
+  /// Creates the button.
+  const VideoFullButton({
+    super.key,
+    required this.full,
+    required this.onPressed,
+  });
+
+  /// Whether the video has the whole screen now.
+  final bool full;
+
+  /// Changes it.
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    key: const ValueKey('videoFull'),
+    style: IconButton.styleFrom(
+      backgroundColor: AppPalette.videoShade.withValues(
+        alpha: AppTokens.inertOpacity,
+      ),
+      foregroundColor: AppPalette.videoInk,
+    ),
+    tooltip: full ? context.l10n.videoFullClose : context.l10n.videoFull,
+    onPressed: onPressed,
+    icon: Icon(full ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded),
+  );
 }
 
 /// The still of [scene]: the app's own of a background, or the person's

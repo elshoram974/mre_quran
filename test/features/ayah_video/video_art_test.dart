@@ -2,9 +2,11 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mre_quran/features/ayah_video/domain/video_motion.dart';
+import 'package:mre_quran/features/ayah_video/domain/ayah_video.dart';
+import 'package:mre_quran/features/ayah_video/domain/video_shape.dart';
 import 'package:mre_quran/features/ayah_video/domain/video_timeline.dart';
 import 'package:mre_quran/features/ayah_video/presentation/video_art.dart';
+import 'package:mre_quran/features/ayah_video/presentation/video_framed.dart';
 
 import '../../helpers/quran_fonts.dart';
 
@@ -14,7 +16,15 @@ void main() {
 
   final words = 'هُوَ ٱلَّذِي يُرِيكُمُ ٱلۡبَرۡقَ خَوۡفٗا وَطَمَعٗا وَيُنشِئُ ٱلسَّحَابَ ٱلثِّقَالَ\u00A0ﰋ'
       .split(' ');
-  VideoArt art({VideoTimeline? timeline}) => VideoArt(
+  VideoArt art({VideoTimeline? timeline, VideoFraming? framing}) => VideoArt(
+    textScale: framing == null ? 1 : AyahVideoDesign.textScales.$2,
+    framing:
+        framing ??
+        (
+          shape: VideoShape.tall,
+          border: VideoBorder.none,
+          inner: VideoFrames.inner,
+        ),
     timeline:
         timeline ??
         VideoTimeline(
@@ -45,7 +55,10 @@ void main() {
       await for (final line in video.lineImages()) {
         lines++;
         final image = await decoded(line.png);
-        expect(line.left + image.width / 2, closeTo(VideoMotion.width / 2, 2));
+        expect(
+          line.left + image.width / 2,
+          closeTo(VideoShape.tall.width / 2, 2),
+        );
         for (var i = 0; i < line.cells.length; i += 5) {
           final [left, top, right, bottom, at] = line.cells.sublist(i, i + 5);
           expect(left, greaterThanOrEqualTo(0));
@@ -63,12 +76,42 @@ void main() {
     },
   );
 
+  test('at their largest, words keep inside every shape and border', () async {
+    for (final shape in VideoShape.values) {
+      for (final border in VideoBorder.values) {
+        final framing = (
+          shape: shape,
+          border: border,
+          inner: VideoFrames.inners.$1,
+        );
+        final video = art(framing: framing);
+        final room = framedRoom(
+          ui.Size(shape.width.toDouble(), shape.height.toDouble()),
+          framing,
+        );
+        await for (final line in video.lineImages()) {
+          final cells = line.cells;
+          final why = '$framing';
+          expect(line.top, greaterThanOrEqualTo(room.top - 33), reason: why);
+          for (var i = 0; i < cells.length; i += 5) {
+            expect(line.left + cells[i], greaterThan(room.left), reason: why);
+            expect(line.left + cells[i + 2], lessThan(room.right), reason: why);
+            expect(line.top + cells[i + 3], lessThan(room.bottom), reason: why);
+          }
+        }
+        final still = await decoded(await video.stillImage());
+        expect((still.width, still.height), (shape.width, shape.height));
+        video.dispose();
+      }
+    }
+  });
+
   test('what stays is as large as the video', () async {
     final video = art();
     final still = await decoded(await video.stillImage());
     expect(
       (still.width, still.height),
-      (VideoMotion.width, VideoMotion.height),
+      (VideoShape.tall.width, VideoShape.tall.height),
     );
     video.dispose();
   });

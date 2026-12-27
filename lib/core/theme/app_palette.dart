@@ -100,6 +100,16 @@ abstract final class AppPalette {
   /// What darkens a video's background behind its words.
   static const Color videoShade = Color(0xFF000000);
 
+  /// The colours of a border around what is behind a video's words: the
+  /// paper of the Mushaf, a dark green and a dark blue.
+  static const Color videoPaper = Color(0xFFF3E9D2);
+
+  /// See [videoPaper].
+  static const Color videoGreen = Color(0xFF12382E);
+
+  /// See [videoPaper].
+  static const Color videoNight = Color(0xFF14213D);
+
   /// The shadow that keeps a video's words off a bright background.
   static const Color videoShadow = Color(0x8C000000);
 

@@ -113,7 +113,7 @@ void main() {
       await press(find.byKey(const ValueKey('videoBrowse')));
       await app.settle();
       await tester.fling(
-        find.byKey(const ValueKey('videoPages')),
+        find.byType(PageView),
         Offset(locale == 'ar' ? 300 : -300, 0),
         1000,
       );

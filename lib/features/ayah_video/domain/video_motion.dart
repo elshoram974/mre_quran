@@ -1,12 +1,6 @@
-/// The size of a video and how its letters move: one set of numbers for the
+/// How the letters of a video move: one set of numbers for the
 /// preview and for what the phone makes, so they cannot differ.
 abstract final class VideoMotion {
-  /// The width of a video, in pixels.
-  static const int width = 720;
-
-  /// The height of a video, in pixels: upright, as phones show stories.
-  static const int height = 1280;
-
   /// How long a letter takes to come down into its place, in milliseconds.
   static const double settleMs = 380;
 

@@ -4197,6 +4197,10 @@ The owner's requests.
   left out.
 - **Kept:** each video is kept with its design, to be shared or changed again, and is listed with its size in the
   storage page until the person deletes it. The recitations' limit and clean-up do not touch them.
+- **Shape and border:** upright unless chosen, or 4:5, square or wide. What is behind fills it, or is shown whole over
+  itself out of focus, or stands in a smaller frame on glass or a colour, with the words always inside. Dart shows it
+  (`VideoFramed`) and the phone's code lays it with the same numbers (`VideoFrames`). One press goes back to the look the
+  app sets. The preview takes the whole screen without stopping.
 - **Watched** in the app (`VideoViewerPage`), swiped between like a gallery, one leading on to the next. A star puts one
   first. The backgrounds are watched the same way; one not on the phone plays from where it is hosted while it downloads,
   then from the phone. That downloads it twice the first time, a few megabytes at most, for no wait.

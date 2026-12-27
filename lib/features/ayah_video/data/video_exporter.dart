@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../../../core/config/app_config.dart';
 import '../domain/video_motion.dart';
+import '../domain/video_shape.dart';
 import '../domain/video_sound.dart';
 import '../domain/video_timeline.dart';
 
@@ -31,6 +32,12 @@ typedef VideoState = ({int ms, int totalMs, bool playing, bool ended});
 typedef VideoJob = ({
   /// What is behind, one after the other and round again until the end.
   List<SceneClip> scenes,
+
+  /// How they stand in the video.
+  VideoFraming framing,
+
+  /// The colour of the border, as an ARGB number; null when it has none.
+  int? borderColour,
 
   /// The picture that stays over the background: the shade and the names.
   String still,
@@ -154,8 +161,15 @@ class PlatformVideoExporter implements VideoExporter {
     _onProgress = onProgress;
     try {
       await _channel.invokeMethod<void>('export', {
-        'width': VideoMotion.width,
-        'height': VideoMotion.height,
+        'width': job.framing.shape.width,
+        'height': job.framing.shape.height,
+        // 'none', 'whole', or else a frame, whose colour is null when glass.
+        'border': job.framing.border.name,
+        'borderColour': job.borderColour,
+        'inner': job.framing.inner,
+        'corner': VideoFrames.corner,
+        'blur': VideoFrames.blur,
+        'dim': VideoFrames.dim,
         'settleMs': VideoMotion.settleMs,
         'outMs': VideoMotion.outMs,
         'drop': VideoMotion.drop,

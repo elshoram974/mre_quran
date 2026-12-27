@@ -6589,6 +6589,52 @@ class AppLocalizationsEn extends AppLocalizations {
   String get videoBrowse => 'Watch the backgrounds';
 
   @override
+  String get videoFull => 'Full screen';
+
+  @override
+  String get videoFullClose => 'Leave full screen';
+
+  @override
+  String get videoShapeTitle => 'Video shape';
+
+  @override
+  String videoShape(String shape) {
+    String _temp0 = intl.Intl.selectLogic(shape, {
+      'tall': 'Tall 9:16',
+      'post': 'Post 4:5',
+      'square': 'Square',
+      'wide': 'Wide 16:9',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get videoBorderTitle => 'Border';
+
+  @override
+  String videoBorder(String border) {
+    String _temp0 = intl.Intl.selectLogic(border, {
+      'none': 'No border',
+      'whole': 'Whole picture',
+      'glass': 'Glass',
+      'black': 'Black',
+      'white': 'White',
+      'paper': 'Paper',
+      'green': 'Green',
+      'night': 'Navy',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get videoInner => 'Picture size inside the border';
+
+  @override
+  String get videoLookReset => 'Back to the original look';
+
+  @override
   String get videoFitsAyahs => 'Ayahs that suit it';
 
   @override

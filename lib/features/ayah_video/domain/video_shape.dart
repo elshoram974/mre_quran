@@ -1,0 +1,79 @@
+/// The proportions of a video, and its size in pixels: even in sixteens, as
+/// encoders like them.
+enum VideoShape {
+  /// Upright, as phones show stories; what a video is unless chosen.
+  tall(720, 1280),
+
+  /// A little taller than wide, as posts are.
+  post(720, 896),
+
+  /// As wide as it is tall.
+  square(720, 720),
+
+  /// As a television.
+  wide(1280, 720);
+
+  const VideoShape(this.width, this.height);
+
+  /// The width, in pixels.
+  final int width;
+
+  /// The height, in pixels.
+  final int height;
+
+  /// Its width over its height.
+  double get aspectRatio => width / height;
+}
+
+/// What is around the picture or film behind the ayahs.
+enum VideoBorder {
+  /// Nothing: it fills the video, and what does not fit is cut.
+  none,
+
+  /// Nothing cut: the whole of it, over the same picture out of focus.
+  whole,
+
+  /// The same picture, out of focus, as behind frosted glass.
+  glass,
+
+  /// Black.
+  black,
+
+  /// White.
+  white,
+
+  /// The paper of the Mushaf.
+  paper,
+
+  /// Dark green.
+  green,
+
+  /// Dark blue.
+  night;
+
+  /// Whether what is behind is brought into a smaller, rounded frame.
+  bool get isFrame => this != none && this != whole;
+}
+
+/// How what is behind the ayahs stands in the video: the video's [shape], what
+/// is around it, and inside a border, how much of the room it takes
+/// ([inner]).
+typedef VideoFraming = ({VideoShape shape, VideoBorder border, double inner});
+
+/// The numbers of a border, the same in the preview and the film.
+abstract final class VideoFrames {
+  /// How much of the room what is inside a border takes unless chosen.
+  static const double inner = .88;
+
+  /// The least and the most it may take.
+  static const (double, double) inners = (.75, .95);
+
+  /// How round its corners are, of the video's shorter side.
+  static const double corner = .045;
+
+  /// How far the glass blurs, of the video's shorter side.
+  static const double blur = .05;
+
+  /// How far the glass is darkened, from 0 to 1.
+  static const double dim = .4;
+}

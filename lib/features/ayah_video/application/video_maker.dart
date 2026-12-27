@@ -22,6 +22,9 @@ abstract interface class VideoPictures {
   >
   lineImages();
 
+  /// The colour of the border, as an ARGB number; null when it has none.
+  int? get borderColour;
+
   /// A picture of the whole video at its rest, over its background,
   /// for the lists.
   Future<Uint8List> cover();
@@ -92,6 +95,8 @@ class VideoMaker extends Notifier<double?> {
       await exporter.export(
         (
           scenes: scenes,
+          framing: design.framing,
+          borderColour: pictures.borderColour,
           still: still.path,
           lines: lines,
           voices: timeline.parts,

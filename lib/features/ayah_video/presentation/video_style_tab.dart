@@ -13,6 +13,8 @@ import '../../../core/widgets/text_size_slider.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/video_editor.dart';
 import '../domain/ayah_video.dart';
+import '../domain/video_shape.dart';
+import 'video_framed.dart';
 
 /// Chooses how the video looks and what is written under the ayahs.
 class VideoStyleTab extends ConsumerStatefulWidget {
@@ -48,13 +50,70 @@ class _VideoStyleTabState extends ConsumerState<VideoStyleTab> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final scheme = Theme.of(context).colorScheme;
     final design = widget.design;
     final digits = ref.watch(displayDigitsFormatterProvider);
     final (smallest, largest) = AyahVideoDesign.textScales;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        AppSectionHeader(title: l10n.videoShapeTitle),
+        Wrap(
+          spacing: AppTokens.spaceSmall,
+          runSpacing: AppTokens.spaceSmall,
+          children: [
+            for (final shape in VideoShape.values)
+              ChoiceChip(
+                key: ValueKey('videoShape-${shape.name}'),
+                avatar: design.shape == shape ? null : _ShapeIcon(shape),
+                label: Text(l10n.videoShape(shape.name)),
+                selected: design.shape == shape,
+                onSelected: (_) => _change((d) => d.copyWith(shape: shape)),
+              ),
+          ],
+        ),
+        const SizedBox(height: AppTokens.spaceMedium),
+        AppSectionHeader(title: l10n.videoBorderTitle),
+        Wrap(
+          spacing: AppTokens.spaceSmall,
+          runSpacing: AppTokens.spaceSmall,
+          children: [
+            for (final border in VideoBorder.values)
+              ChoiceChip(
+                key: ValueKey('videoBorder-${border.name}'),
+                avatar: design.border == border
+                    ? null
+                    : switch (borderColour(border)) {
+                        final Color colour => _Dot(colour),
+                        null => Icon(switch (border) {
+                          VideoBorder.whole => Icons.fit_screen_outlined,
+                          VideoBorder.glass => Icons.blur_on_rounded,
+                          _ => Icons.crop_free_rounded,
+                        }),
+                      },
+                label: Text(l10n.videoBorder(border.name)),
+                selected: design.border == border,
+                onSelected: (_) => _change((d) => d.copyWith(border: border)),
+              ),
+          ],
+        ),
+        if (design.border.isFrame)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(
+              top: AppTokens.spaceMedium,
+            ),
+            child: TextSizeSlider(
+              title: l10n.videoInner,
+              value: design.inner,
+              min: VideoFrames.inners.$1,
+              max: VideoFrames.inners.$2,
+              formatDigits: digits,
+              lessIcon: Icons.photo_size_select_small_rounded,
+              moreIcon: Icons.photo_size_select_large_rounded,
+              onChanged: (inner) => _change((d) => d.copyWith(inner: inner)),
+              onChangeEnd: (inner) => _change((d) => d.copyWith(inner: inner)),
+            ),
+          ),
+        const SizedBox(height: AppTokens.spaceLarge),
         MRETextField(
           controller: _own,
           labelText: l10n.videoOwnText,
@@ -87,15 +146,7 @@ class _VideoStyleTabState extends ConsumerState<VideoStyleTab> {
               ChoiceChip(
                 avatar: design.ink == ink
                     ? null
-                    : CircleAvatar(
-                        backgroundColor: scheme.outline,
-                        child: Padding(
-                          padding: const EdgeInsetsDirectional.all(1),
-                          child: CircleAvatar(
-                            backgroundColor: AppPalette.videoInks[ink.index],
-                          ),
-                        ),
-                      ),
+                    : _Dot(AppPalette.videoInks[ink.index]),
                 label: Text(l10n.videoInk(ink.name)),
                 selected: design.ink == ink,
                 onSelected: (_) => _change((d) => d.copyWith(ink: ink)),
@@ -119,7 +170,55 @@ class _VideoStyleTabState extends ConsumerState<VideoStyleTab> {
           formatDigits: digits,
           onChangeEnd: (shade) => _change((d) => d.copyWith(shade: shade)),
         ),
+        if (!design.looksAsSet)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              key: const ValueKey('videoLookReset'),
+              onPressed: () => _change((d) => d.asSet()),
+              icon: const Icon(Icons.restart_alt_rounded),
+              label: Text(l10n.videoLookReset),
+            ),
+          ),
       ],
     );
   }
+}
+
+/// A colour to choose, ringed so that white shows on a light chip.
+class _Dot extends StatelessWidget {
+  const _Dot(this.colour);
+
+  final Color colour;
+
+  @override
+  Widget build(BuildContext context) => CircleAvatar(
+    backgroundColor: Theme.of(context).colorScheme.outline,
+    child: Padding(
+      padding: const EdgeInsetsDirectional.all(1),
+      child: CircleAvatar(backgroundColor: colour),
+    ),
+  );
+}
+
+/// A small frame in a video's proportions.
+class _ShapeIcon extends StatelessWidget {
+  const _ShapeIcon(this.shape);
+
+  final VideoShape shape;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: AspectRatio(
+      aspectRatio: shape.aspectRatio,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border.all(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+          borderRadius: BorderRadius.circular(AppTokens.spaceHairline),
+        ),
+      ),
+    ),
+  );
 }

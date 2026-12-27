@@ -60,7 +60,7 @@ class VideoMotion(val settleMs: Double, val outMs: Double, val drop: Float, val 
 class AyahVideo(
     val width: Int, val height: Int, val totalMs: Long, val scenes: List<VideoScene>,
     val still: String, val lines: List<VideoLine>, val voices: List<VideoVoicePart>, val sounds: List<VideoSound>,
-    val motion: VideoMotion, val output: String,
+    val motion: VideoMotion, val border: VideoBorder?, val output: String,
 ) {
     companion object {
         /** Reads what Dart sends (`VideoExporter.export`). */
@@ -107,6 +107,16 @@ class AyahVideo(
                     drop = number(map, "drop").toFloat(),
                     fadeMs = number(map, "fadeMs").toDouble(),
                 ),
+                border = (map["border"] as String).takeIf { it != "none" }?.let {
+                    VideoBorder(
+                        whole = it == "whole",
+                        colour = (map["borderColour"] as Number?)?.toInt(),
+                        inner = number(map, "inner").toFloat(),
+                        corner = number(map, "corner").toFloat(),
+                        blur = number(map, "blur").toFloat(),
+                        dim = number(map, "dim").toFloat(),
+                    )
+                },
                 output = map["output"] as String,
             )
         }
@@ -213,8 +223,8 @@ class AyahVideoExporter(private val context: Context) {
     /** Makes [video]; [done] gets null, or what went wrong. */
     fun export(video: AyahVideo, progress: (Int) -> Unit, done: (ExportException?) -> Unit) {
         cancel()
-        val fit: Effect =
-            Presentation.createForWidthAndHeight(video.width, video.height, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
+        val fit: Effect = video.border?.let { VideoBorderEffect(video.width, video.height, it) }
+            ?: Presentation.createForWidthAndHeight(video.width, video.height, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
         val scenes = video.scenes.map { scene ->
             val shown = MediaItem.Builder().setUri(Uri.fromFile(File(scene.path)))
             val length = scene.endMs - scene.startMs
@@ -237,8 +247,6 @@ class AyahVideoExporter(private val context: Context) {
             video.sounds.mapNotNull { rounds(it, video.totalMs) }.map { EditedMediaItemSequence(it) } +
             EditedMediaItemSequence(scenes, /* isLooping= */ true)
         val composition = Composition.Builder(sequences).setEffects(Effects(emptyList(), listOf(OverlayEffect(ImmutableList.of(AyahOverlay(video))))))
-            // A film of the person's own shot in HDR, among pictures that are not.
-            .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
             .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL).build()
         val transformer = Transformer.Builder(context).setVideoMimeType(MimeTypes.VIDEO_H264)
             .setAudioMimeType(MimeTypes.AUDIO_AAC).addListener(object : Transformer.Listener {

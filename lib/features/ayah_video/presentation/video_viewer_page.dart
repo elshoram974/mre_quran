@@ -26,8 +26,9 @@ import '../application/video_favourites.dart';
 import '../data/video_exporter.dart';
 import '../domain/made_video.dart';
 import '../domain/video_background.dart';
+import '../domain/video_shape.dart';
 import 'made_videos.dart';
-import 'video_art.dart';
+import 'video_preview.dart' show VideoFullButton;
 import 'video_words.dart';
 
 /// Saves [video] where the phone's other apps find it, and says how it went.
@@ -95,6 +96,10 @@ class _VideoViewerPageState extends ConsumerState<VideoViewerPage> {
 
   /// Whether the person paused it.
   bool _paused = false;
+
+  /// Whether the video has the whole screen.
+  bool _full = false;
+  final GlobalKey _viewer = GlobalKey(debugLabel: 'videoPages');
 
   bool get _made => widget.madeId != null;
 
@@ -246,11 +251,13 @@ class _VideoViewerPageState extends ConsumerState<VideoViewerPage> {
     }
 
     final viewer = PageView.builder(
-      key: const ValueKey('videoPages'),
+      key: _viewer,
       controller: _pages,
       onPageChanged: _turned,
       itemCount: count,
       itemBuilder: (context, i) => _Frame(
+        aspectRatio:
+            (_made ? made[i].design.shape : VideoShape.tall).aspectRatio,
         still: _made
             ? Image.file(
                 File(made[i].still),
@@ -266,8 +273,22 @@ class _VideoViewerPageState extends ConsumerState<VideoViewerPage> {
         resting: i == page && _resting,
         label: _resting ? l10n.videoResume : l10n.videoStopPlaying,
         onTap: () => _play(_resting),
+        full: _full,
+        onFull: () => setState(() => _full = !_full),
       ),
     );
+    if (_full) {
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (popped, _) {
+          if (!popped) setState(() => _full = false);
+        },
+        child: Scaffold(
+          backgroundColor: AppPalette.videoShade,
+          body: SafeArea(child: viewer),
+        ),
+      );
+    }
     final details = _made
         ? _MadeDetails(
             video: made[page],
@@ -340,13 +361,19 @@ class _VideoViewerPageState extends ConsumerState<VideoViewerPage> {
 /// One video's picture: its still, and its film over it while it is open.
 class _Frame extends StatelessWidget {
   const _Frame({
+    required this.aspectRatio,
     required this.still,
     required this.loop,
     required this.resting,
     required this.label,
     required this.onTap,
+    required this.full,
+    required this.onFull,
   });
 
+  final bool full;
+  final VoidCallback onFull;
+  final double aspectRatio;
   final Widget still;
   final VideoLoop? loop;
   final bool resting;
@@ -358,7 +385,7 @@ class _Frame extends StatelessWidget {
     final film = loop;
     return Center(
       child: AspectRatio(
-        aspectRatio: VideoArt.aspectRatio,
+        aspectRatio: aspectRatio,
         child: ClipRRect(
           borderRadius: BorderRadius.circular(AppTokens.radiusCard),
           child: Semantics(
@@ -383,6 +410,11 @@ class _Frame extends StatelessWidget {
                           child: Texture(textureId: film.texture),
                         ),
                       ),
+                    PositionedDirectional(
+                      top: AppTokens.spaceSmall,
+                      end: AppTokens.spaceSmall,
+                      child: VideoFullButton(full: full, onPressed: onFull),
+                    ),
                     if (resting)
                       const Center(
                         child: Icon(

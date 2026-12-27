@@ -6573,6 +6573,52 @@ class AppLocalizationsAr extends AppLocalizations {
   String get videoBrowse => 'شاهد الخلفيات';
 
   @override
+  String get videoFull => 'ملء الشاشة';
+
+  @override
+  String get videoFullClose => 'إنهاء ملء الشاشة';
+
+  @override
+  String get videoShapeTitle => 'مقاس الفيديو';
+
+  @override
+  String videoShape(String shape) {
+    String _temp0 = intl.Intl.selectLogic(shape, {
+      'tall': 'طولي 9:16',
+      'post': 'منشور 4:5',
+      'square': 'مربع',
+      'wide': 'عرضي 16:9',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get videoBorderTitle => 'الإطار';
+
+  @override
+  String videoBorder(String border) {
+    String _temp0 = intl.Intl.selectLogic(border, {
+      'none': 'بلا إطار',
+      'whole': 'الصورة كاملة',
+      'glass': 'زجاجي',
+      'black': 'أسود',
+      'white': 'أبيض',
+      'paper': 'ورقي',
+      'green': 'أخضر',
+      'night': 'كحلي',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get videoInner => 'حجم الصورة داخل الإطار';
+
+  @override
+  String get videoLookReset => 'إعادة الشكل الأصلي';
+
+  @override
   String get videoFitsAyahs => 'آيات تناسب الخلفية';
 
   @override

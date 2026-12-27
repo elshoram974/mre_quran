@@ -11,6 +11,7 @@ import '../../../core/assets/app_assets.dart';
 import '../../../core/diagnostics/app_logger.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/sharing/sharer.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
@@ -29,6 +30,7 @@ import '../data/video_exporter.dart';
 import '../domain/video_timeline.dart';
 import 'video_art.dart';
 import 'video_ayahs_tab.dart';
+import 'video_framed.dart' as frame;
 import 'video_background_tab.dart';
 import 'video_preview.dart';
 import 'video_sound_tab.dart';
@@ -85,6 +87,7 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
       design.ink,
       design.textScale,
       design.shade,
+      design.framing,
       family,
     );
     if (_artOf == of) return _art!;
@@ -102,6 +105,7 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
       textScale: design.textScale,
       shade: design.shade,
       captionFamily: family,
+      framing: design.framing,
     );
   }
 
@@ -127,6 +131,11 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
   /// The video each design was made into here: a design with the person's own
   /// clips is kept with their copies, so it no longer equals what made it.
   final Map<AyahVideoDesign, String> _madeFrom = {};
+
+  /// Whether the preview has the whole screen. It is the same preview there,
+  /// and goes on playing.
+  bool _full = false;
+  final GlobalKey _preview = GlobalKey();
 
   /// Makes [design] into a video, or finds it made already, and shares it, or
   /// saves it to the phone when [save].
@@ -220,6 +229,7 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
         art != null && film.hasValue && !film.isLoading && sounds != null;
 
     final preview = VideoPreview(
+      key: _preview,
       scene: design.scene,
       // A background still downloading plays from where it is kept.
       film: switch (design.scene) {
@@ -233,6 +243,9 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
       sounds: sounds ?? const [],
       waiting: timeline.isLoading || film.isLoading,
       making: making != null,
+      framing: design.framing,
+      full: _full,
+      onFull: () => setState(() => _full = !_full),
     );
     final start = widget.start;
     final controls = Column(
@@ -348,6 +361,18 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
               ),
             ],
           );
+    if (_full) {
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (popped, _) {
+          if (!popped) setState(() => _full = false);
+        },
+        child: Scaffold(
+          backgroundColor: AppPalette.videoShade,
+          body: SafeArea(child: preview),
+        ),
+      );
+    }
     final change = making == null
         ? controls
         : ExcludeFocus(
@@ -463,6 +488,9 @@ class _ArtPictures implements VideoPictures {
 
   final VideoArt art;
   final VideoScene scene;
+
+  @override
+  int? get borderColour => frame.borderColour(art.framing.border)?.toARGB32();
 
   @override
   Future<Uint8List> stillImage() => art.stillImage();

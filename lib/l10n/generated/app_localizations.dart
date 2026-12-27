@@ -10753,6 +10753,54 @@ abstract class AppLocalizations {
   /// **'Watch the backgrounds'**
   String get videoBrowse;
 
+  /// No description provided for @videoFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full screen'**
+  String get videoFull;
+
+  /// No description provided for @videoFullClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave full screen'**
+  String get videoFullClose;
+
+  /// No description provided for @videoShapeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Video shape'**
+  String get videoShapeTitle;
+
+  /// No description provided for @videoShape.
+  ///
+  /// In en, this message translates to:
+  /// **'{shape, select, tall{Tall 9:16} post{Post 4:5} square{Square} wide{Wide 16:9} other{}}'**
+  String videoShape(String shape);
+
+  /// No description provided for @videoBorderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Border'**
+  String get videoBorderTitle;
+
+  /// No description provided for @videoBorder.
+  ///
+  /// In en, this message translates to:
+  /// **'{border, select, none{No border} whole{Whole picture} glass{Glass} black{Black} white{White} paper{Paper} green{Green} night{Navy} other{}}'**
+  String videoBorder(String border);
+
+  /// No description provided for @videoInner.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture size inside the border'**
+  String get videoInner;
+
+  /// No description provided for @videoLookReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the original look'**
+  String get videoLookReset;
+
   /// No description provided for @videoFitsAyahs.
   ///
   /// In en, this message translates to:

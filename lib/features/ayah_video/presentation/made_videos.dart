@@ -15,6 +15,7 @@ import '../../recitation/presentation/recitation_storage_format.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/ayah_video_providers.dart';
 import '../domain/made_video.dart';
+import '../domain/video_shape.dart';
 import 'video_viewer_page.dart';
 import 'video_words.dart';
 
@@ -34,15 +35,16 @@ String madeVideoLocation(MadeVideo video) => ayahVideoLocation(
 );
 
 class _Still extends StatelessWidget {
-  const _Still(this.video);
+  const _Still(this.video, {this.shape = VideoShape.tall});
 
   final MadeVideo video;
+  final VideoShape shape;
 
   @override
   Widget build(BuildContext context) => ClipRRect(
     borderRadius: BorderRadius.circular(AppTokens.radiusBadge),
     child: AspectRatio(
-      aspectRatio: 9 / 16,
+      aspectRatio: shape.aspectRatio,
       child: Image.file(
         File(video.still),
         fit: BoxFit.cover,
@@ -81,7 +83,7 @@ class MadeVideosStrip extends ConsumerWidget {
           onTap: () => watchVideos(context, madeId: videos[i].id),
           child: Stack(
             children: [
-              _Still(videos[i]),
+              _Still(videos[i], shape: videos[i].design.shape),
               if (videos[i].favourite)
                 const PositionedDirectional(
                   top: AppTokens.spaceHairline,

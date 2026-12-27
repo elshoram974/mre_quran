@@ -3,6 +3,7 @@ import 'package:meta/meta.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../quran_text/domain/ayah_range.dart';
 import 'own_clip.dart';
+import 'video_shape.dart';
 import 'video_sound.dart';
 
 /// What lies behind the ayahs of a video.
@@ -117,6 +118,9 @@ class AyahVideoDesign {
     this.textScale = 1,
     this.shade = 1,
     this.sounds = const {},
+    this.shape = VideoShape.tall,
+    this.border = VideoBorder.none,
+    this.inner = VideoFrames.inner,
   });
 
   /// Reads what [toJson] wrote; null when it is not that.
@@ -147,6 +151,10 @@ class AyahVideoDesign {
         ink: VideoInk.values.asNameMap()[json['ink']] ?? VideoInk.white,
         textScale: (json['textScale'] as num?)?.toDouble() ?? 1,
         shade: (json['shade'] as num?)?.toDouble() ?? 1,
+        shape: VideoShape.values.asNameMap()[json['shape']] ?? VideoShape.tall,
+        border:
+            VideoBorder.values.asNameMap()[json['border']] ?? VideoBorder.none,
+        inner: (json['inner'] as num?)?.toDouble() ?? VideoFrames.inner,
         sounds: {
           if (json['sounds'] case final Map<String, Object?> sounds)
             for (final sound in VideoSound.values)
@@ -202,8 +210,33 @@ class AyahVideoDesign {
   /// each is, from 0 to 1, which is still under the recitation.
   final Map<VideoSound, double> sounds;
 
+  /// The proportions of the video.
+  final VideoShape shape;
+
+  /// What is around the picture or film behind the ayahs.
+  final VideoBorder border;
+
+  /// How much of the room it takes inside a [border].
+  final double inner;
+
+  /// How what is behind the ayahs stands in the video.
+  VideoFraming get framing => (shape: shape, border: border, inner: inner);
+
   /// The smallest and the largest [textScale].
   static const (double, double) textScales = (.75, 1.25);
+
+  /// Whether it looks as the app sets a video, whatever is in it.
+  bool get looksAsSet => this == asSet();
+
+  /// This design looking as the app sets a video.
+  AyahVideoDesign asSet() => copyWith(
+    ink: VideoInk.white,
+    textScale: 1,
+    shade: 1,
+    shape: VideoShape.tall,
+    border: VideoBorder.none,
+    inner: VideoFrames.inner,
+  );
 
   /// This design with some of it changed. New ayahs are taken whole.
   AyahVideoDesign copyWith({
@@ -219,6 +252,9 @@ class AyahVideoDesign {
     double? textScale,
     double? shade,
     Map<VideoSound, double>? sounds,
+    VideoShape? shape,
+    VideoBorder? border,
+    double? inner,
     String? editionId,
   }) {
     final other =
@@ -238,6 +274,9 @@ class AyahVideoDesign {
       textScale: textScale ?? this.textScale,
       shade: shade ?? this.shade,
       sounds: sounds ?? this.sounds,
+      shape: shape ?? this.shape,
+      border: border ?? this.border,
+      inner: inner ?? this.inner,
     );
   }
 
@@ -256,6 +295,9 @@ class AyahVideoDesign {
     'ink': ink.name,
     'textScale': textScale,
     'shade': shade,
+    'shape': shape.name,
+    'border': border.name,
+    'inner': inner,
     'sounds': {
       for (final MapEntry(key: sound, value: level) in sounds.entries)
         sound.name: level,
@@ -277,6 +319,7 @@ class AyahVideoDesign {
       other.ink == ink &&
       other.textScale == textScale &&
       other.shade == shade &&
+      other.framing == framing &&
       other.sounds.length == sounds.length &&
       sounds.entries.every((sound) => other.sounds[sound.key] == sound.value);
 
@@ -294,6 +337,7 @@ class AyahVideoDesign {
     ink,
     textScale,
     shade,
+    framing,
     Object.hashAllUnordered([
       for (final MapEntry(key: sound, value: level) in sounds.entries)
         (sound, level),

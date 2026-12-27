@@ -8,7 +8,9 @@ import '../../../core/theme/app_palette.dart';
 import '../domain/ayah_video.dart';
 import '../domain/video_motion.dart';
 import '../domain/video_screens.dart';
+import '../domain/video_shape.dart';
 import '../domain/video_timeline.dart';
+import 'video_framed.dart';
 
 /// A letter's place in its line, and when it starts to come down.
 typedef _Letter = ({Rect rect, double atMs});
@@ -47,7 +49,9 @@ class VideoArt {
     this.textScale = 1,
     this.shade = 1,
     this.captionFamily,
+    this.framing = _filling,
   }) {
+    _caption = _layCaption(caption);
     final style = TextStyle(
       fontFamily: fontFamily,
       fontSize: _size * textScale,
@@ -72,6 +76,8 @@ class VideoArt {
       widths: widths,
       space: gap.width - none.width,
       width: _textWidth,
+      // Lower ones have room for fewer over the caption.
+      maxLines: framing.shape == VideoShape.tall ? 3 : 2,
       ayahStarts: timeline.ayahStarts,
     ).screens;
     gap.dispose();
@@ -86,7 +92,9 @@ class VideoArt {
           lay(timeline.words.sublist(line.from, line.to).join(' ')),
       ];
       final height = painters.fold(0.0, (sum, p) => sum + p.height);
-      var top = (_height - height) / 2 - 24;
+      var top = framing.shape == VideoShape.tall
+          ? (_height - height) / 2 - 24
+          : math.max((_room.top + _captionTop - height) / 2, _room.top);
       for (final (i, painter) in painters.indexed) {
         _lines.add((
           words: painter,
@@ -97,7 +105,6 @@ class VideoArt {
         top += painter.height;
       }
     }
-    _caption = _layCaption(caption);
   }
 
   /// The words and their times.
@@ -121,13 +128,29 @@ class VideoArt {
   /// The font of the caption; null for the phone's own.
   final String? captionFamily;
 
+  /// The shape of the video, and how its background stands in it.
+  final VideoFraming framing;
+
   /// Pixels of the video for each unit things are drawn in here.
   static const double _scale = 2;
-  static const double _width = VideoMotion.width / _scale;
-  static const double _height = VideoMotion.height / _scale;
+  double get _width => framing.shape.width / _scale;
+  double get _height => framing.shape.height / _scale;
+
+  static const VideoFraming _filling = (
+    shape: VideoShape.tall,
+    border: VideoBorder.none,
+    inner: VideoFrames.inner,
+  );
 
   static const double _size = 31;
-  static const double _textWidth = 308;
+
+  /// Where the words may be: all of the video, or inside its border.
+  late final RRect _room = framedRoom(Size(_width, _height), framing);
+
+  /// The width of a line: 26 is left at each side, less inside a border, and
+  /// more in a wide video, where a longer line is hard to follow.
+  double get _textWidth =>
+      math.min(_room.width - (framing.border.isFrame ? 24 : 52), 500);
 
   /// Room around a line for what its letters reach past it.
   static const double _bleed = 16;
@@ -140,8 +163,8 @@ class VideoArt {
   final List<_Line> _lines = [];
   late final List<({TextPainter words, double top})> _caption;
 
-  /// The proportions of a video.
-  static const double aspectRatio = _width / _height;
+  /// Where the caption starts.
+  double _captionTop = 0;
 
   List<_Letter> _lettersOf(TextPainter painter, WordSpan span, double endMs) {
     final letters = <_Letter>[];
@@ -181,7 +204,7 @@ class VideoArt {
 
   List<({TextPainter words, double top})> _layCaption(VideoCaption caption) {
     final lines = <({TextPainter words, double top})>[];
-    var top = 508.0;
+    var top = 0.0;
     void add(String? text, double size, double opacity, {double before = 0}) {
       if (text == null || text.trim().isEmpty) return;
       final painter = TextPainter(
@@ -209,27 +232,46 @@ class VideoArt {
     add(caption.reciter, 12.5, .85);
     add(caption.ownText, 13.5, .95, before: 8);
     add(caption.app, 12, .8, before: 8);
-    return lines;
+    // Tall, at one place whatever is written; else as low as it goes.
+    final lowest = _room.bottom - (framing.border.isFrame ? 14 : 20) - top;
+    _captionTop = framing.shape == VideoShape.tall
+        ? math.min(_height - 132, lowest)
+        : lowest;
+    return [
+      for (final line in lines)
+        (words: line.words, top: line.top + _captionTop),
+    ];
   }
 
   /// Paints the shade and the caption.
   void _paintStill(Canvas canvas) {
-    const frame = Rect.fromLTWH(0, 0, _width, _height);
-    canvas.drawRect(
-      frame,
+    // A border keeps its colour.
+    canvas.drawRRect(
+      _room,
       Paint()
         ..shader = ui.Gradient.linear(
           Offset.zero,
-          const Offset(0, _height),
+          Offset(0, _height),
           [
             for (final opacity in [.12, .42, .42, .22, .5, .12])
               AppPalette.videoShade.withValues(
                 alpha: (opacity * shade).clamp(0, .9),
               ),
           ],
-          [0, .38, .56, .72, .87, 1],
+          framing.shape == VideoShape.tall
+              ? const [0, .38, .56, .72, .87, 1]
+              : const [0, .2, .5, .62, .8, 1],
         ),
     );
+    if (framing.border == VideoBorder.glass) {
+      // The light on the edge of the glass.
+      canvas.drawRRect(
+        _room,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..color = AppPalette.videoInk.withValues(alpha: .45),
+      );
+    }
     for (final line in _caption) {
       line.words.paint(
         canvas,
@@ -254,7 +296,7 @@ class VideoArt {
     final dark = VideoMotion.dark(nowMs, timeline.totalMs.toDouble());
     if (dark > 0) {
       canvas.drawRect(
-        const Rect.fromLTWH(0, 0, _width, _height),
+        Rect.fromLTWH(0, 0, _width, _height),
         Paint()..color = AppPalette.videoShade.withValues(alpha: dark),
       );
     }
@@ -320,8 +362,7 @@ class VideoArt {
   }
 
   /// What stays over the background for the whole video, as a PNG.
-  Future<Uint8List> stillImage() =>
-      _png(const Size(_width, _height), _paintStill);
+  Future<Uint8List> stillImage() => _png(Size(_width, _height), _paintStill);
 
   /// Each line as a PNG, one after another, with its letters' places in it.
   Stream<
@@ -374,16 +415,11 @@ class VideoArt {
 
   /// The video at [restMs] over [behind], half as large, as a PNG.
   Future<Uint8List> coverImage(ui.Image? behind) =>
-      _png(const Size(_width / 2, _height / 2), (canvas) {
-        const frame = Rect.fromLTWH(0, 0, _width / 2, _height / 2);
+      _png(Size(_width / 2, _height / 2), (canvas) {
+        final frame = Rect.fromLTWH(0, 0, _width / 2, _height / 2);
         canvas.drawRect(frame, Paint()..color = AppPalette.videoShade);
         if (behind != null) {
-          paintImage(
-            canvas: canvas,
-            rect: frame,
-            image: behind,
-            fit: BoxFit.cover,
-          );
+          paintFramed(canvas, frame.size, behind, framing);
         }
         paint(canvas, frame.size, restMs);
       });
@@ -398,6 +434,7 @@ class VideoArt {
     textScale: textScale,
     shade: shade,
     captionFamily: captionFamily,
+    framing: framing,
   );
 
   /// Lets go of what was laid out.
