@@ -5298,6 +5298,27 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get dlComing => 'Not finished yet';
+
+  @override
+  String get dlOnPhone => 'On your phone';
+
+  @override
+  String get dlShowAll => 'All';
+
+  @override
+  String get dlShowSurahs => 'Surahs';
+
+  @override
+  String get dlShowJuz => 'Juz';
+
+  @override
+  String get dlShowAyahs => 'Ayahs';
+
+  @override
+  String get dlShowPlaylists => 'In my playlists';
+
+  @override
   String get dlNew => 'New download';
 
   @override

@@ -5285,6 +5285,27 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get dlComing => 'لم يكتمل بعد';
+
+  @override
+  String get dlOnPhone => 'على هاتفك';
+
+  @override
+  String get dlShowAll => 'الكل';
+
+  @override
+  String get dlShowSurahs => 'سور';
+
+  @override
+  String get dlShowJuz => 'أجزاء';
+
+  @override
+  String get dlShowAyahs => 'آيات';
+
+  @override
+  String get dlShowPlaylists => 'في قوائمي';
+
+  @override
   String get dlNew => 'تحميل جديد';
 
   @override

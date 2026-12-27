@@ -1,49 +1,68 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
-import '../../../core/time/ticking_clock.dart';
-import '../../../core/widgets/app_card.dart';
-import '../../../core/widgets/app_confirm_sheet.dart';
+import '../../../core/widgets/app_fold_header.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
+import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../quran_index/application/quran_metadata_provider.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/downloads_providers.dart';
-import '../application/recitation_controller.dart';
-import '../application/recitation_storage_providers.dart';
-import '../data/reciters_catalogue.dart';
+import '../application/playlist_index_provider.dart';
+import '../application/playlists_providers.dart';
 import '../domain/audio_download.dart';
-import 'add_to_playlist_sheet.dart';
-import 'download_words.dart';
+import '../domain/download_groups.dart';
+import 'download_card.dart';
 import 'new_download_sheet.dart';
-import 'playlist_playing.dart';
-import 'playlist_words.dart';
 import 'recitation_reciter_storage_sheet.dart';
-import 'recitation_storage_format.dart';
 
-/// What the person downloaded, newest first: each plays at one tap, goes into
-/// playlists, pauses, resumes and can be deleted. New downloads start here.
-class DownloadsPage extends ConsumerWidget {
+/// What the person downloaded (D-268): what is still coming first, then what is
+/// on the phone, under the name of its reciter or of the playlists it is in,
+/// and narrowed to surahs, juz or ayahs. New downloads start here.
+class DownloadsPage extends ConsumerStatefulWidget {
   /// Creates the page.
   const DownloadsPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DownloadsPage> createState() => _DownloadsPageState();
+}
+
+class _DownloadsPageState extends ConsumerState<DownloadsPage> {
+  _Shown _shown = _Shown.all;
+
+  /// The groups folded away.
+  final _folded = <String>{};
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
     final async = ref.watch(downloadsProvider);
     final state = async.value;
-    final padding = pagePadding(context);
     final entries = state?.entries ?? const <DownloadEntry>[];
+    final coming = <DownloadEntry>[];
+    final saved = <DownloadEntry>[];
+    for (final entry in entries) {
+      (state!.statusOf(entry) == DownloadStatus.saved ? saved : coming).add(
+        entry,
+      );
+    }
+    // In the order they are fetched: the one at hand, then the oldest.
+    int rank(DownloadEntry e) => state!.statusOf(e).index;
+    coming.sort((a, b) {
+      final by = rank(a).compareTo(rank(b));
+      return by != 0 ? by : a.createdAt.compareTo(b.createdAt);
+    });
     return AppPageScaffold(
       title: l10n.dlTitle,
       loading: async.isLoading && state == null,
       body: ContentContainer(
         child: ListView(
-          padding: padding,
+          padding: pagePadding(context),
           children: [
             FilledButton.icon(
               key: const ValueKey('dl-new'),
@@ -54,14 +73,6 @@ class DownloadsPage extends ConsumerWidget {
               icon: const Icon(Icons.download_rounded),
               label: Text(l10n.dlNew),
             ),
-            const SizedBox(height: AppTokens.spaceSmall),
-            Text(
-              l10n.dlBackgroundNote,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: AppTokens.spaceMedium),
             if (state != null && entries.isEmpty)
               SizedBox(
                 height: AppTokens.emptyStateHeight,
@@ -71,228 +82,127 @@ class DownloadsPage extends ConsumerWidget {
                   message: l10n.dlEmptyMessage,
                 ),
               ),
-            for (final entry in entries) ...[
-              _DownloadCard(
-                key: ValueKey(entry.id),
-                entry: entry,
-                status: state!.statusOf(entry),
-                progress: state.progress[entry.id],
+            if (coming.isNotEmpty) ...[
+              const SizedBox(height: AppTokens.spaceMedium),
+              AppSectionHeader(title: l10n.dlComing),
+              Text(
+                l10n.dlBackgroundNote,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: AppTokens.spaceSmall),
+              for (final entry in coming) ...[
+                DownloadCard(
+                  key: ValueKey(entry.id),
+                  entry: entry,
+                  status: state!.statusOf(entry),
+                  progress: state.progress[entry.id],
+                ),
+                const SizedBox(height: AppTokens.spaceSmall),
+              ],
             ],
+            if (saved.isNotEmpty) ..._saved(saved),
           ],
         ),
       ),
     );
+  }
+
+  List<Widget> _saved(List<DownloadEntry> saved) {
+    final l10n = context.l10n;
+    final digits = ref.watch(displayDigitsFormatterProvider);
+    final metadata = ref.watch(quranMetadataProvider).value;
+    final playlists = ref.watch(featuresProvider).has(AppFeature.playlists);
+    final index = ref.watch(playlistIndexProvider);
+    List<String> playlistsOf(DownloadEntry e) => [
+      if (playlists)
+        for (final p in index.holding(e.reciterId, e.from, e.to)) p.id,
+    ];
+    bool fits(_Shown shown, DownloadEntry e) => switch (shown) {
+      _Shown.all => true,
+      _Shown.playlists => playlistsOf(e).isNotEmpty,
+      _ =>
+        metadata != null &&
+            downloadKind(metadata, (from: e.from, to: e.to)) == shown.kind,
+    };
+    // Only what narrows the list: a choice with nothing in it, or with all of
+    // it when it groups by nothing new, is not offered.
+    final choices = [
+      _Shown.all,
+      for (final shown in _Shown.values.skip(1))
+        if (saved.where((e) => fits(shown, e)).length case final n
+            when n > 0 && (n < saved.length || shown == _Shown.playlists))
+          shown,
+    ];
+    final shown = choices.contains(_shown) ? _shown : _Shown.all;
+    final byPlaylist = shown == _Shown.playlists;
+    final groups = groupInMushafOrder(
+      saved.where((e) => fits(shown, e)),
+      keysOf: (e) => byPlaylist ? playlistsOf(e) : [e.reciterId],
+      at: (e) => e.from,
+    );
+    return [
+      const SizedBox(height: AppTokens.spaceMedium),
+      AppSectionHeader(title: l10n.dlOnPhone),
+      if (choices.length > 1) ...[
+        Wrap(
+          spacing: AppTokens.spaceSmall,
+          runSpacing: AppTokens.spaceSmall,
+          children: [
+            for (final choice in choices)
+              ChoiceChip(
+                key: ValueKey('dl-show-${choice.name}'),
+                label: Text(switch (choice) {
+                  _Shown.all => l10n.dlShowAll,
+                  _Shown.surahs => l10n.dlShowSurahs,
+                  _Shown.juz => l10n.dlShowJuz,
+                  _Shown.ayahs => l10n.dlShowAyahs,
+                  _Shown.playlists => l10n.dlShowPlaylists,
+                }),
+                selected: choice == shown,
+                onSelected: (_) => setState(() => _shown = choice),
+              ),
+          ],
+        ),
+        const SizedBox(height: AppTokens.spaceMedium),
+      ],
+      for (final MapEntry(key: id, value: rows) in groups.entries) ...[
+        AppFoldHeader(
+          key: ValueKey('dl-group-$id'),
+          title: byPlaylist
+              ? ref.watch(playlistProvider(id))?.name ?? ''
+              : reciterNameOf(context, id),
+          count: digits('${rows.length}'),
+          open: !_folded.contains(id),
+          onToggle: () => setState(() {
+            if (!_folded.remove(id)) _folded.add(id);
+          }),
+        ),
+        const SizedBox(height: AppTokens.spaceSmall),
+        if (!_folded.contains(id))
+          for (final entry in rows) ...[
+            SavedDownloadRow(
+              key: ValueKey(byPlaylist ? '$id/${entry.id}' : entry.id),
+              entry: entry,
+              inPlaylist: byPlaylist,
+            ),
+            const SizedBox(height: AppTokens.spaceSmall),
+          ],
+      ],
+    ];
   }
 }
 
-enum _Action { addToPlaylist, pause, resume, delete }
+/// Which of what is on the phone is shown.
+enum _Shown {
+  all(null),
+  surahs(DownloadKind.surahs),
+  juz(DownloadKind.juz),
+  ayahs(DownloadKind.ayahs),
+  playlists(null);
 
-class _DownloadCard extends ConsumerWidget {
-  const _DownloadCard({
-    super.key,
-    required this.entry,
-    required this.status,
-    required this.progress,
-  });
+  const _Shown(this.kind);
 
-  final DownloadEntry entry;
-  final DownloadStatus status;
-  final DownloadProgress? progress;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final words = PlaylistWords.watch(context, ref);
-    final digits = ref.watch(displayDigitsFormatterProvider);
-    final name = downloadName(words, (from: entry.from, to: entry.to));
-    final percent = digits('${((progress?.fraction ?? 0) * 100).floor()}');
-    final line = switch (status) {
-      DownloadStatus.saved => l10n.dlSaved,
-      DownloadStatus.downloading => l10n.dlStatusDownloading(
-        digits('${progress?.surahAt ?? 1}'),
-        digits('${progress?.surahs ?? 1}'),
-        percent,
-      ),
-      DownloadStatus.waiting => l10n.dlStatusWaiting(percent),
-      DownloadStatus.paused => l10n.dlStatusPaused(percent),
-      DownloadStatus.failed => l10n.dlStatusFailed(percent),
-      DownloadStatus.noSpace => l10n.dlStatusNoSpace(percent),
-    };
-    final stopped =
-        status == DownloadStatus.failed || status == DownloadStatus.noSpace;
-    // A surah's recording is tens of megabytes: what the entry keeps is said.
-    final keptBytes =
-        (RecitersCatalogue.byId(entry.reciterId)?.isSurahRecording ?? false)
-        ? ref
-              .watch(reciterSurahsProvider(entry.reciterId))
-              .value
-              ?.where(
-                (s) => s.surah >= entry.from.surah && s.surah <= entry.to.surah,
-              )
-              .fold<int>(0, (sum, s) => sum + s.bytes)
-        : null;
-    final when = formatStorageAgo(
-      l10n,
-      entry.createdAt,
-      ref.watch(clockProvider)(),
-      digits,
-    );
-    void play() => unawaited(
-      ref
-          .read(recitationControllerProvider.notifier)
-          .playSpan(from: entry.from, to: entry.to, reciterId: entry.reciterId),
-    );
-    return Semantics(
-      container: true,
-      child: AppCard(
-        padding: const EdgeInsetsDirectional.symmetric(
-          horizontal: AppTokens.cardPadding,
-          vertical: AppTokens.spaceMedium,
-        ),
-        onTap: play,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                IconButton.filledTonal(
-                  tooltip: l10n.dlPlayName(name),
-                  style: IconButton.styleFrom(
-                    minimumSize: const Size.square(AppTokens.minTarget),
-                  ),
-                  onPressed: play,
-                  icon: const Icon(Icons.play_arrow_rounded),
-                ),
-                const SizedBox(width: AppTokens.spaceMedium),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(name, style: theme.textTheme.titleMedium),
-                      Text(
-                        '${reciterNameOf(context, entry.reciterId)} · $when',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                PopupMenuButton<_Action>(
-                  tooltip: l10n.playlistMore(name),
-                  onSelected: (action) => _run(context, ref, action, name),
-                  itemBuilder: (_) => [
-                    PopupMenuItem(
-                      value: _Action.addToPlaylist,
-                      child: Text(l10n.listenSpanAddToPlaylist),
-                    ),
-                    if (status == DownloadStatus.downloading ||
-                        status == DownloadStatus.waiting)
-                      PopupMenuItem(
-                        value: _Action.pause,
-                        child: Text(l10n.dlPause),
-                      ),
-                    if (status == DownloadStatus.paused || stopped)
-                      PopupMenuItem(
-                        value: _Action.resume,
-                        child: Text(stopped ? l10n.dlRetry : l10n.dlResume),
-                      ),
-                    PopupMenuItem(
-                      value: _Action.delete,
-                      child: Text(l10n.dlDelete),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            // More than a surah is not «in» a playlist that has a part of it.
-            if (entry.from.surah == entry.to.surah)
-              InPlaylists(
-                reciterId: entry.reciterId,
-                from: entry.from,
-                to: entry.to,
-              ),
-            const SizedBox(height: AppTokens.spaceSmall),
-            if (status != DownloadStatus.saved) ...[
-              LinearProgressIndicator(
-                value: progress?.fraction ?? 0,
-                semanticsLabel: name,
-              ),
-              const SizedBox(height: AppTokens.spaceSmall),
-            ],
-            Row(
-              children: [
-                if (status == DownloadStatus.saved) ...[
-                  Icon(
-                    Icons.offline_pin_rounded,
-                    color: theme.colorScheme.primary,
-                  ),
-                  const SizedBox(width: AppTokens.spaceSmall),
-                ],
-                Expanded(
-                  child: Text(
-                    keptBytes == null || keptBytes == 0
-                        ? line
-                        : '$line · ${formatStorageSize(l10n, keptBytes, digits)}',
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ),
-                // Stopping is one tap, not behind the menu.
-                if (status == DownloadStatus.downloading ||
-                    status == DownloadStatus.waiting)
-                  IconButton(
-                    tooltip: l10n.dlPauseName(name),
-                    onPressed: () => _run(context, ref, _Action.pause, name),
-                    icon: const Icon(Icons.pause_rounded),
-                  )
-                else if (status == DownloadStatus.paused || stopped)
-                  IconButton(
-                    tooltip: l10n.dlResumeName(name),
-                    onPressed: () => _run(context, ref, _Action.resume, name),
-                    icon: const Icon(Icons.download_rounded),
-                  ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Future<void> _run(
-    BuildContext context,
-    WidgetRef ref,
-    _Action action,
-    String name,
-  ) async {
-    final l10n = context.l10n;
-    final notifier = ref.read(downloadsProvider.notifier);
-    switch (action) {
-      case _Action.addToPlaylist:
-        await showAddToPlaylistSheet(
-          context,
-          from: entry.from,
-          to: entry.to,
-          reciterId: entry.reciterId,
-        );
-      case _Action.pause:
-        await notifier.pause(entry.id);
-      case _Action.resume:
-        await notifier.resume(entry.id);
-      case _Action.delete:
-        final sure = await AppConfirmSheet.show(
-          context: context,
-          title: l10n.dlDeleteTitle(name),
-          message: l10n.dlDeleteMessage,
-          confirmLabel: l10n.dlDelete,
-          cancelLabel: l10n.dlCancel,
-          icon: Icons.delete_outline_rounded,
-          destructive: true,
-        );
-        if (sure) await notifier.remove(entry.id);
-    }
-  }
+  final DownloadKind? kind;
 }

@@ -15,7 +15,6 @@ import '../application/recitation_storage_providers.dart';
 import '../domain/kept_parts.dart';
 import 'add_to_playlist_sheet.dart';
 import 'playlist_playing.dart';
-import 'recitation_reciter_storage_sheet.dart';
 
 enum _Action { addToPlaylist, delete }
 
@@ -23,7 +22,7 @@ enum _Action { addToPlaylist, delete }
 /// parts kept. A tap recites them; the hint button names their ayahs, and the
 /// menu adds them to a playlist or deletes them.
 ///
-/// A row each, so that the page's list builds only those on screen: every
+/// A row each, under its reciter's name, so that the page's list builds only those on screen: every
 /// reciter heard is thousands of them.
 class RecitationStorageHeardSurah extends ConsumerWidget {
   /// Creates the row of [heard].
@@ -68,7 +67,6 @@ class RecitationStorageHeardSurah extends ConsumerWidget {
       child: AppTileCard(
         title: name(heard.surah),
         subtitle: [
-          reciterNameOf(context, heard.reciterId),
           if (heard.whole)
             l10n.recStorageSurahWhole
           else

@@ -64,10 +64,15 @@ void main() {
         home: const DownloadsPage(),
         overrides: faked(entries: entries),
       );
-      expect(
-        find.text(locale == 'ar' ? 'المصحف كامل' : 'The whole Mushaf'),
-        findsOneWidget,
+      final whole = find.text(
+        locale == 'ar' ? 'المصحف كامل' : 'The whole Mushaf',
       );
+      await tester.scrollUntilVisible(
+        whole,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(whole, findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
@@ -198,5 +203,144 @@ void main() {
     );
     expect(find.text('المصحف كامل'), findsOneWidget);
     expect(find.text('في «قائمة الليل»'), findsOneWidget);
+  });
+
+  group('what is on the phone', () {
+    DownloadEntry of(String id, String reciterId, AyahRef from, AyahRef to) =>
+        DownloadEntry(
+          id: id,
+          reciterId: reciterId,
+          from: from,
+          to: to,
+          createdAt: DateTime(2026),
+        );
+
+    /// Al-Ikhlas and An-Nas whole, two ayahs of Al-Fatiha, and another
+    /// reciter's Al-Falaq, all saved; Al-Kawthar still to come.
+    Future<void> open(
+      WidgetTester tester, {
+      Locale locale = const Locale('ar'),
+      Size size = const Size(390, 1600),
+      double textScale = 1,
+      ThemeData? theme,
+    }) async {
+      final store = FakeAyahAudioStore();
+      for (final (id, surah, last) in [
+        (reciter.id, 112, 4),
+        (reciter.id, 114, 6),
+        (reciter.id, 1, 3),
+        ('husary', 113, 5),
+        ('husary', 1, 1),
+      ]) {
+        for (var a = 0; a <= last; a++) {
+          store.saved.add(FakeAyahAudioStore.key(id, surah, a));
+        }
+      }
+      await pumpPlaylistsApp(
+        tester,
+        locale: locale,
+        size: size,
+        textScale: textScale,
+        theme: theme,
+        store: store,
+        playlists: [
+          testPlaylist('a', 'قائمة الليل', [
+            (const AyahRef(114, 1), const AyahRef(114, 6)),
+          ]),
+        ],
+        home: const DownloadsPage(),
+        overrides: faked(
+          entries: [
+            of('nas', reciter.id, const AyahRef(114, 1), const AyahRef(114, 6)),
+            of('falaq', 'husary', const AyahRef(113, 1), const AyahRef(113, 5)),
+            of(
+              'coming',
+              'husary',
+              const AyahRef(108, 1),
+              const AyahRef(108, 3),
+            ),
+            of('two', reciter.id, const AyahRef(1, 2), const AyahRef(1, 3)),
+            of('ikh', reciter.id, const AyahRef(112, 1), const AyahRef(112, 4)),
+          ],
+        ),
+      );
+      await settlePlaylists(tester);
+    }
+
+    Finder row(String id) => find.byKey(ValueKey(id));
+    double top(WidgetTester tester, String id) => tester.getTopLeft(row(id)).dy;
+
+    testWidgets('comes after what is not finished, by reciter, in the order of '
+        'the Mushaf', (tester) async {
+      await open(tester);
+      expect(find.text('لم يكتمل بعد'), findsOneWidget);
+      final husary = 'dl-group-husary';
+      final alafasy = 'dl-group-${reciter.id}';
+      final order = [
+        for (final id in [
+          'coming',
+          alafasy,
+          'two',
+          'ikh',
+          'nas',
+          husary,
+          'falaq',
+        ])
+          top(tester, id),
+      ];
+      expect(order, [...order]..sort());
+      // A group folds.
+      await tester.tap(row(alafasy));
+      await settlePlaylists(tester);
+      expect(row('ikh'), findsNothing);
+      expect(row('falaq'), findsOneWidget);
+    });
+
+    testWidgets('is narrowed to surahs, to ayahs, or shown by playlist', (
+      tester,
+    ) async {
+      await open(tester);
+      Future<void> show(String what) async {
+        await tester.tap(row('dl-show-$what'));
+        await settlePlaylists(tester);
+      }
+
+      // No juz was downloaded, so none is offered.
+      expect(row('dl-show-juz'), findsNothing);
+      await show('ayahs');
+      expect(row('two'), findsOneWidget);
+      expect(row('ikh'), findsNothing);
+      await show('surahs');
+      expect(row('two'), findsNothing);
+      expect(row('ikh'), findsOneWidget);
+      expect(row('falaq'), findsOneWidget);
+      await show('playlists');
+      expect(row('dl-group-a'), findsOneWidget);
+      expect(find.text('قائمة الليل'), findsOneWidget);
+      expect(row('a/nas'), findsOneWidget);
+      expect(row('ikh'), findsNothing);
+      // What is still coming is never hidden by it.
+      expect(row('coming'), findsOneWidget);
+    });
+
+    for (final (name, locale, size, scale, theme) in [
+      ('English, large text', 'en', const Size(360, 740), 2.0, AppTheme.light),
+      ('dark, medium', 'ar', const Size(700, 900), 1.0, AppTheme.dark),
+      ('expanded', 'ar', const Size(1280, 800), 1.0, AppTheme.light),
+    ]) {
+      testWidgets('fits: $name', (tester) async {
+        await open(
+          tester,
+          locale: Locale(locale),
+          size: size,
+          textScale: scale,
+          theme: theme,
+        );
+        expect(tester.takeException(), isNull);
+        await tester.drag(find.byType(ListView), const Offset(0, -900));
+        await settlePlaylists(tester);
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 }

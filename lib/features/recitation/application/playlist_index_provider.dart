@@ -40,17 +40,22 @@ class PlaylistIndex {
       _held(reciterId, surah).isNotEmpty;
 
   /// The playlists that hold any of the ayahs [from]..[to] in the voice
-  /// [reciterId], each once.
+  /// [reciterId], each once. Over more than one surah, those with some of each:
+  /// the whole Mushaf is not «in» a playlist that has a surah of it.
   List<Playlist> holding(String reciterId, AyahRef from, AyahRef to) {
-    final found = <String, Playlist>{};
+    Map<String, Playlist>? found;
     for (var s = from.surah; s <= to.surah; s++) {
-      for (final (playlist, entry) in _held(reciterId, s)) {
-        if (entry.from.compareTo(to) <= 0 && entry.to.compareTo(from) >= 0) {
-          found[playlist.id] = playlist;
-        }
-      }
+      final here = {
+        for (final (playlist, entry) in _held(reciterId, s))
+          if (entry.from.compareTo(to) <= 0 && entry.to.compareTo(from) >= 0)
+            playlist.id: playlist,
+      };
+      found = found == null
+          ? here
+          : (found..removeWhere((id, _) => !here.containsKey(id)));
+      if (found.isEmpty) return const [];
     }
-    return found.values.toList();
+    return found?.values.toList() ?? const [];
   }
 
   /// Whether [playlist] already holds all of [from]..[to] in the voice

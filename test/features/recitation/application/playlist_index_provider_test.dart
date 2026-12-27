@@ -41,6 +41,10 @@ void main() {
     // An entry with no voice of its own is heard in the current one.
     expect(held('alafasy', const AyahRef(2, 7), const AyahRef(2, 7)), [b]);
 
+    // Over many surahs, only a playlist with some of each.
+    expect(held('husary', const AyahRef(2, 200), const AyahRef(3, 9)), [a]);
+    expect(held('husary', const AyahRef(1, 1), const AyahRef(114, 6)), isEmpty);
+
     bool all(Playlist p, String reciter, AyahRef from, AyahRef to) =>
         index.holdsAll(p, reciter, from, to);
     expect(

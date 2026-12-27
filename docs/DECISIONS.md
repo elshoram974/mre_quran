@@ -4134,3 +4134,14 @@ The owner's requests.
 - **What is saved** (heard, downloaded, or a reciter's files) names the playlists it is in, in the same voice; a passage
   can be copied to another playlist.
 - **Patch:** Dart only, and no icon that 1.2.8+11 does not ship.
+
+## D-268: What is saved is found by what it is and whose it is (2026-12-27)
+
+- **Asked (the owner):** surahs, ayahs and playlists downloaded from all over the app landed in one list with no order.
+- **Downloads:** what is not finished comes first, in the order it is fetched. What is on the phone stands under its
+  reciter, in the order of the Mushaf, each group folding away. It narrows to surahs, juz (with the whole Mushaf) or
+  ayahs, or is shown under the playlists it is in; a choice with nothing in it is not offered. A finished one is one row.
+- **What was heard** (storage page) stands under its reciter too, only the last one heard open: it can be thousands.
+- **«In a playlist»** over more than one surah means the playlist has some of each, so the whole Mushaf is not in one
+  that has a surah of it.
+- **Nothing stored changes:** all of it is worked out from what each download already is.

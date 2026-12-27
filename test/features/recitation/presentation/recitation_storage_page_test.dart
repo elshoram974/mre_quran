@@ -167,6 +167,49 @@ void main() {
     await settle(tester);
   });
 
+  testWidgets('what was heard stands under its reciter, the last heard open', (
+    tester,
+  ) async {
+    final heard = FakeHeardAudio();
+    for (final (id, surah, day) in [
+      ('qalon-hudhaify', 114, 3),
+      ('qalon-hudhaify', 112, 2),
+      ('warsh-dosary-surah', 18, 1),
+    ]) {
+      heard.keep(
+        surahRecordingUri(RecitersCatalogue.byId(id)!, surah),
+        bytes: 4 * _mb,
+        at: DateTime(2026, 1, day),
+      );
+    }
+    await pumpListenPage(
+      tester,
+      store: FakeAyahAudioStore(),
+      size: const Size(400, 3000),
+      home: const RecitationStoragePage(),
+      overrides: [heardAudioProvider.overrideWithValue(heard)],
+    );
+    await settle(tester);
+    Finder row(String id, int surah) =>
+        find.byKey(ValueKey('recHeard-$id-$surah'));
+    final hudhaify = find.byKey(const ValueKey('recHeardOf-qalon-hudhaify'));
+    final dosary = find.byKey(const ValueKey('recHeardOf-warsh-dosary-surah'));
+    expect(
+      tester.getTopLeft(hudhaify).dy,
+      lessThan(tester.getTopLeft(dosary).dy),
+    );
+    expect(row('qalon-hudhaify', 112), findsOneWidget);
+    expect(row('warsh-dosary-surah', 18), findsNothing);
+    await tester.tap(dosary);
+    await settle(tester);
+    // Both open, each in the order of the Mushaf.
+    expect(row('warsh-dosary-surah', 18), findsOneWidget);
+    expect(
+      tester.getTopLeft(row('qalon-hudhaify', 112)).dy,
+      lessThan(tester.getTopLeft(row('qalon-hudhaify', 114)).dy),
+    );
+  });
+
   group('a heard surah', () {
     const id = 'qalon-hudhaify';
     final row = find.byKey(const ValueKey('recHeard-$id-112'));

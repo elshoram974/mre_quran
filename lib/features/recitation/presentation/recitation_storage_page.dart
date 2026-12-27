@@ -7,14 +7,18 @@ import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_fold_header.dart';
 import '../../../core/widgets/app_late.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../quran_index/domain/quran_metadata.dart';
+import '../../settings/application/digits_provider.dart';
 import '../application/recitation_providers.dart';
 import '../application/recitation_storage_providers.dart';
+import '../domain/download_groups.dart';
 import 'recitation_reciter_storage_sheet.dart';
 import 'recitation_storage_controls.dart';
 import 'recitation_storage_heard_surahs.dart';
@@ -70,14 +74,24 @@ class RecitationStoragePage extends ConsumerWidget {
   }
 }
 
-class _Content extends ConsumerWidget {
+class _Content extends ConsumerStatefulWidget {
   const _Content({required this.storage, required this.padding});
 
   final RecitationStorage storage;
   final EdgeInsetsDirectional padding;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_Content> createState() => _ContentState();
+}
+
+class _ContentState extends ConsumerState<_Content> {
+  /// The reciters of what was heard that were opened or folded by hand; the
+  /// last heard is open and the rest folded.
+  final _open = <String, bool>{};
+
+  @override
+  Widget build(BuildContext context) {
+    final _Content(:storage, :padding) = widget;
     final l10n = context.l10n;
     final playing = ref.watch(playingReciterIdsProvider);
     final readings = storage.readingIds;
@@ -85,7 +99,13 @@ class _Content extends ConsumerWidget {
     // Tells the player of a new limit or choice made here, also when Listen,
     // which starts it, was never opened.
     ref.watch(recitationStorageKeeperProvider);
-    final surahs = ref.watch(heardSurahsProvider).value ?? const [];
+    final surahs = groupInMushafOrder(
+      ref.watch(heardSurahsProvider).value ?? const <HeardSurah>[],
+      keysOf: (surah) => [surah.reciterId],
+      at: (surah) => AyahRef(surah.surah, 1),
+    );
+    final digits = ref.watch(displayDigitsFormatterProvider);
+    bool open(String id) => _open[id] ?? id == surahs.keys.first;
     final empty = storage.isEmpty && heard == 0;
     return ListView(
       padding: padding,
@@ -146,7 +166,18 @@ class _Content extends ConsumerWidget {
         if (heard > 0) ...[
           const SizedBox(height: AppTokens.spaceSection),
           RecitationStorageHeard(bytes: heard),
-          for (final surah in surahs) RecitationStorageHeardSurah(surah),
+          for (final MapEntry(key: id, value: rows) in surahs.entries) ...[
+            const SizedBox(height: AppTokens.spaceSmall),
+            AppFoldHeader(
+              key: ValueKey('recHeardOf-$id'),
+              title: reciterNameOf(context, id),
+              count: digits('${rows.length}'),
+              open: open(id),
+              onToggle: () => setState(() => _open[id] = !open(id)),
+            ),
+            if (open(id))
+              for (final surah in rows) RecitationStorageHeardSurah(surah),
+          ],
         ],
       ],
     );

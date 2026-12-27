@@ -8641,6 +8641,48 @@ abstract class AppLocalizations {
   /// **'Downloading… {percent}%'**
   String dlTileActive(String percent);
 
+  /// No description provided for @dlComing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not finished yet'**
+  String get dlComing;
+
+  /// No description provided for @dlOnPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'On your phone'**
+  String get dlOnPhone;
+
+  /// No description provided for @dlShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get dlShowAll;
+
+  /// No description provided for @dlShowSurahs.
+  ///
+  /// In en, this message translates to:
+  /// **'Surahs'**
+  String get dlShowSurahs;
+
+  /// No description provided for @dlShowJuz.
+  ///
+  /// In en, this message translates to:
+  /// **'Juz'**
+  String get dlShowJuz;
+
+  /// No description provided for @dlShowAyahs.
+  ///
+  /// In en, this message translates to:
+  /// **'Ayahs'**
+  String get dlShowAyahs;
+
+  /// No description provided for @dlShowPlaylists.
+  ///
+  /// In en, this message translates to:
+  /// **'In my playlists'**
+  String get dlShowPlaylists;
+
   /// No description provided for @dlNew.
   ///
   /// In en, this message translates to:
