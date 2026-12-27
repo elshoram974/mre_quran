@@ -1,0 +1,212 @@
+package net.mrecode.mre_quran
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.Rect
+import android.graphics.RectF
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import androidx.annotation.OptIn
+import androidx.media3.common.Effect
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.BitmapOverlay
+import androidx.media3.effect.OverlayEffect
+import androidx.media3.effect.Presentation
+import androidx.media3.transformer.Composition
+import androidx.media3.transformer.EditedMediaItem
+import androidx.media3.transformer.EditedMediaItemSequence
+import androidx.media3.transformer.Effects
+import androidx.media3.transformer.ExportException
+import androidx.media3.transformer.ExportResult
+import androidx.media3.transformer.ProgressHolder
+import androidx.media3.transformer.Transformer
+import com.google.common.collect.ImmutableList
+import java.io.File
+
+/** One letter of a line: its place in the line's picture, and when it starts to come down. */
+class VideoCell(val rect: Rect, val atMs: Double)
+
+/** One line of the ayah as Flutter drew it, shown until [endMs]. */
+class VideoLine(val picture: String, val left: Float, val top: Float, val endMs: Double, val cells: List<VideoCell>) {
+    /** When the last letter starts to come down. */
+    val lastMs = cells.maxOf { it.atMs }
+}
+
+/** A stretch of a recording. */
+class VideoVoicePart(val path: String, val startMs: Long, val endMs: Long)
+
+/** How the letters move. Dart sends it, so its preview and the video cannot differ. */
+class VideoMotion(val settleMs: Double, val outMs: Double, val drop: Float, val fadeMs: Double)
+
+/** All an ayah video is made of. [still] is drawn over the background for the whole video: the shade and the names. */
+class AyahVideo(
+    val width: Int, val height: Int, val totalMs: Long, val background: String, val isImage: Boolean,
+    val still: String, val lines: List<VideoLine>, val voices: List<VideoVoicePart>, val motion: VideoMotion, val output: String,
+) {
+    companion object {
+        /** Reads what Dart sends (`VideoExporter.export`). */
+        fun from(map: Map<*, *>): AyahVideo {
+            fun number(from: Map<*, *>, key: String) = from[key] as Number
+            fun list(from: Map<*, *>, key: String) = (from[key] as List<*>).map { it as Map<*, *> }
+            return AyahVideo(
+                width = number(map, "width").toInt(),
+                height = number(map, "height").toInt(),
+                totalMs = number(map, "totalMs").toLong(),
+                background = map["background"] as String,
+                isImage = map["isImage"] as Boolean,
+                still = map["still"] as String,
+                lines = list(map, "lines").map { line ->
+                    // Five numbers a letter: its left, top, right and bottom in the picture, and its time.
+                    val cells = line["cells"] as DoubleArray
+                    VideoLine(
+                        picture = line["picture"] as String,
+                        left = number(line, "left").toFloat(),
+                        top = number(line, "top").toFloat(),
+                        endMs = number(line, "endMs").toDouble(),
+                        cells = List(cells.size / 5) {
+                            val at = it * 5
+                            VideoCell(
+                                Rect(cells[at].toInt(), cells[at + 1].toInt(), cells[at + 2].toInt(), cells[at + 3].toInt()),
+                                cells[at + 4],
+                            )
+                        },
+                    )
+                },
+                voices = list(map, "voices").map {
+                    VideoVoicePart(it["path"] as String, number(it, "startMs").toLong(), number(it, "endMs").toLong())
+                },
+                motion = VideoMotion(
+                    settleMs = number(map, "settleMs").toDouble(),
+                    outMs = number(map, "outMs").toDouble(),
+                    drop = number(map, "drop").toFloat(),
+                    fadeMs = number(map, "fadeMs").toDouble(),
+                ),
+                output = map["output"] as String,
+            )
+        }
+    }
+}
+
+/** Draws what lies over the background at each frame. */
+@OptIn(UnstableApi::class)
+private class AyahOverlay(private val video: AyahVideo) : BitmapOverlay() {
+    // The effect uploads a picture only when it is another object than the last.
+    private val frames = Array(2) { Bitmap.createBitmap(video.width, video.height, Bitmap.Config.ARGB_8888) }
+    private val still = BitmapFactory.decodeFile(video.still)
+    private val pictures = HashMap<VideoLine, Bitmap>()
+    private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val to = RectF()
+    private var turn = 0
+
+    override fun getBitmap(presentationTimeUs: Long): Bitmap {
+        val now = presentationTimeUs / 1000.0
+        val motion = video.motion
+        turn = 1 - turn
+        val frame = frames[turn]
+        val canvas = Canvas(frame)
+        canvas.drawColor(0, PorterDuff.Mode.CLEAR)
+        paint.alpha = 255
+        canvas.drawBitmap(still, 0f, 0f, paint)
+        for (line in video.lines) {
+            if (now >= line.endMs) {
+                pictures.remove(line)?.recycle()
+                continue
+            }
+            if (now < line.cells.first().atMs) continue
+            val picture = pictures.getOrPut(line) { BitmapFactory.decodeFile(line.picture) }
+            val fade = ((line.endMs - now) / motion.outMs).coerceAtMost(1.0)
+            // All in place: drawn as one, with what reaches past the letters.
+            if (now >= line.lastMs + motion.settleMs) {
+                paint.alpha = (255 * fade).toInt()
+                canvas.drawBitmap(picture, line.left, line.top, paint)
+                continue
+            }
+            for (cell in line.cells) {
+                val k = ((now - cell.atMs) / motion.settleMs).coerceIn(0.0, 1.0)
+                if (k <= 0) continue
+                val eased = 1 - (1 - k) * (1 - k) * (1 - k)
+                paint.alpha = (255 * eased * fade).toInt()
+                to.set(cell.rect)
+                to.offset(line.left, line.top - motion.drop * (1 - eased).toFloat())
+                canvas.drawBitmap(picture, cell.rect, to, paint)
+            }
+        }
+        val edge = minOf(now, video.totalMs - now).coerceAtLeast(0.0)
+        if (edge < motion.fadeMs) canvas.drawColor(((255 * (1 - edge / motion.fadeMs)).toInt()) shl 24)
+        return frame
+    }
+
+    override fun release() {
+        super.release()
+        pictures.values.forEach(Bitmap::recycle)
+        pictures.clear()
+    }
+}
+
+/** Makes an ayah video into a file, one at a time. Call it on the main thread. */
+@OptIn(UnstableApi::class)
+class AyahVideoExporter(private val context: Context) {
+    private var running: Transformer? = null
+    private val main = Handler(Looper.getMainLooper())
+
+    /** Makes [video]; [done] gets null, or what went wrong. */
+    fun export(video: AyahVideo, progress: (Int) -> Unit, done: (ExportException?) -> Unit) {
+        cancel()
+        val shown = MediaItem.Builder().setUri(Uri.fromFile(File(video.background)))
+            .apply { if (video.isImage) setImageDurationMs(video.totalMs) }.build()
+        val fit: Effect =
+            Presentation.createForWidthAndHeight(video.width, video.height, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
+        val background = EditedMediaItem.Builder(shown).setRemoveAudio(true)
+            .apply { if (video.isImage) setFrameRate(FRAME_RATE) }
+            .setEffects(Effects(emptyList(), listOf(fit))).build()
+        val voices = video.voices.map {
+            val cut = MediaItem.ClippingConfiguration.Builder().setStartPositionMs(it.startMs).setEndPositionMs(it.endMs)
+            EditedMediaItem.Builder(
+                MediaItem.Builder().setUri(Uri.fromFile(File(it.path))).setClippingConfiguration(cut.build()).build(),
+            ).build()
+        }
+        val composition = Composition.Builder(
+            EditedMediaItemSequence(voices),
+            EditedMediaItemSequence(listOf(background), /* isLooping= */ true),
+        ).setEffects(Effects(emptyList(), listOf(OverlayEffect(ImmutableList.of(AyahOverlay(video))))))
+            .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL).build()
+        val transformer = Transformer.Builder(context).setVideoMimeType(MimeTypes.VIDEO_H264)
+            .setAudioMimeType(MimeTypes.AUDIO_AAC).addListener(object : Transformer.Listener {
+                override fun onCompleted(composition: Composition, result: ExportResult) = finish(null)
+                override fun onError(composition: Composition, result: ExportResult, error: ExportException) =
+                    finish(error)
+
+                private fun finish(error: ExportException?) {
+                    running = null
+                    done(error)
+                }
+            }).build()
+        running = transformer
+        transformer.start(composition, video.output)
+        val holder = ProgressHolder()
+        main.post(object : Runnable {
+            override fun run() {
+                if (running !== transformer) return
+                if (transformer.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE) progress(holder.progress)
+                main.postDelayed(this, 250)
+            }
+        })
+    }
+
+    /** Stops the video being made, if any. */
+    fun cancel() {
+        running?.cancel()
+        running = null
+    }
+
+    private companion object {
+        const val FRAME_RATE = 30
+    }
+}

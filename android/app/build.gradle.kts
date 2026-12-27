@@ -100,6 +100,11 @@ dependencies {
     // Push messages on phones without Google's services (D-222). Set up by the
     // app id in gradle.properties alone: no Huawei Gradle plugin, no config file.
     implementation("com.huawei.hms:push:6.13.0.302")
+    // The ayah videos (AyahVideoExporter, D-271). The version is the player's
+    // own (just_audio), so its ExoPlayer is not moved to another.
+    implementation("androidx.media3:media3-transformer:1.4.1")
+    implementation("androidx.media3:media3-effect:1.4.1")
+    implementation("androidx.media3:media3-exoplayer:1.4.1")
     // The plain Kotlin rules (MissedRings) are tested on the computer.
     testImplementation("junit:junit:4.13.2")
 }

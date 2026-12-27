@@ -85,6 +85,15 @@ class MushafBinding {
 /// dark, each chosen so its text pairs meet WCAG AA on every paper of that
 /// brightness. `test/core/theme/app_palette_test.dart` checks every pair.
 abstract final class AppPalette {
+  /// The words of an ayah video, over any background.
+  static const Color videoInk = Color(0xFFFFFFFF);
+
+  /// What darkens a video's background behind its words.
+  static const Color videoShade = Color(0xFF000000);
+
+  /// The shadow that keeps a video's words off a bright background.
+  static const Color videoShadow = Color(0x8C000000);
+
   /// The edges of the closed Mushaf's pages, and the gilt lines in them.
   static const Color pageEdge = Color(0xFFF1E6C8);
 

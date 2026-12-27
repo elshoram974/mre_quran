@@ -48,6 +48,8 @@ import os
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     StartupTrace.mark("engine")
     CountSounds.shared.register(engineBridge.applicationRegistrar.messenger())
+    AyahVideoChannel.shared.register(
+      engineBridge.applicationRegistrar.messenger(), textures: engineBridge.applicationRegistrar.textures())
     // What a request to Google's Places API carries (D-142).
     let mapsChannel = FlutterMethodChannel(
       name: "net.mrecode.mre_quran/maps",

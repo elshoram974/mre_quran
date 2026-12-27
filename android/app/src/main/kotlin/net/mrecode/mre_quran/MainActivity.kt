@@ -22,6 +22,7 @@ class MainActivity : AudioServiceActivity() {
     private var adhan: AdhanChannel? = null
     private var prayerAlarm: PrayerAlarmChannel? = null
     private var countSounds: CountSounds? = null
+    private var ayahVideo: AyahVideoChannel? = null
 
     /** Whether this activity was made again from a saved state. */
     private var restored = false
@@ -90,6 +91,7 @@ class MainActivity : AudioServiceActivity() {
         DownloadsJobService.register(this, flutterEngine.dartExecutor.binaryMessenger)
         ScreenTurns(this, flutterEngine.dartExecutor.binaryMessenger)
         countSounds = CountSounds(applicationContext).also { it.register(flutterEngine.dartExecutor.binaryMessenger) }
+        ayahVideo = AyahVideoChannel(applicationContext, flutterEngine.dartExecutor.binaryMessenger, flutterEngine.renderer)
         StartupTrace.mark(this, "engine")
         adhan = AdhanChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         // Takes the prayer alarms' channel over from SchedulingChannels, which
@@ -107,6 +109,8 @@ class MainActivity : AudioServiceActivity() {
         prayerAlarm = null
         countSounds?.release()
         countSounds = null
+        ayahVideo?.release()
+        ayahVideo = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

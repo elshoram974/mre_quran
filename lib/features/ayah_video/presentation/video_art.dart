@@ -1,0 +1,348 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/widgets.dart';
+
+import '../../../core/theme/app_palette.dart';
+import '../domain/video_motion.dart';
+import '../domain/video_screens.dart';
+import '../domain/video_timeline.dart';
+
+/// A letter's place in its line, and when it starts to come down.
+typedef _Letter = ({Rect rect, double atMs});
+
+/// A line on the screen.
+typedef _Line = ({
+  TextPainter words,
+  double top,
+  double endMs,
+  List<_Letter> letters,
+});
+
+/// The words under the ayahs: which surah and ayahs, who recites, the
+/// person's own line, and the app's name. Null or empty is left out.
+typedef VideoCaption = ({
+  String title,
+  String? reciter,
+  String? ownText,
+  String? app,
+});
+
+/// Draws what lies over a video's background: the ayahs, coming together
+/// letter by letter as they are heard, at most three lines at a time, and the
+/// caption under them. The preview paints it frame by frame; for the film the
+/// phone gets its parts as pictures ([lineImages], [stillImage]).
+///
+/// The geometry is physical: a video has no reading direction of its own, and
+/// is the same for everyone.
+class VideoArt {
+  /// Lays [timeline] out in [fontFamily].
+  VideoArt({
+    required this.timeline,
+    required String fontFamily,
+    required this.caption,
+  }) {
+    final style = TextStyle(
+      fontFamily: fontFamily,
+      fontSize: _size,
+      height: 1.9,
+      color: AppPalette.videoInk,
+      shadows: _shadows,
+    );
+    TextPainter lay(String text) => TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.rtl,
+      maxLines: 1,
+    )..layout();
+    final widths = <double>[];
+    for (final word in timeline.words) {
+      final painter = lay(word);
+      widths.add(painter.width);
+      painter.dispose();
+    }
+    final gap = lay('ا ا'), none = lay('اا');
+    final layout = VideoScreens(
+      words: timeline.words,
+      widths: widths,
+      space: gap.width - none.width,
+      width: _textWidth,
+      ayahStarts: timeline.ayahStarts,
+    ).screens;
+    gap.dispose();
+    none.dispose();
+    for (final (index, screen) in layout.indexed) {
+      // The next words push these out just before they are heard.
+      final endMs = index + 1 < layout.length
+          ? timeline.starts[layout[index + 1].first.from] - 60.0
+          : timeline.totalMs.toDouble();
+      final painters = [
+        for (final line in screen)
+          lay(timeline.words.sublist(line.from, line.to).join(' ')),
+      ];
+      final height = painters.fold(0.0, (sum, p) => sum + p.height);
+      var top = (_height - height) / 2 - 24;
+      for (final (i, painter) in painters.indexed) {
+        _lines.add((
+          words: painter,
+          top: top,
+          endMs: endMs,
+          letters: _lettersOf(painter, screen[i], endMs),
+        ));
+        top += painter.height;
+      }
+    }
+    _caption = _layCaption(caption);
+  }
+
+  /// The words and their times.
+  final VideoTimeline timeline;
+
+  /// What is written under the ayahs.
+  final VideoCaption caption;
+
+  /// Pixels of the video for each unit things are drawn in here.
+  static const double _scale = 2;
+  static const double _width = VideoMotion.width / _scale;
+  static const double _height = VideoMotion.height / _scale;
+
+  static const double _size = 31;
+  static const double _textWidth = 308;
+
+  /// Room around a line for what its letters reach past it.
+  static const double _bleed = 16;
+
+  static const List<Shadow> _shadows = [
+    Shadow(blurRadius: 9, color: AppPalette.videoShadow),
+    Shadow(blurRadius: 2, color: AppPalette.videoShadow),
+  ];
+
+  final List<_Line> _lines = [];
+  late final List<({TextPainter words, double top})> _caption;
+
+  /// The proportions of a video.
+  static const double aspectRatio = _width / _height;
+
+  List<_Letter> _lettersOf(TextPainter painter, WordSpan span, double endMs) {
+    final letters = <_Letter>[];
+    var at = 0;
+    for (var w = span.from; w < span.to; w++) {
+      final word = timeline.words[w];
+      final rects = <Rect>[];
+      var offset = at;
+      for (final letter in word.characters) {
+        final boxes = painter.getBoxesForSelection(
+          TextSelection(
+            baseOffset: offset,
+            extentOffset: offset + letter.length,
+          ),
+        );
+        offset += letter.length;
+        if (boxes.isEmpty) continue;
+        final rect = boxes.first.toRect();
+        if (rect.width > .5) rects.add(rect);
+      }
+      at += word.length + 1;
+      final start = timeline.starts[w].toDouble();
+      final next = w + 1 < timeline.starts.length
+          ? timeline.starts[w + 1].toDouble()
+          : endMs;
+      // A word drawn out is written at the pace of speech, not of the madd.
+      final span = math.min(next - start, 900) * .75;
+      for (final (i, rect) in rects.indexed) {
+        letters.add((
+          rect: rect,
+          atMs: math.max(start - 80 + span * i / rects.length, 0),
+        ));
+      }
+    }
+    return letters;
+  }
+
+  static List<({TextPainter words, double top})> _layCaption(
+    VideoCaption caption,
+  ) {
+    final lines = <({TextPainter words, double top})>[];
+    var top = 508.0;
+    void add(String? text, double size, double opacity, {double before = 0}) {
+      if (text == null || text.trim().isEmpty) return;
+      final painter = TextPainter(
+        text: TextSpan(
+          text: text.trim(),
+          style: TextStyle(
+            fontSize: size,
+            height: 1.4,
+            color: AppPalette.videoInk.withValues(alpha: opacity),
+            shadows: _shadows,
+          ),
+        ),
+        // Only which way a mixed line runs; each is centred whole.
+        textDirection: TextDirection.rtl,
+        maxLines: 1,
+        ellipsis: '…',
+      )..layout(maxWidth: _textWidth);
+      top += before;
+      lines.add((words: painter, top: top));
+      top += painter.height;
+    }
+
+    add(caption.title, 15, .95);
+    add(caption.reciter, 12.5, .85);
+    add(caption.ownText, 13.5, .95, before: 8);
+    add(caption.app, 12, .8, before: 8);
+    return lines;
+  }
+
+  /// Paints the shade and the caption.
+  void _paintStill(Canvas canvas) {
+    const frame = Rect.fromLTWH(0, 0, _width, _height);
+    canvas.drawRect(
+      frame,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          Offset.zero,
+          const Offset(0, _height),
+          [
+            for (final opacity in [.12, .42, .42, .22, .5, .12])
+              AppPalette.videoShade.withValues(alpha: opacity),
+          ],
+          [0, .38, .56, .72, .87, 1],
+        ),
+    );
+    for (final line in _caption) {
+      line.words.paint(
+        canvas,
+        Offset((_width - line.words.width) / 2, line.top),
+      );
+    }
+  }
+
+  /// Paints the video but its background as it is [nowMs] in, on a canvas of
+  /// [size].
+  void paint(Canvas canvas, Size size, double nowMs) {
+    canvas
+      ..save()
+      ..scale(size.width / _width);
+    _paintStill(canvas);
+    for (final line in _lines) {
+      final shown = VideoMotion.shown(nowMs, line.endMs);
+      if (shown <= 0 || line.letters.isEmpty) continue;
+      if (nowMs < line.letters.first.atMs) continue;
+      _paintLine(canvas, line, nowMs, shown);
+    }
+    final dark = VideoMotion.dark(nowMs, timeline.totalMs.toDouble());
+    if (dark > 0) {
+      canvas.drawRect(
+        const Rect.fromLTWH(0, 0, _width, _height),
+        Paint()..color = AppPalette.videoShade.withValues(alpha: dark),
+      );
+    }
+    canvas.restore();
+  }
+
+  void _paintLine(Canvas canvas, _Line line, double nowMs, double shown) {
+    final origin = Offset((_width - line.words.width) / 2, line.top);
+    // Letters in their place are painted as one, so their joins are whole.
+    final landed = Path();
+    var waiting = false;
+    for (final letter in line.letters) {
+      final settled = VideoMotion.settled(nowMs, letter.atMs);
+      final cell = letter.rect.shift(origin);
+      final clip = Rect.fromLTRB(
+        cell.left - .3,
+        cell.top - _bleed,
+        cell.right + .3,
+        cell.bottom + _bleed,
+      );
+      if (settled >= 1) {
+        landed.addRect(clip);
+        continue;
+      }
+      waiting = true;
+      if (settled <= 0) continue;
+      canvas
+        ..save()
+        ..translate(0, -VideoMotion.drop / _scale * (1 - settled))
+        ..clipRect(clip)
+        ..saveLayer(null, _faded(settled * shown));
+      line.words.paint(canvas, origin);
+      canvas
+        ..restore()
+        ..restore();
+    }
+    canvas.save();
+    if (waiting) canvas.clipPath(landed);
+    if (shown < 1) canvas.saveLayer(null, _faded(shown));
+    line.words.paint(canvas, origin);
+    if (shown < 1) canvas.restore();
+    canvas.restore();
+  }
+
+  static Paint _faded(double opacity) =>
+      Paint()..color = AppPalette.videoShade.withValues(alpha: opacity);
+
+  static Future<Uint8List> _png(
+    Size size,
+    void Function(Canvas canvas) paint,
+  ) async {
+    final recorder = ui.PictureRecorder();
+    paint(Canvas(recorder)..scale(_scale));
+    final picture = recorder.endRecording();
+    final image = await picture.toImage(
+      (size.width * _scale).ceil(),
+      (size.height * _scale).ceil(),
+    );
+    picture.dispose();
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    return data!.buffer.asUint8List();
+  }
+
+  /// What stays over the background for the whole video, as a PNG.
+  Future<Uint8List> stillImage() =>
+      _png(const Size(_width, _height), _paintStill);
+
+  /// Each line as a PNG, one after another, with its letters' places in it.
+  Stream<
+    ({Uint8List png, double left, double top, double endMs, Float64List cells})
+  >
+  lineImages() async* {
+    for (final line in _lines) {
+      if (line.letters.isEmpty) continue;
+      final width = line.words.width + 2 * _bleed;
+      final png = await _png(
+        Size(width, line.words.height + 2 * _bleed),
+        (canvas) => line.words.paint(canvas, const Offset(_bleed, _bleed)),
+      );
+      final cells = Float64List(line.letters.length * 5);
+      for (final (i, letter) in line.letters.indexed) {
+        final rect = letter.rect;
+        cells.setAll(i * 5, [
+          // Rounded alike, so a letter begins where the one before ends.
+          ((rect.left + _bleed) * _scale).roundToDouble(),
+          (rect.top * _scale).floorToDouble(),
+          ((rect.right + _bleed) * _scale).roundToDouble(),
+          ((rect.bottom + 2 * _bleed) * _scale).ceilToDouble(),
+          letter.atMs,
+        ]);
+      }
+      yield (
+        png: png,
+        left: (_width - width) / 2 * _scale,
+        top: (line.top - _bleed) * _scale,
+        endMs: line.endMs,
+        cells: cells,
+      );
+    }
+  }
+
+  /// Lets go of what was laid out.
+  void dispose() {
+    for (final line in _lines) {
+      line.words.dispose();
+    }
+    for (final line in _caption) {
+      line.words.dispose();
+    }
+  }
+}
