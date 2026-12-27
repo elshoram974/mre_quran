@@ -20,8 +20,8 @@ class VideoScreens {
     required this.space,
     required this.width,
     this.maxLines = 3,
-    Set<int> ayahStarts = const {},
-  }) : _ayahStarts = ayahStarts {
+    this.ayahStarts = const {},
+  }) {
     var at = 0.0;
     for (final width in widths) {
       _before.add(at);
@@ -43,7 +43,7 @@ class VideoScreens {
   final int maxLines;
 
   /// The words that open an ayah: it starts on a new screen where it can.
-  final Set<int> _ayahStarts;
+  final Set<int> ayahStarts;
 
   final List<double> _before = [];
 
@@ -91,7 +91,7 @@ class VideoScreens {
   /// How bad it is to change the screen before word [at].
   double _breakCost(int at) {
     if (at == words.length) return 0;
-    if (_ayahStarts.contains(at)) return -2;
+    if (ayahStarts.contains(at)) return -2;
     if (isStop(words[at - 1])) return 0;
     return words[at].startsWith('و') ? 2 : 6;
   }
