@@ -88,6 +88,15 @@ abstract final class AppPalette {
   /// The words of an ayah video, over any background.
   static const Color videoInk = Color(0xFFFFFFFF);
 
+  /// The colours an ayah may be written in over a video, in the order of
+  /// `VideoInk`: white, gold, green and blue.
+  static const List<Color> videoInks = [
+    videoInk,
+    Color(0xFFF3D58A),
+    Color(0xFFCDEBD6),
+    Color(0xFFCFE2FA),
+  ];
+
   /// What darkens a video's background behind its words.
   static const Color videoShade = Color(0xFF000000);
 

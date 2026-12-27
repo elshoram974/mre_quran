@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart';
 
 import '../../../core/theme/app_palette.dart';
+import '../domain/ayah_video.dart';
 import '../domain/video_motion.dart';
 import '../domain/video_screens.dart';
 import '../domain/video_timeline.dart';
@@ -42,12 +43,16 @@ class VideoArt {
     required this.timeline,
     required String fontFamily,
     required this.caption,
+    this.ink = VideoInk.white,
+    this.textScale = 1,
+    this.shade = 1,
+    this.captionFamily,
   }) {
     final style = TextStyle(
       fontFamily: fontFamily,
-      fontSize: _size,
+      fontSize: _size * textScale,
       height: 1.9,
-      color: AppPalette.videoInk,
+      color: AppPalette.videoInks[ink.index],
       shadows: _shadows,
     );
     TextPainter lay(String text) => TextPainter(
@@ -100,6 +105,18 @@ class VideoArt {
 
   /// What is written under the ayahs.
   final VideoCaption caption;
+
+  /// The colour of the ayahs.
+  final VideoInk ink;
+
+  /// Their size, 1 as the app sets it.
+  final double textScale;
+
+  /// How far the background is darkened, 1 as the app sets it.
+  final double shade;
+
+  /// The font of the caption; null for the phone's own.
+  final String? captionFamily;
 
   /// Pixels of the video for each unit things are drawn in here.
   static const double _scale = 2;
@@ -159,9 +176,7 @@ class VideoArt {
     return letters;
   }
 
-  static List<({TextPainter words, double top})> _layCaption(
-    VideoCaption caption,
-  ) {
+  List<({TextPainter words, double top})> _layCaption(VideoCaption caption) {
     final lines = <({TextPainter words, double top})>[];
     var top = 508.0;
     void add(String? text, double size, double opacity, {double before = 0}) {
@@ -170,6 +185,7 @@ class VideoArt {
         text: TextSpan(
           text: text.trim(),
           style: TextStyle(
+            fontFamily: captionFamily,
             fontSize: size,
             height: 1.4,
             color: AppPalette.videoInk.withValues(alpha: opacity),
@@ -204,7 +220,9 @@ class VideoArt {
           const Offset(0, _height),
           [
             for (final opacity in [.12, .42, .42, .22, .5, .12])
-              AppPalette.videoShade.withValues(alpha: opacity),
+              AppPalette.videoShade.withValues(
+                alpha: (opacity * shade).clamp(0, .9),
+              ),
           ],
           [0, .38, .56, .72, .87, 1],
         ),

@@ -70,6 +70,9 @@ abstract final class AppAssets {
   /// The background with id [id], where the app ships it.
   static String videoLoop(String id) => 'assets/ayah_video/loops/$id.mp4';
 
+  /// The sound of nature named [id], for under a recitation.
+  static String videoSound(String id) => 'assets/ayah_video/sounds/$id.m4a';
+
   /// The privacy policy as hosted at `AppConfig.privacyPolicy`, bundled so it
   /// can be read, and agreed to, with no network.
   static const String privacyPolicy = 'assets/legal/privacy.html';

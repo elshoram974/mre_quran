@@ -1,0 +1,328 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:meta/meta.dart';
+
+import '../../../core/assets/app_assets.dart';
+import '../../mushaf/domain/mushaf_edition.dart';
+import '../../quran_index/domain/quran_metadata.dart';
+import '../../quran_text/application/ayah_texts_provider.dart';
+import '../../quran_text/application/tafsir_provider.dart';
+import '../../quran_text/domain/ayah_range.dart';
+import '../../recitation/application/recitation_providers.dart';
+import '../../recitation/data/ayah_audio_fetcher.dart';
+import '../../recitation/data/reciters_catalogue.dart';
+import '../../recitation/domain/clip_map.dart';
+import '../data/background_store.dart';
+import '../data/made_videos_store.dart';
+import '../data/preview_sound.dart';
+import '../data/sound_files.dart';
+import '../data/video_exporter.dart';
+import '../data/word_timing_table.dart';
+import '../domain/ayah_words.dart';
+import '../domain/made_video.dart';
+import '../domain/video_background.dart';
+import '../domain/video_sound.dart';
+import '../domain/video_timeline.dart';
+import 'video_voice.dart';
+
+/// Makes the films. Tests override it.
+final videoExporterProvider = Provider<VideoExporter>(
+  (ref) => PlatformVideoExporter(),
+);
+
+/// Whether this phone's app can make videos: false in one that was installed
+/// before there were any, which a patch cannot teach it.
+final videoSupportedProvider = FutureProvider<bool>(
+  (ref) => ref.watch(videoExporterProvider).isSupported(),
+);
+
+/// The sound of the preview. Tests override it.
+final previewSoundProvider = Provider.autoDispose<PreviewSound>((ref) {
+  final sound = PlayerPreviewSound();
+  ref.onDispose(sound.dispose);
+  return sound;
+});
+
+/// Where the sounds of nature are read from. Tests override it.
+final soundFilesProvider = Provider<SoundFiles>((ref) => SoundFiles());
+
+/// The path of a sound of nature.
+final soundPathProvider = FutureProvider.autoDispose.family<String, VideoSound>(
+  (ref, sound) => ref.watch(soundFilesProvider).pathOf(sound),
+);
+
+/// The films of the backgrounds on the phone. Tests override it.
+final backgroundStoreProvider = Provider<BackgroundStore>(
+  (ref) => BackgroundStore(),
+);
+
+/// Every background, in the order of the list.
+final videoBackgroundsProvider = FutureProvider<List<VideoBackground>>((
+  ref,
+) async {
+  final rows = jsonDecode(
+    await rootBundle.loadString(AppAssets.videoBackgrounds, cache: false),
+  );
+  return [
+    for (final row in rows as List<Object?>)
+      ?VideoBackground.fromJson(row! as Map<String, Object?>),
+  ];
+});
+
+/// The backgrounds that were downloaded, and the room they take.
+typedef DownloadedBackgrounds = ({Set<String> ids, int bytes});
+
+/// What is on the phone of the backgrounds.
+final downloadedBackgroundsProvider =
+    AsyncNotifierProvider<DownloadedBackgroundsNotifier, DownloadedBackgrounds>(
+      DownloadedBackgroundsNotifier.new,
+    );
+
+/// Downloads backgrounds, deletes them, and tells which are here.
+class DownloadedBackgroundsNotifier
+    extends AsyncNotifier<DownloadedBackgrounds> {
+  @override
+  Future<DownloadedBackgrounds> build() async {
+    final all = await ref.watch(videoBackgroundsProvider.future);
+    final store = ref.watch(backgroundStoreProvider);
+    return (
+      ids: await store.downloadedIds(all),
+      bytes: await store.downloadedBytes(all),
+    );
+  }
+
+  /// Takes [background] off the phone.
+  Future<void> delete(VideoBackground background) async {
+    await ref.read(backgroundStoreProvider).delete(background);
+    ref
+      ..invalidate(backgroundFilmProvider(background.id))
+      ..invalidateSelf();
+  }
+
+  /// Takes every one off the phone.
+  Future<void> deleteAll() async {
+    await ref.read(backgroundStoreProvider).deleteAll();
+    ref
+      ..invalidate(backgroundFilmProvider)
+      ..invalidateSelf();
+  }
+}
+
+/// How far the download of a background has come, 0 to 1; null while none is
+/// running.
+final backgroundProgressProvider =
+    NotifierProvider.family<BackgroundProgress, double?, String>(
+      BackgroundProgress.new,
+    );
+
+/// Holds one background's [backgroundProgressProvider].
+class BackgroundProgress extends Notifier<double?> {
+  /// Creates the progress of the background with id [id].
+  BackgroundProgress(this.id);
+
+  /// The background.
+  final String id;
+
+  @override
+  double? build() => null;
+
+  /// Sets how far it has come; null when it is over.
+  void told(double? progress) => state = progress;
+}
+
+/// The path of a background's film, downloaded when it is not on the phone.
+/// Fails with a [BackgroundUnavailable].
+final backgroundFilmProvider = FutureProvider.autoDispose
+    .family<String, String>((ref, id) async {
+      final all = await ref.watch(videoBackgroundsProvider.future);
+      final background = all.where((b) => b.id == id).firstOrNull;
+      if (background == null) throw BackgroundUnavailable(id);
+      final store = ref.watch(backgroundStoreProvider);
+      final here = await store.saved(background);
+      if (here != null) return here.path;
+      final progress = ref.read(backgroundProgressProvider(id).notifier)
+        ..told(0);
+      try {
+        final film = await store.get(background, onProgress: progress.told);
+        ref.invalidate(downloadedBackgroundsProvider);
+        return film.path;
+      } finally {
+        progress.told(null);
+      }
+    }, retry: (_, _) => null);
+
+/// Turns the ayahs of a reading into the Hafs ones the recordings are
+/// numbered by (as `clipMapProvider` does for the Mushaf that is open).
+final videoClipMapProvider = FutureProvider.family<ClipMap, String>((
+  ref,
+  editionId,
+) async {
+  final edition = MushafEditions.byId(editionId)!;
+  final map = await ref.watch(hafsMapProvider(edition).future);
+  if (map.isEmpty) return ClipMap.identity;
+  final texts = await ref.watch(editionTextsProvider(edition).future);
+  return ClipMap(map, ayahCount: texts?.ayahCount);
+});
+
+/// The voice of a reciter for the ayahs of a reading.
+final videoVoiceProvider = FutureProvider.autoDispose
+    .family<VideoVoice, ({String editionId, String reciterId})>((
+      ref,
+      key,
+    ) async {
+      final reciter = RecitersCatalogue.byId(key.reciterId)!;
+      return VideoVoice(
+        reciter: reciter,
+        store: ref.watch(ayahAudioStoreProvider),
+        map: await ref.watch(videoClipMapProvider(key.editionId).future),
+        units: await ref.watch(voiceUnitsProvider(reciter).future),
+        clipOf: ref.watch(surahClipOfProvider),
+        ayahItemOf: ref.watch(ayahItemOfProvider),
+        lengths: await ref.watch(durationTableProvider(reciter).future),
+        timings: await readWordTimings(reciter.id),
+        measure: PlayerPreviewSound.measure,
+      );
+    });
+
+/// The words of an ayah as a video writes them.
+final videoWordsProvider = FutureProvider.autoDispose
+    .family<List<String>, ({String editionId, AyahRef ayah})>((ref, key) async {
+      final texts = await ref.watch(
+        editionTextsProvider(MushafEditions.byId(key.editionId)!).future,
+      );
+      return ayahWords(texts!.display(key.ayah), mark: texts.mark(key.ayah));
+    });
+
+/// One ayah recited by one reciter, on the phone and timed. Kept while a
+/// video holds it, so adding an ayah fetches only that one.
+final recitedAyahProvider = FutureProvider.autoDispose
+    .family<RecitedAyah, ({String editionId, String reciterId, AyahRef ayah})>((
+      ref,
+      key,
+    ) async {
+      final token = AyahAudioToken();
+      ref.onDispose(token.cancel);
+      final voice = await ref.watch(
+        videoVoiceProvider((editionId: key.editionId, reciterId: key.reciterId))
+            .future,
+      );
+      final words = await ref.watch(
+        videoWordsProvider((editionId: key.editionId, ayah: key.ayah)).future,
+      );
+      return voice.recite(key.ayah, words, token: token);
+    }, retry: (_, _) => null);
+
+/// What a video says: its ayahs, voice and cut.
+@immutable
+class VideoSpeech {
+  /// Creates the speech.
+  const VideoSpeech({
+    required this.editionId,
+    required this.reciterId,
+    required this.range,
+    required this.firstWord,
+    required this.lastWord,
+  });
+
+  /// The Mushaf whose reading it is.
+  final String editionId;
+
+  /// Who recites.
+  final String reciterId;
+
+  /// The ayahs.
+  final AyahRange range;
+
+  /// The word of the first ayah it starts from.
+  final int firstWord;
+
+  /// The word of the last ayah it stops after; null for its end.
+  final int? lastWord;
+
+  @override
+  bool operator ==(Object other) =>
+      other is VideoSpeech &&
+      other.editionId == editionId &&
+      other.reciterId == reciterId &&
+      other.range == range &&
+      other.firstWord == firstWord &&
+      other.lastWord == lastWord;
+
+  @override
+  int get hashCode =>
+      Object.hash(editionId, reciterId, range, firstWord, lastWord);
+}
+
+/// The ayahs of a video recited, one after another. Fails with the reason
+/// the first that cannot be had gives.
+final recitedAyahsProvider = FutureProvider.autoDispose
+    .family<
+      List<RecitedAyah>,
+      ({String editionId, String reciterId, AyahRange range})
+    >((ref, key) async {
+      final texts = await ref.watch(
+        editionTextsProvider(MushafEditions.byId(key.editionId)!).future,
+      );
+      return Future.wait([
+        for (final ayah in AyahOrder.of(texts!).refs(key.range))
+          ref.watch(
+            recitedAyahProvider((
+              editionId: key.editionId,
+              reciterId: key.reciterId,
+              ayah: ayah,
+            )).future,
+          ),
+      ]);
+    }, retry: (_, _) => null);
+
+/// The words and the voice of a video on one clock.
+final videoTimelineProvider = FutureProvider.autoDispose
+    .family<VideoTimeline, VideoSpeech>((ref, speech) async {
+      final ayahs = await ref.watch(
+        recitedAyahsProvider((
+          editionId: speech.editionId,
+          reciterId: speech.reciterId,
+          range: speech.range,
+        )).future,
+      );
+      return VideoTimeline.of(
+        ayahs,
+        firstWord: speech.firstWord,
+        lastWord: speech.lastWord,
+      );
+    }, retry: (_, _) => null);
+
+/// Where the made videos are kept. Tests override it.
+final madeVideosStoreProvider = Provider<MadeVideosStore>(
+  (ref) => MadeVideosStore(),
+);
+
+/// The videos the person made, the newest first.
+final madeVideosProvider =
+    AsyncNotifierProvider<MadeVideosNotifier, List<MadeVideo>>(
+      MadeVideosNotifier.new,
+    );
+
+/// Lists the made videos and deletes them.
+class MadeVideosNotifier extends AsyncNotifier<List<MadeVideo>> {
+  @override
+  Future<List<MadeVideo>> build() => ref.watch(madeVideosStoreProvider).all();
+
+  /// Takes the video with id [id] off the phone.
+  Future<void> delete(String id) async {
+    await ref.read(madeVideosStoreProvider).delete(id);
+    ref.invalidateSelf();
+    await future;
+  }
+
+  /// Takes every one off the phone.
+  Future<void> deleteAll() async {
+    for (final video in await future) {
+      await ref.read(madeVideosStoreProvider).delete(video.id);
+    }
+    ref.invalidateSelf();
+    await future;
+  }
+}

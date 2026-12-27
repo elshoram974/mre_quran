@@ -35,6 +35,10 @@ private struct AyahVideo {
   let still: String
   let lines: [Line]
   let voices: [Voice]
+  /// The sound of nature under the voices, or nil.
+  let sound: String?
+  let soundGain: Double
+  let soundFadeMs: Double
   let settleMs: Double
   let outMs: Double
   let drop: Double
@@ -61,6 +65,9 @@ private struct AyahVideo {
     self.drop = drop
     self.fadeMs = fadeMs
     self.output = output
+    self.sound = map["sound"] as? String
+    self.soundGain = number("soundGain", map) ?? 0
+    self.soundFadeMs = number("soundFadeMs", map) ?? 0
     self.lines = lines.compactMap { line in
       guard let picture = line["picture"] as? String, let left = number("left", line),
         let top = number("top", line), let endMs = number("endMs", line),
@@ -288,6 +295,30 @@ final class AyahVideoChannel: NSObject {
       at = at + wanted.duration
     }
 
+    // The sound of nature goes round under them; one that cannot be read is left out.
+    var mix: AVMutableAudioMix?
+    if let path = video.sound,
+      let track = AVURLAsset(
+        url: URL(fileURLWithPath: path), options: [AVURLAssetPreferPreciseDurationAndTimingKey: true]
+      ).tracks(withMediaType: .audio).first, track.timeRange.duration > .zero,
+      let under = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
+    {
+      at = .zero
+      while at < total {
+        let length = CMTimeMinimum(track.timeRange.duration, total - at)
+        try under.insertTimeRange(CMTimeRange(start: track.timeRange.start, duration: length), of: track, at: at)
+        at = at + length
+      }
+      let level = AVMutableAudioMixInputParameters(track: under)
+      let gain = Float(video.soundGain)
+      let fade = CMTimeMinimum(time(video.soundFadeMs), CMTimeMultiplyByRatio(total, multiplier: 1, divisor: 2))
+      level.setVolumeRamp(fromStartVolume: 0, toEndVolume: gain, timeRange: CMTimeRange(start: .zero, duration: fade))
+      level.setVolumeRamp(
+        fromStartVolume: gain, toEndVolume: 0, timeRange: CMTimeRange(start: total - fade, duration: fade))
+      mix = AVMutableAudioMix()
+      mix?.inputParameters = [level]
+    }
+
     let overlay = AyahOverlay(video)
     let frame = CGRect(origin: .zero, size: video.size)
     let picture = video.isImage
@@ -315,6 +346,7 @@ final class AyahVideoChannel: NSObject {
     session.outputFileType = .mp4
     session.shouldOptimizeForNetworkUse = true
     session.videoComposition = layout
+    session.audioMix = mix
     session.timeRange = CMTimeRange(start: .zero, duration: total)
     return session
   }

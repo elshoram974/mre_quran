@@ -8,13 +8,17 @@ import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.Rect
 import android.graphics.RectF
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import androidx.annotation.OptIn
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
+import androidx.media3.common.C
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.audio.AudioProcessor
+import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.BitmapOverlay
 import androidx.media3.effect.OverlayEffect
@@ -29,6 +33,7 @@ import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import com.google.common.collect.ImmutableList
 import java.io.File
+import java.nio.ByteBuffer
 
 /** One letter of a line: its place in the line's picture, and when it starts to come down. */
 class VideoCell(val rect: Rect, val atMs: Double)
@@ -42,13 +47,17 @@ class VideoLine(val picture: String, val left: Float, val top: Float, val endMs:
 /** A stretch of a recording. */
 class VideoVoicePart(val path: String, val startMs: Long, val endMs: Long)
 
+/** The sound of nature under the voices: what it is multiplied by, and how long it takes to come in and to go. */
+class VideoSound(val path: String, val gain: Double, val fadeMs: Double)
+
 /** How the letters move. Dart sends it, so its preview and the video cannot differ. */
 class VideoMotion(val settleMs: Double, val outMs: Double, val drop: Float, val fadeMs: Double)
 
 /** All an ayah video is made of. [still] is drawn over the background for the whole video: the shade and the names. */
 class AyahVideo(
     val width: Int, val height: Int, val totalMs: Long, val background: String, val isImage: Boolean,
-    val still: String, val lines: List<VideoLine>, val voices: List<VideoVoicePart>, val motion: VideoMotion, val output: String,
+    val still: String, val lines: List<VideoLine>, val voices: List<VideoVoicePart>, val sound: VideoSound?,
+    val motion: VideoMotion, val output: String,
 ) {
     companion object {
         /** Reads what Dart sends (`VideoExporter.export`). */
@@ -81,6 +90,9 @@ class AyahVideo(
                 },
                 voices = list(map, "voices").map {
                     VideoVoicePart(it["path"] as String, number(it, "startMs").toLong(), number(it, "endMs").toLong())
+                },
+                sound = (map["sound"] as String?)?.let {
+                    VideoSound(it, number(map, "soundGain").toDouble(), number(map, "soundFadeMs").toDouble())
                 },
                 motion = VideoMotion(
                     settleMs = number(map, "settleMs").toDouble(),
@@ -150,6 +162,37 @@ private class AyahOverlay(private val video: AyahVideo) : BitmapOverlay() {
     }
 }
 
+/** Brings [sound] down to its place under the voices, in at the start of the video and out at its end. */
+@OptIn(UnstableApi::class)
+private class SoundLevel(private val sound: VideoSound, private val fromMs: Long, private val totalMs: Long) :
+    BaseAudioProcessor() {
+    private var frames = 0L
+
+    override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
+        if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT) {
+            throw AudioProcessor.UnhandledAudioFormatException(inputAudioFormat)
+        }
+        return inputAudioFormat
+    }
+
+    override fun queueInput(inputBuffer: ByteBuffer) {
+        val output = replaceOutputBuffer(inputBuffer.remaining())
+        val channels = inputAudioFormat.channelCount
+        while (inputBuffer.remaining() >= channels * 2) {
+            val now = fromMs + frames * 1000.0 / inputAudioFormat.sampleRate
+            val edge = (minOf(now, totalMs - now) / sound.fadeMs).coerceIn(0.0, 1.0)
+            repeat(channels) { output.putShort((inputBuffer.short * sound.gain * edge).toInt().toShort()) }
+            frames++
+        }
+        inputBuffer.position(inputBuffer.limit())
+        output.flip()
+    }
+
+    override fun onFlush() {
+        frames = 0
+    }
+}
+
 /** Makes an ayah video into a file, one at a time. Call it on the main thread. */
 @OptIn(UnstableApi::class)
 class AyahVideoExporter(private val context: Context) {
@@ -172,10 +215,12 @@ class AyahVideoExporter(private val context: Context) {
                 MediaItem.Builder().setUri(Uri.fromFile(File(it.path))).setClippingConfiguration(cut.build()).build(),
             ).build()
         }
-        val composition = Composition.Builder(
+        val sequences = listOfNotNull(
             EditedMediaItemSequence(voices),
+            video.sound?.let { rounds(it, video.totalMs) }?.let { EditedMediaItemSequence(it) },
             EditedMediaItemSequence(listOf(background), /* isLooping= */ true),
-        ).setEffects(Effects(emptyList(), listOf(OverlayEffect(ImmutableList.of(AyahOverlay(video))))))
+        )
+        val composition = Composition.Builder(sequences).setEffects(Effects(emptyList(), listOf(OverlayEffect(ImmutableList.of(AyahOverlay(video))))))
             .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL).build()
         val transformer = Transformer.Builder(context).setVideoMimeType(MimeTypes.VIDEO_H264)
             .setAudioMimeType(MimeTypes.AUDIO_AAC).addListener(object : Transformer.Listener {
@@ -198,6 +243,26 @@ class AyahVideoExporter(private val context: Context) {
                 main.postDelayed(this, 250)
             }
         })
+    }
+
+    /** [sound] again and again until [totalMs]; null when the phone cannot read it: the video is made without it. */
+    private fun rounds(sound: VideoSound, totalMs: Long): List<EditedMediaItem>? {
+        val retriever = MediaMetadataRetriever()
+        val length = try {
+            retriever.setDataSource(sound.path)
+            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0
+        } catch (_: RuntimeException) {
+            0
+        } finally {
+            retriever.release()
+        }
+        if (length <= 0) return null
+        return (0 until totalMs step length).map { from ->
+            val cut = MediaItem.ClippingConfiguration.Builder().setEndPositionMs(minOf(length, totalMs - from)).build()
+            val item = MediaItem.Builder().setUri(Uri.fromFile(File(sound.path))).setClippingConfiguration(cut).build()
+            EditedMediaItem.Builder(item)
+                .setEffects(Effects(listOf(SoundLevel(sound, from, totalMs)), emptyList())).build()
+        }
     }
 
     /** Stops the video being made, if any. */

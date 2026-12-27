@@ -122,6 +122,7 @@ flutter:
     - assets/ayah_video/
     - assets/ayah_video/stills/
     - assets/ayah_video/loops/
+    - assets/ayah_video/sounds/
     # By name: the font beside it is declared under `fonts`.
     - assets/fonts/amiri_quran/OFL.txt
     - assets/adhkar/
