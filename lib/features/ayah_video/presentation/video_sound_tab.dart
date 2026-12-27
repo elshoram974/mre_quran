@@ -245,6 +245,8 @@ class _NatureState extends ConsumerState<_Nature> {
           const SizedBox(height: AppTokens.spaceMedium),
           for (final MapEntry(key: sound, value: level) in sounds.entries)
             TextSizeSlider(
+              lessIcon: Icons.volume_down_outlined,
+              moreIcon: Icons.volume_up_outlined,
               key: ValueKey('videoLevel-${sound.name}'),
               title: context.soundName(sound),
               value: level,

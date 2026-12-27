@@ -4186,8 +4186,8 @@ The owner's requests.
   everyone wants anything with the Quran; no music. Each background offers its own, several can be heard together, and each
   has its level. The reciter stays the louder: a sound is played at half of its loudness at most, several together share
   that half, and birds, whose chirps stand out, at .3. Measured on 2:255 and 13:12 of the reciters hosted by EveryAyah,
-  the quietest is at −23 LUFS and the loudest a sound can be is about −29; the eight reciters hosted elsewhere were not
-  measured. They ship with the app and
+  the quietest is at −23 LUFS and the loudest a sound can be is about −29; of the eight
+  reciters hosted on mp3quran.net the quietest is at −19 (two surahs of each). They ship with the app and
   are made by `tool/build_ayah_video_sounds.py` from recordings kept in `mre_quran_global/sounds`. The rain, water and
   sea recordings are a few seconds long: the loop lays pieces of them over each other, and a gull is taken out of the
   sea.
@@ -4206,4 +4206,5 @@ The owner's requests.
 - **Now** (`AyahRangeField`, for sharing and for videos): one card with what is chosen. + is an ayah more and − an ayah
   less at both ends. Pressing it opens the surah's text at the ayah: press the first, then the last.
 - The number of pictures shows only when there is more than one ayah. Copy, text and print share one row.
-- **Patch:** Dart only.
+- **Patch:** Dart only by itself, but it was made on the branch of the video (D-271), which needs a store release: it
+  can go out as a patch only once moved to a branch of its own from `main`.

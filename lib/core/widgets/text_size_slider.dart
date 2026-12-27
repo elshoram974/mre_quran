@@ -17,6 +17,8 @@ class TextSizeSlider extends StatefulWidget {
     this.onChangeEnd,
     this.formatDigits,
     this.hint,
+    this.lessIcon = Icons.text_decrease,
+    this.moreIcon = Icons.text_increase,
   });
 
   /// What the size is of: "Mushaf text", "Adhkar text".
@@ -46,6 +48,12 @@ class TextSizeSlider extends StatefulWidget {
 
   /// A line under the slider, such as how else the size can be changed.
   final String? hint;
+
+  /// What stands at the smallest end; the letters of a text size by default.
+  final IconData lessIcon;
+
+  /// What stands at the largest end.
+  final IconData moreIcon;
 
   /// Steps between [min] and [max], 0.1 apart in the app's ranges.
   static const int _steps = 8;
@@ -108,7 +116,7 @@ class _TextSizeSliderState extends State<TextSizeSlider> {
         ),
         Row(
           children: [
-            const Icon(Icons.text_decrease, size: 20),
+            Icon(widget.lessIcon, size: 20),
             Expanded(
               child: Slider.adaptive(
                 value: value,
@@ -124,7 +132,7 @@ class _TextSizeSliderState extends State<TextSizeSlider> {
                 onChangeEnd: _end,
               ),
             ),
-            const Icon(Icons.text_increase, size: 20),
+            Icon(widget.moreIcon, size: 20),
           ],
         ),
         if (widget.hint case final hint?)

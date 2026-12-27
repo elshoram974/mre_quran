@@ -37,6 +37,7 @@ tool/store_screenshots.py appgallery
 - [ ] فيديو الآيات (D-271): بناء iOS على ماك أول مرة (`ios/Runner/AyahVideo.swift` لم يُترجم بعد)، ثم تجربة على أندرويد
   وآيفون حقيقيين: فيديو بصوت طبيعة وبدونه، وخلفية من الهاتف (صورة وفيلم)، وإلغاء أثناء التجهيز.
 - [ ] دمج `claude/backgrounds` في فرع `global` بـ `mre_quran_global` قبل النشر، وإلا لا تُحمَّل إلا الخلفيات المرفقة.
+- [ ] فيديو بأكثر من صوت طبيعة معًا على أندرويد وآيفون: كلها مسموعة، والقارئ أعلى منها.
 - [ ] مراجعة `docs/AYAH_VIDEO_SUGGESTIONS.md`.
 - [ ] رفع `version` في `pubspec.yaml` (بعد نشر آخر patch على `1.1.7+9`، لا قبله).
 - [ ] كتابة ملاحظات الإصدار في `android/fastlane/metadata/android/*/changelogs/` وما يقابلها لـ iOS.
