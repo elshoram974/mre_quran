@@ -34,6 +34,7 @@ import '../data/clip_cuts.dart';
 import '../data/reciters_catalogue.dart';
 import 'clip_lengths.dart';
 import 'last_played_provider.dart';
+import 'playlist_memory_provider.dart';
 import 'playlists_providers.dart';
 import 'recitation_engine.dart';
 import 'recitation_handler.dart';
@@ -543,7 +544,7 @@ class RecitationController extends Notifier<RecitationState>
   /// second request made while the first is still being built is ignored.
   Future<void> _playBuilt(
     Future<RecitationQueue> Function() build, {
-    int repeat = RecitationState.defaultRepeatQueue,
+    int? repeat = RecitationState.defaultRepeatQueue,
     int Function(RecitationQueue queue)? startAt,
     int? repeatEach,
   }) async {
@@ -569,9 +570,17 @@ class RecitationController extends Notifier<RecitationState>
     await playQueue(
       queue,
       startIndex: startAt?.call(queue) ?? 0,
-      repeat: repeat,
+      repeat: repeat ?? await _repeatOf(queue),
       repeatEach: repeatEach,
     );
+  }
+
+  /// How many times over [queue] is played when nothing else is said: a
+  /// playlist's own choice, else once.
+  Future<int> _repeatOf(RecitationQueue queue) async {
+    final id = queue.playlistId;
+    if (id == null) return RecitationState.defaultRepeatQueue;
+    return (await ref.read(playlistMemoriesProvider.notifier).of(id)).repeat;
   }
 
   /// Plays one ayah of the Mushaf edition (two clips when the reading's ayah
@@ -758,14 +767,16 @@ class RecitationController extends Notifier<RecitationState>
   /// its entries in order, each entry with its own reciter or the current
   /// one. [startEntry] (an index into its entries; null for none) starts at
   /// that entry. With [shuffle] the entries are put in random order once; the
-  /// start entry, only when one is given, leads. [repeat] is the queue repeat (1 once, 2 to 99, 0 without end).
+  /// start entry, only when one is given, leads. [repeat] is the queue repeat
+  /// (1 once, 2 to 99, 0 without end), the one remembered for this playlist
+  /// when null.
   /// A missing or empty playlist does nothing. The queue is a snapshot:
   /// editing the playlist while it plays changes nothing.
   Future<void> playPlaylist(
     String playlistId, {
     int? startEntry,
     bool shuffle = false,
-    int repeat = RecitationState.defaultRepeatQueue,
+    int? repeat,
   }) {
     String? startId;
     return _playBuilt(
@@ -801,6 +812,58 @@ class RecitationController extends Notifier<RecitationState>
     final index = playlist?.entries.indexWhere((e) => e.id == entryId) ?? -1;
     if (index < 0) return;
     await playPlaylist(playlistId, startEntry: index);
+  }
+
+  /// Goes on with the playlist [playlistId] from where it was left, in the
+  /// voices it would be played in now, or plays it from its start when there is
+  /// nowhere to go on from.
+  Future<void> resumePlaylist(String playlistId) async {
+    if (state.queue.isEmpty && state.status == RecitationStatus.loading) {
+      return;
+    }
+    final generation = ++_generation;
+    final memory = await ref
+        .read(playlistMemoriesProvider.notifier)
+        .of(playlistId);
+    final playlist = await _playlistById(playlistId);
+    if (_stale(generation)) return;
+    final place = playlist == null ? null : memory.placeIn(playlist);
+    if (place == null) return playPlaylist(playlistId);
+    final metadata = await ref.read(quranMetadataProvider.future);
+    if (_stale(generation)) return;
+    final built = await _resumePlaylist(place, metadata, sameVoice: false);
+    if (_stale(generation)) return;
+    if (built == null) return playPlaylist(playlistId);
+    await _playFrom(built, place, generation);
+  }
+
+  /// Plays or pauses the playlist [playlistId]: the one playing pauses, paused
+  /// it goes on, and another one takes over from where it was left.
+  Future<void> togglePlaylist(String playlistId) {
+    if (!state.isActive || state.queue.playlistId != playlistId) {
+      return resumePlaylist(playlistId);
+    }
+    return state.status == RecitationStatus.playing ? pause() : resume();
+  }
+
+  /// Plays [built], a playlist, from [place] in it.
+  Future<void> _playFrom(
+    ({RecitationQueue queue, int index}) built,
+    LastPlayed place,
+    int generation,
+  ) async {
+    final repeat = await _repeatOf(built.queue);
+    if (_stale(generation)) return;
+    // A time in one voice says nothing in another.
+    final same = built.queue.items[built.index].reciter.id == place.reciterId;
+    await _play(
+      built.queue,
+      built.index,
+      generation,
+      repeatQueue: repeat,
+      seek: same && place.position > _restartBeyond ? place.position : null,
+      secondHalf: place.secondHalf,
+    );
   }
 
   /// Plays the whole of [surah], then the next ones when the person allows it.
@@ -839,14 +902,7 @@ class RecitationController extends Notifier<RecitationState>
       final built = await _resumePlaylist(saved, metadata);
       if (_stale(generation)) return;
       if (built != null) {
-        await _play(
-          built.queue,
-          built.index,
-          generation,
-          seek: saved.position > _restartBeyond ? saved.position : null,
-          secondHalf: saved.secondHalf,
-        );
-        return;
+        return _playFrom(built, saved, generation);
       }
       return _resume(saved.withoutPlaylist(), metadata, generation);
     }
@@ -855,8 +911,9 @@ class RecitationController extends Notifier<RecitationState>
 
   Future<({RecitationQueue queue, int index})?> _resumePlaylist(
     LastPlayed saved,
-    QuranMetadata metadata,
-  ) async {
+    QuranMetadata metadata, {
+    bool sameVoice = true,
+  }) async {
     try {
       final playlist = await _playlistById(saved.playlistId!);
       if (playlist == null || playlist.entries.isEmpty) return null;
@@ -865,7 +922,7 @@ class RecitationController extends Notifier<RecitationState>
       final queue = _playlistQueue(
         playlist,
         metadata,
-        fallback: RecitersCatalogue.byId(saved.reciterId),
+        fallback: sameVoice ? RecitersCatalogue.byId(saved.reciterId) : null,
       );
       final index = queue.items.indexWhere(
         (item) =>
@@ -986,6 +1043,8 @@ class RecitationController extends Notifier<RecitationState>
     _resolver.cancelPrefetch();
     _recovered.clear();
     _reachedSurah = 0;
+    // Another playlist takes over: this one is left where it is.
+    if (state.queue.playlistId != null) _saveLastPlayed(force: true);
     // A new queue started by the person cancels the sleep timer.
     _endSleep();
     _held.clear();
@@ -1702,13 +1761,19 @@ class RecitationController extends Notifier<RecitationState>
   }
 
   /// Plays the queue now playing [times] times over (1 once, 2 to 99, 0
-  /// without end), from now on. It is the active queue's own choice: it is
-  /// not saved and the next queue starts at once. More than once, or without
-  /// end, plays the queue again at its end instead of going on to the next
-  /// surah. Does nothing when nothing is queued.
+  /// without end), from now on. It is the active queue's own choice, and the
+  /// next queue starts at once; a playlist's is remembered for it. More than
+  /// once, or without end, plays the queue again at its end instead of going on
+  /// to the next surah. Does nothing when nothing is queued.
   Future<void> setQueueRepeat(int times) async {
     if (state.queue.isEmpty) return;
-    state = state.copyWith(repeatQueue: _queueRepeat(times));
+    final repeat = _queueRepeat(times);
+    state = state.copyWith(repeatQueue: repeat);
+    if (state.queue.playlistId case final id?) {
+      unawaited(
+        ref.read(playlistMemoriesProvider.notifier).setRepeat(id, repeat),
+      );
+    }
     await _rebuildAhead();
   }
 
@@ -2626,8 +2691,16 @@ class RecitationController extends Notifier<RecitationState>
     }
     // Ended: what is kept is the last recording, from its start.
     final lessonOf = state.queue.lesson ? state.queue.items.last.surah : null;
+    final playlistId = state.queue.playlistId;
     state = state.copyWith(position: Duration.zero);
     await stop();
+    if (playlistId != null) {
+      // Heard to its end: it starts over the next time.
+      await ref
+          .read(playlistMemoriesProvider.notifier)
+          .setPlace(playlistId, null);
+      if (_disposed) return;
+    }
     if (lessonOf != null) ref.read(lessonEndProvider.notifier).ended(lessonOf);
   }
 
@@ -2789,6 +2862,11 @@ class RecitationController extends Notifier<RecitationState>
     );
     if (record == null) return;
     _lastSaved = now;
+    if (record.playlistId case final id?) {
+      unawaited(
+        ref.read(playlistMemoriesProvider.notifier).setPlace(id, record),
+      );
+    }
     unawaited(
       ref
           .read(lastPlayedProvider.notifier)

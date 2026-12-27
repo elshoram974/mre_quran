@@ -24,6 +24,7 @@ import 'package:mre_quran/features/prayer/application/prayer_alarms_provider.dar
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
 import 'package:mre_quran/features/prayer_guide/application/prayer_guide_providers.dart';
+import 'package:mre_quran/features/recitation/application/playlist_memory_provider.dart';
 import 'package:mre_quran/features/recitation/application/downloads_providers.dart';
 import 'package:mre_quran/features/recitation/domain/audio_download.dart';
 import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
@@ -43,6 +44,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
+import '../helpers/memory_playlist_memory_repository.dart';
 import '../helpers/adhan_fixtures.dart';
 import '../helpers/adhkar_fixtures.dart';
 import '../helpers/fake_audio_downloader.dart';
@@ -237,6 +239,9 @@ Future<void> _run(
       ),
       recitationPrefsRepositoryProvider.overrideWithValue(
         MemoryRecitationPrefsRepository(),
+      ),
+      playlistMemoryRepositoryProvider.overrideWithValue(
+        MemoryPlaylistMemoryRepository(),
       ),
       lastPlayedRepositoryProvider.overrideWithValue(
         MemoryLastPlayedRepository(),

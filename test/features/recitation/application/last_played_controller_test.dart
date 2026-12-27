@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/features/mushaf/application/svg_page_providers.dart';
 import 'package:mre_quran/features/mushaf/domain/mushaf_edition.dart';
 import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
+import 'package:mre_quran/features/recitation/application/playlist_memory_provider.dart';
 import 'package:mre_quran/features/recitation/application/last_played_provider.dart';
 import 'package:mre_quran/features/recitation/application/listen_providers.dart';
 import 'package:mre_quran/features/recitation/application/recitation_controller.dart';
@@ -16,6 +17,7 @@ import 'package:mre_quran/features/recitation/domain/clip_map.dart';
 import 'package:mre_quran/features/recitation/domain/last_played.dart';
 import 'package:mre_quran/features/settings/application/digits_provider.dart';
 
+import '../../../helpers/memory_playlist_memory_repository.dart';
 import '../../../helpers/fake_ayah_audio_store.dart';
 import '../../../helpers/fake_quran_metadata_source.dart';
 import '../../../helpers/fake_recitation_engine.dart';
@@ -60,6 +62,9 @@ void main() {
           ),
         ),
         recitationPrefsRepositoryProvider.overrideWithValue(prefs),
+        playlistMemoryRepositoryProvider.overrideWithValue(
+          MemoryPlaylistMemoryRepository(),
+        ),
         lastPlayedRepositoryProvider.overrideWithValue(last),
         lastPlayedClockProvider.overrideWithValue(() => now),
         quranMetadataSourceProvider.overrideWithValue(

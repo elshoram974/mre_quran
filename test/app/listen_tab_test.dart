@@ -22,6 +22,7 @@ import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
 import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
 import 'package:mre_quran/features/quran_text/application/quran_text_providers.dart';
+import 'package:mre_quran/features/recitation/application/playlist_memory_provider.dart';
 import 'package:mre_quran/features/recitation/application/last_played_provider.dart';
 import 'package:mre_quran/features/recitation/domain/last_played.dart';
 import 'package:mre_quran/features/recitation/presentation/car_mode_page.dart';
@@ -39,6 +40,7 @@ import 'package:mre_quran/features/recitation/presentation/mini_player.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
 import 'package:mre_quran/features/startup/application/startup_providers.dart';
 
+import '../helpers/memory_playlist_memory_repository.dart';
 import '../helpers/adhan_fixtures.dart';
 import '../helpers/adhkar_fixtures.dart';
 import '../helpers/fake_ayah_audio_store.dart';
@@ -115,6 +117,9 @@ Future<_App> _pump(
       locationSourceProvider.overrideWithValue(FakeLocationSource()),
       reminderSchedulerProvider.overrideWithValue(FakeReminderScheduler()),
       adhanPlatformProvider.overrideWithValue(FakeAdhanPlatform()),
+      playlistMemoryRepositoryProvider.overrideWithValue(
+        MemoryPlaylistMemoryRepository(),
+      ),
       recitationPlaylistsRepositoryProvider.overrideWithValue(
         MemoryPlaylistsRepository([
           testPlaylist('a', 'قائمة الليل', [

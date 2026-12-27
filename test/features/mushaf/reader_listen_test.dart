@@ -25,6 +25,7 @@ import 'package:mre_quran/features/quran_text/application/ayah_texts_provider.da
 import 'package:mre_quran/features/quran_text/application/quran_text_providers.dart';
 import 'package:mre_quran/features/quran_text/domain/ayah_texts.dart';
 import 'package:mre_quran/features/quran_text/domain/quran_text.dart';
+import 'package:mre_quran/features/recitation/application/playlist_memory_provider.dart';
 import 'package:mre_quran/features/recitation/application/last_played_provider.dart';
 import 'package:mre_quran/features/recitation/application/playlists_providers.dart';
 import 'package:mre_quran/features/recitation/domain/playlist.dart';
@@ -40,6 +41,7 @@ import 'package:mre_quran/features/settings/application/settings_provider.dart';
 import 'package:mre_quran/features/settings/domain/app_settings.dart';
 import 'package:mre_quran/l10n/generated/app_localizations.dart';
 
+import '../../helpers/memory_playlist_memory_repository.dart';
 import '../../helpers/fake_ayah_audio_store.dart';
 import '../../helpers/fake_quran_metadata_source.dart';
 import '../../helpers/fake_quran_text_source.dart';
@@ -141,6 +143,9 @@ Future<_Rig> _pump(
       ),
       recitationPrefsRepositoryProvider.overrideWithValue(
         MemoryRecitationPrefsRepository(),
+      ),
+      playlistMemoryRepositoryProvider.overrideWithValue(
+        MemoryPlaylistMemoryRepository(),
       ),
       lastPlayedRepositoryProvider.overrideWithValue(
         MemoryLastPlayedRepository(),

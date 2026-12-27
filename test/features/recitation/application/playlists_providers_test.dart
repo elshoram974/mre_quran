@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
+import 'package:mre_quran/features/recitation/application/playlist_memory_provider.dart';
 import 'package:mre_quran/features/recitation/application/playlists_providers.dart';
 import 'package:mre_quran/features/recitation/domain/playlist.dart';
 
+import '../../../helpers/memory_playlist_memory_repository.dart';
 import '../../../helpers/memory_playlists_repository.dart';
 
 void main() {
@@ -16,6 +18,9 @@ void main() {
     var n = 0;
     final c = ProviderContainer(
       overrides: [
+        playlistMemoryRepositoryProvider.overrideWithValue(
+          MemoryPlaylistMemoryRepository(),
+        ),
         recitationPlaylistsRepositoryProvider.overrideWithValue(repo),
         playlistsClockProvider.overrideWithValue(() => now),
         playlistIdsProvider.overrideWithValue(() => 'id${n++}'),

@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../data/playlists_repository.dart';
 import '../domain/playlist.dart';
+import 'playlist_memory_provider.dart';
 
 /// The saved playlists. Tests override it.
 final recitationPlaylistsRepositoryProvider = Provider<PlaylistsRepository>(
@@ -114,6 +115,7 @@ class PlaylistsNotifier extends AsyncNotifier<List<Playlist>> {
     final List<Playlist> held = await _held();
     if (!held.any((Playlist p) => p.id == id)) return;
     await _commit(held.where((Playlist p) => p.id != id).toList());
+    await ref.read(playlistMemoriesProvider.notifier).forget(id);
   }
 
   /// Adds the run [from]..[to] (swapped if reversed) at the end of the
