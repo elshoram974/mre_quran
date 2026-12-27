@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 
+import '../../../core/config/app_config.dart';
 import '../domain/video_motion.dart';
 import '../domain/video_sound.dart';
 import '../domain/video_timeline.dart';
@@ -19,13 +20,17 @@ typedef VideoLinePicture = ({
   Float64List cells,
 });
 
+/// A picture, or a film from [startMs] to [endMs]; an [endMs] of 0 is all of
+/// it. A picture stays from the one to the other.
+typedef SceneClip = ({String path, bool isImage, int startMs, int endMs});
+
+/// Where an open film is, and whether it is playing or over.
+typedef VideoState = ({int ms, int totalMs, bool playing, bool ended});
+
 /// All the phone needs to make a video.
 typedef VideoJob = ({
-  /// The film or picture behind.
-  String background,
-
-  /// Whether it is a picture.
-  bool isImage,
+  /// What is behind, one after the other and round again until the end.
+  List<SceneClip> scenes,
 
   /// The picture that stays over the background: the shade and the names.
   String still,
@@ -73,12 +78,43 @@ abstract interface class VideoExporter {
   /// Stops the video being made.
   Future<void> cancel();
 
-  /// Plays the film at [path] round and round with no sound, for a
-  /// `Texture`; the one playing before it stops.
-  Future<VideoLoop> openLoop(String path);
+  /// Plays the film at [path] (a file, or an https address still on its
+  /// way), from [startMs] to [endMs] (0: its end), for a `Texture`; the one
+  /// playing before it stops. A background is silent and goes round; a video
+  /// watched has its [sound] and ends.
+  Future<VideoLoop> openLoop(
+    String path, {
+    int startMs = 0,
+    int endMs = 0,
+    bool sound = false,
+    bool loop = true,
+  });
 
-  /// Stops the film of [openLoop].
-  Future<void> closeLoop();
+  /// Stops the film of [openLoop]; only the one of [texture] when given, so
+  /// that a screen never stops another's.
+  Future<void> closeLoop([int? texture]);
+
+  /// How the open film is playing; null when none is.
+  Future<VideoState?> videoState();
+
+  /// Plays or pauses the open film; played when over, it starts again.
+  Future<void> playVideo(bool playing);
+
+  /// Moves the open film to [ms].
+  Future<void> seekVideo(int ms);
+
+  /// Saves the video at [path] as [name] where the phone's other apps find
+  /// it; false when the person chose not to. Fails with a
+  /// [VideoExportException].
+  Future<bool> saveToPhone(String path, String name);
+
+  /// How long the film at [path] is, in milliseconds; null when the phone
+  /// cannot play it.
+  Future<int?> filmLength(String path);
+
+  /// The film at [path] as it is at [ms], a small JPEG; null when the phone
+  /// cannot give one.
+  Future<Uint8List?> filmFrame(String path, int ms);
 }
 
 /// The phone's own video code (`AyahVideoChannel` in Kotlin and Swift).
@@ -125,8 +161,15 @@ class PlatformVideoExporter implements VideoExporter {
         'drop': VideoMotion.drop,
         'fadeMs': VideoMotion.fadeMs,
         'totalMs': job.totalMs,
-        'background': job.background,
-        'isImage': job.isImage,
+        'scenes': [
+          for (final scene in job.scenes)
+            {
+              'path': scene.path,
+              'isImage': scene.isImage,
+              'startMs': scene.startMs,
+              'endMs': scene.endMs,
+            },
+        ],
         'still': job.still,
         'output': job.output,
         'sounds': [
@@ -167,16 +210,28 @@ class PlatformVideoExporter implements VideoExporter {
   Future<void> cancel() => _channel.invokeMethod<void>('cancel');
 
   @override
-  Future<VideoLoop> openLoop(String path) async {
+  Future<VideoLoop> openLoop(
+    String path, {
+    int startMs = 0,
+    int endMs = 0,
+    bool sound = false,
+    bool loop = true,
+  }) async {
     try {
-      final loop = (await _channel.invokeMapMethod<String, Object?>(
+      final opened = (await _channel.invokeMapMethod<String, Object?>(
         'openLoop',
-        path,
+        {
+          'path': path,
+          'startMs': startMs,
+          'endMs': endMs,
+          'sound': sound,
+          'loop': loop,
+        },
       ))!;
       return (
-        texture: loop['texture']! as int,
-        width: (loop['width']! as num).toDouble(),
-        height: (loop['height']! as num).toDouble(),
+        texture: opened['texture']! as int,
+        width: (opened['width']! as num).toDouble(),
+        height: (opened['height']! as num).toDouble(),
       );
     } on PlatformException catch (error) {
       throw VideoExportException('${error.message}');
@@ -184,5 +239,50 @@ class PlatformVideoExporter implements VideoExporter {
   }
 
   @override
-  Future<void> closeLoop() => _channel.invokeMethod<void>('closeLoop');
+  Future<void> closeLoop([int? texture]) =>
+      _channel.invokeMethod<void>('closeLoop', texture);
+
+  @override
+  Future<VideoState?> videoState() async {
+    final state = await _channel.invokeMapMethod<String, Object?>('videoState');
+    return state == null
+        ? null
+        : (
+            ms: state['ms']! as int,
+            totalMs: state['total']! as int,
+            playing: state['playing']! as bool,
+            ended: state['ended']! as bool,
+          );
+  }
+
+  @override
+  Future<void> playVideo(bool playing) =>
+      _channel.invokeMethod<void>('playVideo', playing);
+
+  @override
+  Future<void> seekVideo(int ms) =>
+      _channel.invokeMethod<void>('seekVideo', ms);
+
+  @override
+  Future<bool> saveToPhone(String path, String name) async {
+    try {
+      return await _channel.invokeMethod<bool>('saveToPhone', {
+            'path': path,
+            'name': name,
+            // The gallery's folder.
+            'folder': AppConfig.name,
+          }) ??
+          false;
+    } on PlatformException catch (error) {
+      throw VideoExportException('${error.message}');
+    }
+  }
+
+  @override
+  Future<int?> filmLength(String path) =>
+      _channel.invokeMethod<int>('filmLength', path);
+
+  @override
+  Future<Uint8List?> filmFrame(String path, int ms) =>
+      _channel.invokeMethod<Uint8List>('filmFrame', {'path': path, 'ms': ms});
 }

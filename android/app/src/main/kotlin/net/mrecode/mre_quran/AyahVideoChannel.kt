@@ -3,7 +3,10 @@ package net.mrecode.mre_quran
 import android.content.Context
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import androidx.annotation.OptIn
+import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -15,22 +18,28 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.view.TextureRegistry
 import java.io.File
+import java.util.concurrent.Executors
 
 /**
- * Makes the ayah videos (D-271) and plays the background behind their preview,
- * silent and round and round.
+ * Makes the ayah videos (D-271), plays them and the backgrounds behind them,
+ * and saves them for the phone's other apps.
  */
 @OptIn(UnstableApi::class)
 class AyahVideoChannel(
     private val context: Context,
+    /** Saves a made video where the phone's other apps find it. */
+    private val gallery: VideoGallery,
     messenger: BinaryMessenger,
     private val textures: TextureRegistry,
 ) : MethodChannel.MethodCallHandler {
     private val channel = MethodChannel(messenger, "net.mrecode.mre_quran/ayah_video")
     private val exporter = AyahVideoExporter(context)
+    private val reader = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
     private var export: MethodChannel.Result? = null
     private var player: ExoPlayer? = null
     private var surface: TextureRegistry.SurfaceProducer? = null
+    private var opening: MethodChannel.Result? = null
 
     init {
         channel.setMethodCallHandler(this)
@@ -45,11 +54,27 @@ class AyahVideoChannel(
                 finish { it.error("cancelled", null, null) }
                 result.success(null)
             }
-            "openLoop" -> openLoop(call.arguments as String, result)
+            "openLoop" -> openLoop(call.arguments as Map<*, *>, result)
+            "filmLength" -> read(result) { FilmReader.length(call.arguments as String) }
+            "filmFrame" -> read(result) {
+                FilmReader.frame(call.argument<String>("path")!!, call.argument<Number>("ms")!!.toLong())
+            }
             "closeLoop" -> {
-                closeLoop()
+                closeLoop(call.arguments as Number?)
                 result.success(null)
             }
+            "videoState" -> result.success(state())
+            "playVideo" -> {
+                play(call.arguments as Boolean)
+                result.success(null)
+            }
+            "seekVideo" -> {
+                player?.seekTo((call.arguments as Number).toLong())
+                result.success(null)
+            }
+            "saveToPhone" -> gallery.save(
+                call.argument<String>("path")!!, call.argument<String>("name")!!, call.argument<String>("folder")!!, result,
+            )
             else -> result.notImplemented()
         }
     }
@@ -77,44 +102,84 @@ class AyahVideoChannel(
         }
     }
 
-    private fun openLoop(path: String, result: MethodChannel.Result) {
+    /** Gives what [from] reads, off the main thread. */
+    private fun read(result: MethodChannel.Result, from: () -> Any?) = reader.execute {
+        val read = from()
+        main.post { result.success(read) }
+    }
+
+    private fun openLoop(film: Map<*, *>, result: MethodChannel.Result) {
         closeLoop()
         val producer = textures.createSurfaceProducer()
         val exo = ExoPlayer.Builder(context).build()
         surface = producer
         player = exo
+        opening = result
         producer.setCallback(object : TextureRegistry.SurfaceProducer.Callback {
             override fun onSurfaceAvailable() = exo.setVideoSurface(producer.surface)
             override fun onSurfaceCleanup() = exo.setVideoSurface(null)
         })
-        var answered = false
         exo.addListener(object : Player.Listener {
             override fun onVideoSizeChanged(size: VideoSize) {
-                if (answered || size.width == 0) return
-                answered = true
+                val waiting = opening ?: return
+                if (player !== exo || size.width == 0) return
+                opening = null
                 producer.setSize(size.width, size.height)
                 exo.setVideoSurface(producer.surface)
-                result.success(mapOf("texture" to producer.id(), "width" to size.width, "height" to size.height))
+                waiting.success(mapOf("texture" to producer.id(), "width" to size.width, "height" to size.height))
             }
 
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-                if (answered) return
-                answered = true
-                result.error("failed", error.errorCodeName, null)
+                if (player !== exo) return
+                val waiting = opening ?: return
+                opening = null
+                waiting.error("failed", error.errorCodeName, null)
             }
         })
-        exo.volume = 0f
-        // Silent, so it takes the sound from no one, the recitation's either.
-        exo.trackSelectionParameters =
-            exo.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true).build()
-        exo.repeatMode = Player.REPEAT_MODE_ONE
+        if (film["sound"] as Boolean) {
+            // A video watched is heard: whatever else was playing gives way.
+            exo.setAudioAttributes(AudioAttributes.DEFAULT, true)
+            exo.setHandleAudioBecomingNoisy(true)
+        } else {
+            exo.volume = 0f
+            // Silent, so it takes the sound from no one, the recitation's either.
+            exo.trackSelectionParameters =
+                exo.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true).build()
+        }
+        exo.repeatMode = if (film["loop"] as Boolean) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
         exo.setVideoSurface(producer.surface)
-        exo.setMediaItem(MediaItem.fromUri(Uri.fromFile(File(path))))
+        // A file on the phone, or a background still on its way, played from where it is kept.
+        val path = film["path"] as String
+        val item = MediaItem.Builder().setUri(if (path.startsWith("https:")) Uri.parse(path) else Uri.fromFile(File(path)))
+        val end = (film["endMs"] as Number).toLong()
+        if (end > 0) item.setClippingConfiguration(clip((film["startMs"] as Number).toLong(), end))
+        exo.setMediaItem(item.build())
         exo.playWhenReady = true
         exo.prepare()
     }
 
-    private fun closeLoop() {
+    /** Where the video is, in milliseconds, and whether it is playing or over; null when none is open. */
+    private fun state(): Map<String, Any>? = player?.let {
+        mapOf(
+            "ms" to it.currentPosition.toInt(),
+            "total" to (it.duration.takeIf { ms -> ms != C.TIME_UNSET }?.toInt() ?: 0),
+            // Paused by a call or by headphones pulled out counts too.
+            "playing" to (it.playWhenReady && it.playbackState != Player.STATE_ENDED),
+            "ended" to (it.playbackState == Player.STATE_ENDED),
+        )
+    }
+
+    private fun play(playing: Boolean) {
+        val exo = player ?: return
+        if (playing && exo.playbackState == Player.STATE_ENDED) exo.seekTo(0)
+        exo.playWhenReady = playing
+    }
+
+    /** Closes the player of [texture], or whichever is open when it is null: a screen never closes another's. */
+    private fun closeLoop(texture: Number? = null) {
+        if (texture != null && surface?.id() != texture.toLong()) return
+        opening?.error("failed", "closed", null)
+        opening = null
         player?.release()
         player = null
         surface?.release()
@@ -126,5 +191,6 @@ class AyahVideoChannel(
         channel.setMethodCallHandler(null)
         exporter.cancel()
         closeLoop()
+        reader.shutdown()
     }
 }

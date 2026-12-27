@@ -47,6 +47,9 @@ class VideoLine(val picture: String, val left: Float, val top: Float, val endMs:
 /** A stretch of a recording. */
 class VideoVoicePart(val path: String, val startMs: Long, val endMs: Long)
 
+/** What is behind for a while: a picture, or a film from [startMs] to [endMs], where 0 is its end. */
+class VideoScene(val path: String, val isImage: Boolean, val startMs: Long, val endMs: Long)
+
 /** The sound of nature under the voices: what it is multiplied by, and how long it takes to come in and to go. */
 class VideoSound(val path: String, val gain: Double, val fadeMs: Double)
 
@@ -55,7 +58,7 @@ class VideoMotion(val settleMs: Double, val outMs: Double, val drop: Float, val 
 
 /** All an ayah video is made of. [still] is drawn over the background for the whole video: the shade and the names. */
 class AyahVideo(
-    val width: Int, val height: Int, val totalMs: Long, val background: String, val isImage: Boolean,
+    val width: Int, val height: Int, val totalMs: Long, val scenes: List<VideoScene>,
     val still: String, val lines: List<VideoLine>, val voices: List<VideoVoicePart>, val sounds: List<VideoSound>,
     val motion: VideoMotion, val output: String,
 ) {
@@ -68,8 +71,12 @@ class AyahVideo(
                 width = number(map, "width").toInt(),
                 height = number(map, "height").toInt(),
                 totalMs = number(map, "totalMs").toLong(),
-                background = map["background"] as String,
-                isImage = map["isImage"] as Boolean,
+                scenes = list(map, "scenes").map {
+                    VideoScene(
+                        it["path"] as String, it["isImage"] as Boolean, number(it, "startMs").toLong(),
+                        number(it, "endMs").toLong(),
+                    )
+                },
                 still = map["still"] as String,
                 lines = list(map, "lines").map { line ->
                     // Five numbers a letter: its left, top, right and bottom in the picture, and its time.
@@ -193,6 +200,10 @@ private class SoundLevel(private val sound: VideoSound, private val fromMs: Long
     }
 }
 
+/** A film or a recording from [startMs] to [endMs]. */
+fun clip(startMs: Long, endMs: Long): MediaItem.ClippingConfiguration =
+    MediaItem.ClippingConfiguration.Builder().setStartPositionMs(startMs).setEndPositionMs(endMs).build()
+
 /** Makes an ayah video into a file, one at a time. Call it on the main thread. */
 @OptIn(UnstableApi::class)
 class AyahVideoExporter(private val context: Context) {
@@ -202,24 +213,32 @@ class AyahVideoExporter(private val context: Context) {
     /** Makes [video]; [done] gets null, or what went wrong. */
     fun export(video: AyahVideo, progress: (Int) -> Unit, done: (ExportException?) -> Unit) {
         cancel()
-        val shown = MediaItem.Builder().setUri(Uri.fromFile(File(video.background)))
-            .apply { if (video.isImage) setImageDurationMs(video.totalMs) }.build()
         val fit: Effect =
             Presentation.createForWidthAndHeight(video.width, video.height, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
-        val background = EditedMediaItem.Builder(shown).setRemoveAudio(true)
-            // A picture has no length of its own: the Transformer refuses one without it here too.
-            .apply { if (video.isImage) setDurationUs(video.totalMs * 1000).setFrameRate(FRAME_RATE) }
-            .setEffects(Effects(emptyList(), listOf(fit))).build()
+        val scenes = video.scenes.map { scene ->
+            val shown = MediaItem.Builder().setUri(Uri.fromFile(File(scene.path)))
+            val length = scene.endMs - scene.startMs
+            if (scene.isImage) {
+                shown.setImageDurationMs(length).setMimeType(pictureType(scene.path))
+            } else if (length > 0) {
+                shown.setClippingConfiguration(clip(scene.startMs, scene.endMs))
+            }
+            EditedMediaItem.Builder(shown.build()).setRemoveAudio(true).setEffects(Effects(emptyList(), listOf(fit)))
+                // A picture has no length of its own: the Transformer refuses one without it here too.
+                .apply { if (scene.isImage) setDurationUs(length * 1000).setFrameRate(FRAME_RATE) }.build()
+        }
         val voices = video.voices.map {
-            val cut = MediaItem.ClippingConfiguration.Builder().setStartPositionMs(it.startMs).setEndPositionMs(it.endMs)
             EditedMediaItem.Builder(
-                MediaItem.Builder().setUri(Uri.fromFile(File(it.path))).setClippingConfiguration(cut.build()).build(),
+                MediaItem.Builder().setUri(Uri.fromFile(File(it.path)))
+                    .setClippingConfiguration(clip(it.startMs, it.endMs)).build(),
             ).build()
         }
         val sequences = listOf(EditedMediaItemSequence(voices)) +
             video.sounds.mapNotNull { rounds(it, video.totalMs) }.map { EditedMediaItemSequence(it) } +
-            EditedMediaItemSequence(listOf(background), /* isLooping= */ true)
+            EditedMediaItemSequence(scenes, /* isLooping= */ true)
         val composition = Composition.Builder(sequences).setEffects(Effects(emptyList(), listOf(OverlayEffect(ImmutableList.of(AyahOverlay(video))))))
+            // A film of the person's own shot in HDR, among pictures that are not.
+            .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
             .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL).build()
         val transformer = Transformer.Builder(context).setVideoMimeType(MimeTypes.VIDEO_H264)
             .setAudioMimeType(MimeTypes.AUDIO_AAC).addListener(object : Transformer.Listener {
@@ -244,6 +263,13 @@ class AyahVideoExporter(private val context: Context) {
         })
     }
 
+    /** What kind of picture the file holds, whatever its name says; without it the Transformer takes it for a film. */
+    private fun pictureType(path: String): String? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, bounds)
+        return bounds.outMimeType
+    }
+
     /** [sound] again and again until [totalMs]; null when the phone cannot read it: the video is made without it. */
     private fun rounds(sound: VideoSound, totalMs: Long): List<EditedMediaItem>? {
         val retriever = MediaMetadataRetriever()
@@ -257,7 +283,7 @@ class AyahVideoExporter(private val context: Context) {
         }
         if (length <= 0) return null
         return (0 until totalMs step length).map { from ->
-            val cut = MediaItem.ClippingConfiguration.Builder().setEndPositionMs(minOf(length, totalMs - from)).build()
+            val cut = clip(0, minOf(length, totalMs - from))
             val item = MediaItem.Builder().setUri(Uri.fromFile(File(sound.path))).setClippingConfiguration(cut).build()
             EditedMediaItem.Builder(item)
                 .setEffects(Effects(listOf(SoundLevel(sound, from, totalMs)), emptyList())).build()

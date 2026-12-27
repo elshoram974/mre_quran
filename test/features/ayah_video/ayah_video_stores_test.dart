@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/features/ayah_video/data/background_store.dart';
 import 'package:mre_quran/features/ayah_video/data/made_videos_store.dart';
 import 'package:mre_quran/features/ayah_video/domain/ayah_video.dart';
+import 'package:mre_quran/features/ayah_video/domain/own_clip.dart';
 import 'package:mre_quran/features/ayah_video/domain/video_background.dart';
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
 import 'package:mre_quran/features/quran_text/domain/ayah_range.dart';
@@ -128,14 +129,26 @@ void main() {
 
     test('a picture of the person is kept with the video', () async {
       final own = File('${home.path}/mine.jpg')..writeAsBytesSync([9, 9]);
+      final film = File('${home.path}/mine.mp4')..writeAsBytesSync([7]);
       await make(
-        design.copyWith(scene: OwnScene(own.path, isImage: true)),
+        design.copyWith(
+          scene: OwnScene([
+            OwnClip.picture(own.path),
+            OwnClip.film(film.path, lengthMs: 9000, startMs: 1000),
+            OwnClip.film(film.path, lengthMs: 9000, endMs: 4000),
+          ]),
+        ),
         DateTime(2026, 12, 3),
       );
       own.deleteSync();
       final scene = (await videos.all()).single.design.scene as OwnScene;
-      expect(File(scene.path).readAsBytesSync(), [9, 9]);
-      expect(scene.isImage, isTrue);
+      final [picture, first, second] = scene.clips;
+      expect(File(picture.path).readAsBytesSync(), [9, 9]);
+      expect(picture.isImage, isTrue);
+      // The film cut twice is one file, each cut kept.
+      expect(first.path, second.path);
+      expect((first.startMs, first.endMs), (1000, 9000));
+      expect((second.startMs, second.endMs), (0, 4000));
     });
   });
 }

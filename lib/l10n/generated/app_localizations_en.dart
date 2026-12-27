@@ -6494,10 +6494,99 @@ class AppLocalizationsEn extends AppLocalizations {
   String get videoAllBackgrounds => 'All backgrounds';
 
   @override
-  String get videoOwn => 'A photo or video of mine';
+  String get videoOwn => 'My photos and videos';
 
   @override
-  String get videoOwnChosen => 'The background is yours';
+  String get videoOwnChosen => 'From your phone';
+
+  @override
+  String get videoClipAdd => 'Add photos or videos';
+
+  @override
+  String get videoClipsHint =>
+      'Shown in order and repeated until the recitation ends. Press one to cut, move or remove it.';
+
+  @override
+  String videoClipFilm(String number) {
+    return 'Video $number';
+  }
+
+  @override
+  String videoClipPicture(String number) {
+    return 'Photo $number';
+  }
+
+  @override
+  String get videoClipStays => 'Photo stays';
+
+  @override
+  String get videoClipWhole =>
+      'Stays for the whole recitation. Add more to set how long each one stays.';
+
+  @override
+  String get videoClipCut => 'Part shown';
+
+  @override
+  String get videoClipEarlier => 'Move earlier';
+
+  @override
+  String get videoClipLater => 'Move later';
+
+  @override
+  String get videoClipRemove => 'Remove';
+
+  @override
+  String get videoClipUnread => 'Some of what you chose could not be read.';
+
+  @override
+  String get videoSave => 'Save';
+
+  @override
+  String get videoSaveToPhone => 'Save to phone';
+
+  @override
+  String get videoSavedToPhone => 'The video was saved to your phone';
+
+  @override
+  String get videoSaveFailed => 'The video could not be saved';
+
+  @override
+  String get videoFavourite => 'Add to favourites';
+
+  @override
+  String get videoUnfavourite => 'Remove from favourites';
+
+  @override
+  String get videoFavourites => 'Favourites';
+
+  @override
+  String get videoMineTitle => 'My videos';
+
+  @override
+  String get videoBackgroundsTitle => 'Backgrounds';
+
+  @override
+  String get videoNoneLeft => 'No videos';
+
+  @override
+  String get videoResume => 'Play the video';
+
+  @override
+  String get videoStopPlaying => 'Pause';
+
+  @override
+  String videoDownloading(String percent) {
+    return 'Downloading $percent%';
+  }
+
+  @override
+  String get videoOnPhone => 'On your phone';
+
+  @override
+  String get videoUseBackground => 'Use this background';
+
+  @override
+  String get videoBrowse => 'Watch the backgrounds';
 
   @override
   String get videoFitsAyahs => 'Ayahs that suit it';

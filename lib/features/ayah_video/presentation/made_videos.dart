@@ -1,27 +1,21 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
-import '../../../core/sharing/sharer.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
-import '../../../core/widgets/app_action_strip.dart';
 import '../../../core/widgets/app_confirm_sheet.dart';
 import '../../../core/widgets/app_section_header.dart';
-import '../../../core/widgets/app_sheet.dart';
-import '../../../core/widgets/app_sheet_title.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../quran_index/application/quran_metadata_provider.dart';
-import '../../recitation/data/reciters_catalogue.dart';
 import '../../recitation/presentation/recitation_storage_format.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/ayah_video_providers.dart';
 import '../domain/made_video.dart';
+import 'video_viewer_page.dart';
 import 'video_words.dart';
 
 /// Which ayahs [video] is of.
@@ -30,100 +24,6 @@ String _nameOf(BuildContext context, WidgetRef ref, MadeVideo video) {
   return metadata == null
       ? ''
       : videoRangeText(context, ref, metadata, video.design.range);
-}
-
-/// Opens what can be done with a video made before: share it, change it, or
-/// delete it.
-Future<void> showMadeVideo(BuildContext context, MadeVideo video) =>
-    AppSheet.show<void>(
-      context: context,
-      builder: (_) => _MadeVideoSheet(video),
-    );
-
-class _MadeVideoSheet extends ConsumerWidget {
-  const _MadeVideoSheet(this.video);
-
-  final MadeVideo video;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final digits = ref.watch(displayDigitsFormatterProvider);
-    final supported = ref.watch(videoSupportedProvider).value ?? false;
-    final reciter = RecitersCatalogue.byId(video.design.reciterId);
-    return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(
-        AppTokens.gutterCompact,
-        0,
-        AppTokens.gutterCompact,
-        AppTokens.sheetEndPadding,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppTokens.spaceMedium,
-        children: [
-          AppSheetTitle(
-            _nameOf(context, ref, video),
-            icon: Icons.movie_outlined,
-            subtitle: [
-              ?reciter?.name(l10n.localeName),
-              videoClock(ref, video.length),
-              formatStorageSize(l10n, video.bytes, digits),
-            ].join(' · '),
-          ),
-          Center(
-            child: SizedBox(
-              height: AppTokens.photoStripHeight,
-              child: _Still(video),
-            ),
-          ),
-          AppActionStrip(
-            actions: [
-              AppStripAction(
-                icon: Icons.share_outlined,
-                label: l10n.videoReshare,
-                onTap: () {
-                  final sharer = ref.read(sharerProvider);
-                  Navigator.of(context).pop();
-                  unawaited(sharer.shareVideo(video.path));
-                },
-              ),
-              if (supported)
-                AppStripAction(
-                  icon: Icons.tune_rounded,
-                  label: l10n.videoEdit,
-                  onTap: () {
-                    final router = GoRouter.of(context);
-                    Navigator.of(context).pop();
-                    unawaited(router.push(madeVideoLocation(video)));
-                  },
-                ),
-              AppStripAction(
-                icon: Icons.delete_outline,
-                label: l10n.videoDelete,
-                onTap: () async {
-                  final videos = ref.read(madeVideosProvider.notifier);
-                  final sure = await AppConfirmSheet.show(
-                    context: context,
-                    title: l10n.videoDeleteTitle,
-                    message: l10n.videoDeleteMessage,
-                    confirmLabel: l10n.videoDelete,
-                    cancelLabel: l10n.videoStop,
-                    icon: Icons.delete_outline,
-                    destructive: true,
-                  );
-                  if (!sure) return;
-                  await videos.delete(video.id);
-                  if (context.mounted) Navigator.of(context).pop();
-                },
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 /// Where the editor opens on [video].
@@ -178,8 +78,22 @@ class MadeVideosStrip extends ConsumerWidget {
         label: _nameOf(context, ref, videos[i]),
         child: GestureDetector(
           key: ValueKey('made-${videos[i].id}'),
-          onTap: () => showMadeVideo(context, videos[i]),
-          child: _Still(videos[i]),
+          onTap: () => watchVideos(context, madeId: videos[i].id),
+          child: Stack(
+            children: [
+              _Still(videos[i]),
+              if (videos[i].favourite)
+                const PositionedDirectional(
+                  top: AppTokens.spaceHairline,
+                  start: AppTokens.spaceHairline,
+                  child: Icon(
+                    Icons.star_rounded,
+                    color: AppPalette.videoInk,
+                    size: AppTokens.iconSmall,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     ),
@@ -217,7 +131,8 @@ class VideoStorageSection extends ConsumerWidget {
               videoClock(ref, video.length),
               formatStorageSize(l10n, video.bytes, digits),
             ].join(' · '),
-            onTap: () => showMadeVideo(context, video),
+            trailing: video.favourite ? const Icon(Icons.star_rounded) : null,
+            onTap: () => watchVideos(context, madeId: video.id),
           ),
           const SizedBox(height: AppTokens.spaceSmall),
         ],

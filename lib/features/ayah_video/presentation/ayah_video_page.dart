@@ -25,6 +25,7 @@ import '../application/ayah_video_providers.dart';
 import '../application/video_editor.dart';
 import '../application/video_maker.dart';
 import '../domain/ayah_video.dart';
+import '../data/video_exporter.dart';
 import '../domain/video_timeline.dart';
 import 'video_art.dart';
 import 'video_ayahs_tab.dart';
@@ -32,6 +33,7 @@ import 'video_background_tab.dart';
 import 'video_preview.dart';
 import 'video_sound_tab.dart';
 import 'video_style_tab.dart';
+import 'video_viewer_page.dart';
 import 'video_words.dart';
 
 enum _Tab { ayahs, background, sound, style }
@@ -103,32 +105,70 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
     );
   }
 
+  /// What the phone lays behind the words: [film] of the app's background, or
+  /// the person's clips.
+  List<SceneClip> _scenes(VideoScene scene, String film, int totalMs) =>
+      switch (scene) {
+        OfferedScene() => [(path: film, isImage: false, startMs: 0, endMs: 0)],
+        OwnScene(:final clips) => [
+          for (final clip in clips)
+            (
+              path: clip.path,
+              isImage: clip.isImage,
+              startMs: clip.isCut ? clip.startMs : 0,
+              endMs: clip.isImage
+                  // The only picture stays all along.
+                  ? (clips.length == 1 ? totalMs : clip.ms)
+                  : (clip.isCut ? clip.endMs : 0),
+            ),
+        ],
+      };
+
+  /// The video each design was made into here: a design with the person's own
+  /// clips is kept with their copies, so it no longer equals what made it.
+  final Map<AyahVideoDesign, String> _madeFrom = {};
+
+  /// Makes [design] into a video, or finds it made already, and shares it, or
+  /// saves it to the phone when [save].
   Future<void> _share({
     required AyahVideoDesign design,
     required VideoArt art,
     required String background,
     required List<NatureSound> sounds,
+    bool save = false,
   }) async {
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.maybeOf(context);
     final sharer = ref.read(sharerProvider);
+    final frame = ref.read(videoExporterProvider).filmFrame;
     // The screen may draw another while this one is being made.
     final own = art.copy();
     try {
       // The same video again is the one already made.
       final all = await ref.read(madeVideosProvider.future);
       final made =
-          all.where((video) => video.design == design).firstOrNull ??
+          all
+              .where(
+                (video) =>
+                    video.design == design || video.id == _madeFrom[design],
+              )
+              .firstOrNull ??
           await ref
               .read(videoMakerProvider.notifier)
               .make(
                 design: design,
                 timeline: own.timeline,
-                pictures: _ArtPictures(own, design.scene),
-                background: background,
+                pictures: _ArtPictures(own, design.scene, frame),
+                scenes: _scenes(design.scene, background, own.timeline.totalMs),
                 sounds: sounds,
               );
-      if (made != null) await sharer.shareVideo(made.path);
+      if (made == null) return;
+      _madeFrom[design] = made.id;
+      if (!save) {
+        await sharer.shareVideo(made.path);
+      } else if (mounted) {
+        await saveVideoToPhone(context, ref, made);
+      }
     } on Object catch (error, stack) {
       AppLogger.recovered(error, stack, 'ayah video');
       messenger?.showSnackBar(AppSnackBar(l10n.videoMakeFailed));
@@ -168,23 +208,27 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
         : null;
     final film = switch (design.scene) {
       OfferedScene(:final id) => ref.watch(backgroundFilmProvider(id)),
-      OwnScene(:final path) => AsyncData(path),
+      // The person's clips are already on the phone.
+      OwnScene() => const AsyncData(''),
     };
     // Null while one of them is still being unpacked.
     final sounds = ref.watch(natureSoundsProvider(design));
     final making = ref.watch(videoMakerProvider);
     final voiceFailed = timeline.hasError && !timeline.isLoading;
     final filmFailed = film.hasError && !film.isLoading;
-    final isPicture = switch (design.scene) {
-      OwnScene(:final isImage) => isImage,
-      OfferedScene() => false,
-    };
     final ready =
         art != null && film.hasValue && !film.isLoading && sounds != null;
 
     final preview = VideoPreview(
       scene: design.scene,
-      film: isPicture || film.isLoading ? null : film.value,
+      // A background still downloading plays from where it is kept.
+      film: switch (design.scene) {
+        OwnScene() => null,
+        OfferedScene(:final id) =>
+          film.hasValue && !film.isLoading
+              ? film.value
+              : ref.watch(backgroundAddressProvider(id)),
+      },
       art: art,
       sounds: sounds ?? const [],
       waiting: timeline.isLoading || film.isLoading,
@@ -255,25 +299,52 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
-              FilledButton.icon(
-                key: const ValueKey('videoShare'),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(AppTokens.playButton),
-                ),
-                onPressed: ready
-                    ? () => _share(
-                        design: design,
-                        art: art,
-                        background: film.value!,
-                        sounds: sounds,
-                      )
-                    : null,
-                icon: const Icon(Icons.ios_share_outlined),
-                label: Text(
-                  length == null
-                      ? l10n.videoShareWaiting
-                      : l10n.videoShare(videoClock(ref, length)),
-                ),
+              Row(
+                spacing: AppTokens.spaceSmall,
+                children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      key: const ValueKey('videoShare'),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(
+                          AppTokens.playButton,
+                        ),
+                      ),
+                      onPressed: ready
+                          ? () => _share(
+                              design: design,
+                              art: art,
+                              background: film.value!,
+                              sounds: sounds,
+                            )
+                          : null,
+                      icon: const Icon(Icons.ios_share_outlined),
+                      label: Text(
+                        length == null
+                            ? l10n.videoShareWaiting
+                            : l10n.videoShare(videoClock(ref, length)),
+                      ),
+                    ),
+                  ),
+                  IconButton.filledTonal(
+                    key: const ValueKey('videoSaveNew'),
+                    tooltip: l10n.videoSaveToPhone,
+                    constraints: const BoxConstraints(
+                      minWidth: AppTokens.playButton,
+                      minHeight: AppTokens.playButton,
+                    ),
+                    onPressed: ready
+                        ? () => _share(
+                            design: design,
+                            art: art,
+                            background: film.value!,
+                            sounds: sounds,
+                            save: true,
+                          )
+                        : null,
+                    icon: const Icon(Icons.download_outlined),
+                  ),
+                ],
               ),
             ],
           );
@@ -386,7 +457,9 @@ class _Making extends ConsumerWidget {
 
 /// The drawing as the pictures the phone makes the film of.
 class _ArtPictures implements VideoPictures {
-  const _ArtPictures(this.art, this.scene);
+  const _ArtPictures(this.art, this.scene, this.filmFrame);
+
+  final Future<Uint8List?> Function(String path, int ms) filmFrame;
 
   final VideoArt art;
   final VideoScene scene;
@@ -414,8 +487,15 @@ class _ArtPictures implements VideoPictures {
         OfferedScene(:final id) => await ui.ImmutableBuffer.fromAsset(
           AppAssets.videoStill(id),
         ),
-        OwnScene(:final path, isImage: true) =>
-          await ui.ImmutableBuffer.fromFilePath(path),
+        OwnScene(clips: [final first, ...]) when first.isImage =>
+          await ui.ImmutableBuffer.fromFilePath(first.path),
+        OwnScene(clips: [final first, ...]) => switch (await filmFrame(
+          first.path,
+          first.startMs,
+        )) {
+          final Uint8List jpeg => await ui.ImmutableBuffer.fromUint8List(jpeg),
+          null => null,
+        },
         OwnScene() => null,
       };
       if (buffer == null) return null;

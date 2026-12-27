@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -23,6 +25,7 @@ import 'package:mre_quran/features/ayah_video/domain/video_sound.dart';
 import 'package:mre_quran/features/ayah_video/domain/video_timeline.dart';
 import 'package:mre_quran/features/ayah_video/domain/word_times.dart';
 import 'package:mre_quran/features/ayah_video/presentation/ayah_video_page.dart';
+import 'package:mre_quran/features/ayah_video/presentation/video_viewer_page.dart';
 import 'package:mre_quran/features/quran_index/application/quran_metadata_provider.dart';
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
 import 'package:mre_quran/features/quran_text/application/quran_text_providers.dart';
@@ -73,13 +76,55 @@ class FakeVideoExporter implements VideoExporter {
   );
 
   @override
-  Future<VideoLoop> openLoop(String path) async {
+  Future<VideoLoop> openLoop(
+    String path, {
+    int startMs = 0,
+    int endMs = 0,
+    bool sound = false,
+    bool loop = true,
+  }) async {
     loops.add(path);
     throw const VideoExportException('no textures in a test');
   }
 
   @override
-  Future<void> closeLoop() async {}
+  Future<void> closeLoop([int? texture]) async {
+    if (texture != null) closed.add(texture);
+  }
+
+  /// The textures a screen gave up.
+  final List<int> closed = [];
+
+  /// What the player answers when asked where it is.
+  VideoState? state;
+
+  /// Every play and pause, and every place moved to.
+  final List<bool> plays = [];
+  final List<int> seeks = [];
+
+  /// What was saved to the phone, by name.
+  final List<String> saved = [];
+
+  @override
+  Future<VideoState?> videoState() async => state;
+
+  @override
+  Future<void> playVideo(bool playing) async => plays.add(playing);
+
+  @override
+  Future<void> seekVideo(int ms) async => seeks.add(ms);
+
+  @override
+  Future<bool> saveToPhone(String path, String name) async {
+    saved.add(name);
+    return true;
+  }
+
+  @override
+  Future<int?> filmLength(String path) async => 8000;
+
+  @override
+  Future<Uint8List?> filmFrame(String path, int ms) async => null;
 }
 
 /// A player that only remembers.
@@ -255,6 +300,13 @@ Future<AyahVideoHarness> pumpAyahVideo(
             GoRoute(
               path: AppRoute.ayahVideo.path,
               builder: (_, _) => AyahVideoPage(start: start),
+            ),
+            GoRoute(
+              path: AppRoute.ayahVideoWatch.path,
+              builder: (_, state) => VideoViewerPage(
+                madeId: state.uri.queryParameters['made'],
+                backgroundId: state.uri.queryParameters['background'],
+              ),
             ),
           ],
         ),

@@ -96,6 +96,20 @@ class VideoEditor extends AsyncNotifier<AyahVideoDesign> {
     );
   }
 
+  /// Puts one of the app's backgrounds back, when the person has taken all of
+  /// their own out.
+  Future<void> useOffered() async {
+    final key = (editionId: start.editionId, range: start.range);
+    final (all, here, matches) = await (
+      ref.read(videoBackgroundsProvider.future),
+      ref.read(downloadedBackgroundsProvider.future),
+      ref.read(videoMatchesProvider(key).future),
+    ).wait;
+    if (!ref.mounted) return;
+    final id = openingBackground(all, matches: matches, here: here.ids).id;
+    change((design) => overScene(design, OfferedScene(id), all));
+  }
+
   /// Changes the design to what [change] makes of it.
   void change(AyahVideoDesign Function(AyahVideoDesign design) change) {
     final now = state.value;

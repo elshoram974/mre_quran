@@ -78,6 +78,7 @@ const Set<AppRoute> _without = {
   AppRoute.listenCar,
   AppRoute.adhan,
   AppRoute.ayahVideo,
+  AppRoute.ayahVideoWatch,
 };
 
 String _path(AppRoute route) => switch (route) {

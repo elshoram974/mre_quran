@@ -20,6 +20,7 @@ class MadeVideosStore {
   static const String _film = 'video.mp4';
   static const String _still = 'still.png';
   static const String _design = 'design.json';
+  static const String _favourite = 'favourite';
 
   Future<Directory> _folder() async =>
       Directory('${(await _directory()).path}/ayah_videos');
@@ -34,8 +35,8 @@ class MadeVideosStore {
   }
 
   /// Keeps the finished film at [draft], made [at] from [design], with its
-  /// [still]. A picture or film of the person's own is kept with it, so the
-  /// video can still be changed when theirs is gone.
+  /// [still]. Pictures and films of the person's own are kept with it, so
+  /// the video can still be changed when theirs are gone.
   Future<MadeVideo> keep(
     String draft, {
     required AyahVideoDesign design,
@@ -47,10 +48,21 @@ class MadeVideosStore {
     await File('${folder.path}/$_still').writeAsBytes(still);
     var kept = design;
     if (design.scene case final OwnScene own) {
-      final dot = own.path.lastIndexOf('.');
-      final name = 'own${dot < 0 ? '' : own.path.substring(dot)}';
-      await File(own.path).copy('${folder.path}/$name');
-      kept = design.copyWith(scene: OwnScene(name, isImage: own.isImage));
+      // The same film cut twice is kept once.
+      final names = <String, String>{};
+      for (final clip in own.clips) {
+        if (names.containsKey(clip.path)) continue;
+        final file = clip.path.split(Platform.pathSeparator).last;
+        final dot = file.lastIndexOf('.');
+        final name = 'own${names.length}${dot < 0 ? '' : file.substring(dot)}';
+        names[clip.path] = name;
+        await File(clip.path).copy('${folder.path}/$name');
+      }
+      kept = design.copyWith(
+        scene: OwnScene([
+          for (final clip in own.clips) clip.at(names[clip.path]!),
+        ]),
+      );
     }
     // Last: a folder without it is not a video.
     await File('${folder.path}/$_design').writeAsString(
@@ -74,7 +86,11 @@ class MadeVideosStore {
       await for (final entry in folder.list())
         if (entry is Directory) ?await _read(entry),
     ];
-    return videos..sort((a, b) => b.madeAt.compareTo(a.madeAt));
+    return videos..sort(
+      (a, b) => a.favourite == b.favourite
+          ? b.madeAt.compareTo(a.madeAt)
+          : (a.favourite ? -1 : 1),
+    );
   }
 
   Future<MadeVideo?> _read(Directory folder) async {
@@ -93,7 +109,10 @@ class MadeVideosStore {
         if (read == null) return null;
         if (read.scene case final OwnScene own) {
           read = read.copyWith(
-            scene: OwnScene('${folder.path}/${own.path}', isImage: own.isImage),
+            scene: OwnScene([
+              for (final clip in own.clips)
+                clip.at('${folder.path}/${clip.path}'),
+            ]),
           );
         }
         var bytes = 0;
@@ -108,12 +127,23 @@ class MadeVideosStore {
           still: '${folder.path}/$_still',
           length: Duration(milliseconds: ms),
           bytes: bytes,
+          favourite: await File('${folder.path}/$_favourite').exists(),
         );
       }
     } on Object catch (error) {
       AppLogger.debug('A made video could not be read: ${error.runtimeType}');
     }
     return null;
+  }
+
+  /// Marks the video with id [id] as a favourite, or no longer.
+  Future<void> setFavourite(String id, {required bool favourite}) async {
+    final mark = File('${(await _folder()).path}/$id/$_favourite');
+    if (favourite) {
+      if (await mark.parent.exists()) await mark.create();
+    } else if (await mark.exists()) {
+      await mark.delete();
+    }
   }
 
   /// Takes the video with id [id] off the phone.

@@ -248,6 +248,12 @@ abstract final class AppTokens {
   /// The narrowest a card may be to put both ends of a range side by side.
   static const double rangeEndsWidth = 300;
 
+  /// The tile of one of the person's own pictures or films in a video.
+  static const double videoClipWidth = 72;
+
+  /// How tall that tile is, with its length under it.
+  static const double videoClipHeight = 140;
+
   /// The line height of ayahs written with all their marks.
   static const double quranLineHeight = 1.9;
 

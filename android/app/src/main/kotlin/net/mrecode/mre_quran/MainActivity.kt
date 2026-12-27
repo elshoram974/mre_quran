@@ -23,6 +23,7 @@ class MainActivity : AudioServiceActivity() {
     private var prayerAlarm: PrayerAlarmChannel? = null
     private var countSounds: CountSounds? = null
     private var ayahVideo: AyahVideoChannel? = null
+    private var videoGallery: VideoGallery? = null
 
     /** Whether this activity was made again from a saved state. */
     private var restored = false
@@ -91,7 +92,9 @@ class MainActivity : AudioServiceActivity() {
         DownloadsJobService.register(this, flutterEngine.dartExecutor.binaryMessenger)
         ScreenTurns(this, flutterEngine.dartExecutor.binaryMessenger)
         countSounds = CountSounds(applicationContext).also { it.register(flutterEngine.dartExecutor.binaryMessenger) }
-        ayahVideo = AyahVideoChannel(applicationContext, flutterEngine.dartExecutor.binaryMessenger, flutterEngine.renderer)
+        val gallery = VideoGallery(this).also { videoGallery = it }
+        ayahVideo =
+            AyahVideoChannel(applicationContext, gallery, flutterEngine.dartExecutor.binaryMessenger, flutterEngine.renderer)
         StartupTrace.mark(this, "engine")
         adhan = AdhanChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         // Takes the prayer alarms' channel over from SchedulingChannels, which
@@ -111,7 +114,15 @@ class MainActivity : AudioServiceActivity() {
         countSounds = null
         ayahVideo?.release()
         ayahVideo = null
+        videoGallery = null
         super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    @Deprecated("The activity is not a ComponentActivity's: there is no result API to use instead.")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (videoGallery?.picked(requestCode, data?.data.takeIf { resultCode == RESULT_OK }) == true) return
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

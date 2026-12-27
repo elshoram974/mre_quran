@@ -1,6 +1,7 @@
 import AVFoundation
 import CoreImage
 import Flutter
+import Photos
 import UIKit
 
 /// All an ayah video is made of, as Dart sends it (`VideoExporter.export`).
@@ -22,6 +23,14 @@ private struct AyahVideo {
     let lastMs: Double
   }
 
+  /// What is behind for a while: a picture, or a film from `startMs` to `endMs`, where 0 is its end.
+  struct Scene {
+    let path: String
+    let isImage: Bool
+    let startMs: Double
+    let endMs: Double
+  }
+
   struct Voice {
     let path: String
     let startMs: Double
@@ -30,8 +39,7 @@ private struct AyahVideo {
 
   let size: CGSize
   let totalMs: Double
-  let background: String
-  let isImage: Bool
+  let scenes: [Scene]
   let still: String
   let lines: [Line]
   let voices: [Voice]
@@ -47,8 +55,8 @@ private struct AyahVideo {
   init?(_ map: [String: Any]) {
     func number(_ key: String, _ from: [String: Any]) -> Double? { (from[key] as? NSNumber)?.doubleValue }
     guard let width = number("width", map), let height = number("height", map),
-      let totalMs = number("totalMs", map), let background = map["background"] as? String,
-      let isImage = map["isImage"] as? Bool, let still = map["still"] as? String,
+      let totalMs = number("totalMs", map), let scenes = map["scenes"] as? [[String: Any]],
+      let still = map["still"] as? String,
       let lines = map["lines"] as? [[String: Any]], let voices = map["voices"] as? [[String: Any]],
       let settleMs = number("settleMs", map), let outMs = number("outMs", map),
       let drop = number("drop", map), let fadeMs = number("fadeMs", map),
@@ -56,8 +64,12 @@ private struct AyahVideo {
     else { return nil }
     self.size = CGSize(width: width, height: height)
     self.totalMs = totalMs
-    self.background = background
-    self.isImage = isImage
+    self.scenes = scenes.compactMap { scene in
+      guard let path = scene["path"] as? String, let isImage = scene["isImage"] as? Bool,
+        let startMs = number("startMs", scene), let endMs = number("endMs", scene)
+      else { return nil }
+      return Scene(path: path, isImage: isImage, startMs: startMs, endMs: endMs)
+    }
     self.still = still
     self.settleMs = settleMs
     self.outMs = outMs
@@ -200,13 +212,40 @@ final class AyahVideoChannel: NSObject {
         self.session?.cancelExport()
         result(nil)
       case "openLoop":
-        self.openLoop(call.arguments as? String ?? "", result)
+        self.openLoop(call.arguments as? [String: Any] ?? [:], result)
+      case "filmLength":
+        Self.read(result) { FilmReader.length(call.arguments as? String ?? "") }
+      case "filmFrame":
+        let film = call.arguments as? [String: Any] ?? [:]
+        Self.read(result) {
+          FilmReader.frame(film["path"] as? String ?? "", at: (film["ms"] as? NSNumber)?.doubleValue ?? 0)
+            .map { FlutterStandardTypedData(bytes: $0) }
+        }
       case "closeLoop":
-        self.closeLoop()
+        self.closeLoop((call.arguments as? NSNumber)?.int64Value)
         result(nil)
+      case "videoState":
+        result(self.loop?.state)
+      case "playVideo":
+        self.loop?.play(call.arguments as? Bool ?? false)
+        result(nil)
+      case "seekVideo":
+        self.loop?.seek(Self.time((call.arguments as? NSNumber)?.doubleValue ?? 0))
+        result(nil)
+      case "saveToPhone":
+        let film = call.arguments as? [String: Any] ?? [:]
+        Self.save(film["path"] as? String ?? "", result)
       default:
         result(FlutterMethodNotImplemented)
       }
+    }
+  }
+
+  /// Gives what `from` reads, off the main thread.
+  private static func read(_ result: @escaping FlutterResult, _ from: @escaping () -> Any?) {
+    DispatchQueue.global(qos: .userInitiated).async {
+      let read = from()
+      DispatchQueue.main.async { result(read) }
     }
   }
 
@@ -265,19 +304,40 @@ final class AyahVideoChannel: NSObject {
     let composition = AVMutableComposition()
     let total = time(video.totalMs)
 
-    // The background goes round until the recitation ends.
-    let film = video.isImage ? clockFilm : URL(fileURLWithPath: video.background)
-    guard let film, let source = AVURLAsset(url: film).tracks(withMediaType: .video).first,
+    // What is behind goes round, one after the other, until the recitation ends. All on one track: a picture
+    // takes its time on it with the frames of a film that is never seen.
+    guard !video.scenes.isEmpty,
       let shown = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)
     else { throw failure }
-    let round = source.timeRange
-    guard round.duration > .zero else { throw failure }
-    shown.preferredTransform = source.preferredTransform
+    let films: [(source: AVAssetTrack, range: CMTimeRange)] = try video.scenes.map { scene in
+      let file = scene.isImage ? clockFilm : URL(fileURLWithPath: scene.path)
+      guard let file, let source = AVURLAsset(url: file).tracks(withMediaType: .video).first else { throw failure }
+      let wanted = scene.isImage
+        ? CMTimeRange(start: .zero, duration: time(scene.endMs - scene.startMs))
+        : scene.endMs > 0 ? CMTimeRange(start: time(scene.startMs), end: time(scene.endMs)) : source.timeRange
+      let range = scene.isImage ? wanted : wanted.intersection(source.timeRange)
+      guard range.duration > .zero, source.timeRange.duration > .zero else { throw failure }
+      return (source, range)
+    }
+    var turns: [(range: CMTimeRange, scene: Int, turn: CGAffineTransform)] = []
     var at = CMTime.zero
+    var next = 0
     while at < total {
-      let length = CMTimeMinimum(round.duration, total - at)
-      try shown.insertTimeRange(CMTimeRange(start: round.start, duration: length), of: source, at: at)
+      let index = next % films.count
+      let film = films[index]
+      let length = CMTimeMinimum(film.range.duration, total - at)
+      var filled = CMTime.zero
+      while filled < length {
+        // A picture's time may be longer than the film that keeps it.
+        let start = video.scenes[index].isImage ? film.source.timeRange.start : film.range.start + filled
+        let most = video.scenes[index].isImage ? film.source.timeRange.duration : length - filled
+        let piece = CMTimeMinimum(most, length - filled)
+        try shown.insertTimeRange(CMTimeRange(start: start, duration: piece), of: film.source, at: at + filled)
+        filled = filled + piece
+      }
+      turns.append((CMTimeRange(start: at, duration: length), index, film.source.preferredTransform))
       at = at + length
+      next += 1
     }
 
     // Two tracks in turn would let voices overlap; one keeps them in order.
@@ -323,13 +383,17 @@ final class AyahVideoChannel: NSObject {
 
     let overlay = AyahOverlay(video)
     let frame = CGRect(origin: .zero, size: video.size)
-    let picture = video.isImage
-      ? CIImage(contentsOf: URL(fileURLWithPath: video.background), options: [.applyOrientationProperty: true])
-        .map { filling(frame, with: $0) } : nil
-    if video.isImage && picture == nil { throw failure }
+    let pictures: [Int: CIImage] = Dictionary(
+      uniqueKeysWithValues: try video.scenes.enumerated().filter { $0.element.isImage }.map { index, scene in
+        guard let image = CIImage(contentsOf: URL(fileURLWithPath: scene.path), options: [.applyOrientationProperty: true])
+        else { throw failure }
+        return (index, filling(frame, with: image))
+      })
     let layout = AVMutableVideoComposition(asset: composition) { request in
-      let behind = picture ?? filling(frame, with: request.sourceImage)
-      let now = request.compositionTime.seconds * 1000
+      let seconds = request.compositionTime
+      let turn = turns.first { $0.range.containsTime(seconds) } ?? turns[turns.count - 1]
+      let behind = pictures[turn.scene] ?? filling(frame, with: upright(request.sourceImage, turn.turn))
+      let now = seconds.seconds * 1000
       let whole = overlay.image(at: now)?.composited(over: behind) ?? behind
       request.finish(with: whole.cropped(to: frame), context: nil)
     }
@@ -353,6 +417,14 @@ final class AyahVideoChannel: NSObject {
     return session
   }
 
+  /// A film's frame as the phone that filmed it held it. The track is given no turn of its own, as its films may
+  /// each be held another way.
+  private static func upright(_ image: CIImage, _ turn: CGAffineTransform) -> CIImage {
+    // `turn` counts down from the top; Core Image counts up from the bottom.
+    let flip = CGAffineTransform(scaleX: 1, y: -1)
+    return image.transformed(by: flip.concatenating(turn).concatenating(flip))
+  }
+
   /// `image` as large as fills `frame`, from its middle.
   private static func filling(_ frame: CGRect, with image: CIImage) -> CIImage {
     let extent = image.extent
@@ -363,28 +435,81 @@ final class AyahVideoChannel: NSObject {
     return moved.cropped(to: frame)
   }
 
-  private func openLoop(_ path: String, _ result: @escaping FlutterResult) {
+  /// Puts the video at `path` in the photo library, asking only to add to it.
+  private static func save(_ path: String, _ result: @escaping FlutterResult) {
+    PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+      guard status == .authorized || status == .limited else {
+        return DispatchQueue.main.async { result(FlutterError(code: "failed", message: "denied", details: nil)) }
+      }
+      PHPhotoLibrary.shared().performChanges({
+        PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: URL(fileURLWithPath: path))
+      }) { saved, _ in
+        DispatchQueue.main.async {
+          result(saved ? true : FlutterError(code: "failed", message: "save", details: nil))
+        }
+      }
+    }
+  }
+
+  private func openLoop(_ film: [String: Any], _ result: @escaping FlutterResult) {
     closeLoop()
-    guard let textures, let loop = LoopTexture(path: path, textures: textures) else {
+    let start = (film["startMs"] as? NSNumber)?.doubleValue ?? 0
+    let end = (film["endMs"] as? NSNumber)?.doubleValue ?? 0
+    let part = end > 0 ? CMTimeRange(start: Self.time(start), end: Self.time(end)) : CMTimeRange.invalid
+    let path = film["path"] as? String ?? ""
+    let url = path.hasPrefix("https:") ? URL(string: path) : URL(fileURLWithPath: path)
+    let sound = film["sound"] as? Bool ?? false
+    if sound {
+      // Heard with the silent switch on, as the recitation is.
+      try? AVAudioSession.sharedInstance().setCategory(.playback)
+      try? AVAudioSession.sharedInstance().setActive(true)
+    }
+    guard let textures, let url,
+      let loop = LoopTexture(url: url, part: part, sound: sound, repeats: film["loop"] as? Bool ?? true, textures: textures)
+    else {
       return result(FlutterError(code: "failed", message: "loop", details: nil))
     }
     self.loop = loop
     result(["texture": loop.id, "width": loop.size.width, "height": loop.size.height])
   }
 
-  private func closeLoop() {
+  /// Closes the player of `texture`, or whichever is open when it is nil: a screen never closes another's.
+  private func closeLoop(_ texture: Int64? = nil) {
+    if let texture, loop?.id != texture { return }
     loop?.close()
     loop = nil
   }
 }
 
-/// A film that plays into a Flutter texture without an end or a sound.
+/// Reads a film of the person's own.
+private enum FilmReader {
+  /// How long the film at `path` is, in milliseconds; nil when it holds no picture the phone can read.
+  static func length(_ path: String) -> Int? {
+    let asset = AVURLAsset(url: URL(fileURLWithPath: path))
+    guard !asset.tracks(withMediaType: .video).isEmpty, asset.duration.seconds.isFinite else { return nil }
+    return Int(asset.duration.seconds * 1000)
+  }
+
+  /// The film at `path` as it is at `ms`, a JPEG no larger than a tile needs.
+  static func frame(_ path: String, at ms: Double) -> Data? {
+    let reader = AVAssetImageGenerator(asset: AVURLAsset(url: URL(fileURLWithPath: path)))
+    reader.appliesPreferredTrackTransform = true
+    reader.maximumSize = CGSize(width: 480, height: 480)
+    let time = CMTime(value: CMTimeValue(ms.rounded()), timescale: 1000)
+    guard let image = try? reader.copyCGImage(at: time, actualTime: nil) else { return nil }
+    return UIImage(cgImage: image).jpegData(compressionQuality: 0.8)
+  }
+}
+
+/// A film that plays into a Flutter texture.
 private final class LoopTexture: NSObject, FlutterTexture {
   private(set) var id: Int64 = 0
   let size: CGSize
 
   private let player: AVQueuePlayer
-  private let looper: AVPlayerLooper
+  private var looper: AVPlayerLooper?
+  private var ended = false
+  private var over: NSObjectProtocol?
   private let textures: FlutterTextureRegistry
   private let format: [String: Any] = [
     kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
@@ -395,8 +520,8 @@ private final class LoopTexture: NSObject, FlutterTexture {
   private var frame: CVPixelBuffer?
   private let lock = NSLock()
 
-  init?(path: String, textures: FlutterTextureRegistry) {
-    let asset = AVURLAsset(url: URL(fileURLWithPath: path))
+  init?(url: URL, part: CMTimeRange, sound: Bool, repeats: Bool, textures: FlutterTextureRegistry) {
+    let asset = AVURLAsset(url: url)
     guard let track = asset.tracks(withMediaType: .video).first else { return nil }
     let drawn = track.naturalSize.applying(track.preferredTransform)
     size = CGSize(width: abs(drawn.width), height: abs(drawn.height))
@@ -405,14 +530,45 @@ private final class LoopTexture: NSObject, FlutterTexture {
     // Upright, as the phone that filmed it held it.
     item.videoComposition = AVVideoComposition(propertiesOf: asset)
     player = AVQueuePlayer()
-    player.isMuted = true
-    looper = AVPlayerLooper(player: player, templateItem: item)
+    player.isMuted = !sound
+    if repeats {
+      looper = AVPlayerLooper(player: player, templateItem: item, timeRange: part)
+    } else {
+      player.actionAtItemEnd = .pause
+      player.insert(item, after: nil)
+    }
     super.init()
+    if !repeats {
+      over = NotificationCenter.default.addObserver(
+        forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main
+      ) { [weak self] _ in self?.ended = true }
+    }
     id = textures.register(self)
     let link = CADisplayLink(target: Weak(self), selector: #selector(Weak.tick))
     link.add(to: .main, forMode: .common)
     self.link = link
     player.play()
+  }
+
+  var state: [String: Any] {
+    let now = player.currentTime().seconds
+    let total = player.currentItem?.duration.seconds ?? 0
+    return [
+      "ms": now.isFinite ? Int(now * 1000) : 0,
+      "total": total.isFinite ? Int(total * 1000) : 0,
+      "playing": !ended && player.timeControlStatus != .paused,
+      "ended": ended,
+    ]
+  }
+
+  func play(_ playing: Bool) {
+    if playing && ended { seek(.zero) }
+    if playing { player.play() } else { player.pause() }
+  }
+
+  func seek(_ time: CMTime) {
+    ended = false
+    player.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero)
   }
 
   /// A display link holds its target; this lets the texture go all the same.
@@ -452,7 +608,8 @@ private final class LoopTexture: NSObject, FlutterTexture {
   func close() {
     link?.invalidate()
     link = nil
-    looper.disableLooping()
+    looper?.disableLooping()
+    if let over { NotificationCenter.default.removeObserver(over) }
     player.pause()
     textures.unregisterTexture(id)
   }

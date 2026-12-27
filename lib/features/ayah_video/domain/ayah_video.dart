@@ -2,6 +2,7 @@ import 'package:meta/meta.dart';
 
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../quran_text/domain/ayah_range.dart';
+import 'own_clip.dart';
 import 'video_sound.dart';
 
 /// What lies behind the ayahs of a video.
@@ -11,12 +12,14 @@ sealed class VideoScene {
   /// Reads what [toJson] wrote; null when it is not that.
   static VideoScene? fromJson(Object? json) => switch (json) {
     {'background': final String id} => OfferedScene(id),
-    {'own': final String path, 'image': final bool isImage} => OwnScene(
-      path,
-      isImage: isImage,
-    ),
+    {'own': final List<Object?> clips} => _own([
+      for (final clip in clips) ?OwnClip.fromJson(clip),
+    ]),
     _ => null,
   };
+
+  static OwnScene? _own(List<OwnClip> clips) =>
+      clips.isEmpty ? null : OwnScene(clips);
 
   /// The scene to keep with a saved video.
   Map<String, Object?> toJson();
@@ -41,27 +44,43 @@ class OfferedScene extends VideoScene {
   int get hashCode => id.hashCode;
 }
 
-/// A picture or a film of the person's own.
+/// Pictures and films of the person's own, one after the other, and round
+/// again until the recitation ends.
 @immutable
 class OwnScene extends VideoScene {
-  /// Creates the scene of the file at [path].
-  const OwnScene(this.path, {required this.isImage});
+  /// Creates the scene of [clips], which has one at least.
+  const OwnScene(this.clips);
 
-  /// The file. For a saved video, its name in the video's own folder.
-  final String path;
+  /// What is shown, in order.
+  final List<OwnClip> clips;
 
-  /// Whether it is a picture that stands still.
-  final bool isImage;
+  /// How long they take before they start again.
+  int get roundMs => clips.fold(0, (sum, clip) => sum + clip.ms);
+
+  /// The place in [clips] of the one shown [ms] into the video.
+  int indexAt(num ms) {
+    if (clips.length == 1) return 0;
+    var left = ms % roundMs;
+    for (final (i, clip) in clips.indexed) {
+      left -= clip.ms;
+      if (left < 0) return i;
+    }
+    return clips.length - 1;
+  }
 
   @override
-  Map<String, Object?> toJson() => {'own': path, 'image': isImage};
+  Map<String, Object?> toJson() => {
+    'own': [for (final clip in clips) clip.toJson()],
+  };
 
   @override
   bool operator ==(Object other) =>
-      other is OwnScene && other.path == path && other.isImage == isImage;
+      other is OwnScene &&
+      other.clips.length == clips.length &&
+      other.clips.indexed.every((at) => at.$2 == clips[at.$1]);
 
   @override
-  int get hashCode => Object.hash(path, isImage);
+  int get hashCode => Object.hashAll(clips);
 }
 
 /// The colour the ayahs are written in.

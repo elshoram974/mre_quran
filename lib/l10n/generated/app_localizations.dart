@@ -10582,14 +10582,176 @@ abstract class AppLocalizations {
   /// No description provided for @videoOwn.
   ///
   /// In en, this message translates to:
-  /// **'A photo or video of mine'**
+  /// **'My photos and videos'**
   String get videoOwn;
 
   /// No description provided for @videoOwnChosen.
   ///
   /// In en, this message translates to:
-  /// **'The background is yours'**
+  /// **'From your phone'**
   String get videoOwnChosen;
+
+  /// No description provided for @videoClipAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photos or videos'**
+  String get videoClipAdd;
+
+  /// No description provided for @videoClipsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown in order and repeated until the recitation ends. Press one to cut, move or remove it.'**
+  String get videoClipsHint;
+
+  /// No description provided for @videoClipFilm.
+  ///
+  /// In en, this message translates to:
+  /// **'Video {number}'**
+  String videoClipFilm(String number);
+
+  /// No description provided for @videoClipPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo {number}'**
+  String videoClipPicture(String number);
+
+  /// No description provided for @videoClipStays.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo stays'**
+  String get videoClipStays;
+
+  /// No description provided for @videoClipWhole.
+  ///
+  /// In en, this message translates to:
+  /// **'Stays for the whole recitation. Add more to set how long each one stays.'**
+  String get videoClipWhole;
+
+  /// No description provided for @videoClipCut.
+  ///
+  /// In en, this message translates to:
+  /// **'Part shown'**
+  String get videoClipCut;
+
+  /// No description provided for @videoClipEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Move earlier'**
+  String get videoClipEarlier;
+
+  /// No description provided for @videoClipLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Move later'**
+  String get videoClipLater;
+
+  /// No description provided for @videoClipRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get videoClipRemove;
+
+  /// No description provided for @videoClipUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Some of what you chose could not be read.'**
+  String get videoClipUnread;
+
+  /// No description provided for @videoSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get videoSave;
+
+  /// No description provided for @videoSaveToPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to phone'**
+  String get videoSaveToPhone;
+
+  /// No description provided for @videoSavedToPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'The video was saved to your phone'**
+  String get videoSavedToPhone;
+
+  /// No description provided for @videoSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The video could not be saved'**
+  String get videoSaveFailed;
+
+  /// No description provided for @videoFavourite.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to favourites'**
+  String get videoFavourite;
+
+  /// No description provided for @videoUnfavourite.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from favourites'**
+  String get videoUnfavourite;
+
+  /// No description provided for @videoFavourites.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourites'**
+  String get videoFavourites;
+
+  /// No description provided for @videoMineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My videos'**
+  String get videoMineTitle;
+
+  /// No description provided for @videoBackgroundsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Backgrounds'**
+  String get videoBackgroundsTitle;
+
+  /// No description provided for @videoNoneLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'No videos'**
+  String get videoNoneLeft;
+
+  /// No description provided for @videoResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Play the video'**
+  String get videoResume;
+
+  /// No description provided for @videoStopPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get videoStopPlaying;
+
+  /// No description provided for @videoDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading {percent}%'**
+  String videoDownloading(String percent);
+
+  /// No description provided for @videoOnPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'On your phone'**
+  String get videoOnPhone;
+
+  /// No description provided for @videoUseBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this background'**
+  String get videoUseBackground;
+
+  /// No description provided for @videoBrowse.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch the backgrounds'**
+  String get videoBrowse;
 
   /// No description provided for @videoFitsAyahs.
   ///

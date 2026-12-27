@@ -22,4 +22,7 @@ typedef MadeVideo = ({
 
   /// The room it takes, with its still.
   int bytes,
+
+  /// Whether the person marked it, to find it first.
+  bool favourite,
 });

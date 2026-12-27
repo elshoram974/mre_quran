@@ -19,10 +19,12 @@ import '../../recitation/presentation/recitation_storage_format.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/ayah_video_providers.dart';
 import '../application/video_editor.dart';
+import '../application/video_favourites.dart';
 import '../application/video_matches.dart';
-import '../data/own_scene_picker.dart';
 import '../domain/ayah_video.dart';
 import '../domain/video_background.dart';
+import 'video_own_clips.dart';
+import 'video_viewer_page.dart';
 import 'video_words.dart';
 
 /// How wide a background's tile is.
@@ -117,16 +119,15 @@ class VideoBackgroundTab extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: AppTokens.spaceMedium),
-        AppTileCard(
-          key: const ValueKey('videoOwn'),
-          icon: Icons.add_photo_alternate_outlined,
-          title: l10n.videoOwn,
-          subtitle: chosen == null ? l10n.videoOwnChosen : null,
-          onTap: () async {
-            final own = await ref.read(ownScenePickerProvider)();
-            if (own != null) editor.change((d) => d.copyWith(scene: own));
-          },
-        ),
+        if (design.scene case OwnScene(:final clips))
+          VideoOwnClips(start: start, clips: clips)
+        else
+          AppTileCard(
+            key: const ValueKey('videoOwn'),
+            icon: Icons.add_photo_alternate_outlined,
+            title: l10n.videoOwn,
+            onTap: () => addOwnClips(context, ref, start),
+          ),
         if (suits.isNotEmpty && text != null) ...[
           const SizedBox(height: AppTokens.spaceMedium),
           AppSectionHeader(title: l10n.videoFitsAyahs),
@@ -186,6 +187,17 @@ class _Backgrounds extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final all = ref.watch(videoBackgroundsProvider).value ?? const [];
+    final marked =
+        ref.watch(favouriteBackgroundsProvider).value ?? const <String>[];
+    final favourites = [
+      for (final id in marked) ...all.where((b) => b.id == id),
+    ];
+    // Watched one after the other, from [id]; one taken there closes the list.
+    Future<void> watch(String id) async {
+      final taken = await watchVideos(context, backgroundId: id);
+      if (taken != null && context.mounted) Navigator.of(context).pop(taken);
+    }
+
     const gutter = EdgeInsetsDirectional.symmetric(
       horizontal: AppTokens.gutterCompact,
     );
@@ -201,11 +213,29 @@ class _Backgrounds extends ConsumerWidget {
             ),
           ),
         ),
+        if (all.isNotEmpty)
+          Padding(
+            padding: gutter,
+            child: AppTileCard(
+              key: const ValueKey('videoBrowse'),
+              icon: Icons.play_circle_outline_rounded,
+              title: context.l10n.videoBrowse,
+              onTap: () => watch(chosen ?? all.first.id),
+            ),
+          ),
         Expanded(
           child: CustomScrollView(
             controller: scroll,
             slivers: [
-              for (final section in VideoSection.values) ...[
+              for (final (title, group) in [
+                if (favourites.isNotEmpty)
+                  (context.l10n.videoFavourites, favourites),
+                for (final section in VideoSection.values)
+                  (
+                    context.sectionName(section),
+                    all.where((b) => b.section == section).toList(),
+                  ),
+              ]) ...[
                 SliverPadding(
                   padding: gutter,
                   sliver: SliverToBoxAdapter(
@@ -213,9 +243,7 @@ class _Backgrounds extends ConsumerWidget {
                       padding: const EdgeInsetsDirectional.only(
                         top: AppTokens.spaceLarge,
                       ),
-                      child: AppSectionHeader(
-                        title: context.sectionName(section),
-                      ),
+                      child: AppSectionHeader(title: title),
                     ),
                   ),
                 ),
@@ -227,13 +255,13 @@ class _Backgrounds extends ConsumerWidget {
                     crossAxisSpacing: AppTokens.spaceSmall,
                     childAspectRatio: 1 / _tileShape,
                     children: [
-                      for (final (i, background)
-                          in all.where((b) => b.section == section).indexed)
+                      for (final background in group)
                         VideoBackgroundTile(
                           background: background,
-                          number: i + 1,
+                          number: _numberOf(all, background),
                           chosen: background.id == chosen,
                           onTap: () => Navigator.of(context).pop(background.id),
+                          onLongPress: () => watch(background.id),
                         ),
                     ],
                   ),
@@ -264,6 +292,7 @@ class VideoBackgroundTile extends ConsumerWidget {
     required this.number,
     required this.chosen,
     required this.onTap,
+    this.onLongPress,
   });
 
   /// The background.
@@ -277,6 +306,9 @@ class VideoBackgroundTile extends ConsumerWidget {
 
   /// Chooses it.
   final VoidCallback onTap;
+
+  /// Watches it.
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -321,6 +353,7 @@ class VideoBackgroundTile extends ConsumerWidget {
           fit: BoxFit.cover,
           child: InkWell(
             onTap: onTap,
+            onLongPress: onLongPress,
             child: Padding(
               padding: const EdgeInsetsDirectional.all(AppTokens.tagGap),
               child: Align(

@@ -10,6 +10,7 @@ import '../core/theme/app_tokens.dart';
 import '../core/widgets/app_pin_map.dart';
 import '../features/ayah_video/application/video_editor.dart';
 import '../features/ayah_video/presentation/ayah_video_page.dart';
+import '../features/ayah_video/presentation/video_viewer_page.dart';
 import '../features/quran_text/domain/ayah_range.dart';
 import '../features/mushaf/domain/mushaf_edition.dart';
 import '../features/quran_index/domain/quran_metadata.dart';
@@ -166,6 +167,23 @@ final routerProvider = Provider<GoRouter>((ref) {
           context,
           state,
           AyahVideoPage(start: _videoStart(state.uri)!),
+          player: false,
+        ),
+      ),
+      GoRoute(
+        path: AppRoute.ayahVideoWatch.path,
+        redirect: (context, state) =>
+            state.uri.queryParameters.containsKey('made') ||
+                state.uri.queryParameters.containsKey('background')
+            ? null
+            : AppRoute.reader.path,
+        pageBuilder: (context, state) => _page(
+          context,
+          state,
+          VideoViewerPage(
+            madeId: state.uri.queryParameters['made'],
+            backgroundId: state.uri.queryParameters['background'],
+          ),
           player: false,
         ),
       ),
@@ -701,6 +719,13 @@ String ayahVideoLocation({
   ).toString();
 }
 
+/// Where the videos made before are watched, from the one with id [madeId],
+/// or the backgrounds, from the one with id [backgroundId].
+String ayahVideoWatchLocation({String? madeId, String? backgroundId}) => Uri(
+  path: AppRoute.ayahVideoWatch.path,
+  queryParameters: {'made': ?madeId, 'background': ?backgroundId},
+).toString();
+
 /// What [ayahVideoLocation] wrote; null when it is not that.
 VideoStart? _videoStart(Uri uri) {
   AyahRef? at(String key) {
@@ -765,6 +790,9 @@ enum AppRoute {
   listenPlaylist('/listen/playlists/:id'),
   listenCar('/listen/car'),
   ayahVideo('/ayah-video'),
+
+  /// The videos made, or the backgrounds, one after the other.
+  ayahVideoWatch('/ayah-video/watch'),
   tools('/tools'),
   teaching('/tools/teaching'),
   teachingSurah('/tools/teaching/:surah'),

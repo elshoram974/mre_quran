@@ -58,7 +58,7 @@ class VideoMaker extends Notifier<double?> {
     required AyahVideoDesign design,
     required VideoTimeline timeline,
     required VideoPictures pictures,
-    required String background,
+    required List<SceneClip> scenes,
     required List<NatureSound> sounds,
   }) async {
     if (_making) return null;
@@ -91,11 +91,7 @@ class VideoMaker extends Notifier<double?> {
       if (_stopped || !ref.mounted) return null;
       await exporter.export(
         (
-          background: background,
-          isImage: switch (design.scene) {
-            OwnScene(:final isImage) => isImage,
-            OfferedScene() => false,
-          },
+          scenes: scenes,
           still: still.path,
           lines: lines,
           voices: timeline.parts,

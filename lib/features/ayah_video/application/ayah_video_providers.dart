@@ -6,6 +6,7 @@ import 'package:meta/meta.dart';
 
 import '../domain/ayah_video.dart';
 import '../../../core/assets/app_assets.dart';
+import '../../../core/config/app_config.dart';
 import '../../mushaf/domain/mushaf_edition.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../quran_text/application/ayah_texts_provider.dart';
@@ -38,6 +39,12 @@ final videoExporterProvider = Provider<VideoExporter>(
 final videoSupportedProvider = FutureProvider<bool>(
   (ref) => ref.watch(videoExporterProvider).isSupported(),
 );
+
+/// A film of the person's own as it is at a moment, for its tile.
+final filmFrameProvider = FutureProvider.autoDispose
+    .family<Uint8List?, ({String path, int ms})>(
+      (ref, at) => ref.watch(videoExporterProvider).filmFrame(at.path, at.ms),
+    );
 
 /// The sound of the preview. Tests override it.
 final previewSoundProvider = Provider.autoDispose<PreviewSound>((ref) {
@@ -147,6 +154,20 @@ class BackgroundProgress extends Notifier<double?> {
   /// Sets how far it has come; null when it is over.
   void told(double? progress) => state = progress;
 }
+
+/// Where a background is kept, to play it from there while it downloads; null
+/// when it is not downloading, so one on the phone never uses the network.
+final backgroundAddressProvider = Provider.autoDispose.family<String?, String>((
+  ref,
+  id,
+) {
+  if (!ref.watch(backgroundProgressProvider(id).select((at) => at != null))) {
+    return null;
+  }
+  final all = ref.watch(videoBackgroundsProvider).value ?? const [];
+  final path = all.where((b) => b.id == id).firstOrNull?.path;
+  return path == null ? null : '${AppConfig.mediaBase}$path';
+});
 
 /// The path of a background's film, downloaded when it is not on the phone.
 /// Fails with a [BackgroundUnavailable].
@@ -342,10 +363,19 @@ final madeVideosProvider =
       MadeVideosNotifier.new,
     );
 
-/// Lists the made videos and deletes them.
+/// Lists the made videos, marks and deletes them.
 class MadeVideosNotifier extends AsyncNotifier<List<MadeVideo>> {
   @override
   Future<List<MadeVideo>> build() => ref.watch(madeVideosStoreProvider).all();
+
+  /// Marks the video with id [id] as a favourite, or no longer.
+  Future<void> setFavourite(String id, {required bool favourite}) async {
+    await ref
+        .read(madeVideosStoreProvider)
+        .setFavourite(id, favourite: favourite);
+    ref.invalidateSelf();
+    await future;
+  }
 
   /// Takes the video with id [id] off the phone.
   Future<void> delete(String id) async {

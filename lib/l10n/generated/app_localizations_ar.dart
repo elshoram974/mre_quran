@@ -6478,10 +6478,99 @@ class AppLocalizationsAr extends AppLocalizations {
   String get videoAllBackgrounds => 'كل الخلفيات';
 
   @override
-  String get videoOwn => 'صورة أو فيديو من هاتفي';
+  String get videoOwn => 'صور وفيديوهات من هاتفي';
 
   @override
-  String get videoOwnChosen => 'الخلفية من هاتفك';
+  String get videoOwnChosen => 'من هاتفك';
+
+  @override
+  String get videoClipAdd => 'أضف صورًا أو فيديوهات';
+
+  @override
+  String get videoClipsHint =>
+      'تظهر بالترتيب وتتكرر حتى تنتهي التلاوة. اضغط على أي واحدة لقصها أو نقلها أو إزالتها.';
+
+  @override
+  String videoClipFilm(String number) {
+    return 'فيديو $number';
+  }
+
+  @override
+  String videoClipPicture(String number) {
+    return 'صورة $number';
+  }
+
+  @override
+  String get videoClipStays => 'مدة ظهور الصورة';
+
+  @override
+  String get videoClipWhole =>
+      'تظهر طوال التلاوة. أضف غيرها لتحدد مدة كل واحدة.';
+
+  @override
+  String get videoClipCut => 'الجزء المعروض';
+
+  @override
+  String get videoClipEarlier => 'قدّمها';
+
+  @override
+  String get videoClipLater => 'أخّرها';
+
+  @override
+  String get videoClipRemove => 'إزالة';
+
+  @override
+  String get videoClipUnread => 'تعذّرت قراءة بعض ما اخترته.';
+
+  @override
+  String get videoSave => 'حفظ';
+
+  @override
+  String get videoSaveToPhone => 'حفظ في الهاتف';
+
+  @override
+  String get videoSavedToPhone => 'حُفظ الفيديو في هاتفك';
+
+  @override
+  String get videoSaveFailed => 'تعذّر حفظ الفيديو';
+
+  @override
+  String get videoFavourite => 'أضف إلى المفضلة';
+
+  @override
+  String get videoUnfavourite => 'إزالة من المفضلة';
+
+  @override
+  String get videoFavourites => 'المفضلة';
+
+  @override
+  String get videoMineTitle => 'فيديوهاتي';
+
+  @override
+  String get videoBackgroundsTitle => 'الخلفيات';
+
+  @override
+  String get videoNoneLeft => 'لا توجد فيديوهات';
+
+  @override
+  String get videoResume => 'تشغيل الفيديو';
+
+  @override
+  String get videoStopPlaying => 'إيقاف مؤقت';
+
+  @override
+  String videoDownloading(String percent) {
+    return 'يجري التنزيل $percent٪';
+  }
+
+  @override
+  String get videoOnPhone => 'محفوظة في هاتفك';
+
+  @override
+  String get videoUseBackground => 'استخدم هذه الخلفية';
+
+  @override
+  String get videoBrowse => 'شاهد الخلفيات';
 
   @override
   String get videoFitsAyahs => 'آيات تناسب الخلفية';

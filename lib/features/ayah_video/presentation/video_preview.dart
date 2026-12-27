@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
@@ -17,6 +18,7 @@ import '../application/ayah_video_providers.dart';
 import '../data/preview_sound.dart';
 import '../data/video_exporter.dart';
 import '../domain/ayah_video.dart';
+import '../domain/own_clip.dart';
 import 'video_art.dart';
 
 /// The video as it will be: the background moving, the ayahs coming together
@@ -66,6 +68,13 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
   StreamSubscription<bool>? _changes;
   VideoLoop? _loop;
   int _asked = 0;
+
+  /// Whether another page is over this one: the phone may have one decoder
+  /// only, and that page may need it.
+  bool _covered = false;
+
+  /// Which of the person's own clips is shown.
+  int _clip = 0;
   bool _playing = false;
 
   /// Whether it was ever played or moved: until then it stands at a moment
@@ -87,10 +96,44 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
     _under();
   }
 
+  /// The person's clip shown now; null over one of the app's backgrounds.
+  OwnClip? get _own => switch (widget.scene) {
+    OwnScene(:final clips) => clips[math.min(_clip, clips.length - 1)],
+    OfferedScene() => null,
+  };
+
+  /// Shows the clip that is behind the words at this moment.
+  void _follow() {
+    final scene = widget.scene;
+    final clip = scene is OwnScene && _begun ? scene.indexAt(_now.value) : 0;
+    if (clip == _clip) return;
+    _clip = clip;
+    _open();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Off under a page, and on under a sheet.
+    final covered = !TickerMode.valuesOf(context).enabled;
+    if (covered == _covered) return;
+    _covered = covered;
+    if (covered) unawaited(_voice.pause());
+    _open();
+  }
+
   @override
   void didUpdateWidget(VideoPreview old) {
     super.didUpdateWidget(old);
-    if (old.film != widget.film || old.making != widget.making) _open();
+    if (old.scene != widget.scene) {
+      final scene = widget.scene;
+      _clip = scene is OwnScene && _begun ? scene.indexAt(_now.value) : 0;
+    }
+    if (old.scene != widget.scene ||
+        old.film != widget.film ||
+        old.making != widget.making) {
+      _open();
+    }
     if (old.art?.timeline != widget.art?.timeline) {
       _load();
     } else if (old.art != widget.art) {
@@ -106,11 +149,15 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
     unawaited(_changes?.cancel());
     _ticker.dispose();
     _now.dispose();
-    _exporter.closeLoop().ignore();
+    final loop = _loop;
+    if (loop != null) _exporter.closeLoop(loop.texture).ignore();
     super.dispose();
   }
 
-  void _tick(Duration _) => _now.value = _voice.positionMs.toDouble();
+  void _tick(Duration _) {
+    _now.value = _voice.positionMs.toDouble();
+    _follow();
+  }
 
   void _rest() => _now.value = widget.art?.restMs ?? 0;
 
@@ -119,6 +166,7 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
   Future<void> _load() async {
     _begun = false;
     _rest();
+    _follow();
     unawaited(_voice.pause());
     final timeline = widget.art?.timeline;
     if (timeline != null) await _voice.load(timeline.parts);
@@ -126,18 +174,30 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
 
   Future<void> _open() async {
     final asked = ++_asked;
-    final film = widget.film;
-    if (film == null || widget.making) {
-      setState(() => _loop = null);
+    final own = _own;
+    final film = own == null ? widget.film : (own.isImage ? null : own.path);
+    // The last texture is closed as the next opens.
+    final last = _loop;
+    setState(() => _loop = null);
+    if (film == null || widget.making || _covered) {
+      if (last != null) _exporter.closeLoop(last.texture).ignore();
       return;
     }
     VideoLoop? loop;
     try {
-      loop = await _exporter.openLoop(film);
+      loop = await _exporter.openLoop(
+        film,
+        startMs: own != null && own.isCut ? own.startMs : 0,
+        endMs: own != null && own.isCut ? own.endMs : 0,
+      );
     } on VideoExportException {
       // The still stays where the film would move.
     }
-    if (mounted && asked == _asked) setState(() => _loop = loop);
+    if (mounted && asked == _asked) {
+      setState(() => _loop = loop);
+    } else if (loop != null) {
+      _exporter.closeLoop(loop.texture).ignore();
+    }
   }
 
   Future<void> _toggle() async {
@@ -154,6 +214,7 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
   void _seek(double ms) {
     _begun = true;
     _now.value = ms;
+    _follow();
     unawaited(_voice.seek(ms.round()));
   }
 
@@ -175,7 +236,12 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    ExcludeSemantics(child: VideoSceneStill(widget.scene)),
+                    ExcludeSemantics(
+                      child: switch (_own) {
+                        final OwnClip clip => VideoClipStill(clip),
+                        null => VideoSceneStill(widget.scene),
+                      },
+                    ),
                     if (loop != null)
                       FittedBox(
                         fit: BoxFit.cover,
@@ -250,7 +316,7 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
 }
 
 /// The still of [scene]: the app's own of a background, or the person's
-/// picture. A film of theirs has none.
+/// first clip.
 class VideoSceneStill extends StatelessWidget {
   /// Creates the still.
   const VideoSceneStill(this.scene, {super.key});
@@ -264,19 +330,49 @@ class VideoSceneStill extends StatelessWidget {
       AppAssets.videoStill(id),
       fit: BoxFit.cover,
       gaplessPlayback: true,
-      errorBuilder: _none,
+      errorBuilder: _noStill,
     ),
-    OwnScene(:final path, isImage: true) => Image.file(
-      File(path),
-      fit: BoxFit.cover,
-      errorBuilder: _none,
-    ),
-    OwnScene() => _none(context, '', null),
+    OwnScene(:final clips) => VideoClipStill(clips.first),
   };
-
-  static Widget _none(BuildContext context, Object _, StackTrace? _) =>
-      const ColoredBox(color: AppPalette.videoShade);
 }
+
+/// One of the person's own: a picture, or a frame of a film.
+class VideoClipStill extends ConsumerWidget {
+  /// Creates the still of [clip], a film's as it is [atMs] in; its start
+  /// when null.
+  const VideoClipStill(this.clip, {super.key, this.atMs});
+
+  /// What it shows.
+  final OwnClip clip;
+
+  /// The moment of a film.
+  final int? atMs;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (clip.isImage) {
+      return Image.file(
+        File(clip.path),
+        fit: BoxFit.cover,
+        gaplessPlayback: true,
+        errorBuilder: _noStill,
+      );
+    }
+    final frame = ref
+        .watch(filmFrameProvider((path: clip.path, ms: atMs ?? clip.startMs)))
+        .value;
+    if (frame == null) return _noStill(context, '', null);
+    return Image.memory(
+      frame,
+      fit: BoxFit.cover,
+      gaplessPlayback: true,
+      errorBuilder: _noStill,
+    );
+  }
+}
+
+Widget _noStill(BuildContext context, Object _, StackTrace? _) =>
+    const ColoredBox(color: AppPalette.videoShade);
 
 class _ArtPainter extends CustomPainter {
   _ArtPainter(this.art, this.now) : super(repaint: now);
