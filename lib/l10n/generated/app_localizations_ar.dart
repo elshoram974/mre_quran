@@ -589,6 +589,29 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adhkarSections => 'الأقسام';
 
   @override
+  String get adhkarFavoriteEntries => 'أذكار وأدعية مفضلة';
+
+  @override
+  String adhkarFavoriteCount(int count, String number) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$number من الأذكار والأدعية',
+      few: '$number أذكار وأدعية',
+      two: 'اثنان',
+      one: 'ذكر أو دعاء واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get adhkarFavoriteNone => 'لا مفضلة بعد';
+
+  @override
+  String get adhkarFavoriteNoneHint =>
+      'اضغط النجمة عند أي ذكر أو دعاء ليظهر هنا.';
+
+  @override
   String get adhkarFavoriteAdd => 'أضِف إلى المفضلة';
 
   @override

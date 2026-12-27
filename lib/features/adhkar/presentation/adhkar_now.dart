@@ -1,12 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_section_header.dart';
+import '../../../core/widgets/app_tile_card.dart';
 import '../../../core/widgets/app_tile_grid.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../settings/application/digits_provider.dart';
 import '../application/adhkar_providers.dart';
 import '../application/favorites_provider.dart';
 import '../domain/adhkar_collection.dart';
@@ -62,6 +66,8 @@ class _Now extends ConsumerWidget {
         if (catalog.byId(id) case final collection? when collection != featured)
           collection,
     ];
+    final single = ref.watch(favoriteDhikrsProvider).length;
+    final digits = ref.watch(displayDigitsFormatterProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -78,9 +84,19 @@ class _Now extends ConsumerWidget {
           const SizedBox(height: AppTokens.spaceMedium),
         ],
         QuickAccessRow(catalog: catalog, except: featured?.id),
-        if (starred.isNotEmpty) ...[
+        if (starred.isNotEmpty || single > 0) ...[
           const SizedBox(height: AppTokens.spaceLarge),
           AppSectionHeader(title: l10n.adhkarFavorites),
+          if (single > 0) ...[
+            AppTileCard(
+              key: const ValueKey('favoriteDhikrs'),
+              icon: Icons.star_rounded,
+              title: l10n.adhkarFavoriteEntries,
+              subtitle: l10n.adhkarFavoriteCount(single, digits('$single')),
+              onTap: () => context.push(AppRoute.adhkarFavorites.path),
+            ),
+            const SizedBox(height: AppTokens.spaceSmall),
+          ],
           AppTileGrid(
             children: [
               for (final collection in starred)

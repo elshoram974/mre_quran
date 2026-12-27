@@ -19,6 +19,7 @@ import '../../settings/presentation/reading_text_pinch.dart';
 import 'adhkar_finish_button.dart';
 import 'adhkar_progress_strip.dart';
 import 'dhikr_card.dart';
+import 'favorite_button.dart';
 
 /// Reads one collection and counts each dhikr as the person says it.
 class AdhkarSessionPage extends ConsumerWidget {
@@ -148,11 +149,14 @@ class _SessionState extends ConsumerState<_Session> {
                 total: progress.totalEntries,
                 fraction: progress.fraction,
               ),
-              if (!progress.complete)
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: AdhkarFinishButton(collection: collection),
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  FavoriteButton(collectionId: collection.id),
+                  if (!progress.complete)
+                    Flexible(child: AdhkarFinishButton(collection: collection)),
+                ],
+              ),
             ],
           ),
         ),
