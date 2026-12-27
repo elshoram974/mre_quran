@@ -60,8 +60,9 @@ class VideoPreview extends ConsumerStatefulWidget {
 
 class _VideoPreviewState extends ConsumerState<VideoPreview>
     with SingleTickerProviderStateMixin {
-  late final PreviewSound _voice = ref.read(previewSoundProvider);
-  late final VideoExporter _exporter = ref.read(videoExporterProvider);
+  // Taken as it opens: they are needed as it closes, when `ref` is gone.
+  late final PreviewSound _voice;
+  late final VideoExporter _exporter;
   late final Ticker _ticker = createTicker(_tick);
   final ValueNotifier<double> _now = ValueNotifier(0);
   StreamSubscription<bool>? _changes;
@@ -76,6 +77,8 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
   @override
   void initState() {
     super.initState();
+    _voice = ref.read(previewSoundProvider);
+    _exporter = ref.read(videoExporterProvider);
     _changes = _voice.playingChanges.listen((playing) {
       if (!mounted || playing == _playing) return;
       setState(() => _playing = playing);

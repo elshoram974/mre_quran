@@ -1,13 +1,18 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/features/ayah_video/application/video_matches.dart';
 import 'package:mre_quran/features/ayah_video/domain/ayah_video.dart';
 import 'package:mre_quran/features/ayah_video/domain/video_sound.dart';
 import 'package:mre_quran/features/ayah_video/presentation/made_videos.dart';
+import 'package:mre_quran/features/ayah_video/presentation/ayah_video_page.dart';
+import 'package:mre_quran/features/mushaf/domain/mushaf_edition.dart';
+import 'package:mre_quran/features/mushaf/presentation/ayah_share_sheet.dart';
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
+import 'package:mre_quran/features/quran_text/application/ayah_texts_provider.dart';
 import 'package:mre_quran/features/quran_text/domain/ayah_range.dart';
 
 import '../../helpers/ayah_video_app.dart';
@@ -198,6 +203,42 @@ void main() {
     await app.until(() => find.textContaining('النمل').evaluate().isEmpty);
     expect(find.textContaining('النمل'), findsNothing);
   });
+
+  for (final supported in [true, false]) {
+    testWidgets('«فيديو» is offered where it can be made: $supported', (
+      tester,
+    ) async {
+      final app = await pumpAyahVideo(
+        tester,
+        supported: supported,
+        home: Consumer(
+          builder: (context, ref, _) => Scaffold(
+            body: TextButton(
+              onPressed: () async => showAyahShare(
+                context,
+                (await ref.read(
+                  editionTextsProvider(MushafEditions.hafs).future,
+                ))!,
+                const AyahRange.single(AyahRef(27, 88)),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await app.settle();
+      final button = find.byKey(const ValueKey('shareVideo'));
+      expect(button, supported ? findsOneWidget : findsNothing);
+      if (!supported) return;
+      await tester.ensureVisible(button);
+      await tester.pump();
+      await tester.tap(button);
+      await app.settle();
+      expect(find.byType(AyahVideoPage), findsOneWidget);
+      expect(find.byType(AyahShareSheet), findsNothing);
+    });
+  }
 
   test('what an ayah names chooses its background', () {
     expect(suggestionFor([const AyahRef(11, 42)])!.backgrounds, [

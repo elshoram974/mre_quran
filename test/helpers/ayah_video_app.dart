@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mre_quran/app/router.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/core/sharing/sharer.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
@@ -40,6 +41,11 @@ import 'memory_settings_repository.dart';
 
 /// A phone's video code that writes a small file for a film.
 class FakeVideoExporter implements VideoExporter {
+  FakeVideoExporter({this.supported = true});
+
+  /// Whether this phone can make videos.
+  final bool supported;
+
   final List<VideoJob> jobs = [];
   final List<String> loops = [];
 
@@ -47,7 +53,7 @@ class FakeVideoExporter implements VideoExporter {
   Completer<void>? hold;
 
   @override
-  Future<bool> isSupported() async => true;
+  Future<bool> isSupported() async => supported;
 
   @override
   Future<void> export(
@@ -169,6 +175,7 @@ Future<AyahVideoHarness> pumpAyahVideo(
   Size size = const Size(390, 844),
   double textScale = 1,
   bool online = true,
+  bool supported = true,
   Widget? home,
   Directory? folder,
   List<Override> overrides = const [],
@@ -191,7 +198,9 @@ Future<AyahVideoHarness> pumpAyahVideo(
       ),
       quranMetadataSourceProvider.overrideWithValue(FakeQuranMetadataSource()),
       quranTextSourceProvider.overrideWithValue(FakeQuranTextSource()),
-      videoExporterProvider.overrideWithValue(FakeVideoExporter()),
+      videoExporterProvider.overrideWithValue(
+        FakeVideoExporter(supported: supported),
+      ),
       previewSoundProvider.overrideWithValue(FakePreviewSound()),
       sharerProvider.overrideWithValue(FakeVideoSharer()),
       soundFilesProvider.overrideWithValue(SoundFiles(directory: where)),
@@ -241,6 +250,10 @@ Future<AyahVideoHarness> pumpAyahVideo(
             GoRoute(
               path: '/',
               builder: (_, _) => home ?? AyahVideoPage(start: start),
+            ),
+            GoRoute(
+              path: AppRoute.ayahVideo.path,
+              builder: (_, _) => AyahVideoPage(start: start),
             ),
           ],
         ),
