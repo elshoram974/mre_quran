@@ -4139,9 +4139,12 @@ The owner's requests.
 
 - **Asked (the owner):** surahs, ayahs and playlists downloaded from all over the app landed in one list with no order.
 - **Downloads:** what is not finished comes first, in the order it is fetched. What is on the phone stands under its
-  reciter, in the order of the Mushaf, each group folding away. It narrows to surahs, juz (with the whole Mushaf) or
-  ayahs, or is shown under the playlists it is in; a choice with nothing in it is not offered. A finished one is one row.
-- **What was heard** (storage page) stands under its reciter too, only the last one heard open: it can be thousands.
+  reciter, in the order of the Mushaf. It narrows to surahs, juz (with the whole Mushaf) or ayahs, or is shown under the
+  playlists it is in; a choice with nothing in it is not offered.
+- **One card for each reciter or playlist** (`SavedGroup`), not one for each recording: how many and how much on top,
+  then the first four rows until all are asked for. All of a reciter's can be deleted at once, and all that is coming
+  paused or gone on with. A download still coming shows how far in a ring that is also its pause.
+- **What was heard** (storage page) is the same cards, the last reciter heard first: it can be thousands.
 - **«In a playlist»** over more than one surah means the playlist has some of each, so the whole Mushaf is not in one
   that has a surah of it.
 - **Nothing stored changes:** all of it is worked out from what each download already is.

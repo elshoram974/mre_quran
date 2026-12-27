@@ -572,23 +572,36 @@ class DownloadsNotifier extends AsyncNotifier<DownloadsState> {
   }
 
   /// Stops fetching [id] until [resume].
-  Future<void> pause(String id) => _setPaused(id, true);
+  Future<void> pause(String id) => _setPaused({id}, true);
+
+  /// Stops fetching everything until it is resumed.
+  Future<void> pauseAll() => _setPaused(null, true);
 
   /// Goes on with [id], after a pause or a failure.
-  Future<void> resume(String id) => _setPaused(id, false);
+  Future<void> resume(String id) => _setPaused({id}, false);
 
-  Future<void> _setPaused(String id, bool paused) async {
+  /// Goes on with everything that was paused or failed.
+  Future<void> resumeAll() => _setPaused(null, false);
+
+  /// Pauses, or goes on with, [ids]; when null, all that is not on the phone.
+  Future<void> _setPaused(Set<String>? ids, bool paused) async {
     await future;
     return _serial(() async {
       final entries = [
-        for (final e in _now.entries) e.id == id ? e.withPaused(paused) : e,
+        for (final e in _now.entries)
+          (ids?.contains(e.id) ?? !(_now.progress[e.id]?.complete ?? false))
+              ? e.withPaused(paused)
+              : e,
       ];
-      if (_now.activeId == id && paused) await _stopActive();
+      final active = _now.activeId;
+      if (paused && active != null && (ids?.contains(active) ?? true)) {
+        await _stopActive();
+      }
       _forgetFailures();
       state = AsyncData(
         _now.copyWith(
           entries: entries,
-          failed: _now.failed.difference({id}),
+          failed: ids == null ? const {} : _now.failed.difference(ids),
           lowSpace: false,
         ),
       );

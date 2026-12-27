@@ -2990,6 +2990,23 @@
   "dlShowJuz": "أجزاء",
   "dlShowAyahs": "آيات",
   "dlShowPlaylists": "في قوائمي",
+  "dlPauseAll": "إيقاف الكل",
+  "dlResumeAll": "استئناف الكل",
+  "dlDeleteAll": "حذف الكل",
+  "dlDeleteAllMessage": "سيُحذف من الهاتف ما حمّلته بهذا الصوت، ويمكنك تحميله من جديد.",
+  "savedMore": "عرض الكل",
+  "savedLess": "عرض أقل",
+  "savedCount": "{count, plural, =1{تلاوة واحدة} =2{تلاوتان} few{{number} تلاوات} other{{number} تلاوة}}",
+  "@savedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
   "dlNew": "تحميل جديد",
   "dlDownload": "تحميل",
   "dlDownloadPlaylist": "حمّل القائمة",

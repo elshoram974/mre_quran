@@ -6,9 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/time/ticking_clock.dart';
-import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_confirm_sheet.dart';
-import '../../../core/widgets/app_tile_card.dart';
+import '../../../core/widgets/app_progress_ring.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/downloads_providers.dart';
 import '../application/playlist_index_provider.dart';
@@ -22,15 +21,16 @@ import 'playlist_playing.dart';
 import 'playlist_words.dart';
 import 'recitation_reciter_storage_sheet.dart';
 import 'recitation_storage_format.dart';
+import 'saved_group.dart';
 
 /// What can be done with a download.
 enum _Action { addToPlaylist, pause, resume, delete }
 
-/// A download that is not all on the phone yet: how far it has come, and its
-/// pause or go on.
-class DownloadCard extends ConsumerWidget {
-  /// Creates the card of [entry].
-  const DownloadCard({
+/// A download that is not all on the phone yet, as one row: a ring for how far
+/// it has come, which pauses it or goes on with it at a tap.
+class ComingDownloadRow extends ConsumerWidget {
+  /// Creates the row of [entry].
+  const ComingDownloadRow({
     super.key,
     required this.entry,
     required this.status,
@@ -49,11 +49,13 @@ class DownloadCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final words = PlaylistWords.watch(context, ref);
     final digits = ref.watch(displayDigitsFormatterProvider);
-    final name = downloadName(words, (from: entry.from, to: entry.to));
-    final percent = digits('${((progress?.fraction ?? 0) * 100).floor()}');
+    final name = downloadName(PlaylistWords.watch(context, ref), (
+      from: entry.from,
+      to: entry.to,
+    ));
+    final fraction = progress?.fraction ?? 0;
+    final percent = digits('${(fraction * 100).floor()}');
     final line = switch (status) {
       DownloadStatus.saved => l10n.dlSaved,
       DownloadStatus.downloading => l10n.dlStatusDownloading(
@@ -66,97 +68,34 @@ class DownloadCard extends ConsumerWidget {
       DownloadStatus.failed => l10n.dlStatusFailed(percent),
       DownloadStatus.noSpace => l10n.dlStatusNoSpace(percent),
     };
-    final stopped =
-        status == DownloadStatus.failed || status == DownloadStatus.noSpace;
-    final keptBytes = _keptBytes(ref, entry);
-    final when = formatStorageAgo(
-      l10n,
-      entry.createdAt,
-      ref.watch(clockProvider)(),
-      digits,
-    );
-    void play() => _play(ref, entry);
-    return Semantics(
-      container: true,
-      child: AppCard(
-        padding: const EdgeInsetsDirectional.symmetric(
-          horizontal: AppTokens.cardPadding,
-          vertical: AppTokens.spaceMedium,
+    final going =
+        status == DownloadStatus.downloading ||
+        status == DownloadStatus.waiting;
+    return SavedRow(
+      title: name,
+      detail: '${reciterNameOf(context, entry.reciterId)}\n$line',
+      footer: _playlistsLine(ref, entry),
+      onTap: () => _play(ref, entry),
+      leading: IconButton(
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints(
+          minWidth: AppTokens.minTarget,
+          minHeight: AppTokens.minTarget,
         ),
-        onTap: play,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                IconButton.filledTonal(
-                  tooltip: l10n.dlPlayName(name),
-                  style: IconButton.styleFrom(
-                    minimumSize: const Size.square(AppTokens.minTarget),
-                  ),
-                  onPressed: play,
-                  icon: const Icon(Icons.play_arrow_rounded),
-                ),
-                const SizedBox(width: AppTokens.spaceMedium),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(name, style: theme.textTheme.titleMedium),
-                      Text(
-                        '${reciterNameOf(context, entry.reciterId)} · $when',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                _DownloadMenu(entry: entry, status: status, name: name),
-              ],
-            ),
-            InPlaylists(
-              reciterId: entry.reciterId,
-              from: entry.from,
-              to: entry.to,
-            ),
-            const SizedBox(height: AppTokens.spaceSmall),
-            LinearProgressIndicator(
-              value: progress?.fraction ?? 0,
-              semanticsLabel: name,
-            ),
-            const SizedBox(height: AppTokens.spaceSmall),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    keptBytes == null || keptBytes == 0
-                        ? line
-                        : '$line · ${formatStorageSize(l10n, keptBytes, digits)}',
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ),
-                // Stopping is one tap, not behind the menu.
-                if (status == DownloadStatus.downloading ||
-                    status == DownloadStatus.waiting)
-                  IconButton(
-                    tooltip: l10n.dlPauseName(name),
-                    onPressed: () =>
-                        _run(context, ref, entry, _Action.pause, name),
-                    icon: const Icon(Icons.pause_rounded),
-                  )
-                else if (status == DownloadStatus.paused || stopped)
-                  IconButton(
-                    tooltip: l10n.dlResumeName(name),
-                    onPressed: () =>
-                        _run(context, ref, entry, _Action.resume, name),
-                    icon: const Icon(Icons.download_rounded),
-                  ),
-              ],
-            ),
-          ],
+        tooltip: going ? l10n.dlPauseName(name) : l10n.dlResumeName(name),
+        onPressed: () => _run(
+          context,
+          ref,
+          entry,
+          going ? _Action.pause : _Action.resume,
+          name,
+        ),
+        icon: AppProgressRing(
+          value: fraction,
+          child: Icon(going ? Icons.pause_rounded : Icons.download_rounded),
         ),
       ),
+      trailing: _DownloadMenu(entry: entry, status: status, name: name),
     );
   }
 }
@@ -185,19 +124,10 @@ class SavedDownloadRow extends ConsumerWidget {
       from: entry.from,
       to: entry.to,
     ));
-    final keptBytes = _keptBytes(ref, entry) ?? 0;
-    final held =
-        !inPlaylist &&
-        ref.watch(
-          playlistIndexProvider.select(
-            (index) =>
-                index.holding(entry.reciterId, entry.from, entry.to).isNotEmpty,
-          ),
-        );
-    return AppTileCard(
-      icon: Icons.play_arrow_rounded,
+    final keptBytes = downloadedBytes(ref, [entry]) ?? 0;
+    return SavedRow(
       title: name,
-      subtitle: [
+      detail: [
         if (inPlaylist) reciterNameOf(context, entry.reciterId),
         if (keptBytes > 0) formatStorageSize(l10n, keptBytes, digits),
         formatStorageAgo(
@@ -207,13 +137,7 @@ class SavedDownloadRow extends ConsumerWidget {
           digits,
         ),
       ].join(' · '),
-      footer: held
-          ? InPlaylists(
-              reciterId: entry.reciterId,
-              from: entry.from,
-              to: entry.to,
-            )
-          : null,
+      footer: inPlaylist ? null : _playlistsLine(ref, entry),
       onTap: () => _play(ref, entry),
       trailing: _DownloadMenu(
         entry: entry,
@@ -262,19 +186,41 @@ class _DownloadMenu extends ConsumerWidget {
   }
 }
 
-/// What [entry] keeps, for a reciter with a recording for each surah: tens of
-/// megabytes each. Null for one with a file for each ayah.
-int? _keptBytes(WidgetRef ref, DownloadEntry entry) =>
-    !entry.ayahClips &&
-        (RecitersCatalogue.byId(entry.reciterId)?.isSurahRecording ?? false)
-    ? ref
-          .watch(reciterSurahsProvider(entry.reciterId))
-          .value
-          ?.where(
-            (s) => s.surah >= entry.from.surah && s.surah <= entry.to.surah,
-          )
-          .fold<int>(0, (sum, s) => sum + s.bytes)
+/// The playlists [entry] is in, or null when it is in none.
+Widget? _playlistsLine(WidgetRef ref, DownloadEntry entry) =>
+    ref.watch(
+      playlistIndexProvider.select(
+        (index) =>
+            index.holding(entry.reciterId, entry.from, entry.to).isNotEmpty,
+      ),
+    )
+    ? InPlaylists(reciterId: entry.reciterId, from: entry.from, to: entry.to)
     : null;
+
+/// What [entries] keep together, a surah two of them hold counted once: known
+/// for reciters with a recording for each surah, tens of megabytes each. Null
+/// when any of them is in files of ayahs.
+int? downloadedBytes(WidgetRef ref, Iterable<DownloadEntry> entries) {
+  final surahs = <(String, int)>{};
+  for (final entry in entries) {
+    if (entry.ayahClips ||
+        !(RecitersCatalogue.byId(entry.reciterId)?.isSurahRecording ?? false)) {
+      return null;
+    }
+    for (var s = entry.from.surah; s <= entry.to.surah; s++) {
+      surahs.add((entry.reciterId, s));
+    }
+  }
+  var bytes = 0;
+  for (final id in {for (final (reciter, _) in surahs) reciter}) {
+    final kept = ref.watch(reciterSurahsProvider(id)).value;
+    if (kept == null) return null;
+    for (final surah in kept) {
+      if (surahs.contains((id, surah.surah))) bytes += surah.bytes;
+    }
+  }
+  return bytes;
+}
 
 void _play(WidgetRef ref, DownloadEntry entry) => unawaited(
   ref

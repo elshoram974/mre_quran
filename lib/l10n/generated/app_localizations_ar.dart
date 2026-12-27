@@ -5306,6 +5306,38 @@ class AppLocalizationsAr extends AppLocalizations {
   String get dlShowPlaylists => 'في قوائمي';
 
   @override
+  String get dlPauseAll => 'إيقاف الكل';
+
+  @override
+  String get dlResumeAll => 'استئناف الكل';
+
+  @override
+  String get dlDeleteAll => 'حذف الكل';
+
+  @override
+  String get dlDeleteAllMessage =>
+      'سيُحذف من الهاتف ما حمّلته بهذا الصوت، ويمكنك تحميله من جديد.';
+
+  @override
+  String get savedMore => 'عرض الكل';
+
+  @override
+  String get savedLess => 'عرض أقل';
+
+  @override
+  String savedCount(int count, String number) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$number تلاوة',
+      few: '$number تلاوات',
+      two: 'تلاوتان',
+      one: 'تلاوة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get dlNew => 'تحميل جديد';
 
   @override

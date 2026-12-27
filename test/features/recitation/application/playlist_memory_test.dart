@@ -255,6 +255,19 @@ void main() {
       expect(memories.value, isNot(contains('b')));
     });
 
+    test('deleted while it plays, it is not remembered again', () async {
+      await controller().playPlaylist('b');
+      await _pump();
+      await controller().next();
+      await _pump();
+      await container.read(playlistsProvider.notifier).delete('b');
+      await controller().setQueueRepeat(RecitationState.repeatForever);
+      await controller().next();
+      await controller().stop();
+      await _pump();
+      expect(memories.value, isNot(contains('b')));
+    });
+
     test('another voice goes on from the ayah, not the time', () async {
       await controller().playPlaylist('a', startEntry: 1);
       await _pump();

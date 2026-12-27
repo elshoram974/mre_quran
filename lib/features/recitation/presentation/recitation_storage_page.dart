@@ -7,7 +7,6 @@ import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
-import '../../../core/widgets/app_fold_header.dart';
 import '../../../core/widgets/app_late.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_section_header.dart';
@@ -23,6 +22,7 @@ import 'recitation_reciter_storage_sheet.dart';
 import 'recitation_storage_controls.dart';
 import 'recitation_storage_heard_surahs.dart';
 import 'recitation_storage_summary.dart';
+import 'saved_group.dart';
 
 /// What recitation keeps on the phone: the space used in all, by reading and
 /// by reciter, with the delete of each and the cap on the space.
@@ -74,24 +74,14 @@ class RecitationStoragePage extends ConsumerWidget {
   }
 }
 
-class _Content extends ConsumerStatefulWidget {
+class _Content extends ConsumerWidget {
   const _Content({required this.storage, required this.padding});
 
   final RecitationStorage storage;
   final EdgeInsetsDirectional padding;
 
   @override
-  ConsumerState<_Content> createState() => _ContentState();
-}
-
-class _ContentState extends ConsumerState<_Content> {
-  /// The reciters of what was heard that were opened or folded by hand; the
-  /// last heard is open and the rest folded.
-  final _open = <String, bool>{};
-
-  @override
-  Widget build(BuildContext context) {
-    final _Content(:storage, :padding) = widget;
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final playing = ref.watch(playingReciterIdsProvider);
     final readings = storage.readingIds;
@@ -105,7 +95,6 @@ class _ContentState extends ConsumerState<_Content> {
       at: (surah) => AyahRef(surah.surah, 1),
     );
     final digits = ref.watch(displayDigitsFormatterProvider);
-    bool open(String id) => _open[id] ?? id == surahs.keys.first;
     final empty = storage.isEmpty && heard == 0;
     return ListView(
       padding: padding,
@@ -168,15 +157,14 @@ class _ContentState extends ConsumerState<_Content> {
           RecitationStorageHeard(bytes: heard),
           for (final MapEntry(key: id, value: rows) in surahs.entries) ...[
             const SizedBox(height: AppTokens.spaceSmall),
-            AppFoldHeader(
+            SavedGroup(
               key: ValueKey('recHeardOf-$id'),
+              icon: Icons.record_voice_over_rounded,
               title: reciterNameOf(context, id),
-              count: digits('${rows.length}'),
-              open: open(id),
-              onToggle: () => setState(() => _open[id] = !open(id)),
+              detail: l10n.savedCount(rows.length, digits('${rows.length}')),
+              count: rows.length,
+              rowAt: (i) => RecitationStorageHeardSurah(rows[i]),
             ),
-            if (open(id))
-              for (final surah in rows) RecitationStorageHeardSurah(surah),
           ],
         ],
       ],

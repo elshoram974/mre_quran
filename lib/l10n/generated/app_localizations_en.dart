@@ -5319,6 +5319,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dlShowPlaylists => 'In my playlists';
 
   @override
+  String get dlPauseAll => 'Pause all';
+
+  @override
+  String get dlResumeAll => 'Resume all';
+
+  @override
+  String get dlDeleteAll => 'Delete all';
+
+  @override
+  String get dlDeleteAllMessage =>
+      'What you downloaded in this voice goes from the phone. You can download it again.';
+
+  @override
+  String get savedMore => 'Show all';
+
+  @override
+  String get savedLess => 'Show less';
+
+  @override
+  String savedCount(int count, String number) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$number recitations',
+      one: '1 recitation',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get dlNew => 'New download';
 
   @override

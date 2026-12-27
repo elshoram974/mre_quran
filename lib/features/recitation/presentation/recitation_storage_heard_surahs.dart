@@ -7,7 +7,6 @@ import '../../../core/features/features_provider.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_confirm_sheet.dart';
 import '../../../core/widgets/app_snack_bar.dart';
-import '../../../core/widgets/app_tile_card.dart';
 import '../../quran_index/application/quran_metadata_provider.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/playlist_index_provider.dart';
@@ -15,6 +14,7 @@ import '../application/recitation_storage_providers.dart';
 import '../domain/kept_parts.dart';
 import 'add_to_playlist_sheet.dart';
 import 'playlist_playing.dart';
+import 'saved_group.dart';
 
 enum _Action { addToPlaylist, delete }
 
@@ -62,89 +62,81 @@ class RecitationStorageHeardSurah extends ConsumerWidget {
     String name(int surah) =>
         metadata?.surahs[surah - 1].nameIn(l10n.localeName) ?? digits('$surah');
 
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(top: AppTokens.spaceSmall),
-      child: AppTileCard(
-        title: name(heard.surah),
-        subtitle: [
-          if (heard.whole)
-            l10n.recStorageSurahWhole
-          else
-            for (final part in heard.parts)
-              l10n.recHeardPart(time(part.from), time(part.to)),
-        ].join('\n'),
-        footer: playlists && held
-            ? InPlaylists.surah(reciterId: heard.reciterId, surah: heard.surah)
-            : null,
-        icon: Icons.play_arrow_rounded,
-        onTap: () => ref.read(recitationStorageActionsProvider).play(heard),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Semantics(
-              button: true,
-              label: l10n.recHeardInfo,
-              child: Tooltip(
-                triggerMode: TooltipTriggerMode.tap,
-                showDuration: AppTokens.snackBarLong,
-                message: [for (final part in heard.parts) ayahs(part)]
-                    .join('\n'),
-                child: const SizedBox.square(
-                  dimension: AppTokens.minTarget,
-                  child: Icon(Icons.info_outline),
-                ),
+    return SavedRow(
+      title: name(heard.surah),
+      detail: [
+        if (heard.whole)
+          l10n.recStorageSurahWhole
+        else
+          for (final part in heard.parts)
+            l10n.recHeardPart(time(part.from), time(part.to)),
+      ].join('\n'),
+      footer: playlists && held
+          ? InPlaylists.surah(reciterId: heard.reciterId, surah: heard.surah)
+          : null,
+      onTap: () => ref.read(recitationStorageActionsProvider).play(heard),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Semantics(
+            button: true,
+            label: l10n.recHeardInfo,
+            child: Tooltip(
+              triggerMode: TooltipTriggerMode.tap,
+              showDuration: AppTokens.snackBarLong,
+              message: [for (final part in heard.parts) ayahs(part)].join('\n'),
+              child: const SizedBox.square(
+                dimension: AppTokens.minTarget,
+                child: Icon(Icons.info_outline),
               ),
             ),
-            PopupMenuButton<_Action>(
-              tooltip: l10n.playlistMore(name(heard.surah)),
-              onSelected: (action) async {
-                final actions = ref.read(recitationStorageActionsProvider);
-                switch (action) {
-                  case _Action.addToPlaylist:
-                    final runs = await actions.runsOf(heard);
-                    if (!context.mounted || runs.isEmpty) return;
-                    await showAddRunsToPlaylistSheet(
-                      context,
-                      runs: runs,
-                      reciterId: heard.reciterId,
-                    );
-                  case _Action.delete:
-                    // The player keeps hold of what it plays.
-                    if (playing.contains(heard.reciterId)) {
-                      ScaffoldMessenger.maybeOf(context)
-                          ?.showSnackBar(AppSnackBar(l10n.recHeardInUse));
-                      return;
-                    }
-                    final confirmed = await AppConfirmSheet.show(
-                      context: context,
-                      title: l10n.recHeardSurahClearTitle(name(heard.surah)),
-                      message: l10n.recHeardClearMessage,
-                      confirmLabel: l10n.recStorageDeleteConfirm,
-                      cancelLabel: l10n.recStorageCancel,
-                      icon: Icons.delete_outline,
-                      destructive: true,
-                    );
-                    if (!confirmed) return;
-                    await actions.forgetHeardSurah(
-                      heard.reciterId,
-                      heard.surah,
-                    );
-                }
-              },
-              itemBuilder: (_) => [
-                if (playlists)
-                  PopupMenuItem(
-                    value: _Action.addToPlaylist,
-                    child: Text(l10n.listenSpanAddToPlaylist),
-                  ),
+          ),
+          PopupMenuButton<_Action>(
+            tooltip: l10n.playlistMore(name(heard.surah)),
+            onSelected: (action) async {
+              final actions = ref.read(recitationStorageActionsProvider);
+              switch (action) {
+                case _Action.addToPlaylist:
+                  final runs = await actions.runsOf(heard);
+                  if (!context.mounted || runs.isEmpty) return;
+                  await showAddRunsToPlaylistSheet(
+                    context,
+                    runs: runs,
+                    reciterId: heard.reciterId,
+                  );
+                case _Action.delete:
+                  // The player keeps hold of what it plays.
+                  if (playing.contains(heard.reciterId)) {
+                    ScaffoldMessenger.maybeOf(context)
+                        ?.showSnackBar(AppSnackBar(l10n.recHeardInUse));
+                    return;
+                  }
+                  final confirmed = await AppConfirmSheet.show(
+                    context: context,
+                    title: l10n.recHeardSurahClearTitle(name(heard.surah)),
+                    message: l10n.recHeardClearMessage,
+                    confirmLabel: l10n.recStorageDeleteConfirm,
+                    cancelLabel: l10n.recStorageCancel,
+                    icon: Icons.delete_outline,
+                    destructive: true,
+                  );
+                  if (!confirmed) return;
+                  await actions.forgetHeardSurah(heard.reciterId, heard.surah);
+              }
+            },
+            itemBuilder: (_) => [
+              if (playlists)
                 PopupMenuItem(
-                  value: _Action.delete,
-                  child: Text(l10n.recStorageDeleteConfirm),
+                  value: _Action.addToPlaylist,
+                  child: Text(l10n.listenSpanAddToPlaylist),
                 ),
-              ],
-            ),
-          ],
-        ),
+              PopupMenuItem(
+                value: _Action.delete,
+                child: Text(l10n.recStorageDeleteConfirm),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

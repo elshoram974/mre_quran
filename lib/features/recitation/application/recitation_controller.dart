@@ -765,6 +765,10 @@ class RecitationController extends Notifier<RecitationState>
     );
   }
 
+  /// Whether the playlist [id] is still there: one deleted while it plays is
+  /// not remembered again.
+  bool _isKept(String id) => ref.read(playlistProvider(id)) != null;
+
   Future<Playlist?> _playlistById(String id) async {
     await ref.read(playlistsProvider.future);
     return ref.read(playlistProvider(id));
@@ -1787,7 +1791,7 @@ class RecitationController extends Notifier<RecitationState>
     if (state.queue.isEmpty) return;
     final repeat = _queueRepeat(times);
     state = state.copyWith(repeatQueue: repeat);
-    if (state.queue.playlistId case final id?) {
+    if (state.queue.playlistId case final id? when _isKept(id)) {
       unawaited(
         ref.read(playlistMemoriesProvider.notifier).setRepeat(id, repeat),
       );
@@ -2882,7 +2886,7 @@ class RecitationController extends Notifier<RecitationState>
     );
     if (record == null) return;
     _lastSaved = now;
-    if (record.playlistId case final id?) {
+    if (record.playlistId case final id? when _isKept(id)) {
       unawaited(
         ref.read(playlistMemoriesProvider.notifier).setPlace(id, record),
       );

@@ -167,7 +167,7 @@ void main() {
     await settle(tester);
   });
 
-  testWidgets('what was heard stands under its reciter, the last heard open', (
+  testWidgets('what was heard stands under its reciter, the last heard first', (
     tester,
   ) async {
     final heard = FakeHeardAudio();
@@ -198,11 +198,7 @@ void main() {
       tester.getTopLeft(hudhaify).dy,
       lessThan(tester.getTopLeft(dosary).dy),
     );
-    expect(row('qalon-hudhaify', 112), findsOneWidget);
-    expect(row('warsh-dosary-surah', 18), findsNothing);
-    await tester.tap(dosary);
-    await settle(tester);
-    // Both open, each in the order of the Mushaf.
+    // Each in the order of the Mushaf.
     expect(row('warsh-dosary-surah', 18), findsOneWidget);
     expect(
       tester.getTopLeft(row('qalon-hudhaify', 112)).dy,
@@ -590,9 +586,7 @@ void main() {
     expect(built(), lessThan(20));
     await _reveal(
       tester,
-      find.byKey(
-        ValueKey('recHeard-${rows.first.reciterId}-${rows.first.surah}'),
-      ),
+      find.byKey(ValueKey('recHeard-${rows.first.reciterId}-1')),
     );
     expect(built(), lessThan(20));
     await harness.container

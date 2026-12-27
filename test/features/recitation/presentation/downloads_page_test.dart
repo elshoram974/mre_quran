@@ -205,6 +205,32 @@ void main() {
     expect(find.text('في «قائمة الليل»'), findsOneWidget);
   });
 
+  testWidgets('all that is coming is paused, and gone on with, at once', (
+    tester,
+  ) async {
+    await pumpPlaylistsApp(
+      tester,
+      size: const Size(390, 1200),
+      home: const DownloadsPage(),
+      overrides: faked(entries: entries),
+    );
+    await settlePlaylists(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DownloadsPage)),
+    );
+    Set<DownloadStatus> statuses() {
+      final state = container.read(downloadsProvider).value!;
+      return state.entries.map(state.statusOf).toSet();
+    }
+
+    await tester.tap(find.text('إيقاف الكل'));
+    await settlePlaylists(tester);
+    expect(statuses(), {DownloadStatus.paused});
+    await tester.tap(find.text('استئناف الكل'));
+    await settlePlaylists(tester);
+    expect(statuses(), {DownloadStatus.downloading, DownloadStatus.waiting});
+  });
+
   group('what is on the phone', () {
     DownloadEntry of(String id, String reciterId, AyahRef from, AyahRef to) =>
         DownloadEntry(
@@ -289,11 +315,8 @@ void main() {
           top(tester, id),
       ];
       expect(order, [...order]..sort());
-      // A group folds.
-      await tester.tap(row(alafasy));
-      await settlePlaylists(tester);
-      expect(row('ikh'), findsNothing);
-      expect(row('falaq'), findsOneWidget);
+      expect(find.textContaining('٤ تلاوات'), findsOneWidget);
+      expect(find.textContaining('٣ تلاوات'), findsOneWidget);
     });
 
     testWidgets('is narrowed to surahs, to ayahs, or shown by playlist', (
@@ -301,6 +324,8 @@ void main() {
     ) async {
       await open(tester);
       Future<void> show(String what) async {
+        await tester.ensureVisible(row('dl-show-$what'));
+        await tester.pump();
         await tester.tap(row('dl-show-$what'));
         await settlePlaylists(tester);
       }
@@ -311,6 +336,7 @@ void main() {
       expect(row('two'), findsOneWidget);
       expect(row('ikh'), findsNothing);
       await show('surahs');
+      expect(row('dl-delete-${reciter.id}'), findsNothing);
       expect(row('two'), findsNothing);
       expect(row('ikh'), findsOneWidget);
       expect(row('falaq'), findsOneWidget);
@@ -321,6 +347,56 @@ void main() {
       expect(row('ikh'), findsNothing);
       // What is still coming is never hidden by it.
       expect(row('coming'), findsOneWidget);
+    });
+
+    testWidgets('all of a reciter is deleted at once, after it is asked', (
+      tester,
+    ) async {
+      await open(tester);
+      // Only one of Al-Husary's: its own menu deletes it.
+      expect(row('dl-delete-husary'), findsNothing);
+      await tester.tap(row('dl-delete-${reciter.id}'));
+      await settlePlaylists(tester);
+      expect(row('ikh'), findsOneWidget);
+      await tester.tap(find.text('حذف الكل').last);
+      await settlePlaylists(tester);
+      for (final id in ['ikh', 'nas', 'two', 'dl-group-${reciter.id}']) {
+        expect(row(id), findsNothing);
+      }
+      expect(row('falaq'), findsOneWidget);
+      expect(row('coming'), findsOneWidget);
+    });
+
+    testWidgets('a long group shows its first until all are asked for', (
+      tester,
+    ) async {
+      final store = FakeAyahAudioStore();
+      for (var s = 100; s <= 107; s++) {
+        for (var a = 0; a <= 11; a++) {
+          store.saved.add(FakeAyahAudioStore.key(reciter.id, s, a));
+        }
+      }
+      await pumpPlaylistsApp(
+        tester,
+        size: const Size(390, 1600),
+        store: store,
+        home: const DownloadsPage(),
+        overrides: faked(
+          entries: [
+            for (var s = 107; s >= 100; s--)
+              of('s$s', reciter.id, AyahRef(s, 1), AyahRef(s, 3)),
+          ],
+        ),
+      );
+      await settlePlaylists(tester);
+      expect(row('s103'), findsOneWidget);
+      expect(row('s104'), findsNothing);
+      await tester.tap(find.text('عرض الكل'));
+      await settlePlaylists(tester);
+      expect(row('s107'), findsOneWidget);
+      await tester.tap(find.text('عرض أقل'));
+      await settlePlaylists(tester);
+      expect(row('s104'), findsNothing);
     });
 
     for (final (name, locale, size, scale, theme) in [

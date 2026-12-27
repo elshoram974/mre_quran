@@ -3852,6 +3852,23 @@
   "dlShowJuz": "Juz",
   "dlShowAyahs": "Ayahs",
   "dlShowPlaylists": "In my playlists",
+  "dlPauseAll": "Pause all",
+  "dlResumeAll": "Resume all",
+  "dlDeleteAll": "Delete all",
+  "dlDeleteAllMessage": "What you downloaded in this voice goes from the phone. You can download it again.",
+  "savedMore": "Show all",
+  "savedLess": "Show less",
+  "savedCount": "{count, plural, =1{1 recitation} other{{number} recitations}}",
+  "@savedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
   "dlNew": "New download",
   "dlDownload": "Download",
   "dlDownloadPlaylist": "Download the playlist",

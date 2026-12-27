@@ -8683,6 +8683,48 @@ abstract class AppLocalizations {
   /// **'In my playlists'**
   String get dlShowPlaylists;
 
+  /// No description provided for @dlPauseAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause all'**
+  String get dlPauseAll;
+
+  /// No description provided for @dlResumeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume all'**
+  String get dlResumeAll;
+
+  /// No description provided for @dlDeleteAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all'**
+  String get dlDeleteAll;
+
+  /// No description provided for @dlDeleteAllMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'What you downloaded in this voice goes from the phone. You can download it again.'**
+  String get dlDeleteAllMessage;
+
+  /// No description provided for @savedMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get savedMore;
+
+  /// No description provided for @savedLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get savedLess;
+
+  /// No description provided for @savedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 recitation} other{{number} recitations}}'**
+  String savedCount(int count, String number);
+
   /// No description provided for @dlNew.
   ///
   /// In en, this message translates to:

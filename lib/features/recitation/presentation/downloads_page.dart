@@ -6,7 +6,9 @@ import '../../../core/features/features_provider.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
-import '../../../core/widgets/app_fold_header.dart';
+import '../../../core/widgets/app_confirm_sheet.dart';
+import '../../../core/widgets/app_directional_icon.dart';
+import '../../../core/widgets/app_group_card.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -17,9 +19,12 @@ import '../application/playlist_index_provider.dart';
 import '../application/playlists_providers.dart';
 import '../domain/audio_download.dart';
 import '../domain/download_groups.dart';
-import 'download_card.dart';
+import 'download_rows.dart';
 import 'new_download_sheet.dart';
+import 'playlist_actions.dart';
 import 'recitation_reciter_storage_sheet.dart';
+import 'recitation_storage_format.dart';
+import 'saved_group.dart';
 
 /// What the person downloaded (D-268): what is still coming first, then what is
 /// on the phone, under the name of its reciter or of the playlists it is in,
@@ -34,9 +39,6 @@ class DownloadsPage extends ConsumerStatefulWidget {
 
 class _DownloadsPageState extends ConsumerState<DownloadsPage> {
   _Shown _shown = _Shown.all;
-
-  /// The groups folded away.
-  final _folded = <String>{};
 
   @override
   Widget build(BuildContext context) {
@@ -82,31 +84,87 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                   message: l10n.dlEmptyMessage,
                 ),
               ),
-            if (coming.isNotEmpty) ...[
-              const SizedBox(height: AppTokens.spaceMedium),
-              AppSectionHeader(title: l10n.dlComing),
-              Text(
-                l10n.dlBackgroundNote,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: AppTokens.spaceSmall),
-              for (final entry in coming) ...[
-                DownloadCard(
-                  key: ValueKey(entry.id),
-                  entry: entry,
-                  status: state!.statusOf(entry),
-                  progress: state.progress[entry.id],
-                ),
-                const SizedBox(height: AppTokens.spaceSmall),
-              ],
-            ],
+            if (coming.isNotEmpty) ..._coming(state!, coming),
             if (saved.isNotEmpty) ..._saved(saved),
           ],
         ),
       ),
     );
+  }
+
+  List<Widget> _coming(DownloadsState state, List<DownloadEntry> coming) {
+    final l10n = context.l10n;
+    final notifier = ref.read(downloadsProvider.notifier);
+    final going = coming.any(
+      (e) => switch (state.statusOf(e)) {
+        DownloadStatus.downloading || DownloadStatus.waiting => true,
+        _ => false,
+      },
+    );
+    return [
+      const SizedBox(height: AppTokens.spaceMedium),
+      Row(
+        children: [
+          Expanded(child: AppSectionHeader(title: l10n.dlComing)),
+          // One has its own button.
+          if (coming.length > 1)
+            TextButton(
+              key: const ValueKey('dl-all'),
+              onPressed: going ? notifier.pauseAll : notifier.resumeAll,
+              child: Text(going ? l10n.dlPauseAll : l10n.dlResumeAll),
+            ),
+        ],
+      ),
+      AppGroupCard(
+        children: [
+          for (final entry in coming)
+            ComingDownloadRow(
+              key: ValueKey(entry.id),
+              entry: entry,
+              status: state.statusOf(entry),
+              progress: state.progress[entry.id],
+            ),
+        ],
+      ),
+      if (going) ...[
+        const SizedBox(height: AppTokens.spaceSmall),
+        Text(
+          l10n.dlBackgroundNote,
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+        ),
+      ],
+    ];
+  }
+
+  /// How many [entries] are, and what they take when it is known and is not
+  /// said again by the only one.
+  String _amount(List<DownloadEntry> entries) {
+    final l10n = context.l10n;
+    final digits = ref.watch(displayDigitsFormatterProvider);
+    final bytes = entries.length < 2 ? 0 : downloadedBytes(ref, entries) ?? 0;
+    return [
+      l10n.savedCount(entries.length, digits('${entries.length}')),
+      if (bytes > 0) formatStorageSize(l10n, bytes, digits),
+    ].join(' · ');
+  }
+
+  Future<void> _deleteAll(String name, List<DownloadEntry> entries) async {
+    final l10n = context.l10n;
+    final notifier = ref.read(downloadsProvider.notifier);
+    final sure = await AppConfirmSheet.show(
+      context: context,
+      title: l10n.dlDeleteTitle(name),
+      message: l10n.dlDeleteAllMessage,
+      confirmLabel: l10n.dlDeleteAll,
+      cancelLabel: l10n.dlCancel,
+      icon: Icons.delete_outline_rounded,
+      destructive: true,
+    );
+    if (!sure) return;
+    for (final entry in entries) {
+      await notifier.remove(entry.id);
+    }
   }
 
   List<Widget> _saved(List<DownloadEntry> saved) {
@@ -128,14 +186,14 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
     };
     // Only what narrows the list: a choice with nothing in it, or with all of
     // it when it groups by nothing new, is not offered.
-    final choices = [
-      _Shown.all,
+    final choices = {
+      _Shown.all: saved.length,
       for (final shown in _Shown.values.skip(1))
         if (saved.where((e) => fits(shown, e)).length case final n
             when n > 0 && (n < saved.length || shown == _Shown.playlists))
-          shown,
-    ];
-    final shown = choices.contains(_shown) ? _shown : _Shown.all;
+          shown: n,
+    };
+    final shown = choices.containsKey(_shown) ? _shown : _Shown.all;
     final byPlaylist = shown == _Shown.playlists;
     final groups = groupInMushafOrder(
       saved.where((e) => fits(shown, e)),
@@ -144,51 +202,74 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
     );
     return [
       const SizedBox(height: AppTokens.spaceMedium),
-      AppSectionHeader(title: l10n.dlOnPhone),
+      AppSectionHeader(
+        title: l10n.dlOnPhone,
+        subtitle: groups.length > 1 ? _amount(saved) : null,
+      ),
       if (choices.length > 1) ...[
-        Wrap(
-          spacing: AppTokens.spaceSmall,
-          runSpacing: AppTokens.spaceSmall,
-          children: [
-            for (final choice in choices)
-              ChoiceChip(
-                key: ValueKey('dl-show-${choice.name}'),
-                label: Text(switch (choice) {
-                  _Shown.all => l10n.dlShowAll,
-                  _Shown.surahs => l10n.dlShowSurahs,
-                  _Shown.juz => l10n.dlShowJuz,
-                  _Shown.ayahs => l10n.dlShowAyahs,
-                  _Shown.playlists => l10n.dlShowPlaylists,
-                }),
-                selected: choice == shown,
-                onSelected: (_) => setState(() => _shown = choice),
-              ),
-          ],
-        ),
-        const SizedBox(height: AppTokens.spaceMedium),
-      ],
-      for (final MapEntry(key: id, value: rows) in groups.entries) ...[
-        AppFoldHeader(
-          key: ValueKey('dl-group-$id'),
-          title: byPlaylist
-              ? ref.watch(playlistProvider(id))?.name ?? ''
-              : reciterNameOf(context, id),
-          count: digits('${rows.length}'),
-          open: !_folded.contains(id),
-          onToggle: () => setState(() {
-            if (!_folded.remove(id)) _folded.add(id);
-          }),
+        // One line, that scrolls when it must.
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            spacing: AppTokens.spaceSmall,
+            children: [
+              for (final MapEntry(key: choice, value: count) in choices.entries)
+                ChoiceChip(
+                  key: ValueKey('dl-show-${choice.name}'),
+                  label: Text(
+                    '${switch (choice) {
+                      _Shown.all => l10n.dlShowAll,
+                      _Shown.surahs => l10n.dlShowSurahs,
+                      _Shown.juz => l10n.dlShowJuz,
+                      _Shown.ayahs => l10n.dlShowAyahs,
+                      _Shown.playlists => l10n.dlShowPlaylists,
+                    }} ${digits('$count')}',
+                  ),
+                  selected: choice == shown,
+                  onSelected: (_) => setState(() => _shown = choice),
+                ),
+            ],
+          ),
         ),
         const SizedBox(height: AppTokens.spaceSmall),
-        if (!_folded.contains(id))
-          for (final entry in rows) ...[
-            SavedDownloadRow(
-              key: ValueKey(byPlaylist ? '$id/${entry.id}' : entry.id),
-              entry: entry,
-              inPlaylist: byPlaylist,
+      ],
+      for (final MapEntry(key: id, value: rows) in groups.entries) ...[
+        if (byPlaylist)
+          SavedGroup(
+            key: ValueKey('dl-group-$id'),
+            icon: Icons.queue_music_rounded,
+            title: ref.watch(playlistProvider(id))?.name ?? '',
+            detail: _amount(rows),
+            count: rows.length,
+            rowAt: (i) => SavedDownloadRow(
+              key: ValueKey('$id/${rows[i].id}'),
+              entry: rows[i],
+              inPlaylist: true,
             ),
-            const SizedBox(height: AppTokens.spaceSmall),
-          ],
+            trailing: const AppForwardChevron(),
+            onOpen: () => openPlaylist(context, id),
+          )
+        else
+          SavedGroup(
+            key: ValueKey('dl-group-$id'),
+            icon: Icons.record_voice_over_rounded,
+            title: reciterNameOf(context, id),
+            detail: _amount(rows),
+            count: rows.length,
+            rowAt: (i) =>
+                SavedDownloadRow(key: ValueKey(rows[i].id), entry: rows[i]),
+            // A lone one has its own menu, and what is narrowed is not all.
+            trailing: rows.length < 2 || shown != _Shown.all
+                ? null
+                : IconButton(
+                    key: ValueKey('dl-delete-$id'),
+                    tooltip: l10n.dlDeleteAll,
+                    icon: const Icon(Icons.delete_outline_rounded),
+                    onPressed: () =>
+                        _deleteAll(reciterNameOf(context, id), rows),
+                  ),
+          ),
+        const SizedBox(height: AppTokens.spaceMedium),
       ],
     ];
   }
