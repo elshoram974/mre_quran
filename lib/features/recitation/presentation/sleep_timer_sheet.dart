@@ -40,27 +40,56 @@ String sleepSpecName(
   SleepTimerKind.endOfJuz => l10n.playerSleepEndOfJuz,
 };
 
-/// The short form for a chip: «٢٠ د», «نهاية السورة».
-String sleepChipText(
-  AppLocalizations l10n,
+/// The short name of an end a timer waits for: «نهاية السورة».
+String _sleepEndName(AppLocalizations l10n, SleepTimerSpec spec) =>
+    spec.kind == SleepTimerKind.endOfJuz
+    ? l10n.playerSleepChipJuz
+    : l10n.playerSleepChipSurah;
+
+/// [at] as a time of day, on the clock the phone is set to.
+String sleepTimeOfDay(
+  BuildContext context,
+  DateTime at,
+  String Function(String) digits,
+) => digits(
+  MaterialLocalizations.of(context).formatTimeOfDay(
+    TimeOfDay.fromDateTime(at),
+    alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+  ),
+);
+
+/// When [sleep] stops the player, «يتوقف ١١:٤٥ م», or null when not known.
+String? sleepStopText(
+  BuildContext context,
   SleepTimerState sleep,
   String Function(String) digits,
-) => switch (sleep.spec.kind) {
-  SleepTimerKind.minutes => l10n.playerSleepChipMinutes(
-    digits('${((sleep.remaining?.inSeconds ?? 0) / 60).ceil()}'),
-  ),
-  SleepTimerKind.endOfSurah => l10n.playerSleepChipSurah,
-  SleepTimerKind.endOfJuz => l10n.playerSleepChipJuz,
-};
+) {
+  final at = sleep.endsAt;
+  if (at == null) return null;
+  final time = sleepTimeOfDay(context, at, digits);
+  return sleep.estimated
+      ? context.l10n.playerSleepStopsAbout(time)
+      : context.l10n.playerSleepStopsAt(time);
+}
 
-/// A small «🌙 ٢٠ د» tag shown while a sleep timer runs; nothing otherwise.
-/// With [onTap] it is a button of 48 dp that opens the sleep sheet.
+/// The words for a chip: when it stops, else what it waits for.
+String sleepChipText(
+  BuildContext context,
+  SleepTimerState sleep,
+  String Function(String) digits,
+) =>
+    sleepStopText(context, sleep, digits) ??
+    _sleepEndName(context.l10n, sleep.spec);
+
+/// A «🌙 يتوقف ١١:٤٥ م · ١٩:٣٢» button shown while a sleep timer runs, nothing
+/// otherwise: when the player stops, then the time left or what the timer
+/// waits for. A tap opens the sleep sheet.
 class SleepTimerChip extends ConsumerWidget {
   /// Creates the chip.
-  const SleepTimerChip({super.key, this.onTap});
+  const SleepTimerChip({super.key, required this.onTap});
 
-  /// What a tap does; null for a plain tag.
-  final VoidCallback? onTap;
+  /// What a tap does.
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -75,7 +104,13 @@ class SleepTimerChip extends ConsumerWidget {
     final digits = ref.watch(displayDigitsFormatterProvider);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final text = sleepChipText(l10n, sleep, digits);
+    final stops = sleepChipText(context, sleep, digits);
+    final more = switch (sleep.remaining) {
+      _ when sleep.endsAt == null => null,
+      final left? => sleepClock(left, digits),
+      null => _sleepEndName(l10n, sleep.spec),
+    };
+    final text = more == null ? stops : '$stops · $more';
     final body = Padding(
       padding: const EdgeInsetsDirectional.symmetric(
         horizontal: AppTokens.spaceMedium,
@@ -102,7 +137,7 @@ class SleepTimerChip extends ConsumerWidget {
       ),
     );
     return Semantics(
-      button: onTap != null,
+      button: true,
       label: '${l10n.playerSleep}: $text',
       excludeSemantics: true,
       onTap: onTap,
@@ -110,18 +145,50 @@ class SleepTimerChip extends ConsumerWidget {
         color: scheme.secondaryContainer,
         shape: const StadiumBorder(),
         clipBehavior: Clip.antiAlias,
-        child: onTap == null
-            ? body
-            : InkWell(
-                onTap: onTap,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minHeight: AppTokens.minTarget,
-                  ),
-                  child: Center(widthFactor: 1, child: body),
-                ),
-              ),
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: AppTokens.minTarget),
+            child: Center(widthFactor: 1, child: body),
+          ),
+        ),
       ),
+    );
+  }
+}
+
+/// When the running sleep timer stops the player, as a small line under the
+/// mini player's words; nothing while none runs.
+class SleepTimerLine extends ConsumerWidget {
+  /// Creates the line.
+  const SleepTimerLine({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sleep = ref.watch(
+      recitationControllerProvider.select((s) => s.sleep),
+    );
+    if (sleep == null) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.primary;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.bedtime_rounded, size: AppTokens.iconSmall, color: color),
+        const SizedBox(width: AppTokens.tagGap),
+        Flexible(
+          child: Text(
+            sleepChipText(
+              context,
+              sleep,
+              ref.watch(displayDigitsFormatterProvider),
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.labelSmall?.copyWith(color: color),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -184,9 +251,26 @@ class SleepTimerSheet extends ConsumerWidget {
 
     Widget choice(SleepTimerSpec spec) {
       final chosen = sleep?.spec == spec;
-      final label = Text(
-        sleepSpecName(l10n, spec, digits),
-        textAlign: TextAlign.center,
+      final end = controller.sleepEndFor(spec);
+      final label = Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(sleepSpecName(l10n, spec, digits), textAlign: TextAlign.center),
+          if (end != null)
+            Text(
+              sleepStopText(
+                context,
+                SleepTimerState(spec: spec, endsAt: end),
+                digits,
+              )!,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: chosen
+                    ? Theme.of(context).colorScheme.onPrimary
+                    : Theme.of(context).colorScheme.onSecondaryContainer,
+              ),
+            ),
+        ],
       );
       final style = FilledButton.styleFrom(
         minimumSize: const Size(AppTokens.minTarget, AppTokens.playButton),
@@ -311,6 +395,13 @@ class _Running extends StatelessWidget {
             style: theme.textTheme.titleMedium?.copyWith(color: scheme.primary),
           ),
         ),
+        if (sleepStopText(context, sleep, digits) case final stops?)
+          Text(
+            stops,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
         const SizedBox(height: AppTokens.spaceSmall),
         Wrap(
           spacing: AppTokens.spaceSmall,

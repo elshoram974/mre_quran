@@ -195,11 +195,18 @@ class _MiniBody extends ConsumerWidget {
                       widthFactor: 1,
                       heightFactor: 1,
                       child: _FadeIn(
-                        child: Text(
-                          first,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelLarge,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              first,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelLarge,
+                            ),
+                            const SleepTimerLine(),
+                          ],
                         ),
                       ),
                     ),
@@ -247,11 +254,7 @@ class _MiniBody extends ConsumerWidget {
               color: scheme.onSurfaceVariant,
             ),
           ),
-        if (!failed)
-          const Padding(
-            padding: EdgeInsetsDirectional.only(top: AppTokens.spaceHairline),
-            child: SleepTimerChip(),
-          ),
+        if (!failed) const SleepTimerLine(),
       ],
     );
 

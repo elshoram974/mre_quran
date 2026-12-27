@@ -146,6 +146,14 @@ class _SleepScreenState extends ConsumerState<SleepScreen> {
                                 color: dim,
                               ),
                             ),
+                            if (sleep != null)
+                              Text(
+                                sleepChipText(context, sleep, digits),
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: dim,
+                                ),
+                              ),
                             const SizedBox(height: AppTokens.spaceLarge),
                             if (item != null) ...[
                               Text(

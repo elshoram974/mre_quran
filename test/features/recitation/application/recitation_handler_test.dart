@@ -2,6 +2,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/features/recitation/domain/queue_timeline.dart';
 import 'package:mre_quran/features/recitation/application/recitation_handler.dart';
+import 'package:mre_quran/features/recitation/domain/sleep_timer.dart';
 import 'package:mre_quran/features/settings/application/digits_provider.dart';
 import 'package:mre_quran/features/recitation/data/reciters_catalogue.dart';
 import 'package:mre_quran/features/recitation/domain/recitation_item.dart';
@@ -55,6 +56,39 @@ void main() {
   test('the notification channel is named from the ARB files', () {
     expect(RecitationLabels.channelName('ar'), 'تلاوة القرآن');
     expect(RecitationLabels.channelName('en'), 'Quran recitation');
+  });
+
+  test('a sleep timer says when it stops, before the reciter', () {
+    final timed = RecitationLabels(
+      languageCode: 'ar',
+      surahName: (_) => 'البقرة',
+      formatNumber: (n) => formatDigits(n, arabic: true),
+      formatTime: (at) => '${at.hour}:${at.minute}',
+    );
+    final at = DateTime(2026, 1, 1, 23, 45);
+    final minutes = SleepTimerState(
+      spec: SleepTimerSpec.minutes(20),
+      remaining: const Duration(minutes: 20),
+      endsAt: at,
+    );
+    expect(timed.sleep(minutes), 'يتوقف 23:45 · ٢٠ دقيقة متبقية');
+    expect(ar.sleep(minutes), '٢٠ دقيقة متبقية');
+    expect(
+      timed.sleep(SleepTimerState(spec: SleepTimerSpec.endOfSurah, endsAt: at)),
+      'يتوقف نحو 23:45 · حتى نهاية السورة',
+    );
+    expect(
+      timed.sleep(const SleepTimerState(spec: SleepTimerSpec.endOfSurah)),
+      'حتى نهاية السورة',
+    );
+    final item = recitationMediaItem(
+      RecitationItem(reciter: reciter, surah: 2, ayah: 1),
+      labels: timed,
+      queue: queue,
+      sleepNote: timed.sleep(minutes),
+    );
+    expect(item.artist, startsWith('يتوقف 23:45'));
+    expect(item.artist, endsWith(reciter.name('ar')));
   });
 
   test('the album is the playlist, else the reading', () {

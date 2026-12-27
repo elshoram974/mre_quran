@@ -4148,3 +4148,16 @@ The owner's requests.
 - **«In a playlist»** over more than one surah means the playlist has some of each, so the whole Mushaf is not in one
   that has a surah of it.
 - **Nothing stored changes:** all of it is worked out from what each download already is.
+
+## D-269: A sleep timer says when it will stop (2026-12-27)
+
+- **Reported (the owner):** someone listening to fall asleep could not tell when the sound would stop. The time left
+  stood at the end of the notification's line, where the system cuts it, and the end of a surah had no time at all.
+- **The clock time** comes first, before the reciter in the notification: «يتوقف ١١:٤٥ م · ٢٠ دقيقة متبقية». The mini
+  player and its small pill say it too, the full player counts down beside it, the sleep screen has it under the time
+  left, and each choice of the sheet says when it would stop.
+- **The end of a surah or juz** is worked out from the lengths and the speed, and marked «نحو». It is not said while
+  paused, or while the juz goes on past what is queued.
+- **No timer button in the notification:** Android shows five and all are used, and a moon icon would need a store
+  release.
+- **Patch:** Dart only.

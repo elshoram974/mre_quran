@@ -7652,6 +7652,18 @@ abstract class AppLocalizations {
   /// **'Stops in {time}'**
   String playerSleepRemaining(String time);
 
+  /// No description provided for @playerSleepStopsAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Stops at {time}'**
+  String playerSleepStopsAt(String time);
+
+  /// No description provided for @playerSleepStopsAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Stops about {time}'**
+  String playerSleepStopsAbout(String time);
+
   /// No description provided for @playerSleepLastAyah.
   ///
   /// In en, this message translates to:
@@ -7675,12 +7687,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sleep screen'**
   String get playerSleepScreen;
-
-  /// No description provided for @playerSleepChipMinutes.
-  ///
-  /// In en, this message translates to:
-  /// **'{minutes} min'**
-  String playerSleepChipMinutes(String minutes);
 
   /// No description provided for @playerSleepChipSurah.
   ///

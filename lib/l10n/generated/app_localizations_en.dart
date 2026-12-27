@@ -4643,6 +4643,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String playerSleepStopsAt(String time) {
+    return 'Stops at $time';
+  }
+
+  @override
+  String playerSleepStopsAbout(String time) {
+    return 'Stops about $time';
+  }
+
+  @override
   String get playerSleepLastAyah => 'Stops after this ayah';
 
   @override
@@ -4655,11 +4665,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playerSleepScreen => 'Sleep screen';
-
-  @override
-  String playerSleepChipMinutes(String minutes) {
-    return '$minutes min';
-  }
 
   @override
   String get playerSleepChipSurah => 'End of surah';

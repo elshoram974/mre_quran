@@ -1,10 +1,13 @@
 import 'dart:async';
 import 'dart:math' show Random, max, min;
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart' show listEquals, visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/date_symbol_data_local.dart' show initializeDateFormatting;
+import 'package:intl/intl.dart' show DateFormat;
 
 import '../../../core/features/app_feature.dart';
 import '../../../core/features/features_provider.dart';
@@ -307,12 +310,20 @@ final recitationSourceResolverProvider = Provider<RecitationSourceResolver>(
 final recitationLabelsProvider = FutureProvider<RecitationLabels>((ref) async {
   final metadata = await ref.watch(quranMetadataProvider.future);
   final settings = await ref.watch(settingsProvider.future);
+  await initializeDateFormatting(settings.localeCode);
   return RecitationLabels(
     languageCode: settings.localeCode,
     surahName: (surah) =>
         metadata.surahs[surah - 1].nameIn(settings.localeCode),
     formatNumber: (number) =>
         formatDigits(number, arabic: settings.appArabicDigits),
+    formatTime: (at) => formatDisplayDigits(
+      (PlatformDispatcher.instance.alwaysUse24HourFormat
+              ? DateFormat.Hm(settings.localeCode)
+              : DateFormat.jm(settings.localeCode))
+          .format(at),
+      arabic: settings.appArabicDigits,
+    ),
   );
 });
 
@@ -1600,6 +1611,7 @@ class RecitationController extends Notifier<RecitationState>
         remaining: spec.kind == SleepTimerKind.minutes
             ? Duration(minutes: spec.minutes!)
             : null,
+        endsAt: _sleepDeadline,
       ),
     );
     _setSleepVolume(1);
@@ -1631,9 +1643,77 @@ class RecitationController extends Notifier<RecitationState>
     _sleepTick();
   }
 
+  /// When a timer of [spec] started now would stop the player, by the phone's
+  /// clock; null when that is not known (paused, or lengths unknown).
+  DateTime? sleepEndFor(SleepTimerSpec spec) {
+    final now = ref.read(sleepClockProvider)();
+    if (spec.minutes case final minutes?) {
+      return now.add(Duration(minutes: minutes));
+    }
+    if (_disposed || !state.playing) return null;
+    final left = _sleepLeft(spec);
+    return left == null ? null : now.add(left);
+  }
+
+  /// The listening left before a timer of [spec] (an end of surah or juz)
+  /// stops, at the speed heard now; null when the queue does not reach that
+  /// end or its lengths are not known.
+  Duration? _sleepLeft(SleepTimerSpec spec) {
+    final timeline = state.timeline;
+    final at = state.index;
+    final count = min(timeline.length, state.queue.length);
+    if (_slots.isEmpty || at < 0 || at >= count) return null;
+    // Looked for again only when the recording changes: a surah has hundreds.
+    final key = (spec, at, count);
+    if (_sleepLastKey != key || !identical(_sleepLastQueue, state.queue)) {
+      _sleepLastKey = key;
+      _sleepLastQueue = state.queue;
+      _sleepLast = null;
+      for (var i = at; i < count; i++) {
+        if (_endsAfter(spec, state.queue.items[i])) {
+          _sleepLast = i;
+          break;
+        }
+      }
+    }
+    final last = _sleepLast;
+    if (last == null) return null;
+    final here = timeline.lengthOf(at);
+    final played = state.queuePosition - timeline.offsetOf(at);
+    final after =
+        timeline.offsetOf(last) +
+        timeline.lengthOf(last) -
+        timeline.offsetOf(at) -
+        here;
+    final left =
+        here * max(1, _each - _slots[_slot].round) - played + after * _each;
+    return left <= Duration.zero
+        ? Duration.zero
+        : Duration(milliseconds: (left.inMilliseconds / _speed).round());
+  }
+
+  int? _sleepLast;
+  Object? _sleepLastKey;
+  RecitationQueue? _sleepLastQueue;
+
+  /// [SleepTimerState.endsAt] of a timer for the end of a surah or juz. It
+  /// stays put while the estimate only wavers, so the time shown is steady.
+  DateTime? _sleepEstimate(SleepTimerState sleep) {
+    final shown = sleep.endsAt;
+    if (state.status == RecitationStatus.loading) return shown;
+    final next = sleepEndFor(sleep.spec);
+    return next != null &&
+            shown != null &&
+            next.difference(shown).abs() < const Duration(seconds: 20)
+        ? shown
+        : next;
+  }
+
   /// Whether the recording after which the timer stops is [item].
-  bool _sleepEndsAfter(RecitationItem item) {
-    final spec = state.sleep?.spec;
+  bool _sleepEndsAfter(RecitationItem item) =>
+      _endsAfter(state.sleep?.spec, item);
+
+  bool _endsAfter(SleepTimerSpec? spec, RecitationItem item) {
     final metadata = _metadata;
     if (!_endKind(spec) || metadata == null) return false;
     // The last Hafs ayah of the item: a unit of another count may hold more
@@ -1676,6 +1756,7 @@ class RecitationController extends Notifier<RecitationState>
       next = SleepTimerState(
         spec: sleep.spec,
         remaining: remaining,
+        endsAt: _sleepDeadline,
         fading: fading,
       );
     } else {
@@ -1696,6 +1777,7 @@ class RecitationController extends Notifier<RecitationState>
           : 1;
       next = SleepTimerState(
         spec: sleep.spec,
+        endsAt: _sleepEstimate(sleep),
         fading: fading,
         endsAfterItem: last,
       );

@@ -254,22 +254,66 @@ void main() {
         openSheet: false,
       );
       // The mini player under the opener.
-      expect(find.text('٢٠ د'), findsOneWidget);
+      final stops = find.textContaining(RegExp(r'^يتوقف [٠-٩]{1,2}:[٠-٩]{2}'));
+      expect(stops, findsOneWidget);
       unawaited(showFullPlayer(tester.element(find.text('open'))));
       await _settle(tester);
-      expect(find.text('٢٠ د'), findsNWidgets(2));
-      // In the full player it opens the sheet.
-      await tester.tap(find.text('٢٠ د').last);
+      expect(stops, findsNWidgets(2));
+      // The full player counts down too, and opens the sheet.
+      final counts = find.textContaining(RegExp(r'^يتوقف .* · (١٩|٢٠):'));
+      expect(counts, findsOneWidget);
+      await tester.tap(counts);
       await _settle(tester);
       expect(find.byType(SleepTimerSheet), findsOneWidget);
       h.controller.cancelSleepTimer();
     });
 
-    testWidgets('an end-of-surah timer is named, and none shows no chip', (
+    testWidgets('an end-of-surah timer says about when, and names the end '
+        'while paused', (tester) async {
+      final h = await _open(
+        tester,
+        running: SleepTimerSpec.endOfSurah,
+        openSheet: false,
+      );
+      expect(find.textContaining('يتوقف نحو '), findsOneWidget);
+      await h.controller.pause();
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.text('نهاية السورة'), findsOneWidget);
+    });
+
+    testWidgets('the mini player holds all its lines while a timer runs', (
       tester,
     ) async {
-      await _open(tester, running: SleepTimerSpec.endOfSurah, openSheet: false);
-      expect(find.text('نهاية السورة'), findsOneWidget);
+      await _open(
+        tester,
+        running: SleepTimerSpec.minutes(20),
+        openSheet: false,
+      );
+      await _settle(tester);
+      final player = tester.getRect(find.byType(MiniPlayer));
+      for (final words in [
+        find.textContaining('آية ٢'),
+        find.text('مشاري راشد العفاسي'),
+        find.textContaining('يتوقف '),
+      ]) {
+        final box = tester.getRect(words);
+        expect(box.top, greaterThanOrEqualTo(player.top));
+        expect(box.bottom, lessThanOrEqualTo(player.bottom));
+      }
+    });
+
+    testWidgets('the small player says when it stops, at 2.0 text too', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        running: SleepTimerSpec.minutes(20),
+        openSheet: false,
+        textScale: 2,
+        body: (_) => const Center(child: MiniPlayer(compact: true)),
+      );
+      expect(find.textContaining('يتوقف '), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('no timer, no chip; the full player has the sleep button', (
