@@ -141,25 +141,17 @@ double screenHeading(double heading, int quarterTurns) =>
     (heading + 90 * quarterTurns) % 360;
 
 /// Works out which way a phone held flat points, from its gravity and
-/// magnetic-field readings, and smooths the jitter without falling behind a
-/// phone that is turning.
+/// magnetic-field readings, and smooths the jitter.
 ///
 /// Readings are in the phone's own axes: x to the right, y toward the top, z
 /// out of the screen, as Android and `sensors_plus` report them.
 class HeadingFilter {
-  /// Creates a filter. A lower [smoothing] (0 to 1) steadies a still needle
-  /// more. [catchUp] is how far, in degrees, a reading must be from the
-  /// needle to be taken in whole.
-  HeadingFilter({this.smoothing = 0.15, this.catchUp = 12});
+  /// Creates a filter. A lower [smoothing] (0 to 1) steadies the needle more
+  /// and makes it slower to follow.
+  HeadingFilter({this.smoothing = 0.15});
 
-  /// Share taken in of a new reading that is where the needle already is.
+  /// Share of each new reading that is taken in.
   final double smoothing;
-
-  /// The distance at which a reading is taken in whole. Nearer readings are
-  /// taken in by a share that grows with the square of their distance, so
-  /// jitter is steadied and a turning phone is followed closely: a needle that lags
-  /// says "facing the Qibla" after the phone has gone past it.
-  final double catchUp;
 
   double? _heading;
 
@@ -196,10 +188,9 @@ class HeadingFilter {
     final ny = gz * hx - gx * hz;
     final next = (math.atan2(hy, ny) * 180 / math.pi + 360) % 360;
     final current = _heading;
-    if (current == null) return _heading = next;
-    final away = angleBetween(current, next);
-    final share = math.min(1, smoothing + math.pow(away / catchUp, 2));
-    _heading = (current + away * share + 360) % 360;
+    _heading = current == null
+        ? next
+        : (current + angleBetween(current, next) * smoothing + 360) % 360;
     return _heading;
   }
 

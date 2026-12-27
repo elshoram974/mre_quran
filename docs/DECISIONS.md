@@ -4106,16 +4106,15 @@ The owner's requests.
   and a delete builds a reciter's addresses once, not for every file.
 - **Store release:** the player also never waits for its store on the iPhone's main thread.
 
-## D-266: The Qibla compass keeps up with the phone and confirms closer (2026-12-27)
+## D-266: The Qibla compass confirms closer (2026-12-27)
 
 - **Reported:** people in Egypt and Saudi Arabia found the direction a little to the right of the Qibla while the page
   said they faced it. The cause in their hands is not known.
-- **Found by replaying a turn:** the needle took 15 % of each reading, so at 20° a second it ran about 8° behind the
-  phone, and "facing the Qibla" held up to 6° off, on the side the person had turned to.
-- **Decision:** a reading far from the needle is taken in by a larger share (growing with the square of its distance,
-  whole at 12°), so only jitter is smoothed
-  (`HeadingFilter.catchUp`). Facing the Qibla comes in within 2° and goes out past 3° (amends D-088).
+- **Found by replaying a turn:** the steadied needle runs a little behind a turning phone, and "facing the Qibla" held
+  up to 6° off, on the side the person had turned to, with no number to turn back by.
+- **Decision:** facing the Qibla comes in within 2° and goes out past 3° (amends D-088). Once the needle has caught
+  up, a phone further off is told which way to turn and by how many degrees.
 - **Also:** the Kaaba on the dial stands upright; turned with the card it leaned by the Qibla's bearing.
+- **Rejected:** a needle that follows a turn closely: it shakes more while the phone is still (the owner's call).
 - **Limits:** this does not correct a phone's own compass, which steel, a magnetic case or a poor calibration can turn
   by several degrees.
-

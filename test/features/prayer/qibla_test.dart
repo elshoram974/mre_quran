@@ -232,37 +232,13 @@ void main() {
       expect(filter.heading, isNull);
     });
 
-    test('steadies jitter and takes the short way across north', () {
+    test('smooths a jump and takes the short way across north', () {
       final filter = HeadingFilter(smoothing: 0.5);
-      feed(filter, 359);
-      expect(filter.heading, closeTo(359, 0.2));
-      feed(filter, 1);
-      // Part of the way from 359 to 1, not all of it, and not through 180.
-      expect(angleBetween(359, filter.heading!), inInclusiveRange(1, 1.7));
-    });
-
-    test('takes a reading far from the needle whole', () {
-      final filter = HeadingFilter();
       feed(filter, 350);
+      expect(filter.heading, closeTo(350, 1));
       feed(filter, 10);
-      expect(angleBetween(10, filter.heading!).abs(), lessThan(1));
-    });
-
-    // The sensors are read about fifteen times a second.
-    test('keeps up with a turning phone', () {
-      for (final speed in [10.0, 20.0, 30.0, 60.0]) {
-        final filter = HeadingFilter();
-        var truth = 40.0;
-        for (var i = 0; i < 45; i++) {
-          truth += speed / 15;
-          feed(filter, truth);
-        }
-        expect(
-          angleBetween(filter.heading!, truth).abs(),
-          lessThan(4.5),
-          reason: 'turning at $speed° a second',
-        );
-      }
+      // Halfway between 350 and 10 is 0, not 180.
+      expect(angleBetween(0, filter.heading!).abs(), lessThan(1.5));
     });
   });
 
