@@ -55,6 +55,21 @@ abstract final class AppAssets {
   static String audioDurations(String reciterId) =>
       '$audioDurationsFolder/$reciterId.bin';
 
+  /// When each word is said in the recordings of the reciter with id
+  /// [reciterId] (`tool/build_word_timings.py`).
+  static String wordTimings(String reciterId) =>
+      'assets/recitation/words/$reciterId.bin';
+
+  /// The backgrounds of the ayah videos
+  /// (`tool/build_ayah_video_backgrounds.py`).
+  static const String videoBackgrounds = 'assets/ayah_video/backgrounds.json';
+
+  /// A still of the background with id [id].
+  static String videoStill(String id) => 'assets/ayah_video/stills/$id.webp';
+
+  /// The background with id [id], where the app ships it.
+  static String videoLoop(String id) => 'assets/ayah_video/loops/$id.mp4';
+
   /// The privacy policy as hosted at `AppConfig.privacyPolicy`, bundled so it
   /// can be read, and agreed to, with no network.
   static const String privacyPolicy = 'assets/legal/privacy.html';

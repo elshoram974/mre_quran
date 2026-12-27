@@ -112,6 +112,13 @@ flutter:
     # The start of each ayah in the recordings that are one for each surah.
     - assets/recitation/timings/
     - assets/recitation/durations/
+    # When each word is said, for the ayah videos (tool/build_word_timings.py).
+    - assets/recitation/words/
+    # The backgrounds of the ayah videos: the list and a still of each, and the
+    # few that ship with the app (tool/build_ayah_video_backgrounds.py).
+    - assets/ayah_video/
+    - assets/ayah_video/stills/
+    - assets/ayah_video/loops/
     # By name: the font beside it is declared under `fonts`.
     - assets/fonts/amiri_quran/OFL.txt
     - assets/adhkar/
