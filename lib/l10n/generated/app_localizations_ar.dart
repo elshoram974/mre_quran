@@ -498,6 +498,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'تلاوات حفص وورش: EveryAyah (everyayah.com)، تسجيل لكل آية. تلاوات شعبة وقالون والدوري: mp3quran.net (https://mp3quran.net)، تسجيل لكل سورة مع وقت بداية كل آية، وقد ضبطه التطبيق على وقفات التلاوة دون تغيير الصوت.';
 
   @override
+  String get creditsVideo =>
+      'فيديو الآيات: توقيت الكلمات من مشروع quran-align (رخصة CC BY 4.0، بعد تعديل صيغته). المشاهد وأصوات الطبيعة: خدمة المتنزهات الوطنية الأمريكية (National Park Service)، ملكية عامة.';
+
+  @override
   String get sourcesAdhkar => 'الأذكار والأدعية';
 
   @override
@@ -6332,4 +6336,245 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get toolsGroupLearn => 'تعلّم ومناسبات';
+
+  @override
+  String get videoAction => 'فيديو';
+
+  @override
+  String get videoTitle => 'فيديو الآيات';
+
+  @override
+  String get videoTabAyahs => 'الآيات';
+
+  @override
+  String get videoTabBackground => 'الخلفية';
+
+  @override
+  String get videoTabSound => 'الصوت';
+
+  @override
+  String get videoTabStyle => 'الشكل';
+
+  @override
+  String videoShare(String length) {
+    return 'مشاركة الفيديو · $length';
+  }
+
+  @override
+  String get videoShareWaiting => 'مشاركة الفيديو';
+
+  @override
+  String get videoPlay => 'تشغيل المعاينة';
+
+  @override
+  String get videoPause => 'إيقاف المعاينة';
+
+  @override
+  String get videoCutTitle => 'قص المقطع';
+
+  @override
+  String get videoStartsAt => 'يبدأ من';
+
+  @override
+  String get videoStopsAt => 'يقف عند';
+
+  @override
+  String get videoStartLess => 'ابدأ من الوقف السابق';
+
+  @override
+  String get videoStartMore => 'ابدأ من الوقف التالي';
+
+  @override
+  String get videoEndLess => 'قف عند الوقف السابق';
+
+  @override
+  String get videoEndMore => 'قف عند الوقف التالي';
+
+  @override
+  String videoPhrase(String number) {
+    return 'المقطع $number';
+  }
+
+  @override
+  String get videoReading => 'الرواية والخط';
+
+  @override
+  String get videoReciter => 'القارئ';
+
+  @override
+  String get videoReciterPick => 'اختر القارئ';
+
+  @override
+  String videoVoiceFits(String name) {
+    return 'صوت مقترح: $name';
+  }
+
+  @override
+  String get videoRecent => 'فيديوهاتك الأخيرة';
+
+  @override
+  String get videoFits => 'تناسب الآيات';
+
+  @override
+  String get videoFitsNone => 'خلفيات مقترحة';
+
+  @override
+  String get videoAllBackgrounds => 'كل الخلفيات';
+
+  @override
+  String get videoOwn => 'صورة أو فيديو من هاتفي';
+
+  @override
+  String get videoOwnChosen => 'الخلفية من هاتفك';
+
+  @override
+  String get videoFitsAyahs => 'آيات تناسب الخلفية';
+
+  @override
+  String videoBackgroundName(String section, String number) {
+    return '$section $number';
+  }
+
+  @override
+  String get videoNature => 'صوت الطبيعة';
+
+  @override
+  String get videoNatureHint => 'يبقى أخفض من التلاوة دائمًا.';
+
+  @override
+  String get videoSoundNone => 'بدون';
+
+  @override
+  String get videoSoundLevel => 'مستوى الصوت';
+
+  @override
+  String get videoInkTitle => 'لون الآيات';
+
+  @override
+  String get videoTextSize => 'حجم الخط';
+
+  @override
+  String get videoShade => 'تعتيم الخلفية';
+
+  @override
+  String get videoOwnText => 'نص من عندك';
+
+  @override
+  String get videoOwnTextHint => 'اسمك مثلًا';
+
+  @override
+  String get videoShowReciter => 'اسم القارئ';
+
+  @override
+  String get videoShowApp => 'اسم التطبيق';
+
+  @override
+  String videoMaking(String percent) {
+    return 'نجهّز الفيديو $percent٪';
+  }
+
+  @override
+  String get videoMakingHint => 'يُجهَّز على هاتفك، ويُحفظ لتشاركه مرة أخرى.';
+
+  @override
+  String get videoStop => 'إلغاء';
+
+  @override
+  String get videoVoiceFailed =>
+      'تعذّر تحميل التلاوة. تحقق من الإنترنت ثم أعد المحاولة.';
+
+  @override
+  String get videoBackgroundFailed =>
+      'تعذّر تحميل الخلفية. تحقق من الإنترنت أو اختر خلفية أخرى.';
+
+  @override
+  String get videoMakeFailed => 'تعذّر تجهيز الفيديو';
+
+  @override
+  String get videoLong => 'أطول من دقيقة، وبعض التطبيقات تقطع الفيديو الطويل.';
+
+  @override
+  String get videoEdit => 'تعديل';
+
+  @override
+  String get videoReshare => 'مشاركة';
+
+  @override
+  String get videoDelete => 'حذف';
+
+  @override
+  String get videoDeleteTitle => 'حذف الفيديو؟';
+
+  @override
+  String get videoDeleteMessage =>
+      'سيُحذف من التطبيق. ما شاركته من قبل لا يتأثر.';
+
+  @override
+  String get videoStorageTitle => 'فيديوهات الآيات';
+
+  @override
+  String get videoBackgroundsSaved => 'خلفيات الفيديو';
+
+  @override
+  String videoBackgroundsHint(String size) {
+    return '$size · يمكن تحميلها من جديد';
+  }
+
+  @override
+  String get videoBackgroundsDelete => 'حذف الخلفيات المحمّلة';
+
+  @override
+  String get videoBackgroundsDeleteTitle => 'حذف الخلفيات المحمّلة؟';
+
+  @override
+  String get videoBackgroundsDeleteMessage =>
+      'تبقى الخلفيات المرفقة بالتطبيق، وفيديوهاتك لا تتأثر.';
+
+  @override
+  String videoSection(String section) {
+    String _temp0 = intl.Intl.selectLogic(section, {
+      'sea': 'بحر وأمواج',
+      'sky': 'سحاب وسماء',
+      'night': 'ليل وبرق',
+      'mountains': 'جبال',
+      'water': 'شلالات وأنهار',
+      'forest': 'غابات',
+      'flowers': 'ورد',
+      'fields': 'حقول',
+      'snow': 'ثلج',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String videoSound(String sound) {
+    String _temp0 = intl.Intl.selectLogic(sound, {
+      'thunder': 'رعد ومطر',
+      'rain': 'مطر',
+      'waves': 'موج البحر',
+      'river': 'ماء جارٍ',
+      'crickets': 'ليل هادئ',
+      'birds': 'عصافير',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String videoInk(String ink) {
+    String _temp0 = intl.Intl.selectLogic(ink, {
+      'white': 'أبيض',
+      'gold': 'ذهبي',
+      'green': 'أخضر فاتح',
+      'blue': 'أزرق فاتح',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String videoCaption(String surah, String ayahs) {
+    return 'سورة $surah · $ayahs';
+  }
 }

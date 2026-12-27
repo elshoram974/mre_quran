@@ -393,6 +393,7 @@
 | `quran_search` | البحث في القرآن | |
 | `bookmarks` | العلامات | |
 | `ayah_sharing` | نسخ الآيات ومشاركتها | |
+| `ayah_video` | عمل فيديو من الآيات | `ayah_sharing` |
 | `tafsir` | التفسير | |
 | `asbab` | أسباب النزول | |
 | `offline_mushaf` | تحميل صفحات المصحف | |

@@ -130,7 +130,10 @@ class LicencesPage extends ConsumerWidget {
               ),
               _Section(
                 title: l10n.sourcesRecitation,
-                entries: [_Entry(l10n.creditsRecitation)],
+                entries: [
+                  _Entry(l10n.creditsRecitation),
+                  _Entry(l10n.creditsVideo),
+                ],
               ),
               _Section(
                 title: l10n.sourcesAudio,

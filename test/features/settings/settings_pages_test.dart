@@ -739,6 +739,9 @@ class _RecordingSharer implements Sharer {
   final List<String> texts = [];
 
   @override
+  Future<void> shareVideo(String path) async {}
+
+  @override
   Future<void> shareText(String text) async => texts.add(text);
 
   @override

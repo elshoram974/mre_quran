@@ -40,6 +40,9 @@ enum AppFeature {
   /// Copying and sharing ayahs.
   ayahSharing('ayah_sharing'),
 
+  /// Making videos of recited ayahs.
+  ayahVideo('ayah_video', needs: ayahSharing),
+
   /// The tafsir of an ayah.
   tafsir('tafsir'),
 

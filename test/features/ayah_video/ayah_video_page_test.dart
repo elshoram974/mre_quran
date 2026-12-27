@@ -1,0 +1,208 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mre_quran/features/ayah_video/application/video_matches.dart';
+import 'package:mre_quran/features/ayah_video/domain/ayah_video.dart';
+import 'package:mre_quran/features/ayah_video/domain/video_sound.dart';
+import 'package:mre_quran/features/ayah_video/presentation/made_videos.dart';
+import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
+import 'package:mre_quran/features/quran_text/domain/ayah_range.dart';
+
+import '../../helpers/ayah_video_app.dart';
+import '../../helpers/quran_fonts.dart';
+
+void main() {
+  setUpAll(() => loadQuranFonts(mushafScript: true, uiFont: true));
+
+  Finder share() => find.byKey(const ValueKey('videoShare'));
+  Finder inStepper(String key, IconData icon) => find.descendant(
+    of: find.byKey(ValueKey(key)),
+    matching: find.byIcon(icon),
+  );
+
+  Future<void> tab(AyahVideoHarness app, String name) async {
+    await app.tester.tap(find.text(name));
+    await app.settle(6);
+  }
+
+  testWidgets('opens ready, on what suits the ayah and is on the phone', (
+    tester,
+  ) async {
+    final app = await pumpAyahVideo(tester);
+    expect(app.design.scene, const OfferedScene('clouds'));
+    expect(app.design.sound, isNull);
+    expect(tester.widget<FilledButton>(share()).onPressed, isNotNull);
+    expect(app.exporter.loops.single, contains('clouds'));
+  });
+
+  testWidgets(
+    'an ayah is added at either end, and the video is cut at a stop',
+    (tester) async {
+      final app = await pumpAyahVideo(
+        tester,
+        range: const AyahRange.single(AyahRef(2, 255)),
+      );
+      await tester.tap(inStepper('videoTo', Icons.add));
+      await app.settle();
+      expect(
+        app.design.range,
+        const AyahRange(AyahRef(2, 255), AyahRef(2, 256)),
+      );
+      await tester.tap(inStepper('videoTo', Icons.remove));
+      await app.settle();
+      expect(app.design.range.isSingle, isTrue);
+      await tester.ensureVisible(inStepper('videoStopsAt', Icons.remove));
+      await tester.pump();
+      await tester.tap(inStepper('videoStopsAt', Icons.remove));
+      await app.settle();
+      expect(app.design.lastWord, isNotNull);
+      await tester.ensureVisible(inStepper('videoStartsAt', Icons.add));
+      await tester.pump();
+      await tester.tap(inStepper('videoStartsAt', Icons.add));
+      await app.settle();
+      expect(app.design.firstWord, greaterThan(0));
+      expect(app.design.lastWord, greaterThan(app.design.firstWord));
+    },
+  );
+
+  testWidgets('the sound of what is shown goes under the recitation', (
+    tester,
+  ) async {
+    final app = await pumpAyahVideo(
+      tester,
+      range: const AyahRange(AyahRef(13, 12), AyahRef(13, 13)),
+    );
+    expect(app.design.scene, const OfferedScene('lightning'));
+    await tab(app, 'الصوت');
+    await tester.ensureVisible(find.text('رعد ومطر'));
+    await tester.pump();
+    // Straight after «none»: it belongs to the lightning.
+    expect(
+      tester
+          .widgetList<ChoiceChip>(find.byType(ChoiceChip))
+          .map((chip) => (chip.label as Text).data)
+          .take(2),
+      ['بدون', 'رعد ومطر'],
+    );
+    await tester.tap(find.text('رعد ومطر'));
+    await app.settle();
+    expect(app.design.sound, VideoSound.thunder);
+    await tester.tap(share());
+    await app.until(() => app.sharer.videos.isNotEmpty);
+    final job = app.exporter.jobs.single;
+    expect(job.sound!.path, endsWith('thunder.m4a'));
+    expect(job.sound!.gain, lessThanOrEqualTo(VideoSound.mostGain));
+  });
+
+  testWidgets('a video is made once, kept, and shared again as it is', (
+    tester,
+  ) async {
+    final app = await pumpAyahVideo(tester);
+    await tester.tap(share());
+    await app.until(() => app.sharer.videos.isNotEmpty);
+    expect(app.exporter.jobs, hasLength(1));
+    expect(app.exporter.jobs.single.lines, isNotEmpty);
+    expect(app.sharer.videos, hasLength(1));
+    expect(find.byType(MadeVideosStrip), findsOneWidget);
+    await tester.tap(share());
+    await app.settle();
+    expect(app.exporter.jobs, hasLength(1));
+    expect(app.sharer.videos, hasLength(2));
+  });
+
+  testWidgets('the making is shown and can be stopped', (tester) async {
+    final app = await pumpAyahVideo(tester);
+    app.exporter.hold = Completer();
+    await tester.tap(share());
+    await app.until(() => app.exporter.jobs.isNotEmpty);
+    expect(find.textContaining('نجهّز'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('videoStop')));
+    await app.settle();
+    expect(share(), findsOneWidget);
+    expect(app.sharer.videos, isEmpty);
+    expect(find.byType(MadeVideosStrip), findsNothing);
+  });
+
+  testWidgets('with no network it says so and shares nothing', (tester) async {
+    final app = await pumpAyahVideo(tester, online: false);
+    expect(find.textContaining('تعذّر تحميل التلاوة'), findsOneWidget);
+    expect(tester.widget<FilledButton>(share()).onPressed, isNull);
+    await app.settle(2);
+  });
+
+  testWidgets('a background that cannot be had is said, not silent', (
+    tester,
+  ) async {
+    final app = await pumpAyahVideo(tester);
+    await tab(app, 'الخلفية');
+    // Not on the phone: the second that suits 27:88.
+    await tester.tap(find.bySemanticsLabel(RegExp('سحاب وسماء')).at(1));
+    await app.settle();
+    expect(app.design.scene, isNot(const OfferedScene('clouds')));
+    expect(find.textContaining('تعذّر تحميل الخلفية'), findsOneWidget);
+    expect(tester.widget<FilledButton>(share()).onPressed, isNull);
+  });
+
+  for (final (name, size, locale, dark, scale) in [
+    ('compact Arabic', const Size(360, 640), 'ar', false, 1.0),
+    ('compact large text', const Size(390, 844), 'ar', true, 2.0),
+    ('English', const Size(390, 844), 'en', false, 1.3),
+    ('on its side', const Size(844, 390), 'ar', false, 1.0),
+    ('medium', const Size(700, 1000), 'ar', true, 1.0),
+    ('expanded', const Size(1280, 800), 'en', false, 1.0),
+  ]) {
+    testWidgets('every tab fits: $name', (tester) async {
+      final app = await pumpAyahVideo(
+        tester,
+        range: const AyahRange.single(AyahRef(2, 255)),
+        size: size,
+        locale: Locale(locale),
+        dark: dark,
+        textScale: scale,
+      );
+      for (final name
+          in locale == 'ar'
+              ? ['الخلفية', 'الصوت', 'الشكل', 'الآيات']
+              : ['Background', 'Sound', 'Style', 'Ayahs']) {
+        await tester.ensureVisible(find.text(name));
+        await tab(app, name);
+        expect(tester.takeException(), isNull);
+      }
+    });
+  }
+
+  testWidgets('made videos and backgrounds are in the storage page', (
+    tester,
+  ) async {
+    final folder = Directory.systemTemp.createTempSync('ayah_video');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final editor = await pumpAyahVideo(tester, folder: folder);
+    await tester.tap(share());
+    await editor.until(() => editor.sharer.videos.isNotEmpty);
+    await tester.pumpWidget(const SizedBox());
+    final app = await pumpAyahVideo(
+      tester,
+      folder: folder,
+      home: const Scaffold(
+        body: SingleChildScrollView(child: VideoStorageSection()),
+      ),
+    );
+    await app.until(() => find.textContaining('النمل').evaluate().isNotEmpty);
+    await tester.tap(find.textContaining('النمل'));
+    await app.settle(6);
+    await tester.tap(find.text('حذف'));
+    await app.settle(6);
+    await tester.tap(find.text('حذف').last);
+    await app.until(() => find.textContaining('النمل').evaluate().isEmpty);
+    expect(find.textContaining('النمل'), findsNothing);
+  });
+
+  test('what an ayah names chooses its background', () {
+    expect(suggestionFor([const AyahRef(11, 42)])!.backgrounds, [
+      'surf_grey',
+      'waves',
+    ]);
+  });
+}

@@ -136,12 +136,17 @@ class BackgroundProgress extends Notifier<double?> {
 /// Fails with a [BackgroundUnavailable].
 final backgroundFilmProvider = FutureProvider.autoDispose
     .family<String, String>((ref, id) async {
+      final store = ref.watch(backgroundStoreProvider);
+      // It goes on when another is chosen meanwhile: it was asked for.
+      final link = ref.keepAlive();
       final all = await ref.watch(videoBackgroundsProvider.future);
       final background = all.where((b) => b.id == id).firstOrNull;
       if (background == null) throw BackgroundUnavailable(id);
-      final store = ref.watch(backgroundStoreProvider);
       final here = await store.saved(background);
-      if (here != null) return here.path;
+      if (here != null) {
+        link.close();
+        return here.path;
+      }
       final progress = ref.read(backgroundProgressProvider(id).notifier)
         ..told(0);
       try {
@@ -149,6 +154,7 @@ final backgroundFilmProvider = FutureProvider.autoDispose
         ref.invalidate(downloadedBackgroundsProvider);
         return film.path;
       } finally {
+        link.close();
         progress.told(null);
       }
     }, retry: (_, _) => null);
@@ -173,15 +179,24 @@ final videoVoiceProvider = FutureProvider.autoDispose
       key,
     ) async {
       final reciter = RecitersCatalogue.byId(key.reciterId)!;
+      final store = ref.watch(ayahAudioStoreProvider);
+      final clipOf = ref.watch(surahClipOfProvider);
+      final ayahItemOf = ref.watch(ayahItemOfProvider);
+      final (map, units, lengths, timings) = await (
+        ref.watch(videoClipMapProvider(key.editionId).future),
+        ref.watch(voiceUnitsProvider(reciter).future),
+        ref.watch(durationTableProvider(reciter).future),
+        readWordTimings(reciter.id),
+      ).wait;
       return VideoVoice(
         reciter: reciter,
-        store: ref.watch(ayahAudioStoreProvider),
-        map: await ref.watch(videoClipMapProvider(key.editionId).future),
-        units: await ref.watch(voiceUnitsProvider(reciter).future),
-        clipOf: ref.watch(surahClipOfProvider),
-        ayahItemOf: ref.watch(ayahItemOfProvider),
-        lengths: await ref.watch(durationTableProvider(reciter).future),
-        timings: await readWordTimings(reciter.id),
+        store: store,
+        map: map,
+        units: units,
+        clipOf: clipOf,
+        ayahItemOf: ayahItemOf,
+        lengths: lengths,
+        timings: timings,
         measure: PlayerPreviewSound.measure,
       );
     });
@@ -204,13 +219,17 @@ final recitedAyahProvider = FutureProvider.autoDispose
     ) async {
       final token = AyahAudioToken();
       ref.onDispose(token.cancel);
-      final voice = await ref.watch(
-        videoVoiceProvider((editionId: key.editionId, reciterId: key.reciterId))
-            .future,
-      );
-      final words = await ref.watch(
-        videoWordsProvider((editionId: key.editionId, ayah: key.ayah)).future,
-      );
+      final (voice, words) = await (
+        ref.watch(
+          videoVoiceProvider((
+            editionId: key.editionId,
+            reciterId: key.reciterId,
+          )).future,
+        ),
+        ref.watch(
+          videoWordsProvider((editionId: key.editionId, ayah: key.ayah)).future,
+        ),
+      ).wait;
       return voice.recite(key.ayah, words, token: token);
     }, retry: (_, _) => null);
 
@@ -265,6 +284,8 @@ final recitedAyahsProvider = FutureProvider.autoDispose
       final texts = await ref.watch(
         editionTextsProvider(MushafEditions.byId(key.editionId)!).future,
       );
+      // The person has gone on to other ayahs.
+      if (!ref.mounted) return const [];
       return Future.wait([
         for (final ayah in AyahOrder.of(texts!).refs(key.range))
           ref.watch(
@@ -326,3 +347,11 @@ class MadeVideosNotifier extends AsyncNotifier<List<MadeVideo>> {
     await future;
   }
 }
+
+/// Whether the ayah videos take any room on the phone: videos that were
+/// made, or backgrounds that were downloaded.
+final hasVideoStorageProvider = Provider.autoDispose<bool>(
+  (ref) =>
+      (ref.watch(madeVideosProvider).value?.isNotEmpty ?? false) ||
+      (ref.watch(downloadedBackgroundsProvider).value?.bytes ?? 0) > 0,
+);

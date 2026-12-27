@@ -4170,3 +4170,27 @@ The owner's requests.
 - **Now** it is named by its surah, with «آية ٢ من ٧» under it, and lists the surahs to come and the one it goes on to.
   The ayahs left of the surah are behind a button, for jumping to one.
 - **Patch:** Dart only, and no icon that 1.2.8+11 does not ship.
+
+## D-271: Videos of recited ayahs, made on the phone (2026-12-27)
+
+- **Asked (the owner):** share ayahs as a video over moving nature, the words coming together as they are heard.
+- **How:** Flutter draws the words and the caption (`VideoArt`), for the preview and, as pictures, for the film; the
+  phone's own code lays them over the background and encodes (Media3 on Android, AVFoundation on iOS). No FFmpeg, no
+  Google service, nothing is uploaded. The constants of the motion are in Dart (`VideoMotion`) and sent to both.
+- **Words on time:** measured for twelve reciters (quran-align, CC BY 4.0, `tool/build_word_timings.py`), else
+  estimated from the length of the recording. The voice is cut as the player cuts it.
+- **Backgrounds** are loops of a few seconds from the National Park Service, public domain, hosted in
+  `mre_quran_global` with their sources. Six ship with the app, so a video can always be made with no network. A new
+  video opens on what suits its ayahs among those on the phone.
+- **Sounds of nature** (thunder, rain, sea, water, night, birds) can go under the recitation. Off until chosen, for not
+  everyone wants anything with the Quran; never more than half of their loudness; no music. They ship with the app and
+  are made by `tool/build_ayah_video_sounds.py` from recordings kept in `mre_quran_global/sounds`. The rain, water and
+  sea recordings are a few seconds long: the loop lays pieces of them over each other, and a gull is taken out of the
+  sea.
+- **Suggestions** (`docs/AYAH_VIDEO_SUGGESTIONS.md`) are chosen by meaning for the owner to review, not measured.
+- **Kept:** each video is kept with its design, to be shared or changed again, and is listed with its size in the
+  storage page until the person deletes it. The recitations' limit and clean-up do not touch them.
+- **Not a patch:** it needs native code, a plugin (`image_picker`) and assets. An app without them has no «فيديو»
+  button (`videoSupportedProvider`), so the pictures have no drawings in Dart: an exception to the rule of `AGENTS.md`,
+  since nothing shows them there.
+- **Switch:** `ayah_video` in `enabled_features`.

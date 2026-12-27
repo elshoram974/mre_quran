@@ -1,0 +1,138 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../mushaf/domain/mushaf_edition.dart';
+import '../../quran_index/domain/quran_metadata.dart';
+import '../../quran_text/application/ayah_texts_provider.dart';
+import '../../quran_text/application/quran_text_providers.dart';
+import '../../quran_text/domain/ayah_range.dart';
+import '../../recitation/application/recitation_providers.dart';
+import '../../recitation/domain/qiraa.dart';
+import '../domain/ayah_suggestion.dart';
+import '../domain/ayah_video.dart';
+import '../domain/video_background.dart';
+import 'ayah_video_providers.dart';
+import 'video_matches.dart';
+
+/// What the editor opens on: ayahs of a Mushaf, or a video made before
+/// ([madeId]).
+typedef VideoStart = ({String editionId, AyahRange range, String? madeId});
+
+/// The most ayahs in one video.
+const int videoAyahLimit = 10;
+
+/// The Hafs ayahs of [range] of an edition.
+final videoHafsAyahsProvider = FutureProvider.autoDispose
+    .family<List<AyahRef>, ({String editionId, AyahRange range})>((
+      ref,
+      key,
+    ) async {
+      // All asked for before the first wait: whoever wanted this may be gone
+      // by the end of it.
+      final (texts, map) = await (
+        ref.watch(
+          editionTextsProvider(MushafEditions.byId(key.editionId)!).future,
+        ),
+        ref.watch(videoClipMapProvider(key.editionId).future),
+      ).wait;
+      return [
+        for (final ayah in AyahOrder.of(texts!).refs(key.range))
+          ...map.hafsOf(ayah),
+      ];
+    });
+
+/// The backgrounds that suit the ayahs of [range] of an edition.
+final videoMatchesProvider = FutureProvider.autoDispose
+    .family<List<VideoBackground>, ({String editionId, AyahRange range})>((
+      ref,
+      key,
+    ) async {
+      final (all, ayahs, text) = await (
+        ref.watch(videoBackgroundsProvider.future),
+        ref.watch(videoHafsAyahsProvider(key).future),
+        ref.watch(quranTextProvider.future),
+      ).wait;
+      return matchingBackgrounds(
+        all,
+        ayahs: ayahs,
+        clean: [for (final ayah in ayahs) text.clean(ayah)].join(' '),
+      );
+    });
+
+/// The video being put together on the screen that opened on a [VideoStart].
+final videoEditorProvider = AsyncNotifierProvider.autoDispose
+    .family<VideoEditor, AyahVideoDesign, VideoStart>(VideoEditor.new);
+
+/// Holds the design and changes it.
+class VideoEditor extends AsyncNotifier<AyahVideoDesign> {
+  /// Creates the editor of [start].
+  VideoEditor(this.start);
+
+  /// What it opens on.
+  final VideoStart start;
+
+  @override
+  Future<AyahVideoDesign> build() async {
+    if (start.madeId case final id?) {
+      final made = await ref.read(madeVideosStoreProvider).all();
+      final video = made.where((video) => video.id == id).firstOrNull;
+      if (video != null) return video.design;
+    }
+    final key = (editionId: start.editionId, range: start.range);
+    // Listened to, not watched: a download must not put the design back.
+    final matching = ref.listen(videoMatchesProvider(key).future, (_, _) {});
+    final (all, here, matches) = await (
+      ref.read(videoBackgroundsProvider.future),
+      ref.read(downloadedBackgroundsProvider.future),
+      matching.read(),
+    ).wait;
+    final qiraa = Qiraa.forEdition(start.editionId) ?? Qiraa.hafs;
+    return AyahVideoDesign(
+      editionId: start.editionId,
+      range: start.range,
+      reciterId: ref.read(reciterOfQiraaProvider(qiraa)).id,
+      scene: OfferedScene(
+        openingBackground(all, matches: matches, here: here.ids).id,
+      ),
+    );
+  }
+
+  /// Changes the design to what [change] makes of it.
+  void change(AyahVideoDesign Function(AyahVideoDesign design) change) {
+    final now = state.value;
+    if (now != null) state = AsyncData(change(now));
+  }
+
+  /// Puts the same ayahs in the reading of [editionId], whose reciters are
+  /// others and whose ayahs may be counted otherwise.
+  Future<void> read(String editionId) async {
+    final now = state.value;
+    if (now == null || now.editionId == editionId) return;
+    final from = await ref.read(videoClipMapProvider(now.editionId).future);
+    final to = await ref.read(videoClipMapProvider(editionId).future);
+    if (!ref.mounted) return;
+    AyahRef same(AyahRef hafs) => to.editionOf(hafs) ?? hafs;
+    final qiraa = Qiraa.forEdition(editionId) ?? Qiraa.hafs;
+    change(
+      (design) => design.copyWith(
+        editionId: editionId,
+        range: AyahRange(
+          same(from.hafsOf(now.range.start).first),
+          same(from.hafsOf(now.range.end).last),
+        ),
+        reciterId: ref.read(reciterOfQiraaProvider(qiraa)).id,
+      ),
+    );
+  }
+
+  /// Takes the ayahs and the voice of [suggestion], which is of Hafs.
+  void suggest(AyahSuggestion suggestion) => change(
+    (design) => design.copyWith(
+      editionId: MushafEditions.hafs.id,
+      range: AyahRange(
+        AyahRef(suggestion.surah, suggestion.first),
+        AyahRef(suggestion.surah, suggestion.last),
+      ),
+      reciterId: suggestion.reciterId,
+    ),
+  );
+}

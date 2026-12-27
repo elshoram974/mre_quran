@@ -970,6 +970,12 @@ abstract class AppLocalizations {
   /// **'The recitations of Hafs and of Warsh: EveryAyah (everyayah.com), one recording for each ayah. The recitations of Shu\'bah, Qalun and Al-Duri: mp3quran.net (https://mp3quran.net), one recording for each surah, with the time at which each ayah begins, which the app adjusted to the pauses of the recitation without changing the sound.'**
   String get creditsRecitation;
 
+  /// No description provided for @creditsVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Ayah videos: word timings from the quran-align project (CC BY 4.0, converted). Scenes and sounds of nature: National Park Service, public domain.'**
+  String get creditsVideo;
+
   /// No description provided for @sourcesAdhkar.
   ///
   /// In en, this message translates to:
@@ -10326,6 +10332,384 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Learning and occasions'**
   String get toolsGroupLearn;
+
+  /// No description provided for @videoAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get videoAction;
+
+  /// No description provided for @videoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ayah video'**
+  String get videoTitle;
+
+  /// No description provided for @videoTabAyahs.
+  ///
+  /// In en, this message translates to:
+  /// **'Ayahs'**
+  String get videoTabAyahs;
+
+  /// No description provided for @videoTabBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Background'**
+  String get videoTabBackground;
+
+  /// No description provided for @videoTabSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get videoTabSound;
+
+  /// No description provided for @videoTabStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Style'**
+  String get videoTabStyle;
+
+  /// No description provided for @videoShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share video · {length}'**
+  String videoShare(String length);
+
+  /// No description provided for @videoShareWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Share video'**
+  String get videoShareWaiting;
+
+  /// No description provided for @videoPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play preview'**
+  String get videoPlay;
+
+  /// No description provided for @videoPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause preview'**
+  String get videoPause;
+
+  /// No description provided for @videoCutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trim'**
+  String get videoCutTitle;
+
+  /// No description provided for @videoStartsAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts at'**
+  String get videoStartsAt;
+
+  /// No description provided for @videoStopsAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Stops at'**
+  String get videoStopsAt;
+
+  /// No description provided for @videoStartLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Start at the previous stop'**
+  String get videoStartLess;
+
+  /// No description provided for @videoStartMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Start at the next stop'**
+  String get videoStartMore;
+
+  /// No description provided for @videoEndLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop at the previous stop'**
+  String get videoEndLess;
+
+  /// No description provided for @videoEndMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop at the next stop'**
+  String get videoEndMore;
+
+  /// No description provided for @videoPhrase.
+  ///
+  /// In en, this message translates to:
+  /// **'Part {number}'**
+  String videoPhrase(String number);
+
+  /// No description provided for @videoReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading and script'**
+  String get videoReading;
+
+  /// No description provided for @videoReciter.
+  ///
+  /// In en, this message translates to:
+  /// **'Reciter'**
+  String get videoReciter;
+
+  /// No description provided for @videoReciterPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a reciter'**
+  String get videoReciterPick;
+
+  /// No description provided for @videoVoiceFits.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested voice: {name}'**
+  String videoVoiceFits(String name);
+
+  /// No description provided for @videoRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Your recent videos'**
+  String get videoRecent;
+
+  /// No description provided for @videoFits.
+  ///
+  /// In en, this message translates to:
+  /// **'Suits these ayahs'**
+  String get videoFits;
+
+  /// No description provided for @videoFitsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested backgrounds'**
+  String get videoFitsNone;
+
+  /// No description provided for @videoAllBackgrounds.
+  ///
+  /// In en, this message translates to:
+  /// **'All backgrounds'**
+  String get videoAllBackgrounds;
+
+  /// No description provided for @videoOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'A photo or video of mine'**
+  String get videoOwn;
+
+  /// No description provided for @videoOwnChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'The background is yours'**
+  String get videoOwnChosen;
+
+  /// No description provided for @videoFitsAyahs.
+  ///
+  /// In en, this message translates to:
+  /// **'Ayahs that suit it'**
+  String get videoFitsAyahs;
+
+  /// No description provided for @videoBackgroundName.
+  ///
+  /// In en, this message translates to:
+  /// **'{section} {number}'**
+  String videoBackgroundName(String section, String number);
+
+  /// No description provided for @videoNature.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound of nature'**
+  String get videoNature;
+
+  /// No description provided for @videoNatureHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Always quieter than the recitation.'**
+  String get videoNatureHint;
+
+  /// No description provided for @videoSoundNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get videoSoundNone;
+
+  /// No description provided for @videoSoundLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound level'**
+  String get videoSoundLevel;
+
+  /// No description provided for @videoInkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ayah colour'**
+  String get videoInkTitle;
+
+  /// No description provided for @videoTextSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Text size'**
+  String get videoTextSize;
+
+  /// No description provided for @videoShade.
+  ///
+  /// In en, this message translates to:
+  /// **'Background dimming'**
+  String get videoShade;
+
+  /// No description provided for @videoOwnText.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own text'**
+  String get videoOwnText;
+
+  /// No description provided for @videoOwnTextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name, for example'**
+  String get videoOwnTextHint;
+
+  /// No description provided for @videoShowReciter.
+  ///
+  /// In en, this message translates to:
+  /// **'Reciter’s name'**
+  String get videoShowReciter;
+
+  /// No description provided for @videoShowApp.
+  ///
+  /// In en, this message translates to:
+  /// **'App name'**
+  String get videoShowApp;
+
+  /// No description provided for @videoMaking.
+  ///
+  /// In en, this message translates to:
+  /// **'Making the video {percent}%'**
+  String videoMaking(String percent);
+
+  /// No description provided for @videoMakingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Made on your phone, and kept so you can share it again.'**
+  String get videoMakingHint;
+
+  /// No description provided for @videoStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get videoStop;
+
+  /// No description provided for @videoVoiceFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The recitation could not be downloaded. Check your connection and try again.'**
+  String get videoVoiceFailed;
+
+  /// No description provided for @videoBackgroundFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The background could not be downloaded. Check your connection or choose another.'**
+  String get videoBackgroundFailed;
+
+  /// No description provided for @videoMakeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The video could not be made'**
+  String get videoMakeFailed;
+
+  /// No description provided for @videoLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Longer than a minute; some apps cut long videos.'**
+  String get videoLong;
+
+  /// No description provided for @videoEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get videoEdit;
+
+  /// No description provided for @videoReshare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get videoReshare;
+
+  /// No description provided for @videoDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get videoDelete;
+
+  /// No description provided for @videoDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this video?'**
+  String get videoDeleteTitle;
+
+  /// No description provided for @videoDeleteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'It will be deleted from the app. What you already shared is not affected.'**
+  String get videoDeleteMessage;
+
+  /// No description provided for @videoStorageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ayah videos'**
+  String get videoStorageTitle;
+
+  /// No description provided for @videoBackgroundsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Video backgrounds'**
+  String get videoBackgroundsSaved;
+
+  /// No description provided for @videoBackgroundsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} · can be downloaded again'**
+  String videoBackgroundsHint(String size);
+
+  /// No description provided for @videoBackgroundsDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete downloaded backgrounds'**
+  String get videoBackgroundsDelete;
+
+  /// No description provided for @videoBackgroundsDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete downloaded backgrounds?'**
+  String get videoBackgroundsDeleteTitle;
+
+  /// No description provided for @videoBackgroundsDeleteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The backgrounds that come with the app stay, and your videos are not affected.'**
+  String get videoBackgroundsDeleteMessage;
+
+  /// No description provided for @videoSection.
+  ///
+  /// In en, this message translates to:
+  /// **'{section, select, sea{Sea} sky{Sky and clouds} night{Night and lightning} mountains{Mountains} water{Falls and rivers} forest{Forests} flowers{Flowers} fields{Fields} snow{Snow} other{}}'**
+  String videoSection(String section);
+
+  /// No description provided for @videoSound.
+  ///
+  /// In en, this message translates to:
+  /// **'{sound, select, thunder{Thunder and rain} rain{Rain} waves{Sea waves} river{Running water} crickets{Quiet night} birds{Birds} other{}}'**
+  String videoSound(String sound);
+
+  /// No description provided for @videoInk.
+  ///
+  /// In en, this message translates to:
+  /// **'{ink, select, white{White} gold{Gold} green{Light green} blue{Light blue} other{}}'**
+  String videoInk(String ink);
+
+  /// No description provided for @videoCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Surah {surah} · {ayahs}'**
+  String videoCaption(String surah, String ayahs);
 }
 
 class _AppLocalizationsDelegate

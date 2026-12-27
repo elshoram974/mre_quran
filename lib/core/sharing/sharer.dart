@@ -13,6 +13,9 @@ abstract interface class Sharer {
   /// Offers the PNG [images], each with its file name, to the apps that take
   /// pictures, with [text] beside them where the app takes both.
   Future<void> shareImages(List<SharedImage> images, {String? text});
+
+  /// Offers the MP4 film at [path] to the apps that take one.
+  Future<void> shareVideo(String path);
 }
 
 /// A PNG picture to share and the file name it is sent under.
@@ -40,6 +43,11 @@ class PlatformSharer implements Sharer {
     }
     await SharePlus.instance.share(ShareParams(files: files, text: text));
   }
+
+  @override
+  Future<void> shareVideo(String path) => SharePlus.instance.share(
+    ShareParams(files: [XFile(path, mimeType: 'video/mp4')]),
+  );
 }
 
 /// Provides the sharer. Tests override it.

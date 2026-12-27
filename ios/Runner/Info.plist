@@ -58,7 +58,7 @@
 	<key>NSMotionUsageDescription</key>
 	<string>تقرأ بوصلة القبلة حساسات الحركة في جهازك لتعرف اتجاه الهاتف وميله، ولا تغادر قراءاتها جهازك. · The Qibla compass reads your device's motion sensors to tell which way the phone points and how it is tilted; the readings never leave your device.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>يحفظ صورة الآية التي تشاركها في مكتبة صورك. · Saves the ayah image you share to your photo library.</string>
+	<string>يحفظ صورة الآية أو فيديو الآيات الذي تشاركه في مكتبة صورك. · Saves the ayah image or video you share to your photo library.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

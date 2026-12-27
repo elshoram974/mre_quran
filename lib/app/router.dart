@@ -8,6 +8,11 @@ import 'package:flutter/widgets.dart';
 import '../core/diagnostics/app_logger.dart';
 import '../core/theme/app_tokens.dart';
 import '../core/widgets/app_pin_map.dart';
+import '../features/ayah_video/application/video_editor.dart';
+import '../features/ayah_video/presentation/ayah_video_page.dart';
+import '../features/quran_text/domain/ayah_range.dart';
+import '../features/mushaf/domain/mushaf_edition.dart';
+import '../features/quran_index/domain/quran_metadata.dart';
 import '../features/occasions/presentation/occasions_page.dart';
 import '../features/about/presentation/licences_page.dart';
 import '../features/home_widgets/presentation/home_widgets_page.dart';
@@ -152,6 +157,17 @@ final routerProvider = Provider<GoRouter>((ref) {
       // An old home-screen widget may still link to a path that has moved.
       for (final MapEntry(key: old, value: now) in AppRoute.moved.entries)
         GoRoute(path: old, redirect: (context, state) => now),
+      GoRoute(
+        path: AppRoute.ayahVideo.path,
+        redirect: (context, state) =>
+            _videoStart(state.uri) == null ? AppRoute.reader.path : null,
+        pageBuilder: (context, state) => _page(
+          context,
+          state,
+          AyahVideoPage(start: _videoStart(state.uri)!),
+          player: false,
+        ),
+      ),
       GoRoute(
         path: AppRoute.listenSleep.path,
         pageBuilder: (context, state) =>
@@ -428,6 +444,7 @@ bool isLocationAllowed(Features features, String path) {
     _ when under(AppRoute.listenDownloads) => [AppFeature.recitationDownloads],
     _ when under(AppRoute.listenCar) => [AppFeature.carMode],
     _ when under(AppRoute.listenSleep) => [AppFeature.sleepTimer],
+    _ when under(AppRoute.ayahVideo) => [AppFeature.ayahVideo],
     _ when under(AppRoute.listen) => [AppFeature.listen],
     _ when under(AppRoute.recitationStorage) => [
       AppFeature.listen,
@@ -655,6 +672,47 @@ class _ShellBranchesState extends State<_ShellBranches> {
   }
 }
 
+/// Where the editor of an ayah video opens on [range] of the Mushaf with id
+/// [editionId], or on the video made before with id [madeId].
+String ayahVideoLocation({
+  required String editionId,
+  required AyahRange range,
+  String? madeId,
+}) {
+  String at(AyahRef ayah) => '${ayah.surah}:${ayah.ayah}';
+  return Uri(
+    path: AppRoute.ayahVideo.path,
+    queryParameters: {
+      'mushaf': editionId,
+      'from': at(range.start),
+      'to': at(range.end),
+      'made': ?madeId,
+    },
+  ).toString();
+}
+
+/// What [ayahVideoLocation] wrote; null when it is not that.
+VideoStart? _videoStart(Uri uri) {
+  AyahRef? at(String key) {
+    final parts = (uri.queryParameters[key] ?? '').split(':');
+    final numbers = [for (final part in parts) int.tryParse(part) ?? 0];
+    if (numbers.length != 2) return null;
+    final [surah, ayah] = numbers;
+    return surah >= 1 && surah <= 114 && ayah >= 1
+        ? AyahRef(surah, ayah)
+        : null;
+  }
+
+  final edition = MushafEditions.byId(uri.queryParameters['mushaf']);
+  final from = at('from'), to = at('to');
+  if (edition == null || from == null || to == null) return null;
+  return (
+    editionId: edition.id,
+    range: AyahRange(from, to),
+    madeId: uri.queryParameters['made'],
+  );
+}
+
 /// A page pushed over the shell. It carries the mini player while something is
 /// recited, unless [player] is false: a page with its own controls (car,
 /// sleep) or the full-screen adhan.
@@ -696,6 +754,7 @@ enum AppRoute {
   listenSleep('/listen/sleep'),
   listenPlaylist('/listen/playlists/:id'),
   listenCar('/listen/car'),
+  ayahVideo('/ayah-video'),
   tools('/tools'),
   teaching('/tools/teaching'),
   teachingSurah('/tools/teaching/:surah'),

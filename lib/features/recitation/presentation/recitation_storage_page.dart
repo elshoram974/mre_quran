@@ -13,6 +13,8 @@ import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../ayah_video/application/ayah_video_providers.dart';
+import '../../ayah_video/presentation/made_videos.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/recitation_providers.dart';
@@ -96,11 +98,12 @@ class _Content extends ConsumerWidget {
     );
     final digits = ref.watch(displayDigitsFormatterProvider);
     final empty = storage.isEmpty && heard == 0;
+    final videos = ref.watch(hasVideoStorageProvider);
     return ListView(
       padding: padding,
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
-        if (empty)
+        if (empty && !videos)
           SizedBox(
             height: AppTokens.emptyStateHeight,
             child: EmptyState(
@@ -116,7 +119,7 @@ class _Content extends ConsumerWidget {
                   : l10n.recKeepOff,
             ),
           )
-        else ...[
+        else if (!empty) ...[
           RecitationStorageSummary(storage: storage, heard: heard),
           for (final reading in readings) ...[
             const SizedBox(height: AppTokens.spaceSection),
@@ -131,6 +134,7 @@ class _Content extends ConsumerWidget {
             ],
           ],
         ],
+        const VideoStorageSection(),
         const SizedBox(height: AppTokens.spaceMedium),
         AppTileCard(
           key: const ValueKey('recStorageDownloads'),

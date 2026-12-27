@@ -10,8 +10,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../app/router.dart';
 import '../../../core/diagnostics/app_logger.dart';
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
+import '../../ayah_video/application/ayah_video_providers.dart';
+import '../../ayah_video/application/video_editor.dart';
+import '../application/svg_page_providers.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/config/store_links.dart';
 import '../../../core/sharing/app_share_text.dart';
@@ -167,6 +174,21 @@ class _AyahShareSheetState extends ConsumerState<AyahShareSheet> {
     await ref.read(sharerProvider).shareImages(images, text: _shared());
   });
 
+  /// Opens the video of the same ayahs, over the page the sheet was on.
+  void _openVideo() {
+    final router = GoRouter.of(context);
+    final range = _order.moveEnd(_range, _range.end, limit: videoAyahLimit);
+    Navigator.of(context).pop();
+    unawaited(
+      router.push(
+        ayahVideoLocation(
+          editionId: ref.read(printedEditionProvider).id,
+          range: range,
+        ),
+      ),
+    );
+  }
+
   Future<void> _printImages() => _run(() async {
     final images = await _captureImages();
     await ref.read(ayahPrinterProvider).printCards([
@@ -179,6 +201,9 @@ class _AyahShareSheetState extends ConsumerState<AyahShareSheet> {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final digits = ref.watch(digitsFormatterProvider);
+    final video =
+        ref.watch(featuresProvider).has(AppFeature.ayahVideo) &&
+        (ref.watch(videoSupportedProvider).value ?? false);
     final frame =
         ref.watch(settingsProvider).value?.surahFrame ??
         SurahFrameStyle.cartouche;
@@ -327,10 +352,27 @@ class _AyahShareSheetState extends ConsumerState<AyahShareSheet> {
                   ],
                 ),
                 const SizedBox(height: AppTokens.spaceSmall),
-                FilledButton.icon(
-                  onPressed: _busy ? null : _shareImages,
-                  icon: const Icon(Icons.image_outlined),
-                  label: Text(l10n.shareAsImage),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: _busy ? null : _shareImages,
+                        icon: const Icon(Icons.image_outlined),
+                        label: Text(l10n.shareAsImage),
+                      ),
+                    ),
+                    if (video) ...[
+                      const SizedBox(width: AppTokens.spaceSmall),
+                      Expanded(
+                        child: FilledButton.icon(
+                          key: const ValueKey('shareVideo'),
+                          onPressed: _busy ? null : _openVideo,
+                          icon: const Icon(Icons.movie_outlined),
+                          label: Text(l10n.videoAction),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
                 const SizedBox(height: AppTokens.spaceSmall),
                 OutlinedButton.icon(

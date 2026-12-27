@@ -191,3 +191,20 @@ When a licence arrives: put its name and link in the recording's entry in `tool/
   itself on an Android emulator with the layouts' sample text (`tool/capture_widget_previews.sh`, which
   runs the debug-only `WidgetPreviewCapture`). They contain no third-party artwork. Launchers that
   support it preview the widgets from their layouts directly.
+
+## Ayah videos (D-271)
+
+- **Word times** (`assets/recitation/words/*.bin`): the quran-align project's timings, CC BY 4.0, converted by
+  `tool/build_word_timings.py`; SHA-256 of each in `lib/features/ayah_video/data/word_timing_checksums.dart`. Credited in
+  the app's sources page.
+- **Sounds of nature** (`assets/ayah_video/sounds/*.m4a`): National Park Service, public domain. Originals, pages and
+  SHA-256 in `mre_quran_global/sounds/README.md`; made by `tool/build_ayah_video_sounds.py`.
+
+| File | SHA-256 |
+|---|---|
+| `birds.m4a` | 455da8c94a91630c34dbffefda1741d381d2ec4a612bfc33fe4514b85a015780 |
+| `crickets.m4a` | d1ab5065cbf1dec4098523f577b238bb8d777a7d30c152cf3e6564166fd05466 |
+| `rain.m4a` | 95ef8b64cefbe5cff907fbd7deacc682357509a764325029ee5ed777b408521d |
+| `river.m4a` | 3350c98d0d5261896e5c850b9ba93ca7a88b577f416c7e40a8fe1077477d7628 |
+| `thunder.m4a` | 4b780169a4aaf0bfa152aea891feaeffc0cd7b6cc36281ad2e5687418e9c8b2d |
+| `waves.m4a` | 35126e4d6ef02968eb39c2ebd1773e4d74e9a065ec080dff0a9ce0de17e0a233 |

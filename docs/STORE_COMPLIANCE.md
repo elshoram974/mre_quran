@@ -99,6 +99,9 @@ the store sees no location foreground service.
   tracking) and the app's own required-reason APIs (user defaults `CA92.1` and `1C8F.1`, file timestamps
   `C617.1`); `ios/PrayerWidget/PrivacyInfo.xcprivacy` declares user defaults `1C8F.1`. Plugins ship their own.
   Keep them in step with the App Privacy answers.
+- **Ayah videos (D-271):** made on the phone and kept in the app's own folder; nothing is uploaded. A picture or film of
+  the person's own is taken through the system's picker, which needs no permission, and is copied only beside the video
+  made with it. Only the chosen background is downloaded, from the app's own host.
 - **Saving a shared picture (iOS):** the share sheet's "Save Image" needs `NSPhotoLibraryAddUsageDescription`
   (`Info.plist` and both `InfoPlist.strings`). Android needs no permission: the receiving app reads the file
   from the cache through the share plugin's provider.

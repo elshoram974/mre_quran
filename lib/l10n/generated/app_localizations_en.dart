@@ -504,6 +504,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The recitations of Hafs and of Warsh: EveryAyah (everyayah.com), one recording for each ayah. The recitations of Shu\'bah, Qalun and Al-Duri: mp3quran.net (https://mp3quran.net), one recording for each surah, with the time at which each ayah begins, which the app adjusted to the pauses of the recitation without changing the sound.';
 
   @override
+  String get creditsVideo =>
+      'Ayah videos: word timings from the quran-align project (CC BY 4.0, converted). Scenes and sounds of nature: National Park Service, public domain.';
+
+  @override
   String get sourcesAdhkar => 'Adhkar and duas';
 
   @override
@@ -6350,4 +6354,246 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get toolsGroupLearn => 'Learning and occasions';
+
+  @override
+  String get videoAction => 'Video';
+
+  @override
+  String get videoTitle => 'Ayah video';
+
+  @override
+  String get videoTabAyahs => 'Ayahs';
+
+  @override
+  String get videoTabBackground => 'Background';
+
+  @override
+  String get videoTabSound => 'Sound';
+
+  @override
+  String get videoTabStyle => 'Style';
+
+  @override
+  String videoShare(String length) {
+    return 'Share video · $length';
+  }
+
+  @override
+  String get videoShareWaiting => 'Share video';
+
+  @override
+  String get videoPlay => 'Play preview';
+
+  @override
+  String get videoPause => 'Pause preview';
+
+  @override
+  String get videoCutTitle => 'Trim';
+
+  @override
+  String get videoStartsAt => 'Starts at';
+
+  @override
+  String get videoStopsAt => 'Stops at';
+
+  @override
+  String get videoStartLess => 'Start at the previous stop';
+
+  @override
+  String get videoStartMore => 'Start at the next stop';
+
+  @override
+  String get videoEndLess => 'Stop at the previous stop';
+
+  @override
+  String get videoEndMore => 'Stop at the next stop';
+
+  @override
+  String videoPhrase(String number) {
+    return 'Part $number';
+  }
+
+  @override
+  String get videoReading => 'Reading and script';
+
+  @override
+  String get videoReciter => 'Reciter';
+
+  @override
+  String get videoReciterPick => 'Choose a reciter';
+
+  @override
+  String videoVoiceFits(String name) {
+    return 'Suggested voice: $name';
+  }
+
+  @override
+  String get videoRecent => 'Your recent videos';
+
+  @override
+  String get videoFits => 'Suits these ayahs';
+
+  @override
+  String get videoFitsNone => 'Suggested backgrounds';
+
+  @override
+  String get videoAllBackgrounds => 'All backgrounds';
+
+  @override
+  String get videoOwn => 'A photo or video of mine';
+
+  @override
+  String get videoOwnChosen => 'The background is yours';
+
+  @override
+  String get videoFitsAyahs => 'Ayahs that suit it';
+
+  @override
+  String videoBackgroundName(String section, String number) {
+    return '$section $number';
+  }
+
+  @override
+  String get videoNature => 'Sound of nature';
+
+  @override
+  String get videoNatureHint => 'Always quieter than the recitation.';
+
+  @override
+  String get videoSoundNone => 'None';
+
+  @override
+  String get videoSoundLevel => 'Sound level';
+
+  @override
+  String get videoInkTitle => 'Ayah colour';
+
+  @override
+  String get videoTextSize => 'Text size';
+
+  @override
+  String get videoShade => 'Background dimming';
+
+  @override
+  String get videoOwnText => 'Your own text';
+
+  @override
+  String get videoOwnTextHint => 'Your name, for example';
+
+  @override
+  String get videoShowReciter => 'Reciter’s name';
+
+  @override
+  String get videoShowApp => 'App name';
+
+  @override
+  String videoMaking(String percent) {
+    return 'Making the video $percent%';
+  }
+
+  @override
+  String get videoMakingHint =>
+      'Made on your phone, and kept so you can share it again.';
+
+  @override
+  String get videoStop => 'Cancel';
+
+  @override
+  String get videoVoiceFailed =>
+      'The recitation could not be downloaded. Check your connection and try again.';
+
+  @override
+  String get videoBackgroundFailed =>
+      'The background could not be downloaded. Check your connection or choose another.';
+
+  @override
+  String get videoMakeFailed => 'The video could not be made';
+
+  @override
+  String get videoLong => 'Longer than a minute; some apps cut long videos.';
+
+  @override
+  String get videoEdit => 'Edit';
+
+  @override
+  String get videoReshare => 'Share';
+
+  @override
+  String get videoDelete => 'Delete';
+
+  @override
+  String get videoDeleteTitle => 'Delete this video?';
+
+  @override
+  String get videoDeleteMessage =>
+      'It will be deleted from the app. What you already shared is not affected.';
+
+  @override
+  String get videoStorageTitle => 'Ayah videos';
+
+  @override
+  String get videoBackgroundsSaved => 'Video backgrounds';
+
+  @override
+  String videoBackgroundsHint(String size) {
+    return '$size · can be downloaded again';
+  }
+
+  @override
+  String get videoBackgroundsDelete => 'Delete downloaded backgrounds';
+
+  @override
+  String get videoBackgroundsDeleteTitle => 'Delete downloaded backgrounds?';
+
+  @override
+  String get videoBackgroundsDeleteMessage =>
+      'The backgrounds that come with the app stay, and your videos are not affected.';
+
+  @override
+  String videoSection(String section) {
+    String _temp0 = intl.Intl.selectLogic(section, {
+      'sea': 'Sea',
+      'sky': 'Sky and clouds',
+      'night': 'Night and lightning',
+      'mountains': 'Mountains',
+      'water': 'Falls and rivers',
+      'forest': 'Forests',
+      'flowers': 'Flowers',
+      'fields': 'Fields',
+      'snow': 'Snow',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String videoSound(String sound) {
+    String _temp0 = intl.Intl.selectLogic(sound, {
+      'thunder': 'Thunder and rain',
+      'rain': 'Rain',
+      'waves': 'Sea waves',
+      'river': 'Running water',
+      'crickets': 'Quiet night',
+      'birds': 'Birds',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String videoInk(String ink) {
+    String _temp0 = intl.Intl.selectLogic(ink, {
+      'white': 'White',
+      'gold': 'Gold',
+      'green': 'Light green',
+      'blue': 'Light blue',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String videoCaption(String surah, String ayahs) {
+    return 'Surah $surah · $ayahs';
+  }
 }

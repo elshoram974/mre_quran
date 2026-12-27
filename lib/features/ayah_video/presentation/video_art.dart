@@ -41,7 +41,7 @@ class VideoArt {
   /// Lays [timeline] out in [fontFamily].
   VideoArt({
     required this.timeline,
-    required String fontFamily,
+    required this.fontFamily,
     required this.caption,
     this.ink = VideoInk.white,
     this.textScale = 1,
@@ -102,6 +102,9 @@ class VideoArt {
 
   /// The words and their times.
   final VideoTimeline timeline;
+
+  /// The font of the ayahs.
+  final String fontFamily;
 
   /// What is written under the ayahs.
   final VideoCaption caption;
@@ -353,6 +356,49 @@ class VideoArt {
       );
     }
   }
+
+  /// A moment to stand still at: the first words are all in their place.
+  double get restMs {
+    if (_lines.isEmpty) return 0;
+    final screenEnd = _lines.first.endMs;
+    final letters = [
+      for (final line in _lines)
+        if (line.endMs == screenEnd) ...line.letters,
+    ];
+    final last = letters.fold(0.0, (at, letter) => math.max(at, letter.atMs));
+    return math.min(
+      math.max(last + VideoMotion.settleMs, VideoMotion.fadeMs),
+      screenEnd - VideoMotion.outMs,
+    );
+  }
+
+  /// The video at [restMs] over [behind], half as large, as a PNG.
+  Future<Uint8List> coverImage(ui.Image? behind) =>
+      _png(const Size(_width / 2, _height / 2), (canvas) {
+        const frame = Rect.fromLTWH(0, 0, _width / 2, _height / 2);
+        canvas.drawRect(frame, Paint()..color = AppPalette.videoShade);
+        if (behind != null) {
+          paintImage(
+            canvas: canvas,
+            rect: frame,
+            image: behind,
+            fit: BoxFit.cover,
+          );
+        }
+        paint(canvas, frame.size, restMs);
+      });
+
+  /// The same drawing laid out apart, for work that goes on when this one is
+  /// let go of.
+  VideoArt copy() => VideoArt(
+    timeline: timeline,
+    fontFamily: fontFamily,
+    caption: caption,
+    ink: ink,
+    textScale: textScale,
+    shade: shade,
+    captionFamily: captionFamily,
+  );
 
   /// Lets go of what was laid out.
   void dispose() {
