@@ -262,18 +262,19 @@ void main() {
       await open(tester);
       expect(find.text('مشاركة الآيات'), findsOneWidget);
       expect(shownAyahs(tester), 1);
-      await tester.tap(find.byTooltip('الآية التالية').last);
-      await tester.tap(find.byTooltip('الآية التالية').last);
+      await tester.tap(find.byTooltip('آية بعدها').last);
+      await tester.pump();
+      await tester.tap(find.byTooltip('آية بعدها').last);
       await tester.pump();
       expect(shownAyahs(tester), 3);
-      expect(find.text('٢٥٧'), findsWidgets);
+      expect(find.text('البقرة ٢٥٥–٢٥٧'), findsOneWidget);
     });
 
     testWidgets('copy writes the ayahs with their numbers, surah and page', (
       tester,
     ) async {
       await open(tester);
-      await tester.tap(find.byTooltip('الآية التالية').last);
+      await tester.tap(find.byTooltip('آية بعدها').last);
       await tester.pump();
       await tester.tap(find.text('نسخ'));
       await tester.pump();
@@ -304,7 +305,7 @@ void main() {
         await tester.tap(find.text('نسخ'));
         await tester.pump();
         expect(copied, isNot(contains('Google Play')));
-        await tester.tap(find.text('مشاركة كنص'));
+        await tester.tap(find.text('نص'));
         await tester.pump();
         final shared = sharer.texts.single;
         expect(shared, contains('[البقرة: ٢٥٥ · صفحة ٤٢]'));
@@ -338,7 +339,7 @@ void main() {
         await openWithStores(tester, const [
           StoreLink('App Store', 'https://apps.apple.com/app/x'),
         ]);
-        await tester.tap(find.text('مشاركة كنص'));
+        await tester.tap(find.text('نص'));
         await tester.pump();
         final shared = sharer.texts.single;
         expect(shared, contains('App Store: https://apps.apple.com/app/x'));
@@ -348,7 +349,7 @@ void main() {
 
       testWidgets('with no store at all, nothing is added', (tester) async {
         await openWithStores(tester, const []);
-        await tester.tap(find.text('مشاركة كنص'));
+        await tester.tap(find.text('نص'));
         await tester.pump();
         expect(sharer.texts.single, endsWith('[البقرة: ٢٥٥ · صفحة ٤٢]'));
         expect(sharer.texts.single, isNot(contains('حمّل')));
@@ -357,7 +358,7 @@ void main() {
 
     testWidgets('shares as text', (tester) async {
       await open(tester);
-      await tester.tap(find.text('مشاركة كنص'));
+      await tester.tap(find.text('نص'));
       await tester.pump();
       expect(sharer.texts.single, startsWith('\u200F﴿'));
       expect(sharer.texts.single, endsWith('[البقرة: ٢٥٥ · صفحة ٤٢]'));
@@ -381,10 +382,7 @@ void main() {
       expect(shared.text, endsWith('[البقرة: ٢٥٥ · صفحة ٤٢]'));
     });
 
-    for (final (language, button) in [
-      ('ar', 'طباعة الآيات'),
-      ('en', 'Print verses'),
-    ]) {
+    for (final (language, button) in [('ar', 'طباعة'), ('en', 'Print')]) {
       testWidgets(
         'prints RTL verse and produces a multi-page PDF in $language',
         (tester) async {
@@ -440,7 +438,7 @@ void main() {
       tester,
     ) async {
       await open(tester, initial: const AyahRange.single(AyahRef(2, 286)));
-      await tester.tap(find.byTooltip('الآية التالية').last);
+      await tester.tap(find.byTooltip('آية بعدها').last);
       await tester.pump();
       expect(shownAyahs(tester), 2);
       expect(find.textContaining('آل عمران'), findsWidgets);
@@ -506,9 +504,7 @@ void main() {
       // There is no fourth picture of three ayahs.
       expect(
         tester
-            .widget<IconButton>(
-              find.widgetWithIcon(IconButton, Icons.add_rounded).last,
-            )
+            .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.add).last)
             .onPressed,
         isNull,
       );

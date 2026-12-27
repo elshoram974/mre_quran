@@ -9,13 +9,16 @@ import 'package:mre_quran/features/ayah_video/domain/video_sound.dart';
 import 'package:mre_quran/features/quran_index/data/quran_metadata_parser.dart';
 import 'package:mre_quran/features/recitation/data/reciters_catalogue.dart';
 
+/// The backgrounds the app offers.
+List<VideoBackground> backgroundsOfTheApp() => [
+  for (final row in jsonDecode(
+    File('assets/ayah_video/backgrounds.json').readAsStringSync(),
+  ) as List<Object?>)
+    VideoBackground.fromJson(row! as Map<String, Object?>)!,
+];
+
 void main() {
-  final backgrounds = [
-    for (final row in jsonDecode(
-      File('assets/ayah_video/backgrounds.json').readAsStringSync(),
-    ) as List<Object?>)
-      VideoBackground.fromJson(row! as Map<String, Object?>)!,
-  ];
+  final backgrounds = backgroundsOfTheApp();
 
   test('every suggestion is of ayahs, backgrounds and a voice there are', () {
     final metadata = QuranMetadataParser.parse(
@@ -58,7 +61,7 @@ void main() {
       );
     }
     expect(
-      VideoSound.of(backgrounds.firstWhere((b) => b.id == 'lightning')),
+      VideoSound.of(backgrounds.firstWhere((b) => b.id == 'lightning')).first,
       VideoSound.thunder,
     );
   });

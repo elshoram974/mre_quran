@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../domain/video_sound.dart';
 import '../data/video_exporter.dart';
 import '../domain/ayah_video.dart';
 import '../domain/made_video.dart';
@@ -58,7 +59,7 @@ class VideoMaker extends Notifier<double?> {
     required VideoTimeline timeline,
     required VideoPictures pictures,
     required String background,
-    required String? sound,
+    required List<NatureSound> sounds,
   }) async {
     if (_making) return null;
     _making = true;
@@ -98,7 +99,7 @@ class VideoMaker extends Notifier<double?> {
           still: still.path,
           lines: lines,
           voices: timeline.parts,
-          sound: sound == null ? null : (path: sound, gain: design.soundGain),
+          sounds: sounds,
           totalMs: timeline.totalMs,
           output: draft,
         ),

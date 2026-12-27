@@ -56,7 +56,7 @@ class VideoMotion(val settleMs: Double, val outMs: Double, val drop: Float, val 
 /** All an ayah video is made of. [still] is drawn over the background for the whole video: the shade and the names. */
 class AyahVideo(
     val width: Int, val height: Int, val totalMs: Long, val background: String, val isImage: Boolean,
-    val still: String, val lines: List<VideoLine>, val voices: List<VideoVoicePart>, val sound: VideoSound?,
+    val still: String, val lines: List<VideoLine>, val voices: List<VideoVoicePart>, val sounds: List<VideoSound>,
     val motion: VideoMotion, val output: String,
 ) {
     companion object {
@@ -91,8 +91,8 @@ class AyahVideo(
                 voices = list(map, "voices").map {
                     VideoVoicePart(it["path"] as String, number(it, "startMs").toLong(), number(it, "endMs").toLong())
                 },
-                sound = (map["sound"] as String?)?.let {
-                    VideoSound(it, number(map, "soundGain").toDouble(), number(map, "soundFadeMs").toDouble())
+                sounds = list(map, "sounds").map {
+                    VideoSound(it["path"] as String, number(it, "gain").toDouble(), number(map, "soundFadeMs").toDouble())
                 },
                 motion = VideoMotion(
                     settleMs = number(map, "settleMs").toDouble(),
@@ -215,11 +215,9 @@ class AyahVideoExporter(private val context: Context) {
                 MediaItem.Builder().setUri(Uri.fromFile(File(it.path))).setClippingConfiguration(cut.build()).build(),
             ).build()
         }
-        val sequences = listOfNotNull(
-            EditedMediaItemSequence(voices),
-            video.sound?.let { rounds(it, video.totalMs) }?.let { EditedMediaItemSequence(it) },
-            EditedMediaItemSequence(listOf(background), /* isLooping= */ true),
-        )
+        val sequences = listOf(EditedMediaItemSequence(voices)) +
+            video.sounds.mapNotNull { rounds(it, video.totalMs) }.map { EditedMediaItemSequence(it) } +
+            EditedMediaItemSequence(listOf(background), /* isLooping= */ true)
         val composition = Composition.Builder(sequences).setEffects(Effects(emptyList(), listOf(OverlayEffect(ImmutableList.of(AyahOverlay(video))))))
             .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL).build()
         val transformer = Transformer.Builder(context).setVideoMimeType(MimeTypes.VIDEO_H264)

@@ -1,4 +1,6 @@
 import '../../quran_index/domain/quran_metadata.dart';
+import '../domain/video_sound.dart';
+import '../domain/ayah_video.dart';
 import '../data/ayah_suggestions.dart';
 import '../domain/ayah_suggestion.dart';
 import '../domain/video_background.dart';
@@ -48,4 +50,41 @@ VideoBackground openingBackground(
   return matches.where(ready).firstOrNull ??
       all.where((b) => b.id == 'clouds').firstOrNull ??
       all.firstWhere(ready);
+}
+
+/// The sounds that belong to [scene], the nearest first; none for a picture or
+/// a film of the person's own.
+List<VideoSound> soundsOfScene(
+  VideoScene scene,
+  List<VideoBackground> backgrounds,
+) => switch (scene) {
+  OfferedScene(:final id) => [
+    for (final background in backgrounds)
+      if (background.id == id) ...VideoSound.of(background),
+  ],
+  OwnScene() => const [],
+};
+
+/// [design] over [scene]. A sound that belonged to the old scene gives way to
+/// one of the new scene, as loud; what the person added of their own stays.
+AyahVideoDesign overScene(
+  AyahVideoDesign design,
+  VideoScene scene,
+  List<VideoBackground> backgrounds,
+) {
+  final before = soundsOfScene(design.scene, backgrounds);
+  final after = soundsOfScene(scene, backgrounds);
+  final leaving = [
+    for (final sound in design.sounds.keys)
+      if (before.contains(sound) && !after.contains(sound)) sound,
+  ];
+  if (leaving.isEmpty || after.isEmpty) return design.copyWith(scene: scene);
+  return design.copyWith(
+    scene: scene,
+    sounds: {
+      after.first: design.sounds[leaving.first]!,
+      for (final MapEntry(:key, :value) in design.sounds.entries)
+        if (!leaving.contains(key)) key: value,
+    },
+  );
 }

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mre_quran/features/ayah_video/application/ayah_video_providers.dart';
 import 'package:mre_quran/features/ayah_video/application/video_matches.dart';
 import 'package:mre_quran/features/ayah_video/domain/ayah_video.dart';
 import 'package:mre_quran/features/ayah_video/domain/video_sound.dart';
@@ -14,6 +15,8 @@ import 'package:mre_quran/features/mushaf/presentation/ayah_share_sheet.dart';
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
 import 'package:mre_quran/features/quran_text/application/ayah_texts_provider.dart';
 import 'package:mre_quran/features/quran_text/domain/ayah_range.dart';
+import 'package:mre_quran/features/recitation/application/recitation_providers.dart';
+import 'package:mre_quran/features/recitation/data/reciters_catalogue.dart';
 
 import '../../helpers/ayah_video_app.dart';
 import '../../helpers/quran_fonts.dart';
@@ -37,7 +40,7 @@ void main() {
   ) async {
     final app = await pumpAyahVideo(tester);
     expect(app.design.scene, const OfferedScene('clouds'));
-    expect(app.design.sound, isNull);
+    expect(app.design.sounds, isEmpty);
     expect(tester.widget<FilledButton>(share()).onPressed, isNotNull);
     expect(app.exporter.loops.single, contains('clouds'));
   });
@@ -49,13 +52,13 @@ void main() {
         tester,
         range: const AyahRange.single(AyahRef(2, 255)),
       );
-      await tester.tap(inStepper('videoTo', Icons.add));
+      await tester.tap(inStepper('rangeEnd', Icons.add));
       await app.settle();
       expect(
         app.design.range,
         const AyahRange(AyahRef(2, 255), AyahRef(2, 256)),
       );
-      await tester.tap(inStepper('videoTo', Icons.remove));
+      await tester.tap(inStepper('rangeEnd', Icons.remove));
       await app.settle();
       expect(app.design.range.isSingle, isTrue);
       await tester.ensureVisible(inStepper('videoStopsAt', Icons.remove));
@@ -81,24 +84,48 @@ void main() {
     );
     expect(app.design.scene, const OfferedScene('lightning'));
     await tab(app, 'الصوت');
-    await tester.ensureVisible(find.text('رعد ومطر'));
-    await tester.pump();
-    // Straight after «none»: it belongs to the lightning.
-    expect(
-      tester
-          .widgetList<ChoiceChip>(find.byType(ChoiceChip))
-          .map((chip) => (chip.label as Text).data)
-          .take(2),
-      ['بدون', 'رعد ومطر'],
+    final nature = find.descendant(
+      of: find.byKey(const ValueKey('videoNature')),
+      matching: find.byType(Switch),
     );
-    await tester.tap(find.text('رعد ومطر'));
-    await app.settle();
-    expect(app.design.sound, VideoSound.thunder);
+    Future<void> press(Finder what) async {
+      await tester.ensureVisible(what);
+      await tester.pump();
+      await tester.tap(what);
+      await app.settle();
+    }
+
+    // Turned on, it is the sound of what is shown; another can join it.
+    await press(nature);
+    expect(app.design.sounds.keys, [VideoSound.thunder]);
+    await press(find.byKey(const ValueKey('videoSound-birds')));
+    expect(app.design.sounds.keys, [VideoSound.thunder, VideoSound.birds]);
+    expect(
+      (app.container.read(previewSoundProvider) as FakePreviewSound).nature,
+      hasLength(2),
+    );
     await tester.tap(share());
     await app.until(() => app.sharer.videos.isNotEmpty);
     final job = app.exporter.jobs.single;
-    expect(job.sound!.path, endsWith('thunder.m4a'));
-    expect(job.sound!.gain, lessThanOrEqualTo(VideoSound.mostGain));
+    expect(job.sounds.map((sound) => sound.path.split('_').last), [
+      'thunder.m4a',
+      'birds.m4a',
+    ]);
+    await press(nature);
+    expect(app.design.sounds, isEmpty);
+  });
+
+  testWidgets('a starred reciter is one press away', (tester) async {
+    final app = await pumpAyahVideo(tester);
+    await tester.runAsync(
+      () => app.container
+          .read(recitationPrefsProvider.notifier)
+          .toggleFavouriteSheikh('husary'),
+    );
+    await tab(app, 'الصوت');
+    await tester.tap(find.byKey(const ValueKey('videoStarred-husary')));
+    await app.settle();
+    expect(RecitersCatalogue.byId(app.design.reciterId)!.sheikhId, 'husary');
   });
 
   testWidgets('a video is made once, kept, and shared again as it is', (

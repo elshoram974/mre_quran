@@ -97,8 +97,7 @@ class AyahVideoDesign {
     this.ink = VideoInk.white,
     this.textScale = 1,
     this.shade = 1,
-    this.sound,
-    this.soundLevel = .5,
+    this.sounds = const {},
   });
 
   /// Reads what [toJson] wrote; null when it is not that.
@@ -129,8 +128,12 @@ class AyahVideoDesign {
         ink: VideoInk.values.asNameMap()[json['ink']] ?? VideoInk.white,
         textScale: (json['textScale'] as num?)?.toDouble() ?? 1,
         shade: (json['shade'] as num?)?.toDouble() ?? 1,
-        sound: VideoSound.values.asNameMap()[json['sound']],
-        soundLevel: (json['soundLevel'] as num?)?.toDouble() ?? .5,
+        sounds: {
+          if (json['sounds'] case final Map<String, Object?> sounds)
+            for (final sound in VideoSound.values)
+              if (sounds[sound.name] case final num level)
+                sound: level.toDouble(),
+        },
       );
     }
     return null;
@@ -176,14 +179,9 @@ class AyahVideoDesign {
   /// the app sets it, 2 twice that.
   final double shade;
 
-  /// The sound of nature under the recitation; null, as at first, for none.
-  final VideoSound? sound;
-
-  /// How loud [sound] is, from 0 to 1, which is still under the recitation.
-  final double soundLevel;
-
-  /// What [sound] is multiplied by.
-  double get soundGain => soundLevel * VideoSound.mostGain;
+  /// The sounds of nature under the recitation, none at first, and how loud
+  /// each is, from 0 to 1, which is still under the recitation.
+  final Map<VideoSound, double> sounds;
 
   /// The smallest and the largest [textScale].
   static const (double, double) textScales = (.75, 1.25);
@@ -201,8 +199,7 @@ class AyahVideoDesign {
     VideoInk? ink,
     double? textScale,
     double? shade,
-    VideoSound? Function()? sound,
-    double? soundLevel,
+    Map<VideoSound, double>? sounds,
     String? editionId,
   }) {
     final other =
@@ -221,8 +218,7 @@ class AyahVideoDesign {
       ink: ink ?? this.ink,
       textScale: textScale ?? this.textScale,
       shade: shade ?? this.shade,
-      sound: sound != null ? sound() : this.sound,
-      soundLevel: soundLevel ?? this.soundLevel,
+      sounds: sounds ?? this.sounds,
     );
   }
 
@@ -241,8 +237,10 @@ class AyahVideoDesign {
     'ink': ink.name,
     'textScale': textScale,
     'shade': shade,
-    'sound': sound?.name,
-    'soundLevel': soundLevel,
+    'sounds': {
+      for (final MapEntry(key: sound, value: level) in sounds.entries)
+        sound.name: level,
+    },
   };
 
   @override
@@ -260,8 +258,8 @@ class AyahVideoDesign {
       other.ink == ink &&
       other.textScale == textScale &&
       other.shade == shade &&
-      other.sound == sound &&
-      other.soundLevel == soundLevel;
+      other.sounds.length == sounds.length &&
+      sounds.entries.every((sound) => other.sounds[sound.key] == sound.value);
 
   @override
   int get hashCode => Object.hash(
@@ -277,7 +275,9 @@ class AyahVideoDesign {
     ink,
     textScale,
     shade,
-    sound,
-    soundLevel,
+    Object.hashAllUnordered([
+      for (final MapEntry(key: sound, value: level) in sounds.entries)
+        (sound, level),
+    ]),
   );
 }

@@ -32,9 +32,8 @@ typedef VideoJob = ({
   List<VideoLinePicture> lines,
   List<VoicePart> voices,
 
-  /// The sound of nature under the voices and what it is multiplied by; null
-  /// for none. It goes round until the end.
-  ({String path, double gain})? sound,
+  /// The sounds of nature under the voices. Each goes round until the end.
+  List<NatureSound> sounds,
   int totalMs,
 
   /// Where the film is written.
@@ -130,8 +129,10 @@ class PlatformVideoExporter implements VideoExporter {
         'isImage': job.isImage,
         'still': job.still,
         'output': job.output,
-        'sound': job.sound?.path,
-        'soundGain': job.sound?.gain ?? 0.0,
+        'sounds': [
+          for (final sound in job.sounds)
+            {'path': sound.path, 'gain': sound.gain},
+        ],
         'soundFadeMs': VideoSound.fadeMs,
         'lines': [
           for (final line in job.lines)

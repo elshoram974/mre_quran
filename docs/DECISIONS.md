@@ -4183,7 +4183,11 @@ The owner's requests.
   `mre_quran_global` with their sources. Six ship with the app, so a video can always be made with no network. A new
   video opens on what suits its ayahs among those on the phone.
 - **Sounds of nature** (thunder, rain, sea, water, night, birds) can go under the recitation. Off until chosen, for not
-  everyone wants anything with the Quran; never more than half of their loudness; no music. They ship with the app and
+  everyone wants anything with the Quran; no music. Each background offers its own, several can be heard together, and each
+  has its level. The reciter stays the louder: a sound is played at half of its loudness at most, several together share
+  that half, and birds, whose chirps stand out, at .3. Measured on 2:255 and 13:12 of the reciters hosted by EveryAyah,
+  the quietest is at −23 LUFS and the loudest a sound can be is about −29; the eight reciters hosted elsewhere were not
+  measured. They ship with the app and
   are made by `tool/build_ayah_video_sounds.py` from recordings kept in `mre_quran_global/sounds`. The rain, water and
   sea recordings are a few seconds long: the loop lays pieces of them over each other, and a gull is taken out of the
   sea.
@@ -4194,3 +4198,12 @@ The owner's requests.
   button (`videoSupportedProvider`), so the pictures have no drawings in Dart: an exception to the rule of `AGENTS.md`,
   since nothing shows them there.
 - **Switch:** `ayah_video` in `enabled_features`.
+
+## D-272: Ayahs are chosen from their text (2026-12-28)
+
+- **Reported (the owner):** choosing ayahs in the share sheet was not easy or pleasant. It was two forms, «من» and «إلى»,
+  where + at the start took an ayah away, and they pushed the picture off the screen.
+- **Now** (`AyahRangeField`, for sharing and for videos): one card with what is chosen. + is an ayah more and − an ayah
+  less at both ends. Pressing it opens the surah's text at the ayah: press the first, then the last.
+- The number of pictures shows only when there is more than one ayah. Copy, text and print share one row.
+- **Patch:** Dart only.

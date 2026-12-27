@@ -1,14 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/app_switch_tile.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_group_card.dart';
 import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_select_field.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/app_sheet_title.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../../core/widgets/text_size_slider.dart';
+import '../../recitation/application/recitation_providers.dart';
 import '../../recitation/data/reciters_catalogue.dart';
 import '../../recitation/domain/qiraa.dart';
 import '../../recitation/domain/reciter.dart';
@@ -52,18 +55,17 @@ class VideoSoundTab extends ConsumerWidget {
     final fits = offered != null && offered.qiraaId == reciter.qiraaId
         ? offered
         : null;
+    final stars = ref.watch(
+      recitationPrefsProvider.select(
+        (prefs) => prefs.value?.favouriteSheikhs ?? const <String>[],
+      ),
+    );
+    final starred = [
+      for (final sheikh in RecitersCatalogue.sheikhsOf(reciter.qiraaId))
+        if (stars.contains(sheikh.id)) sheikh,
+    ];
     void voice(Reciter chosen) =>
         editor.change((d) => d.copyWith(reciterId: chosen.id));
-    // The sound of what is shown comes first.
-    final own = switch (design.scene) {
-      OfferedScene(:final id) =>
-        (ref.watch(videoBackgroundsProvider).value ?? const [])
-            .where((b) => b.id == id)
-            .map(VideoSound.of)
-            .firstOrNull,
-      OwnScene() => null,
-    };
-    final sounds = [?own, ...VideoSound.values.where((sound) => sound != own)];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -104,6 +106,31 @@ class VideoSoundTab extends ConsumerWidget {
             if (chosen != null) voice(chosen);
           },
         ),
+        // The starred ones in one press, without opening the list.
+        if (starred.isNotEmpty)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(
+              top: AppTokens.spaceSmall,
+            ),
+            child: Wrap(
+              spacing: AppTokens.spaceSmall,
+              runSpacing: AppTokens.spaceSmall,
+              children: [
+                for (final sheikh in starred)
+                  ChoiceChip(
+                    key: ValueKey('videoStarred-${sheikh.id}'),
+                    avatar: const Icon(Icons.star_rounded),
+                    showCheckmark: false,
+                    label: Text(sheikh.name(l10n.localeName)),
+                    selected: sheikh.id == reciter.sheikhId,
+                    onSelected: (_) {
+                      if (sheikh.id == reciter.sheikhId) return;
+                      voice(RecitersCatalogue.recitationsOf(sheikh.id).first);
+                    },
+                  ),
+              ],
+            ),
+          ),
         if (fits != null && fits.id != reciter.id)
           Align(
             alignment: AlignmentDirectional.centerStart,
@@ -128,37 +155,105 @@ class VideoSoundTab extends ConsumerWidget {
           onChanged: editor.read,
         ),
         const SizedBox(height: AppTokens.spaceLarge),
-        AppSectionHeader(
-          title: l10n.videoNature,
-          subtitle: l10n.videoNatureHint,
-        ),
-        Wrap(
-          spacing: AppTokens.spaceSmall,
-          runSpacing: AppTokens.spaceSmall,
+        _Nature(start: start, design: design),
+      ],
+    );
+  }
+}
+
+/// Turns the sounds of nature on, chooses among them, and says how loud each
+/// is.
+class _Nature extends ConsumerStatefulWidget {
+  const _Nature({required this.start, required this.design});
+
+  final VideoStart start;
+  final AyahVideoDesign design;
+
+  @override
+  ConsumerState<_Nature> createState() => _NatureState();
+}
+
+class _NatureState extends ConsumerState<_Nature> {
+  /// On with nothing chosen yet: what is shown may have no sound of its own.
+  bool _open = false;
+
+  void _hear(Map<VideoSound, double> sounds) => ref
+      .read(videoEditorProvider(widget.start).notifier)
+      .change((d) => d.copyWith(sounds: sounds));
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final sounds = widget.design.sounds;
+    final own = soundsOfScene(
+      widget.design.scene,
+      ref.watch(videoBackgroundsProvider).value ?? const [],
+    );
+    final others = [
+      for (final sound in VideoSound.values)
+        if (!own.contains(sound)) sound,
+    ];
+    final on = _open || sounds.isNotEmpty;
+    Widget choices(List<VideoSound> offered) => Wrap(
+      spacing: AppTokens.spaceSmall,
+      runSpacing: AppTokens.spaceSmall,
+      children: [
+        for (final sound in offered)
+          FilterChip(
+            key: ValueKey('videoSound-${sound.name}'),
+            label: Text(context.soundName(sound)),
+            selected: sounds.containsKey(sound),
+            onSelected: (chosen) {
+              _open = true;
+              _hear({
+                for (final MapEntry(:key, :value) in sounds.entries)
+                  if (key != sound) key: value,
+                if (chosen) sound: VideoSound.firstLevel,
+              });
+            },
+          ),
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppGroupCard(
           children: [
-            for (final sound in [null, ...sounds])
-              ChoiceChip(
-                label: Text(
-                  sound == null
-                      ? l10n.videoSoundNone
-                      : context.soundName(sound),
-                ),
-                selected: design.sound == sound,
-                onSelected: (_) =>
-                    editor.change((d) => d.copyWith(sound: () => sound)),
-              ),
+            AppSwitchTile(
+              key: const ValueKey('videoNature'),
+              value: on,
+              title: l10n.videoNature,
+              subtitle: l10n.videoNatureHint,
+              onChanged: (on) {
+                setState(() => _open = on);
+                _hear(
+                  on ? {?own.firstOrNull: VideoSound.firstLevel} : const {},
+                );
+              },
+            ),
           ],
         ),
-        if (design.sound != null)
-          TextSizeSlider(
-            title: l10n.videoSoundLevel,
-            value: design.soundLevel,
-            min: .1,
-            max: 1,
-            formatDigits: ref.watch(displayDigitsFormatterProvider),
-            onChangeEnd: (level) =>
-                editor.change((d) => d.copyWith(soundLevel: level)),
-          ),
+        if (on) ...[
+          if (own.isNotEmpty) ...[
+            const SizedBox(height: AppTokens.spaceMedium),
+            AppSectionHeader(title: l10n.videoSoundsFit),
+            choices(own),
+          ],
+          const SizedBox(height: AppTokens.spaceMedium),
+          AppSectionHeader(title: l10n.videoSoundsMore),
+          choices(others),
+          const SizedBox(height: AppTokens.spaceMedium),
+          for (final MapEntry(key: sound, value: level) in sounds.entries)
+            TextSizeSlider(
+              key: ValueKey('videoLevel-${sound.name}'),
+              title: context.soundName(sound),
+              value: level,
+              min: .1,
+              max: 1,
+              formatDigits: ref.watch(displayDigitsFormatterProvider),
+              onChangeEnd: (level) => _hear({...sounds, sound: level}),
+            ),
+        ],
       ],
     );
   }

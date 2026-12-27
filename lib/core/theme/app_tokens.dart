@@ -245,6 +245,12 @@ abstract final class AppTokens {
   /// The narrowest mini player that has room for «next» beside its words.
   static const double miniPlayerNextMinWidth = 300;
 
+  /// The narrowest a card may be to put both ends of a range side by side.
+  static const double rangeEndsWidth = 300;
+
+  /// The line height of ayahs written with all their marks.
+  static const double quranLineHeight = 1.9;
+
   /// The room the sleep timer's time takes in the mini player.
   static const double miniPlayerTimerWidth = 72;
 

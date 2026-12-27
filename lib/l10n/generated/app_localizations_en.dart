@@ -2675,6 +2675,48 @@ class AppLocalizationsEn extends AppLocalizations {
       'Previews show the default designs. On iPhone, widgets follow your choices and Home Screen appearance.';
 
   @override
+  String get rangeStart => 'Start';
+
+  @override
+  String get rangeEnd => 'End';
+
+  @override
+  String get rangeStartMore => 'One ayah before';
+
+  @override
+  String get rangeStartLess => 'Without the first ayah';
+
+  @override
+  String get rangeEndMore => 'One ayah after';
+
+  @override
+  String get rangeEndLess => 'Without the last ayah';
+
+  @override
+  String get rangeOpen => 'choose from the text';
+
+  @override
+  String get rangePickTitle => 'Choose ayahs';
+
+  @override
+  String get rangePickFirst => 'Press the first ayah';
+
+  @override
+  String get rangePickLast => 'Press the last ayah, or Done for one';
+
+  @override
+  String get rangeGoTo => 'Go to ayah';
+
+  @override
+  String get rangeDone => 'Done';
+
+  @override
+  String get shareTextShort => 'Text';
+
+  @override
+  String get printShort => 'Print';
+
+  @override
   String get copyText => 'Copy';
 
   @override
@@ -2893,16 +2935,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get shareFrom => 'From';
-
-  @override
-  String get shareTo => 'To';
-
-  @override
   String get shareSurah => 'Surah';
-
-  @override
-  String get shareAyahField => 'Ayah';
 
   @override
   String sharePicture(String index, String count) {
@@ -6460,10 +6493,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get videoNatureHint => 'Always quieter than the recitation.';
 
   @override
-  String get videoSoundNone => 'None';
+  String get videoSoundsFit => 'Suit the background';
 
   @override
-  String get videoSoundLevel => 'Sound level';
+  String get videoSoundsMore => 'Other sounds';
 
   @override
   String get videoInkTitle => 'Ayah colour';

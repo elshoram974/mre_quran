@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:just_audio/just_audio.dart';
 
+import '../domain/video_sound.dart';
 import '../domain/video_timeline.dart';
 
 /// Plays a video's recitation behind its preview, over and over. Tests
@@ -10,9 +11,8 @@ abstract interface class PreviewSound {
   /// Gets [parts] ready to be heard one after another, from the start.
   Future<void> load(List<VoicePart> parts);
 
-  /// Plays the sound of nature at [path] under the recitation whenever that
-  /// plays, at [gain]; none when [path] is null.
-  Future<void> under(String? path, double gain);
+  /// Plays [sounds] under the recitation whenever that plays.
+  Future<void> under(List<NatureSound> sounds);
 
   /// Plays from where it is.
   void play();
@@ -45,35 +45,44 @@ class PlayerPreviewSound implements PreviewSound {
 
   final AudioPlayer _player = AudioPlayer();
 
-  // The recitation's player speaks for both to the phone.
-  final AudioPlayer _nature = AudioPlayer(
-    handleInterruptions: false,
-    handleAudioSessionActivation: false,
-  );
-  String? _naturePath;
+  /// A player for each sound of nature, by its file.
+  final Map<String, AudioPlayer> _nature = {};
   late final StreamSubscription<bool> _follow = _player.playingStream.listen(
     (_) => _followVoice(),
   );
 
   void _followVoice() {
-    if (_naturePath != null && _player.playing) {
-      unawaited(_nature.play());
-    } else {
-      unawaited(_nature.pause());
+    for (final nature in _nature.values) {
+      unawaited(_player.playing ? nature.play() : nature.pause());
     }
   }
 
   @override
-  Future<void> under(String? path, double gain) async {
-    await _nature.setVolume(gain);
-    if (path == _naturePath) return;
-    _naturePath = path;
-    if (path != null) {
-      await _nature.setLoopMode(LoopMode.one);
-      await _nature.setFilePath(path);
+  Future<void> under(List<NatureSound> sounds) async {
+    final paths = {for (final sound in sounds) sound.path};
+    for (final gone in _nature.keys.toSet().difference(paths)) {
+      unawaited(_nature.remove(gone)!.dispose());
     }
-    // Another may have been chosen while this one was being read.
-    if (path == _naturePath) _followVoice();
+    await Future.wait([
+      for (final (:path, :gain) in sounds)
+        if (_nature[path] case final there?)
+          there.setVolume(gain)
+        else
+          _open(path, gain),
+    ]);
+  }
+
+  Future<void> _open(String path, double gain) async {
+    // The recitation's player speaks for all of them to the phone.
+    final player = _nature[path] = AudioPlayer(
+      handleInterruptions: false,
+      handleAudioSessionActivation: false,
+    );
+    await player.setVolume(gain);
+    await player.setLoopMode(LoopMode.one);
+    await player.setFilePath(path);
+    // It may have been taken off while it was being read.
+    if (_nature[path] == player) _followVoice();
   }
 
   /// Where each part begins in the video.
@@ -128,7 +137,9 @@ class PlayerPreviewSound implements PreviewSound {
   @override
   Future<void> dispose() async {
     await _follow.cancel();
-    await _nature.dispose();
+    final nature = [..._nature.values];
+    _nature.clear();
+    await Future.wait([for (final player in nature) player.dispose()]);
     await _player.dispose();
   }
 

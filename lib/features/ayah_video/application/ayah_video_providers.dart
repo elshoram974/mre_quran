@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:meta/meta.dart';
 
+import '../domain/ayah_video.dart';
 import '../../../core/assets/app_assets.dart';
 import '../../mushaf/domain/mushaf_edition.dart';
 import '../../quran_index/domain/quran_metadata.dart';
@@ -52,6 +53,21 @@ final soundFilesProvider = Provider<SoundFiles>((ref) => SoundFiles());
 final soundPathProvider = FutureProvider.autoDispose.family<String, VideoSound>(
   (ref, sound) => ref.watch(soundFilesProvider).pathOf(sound),
 );
+
+/// The files of a design's sounds of nature and how loud each is; null while
+/// one is not ready.
+final natureSoundsProvider = Provider.autoDispose
+    .family<List<NatureSound>?, AyahVideoDesign>((ref, design) {
+      final sounds = <NatureSound>[];
+      for (final MapEntry(key: sound, value: gain) in VideoSound.gainsOf(
+        design.sounds,
+      ).entries) {
+        final path = ref.watch(soundPathProvider(sound)).value;
+        if (path == null) return null;
+        sounds.add((path: path, gain: gain));
+      }
+      return sounds;
+    });
 
 /// The films of the backgrounds on the phone. Tests override it.
 final backgroundStoreProvider = Provider<BackgroundStore>(

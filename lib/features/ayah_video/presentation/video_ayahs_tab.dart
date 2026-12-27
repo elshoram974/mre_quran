@@ -10,7 +10,7 @@ import '../../mushaf/domain/mushaf_edition.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../quran_text/application/ayah_texts_provider.dart';
 import '../../quran_text/domain/ayah_range.dart';
-import '../../settings/application/digits_provider.dart';
+import '../../quran_text/presentation/ayah_range_field.dart';
 import '../application/ayah_video_providers.dart';
 import '../application/video_editor.dart';
 import '../domain/ayah_video.dart';
@@ -32,35 +32,12 @@ class VideoAyahsTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final digits = ref.watch(digitsFormatterProvider);
     final editor = ref.read(videoEditorProvider(start).notifier);
     final edition = MushafEditions.byId(design.editionId)!;
     final texts = ref.watch(editionTextsProvider(edition)).value;
     final made = ref.watch(madeVideosProvider).value ?? const [];
     if (texts == null) return const SizedBox.shrink();
-    final order = AyahOrder.of(texts);
     final AyahRange(start: from, end: to) = design.range;
-    String name(AyahRef ayah) =>
-        '${texts.metadata.surah(ayah.surah).nameIn(l10n.localeName)} '
-        '${digits(ayah.ayah)}';
-    void moveStart(int by) => editor.change(
-      (d) => d.copyWith(
-        range: order.moveStart(
-          d.range,
-          order.step(d.range.start, by),
-          limit: videoAyahLimit,
-        ),
-      ),
-    );
-    void moveEnd(int by) => editor.change(
-      (d) => d.copyWith(
-        range: order.moveEnd(
-          d.range,
-          order.step(d.range.end, by),
-          limit: videoAyahLimit,
-        ),
-      ),
-    );
     List<String> words(AyahRef ayah) =>
         ref
             .watch(
@@ -71,34 +48,11 @@ class VideoAyahsTab extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppCard(
-          padding: const EdgeInsetsDirectional.all(AppTokens.spaceSmall),
-          child: Column(
-            children: [
-              AppStepper(
-                key: const ValueKey('videoFrom'),
-                label: '${l10n.shareFrom} ${name(from)}',
-                decreaseLabel: l10n.previousAyah,
-                increaseLabel: l10n.nextAyah,
-                onDecrease: order.indexOf(from) > 0
-                    ? () => moveStart(-1)
-                    : null,
-                onIncrease: order.indexOf(from) < order.total - 1
-                    ? () => moveStart(1)
-                    : null,
-              ),
-              AppStepper(
-                key: const ValueKey('videoTo'),
-                label: '${l10n.shareTo} ${name(to)}',
-                decreaseLabel: l10n.previousAyah,
-                increaseLabel: l10n.nextAyah,
-                onDecrease: order.indexOf(to) > 0 ? () => moveEnd(-1) : null,
-                onIncrease: order.indexOf(to) < order.total - 1
-                    ? () => moveEnd(1)
-                    : null,
-              ),
-            ],
-          ),
+        AyahRangeField(
+          text: texts,
+          range: design.range,
+          limit: videoAyahLimit,
+          onChanged: (range) => editor.change((d) => d.copyWith(range: range)),
         ),
         _Cut(
           design: design,

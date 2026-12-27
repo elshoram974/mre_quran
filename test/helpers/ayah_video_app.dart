@@ -19,6 +19,7 @@ import 'package:mre_quran/features/ayah_video/data/preview_sound.dart';
 import 'package:mre_quran/features/ayah_video/data/sound_files.dart';
 import 'package:mre_quran/features/ayah_video/data/video_exporter.dart';
 import 'package:mre_quran/features/ayah_video/domain/ayah_video.dart';
+import 'package:mre_quran/features/ayah_video/domain/video_sound.dart';
 import 'package:mre_quran/features/ayah_video/domain/video_timeline.dart';
 import 'package:mre_quran/features/ayah_video/domain/word_times.dart';
 import 'package:mre_quran/features/ayah_video/presentation/ayah_video_page.dart';
@@ -85,7 +86,7 @@ class FakeVideoExporter implements VideoExporter {
 class FakePreviewSound implements PreviewSound {
   final StreamController<bool> _changes = StreamController.broadcast();
   List<VoicePart> parts = const [];
-  (String?, double) nature = (null, 0);
+  List<NatureSound> nature = const [];
 
   @override
   bool playing = false;
@@ -97,7 +98,7 @@ class FakePreviewSound implements PreviewSound {
   Future<void> load(List<VoicePart> parts) async => this.parts = parts;
 
   @override
-  Future<void> under(String? path, double gain) async => nature = (path, gain);
+  Future<void> under(List<NatureSound> sounds) async => nature = sounds;
 
   @override
   void play() => _changes.add(playing = true);

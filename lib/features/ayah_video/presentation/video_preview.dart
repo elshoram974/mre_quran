@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/video_sound.dart';
 import '../../../core/assets/app_assets.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_palette.dart';
@@ -26,8 +28,7 @@ class VideoPreview extends ConsumerStatefulWidget {
     required this.scene,
     required this.film,
     required this.art,
-    required this.sound,
-    required this.gain,
+    required this.sounds,
     required this.waiting,
     required this.making,
   });
@@ -42,11 +43,8 @@ class VideoPreview extends ConsumerStatefulWidget {
   /// What lies over it; null while the recitation is being got.
   final VideoArt? art;
 
-  /// The file of the sound of nature, or null.
-  final String? sound;
-
-  /// How loud [sound] is.
-  final double gain;
+  /// The sounds of nature under the recitation.
+  final List<NatureSound> sounds;
 
   /// Whether something is still being got.
   final bool waiting;
@@ -98,7 +96,7 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
     } else if (old.art != widget.art) {
       if (!_begun) _rest();
     }
-    if (old.sound != widget.sound || old.gain != widget.gain) _under();
+    if (!listEquals(old.sounds, widget.sounds)) _under();
     if (widget.making && !old.making) unawaited(_voice.pause());
   }
 
@@ -116,7 +114,7 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
 
   void _rest() => _now.value = widget.art?.restMs ?? 0;
 
-  void _under() => _voice.under(widget.sound, widget.gain).ignore();
+  void _under() => _voice.under(widget.sounds).ignore();
 
   Future<void> _load() async {
     _begun = false;

@@ -74,7 +74,7 @@ class VideoBackgroundTab extends ConsumerWidget {
       OwnScene() => null,
     };
     void choose(String id) =>
-        editor.change((d) => d.copyWith(scene: OfferedScene(id)));
+        editor.change((d) => overScene(d, OfferedScene(id), all));
     final suits = chosen == null
         ? const <Never>[]
         : suggestionsOf(chosen).take(3).toList();

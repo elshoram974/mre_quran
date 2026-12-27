@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/video_sound.dart';
 import '../../../core/assets/app_assets.dart';
 import '../../../core/diagnostics/app_logger.dart';
 import '../../../core/l10n/l10n.dart';
@@ -106,7 +107,7 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
     required AyahVideoDesign design,
     required VideoArt art,
     required String background,
-    required String? sound,
+    required List<NatureSound> sounds,
   }) async {
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.maybeOf(context);
@@ -125,7 +126,7 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
                 timeline: own.timeline,
                 pictures: _ArtPictures(own, design.scene),
                 background: background,
-                sound: sound,
+                sounds: sounds,
               );
       if (made != null) await sharer.shareVideo(made.path);
     } on Object catch (error, stack) {
@@ -169,9 +170,8 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
       OfferedScene(:final id) => ref.watch(backgroundFilmProvider(id)),
       OwnScene(:final path) => AsyncData(path),
     };
-    final sound = design.sound == null
-        ? null
-        : ref.watch(soundPathProvider(design.sound!)).value;
+    // Null while one of them is still being unpacked.
+    final sounds = ref.watch(natureSoundsProvider(design));
     final making = ref.watch(videoMakerProvider);
     final voiceFailed = timeline.hasError && !timeline.isLoading;
     final filmFailed = film.hasError && !film.isLoading;
@@ -180,17 +180,13 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
       OfferedScene() => false,
     };
     final ready =
-        art != null &&
-        film.hasValue &&
-        !film.isLoading &&
-        (design.sound == null || sound != null);
+        art != null && film.hasValue && !film.isLoading && sounds != null;
 
     final preview = VideoPreview(
       scene: design.scene,
       film: isPicture || film.isLoading ? null : film.value,
       art: art,
-      sound: sound,
-      gain: design.soundGain,
+      sounds: sounds ?? const [],
       waiting: timeline.isLoading || film.isLoading,
       making: making != null,
     );
@@ -269,7 +265,7 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
                         design: design,
                         art: art,
                         background: film.value!,
-                        sound: sound,
+                        sounds: sounds,
                       )
                     : null,
                 icon: const Icon(Icons.ios_share_outlined),
