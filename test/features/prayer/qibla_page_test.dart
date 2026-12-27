@@ -505,6 +505,64 @@ void main() {
     }
   });
 
+  testWidgets('the Kaaba stands upright however the card is turned', (
+    tester,
+  ) async {
+    // Facing the Qibla from Cairo, the card is turned 136°: a cube that
+    // turned with it would be a diamond, leaning, on an aligned compass.
+    for (final degrees in [136.0, 244.0]) {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: Theme(
+              data: AppTheme.light,
+              child: Center(
+                child: SizedBox.square(
+                  dimension: 320,
+                  child: QiblaCompass(
+                    key: ValueKey(degrees),
+                    qibla: degrees,
+                    heading: degrees,
+                    aligned: true,
+                    tilt: null,
+                    letters: const ['N', 'E', 'S', 'W'],
+                    semanticLabel: null,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      // The dial turns the short way round, so 244° is drawn as -116°.
+      final turn = -angleBetween(0, degrees) * math.pi / 180;
+      // The card's turn, then the same turn undone about the cube alone.
+      expect(
+        find.byType(QiblaCompass),
+        paints
+          ..rotate(angle: turn)
+          ..something((method, arguments) {
+            return method == #translate &&
+                (arguments[0] as double).abs() +
+                        (arguments[1] as double).abs() >
+                    0 &&
+                (arguments[0] as double).abs() < 100 &&
+                (arguments[1] as double).abs() < 100;
+          })
+          ..something((method, arguments) {
+            return method == #rotate &&
+                ((arguments[0] as double) + turn).abs() < 1e-9;
+          })
+          ..something((method, arguments) {
+            return method == #drawRRect &&
+                (arguments[0] as RRect).center == Offset.zero;
+          }),
+      );
+    }
+  });
+
   testWidgets('the dial is announced to screen readers', (tester) async {
     final handle = tester.ensureSemantics();
     await _pump(tester, _FakeCompass(), place: _cairo);

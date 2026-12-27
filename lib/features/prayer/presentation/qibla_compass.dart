@@ -370,8 +370,15 @@ class _CompassPainter extends CustomPainter {
       ..close();
     canvas.drawPath(arrow, Paint()..color = accent);
     canvas.drawCircle(spot, 22, Paint()..color = accent);
-    // The Kaaba: a small dark cube with a gold band.
-    final cube = Rect.fromCenter(center: spot, width: 18, height: 18);
+    // The Kaaba: a small dark cube with a gold band. Like the letters it is
+    // turned back against the card, so it stands upright on the screen: left
+    // to turn with the card it leans by the Qibla's own bearing just as the
+    // phone faces it, and the whole compass reads as off to one side.
+    canvas
+      ..save()
+      ..translate(spot.dx, spot.dy)
+      ..rotate(_rad(heading));
+    final cube = Rect.fromCenter(center: Offset.zero, width: 18, height: 18);
     canvas
       ..drawRRect(
         RRect.fromRectAndRadius(cube, const Radius.circular(2)),
@@ -380,7 +387,8 @@ class _CompassPainter extends CustomPainter {
       ..drawRect(
         Rect.fromLTWH(cube.left, cube.top + 4, cube.width, 3),
         Paint()..color = accent,
-      );
+      )
+      ..restore();
     if (fading) canvas.restore();
   }
 
