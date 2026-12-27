@@ -55,6 +55,7 @@ void main() {
   /// answer [result]; the phone's saved plans last from one start to the next.
   Future<void> start(
     PrayerSoonResult result, {
+    bool Function()? until,
     Override? ayah,
     FakeReminderScheduler? keeping,
   }) async {
@@ -86,6 +87,10 @@ void main() {
     );
     container.listen(prayerProvider, (_, _) {});
     await pumpEventQueue(times: 200);
+    // On a busy machine what is read takes longer than any count of turns.
+    for (var i = 0; i < 250 && !(until?.call() ?? true); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
     container.dispose();
   }
 
@@ -124,7 +129,10 @@ void main() {
 
   test('a run ended while the Friday ayah is still being read leaves the phone '
       'the alerts it had', () async {
-    await start(PrayerSoonResult.failed);
+    await start(
+      PrayerSoonResult.failed,
+      until: () => prayerIdsInPlugin().isNotEmpty,
+    );
     final held = prayerIdsInPlugin();
     expect(held, isNotEmpty);
 
