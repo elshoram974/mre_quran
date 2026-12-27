@@ -151,8 +151,9 @@ class PlayerPlaylistCard extends ConsumerWidget {
   }
 }
 
-/// The passages of the playlist being played, in the order they are heard, the
-/// current one marked; a tap plays one.
+/// The passages of the playlist being played, from the one heard on, in the
+/// order they are heard; a tap plays one. Those before it are on the
+/// playlist's page.
 class PlayerPlaylistEntries extends ConsumerWidget {
   /// Creates the rows for [queue].
   const PlayerPlaylistEntries({super.key, required this.queue});
@@ -169,7 +170,9 @@ class PlayerPlaylistEntries extends ConsumerWidget {
     final digits = ref.watch(displayDigitsFormatterProvider);
     final language = Localizations.localeOf(context).languageCode;
     final controller = ref.read(recitationControllerProvider.notifier);
-    final entries = queueEntries(queue);
+    final entries = queueEntries(queue)
+        .skipWhile((e) => current != null && e.id != current)
+        .toList();
     return SliverList.builder(
       itemCount: entries.length,
       itemBuilder: (context, i) {

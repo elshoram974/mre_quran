@@ -2807,7 +2807,6 @@
     }
   },
   "playlistPaused": "متوقف مؤقتًا",
-  "playlistOpen": "افتح القائمة",
   "playlistOpenNamed": "افتح قائمة {name}",
   "@playlistOpenNamed": {
     "placeholders": {

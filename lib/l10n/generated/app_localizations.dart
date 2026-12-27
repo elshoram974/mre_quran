@@ -7868,12 +7868,6 @@ abstract class AppLocalizations {
   /// **'Paused'**
   String get playlistPaused;
 
-  /// No description provided for @playlistOpen.
-  ///
-  /// In en, this message translates to:
-  /// **'Open the playlist'**
-  String get playlistOpen;
-
   /// No description provided for @playlistOpenNamed.
   ///
   /// In en, this message translates to:

@@ -4772,9 +4772,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playlistPaused => 'Paused';
 
   @override
-  String get playlistOpen => 'Open the playlist';
-
-  @override
   String playlistOpenNamed(String name) {
     return 'Open the playlist $name';
   }

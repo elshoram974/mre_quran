@@ -16,6 +16,7 @@ import 'package:mre_quran/features/bookmarks/application/bookmarks_provider.dart
 import 'package:mre_quran/features/mushaf/domain/mushaf_edition.dart';
 import 'package:mre_quran/features/mushaf/application/reading_position_provider.dart';
 import 'package:mre_quran/features/mushaf/application/svg_page_providers.dart';
+import 'package:mre_quran/features/mushaf/presentation/mushaf_page.dart';
 import 'package:mre_quran/features/mushaf/presentation/reader_bar.dart';
 import 'package:mre_quran/features/prayer/application/prayer_alarms_provider.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
@@ -32,6 +33,7 @@ import 'package:mre_quran/features/recitation/application/recitation_controller.
 import 'package:mre_quran/features/recitation/application/recitation_handler.dart';
 import 'package:mre_quran/features/recitation/application/recitation_providers.dart';
 import 'package:mre_quran/features/recitation/domain/clip_map.dart';
+import 'package:mre_quran/features/recitation/presentation/full_player_sheet.dart';
 import 'package:mre_quran/features/recitation/presentation/listen_page.dart';
 import 'package:mre_quran/features/recitation/presentation/playlist_detail_page.dart';
 import 'package:mre_quran/features/recitation/presentation/playlists_page.dart';
@@ -185,6 +187,40 @@ Finder _tab(IconData icon) {
 }
 
 void main() {
+  testWidgets('the full player opens its playlist from the Mushaf, once, and '
+      'Back returns to it', (tester) async {
+    final app = await _pump(tester);
+    await app.controller.playPlaylist('a');
+    Future<void> settle() async {
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await settle();
+    final router = app.container.read(routerProvider);
+    Future<void> open() async {
+      showFullPlayer(tester.element(find.byType(Scaffold).last)).ignore();
+      await settle();
+      final card = find.byKey(const ValueKey('player-playlist'));
+      await tester.ensureVisible(card);
+      await tester.tap(card);
+      await settle();
+      expect(tester.takeException(), isNull);
+      expect(find.byType(FullPlayerSheet), findsNothing);
+      expect(find.byType(PlaylistDetailPage), findsOneWidget);
+    }
+
+    await open();
+    // On that page already, it opens no second one.
+    await open();
+    router.pop();
+    await settle();
+    expect(find.byType(PlaylistDetailPage), findsNothing);
+    expect(router.state.matchedLocation, AppRoute.reader.path);
+    expect(find.byType(MushafPage), findsOneWidget);
+  });
+
   group('quick modes', () {
     const saved = LastPlayed(
       reciterId: 'alafasy',

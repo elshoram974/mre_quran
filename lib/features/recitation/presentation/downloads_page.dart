@@ -208,11 +208,13 @@ class _DownloadCard extends ConsumerWidget {
                 ),
               ],
             ),
-            InPlaylists(
-              reciterId: entry.reciterId,
-              from: entry.from,
-              to: entry.to,
-            ),
+            // More than a surah is not «in» a playlist that has a part of it.
+            if (entry.from.surah == entry.to.surah)
+              InPlaylists(
+                reciterId: entry.reciterId,
+                from: entry.from,
+                to: entry.to,
+              ),
             const SizedBox(height: AppTokens.spaceSmall),
             if (status != DownloadStatus.saved) ...[
               LinearProgressIndicator(

@@ -35,6 +35,10 @@ class PlaylistIndex {
   List<(Playlist, PlaylistEntry)> _held(String reciterId, int surah) =>
       _bySurah[(reciterId, surah)] ?? const [];
 
+  /// Whether any playlist holds some of [surah] in the voice [reciterId].
+  bool holdsSurah(String reciterId, int surah) =>
+      _held(reciterId, surah).isNotEmpty;
+
   /// The playlists that hold any of the ayahs [from]..[to] in the voice
   /// [reciterId], each once.
   List<Playlist> holding(String reciterId, AyahRef from, AyahRef to) {

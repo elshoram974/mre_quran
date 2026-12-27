@@ -199,6 +199,8 @@ void main() {
       final rows = find.byKey(const ValueKey('player-entry-a-e2'));
       expect(rows, findsOneWidget);
       expect(find.text('سورة الكهف · آية ٢'), findsNothing);
+      // From the one heard on: those before it are on the playlist's page.
+      expect(find.byKey(const ValueKey('player-entry-a-e0')), findsNothing);
       await _tap(tester, rows);
       expect(h.state.item!.ayahRef, const AyahRef(67, 1));
       expect(find.textContaining('المقطع ٣ من ٣'), findsOneWidget);

@@ -4751,9 +4751,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get playlistPaused => 'متوقف مؤقتًا';
 
   @override
-  String get playlistOpen => 'افتح القائمة';
-
-  @override
   String playlistOpenNamed(String name) {
     return 'افتح قائمة $name';
   }

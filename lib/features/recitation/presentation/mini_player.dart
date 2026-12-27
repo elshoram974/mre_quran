@@ -153,8 +153,9 @@ class _MiniBody extends ConsumerWidget {
       );
       first = item == null ? '' : words.title(item, basmala: basmala);
       second = [
-        item?.reciter.name(language),
+        // First, so that a narrow phone cuts the reciter's name and not it.
         watchPlayingPlaylistName(ref),
+        item?.reciter.name(language),
       ].nonNulls.join(' · ');
     }
 

@@ -10,6 +10,7 @@ import '../../../core/widgets/app_snack_bar.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../quran_index/application/quran_metadata_provider.dart';
 import '../../settings/application/digits_provider.dart';
+import '../application/playlist_index_provider.dart';
 import '../application/recitation_storage_providers.dart';
 import '../domain/kept_parts.dart';
 import 'add_to_playlist_sheet.dart';
@@ -39,6 +40,11 @@ class RecitationStorageHeardSurah extends ConsumerWidget {
     final metadata = ref.watch(quranMetadataProvider).value;
     final playing = ref.watch(playingReciterIdsProvider);
     final playlists = ref.watch(featuresProvider).has(AppFeature.playlists);
+    final held = ref.watch(
+      playlistIndexProvider.select(
+        (index) => index.holdsSurah(heard.reciterId, heard.surah),
+      ),
+    );
     // The player keeps hold of what it plays, so that cannot be deleted.
     String time(Duration at) {
       final seconds = '${at.inSeconds % 60}'.padLeft(2, '0');
@@ -69,7 +75,7 @@ class RecitationStorageHeardSurah extends ConsumerWidget {
             for (final part in heard.parts)
               l10n.recHeardPart(time(part.from), time(part.to)),
         ].join('\n'),
-        footer: playlists
+        footer: playlists && held
             ? InPlaylists.surah(reciterId: heard.reciterId, surah: heard.surah)
             : null,
         icon: Icons.play_arrow_rounded,

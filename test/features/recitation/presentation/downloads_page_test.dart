@@ -182,4 +182,21 @@ void main() {
     expect(find.textContaining('مساحة الهاتف امتلأت'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('a surah names the playlist it is in, the Mushaf none', (
+    tester,
+  ) async {
+    await pumpPlaylistsApp(
+      tester,
+      playlists: [
+        testPlaylist('a', 'قائمة الليل', [
+          (const AyahRef(112, 1), const AyahRef(112, 4)),
+        ]),
+      ],
+      home: const DownloadsPage(),
+      overrides: faked(entries: entries),
+    );
+    expect(find.text('المصحف كامل'), findsOneWidget);
+    expect(find.text('في «قائمة الليل»'), findsOneWidget);
+  });
 }

@@ -16,6 +16,7 @@ import '../../quran_index/application/quran_metadata_provider.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/downloads_providers.dart';
+import '../application/playlist_index_provider.dart';
 import '../application/recitation_storage_providers.dart';
 import '../data/ayah_audio_store.dart';
 import '../data/reciters_catalogue.dart';
@@ -125,6 +126,7 @@ class ReciterStorageSheet extends ConsumerWidget {
       });
     }
     final playlists = ref.watch(featuresProvider).has(AppFeature.playlists);
+    final index = ref.watch(playlistIndexProvider);
     final totalBytes = (list ?? const <StoredSurah>[]).fold<int>(
       0,
       (sum, surah) => sum + surah.bytes,
@@ -220,7 +222,10 @@ class ReciterStorageSheet extends ConsumerWidget {
                           ),
                           if (isBasmala) l10n.recStorageBasmalaNote,
                         ].join('\n'),
-                        footer: isBasmala || !playlists
+                        footer:
+                            isBasmala ||
+                                !playlists ||
+                                !index.holdsSurah(reciterId, number)
                             ? null
                             : InPlaylists.surah(
                                 reciterId: reciterId,

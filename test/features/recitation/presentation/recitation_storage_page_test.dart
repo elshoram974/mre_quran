@@ -605,6 +605,42 @@ void main() {
       expect(_text('2 surah recordings · 80 MB'), findsOneWidget);
     });
 
+    testWidgets('a saved surah is added to a playlist, then named under it', (
+      tester,
+    ) async {
+      final harness = await pumpListenPage(
+        tester,
+        store: recordings(),
+        home: const RecitationStoragePage(),
+        playlists: [
+          Playlist(
+            id: 'n',
+            name: 'الليل',
+            entries: const [],
+            updatedAt: DateTime(2026),
+          ),
+        ],
+      );
+      await settle(tester);
+      await _reveal(tester, _text('الحذيفي'));
+      await tester.tap(_text('الحذيفي'));
+      await settle(tester);
+      expect(find.text('في «الليل»'), findsNothing);
+      await tester.tap(find.byIcon(Icons.playlist_add_rounded).first);
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('n')));
+      await settle(tester);
+      final entry = harness.playlists.value.single.entries.single;
+      expect(entry.from, const AyahRef(112, 1));
+      expect(entry.to, const AyahRef(112, 4));
+      expect(entry.reciterId, 'qalon-hudhaify');
+      await tester.tap(find.byKey(const ValueKey('playlist-add-done')));
+      await settle(tester);
+      expect(find.text('في «الليل»'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 10));
+      await settle(tester);
+    });
+
     testWidgets('each surah is said to be whole, and can be deleted', (
       tester,
     ) async {

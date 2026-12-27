@@ -3414,7 +3414,6 @@
     }
   },
   "playlistPaused": "Paused",
-  "playlistOpen": "Open the playlist",
   "playlistOpenNamed": "Open the playlist {name}",
   "@playlistOpenNamed": {
     "placeholders": {
