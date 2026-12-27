@@ -19,10 +19,14 @@ import '../application/last_played_provider.dart';
 import '../application/recitation_controller.dart';
 import '../domain/sleep_timer.dart';
 
-/// Opens the sleep timer sheet over [context]'s screen.
-Future<void> showSleepTimerSheet(BuildContext context) => AppSheet.show<void>(
+/// Opens the sleep timer sheet over [context]'s screen. [onSleepScreen] leaves
+/// out the way to the sleep screen, for the sleep screen itself.
+Future<void> showSleepTimerSheet(
+  BuildContext context, {
+  bool onSleepScreen = false,
+}) => AppSheet.show<void>(
   context: context,
-  builder: (_) => const SleepTimerSheet(),
+  builder: (_) => SleepTimerSheet(onSleepScreen: onSleepScreen),
 );
 
 /// A remaining time as «٢٠:٠٥», or «١:٠٠:٠٥» from an hour.
@@ -157,11 +161,15 @@ class SleepTimerChip extends ConsumerWidget {
   }
 }
 
-/// When the running sleep timer stops the player, as a small line under the
-/// mini player's words; nothing while none runs.
-class SleepTimerLine extends ConsumerWidget {
-  /// Creates the line.
-  const SleepTimerLine({super.key});
+/// When the running sleep timer stops the player, «يتوقف ١١:٤٥ م» on two small
+/// lines, for the mini player: a button of 48 dp that opens the sleep sheet.
+/// A moon while the time is not known, and nothing while no timer runs.
+class SleepTimerButton extends ConsumerWidget {
+  /// Creates the button.
+  const SleepTimerButton({super.key, this.round = false});
+
+  /// Whether it stands in the round end of a pill.
+  final bool round;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -169,26 +177,53 @@ class SleepTimerLine extends ConsumerWidget {
       recitationControllerProvider.select((s) => s.sleep),
     );
     if (sleep == null) return const SizedBox.shrink();
+    final l10n = context.l10n;
+    final digits = ref.watch(displayDigitsFormatterProvider);
     final theme = Theme.of(context);
-    final color = theme.colorScheme.primary;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(Icons.bedtime_rounded, size: AppTokens.iconSmall, color: color),
-        const SizedBox(width: AppTokens.tagGap),
-        Flexible(
-          child: Text(
-            sleepChipText(
-              context,
-              sleep,
-              ref.watch(displayDigitsFormatterProvider),
+    final color = theme.colorScheme.onSecondaryContainer;
+    final style = theme.textTheme.labelSmall?.copyWith(color: color);
+    void open() => showSleepTimerSheet(context);
+    return Semantics(
+      button: true,
+      label: '${l10n.playerSleep}: ${sleepChipText(context, sleep, digits)}',
+      excludeSemantics: true,
+      onTap: open,
+      child: Material(
+        color: theme.colorScheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(
+          round ? AppTokens.minTarget / 2 : AppTokens.radiusField,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: const ValueKey('sleep-timer-button'),
+          onTap: open,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minWidth: AppTokens.minTarget,
+              minHeight: AppTokens.minTarget,
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.labelSmall?.copyWith(color: color),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: AppTokens.spaceSmall,
+              ),
+              child: switch (sleep.endsAt) {
+                null => Icon(Icons.bedtime_rounded, color: color),
+                final at => Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(l10n.playerSleepStops, style: style),
+                    Text(
+                      sleepTimeOfDay(context, at, digits),
+                      style: style?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ],
+                ),
+              },
+            ),
           ),
         ),
-      ],
+      ),
     );
   }
 }
@@ -203,7 +238,10 @@ class SleepTimerLine extends ConsumerWidget {
 /// play, it says so and sets no timer.
 class SleepTimerSheet extends ConsumerWidget {
   /// Creates the sheet.
-  const SleepTimerSheet({super.key});
+  const SleepTimerSheet({super.key, this.onSleepScreen = false});
+
+  /// Whether it is opened from the sleep screen, which it then does not offer.
+  final bool onSleepScreen;
 
   /// The minutes offered.
   static const List<int> minuteChoices = <int>[10, 20, 30, 60];
@@ -339,18 +377,20 @@ class SleepTimerSheet extends ConsumerWidget {
               );
             },
           ),
-          const SizedBox(height: AppTokens.spaceMedium),
-          OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(AppTokens.playButton),
+          if (!onSleepScreen) ...[
+            const SizedBox(height: AppTokens.spaceMedium),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(AppTokens.playButton),
+              ),
+              onPressed: () {
+                Navigator.of(context).pop();
+                router?.push(AppRoute.listenSleep.path);
+              },
+              icon: const Icon(Icons.bedtime_outlined),
+              label: Text(l10n.playerSleepScreen),
             ),
-            onPressed: () {
-              Navigator.of(context).pop();
-              router?.push(AppRoute.listenSleep.path);
-            },
-            icon: const Icon(Icons.bedtime_outlined),
-            label: Text(l10n.playerSleepScreen),
-          ),
+          ],
         ],
       ),
     );

@@ -3337,6 +3337,28 @@
   "playerSleepStop": "Stop the timer",
   "playerSleepTapHint": "Tap anywhere to show the controls",
   "playerQueue": "Playlist",
+  "playerAyahOf": "Ayah {number} of {count}",
+  "@playerAyahOf": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "playerQueueAyahs": "Ayahs",
+  "playerQueueHideAyahs": "Hide the ayahs",
+  "playerQueueNext": "Then {surah}",
+  "@playerQueueNext": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      }
+    }
+  },
+  "playerSleepStops": "Stops",
   "playerQueueCurrent": "Playing now",
   "playerQueueJump": "Play {title}",
   "@playerQueueJump": {

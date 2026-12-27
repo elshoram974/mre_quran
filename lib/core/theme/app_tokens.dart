@@ -245,6 +245,9 @@ abstract final class AppTokens {
   /// The narrowest mini player that has room for «next» beside its words.
   static const double miniPlayerNextMinWidth = 300;
 
+  /// The room the sleep timer's time takes in the mini player.
+  static const double miniPlayerTimerWidth = 72;
+
   /// Widest the players grow on a large window: past it their controls drift
   /// apart.
   static const double playerBarMaxWidth = 640;

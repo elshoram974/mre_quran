@@ -7718,6 +7718,36 @@ abstract class AppLocalizations {
   /// **'Playlist'**
   String get playerQueue;
 
+  /// No description provided for @playerAyahOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Ayah {number} of {count}'**
+  String playerAyahOf(String number, String count);
+
+  /// No description provided for @playerQueueAyahs.
+  ///
+  /// In en, this message translates to:
+  /// **'Ayahs'**
+  String get playerQueueAyahs;
+
+  /// No description provided for @playerQueueHideAyahs.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the ayahs'**
+  String get playerQueueHideAyahs;
+
+  /// No description provided for @playerQueueNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Then {surah}'**
+  String playerQueueNext(String surah);
+
+  /// No description provided for @playerSleepStops.
+  ///
+  /// In en, this message translates to:
+  /// **'Stops'**
+  String get playerSleepStops;
+
   /// No description provided for @playerQueueCurrent.
   ///
   /// In en, this message translates to:

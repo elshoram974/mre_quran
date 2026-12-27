@@ -10,7 +10,7 @@ import '../../settings/application/digits_provider.dart';
 import '../domain/recitation_item.dart';
 
 /// The words the players show for a recording, in the app's language and
-/// digits, such as «سورة البقرة · آية ٢٥٥».
+/// digits, such as «سورة البقرة» and «آية ٢٥٥ من ٢٨٦».
 class PlayerWords {
   /// Creates words from the pieces they are made of.
   const PlayerWords({
@@ -41,12 +41,18 @@ class PlayerWords {
   /// The surah and juz data, or null while it loads.
   final QuranMetadata? metadata;
 
+  /// How many surahs there are, or none while the data loads.
+  int get surahCount => metadata?.surahs.length ?? 0;
+
   /// «سورة البقرة» of [item].
-  String surah(RecitationItem item) {
+  String surah(RecitationItem item) => surahNamed(item.surah);
+
+  /// «سورة البقرة» of surah [number].
+  String surahNamed(int number) {
     final data = metadata;
     final name = data == null
-        ? digits('${item.surah}')
-        : data.surahs[item.surah - 1].nameIn(languageCode);
+        ? digits('$number')
+        : data.surahs[number - 1].nameIn(languageCode);
     return l10n.surahTitle(name);
   }
 
@@ -54,9 +60,16 @@ class PlayerWords {
   String part(RecitationItem item, {bool basmala = false}) =>
       basmala ? l10n.basmalaName : l10n.ayahNumber(digits('${item.ayah}'));
 
-  /// «سورة البقرة · آية ٢٥٥».
-  String title(RecitationItem item, {bool basmala = false}) =>
-      '${surah(item)} · ${part(item, basmala: basmala)}';
+  /// Where in its surah [item] is, «آية ٢٥٥ من ٢٨٦», or «البسملة».
+  String place(RecitationItem item, {bool basmala = false}) {
+    final data = metadata;
+    return basmala || data == null
+        ? part(item, basmala: basmala)
+        : l10n.playerAyahOf(
+            digits('${item.ayah}'),
+            digits('${data.surahs[item.surah - 1].ayahCount}'),
+          );
+  }
 
   /// «الجزء ٣» of [item], or null while the data loads.
   String? juz(RecitationItem item) {

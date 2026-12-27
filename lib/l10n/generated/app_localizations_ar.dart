@@ -4662,6 +4662,25 @@ class AppLocalizationsAr extends AppLocalizations {
   String get playerQueue => 'قائمة التشغيل';
 
   @override
+  String playerAyahOf(String number, String count) {
+    return 'آية $number من $count';
+  }
+
+  @override
+  String get playerQueueAyahs => 'الآيات';
+
+  @override
+  String get playerQueueHideAyahs => 'إخفاء الآيات';
+
+  @override
+  String playerQueueNext(String surah) {
+    return 'ثم $surah';
+  }
+
+  @override
+  String get playerSleepStops => 'يتوقف';
+
+  @override
   String get playerQueueCurrent => 'يُشغَّل الآن';
 
   @override

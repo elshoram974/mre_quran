@@ -4682,6 +4682,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playerQueue => 'Playlist';
 
   @override
+  String playerAyahOf(String number, String count) {
+    return 'Ayah $number of $count';
+  }
+
+  @override
+  String get playerQueueAyahs => 'Ayahs';
+
+  @override
+  String get playerQueueHideAyahs => 'Hide the ayahs';
+
+  @override
+  String playerQueueNext(String surah) {
+    return 'Then $surah';
+  }
+
+  @override
+  String get playerSleepStops => 'Stops';
+
+  @override
   String get playerQueueCurrent => 'Playing now';
 
   @override

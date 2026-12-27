@@ -139,34 +139,61 @@ class _SleepScreenState extends ConsumerState<SleepScreen> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
-                              big,
-                              textAlign: TextAlign.center,
-                              style: theme.textTheme.displayLarge?.copyWith(
-                                color: dim,
-                              ),
-                            ),
-                            if (sleep != null)
-                              Text(
-                                sleepChipText(context, sleep, digits),
-                                textAlign: TextAlign.center,
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  color: dim,
+                            Builder(
+                              // Under the dark theme, for the sheet to be dark.
+                              builder: (context) => InkWell(
+                                key: const ValueKey('sleep-time'),
+                                borderRadius: BorderRadius.circular(
+                                  AppTokens.radiusCard,
+                                ),
+                                // The first tap in the dark only brings the controls.
+                                onTap: _controls
+                                    ? () => showSleepTimerSheet(
+                                        context,
+                                        onSleepScreen: true,
+                                      )
+                                    : _show,
+                                child: Padding(
+                                  padding: const EdgeInsetsDirectional.all(
+                                    AppTokens.spaceMedium,
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      Text(
+                                        big,
+                                        textAlign: TextAlign.center,
+                                        style: theme.textTheme.displayLarge
+                                            ?.copyWith(color: dim),
+                                      ),
+                                      if (sleep != null)
+                                        Text(
+                                          sleepChipText(context, sleep, digits),
+                                          textAlign: TextAlign.center,
+                                          style: theme.textTheme.titleMedium
+                                              ?.copyWith(color: dim),
+                                        ),
+                                    ],
+                                  ),
                                 ),
                               ),
+                            ),
                             const SizedBox(height: AppTokens.spaceLarge),
                             if (item != null) ...[
                               Text(
-                                words.title(item, basmala: basmala),
+                                words.surah(item),
                                 textAlign: TextAlign.center,
                                 style: theme.textTheme.titleMedium?.copyWith(
                                   color: faint,
                                 ),
                               ),
                               Text(
-                                item.reciter.name(
-                                  Localizations.localeOf(context).languageCode,
-                                ),
+                                [
+                                  words.place(item, basmala: basmala),
+                                  item.reciter.name(
+                                    Localizations.localeOf(context)
+                                        .languageCode,
+                                  ),
+                                ].join(' · '),
                                 textAlign: TextAlign.center,
                                 style: theme.textTheme.bodyMedium?.copyWith(
                                   color: faint,
