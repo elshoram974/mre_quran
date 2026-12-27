@@ -7,12 +7,12 @@ import 'package:mre_quran/features/quran_text/application/ayah_texts_provider.da
 import 'package:mre_quran/features/quran_text/domain/ayah_range.dart';
 import 'package:mre_quran/features/quran_text/presentation/ayah_range_field.dart';
 
-import '../../helpers/ayah_video_app.dart';
+import '../../helpers/ayah_range_app.dart';
 
 void main() {
   late AyahRange range;
 
-  Future<AyahVideoHarness> open(
+  Future<AyahRangeHarness> open(
     WidgetTester tester,
     AyahRange initial, {
     int limit = 10,
@@ -21,7 +21,7 @@ void main() {
     String locale = 'ar',
   }) async {
     range = initial;
-    return pumpAyahVideo(
+    return pumpAyahRange(
       tester,
       textScale: textScale,
       size: size,

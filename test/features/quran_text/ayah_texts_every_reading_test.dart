@@ -1,17 +1,18 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/features/mushaf/domain/mushaf_edition.dart';
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
 import 'package:mre_quran/features/quran_text/application/ayah_texts_provider.dart';
 import 'package:mre_quran/features/quran_text/domain/ayah_range.dart';
 
-import '../../helpers/ayah_video_app.dart';
+import '../../helpers/ayah_range_app.dart';
 
 void main() {
   for (final edition in MushafEditions.all) {
     testWidgets('${edition.id}: every ayah to choose has its words', (
       tester,
     ) async {
-      final app = await pumpAyahVideo(tester);
+      final app = await pumpAyahRange(tester, home: const SizedBox());
       final text = await tester.runAsync(
         () => app.container.read(editionTextsProvider(edition).future),
       );

@@ -16,6 +16,7 @@ import '../features/quran_index/domain/quran_metadata.dart';
 import '../features/occasions/presentation/occasions_page.dart';
 import '../features/about/presentation/licences_page.dart';
 import '../features/home_widgets/presentation/home_widgets_page.dart';
+import '../features/adhkar/presentation/adhkar_favorites_page.dart';
 import '../features/adhkar/presentation/adhkar_group_page.dart';
 import '../features/adhkar/domain/adhkar_collection.dart';
 import '../features/arbaeen/domain/arbaeen.dart';
@@ -213,6 +214,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           state,
           AdhkarSessionPage(collectionId: state.pathParameters['id']!),
         ),
+      ),
+      GoRoute(
+        path: AppRoute.adhkarFavorites.path,
+        pageBuilder: (context, state) =>
+            _page(context, state, const AdhkarFavoritesPage()),
       ),
       GoRoute(
         path: AppRoute.adhkarGroup.path,
@@ -466,6 +472,10 @@ bool isLocationAllowed(Features features, String path) {
     _ when under(AppRoute.toolsAdhkar) => [AppFeature.adhkar],
     _ when under(AppRoute.toolsDuas) => [AppFeature.duas],
     // One page serves the lists of both.
+    _ when under(AppRoute.adhkarFavorites) => [
+      AppFeature.adhkar,
+      AppFeature.duas,
+    ],
     _ when path.startsWith('/adhkar/') || path.startsWith('/adhkar-group/') => [
       AppFeature.adhkar,
       AppFeature.duas,
@@ -784,6 +794,7 @@ enum AppRoute {
   quranSearch('/quran-search'),
   adhkarSession('/adhkar/:id'),
   adhkarGroup('/adhkar-group/:id'),
+  adhkarFavorites('/adhkar-favorites'),
   prayerTimes('/prayer-times'),
   prayerCalendar('/prayer-calendar'),
   prayerLocationPicker('/prayer-location'),

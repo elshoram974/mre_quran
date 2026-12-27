@@ -4206,5 +4206,14 @@ The owner's requests.
 - **Now** (`AyahRangeField`, for sharing and for videos): one card with what is chosen. + is an ayah more and − an ayah
   less at both ends. Pressing it opens the surah's text at the ayah: press the first, then the last.
 - The number of pictures shows only when there is more than one ayah. Copy, text and print share one row.
-- **Patch:** Dart only by itself, but it was made on the branch of the video (D-271), which needs a store release: it
-  can go out as a patch only once moved to a branch of its own from `main`.
+- **Patch:** Dart only, and no icon that 1.2.8+11 does not ship.
+
+## D-273: One dhikr or dua can be starred (2026-12-28)
+
+- **Asked (the owner):** a like or a favourite for the adhkar and the duas. Only a whole list could be starred, and only
+  from its card, not from inside it.
+- **Now** every dhikr and dua has a star beside «الدليل», and so does the list while it is read. The starred ones are
+  together in a page opened from «المفضلة» in the Tools tab, with their counters, under the name of their list.
+- They are kept with the starred lists under the key their count has (`list:order`), so nothing moves for who has
+  favourites already, and an older version ignores them. An entry must keep its `order` in the data files.
+- **Patch:** Dart only.

@@ -602,6 +602,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adhkarSections => 'Sections';
 
   @override
+  String get adhkarFavoriteEntries => 'Favourite adhkar and duas';
+
+  @override
+  String adhkarFavoriteCount(int count, String number) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$number adhkar and duas',
+      one: '1 dhikr or dua',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get adhkarFavoriteNone => 'No favourites yet';
+
+  @override
+  String get adhkarFavoriteNoneHint =>
+      'Press the star at any dhikr or dua to find it here.';
+
+  @override
   String get adhkarFavoriteAdd => 'Add to favourites';
 
   @override
