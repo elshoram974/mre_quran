@@ -22,6 +22,7 @@ import '../domain/adhkar_layout.dart';
 import '../domain/dhikr.dart';
 import 'dhikr_counter.dart';
 import 'evidence_sheet.dart';
+import 'favorite_button.dart';
 
 /// One dhikr: its words, how many times to say it, a way to read the
 /// evidence, and, unless it is shown elsewhere, a big tap-to-count button.
@@ -110,17 +111,25 @@ class DhikrCard extends ConsumerWidget {
                     ],
                   ],
                 ),
-                // A dua may have no evidence; the button is left out, not
-                // opened on an empty sheet.
-                if (dhikr.hasEvidence)
-                  TextButton.icon(
-                    onPressed: () => EvidenceSheet.show(context, dhikr),
-                    icon: const Icon(
-                      Icons.menu_book_outlined,
-                      size: AppTokens.iconInButton,
-                    ),
-                    label: Text(l10n.adhkarEvidence),
-                  ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // A dua may have no evidence; the button is left out, not
+                    // opened on an empty sheet.
+                    if (dhikr.hasEvidence)
+                      Flexible(
+                        child: TextButton.icon(
+                          onPressed: () => EvidenceSheet.show(context, dhikr),
+                          icon: const Icon(
+                            Icons.menu_book_outlined,
+                            size: AppTokens.iconInButton,
+                          ),
+                          label: Text(l10n.adhkarEvidence),
+                        ),
+                      ),
+                    FavoriteButton.dhikr(collection, dhikr),
+                  ],
+                ),
               ],
             ),
             const SizedBox(height: AppTokens.spaceSmall),

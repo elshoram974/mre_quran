@@ -18,6 +18,7 @@ import 'package:mre_quran/features/adhkar/application/reminders_provider.dart';
 import 'package:mre_quran/features/adhkar/application/weekly_reminders_provider.dart';
 import 'package:mre_quran/features/adhkar/domain/adhkar_collection.dart';
 import 'package:mre_quran/features/adhkar/domain/weekly_reminder.dart';
+import 'package:mre_quran/features/adhkar/presentation/adhkar_favorites_page.dart';
 import 'package:mre_quran/features/adhkar/presentation/adhkar_group_page.dart';
 import 'package:mre_quran/features/adhkar/presentation/adhkar_session_page.dart';
 import 'package:mre_quran/features/fasting/application/fasting_reminders_provider.dart';
@@ -98,6 +99,10 @@ Future<FakeReminderScheduler> pumpAdhkarApp(
         path: AppRoute.adhkarSession.path,
         builder: (_, state) =>
             AdhkarSessionPage(collectionId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: AppRoute.adhkarFavorites.path,
+        builder: (_, _) => const AdhkarFavoritesPage(),
       ),
       GoRoute(
         path: AppRoute.adhkarGroup.path,

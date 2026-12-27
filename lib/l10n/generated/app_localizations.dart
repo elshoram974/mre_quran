@@ -1144,6 +1144,30 @@ abstract class AppLocalizations {
   /// **'Sections'**
   String get adhkarSections;
 
+  /// No description provided for @adhkarFavoriteEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourite adhkar and duas'**
+  String get adhkarFavoriteEntries;
+
+  /// No description provided for @adhkarFavoriteCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 dhikr or dua} other{{number} adhkar and duas}}'**
+  String adhkarFavoriteCount(int count, String number);
+
+  /// No description provided for @adhkarFavoriteNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No favourites yet'**
+  String get adhkarFavoriteNone;
+
+  /// No description provided for @adhkarFavoriteNoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Press the star at any dhikr or dua to find it here.'**
+  String get adhkarFavoriteNoneHint;
+
   /// No description provided for @adhkarFavoriteAdd.
   ///
   /// In en, this message translates to:

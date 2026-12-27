@@ -23,6 +23,7 @@ import 'package:mre_quran/features/adhkar/presentation/adhkar_group_page.dart';
 import 'package:mre_quran/features/adhkar/presentation/adhkar_section_page.dart';
 import 'package:mre_quran/app/router.dart';
 import 'package:mre_quran/features/adhkar/presentation/collection_card.dart';
+import 'package:mre_quran/features/adhkar/presentation/adhkar_session_page.dart';
 import 'package:mre_quran/features/adhkar/presentation/dhikr_card.dart';
 import 'package:mre_quran/features/settings/application/settings_provider.dart';
 import 'package:mre_quran/features/settings/domain/app_settings.dart';
@@ -443,6 +444,61 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets('one dhikr is starred where it is said, and found again', (
+      tester,
+    ) async {
+      final favorites = MemoryFavoritesRepository();
+      await pumpAdhkarApp(
+        tester,
+        catalog: fixtureCatalogWithPrayer(),
+        favorites: favorites,
+        at: AppRoute.adhkarSessionPath('after_prayer'),
+      );
+      Finder starOf(Finder card) =>
+          find.descendant(of: card, matching: find.byType(FavoriteButton));
+      await tapVisible(tester, starOf(find.byType(DhikrCard).first));
+      await tester.pumpAndSettle();
+      expect(favorites.saved, ['after_prayer:1']);
+      // The list itself is starred apart from it.
+      await tapVisible(tester, find.byType(FavoriteButton).first);
+      await tester.pumpAndSettle();
+      expect(favorites.saved, ['after_prayer:1', 'after_prayer']);
+
+      final context = tester.element(find.byType(AdhkarSessionPage));
+      GoRouter.of(context).go(AppRoute.tools.path);
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.byKey(const ValueKey('favoriteDhikrs')));
+      await tester.pumpAndSettle();
+      expect(find.text('أذكار بعد الصلاة'), findsOneWidget);
+      await tapVisible(tester, starOf(find.byType(DhikrCard)));
+      await tester.pumpAndSettle();
+      expect(favorites.saved, ['after_prayer']);
+      expect(find.text('لا مفضلة بعد'), findsOneWidget);
+    });
+
+    for (final (size, scale, locale) in [
+      (const Size(360, 640), 2.0, 'ar'),
+      (const Size(844, 390), 1.0, 'en'),
+      (const Size(1280, 800), 1.3, 'ar'),
+    ]) {
+      testWidgets('the starred ones fit $size $scale $locale', (tester) async {
+        await pumpAdhkarApp(
+          tester,
+          catalog: fixtureCatalogWithPrayer(),
+          favorites: MemoryFavoritesRepository()
+            // The last is of a list this version does not have.
+            ..saved = ['after_prayer:1', 'sleep:1', 'gone:4'],
+          at: AppRoute.adhkarFavorites.path,
+          size: size,
+          textScale: scale,
+          locale: locale,
+          theme: AppTheme.dark,
+        );
+        expect(tester.takeException(), isNull);
+        expect(find.byType(DhikrCard), findsWidgets);
+      });
+    }
 
     testWidgets('the star on a starred list takes it out again', (
       tester,
