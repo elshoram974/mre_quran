@@ -1,11 +1,8 @@
 New:
-• What you hear is kept, plays offline and lists as it plays.
-• Press a kept surah to play it, or add it to a playlist.
-• A switch to keep nothing and listen online only.
-• A faster Storage page when much is kept.
-• Smoother recitation, with a second source.
-• New Tools pictures and a softer mini player.
-• Occasions page and the Friday ayah.
-• The way to the Kaaba on the maps.
-• Alarm off: next time only, or altogether.
-• Fixes for downloads, updates and ayah timing.
+• Ayah videos: the recitation over moving nature, the words appearing with the reciter, with a background and sounds you choose or a picture of yours.
+• Easier sharing: choose ayahs from the surah's text.
+• A star for each dhikr and dua, and a page of your favourites.
+• The sleep timer shows when it will stop.
+• Playlists go on from where you left them and show their length.
+• Downloads sorted by reciter and playlist.
+• The Qibla compass confirms closer.
