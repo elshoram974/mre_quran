@@ -57,6 +57,7 @@ class SleepTimerState {
   const SleepTimerState({
     required this.spec,
     this.remaining,
+    this.endsAt,
     this.fading = false,
     this.endsAfterItem = false,
   });
@@ -66,6 +67,14 @@ class SleepTimerState {
 
   /// Time left, for a timer of minutes; null for the others.
   final Duration? remaining;
+
+  /// When the player will stop, by the phone's clock. Exact for a timer of
+  /// minutes; for the others worked out from the lengths, and null while
+  /// paused or while they are not known.
+  final DateTime? endsAt;
+
+  /// Whether [endsAt] is worked out, not chosen.
+  bool get estimated => spec.kind != SleepTimerKind.minutes;
 
   /// Whether the volume is being lowered now.
   final bool fading;
@@ -79,13 +88,15 @@ class SleepTimerState {
       other is SleepTimerState &&
       other.spec == spec &&
       other.remaining == remaining &&
+      other.endsAt == endsAt &&
       other.fading == fading &&
       other.endsAfterItem == endsAfterItem;
 
   @override
-  int get hashCode => Object.hash(spec, remaining, fading, endsAfterItem);
+  int get hashCode =>
+      Object.hash(spec, remaining, endsAt, fading, endsAfterItem);
 
   @override
   String toString() =>
-      'SleepTimerState($spec, $remaining, fading: $fading, last: $endsAfterItem)';
+      'SleepTimerState($spec, $remaining, until $endsAt, fading: $fading, last: $endsAfterItem)';
 }

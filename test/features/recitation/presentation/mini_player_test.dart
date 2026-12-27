@@ -59,8 +59,8 @@ void main() {
     final h = await _pump(tester);
     await _play(tester, h);
     expect(h.state.status, RecitationStatus.playing);
-    expect(find.text('سورة الفاتحة · آية ١'), findsOneWidget);
-    expect(find.text('مشاري راشد العفاسي'), findsOneWidget);
+    expect(find.textContaining('آية ١ من ٧'), findsOneWidget);
+    expect(find.textContaining('مشاري راشد العفاسي'), findsOneWidget);
     expect(find.byTooltip('إيقاف مؤقت'), findsOneWidget);
     expect(find.byTooltip('الآية التالية'), findsOneWidget);
     expect(
@@ -74,7 +74,7 @@ void main() {
     await _play(tester, h);
     expect(find.textContaining('Ayah 1'), findsOneWidget);
     expect(find.textContaining('Surah'), findsOneWidget);
-    expect(find.text('Mishary Alafasy'), findsOneWidget);
+    expect(find.textContaining('Mishary Alafasy'), findsOneWidget);
   });
 
   testWidgets('pause and play go to the controller', (tester) async {
@@ -114,7 +114,7 @@ void main() {
     await tester.tap(find.byTooltip('الآية التالية'));
     await _settle(tester);
     expect(h.state.index, 1);
-    expect(find.text('سورة الفاتحة · آية ٢'), findsOneWidget);
+    expect(find.textContaining('آية ٢ من ٧'), findsOneWidget);
   });
 
   testWidgets('a narrow bar gives «next» up to the words, not the Mushaf', (
@@ -196,7 +196,7 @@ void main() {
   testWidgets('tapping the words opens the full player', (tester) async {
     final h = await _pump(tester);
     await _play(tester, h);
-    await tester.tap(find.text('سورة الفاتحة · آية ١'));
+    await tester.tap(find.textContaining('آية ١ من ٧'));
     await _settle(tester);
     expect(find.byType(FullPlayerSheet), findsOneWidget);
   });

@@ -22,11 +22,13 @@ import '../domain/sleep_timer.dart';
 class RecitationLabels {
   /// Creates labels for [languageCode]; [surahName] gives the name of a surah
   /// in that language and [formatNumber] writes a number the way the person
-  /// chose (Arabic-Indic digits or not).
+  /// chose (Arabic-Indic digits or not). [formatTime] writes a time of day the
+  /// same way; without it the sleep timer's line names no time.
   const RecitationLabels({
     required this.languageCode,
     required this.surahName,
     required this.formatNumber,
+    this.formatTime,
   });
 
   /// `ar` or `en`.
@@ -38,23 +40,34 @@ class RecitationLabels {
   /// Writes an ayah number for display.
   final String Function(int number) formatNumber;
 
+  /// Writes a time of day for display.
+  final String Function(DateTime at)? formatTime;
+
   AppLocalizations get _l10n => lookupAppLocalizations(Locale(languageCode));
 
   /// The notification channel name (Android).
   static String channelName(String languageCode) =>
       lookupAppLocalizations(Locale(languageCode)).recitationChannelName;
 
-  /// The notification's line for a running sleep timer, for example «٢٠ دقيقة
-  /// متبقية» or «حتى نهاية السورة».
+  /// The notification's line for a running sleep timer: when it stops, then
+  /// how long is left or what it waits for, for example «يتوقف ١١:٤٥ م · ٢٠
+  /// دقيقة متبقية» or «يتوقف نحو ١١:٤٥ م · حتى نهاية السورة».
   String sleep(SleepTimerState sleep) {
     final l10n = _l10n;
-    return switch (sleep.spec.kind) {
+    final what = switch (sleep.spec.kind) {
       SleepTimerKind.minutes => l10n.recitationSleepMinutesLeft(
         formatNumber(((sleep.remaining ?? Duration.zero).inSeconds + 59) ~/ 60),
       ),
       SleepTimerKind.endOfSurah => l10n.recitationSleepEndOfSurah,
       SleepTimerKind.endOfJuz => l10n.recitationSleepEndOfJuz,
     };
+    final at = sleep.endsAt;
+    final time = at == null ? null : formatTime?.call(at);
+    if (time == null) return what;
+    final stops = sleep.estimated
+        ? l10n.playerSleepStopsAbout(time)
+        : l10n.playerSleepStopsAt(time);
+    return '$stops · $what';
   }
 
   /// Title of [item]: its surah, for example «سورة البقرة». The ayah is not
@@ -170,9 +183,10 @@ Future<void> releaseRecitationForeground() async {
   }
 }
 
-// The sleep timer shares the artist line: Android and iOS draw no other.
+// The sleep timer shares the artist line: Android and iOS draw no other. It
+// comes first, since the system cuts the end of a long line.
 String? _withNote(String? artist, String? note) =>
-    note == null ? artist : '$artist · $note';
+    note == null ? artist : '$note · $artist';
 
 /// The system's view of the player (`audio_service`): it shows the
 /// notification and sends back the button presses to [commands].

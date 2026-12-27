@@ -7652,6 +7652,18 @@ abstract class AppLocalizations {
   /// **'Stops in {time}'**
   String playerSleepRemaining(String time);
 
+  /// No description provided for @playerSleepStopsAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Stops at {time}'**
+  String playerSleepStopsAt(String time);
+
+  /// No description provided for @playerSleepStopsAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Stops about {time}'**
+  String playerSleepStopsAbout(String time);
+
   /// No description provided for @playerSleepLastAyah.
   ///
   /// In en, this message translates to:
@@ -7675,12 +7687,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sleep screen'**
   String get playerSleepScreen;
-
-  /// No description provided for @playerSleepChipMinutes.
-  ///
-  /// In en, this message translates to:
-  /// **'{minutes} min'**
-  String playerSleepChipMinutes(String minutes);
 
   /// No description provided for @playerSleepChipSurah.
   ///
@@ -7711,6 +7717,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Playlist'**
   String get playerQueue;
+
+  /// No description provided for @playerAyahOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Ayah {number} of {count}'**
+  String playerAyahOf(String number, String count);
+
+  /// No description provided for @playerQueueAyahs.
+  ///
+  /// In en, this message translates to:
+  /// **'Ayahs'**
+  String get playerQueueAyahs;
+
+  /// No description provided for @playerQueueHideAyahs.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the ayahs'**
+  String get playerQueueHideAyahs;
+
+  /// No description provided for @playerQueueNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Then {surah}'**
+  String playerQueueNext(String surah);
+
+  /// No description provided for @playerSleepStops.
+  ///
+  /// In en, this message translates to:
+  /// **'Stops'**
+  String get playerSleepStops;
 
   /// No description provided for @playerQueueCurrent.
   ///

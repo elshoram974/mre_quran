@@ -137,6 +137,9 @@ class _MiniBody extends ConsumerWidget {
     final bySurah = ref.watch(
       recitationPrefsProvider.select((p) => p.value?.stepBySurah ?? false),
     );
+    final timed = ref.watch(
+      recitationControllerProvider.select((state) => state.sleep != null),
+    );
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final language = Localizations.localeOf(context).languageCode;
@@ -144,6 +147,7 @@ class _MiniBody extends ConsumerWidget {
 
     final String first;
     final String second;
+    var place = '';
     if (failed) {
       first = playerErrorMessage(l10n, error ?? RecitationErrorKind.other);
       second = '';
@@ -151,8 +155,10 @@ class _MiniBody extends ConsumerWidget {
       final basmala = ref.watch(
         recitationControllerProvider.select((state) => state.basmalaPlaying),
       );
-      first = item == null ? '' : words.title(item, basmala: basmala);
+      first = item == null ? '' : words.surah(item);
+      place = item == null ? '' : words.place(item, basmala: basmala);
       second = [
+        if (place.isNotEmpty) place,
         // First, so that a narrow phone cuts the reciter's name and not it.
         watchPlayingPlaylistName(ref),
         item?.reciter.name(language),
@@ -195,11 +201,25 @@ class _MiniBody extends ConsumerWidget {
                       widthFactor: 1,
                       heightFactor: 1,
                       child: _FadeIn(
-                        child: Text(
-                          first,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelLarge,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              first,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelLarge,
+                            ),
+                            Text(
+                              place,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -207,6 +227,7 @@ class _MiniBody extends ConsumerWidget {
                 ),
               ),
             ),
+            const SleepTimerButton(round: true),
           ],
         ),
       );
@@ -246,11 +267,6 @@ class _MiniBody extends ConsumerWidget {
             style: theme.textTheme.bodySmall?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
-          ),
-        if (!failed)
-          const Padding(
-            padding: EdgeInsetsDirectional.only(top: AppTokens.spaceHairline),
-            child: SleepTimerChip(),
           ),
       ],
     );
@@ -304,6 +320,8 @@ class _MiniBody extends ConsumerWidget {
             ),
           ),
           if (!failed) ...[
+            const SleepTimerButton(),
+            if (timed) const SizedBox(width: AppTokens.spaceSmall),
             _Glide(
               key: play,
               drawnSize: AppTokens.minTarget,
@@ -331,7 +349,12 @@ class _MiniBody extends ConsumerWidget {
     );
     return LayoutBuilder(
       builder: (context, constraints) =>
-          row(constraints.maxWidth >= AppTokens.miniPlayerNextMinWidth),
+          // The sleep timer's time takes next's place on a phone.
+          row(
+            constraints.maxWidth >=
+                AppTokens.miniPlayerNextMinWidth +
+                    (timed ? AppTokens.miniPlayerTimerWidth : 0),
+          ),
     );
   }
 }

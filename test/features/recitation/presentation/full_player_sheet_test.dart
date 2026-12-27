@@ -113,7 +113,7 @@ void main() {
   ) async {
     await _open(tester);
     expect(find.byType(FullPlayerSheet), findsOneWidget);
-    expect(find.text('سورة البقرة'), findsOneWidget);
+    expect(find.text('سورة البقرة'), findsNWidgets(2));
     // A surah opens with its basmala, which is named as itself.
     expect(find.textContaining('البسملة · الجزء ١'), findsOneWidget);
     expect(find.text('مشاري راشد العفاسي'), findsOneWidget);
@@ -127,7 +127,7 @@ void main() {
 
   testWidgets('English LTR', (tester) async {
     await _open(tester, locale: const Locale('en'));
-    expect(find.text('Surah Al-Baqara'), findsOneWidget);
+    expect(find.text('Surah Al-Baqara'), findsNWidgets(2));
     expect(find.text('Playlist'), findsOneWidget);
     expect(find.textContaining('Basmala · Juz 1'), findsOneWidget);
   });
@@ -159,42 +159,66 @@ void main() {
     expect(find.text('قائمة التشغيل: ورد الصباح'), findsOneWidget);
   });
 
-  testWidgets('the queue is lazy: far items are not built', (tester) async {
+  testWidgets('it lists surahs; the ayahs left of this one are behind a '
+      'button, built as they come into view', (tester) async {
     await _open(tester);
-    expect(find.text('سورة البقرة · آية ٢'), findsOneWidget);
-    expect(find.text('سورة البقرة · آية ٢٨٦'), findsNothing);
+    expect(find.text('سورة البقرة'), findsNWidgets(2));
+    expect(find.text('آية ١ من ٢٨٦'), findsOneWidget);
+    expect(find.text('ثم سورة آل عمران'), findsOneWidget);
+    expect(find.text('آية ٢'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('player-ayahs')));
+    await _settle(tester);
+    expect(find.text('آية ٢'), findsOneWidget);
+    expect(find.text('آية ٢٨٦'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('player-ayahs')));
+    await _settle(tester);
+    expect(find.text('آية ٢'), findsNothing);
   });
 
-  testWidgets('the current item is marked, the others are not', (tester) async {
+  testWidgets('a queue that ends says no next surah', (tester) async {
+    await _openFive(tester);
+    expect(find.textContaining('ثم '), findsNothing);
+  });
+
+  testWidgets('the current surah is marked, the others are not', (
+    tester,
+  ) async {
     final handle = tester.ensureSemantics();
     await _open(tester);
     expect(find.byIcon(Icons.graphic_eq_rounded), findsOneWidget);
     expect(
-      find.bySemanticsLabel('سورة البقرة · آية ١, يُشغَّل الآن'),
+      find.bySemanticsLabel(RegExp('^سورة البقرة, آية ١ من ٢٨٦.*يُشغَّل الآن')),
       findsOneWidget,
     );
     expect(find.bySemanticsLabel(RegExp('شغّل')), findsWidgets);
     handle.dispose();
   });
 
-  testWidgets('tapping a queue item jumps to it', (tester) async {
+  testWidgets('tapping an ayah jumps to it', (tester) async {
     final h = await _open(tester);
-    await tester.tap(find.text('سورة البقرة · آية ٣'));
+    await tester.tap(find.byKey(const ValueKey('player-ayahs')));
+    await _settle(tester);
+    await tester.ensureVisible(find.text('آية ٣'));
+    await _settle(tester);
+    await tester.tap(find.text('آية ٣'));
     await _settle(tester);
     expect(h.state.index, 2);
     expect(h.state.item!.ayah, 3);
-    // The list now starts at the ayah that plays.
-    expect(find.text('سورة البقرة · آية ٢'), findsNothing);
+    // The list now starts after the ayah that plays.
+    expect(find.text('آية ٢'), findsNothing);
     expect(find.byType(FullPlayerSheet), findsOneWidget);
   });
 
-  testWidgets('tapping the current item changes nothing', (tester) async {
+  testWidgets('tapping the current surah plays nothing: it shows its ayahs', (
+    tester,
+  ) async {
     final h = await _open(tester);
     final calls = h.engine.setCalls.length;
-    await tester.tap(find.text('سورة البقرة · آية ١').last);
+    await tester.tap(find.text('سورة البقرة').last);
     await _settle(tester);
     expect(h.state.index, 0);
     expect(h.engine.setCalls.length, calls);
+    expect(find.text('آية ٢'), findsOneWidget);
   });
 
   testWidgets('the seek bar spans the whole queue', (tester) async {
@@ -240,7 +264,7 @@ void main() {
     await _settle(tester);
     expect(h.state.index, 0);
     expect(h.state.basmalaPlaying, isFalse);
-    expect(find.textContaining('آية ١ · الجزء ١'), findsOneWidget);
+    expect(find.textContaining('آية ١ من ٢٨٦ · الجزء ١'), findsOneWidget);
     await tester.tap(find.byTooltip('الآية التالية'));
     await _settle(tester);
     expect(h.state.index, 1);
@@ -539,7 +563,8 @@ void main() {
           of: find.byType(FullPlayerSheet),
           matching: find.byType(TextButton),
         );
-        expect(words, findsNWidgets(2));
+        // The ayahs' button may stand below the fold at the largest text.
+        expect(words, findsAtLeastNWidgets(2));
         for (final element in words.evaluate()) {
           final box = tester.getSize(
             find.byElementPredicate((e) => e == element),
@@ -566,7 +591,7 @@ void main() {
     await _open(tester, size: const Size(1200, 800));
     final play = tester.getSize(find.byTooltip('إيقاف مؤقت'));
     expect(play.width, AppTokens.fullPlayButton);
-    final row = tester.getSize(find.text('سورة البقرة · آية ٢'));
+    final row = tester.getSize(find.text('ثم سورة آل عمران'));
     expect(row.width, lessThan(AppTokens.fullPlayerMaxWidth));
   });
 
@@ -575,8 +600,8 @@ void main() {
   ) async {
     await _open(tester);
     final play = tester.getCenter(find.byTooltip('إيقاف مؤقت')).dy;
-    final title = tester.getCenter(find.text('سورة البقرة')).dy;
-    final queue = tester.getCenter(find.text('سورة البقرة · آية ٢')).dy;
+    final title = tester.getCenter(find.text('سورة البقرة').first).dy;
+    final queue = tester.getCenter(find.text('سورة البقرة').last).dy;
     expect(play, greaterThan(queue));
     expect(queue, greaterThan(title));
   });

@@ -12,6 +12,7 @@ import '../../../core/widgets/app_sheet.dart';
 import '../../mushaf/presentation/show_recited.dart';
 import '../application/recitation_controller.dart';
 import '../application/recitation_providers.dart';
+import '../domain/recitation_item.dart';
 import '../domain/reciter.dart';
 import 'add_playing_to_playlist.dart';
 import 'player_controls.dart';
@@ -64,8 +65,7 @@ class FullPlayerSheet extends ConsumerWidget {
                 controller: scroll,
                 slivers: const [
                   SliverToBoxAdapter(child: _Header()),
-                  _QueueHeading(),
-                  _QueueList(),
+                  _Queue(),
                 ],
               ),
             ),
@@ -120,7 +120,7 @@ class _Header extends ConsumerWidget {
     final detail = item == null
         ? ''
         : <String?>[
-            words.part(item, basmala: basmala),
+            words.place(item, basmala: basmala),
             words.juz(item),
           ].nonNulls.join(' · ');
     return Padding(
@@ -211,69 +211,179 @@ class _Header extends ConsumerWidget {
   }
 }
 
-class _QueueHeading extends ConsumerWidget {
-  const _QueueHeading();
+/// What is played from here on: a playlist by its passages, anything else by
+/// its surahs, with the ayahs of the one being heard behind a button.
+class _Queue extends ConsumerStatefulWidget {
+  const _Queue();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_Queue> createState() => _QueueState();
+}
+
+class _QueueState extends ConsumerState<_Queue> {
+  bool _ayahs = false;
+
+  void _toggle() => setState(() => _ayahs = !_ayahs);
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final queue = ref.watch(
       recitationControllerProvider.select((state) => state.queue),
     );
-    return SliverToBoxAdapter(
-      child: Padding(
-        padding: _gutter.add(
-          const EdgeInsetsDirectional.only(
-            top: AppTokens.spaceLarge,
-            bottom: AppTokens.spaceSmall,
+    final playlist = queue.playlistId != null;
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: _gutter.add(
+              const EdgeInsetsDirectional.only(
+                top: AppTokens.spaceLarge,
+                bottom: AppTokens.spaceSmall,
+              ),
+            ),
+            child: playlist
+                ? PlayerPlaylistCard(
+                    queue: queue,
+                    onOpen: () => Navigator.of(context).pop(),
+                  )
+                : Row(
+                    children: [
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            l10n.playerQueue,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ),
+                      ),
+                      TextButton.icon(
+                        key: const ValueKey('player-ayahs'),
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size.square(AppTokens.minTarget),
+                        ),
+                        onPressed: _toggle,
+                        icon: Icon(
+                          _ayahs
+                              ? Icons.expand_less_rounded
+                              : Icons.expand_more_rounded,
+                        ),
+                        label: Text(
+                          _ayahs
+                              ? l10n.playerQueueHideAyahs
+                              : l10n.playerQueueAyahs,
+                        ),
+                      ),
+                    ],
+                  ),
           ),
         ),
-        child: queue.playlistId == null
-            ? Semantics(
-                header: true,
-                child: Text(
-                  context.l10n.playerQueue,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              )
-            : PlayerPlaylistCard(
-                queue: queue,
-                onOpen: () => Navigator.of(context).pop(),
-              ),
-      ),
+        if (playlist)
+          PlayerPlaylistEntries(queue: queue)
+        else
+          _Surahs(queue: queue, ayahs: _ayahs, onCurrent: _toggle),
+      ],
     );
   }
 }
 
-/// The recordings from the current one on, built as they scroll into view; for
-/// a playlist, its passages.
-class _QueueList extends ConsumerWidget {
-  const _QueueList();
+/// The surahs from the one being heard on, each with its length, and with
+/// [ayahs] the ayahs left of this one under it; then the surah that follows,
+/// for a listening that goes on. Built as they scroll into view.
+class _Surahs extends ConsumerWidget {
+  const _Surahs({
+    required this.queue,
+    required this.ayahs,
+    required this.onCurrent,
+  });
+
+  final RecitationQueue queue;
+  final bool ayahs;
+
+  /// What a tap on the surah being heard does.
+  final VoidCallback onCurrent;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final queue = ref.watch(
-      recitationControllerProvider.select((state) => state.queue),
+    final (index, timeline, goesOn) = ref.watch(
+      recitationControllerProvider.select(
+        (s) => (
+          s.index,
+          s.timeline,
+          s.queue.continuesToNextSurah &&
+              s.repeatQueue == RecitationState.defaultRepeatQueue &&
+              (s.sleep == null || !s.sleep!.estimated),
+        ),
+      ),
     );
-    if (queue.playlistId != null) return PlayerPlaylistEntries(queue: queue);
-    final index = ref.watch(
-      recitationControllerProvider.select((state) => state.index),
+    final auto = ref.watch(
+      recitationPrefsProvider.select((p) => p.value?.autoNextSurah ?? true),
     );
     final words = PlayerWords.watch(context, ref);
     final controller = ref.read(recitationControllerProvider.notifier);
-    final count = (queue.length - index).clamp(0, queue.length);
+    final items = queue.items;
+    if (index < 0 || index >= items.length) return const SliverToBoxAdapter();
+    final surahs = _surahsOf(queue);
+    final now = surahs.indexWhere((s) => index <= s.last);
+    final left = surahs.sublist(now);
+    final inside = ayahs ? left.first.last - index : 0;
+    final after = items.last.surah + 1;
+    final next = goesOn && auto && after <= words.surahCount ? after : null;
     return SliverList.builder(
-      itemCount: count,
+      itemCount: left.length + inside + (next == null ? 0 : 1),
       itemBuilder: (context, i) {
-        final at = index + i;
+        if (i > 0 && i <= inside) {
+          final at = index + i;
+          return PlayerQueueRow(
+            key: ValueKey<int>(at),
+            title: words.part(items[at]),
+            current: false,
+            onTap: () => controller.jumpTo(at),
+          );
+        }
+        final which = i == 0 ? 0 : i - inside;
+        if (which == left.length) {
+          return PlayerQueueRow(
+            key: const ValueKey('player-next-surah'),
+            title: context.l10n.playerQueueNext(words.surahNamed(next!)),
+            current: false,
+            onTap: controller.nextSection,
+          );
+        }
+        final surah = left[which];
+        // The bar already says how long the one being heard is.
+        final length = which > 0 && surah.last < timeline.length
+            ? timeline.offsetOf(surah.last) +
+                  timeline.lengthOf(surah.last) -
+                  timeline.offsetOf(surah.first)
+            : null;
         return PlayerQueueRow(
-          key: ValueKey<int>(at),
-          title: words.title(queue.items[at]),
-          current: i == 0,
-          onTap: () => controller.jumpTo(at),
+          key: ValueKey('player-surah-${surah.first}'),
+          title: words.surah(items[surah.first]),
+          detail: which == 0 ? words.place(items[index]) : null,
+          trailing: length == null ? null : words.time(length),
+          current: which == 0,
+          onTap: which == 0 ? onCurrent : () => controller.jumpTo(surah.first),
         );
       },
     );
   }
+}
+
+/// The runs of one surah in [queue], in the order they are heard.
+List<({int first, int last})> _surahsOf(RecitationQueue queue) {
+  final items = queue.items;
+  final out = <({int first, int last})>[];
+  for (var i = 0; i < items.length;) {
+    var last = i;
+    while (last + 1 < items.length && items[last + 1].surah == items[i].surah) {
+      last++;
+    }
+    out.add((first: i, last: last));
+    i = last + 1;
+  }
+  return out;
 }
 
 /// The controls pinned at the foot: progress, transport, repeat, speed, stop.

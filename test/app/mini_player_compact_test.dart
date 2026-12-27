@@ -79,7 +79,7 @@ void main() {
     expect(small.height, lessThan(full.height));
     expect(small.height, greaterThanOrEqualTo(AppTokens.minTarget));
     expect(find.text('مشاري راشد العفاسي'), findsNothing);
-    expect(find.text('سورة الفاتحة · آية ١'), findsOneWidget);
+    expect(find.textContaining('آية ١ من ٧'), findsOneWidget);
     expect(find.byTooltip('إيقاف مؤقت'), findsOneWidget);
 
     await tester.dragFrom(const Offset(200, 400), const Offset(0, 100));

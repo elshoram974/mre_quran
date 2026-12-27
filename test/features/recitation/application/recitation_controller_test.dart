@@ -2763,9 +2763,9 @@ void main() {
       await _pump();
       await controller().startSleepTimer(SleepTimerSpec.minutes(20));
       await _pump();
-      expect(handler.mediaItem.value!.artist, endsWith('٢٠ دقيقة متبقية'));
+      expect(handler.mediaItem.value!.artist, startsWith('٢٠ دقيقة متبقية'));
       await advance(const Duration(minutes: 5));
-      expect(handler.mediaItem.value!.artist, endsWith('١٥ دقيقة متبقية'));
+      expect(handler.mediaItem.value!.artist, startsWith('١٥ دقيقة متبقية'));
       controller().cancelSleepTimer();
       expect(handler.mediaItem.value!.artist, isNot(contains('متبقية')));
     });
@@ -2915,6 +2915,59 @@ void main() {
       },
     );
 
+    test(
+      'says when it stops, and a timer of minutes moves with «more»',
+      () async {
+        build();
+        await controller().playSurah(2);
+        await _pump();
+        final start = now;
+        await controller().startSleepTimer(SleepTimerSpec.minutes(20));
+        expect(sleep()!.endsAt, start.add(const Duration(minutes: 20)));
+        expect(sleep()!.estimated, isFalse);
+        await advance(const Duration(seconds: 90));
+        expect(sleep()!.endsAt, start.add(const Duration(minutes: 20)));
+        controller().extendSleepTimer(const Duration(minutes: 10));
+        expect(sleep()!.endsAt, start.add(const Duration(minutes: 30)));
+      },
+    );
+
+    test('the end of the surah: worked out from the lengths and the speed, '
+        'steady while playing, unknown while paused', () async {
+      build();
+      await playSurahEnd();
+      engine.length(const Duration(seconds: 10));
+      await _pump();
+      await controller().startSleepTimer(SleepTimerSpec.endOfSurah);
+      final normal = sleep()!.endsAt!.difference(now);
+      final timeline = current().timeline;
+      // What is left of 112:3, then 112:4; never the next surah.
+      expect(
+        normal.inMilliseconds,
+        closeTo(
+          (timeline.offsetOf(2) - current().queuePosition).inMilliseconds,
+          2,
+        ),
+      );
+      expect(sleep()!.estimated, isTrue);
+      final shown = sleep()!.endsAt;
+      engine.tick(const Duration(seconds: 1));
+      await advance(const Duration(seconds: 1));
+      expect(sleep()!.endsAt, shown);
+      final before = controller().sleepEndFor(SleepTimerSpec.endOfSurah)!;
+      await controller().setSpeed(2);
+      final after = controller().sleepEndFor(SleepTimerSpec.endOfSurah)!;
+      expect(
+        after.difference(now).inMilliseconds,
+        closeTo(before.difference(now).inMilliseconds / 2, 2),
+      );
+      await controller().pause();
+      await _pump();
+      await advance(const Duration(seconds: 1));
+      expect(sleep()!.endsAt, isNull);
+      controller().cancelSleepTimer();
+    });
+
     test('the end of the surah without a known length just pauses', () async {
       build();
       await playSurahEnd();
@@ -3063,7 +3116,7 @@ void main() {
       await playSurahEnd();
       await controller().startSleepTimer(SleepTimerSpec.endOfSurah);
       await _pump();
-      expect(handler.mediaItem.value!.artist, endsWith('حتى نهاية السورة'));
+      expect(handler.mediaItem.value!.artist, startsWith('حتى نهاية السورة'));
       await controller().stop();
       expect(sleep(), isNull);
     });

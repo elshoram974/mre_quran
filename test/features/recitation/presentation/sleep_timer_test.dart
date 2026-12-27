@@ -254,23 +254,86 @@ void main() {
         openSheet: false,
       );
       // The mini player under the opener.
-      expect(find.text('٢٠ د'), findsOneWidget);
+      final button = find.byKey(const ValueKey('sleep-timer-button'));
+      expect(button, findsOneWidget);
+      expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
       unawaited(showFullPlayer(tester.element(find.text('open'))));
       await _settle(tester);
-      expect(find.text('٢٠ د'), findsNWidgets(2));
-      // In the full player it opens the sheet.
-      await tester.tap(find.text('٢٠ د').last);
+      // The full player counts down too, and opens the sheet.
+      final counts = find.textContaining(RegExp(r'^يتوقف .* · (١٩|٢٠):'));
+      expect(counts, findsOneWidget);
+      await tester.tap(counts);
       await _settle(tester);
       expect(find.byType(SleepTimerSheet), findsOneWidget);
       h.controller.cancelSleepTimer();
     });
 
-    testWidgets('an end-of-surah timer is named, and none shows no chip', (
+    testWidgets('an end-of-surah timer says about when, and names the end '
+        'while paused', (tester) async {
+      final h = await _open(
+        tester,
+        running: SleepTimerSpec.endOfSurah,
+        openSheet: false,
+      );
+      expect(find.bySemanticsLabel(RegExp('يتوقف نحو ')), findsOneWidget);
+      await h.controller.pause();
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.bySemanticsLabel(RegExp('نهاية السورة')), findsOneWidget);
+    });
+
+    testWidgets('the mini player holds all its lines while a timer runs', (
       tester,
     ) async {
-      await _open(tester, running: SleepTimerSpec.endOfSurah, openSheet: false);
-      expect(find.text('نهاية السورة'), findsOneWidget);
+      await _open(
+        tester,
+        running: SleepTimerSpec.minutes(20),
+        openSheet: false,
+      );
+      await _settle(tester);
+      final player = tester.getRect(find.byType(MiniPlayer));
+      for (final words in [
+        find.text('سورة الفاتحة'),
+        find.textContaining('آية ٢ من ٧'),
+        find.text('يتوقف'),
+      ]) {
+        final box = tester.getRect(words);
+        expect(box.top, greaterThanOrEqualTo(player.top));
+        expect(box.bottom, lessThanOrEqualTo(player.bottom));
+      }
     });
+
+    testWidgets('the small player says when it stops, at 2.0 text too', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        running: SleepTimerSpec.minutes(20),
+        openSheet: false,
+        textScale: 2,
+        body: (_) => const Center(child: MiniPlayer(compact: true)),
+      );
+      expect(find.text('يتوقف'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    for (final compact in [false, true]) {
+      testWidgets(
+        'a tap on the time opens the sleep sheet (compact: $compact)',
+        (tester) async {
+          await _open(
+            tester,
+            running: SleepTimerSpec.minutes(20),
+            openSheet: false,
+            body: (_) => Center(child: MiniPlayer(compact: compact)),
+          );
+          await _settle(tester);
+          await tester.tap(find.byKey(const ValueKey('sleep-timer-button')));
+          await _settle(tester);
+          expect(find.byType(SleepTimerSheet), findsOneWidget);
+          expect(find.byType(FullPlayerSheet), findsNothing);
+        },
+      );
+    }
 
     testWidgets('no timer, no chip; the full player has the sleep button', (
       tester,
@@ -308,8 +371,14 @@ void main() {
       );
       expect(_left, findsOneWidget);
       expect(find.textContaining('آية ٢'), findsOneWidget);
-      expect(find.text('مشاري راشد العفاسي'), findsOneWidget);
+      expect(find.textContaining('مشاري راشد العفاسي'), findsOneWidget);
       expect(find.byTooltip('إيقاف مؤقت'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('sleep-time')));
+      await _settle(tester);
+      expect(find.byType(SleepTimerSheet), findsOneWidget);
+      expect(find.text('شاشة النوم'), findsNothing);
+      Navigator.of(tester.element(find.byType(SleepTimerSheet))).pop();
+      await _settle(tester);
       expect(find.text('إيقاف المؤقت'), findsOneWidget);
       expect(wakelock.on, isTrue);
       await tester.tap(find.byTooltip('إيقاف مؤقت'));
