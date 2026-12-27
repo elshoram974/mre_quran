@@ -3346,7 +3346,7 @@
       }
     }
   },
-  "playerSeek": "Position in the playlist",
+  "playerSeek": "Place in the surah",
   "playerSeekValue": "{position} of {total}",
   "@playerSeekValue": {
     "placeholders": {
@@ -3387,6 +3387,90 @@
   "recStyleMujawwad": "Mujawwad",
   "recStyleMuallim": "Teacher, with a pause to repeat",
   "recStyleMuallimChildren": "Teacher, children repeating",
+  "playlistPauseNamed": "Pause {name}",
+  "@playlistPauseNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistFromStart": "From the start",
+  "playlistLeftAt": "You stopped at {place}",
+  "@playlistLeftAt": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistResume": "Continue",
+  "playlistLength": "{time} long",
+  "@playlistLength": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistPaused": "Paused",
+  "playlistOpen": "Open the playlist",
+  "playlistOpenNamed": "Open the playlist {name}",
+  "@playlistOpenNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistEntryOf": "Passage {at} of {count}",
+  "@playlistEntryOf": {
+    "placeholders": {
+      "at": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistWholeLength": "The whole list: {time}",
+  "@playlistWholeLength": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistRepeatValue": "Repeat the list: {value}",
+  "@playlistRepeatValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistCopyEntry": "Copy to another playlist",
+  "playlistHolds": "Already in it",
+  "playlistIn": "In {names}",
+  "@playlistIn": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistInMore": "In {names} and {count} more",
+  "@playlistInMore": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "playlistsTitle": "My playlists",
   "playlistNew": "New playlist",
   "playlistNewTitle": "Name the playlist",

@@ -8,6 +8,7 @@ import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_sheet_title.dart';
 import '../../quran_index/domain/quran_metadata.dart';
+import '../application/playlist_index_provider.dart';
 import '../application/playlists_providers.dart';
 import '../application/recitation_providers.dart';
 import '../domain/playlist.dart';
@@ -59,16 +60,19 @@ Future<Playlist?> createPlaylistWithName(
 /// and then adds, so a new list and its first passage take two taps.
 ///
 /// The same passage may be added twice; it is a list of what to hear, not a
-/// set.
+/// set. A playlist that holds it already says so. [except] is a playlist left
+/// out: the one a passage is copied from.
 Future<void> showAddToPlaylistSheet(
   BuildContext context, {
   required AyahRef from,
   required AyahRef to,
   String? reciterId,
+  String? except,
 }) => showAddRunsToPlaylistSheet(
   context,
   runs: [(from: from, to: to)],
   reciterId: reciterId,
+  except: except,
 );
 
 /// Like [showAddToPlaylistSheet], for several runs at once (one entry each,
@@ -77,16 +81,22 @@ Future<void> showAddRunsToPlaylistSheet(
   BuildContext context, {
   required List<({AyahRef from, AyahRef to})> runs,
   String? reciterId,
+  String? except,
 }) => AppSheet.show<void>(
   context: context,
-  builder: (_) => _AddSheet(runs: runs, reciterId: reciterId),
+  builder: (_) => _AddSheet(runs: runs, reciterId: reciterId, except: except),
 );
 
 class _AddSheet extends ConsumerStatefulWidget {
-  const _AddSheet({required this.runs, required this.reciterId});
+  const _AddSheet({
+    required this.runs,
+    required this.reciterId,
+    required this.except,
+  });
 
   final List<({AyahRef from, AyahRef to})> runs;
   final String? reciterId;
+  final String? except;
 
   @override
   ConsumerState<_AddSheet> createState() => _AddSheetState();
@@ -153,7 +163,16 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final words = PlaylistWords.watch(context, ref);
-    final playlists = ref.watch(playlistsByRecentProvider);
+    final playlists = ref
+        .watch(playlistsByRecentProvider)
+        .where((p) => p.id != widget.except);
+    final index = ref.watch(playlistIndexProvider);
+    // What this sheet added is ticked; what was there before is said.
+    bool holds(Playlist playlist) =>
+        !_added.containsKey(playlist.id) &&
+        widget.runs.every(
+          (run) => index.holdsAll(playlist, _reciterId, run.from, run.to),
+        );
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(
         AppTokens.gutterCompact,
@@ -194,7 +213,9 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
               key: ValueKey(playlist.id),
               icon: Icons.queue_music_rounded,
               title: playlist.name,
-              subtitle: words.passages(playlist),
+              subtitle: holds(playlist)
+                  ? '${words.passages(playlist)} · ${l10n.playlistHolds}'
+                  : words.passages(playlist),
               checked: _added.containsKey(playlist.id),
               onTap: () => _toggle(playlist),
             ),

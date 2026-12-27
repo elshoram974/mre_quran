@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/time/ticking_clock.dart';
@@ -11,12 +13,15 @@ import '../../../core/widgets/app_snack_bar.dart';
 import '../../../core/widgets/app_tag.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../quran_index/application/quran_metadata_provider.dart';
+import '../../quran_index/domain/quran_metadata.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/downloads_providers.dart';
 import '../application/recitation_storage_providers.dart';
 import '../data/ayah_audio_store.dart';
 import '../data/reciters_catalogue.dart';
 import '../domain/ayah_clip.dart';
+import 'add_to_playlist_sheet.dart';
+import 'playlist_playing.dart';
 import 'recitation_storage_format.dart';
 
 /// The name of the reciter with [id], or the id for one no longer listed.
@@ -119,6 +124,7 @@ class ReciterStorageSheet extends ConsumerWidget {
         }
       });
     }
+    final playlists = ref.watch(featuresProvider).has(AppFeature.playlists);
     final totalBytes = (list ?? const <StoredSurah>[]).fold<int>(
       0,
       (sum, surah) => sum + surah.bytes,
@@ -214,25 +220,47 @@ class ReciterStorageSheet extends ConsumerWidget {
                           ),
                           if (isBasmala) l10n.recStorageBasmalaNote,
                         ].join('\n'),
+                        footer: isBasmala || !playlists
+                            ? null
+                            : InPlaylists.surah(
+                                reciterId: reciterId,
+                                surah: number,
+                              ),
                         trailing: isBasmala
                             ? null
-                            : IconButton(
-                                tooltip: l10n.recStorageDeleteSurahTooltip(
-                                  name,
-                                ),
-                                color: theme.colorScheme.error,
-                                constraints: const BoxConstraints(
-                                  minWidth: AppTokens.minTarget,
-                                  minHeight: AppTokens.minTarget,
-                                ),
-                                icon: const Icon(Icons.delete_outline),
-                                onPressed: () => _deleteSurah(
-                                  context,
-                                  ref,
-                                  number,
-                                  name,
-                                  surah.bytes,
-                                ),
+                            : Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (playlists && info != null)
+                                    IconButton(
+                                      tooltip: l10n.listenSpanAddToPlaylist,
+                                      constraints: _target,
+                                      icon: const Icon(
+                                        Icons.playlist_add_rounded,
+                                      ),
+                                      onPressed: () => showAddToPlaylistSheet(
+                                        context,
+                                        from: AyahRef(number, 1),
+                                        to: AyahRef(number, info.ayahCount),
+                                        reciterId: reciterId,
+                                      ),
+                                    ),
+                                  IconButton(
+                                    tooltip: l10n.recStorageDeleteSurahTooltip(
+                                      name,
+                                    ),
+                                    color: theme.colorScheme.error,
+                                    constraints: _target,
+                                    icon: const Icon(Icons.delete_outline),
+                                    onPressed: () => _deleteSurah(
+                                      context,
+                                      ref,
+                                      number,
+                                      name,
+                                      surah.bytes,
+                                    ),
+                                  ),
+                                ],
                               ),
                       ),
                     );
@@ -340,6 +368,11 @@ class ReciterStorageSheet extends ConsumerWidget {
     }
   }
 }
+
+const _target = BoxConstraints(
+  minWidth: AppTokens.minTarget,
+  minHeight: AppTokens.minTarget,
+);
 
 /// Whether everything kept of [reciterId] is recordings of whole surahs: one
 /// who also has a file for each ayah may have either (D-258).

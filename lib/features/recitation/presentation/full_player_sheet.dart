@@ -15,6 +15,8 @@ import '../application/recitation_providers.dart';
 import '../domain/reciter.dart';
 import 'add_playing_to_playlist.dart';
 import 'player_controls.dart';
+import 'player_playlist.dart';
+import 'player_queue_row.dart';
 import 'player_words.dart';
 import 'queue_seek_bar.dart';
 import 'sleep_timer_sheet.dart';
@@ -98,8 +100,11 @@ class _Header extends ConsumerWidget {
     final item = ref.watch(
       recitationControllerProvider.select((state) => state.item),
     );
-    final playlist = ref.watch(
-      recitationControllerProvider.select((state) => state.queue.title),
+    // A playlist has its own card, under this.
+    final title = ref.watch(
+      recitationControllerProvider.select(
+        (state) => state.queue.playlistId == null ? state.queue.title : null,
+      ),
     );
     final error = ref.watch(
       recitationControllerProvider.select(
@@ -139,13 +144,13 @@ class _Header extends ConsumerWidget {
                 color: scheme.onSurfaceVariant,
               ),
             ),
-          if (playlist != null)
+          if (title != null)
             Padding(
               padding: const EdgeInsetsDirectional.only(
                 top: AppTokens.spaceHairline,
               ),
               child: Text(
-                l10n.playerPlaylistName(playlist),
+                l10n.playerPlaylistName(title),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
@@ -206,30 +211,41 @@ class _Header extends ConsumerWidget {
   }
 }
 
-class _QueueHeading extends StatelessWidget {
+class _QueueHeading extends ConsumerWidget {
   const _QueueHeading();
 
   @override
-  Widget build(BuildContext context) => SliverToBoxAdapter(
-    child: Padding(
-      padding: _gutter.add(
-        const EdgeInsetsDirectional.only(
-          top: AppTokens.spaceLarge,
-          bottom: AppTokens.spaceSmall,
+  Widget build(BuildContext context, WidgetRef ref) {
+    final queue = ref.watch(
+      recitationControllerProvider.select((state) => state.queue),
+    );
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: _gutter.add(
+          const EdgeInsetsDirectional.only(
+            top: AppTokens.spaceLarge,
+            bottom: AppTokens.spaceSmall,
+          ),
         ),
+        child: queue.playlistId == null
+            ? Semantics(
+                header: true,
+                child: Text(
+                  context.l10n.playerQueue,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              )
+            : PlayerPlaylistCard(
+                queue: queue,
+                onOpen: () => Navigator.of(context).pop(),
+              ),
       ),
-      child: Semantics(
-        header: true,
-        child: Text(
-          context.l10n.playerQueue,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-      ),
-    ),
-  );
+    );
+  }
 }
 
-/// The recordings from the current one on, built as they scroll into view.
+/// The recordings from the current one on, built as they scroll into view; for
+/// a playlist, its passages.
 class _QueueList extends ConsumerWidget {
   const _QueueList();
 
@@ -238,6 +254,7 @@ class _QueueList extends ConsumerWidget {
     final queue = ref.watch(
       recitationControllerProvider.select((state) => state.queue),
     );
+    if (queue.playlistId != null) return PlayerPlaylistEntries(queue: queue);
     final index = ref.watch(
       recitationControllerProvider.select((state) => state.index),
     );
@@ -248,90 +265,13 @@ class _QueueList extends ConsumerWidget {
       itemCount: count,
       itemBuilder: (context, i) {
         final at = index + i;
-        return _QueueRow(
+        return PlayerQueueRow(
           key: ValueKey<int>(at),
           title: words.title(queue.items[at]),
           current: i == 0,
           onTap: () => controller.jumpTo(at),
         );
       },
-    );
-  }
-}
-
-class _QueueRow extends StatelessWidget {
-  const _QueueRow({
-    super.key,
-    required this.title,
-    required this.current,
-    required this.onTap,
-  });
-
-  final String title;
-  final bool current;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Semantics(
-      button: true,
-      selected: current,
-      label: current
-          ? '$title, ${l10n.playerQueueCurrent}'
-          : l10n.playerQueueJump(title),
-      excludeSemantics: true,
-      onTap: onTap,
-      child: Padding(
-        padding: _gutter,
-        child: Material(
-          type: current ? MaterialType.canvas : MaterialType.transparency,
-          color: current ? scheme.secondaryContainer : null,
-          shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(
-              Radius.circular(AppTokens.radiusSheet / 2),
-            ),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: AppTokens.minTarget),
-              child: Padding(
-                padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: AppTokens.spaceMedium,
-                  vertical: AppTokens.spaceSmall,
-                ),
-                child: Row(
-                  children: [
-                    SizedBox.square(
-                      dimension: AppTokens.iconMedium,
-                      child: current
-                          ? Icon(
-                              Icons.graphic_eq_rounded,
-                              color: scheme.onSecondaryContainer,
-                            )
-                          : null,
-                    ),
-                    const SizedBox(width: AppTokens.spaceMedium),
-                    Expanded(
-                      child: Text(
-                        title,
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          fontWeight: current ? FontWeight.w700 : null,
-                          color: current ? scheme.onSecondaryContainer : null,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

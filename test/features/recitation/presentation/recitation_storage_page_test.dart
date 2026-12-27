@@ -174,6 +174,7 @@ void main() {
     Future<(FakeHeardAudio, ListenPageHarness)> open(
       WidgetTester tester, {
       Locale locale = const Locale('ar'),
+      List<Playlist> playlists = const [],
     }) async {
       final heard = FakeHeardAudio()
         ..keep(
@@ -185,12 +186,61 @@ void main() {
         store: FakeAyahAudioStore(),
         home: const RecitationStoragePage(),
         locale: locale,
+        playlists: playlists,
         overrides: [heardAudioProvider.overrideWithValue(heard)],
       );
       await settle(tester);
       await _reveal(tester, row);
       return (heard, harness);
     }
+
+    testWidgets('names the playlists it is in, and offers the others', (
+      tester,
+    ) async {
+      Playlist list(String name, String reciter) => Playlist(
+        id: name,
+        name: name,
+        entries: [
+          PlaylistEntry(
+            id: 'e-$name',
+            from: const AyahRef(112, 1),
+            to: const AyahRef(112, 4),
+            reciterId: reciter,
+          ),
+        ],
+        updatedAt: DateTime(2026),
+      );
+      final (_, harness) = await open(
+        tester,
+        playlists: [list('الليل', id), list('الصباح', 'husary')],
+      );
+      // The other list has the surah in another voice.
+      expect(
+        find.descendant(of: row, matching: find.text('في «الليل»')),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.descendant(of: row, matching: find.byIcon(Icons.more_vert)),
+      );
+      await settle(tester);
+      await tester.tap(find.text('أضف إلى قائمة'));
+      await settle(tester);
+      expect(find.textContaining('فيها بالفعل'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('الصباح')));
+      await settle(tester);
+      expect(
+        harness.playlists.value.firstWhere((p) => p.id == 'الصباح').entries,
+        hasLength(2),
+      );
+      await tester.tap(find.byKey(const ValueKey('playlist-add-done')));
+      await settle(tester);
+      expect(
+        find.descendant(of: row, matching: find.textContaining('«الصباح»')),
+        findsOneWidget,
+      );
+      await tester.pump(const Duration(seconds: 10));
+      await settle(tester);
+    });
 
     testWidgets('a tap recites it by its own reciter and deletes nothing', (
       tester,

@@ -13,6 +13,7 @@ import '../../settings/application/digits_provider.dart';
 import '../application/recitation_storage_providers.dart';
 import '../domain/kept_parts.dart';
 import 'add_to_playlist_sheet.dart';
+import 'playlist_playing.dart';
 import 'recitation_reciter_storage_sheet.dart';
 
 enum _Action { addToPlaylist, delete }
@@ -68,6 +69,9 @@ class RecitationStorageHeardSurah extends ConsumerWidget {
             for (final part in heard.parts)
               l10n.recHeardPart(time(part.from), time(part.to)),
         ].join('\n'),
+        footer: playlists
+            ? InPlaylists.surah(reciterId: heard.reciterId, surah: heard.surah)
+            : null,
         icon: Icons.play_arrow_rounded,
         onTap: () => ref.read(recitationStorageActionsProvider).play(heard),
         trailing: Row(

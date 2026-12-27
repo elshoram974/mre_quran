@@ -7733,7 +7733,7 @@ abstract class AppLocalizations {
   /// No description provided for @playerSeek.
   ///
   /// In en, this message translates to:
-  /// **'Position in the playlist'**
+  /// **'Place in the surah'**
   String get playerSeek;
 
   /// No description provided for @playerSeekValue.
@@ -7831,6 +7831,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Teacher, children repeating'**
   String get recStyleMuallimChildren;
+
+  /// No description provided for @playlistPauseNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause {name}'**
+  String playlistPauseNamed(String name);
+
+  /// No description provided for @playlistFromStart.
+  ///
+  /// In en, this message translates to:
+  /// **'From the start'**
+  String get playlistFromStart;
+
+  /// No description provided for @playlistLeftAt.
+  ///
+  /// In en, this message translates to:
+  /// **'You stopped at {place}'**
+  String playlistLeftAt(String place);
+
+  /// No description provided for @playlistResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get playlistResume;
+
+  /// No description provided for @playlistLength.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} long'**
+  String playlistLength(String time);
+
+  /// No description provided for @playlistPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get playlistPaused;
+
+  /// No description provided for @playlistOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the playlist'**
+  String get playlistOpen;
+
+  /// No description provided for @playlistOpenNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the playlist {name}'**
+  String playlistOpenNamed(String name);
+
+  /// No description provided for @playlistEntryOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Passage {at} of {count}'**
+  String playlistEntryOf(String at, String count);
+
+  /// No description provided for @playlistWholeLength.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole list: {time}'**
+  String playlistWholeLength(String time);
+
+  /// No description provided for @playlistRepeatValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat the list: {value}'**
+  String playlistRepeatValue(String value);
+
+  /// No description provided for @playlistCopyEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy to another playlist'**
+  String get playlistCopyEntry;
+
+  /// No description provided for @playlistHolds.
+  ///
+  /// In en, this message translates to:
+  /// **'Already in it'**
+  String get playlistHolds;
+
+  /// No description provided for @playlistIn.
+  ///
+  /// In en, this message translates to:
+  /// **'In {names}'**
+  String playlistIn(String names);
+
+  /// No description provided for @playlistInMore.
+  ///
+  /// In en, this message translates to:
+  /// **'In {names} and {count} more'**
+  String playlistInMore(String names, String count);
 
   /// No description provided for @playlistsTitle.
   ///

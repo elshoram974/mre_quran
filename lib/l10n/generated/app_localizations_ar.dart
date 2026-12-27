@@ -4670,7 +4670,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get playerSeek => 'موضع التلاوة في القائمة';
+  String get playerSeek => 'موضع التلاوة في السورة';
 
   @override
   String playerSeekValue(String position, String total) {
@@ -4725,6 +4725,69 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get recStyleMuallimChildren => 'المعلّم مع ترديد الأطفال';
+
+  @override
+  String playlistPauseNamed(String name) {
+    return 'أوقف $name مؤقتًا';
+  }
+
+  @override
+  String get playlistFromStart => 'من البداية';
+
+  @override
+  String playlistLeftAt(String place) {
+    return 'وقفت عند $place';
+  }
+
+  @override
+  String get playlistResume => 'تابع';
+
+  @override
+  String playlistLength(String time) {
+    return 'المدة $time';
+  }
+
+  @override
+  String get playlistPaused => 'متوقف مؤقتًا';
+
+  @override
+  String get playlistOpen => 'افتح القائمة';
+
+  @override
+  String playlistOpenNamed(String name) {
+    return 'افتح قائمة $name';
+  }
+
+  @override
+  String playlistEntryOf(String at, String count) {
+    return 'المقطع $at من $count';
+  }
+
+  @override
+  String playlistWholeLength(String time) {
+    return 'القائمة كلها $time';
+  }
+
+  @override
+  String playlistRepeatValue(String value) {
+    return 'تكرار القائمة: $value';
+  }
+
+  @override
+  String get playlistCopyEntry => 'انسخ إلى قائمة أخرى';
+
+  @override
+  String get playlistHolds => 'فيها بالفعل';
+
+  @override
+  String playlistIn(String names) {
+    return 'في $names';
+  }
+
+  @override
+  String playlistInMore(String names, String count) {
+    return 'في $names و$count غيرها';
+  }
 
   @override
   String get playlistsTitle => 'قوائمي';

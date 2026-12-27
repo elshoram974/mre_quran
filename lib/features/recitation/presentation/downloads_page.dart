@@ -20,6 +20,7 @@ import '../domain/audio_download.dart';
 import 'add_to_playlist_sheet.dart';
 import 'download_words.dart';
 import 'new_download_sheet.dart';
+import 'playlist_playing.dart';
 import 'playlist_words.dart';
 import 'recitation_reciter_storage_sheet.dart';
 import 'recitation_storage_format.dart';
@@ -206,6 +207,11 @@ class _DownloadCard extends ConsumerWidget {
                   ],
                 ),
               ],
+            ),
+            InPlaylists(
+              reciterId: entry.reciterId,
+              from: entry.from,
+              to: entry.to,
             ),
             const SizedBox(height: AppTokens.spaceSmall),
             if (status != DownloadStatus.saved) ...[

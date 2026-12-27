@@ -15,8 +15,10 @@ import 'package:mre_quran/features/recitation/application/playlists_providers.da
 import 'package:mre_quran/features/recitation/application/recitation_controller.dart';
 import 'package:mre_quran/features/recitation/application/recitation_handler.dart';
 import 'package:mre_quran/features/recitation/application/recitation_providers.dart';
+import 'package:mre_quran/features/recitation/data/duration_table.dart';
 import 'package:mre_quran/features/recitation/domain/clip_map.dart';
 import 'package:mre_quran/features/recitation/domain/playlist.dart';
+import 'package:mre_quran/features/recitation/domain/reciter.dart';
 import 'package:mre_quran/features/recitation/presentation/listen_page.dart';
 import 'package:mre_quran/features/recitation/presentation/playlist_detail_page.dart';
 import 'package:mre_quran/features/recitation/presentation/playlists_page.dart';
@@ -79,6 +81,7 @@ Future<PlaylistsHarness> pumpPlaylistsApp(
   List<Override> overrides = const [],
   MemoryPlaylistsRepository? repository,
   FakeAyahAudioStore? store,
+  DurationTable? Function(Reciter reciter)? durations,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -88,8 +91,10 @@ Future<PlaylistsHarness> pumpPlaylistsApp(
   final container = ProviderContainer(
     overrides: [
       recitationEngineProvider.overrideWithValue(engine),
-      // The bar's lengths are what the fake player says.
-      durationTableProvider.overrideWith((ref, _) => null),
+      // The bar's lengths are what the fake player says, unless given.
+      durationTableProvider.overrideWith(
+        (ref, reciter) => durations?.call(reciter),
+      ),
       ayahAudioStoreProvider.overrideWithValue(store ?? FakeAyahAudioStore()),
       recitationHandlerProvider.overrideWith(
         (ref) async => RecitationHandler(),

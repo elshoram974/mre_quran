@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:math' show Random, max;
+import 'dart:math' show Random, max, min;
 
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
@@ -40,6 +40,7 @@ import 'recitation_engine.dart';
 import 'recitation_handler.dart';
 import 'recitation_providers.dart';
 import 'recitation_source_resolver.dart';
+import 'span_items.dart';
 
 /// What the player is doing.
 enum RecitationStatus {
@@ -177,6 +178,46 @@ class RecitationState {
 
   /// Length of the whole queue, or null while nothing is known about it.
   Duration? get queueDuration => timeline.isEmpty ? null : timeline.total;
+
+  /// The items of the current one's section, from its first to its last: its
+  /// surah, or a playlist entry's part of it. Null while nothing is known about
+  /// the lengths.
+  ({int first, int last})? get _section {
+    final now = item;
+    final count = min(timeline.length, queue.length);
+    if (now == null || index >= count) return null;
+    bool same(int i) =>
+        queue.items[i].surah == now.surah &&
+        queue.items[i].entryId == now.entryId;
+    var first = index;
+    while (first > 0 && same(first - 1)) {
+      first--;
+    }
+    var last = index;
+    while (last + 1 < count && same(last + 1)) {
+      last++;
+    }
+    return (first: first, last: last);
+  }
+
+  /// Where the current section, what the players' bars show, starts in the
+  /// queue: a queue of many surahs shows one at a time (D-267).
+  Duration get sectionStart => switch (_section) {
+    final section? => timeline.offsetOf(section.first),
+    null => Duration.zero,
+  };
+
+  /// Length of the current section, or null while nothing is known about it.
+  Duration? get sectionDuration => switch (_section) {
+    final section? =>
+      timeline.offsetOf(section.last) +
+          timeline.lengthOf(section.last) -
+          timeline.offsetOf(section.first),
+    null => null,
+  };
+
+  /// Where the player is in the current section.
+  Duration get sectionPosition => queuePosition - sectionStart;
 
   /// Whether [queueDuration] has estimated parts in it.
   bool get queueEstimated => timeline.estimated;
@@ -635,39 +676,6 @@ class RecitationController extends Notifier<RecitationState>
     ),
   );
 
-  /// The span [from] to [to] (Hafs numbering) as items of [reciter]: both
-  /// ends are kept within the Quran and the surah's ayahs, and swapped when
-  /// reversed.
-  List<RecitationItem> _spanItems(
-    QuranMetadata metadata,
-    Reciter reciter,
-    AyahRef from,
-    AyahRef to, {
-    String? entryId,
-  }) {
-    AyahRef fit(AyahRef r) {
-      final surah = r.surah.clamp(1, metadata.surahs.length);
-      return AyahRef(
-        surah,
-        r.ayah.clamp(1, metadata.surahs[surah - 1].ayahCount),
-      );
-    }
-
-    var low = fit(from);
-    var high = fit(to);
-    if (high.surah < low.surah ||
-        (high.surah == low.surah && high.ayah < low.ayah)) {
-      (low, high) = (high, low);
-    }
-    return RecitationQueue.spanItems(
-      reciter,
-      low,
-      high,
-      (s) => metadata.surahs[s - 1].ayahCount,
-      entryId: entryId,
-    );
-  }
-
   /// Plays the ayahs from [from] to [to] inclusive (Hafs numbering; swapped
   /// when reversed, kept within the Quran), across any number of surahs. Each
   /// surah's part that starts at ayah 1 opens with its basmala. It stops at
@@ -691,7 +699,7 @@ class RecitationController extends Notifier<RecitationState>
   }) => _playBuilt(
     () async {
       final metadata = await ref.read(quranMetadataProvider.future);
-      final items = _spanItems(metadata, _reciterFor(reciterId), from, to);
+      final items = spanItems(metadata, _reciterFor(reciterId), from, to);
       if (items.isNotEmpty) {
         if (fromHalf == AyahHalf.second && items.first.ayahRef == from) {
           items.first = items.first.only(fromHalf);
@@ -715,8 +723,7 @@ class RecitationController extends Notifier<RecitationState>
     final metadata = await ref.read(quranMetadataProvider.future);
     final reciter = _reciterFor(reciterId);
     return RecitationQueue(<RecitationItem>[
-      for (final run in runs)
-        ..._spanItems(metadata, reciter, run.from, run.to),
+      for (final run in runs) ...spanItems(metadata, reciter, run.from, run.to),
     ]);
   });
 
@@ -745,7 +752,7 @@ class RecitationController extends Notifier<RecitationState>
     return RecitationQueue(
       <RecitationItem>[
         for (final i in order)
-          ..._spanItems(
+          ...spanItems(
             metadata,
             _reciterFor(playlist.entries[i].reciterId, fallback),
             playlist.entries[i].from,
@@ -1428,6 +1435,17 @@ class RecitationController extends Notifier<RecitationState>
       onBar: true,
       autoplay: !_paused,
     );
+  }
+
+  /// Moves to [target] in the section shown on the players' bars, never past
+  /// its end into the next one.
+  Future<void> seekInSection(Duration target) {
+    final length = state.sectionDuration;
+    if (length == null) return seekInQueue(target);
+    final end = length - const Duration(milliseconds: 200);
+    var at = target > end ? end : target;
+    if (at < Duration.zero) at = Duration.zero;
+    return seekInQueue(state.sectionStart + at);
   }
 
   /// A place on the notification's bar: that place of the surah being heard,
@@ -2471,16 +2489,18 @@ class RecitationController extends Notifier<RecitationState>
     }
     final item = state.queue.items[index];
     final best = _lengths.lengthOf(item);
-    if (best == null || timeline.total <= Duration.zero) return;
+    // The bar is that of the section the item is in.
+    final whole = state.sectionDuration ?? timeline.total;
+    if (best == null || whole <= Duration.zero) return;
     final slot = timeline.lengthOf(index);
-    final total = timeline.total - slot + best.length;
+    final total = whole - slot + best.length;
     if (total <= Duration.zero) return;
-    final at = timeline.offsetOf(index);
+    final at = timeline.offsetOf(index) - state.sectionStart;
     final within = state.position < best.length ? state.position : best.length;
     double share(Duration place, Duration of) =>
         place.inMicroseconds / of.inMicroseconds;
     // Where the thumb was: the length just said was not yet laid over it.
-    final was = share(at + (within < slot ? within : slot), timeline.total);
+    final was = share(at + (within < slot ? within : slot), whole);
     final adopted = (share(at + within, total) - was).abs();
     final kept = timeline.onBar(
       index,
@@ -2488,7 +2508,7 @@ class RecitationController extends Notifier<RecitationState>
       length: best.length,
       head: _basmalaLength,
     );
-    final stretched = (share(at + kept, timeline.total) - was).abs();
+    final stretched = (share(at + kept, whole) - was).abs();
     final late = state.duration == null;
     if (adopted <= _unseenMove || (late && adopted < stretched)) {
       _held.replace(item, best);

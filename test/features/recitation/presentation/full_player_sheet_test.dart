@@ -226,7 +226,7 @@ void main() {
   ) async {
     final handle = tester.ensureSemantics();
     await _openFive(tester, at: const Duration(seconds: 5));
-    expect(find.bySemanticsLabel('موضع التلاوة في القائمة'), findsOneWidget);
+    expect(find.bySemanticsLabel('موضع التلاوة في السورة'), findsOneWidget);
     expect(find.semantics.byValue('٠:٠٥ من ١:٤٠'), findsOneWidget);
     handle.dispose();
   });

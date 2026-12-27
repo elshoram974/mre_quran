@@ -8,7 +8,9 @@ import '../../../core/theme/app_tokens.dart';
 import '../application/recitation_controller.dart';
 import 'player_words.dart';
 
-/// The progress of the whole queue, to drag, with its times.
+/// The progress of the surah being heard (or of a playlist entry's part of
+/// it), to drag, with its times. What comes after it in the queue is not on the
+/// bar (D-267).
 ///
 /// One position is shown by the thumb and by the elapsed time: the one under
 /// the finger while dragging (with a floating label naming the ayah it is on),
@@ -60,7 +62,8 @@ class _QueueSeekBarState extends ConsumerState<QueueSeekBar> {
     super.dispose();
   }
 
-  Duration? get _total => ref.read(recitationControllerProvider).queueDuration;
+  Duration? get _total =>
+      ref.read(recitationControllerProvider).sectionDuration;
 
   bool _reached(double fraction, Duration position) {
     final total = _total;
@@ -84,13 +87,13 @@ class _QueueSeekBarState extends ConsumerState<QueueSeekBar> {
     _timeout?.cancel();
     await ref
         .read(recitationControllerProvider.notifier)
-        .seekInQueue(
+        .seekInSection(
           Duration(milliseconds: (total.inMilliseconds * fraction).round()),
         );
     if (!mounted || _pending != fraction) return;
     if (_reached(
       fraction,
-      ref.read(recitationControllerProvider).queuePosition,
+      ref.read(recitationControllerProvider).sectionPosition,
     )) {
       _clear();
     } else {
@@ -108,20 +111,17 @@ class _QueueSeekBarState extends ConsumerState<QueueSeekBar> {
     return place.isEmpty ? time : '$time · $place';
   }
 
-  /// The ayah the thumb is on at [target]: with its surah when the queue
-  /// crosses surahs. Empty when the queue and the timeline are out of step.
+  /// The ayah the thumb is on at [target]. Empty when the queue and the timeline are out of step.
   String _placeAt(PlayerWords words, Duration target) {
     final state = ref.read(recitationControllerProvider);
     final queue = state.queue;
     if (queue.isEmpty || state.timeline.isEmpty) return '';
     final index = QueueSeekBar.safeItemIndex(
-      state.timeline.itemAt(target),
+      state.timeline.itemAt(state.sectionStart + target),
       queue.length,
     );
     if (index == null) return '';
-    final crosses = queue.items.first.surah != queue.items.last.surah;
-    final item = queue.items[index];
-    return crosses ? words.title(item) : words.part(item);
+    return words.part(queue.items[index]);
   }
 
   @override
@@ -130,10 +130,10 @@ class _QueueSeekBarState extends ConsumerState<QueueSeekBar> {
     final theme = Theme.of(context);
     final (position, duration, estimated) = ref.watch(
       recitationControllerProvider.select(
-        (s) => (s.queuePosition, s.queueDuration, s.queueEstimated),
+        (s) => (s.sectionPosition, s.sectionDuration, s.queueEstimated),
       ),
     );
-    ref.listen(recitationControllerProvider.select((s) => s.queuePosition), (
+    ref.listen(recitationControllerProvider.select((s) => s.sectionPosition), (
       _,
       position,
     ) {
@@ -142,6 +142,14 @@ class _QueueSeekBarState extends ConsumerState<QueueSeekBar> {
         if (_reached(pending, position)) _clear();
       }
     });
+    // Another surah is another bar: a place asked for on the last one is not
+    // one on this.
+    ref.listen(
+      recitationControllerProvider.select((s) => (s.item?.surah, s.entryId)),
+      (_, _) {
+        if (_pending != null) _clear();
+      },
+    );
     final words = PlayerWords.watch(context, ref);
     final total = (duration?.inMilliseconds ?? 0).toDouble();
     final seekable = total > 0;

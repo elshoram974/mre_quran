@@ -14,6 +14,7 @@ import '../application/recitation_controller.dart';
 import '../application/recitation_providers.dart';
 import 'full_player_sheet.dart';
 import 'player_controls.dart';
+import 'player_playlist.dart';
 import 'player_words.dart';
 import 'sleep_timer_sheet.dart';
 
@@ -151,7 +152,10 @@ class _MiniBody extends ConsumerWidget {
         recitationControllerProvider.select((state) => state.basmalaPlaying),
       );
       first = item == null ? '' : words.title(item, basmala: basmala);
-      second = item?.reciter.name(language) ?? '';
+      second = [
+        item?.reciter.name(language),
+        watchPlayingPlaylistName(ref),
+      ].nonNulls.join(' · ');
     }
 
     if (compact && !failed) {
@@ -473,13 +477,13 @@ final ButtonStyle _target = IconButton.styleFrom(
   minimumSize: const Size.square(AppTokens.minTarget),
 );
 
-/// How far the current ayah has played, from 0 to 1.
+/// How far the surah being heard has played, from 0 to 1.
 double _played(WidgetRef ref) => ref.watch(
   recitationControllerProvider.select((state) {
-    final total = state.queueDuration?.inMilliseconds ?? 0;
+    final total = state.sectionDuration?.inMilliseconds ?? 0;
     return total <= 0
         ? 0.0
-        : (state.queuePosition.inMilliseconds / total).clamp(0.0, 1.0);
+        : (state.sectionPosition.inMilliseconds / total).clamp(0.0, 1.0);
   }),
 );
 

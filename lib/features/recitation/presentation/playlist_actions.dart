@@ -16,9 +16,20 @@ import 'playlist_name_sheet.dart';
 import 'surah_picker_sheet.dart';
 
 /// Opens the page of the playlist [id], when the app has a router (it always
-/// does outside tests).
+/// does outside tests), unless it is the page on screen already.
 void openPlaylist(BuildContext context, String id) =>
-    GoRouter.maybeOf(context)?.push(AppRoute.playlistPath(id));
+    playlistOpener(context, id)();
+
+/// What [openPlaylist] does, to be run once [context] may be gone: after the
+/// sheet that asks for it has closed.
+VoidCallback playlistOpener(BuildContext context, String id) {
+  final router = GoRouter.maybeOf(context);
+  final path = AppRoute.playlistPath(id);
+  return () {
+    if (router == null || router.state.matchedLocation == path) return;
+    router.push(path);
+  };
+}
 
 /// Runs [body], one change to the playlists, and never lets its failure
 /// escape: a full list ([PlaylistLimitException]) says so, anything else is

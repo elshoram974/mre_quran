@@ -4118,3 +4118,19 @@ The owner's requests.
 - **Rejected:** a needle that follows a turn closely: it shakes more while the phone is still (the owner's call).
 - **Limits:** this does not correct a phone's own compass, which steel, a magnetic case or a poor calibration can turn
   by several degrees.
+
+## D-267: A playlist is listened to as a thing of its own (2026-12-27)
+
+- **Reported (the owner):** a playlist set to repeat without end stopped at its end. The repeat was kept only in the
+  open page: chosen while the list played it changed nothing, and a start from the list, a passage or «continue»
+  went back to once.
+- **Kept for each playlist** (`recitation.playlistMemory`, on the phone, apart from the playlists so that listening
+  never writes them again): how it repeats, and where it was left. Heard to its end it starts over; a place whose
+  passage was taken away is not offered; another voice goes on from the ayah, not the time.
+- **The players' bars** are of the surah being heard, or of a passage's part of it, not of all that is queued. The whole
+  playlist's length is written on its page and in the player, from the lengths that ship with the app: nothing is
+  fetched for it. The skip buttons still cross from one surah to the next.
+- **The player** shows a playlist by its passages, with a card that opens its page. Its play buttons are also its pause.
+- **What is saved** (heard, downloaded, or a reciter's files) names the playlists it is in, in the same voice; a passage
+  can be copied to another playlist.
+- **Patch:** Dart only, and no icon that 1.2.8+11 does not ship.

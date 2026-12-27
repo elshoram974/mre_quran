@@ -2763,7 +2763,7 @@
   "playerQueueCurrent": "يُشغَّل الآن",
   "playerQueueJump": "شغّل {title}",
   "playerPlaylistName": "قائمة التشغيل: {name}",
-  "playerSeek": "موضع التلاوة في القائمة",
+  "playerSeek": "موضع التلاوة في السورة",
   "playerSeekValue": "{position} من {total}",
   "playerTimeUnknown": "--:--",
   "recPickerTitle": "القارئ",
@@ -2780,6 +2780,90 @@
   "recStyleMujawwad": "مجوَّد",
   "recStyleMuallim": "المعلّم مع وقفة للترديد",
   "recStyleMuallimChildren": "المعلّم مع ترديد الأطفال",
+  "playlistPauseNamed": "أوقف {name} مؤقتًا",
+  "@playlistPauseNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistFromStart": "من البداية",
+  "playlistLeftAt": "وقفت عند {place}",
+  "@playlistLeftAt": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistResume": "تابع",
+  "playlistLength": "المدة {time}",
+  "@playlistLength": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistPaused": "متوقف مؤقتًا",
+  "playlistOpen": "افتح القائمة",
+  "playlistOpenNamed": "افتح قائمة {name}",
+  "@playlistOpenNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistEntryOf": "المقطع {at} من {count}",
+  "@playlistEntryOf": {
+    "placeholders": {
+      "at": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistWholeLength": "القائمة كلها {time}",
+  "@playlistWholeLength": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistRepeatValue": "تكرار القائمة: {value}",
+  "@playlistRepeatValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistCopyEntry": "انسخ إلى قائمة أخرى",
+  "playlistHolds": "فيها بالفعل",
+  "playlistIn": "في {names}",
+  "@playlistIn": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistInMore": "في {names} و{count} غيرها",
+  "@playlistInMore": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "playlistsTitle": "قوائمي",
   "playlistNew": "قائمة جديدة",
   "playlistNewTitle": "سمِّ القائمة",

@@ -14,6 +14,7 @@ import '../../mushaf/presentation/show_recited.dart';
 import '../../quran_index/application/quran_metadata_provider.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/last_played_provider.dart';
+import '../application/playlists_providers.dart';
 import '../application/recitation_controller.dart';
 import '../data/reciters_catalogue.dart';
 import '../domain/last_played.dart';
@@ -22,6 +23,7 @@ import 'add_playing_to_playlist.dart';
 import 'listen_range_sheet.dart';
 import 'recitation_bar.dart';
 import 'player_controls.dart';
+import 'player_playlist.dart';
 import 'queue_seek_bar.dart';
 
 /// Whether the Listen page is scrolled past its [ListenHeadCard], so the
@@ -187,6 +189,9 @@ class _ContinueCard extends ConsumerWidget {
     final surahName =
         metadata?.surahs[last.surah - 1].nameIn(language) ?? '${last.surah}';
     final place = _place(context, ref, surah: last.surah, ayah: last.ayah);
+    final playlist = last.playlistId == null
+        ? null
+        : ref.watch(playlistProvider(last.playlistId!));
     final Reciter? reciter = RecitersCatalogue.byId(last.reciterId);
     final reciterName = reciter == null ? null : _reciterName(context, reciter);
     return AppHeroCard(
@@ -204,7 +209,11 @@ class _ContinueCard extends ConsumerWidget {
           const SizedBox(height: AppTokens.spaceSmall),
           Text(surahName, style: theme.textTheme.headlineSmall),
           Text(
-            reciterName == null ? place : '$place · $reciterName',
+            [
+              place,
+              ?reciterName,
+              if (playlist != null) l10n.playerPlaylistName(playlist.name),
+            ].join(' · '),
             style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: AppTokens.spaceMedium),
@@ -311,6 +320,7 @@ class _NowPlayingCard extends ConsumerWidget {
                 ),
               const SizedBox(height: AppTokens.spaceSmall),
               Center(child: RecitationReciterChip(reciter: item.reciter)),
+              const Center(child: PlayingPlaylistButton()),
               const SizedBox(height: AppTokens.spaceMedium),
               const QueueSeekBar(onHero: true),
               const SizedBox(height: AppTokens.spaceSmall),

@@ -514,7 +514,7 @@ final ButtonStyle _targetStyle = IconButton.styleFrom(
   minimumSize: const Size.square(AppTokens.minTarget),
 );
 
-/// The thin line of how far the current recording has played.
+/// The thin line of how far the surah being heard has played.
 class _Progress extends ConsumerWidget {
   const _Progress();
 
@@ -522,7 +522,7 @@ class _Progress extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final (position, duration) = ref.watch(
       recitationControllerProvider.select(
-        (s) => (s.queuePosition, s.queueDuration),
+        (s) => (s.sectionPosition, s.sectionDuration),
       ),
     );
     final total = duration?.inMilliseconds ?? 0;

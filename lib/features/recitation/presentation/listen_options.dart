@@ -6,6 +6,7 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/app_sheet_title.dart';
 import '../../settings/application/digits_provider.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../application/recitation_controller.dart';
 import '../application/recitation_providers.dart';
 import '../domain/recitation_prefs.dart';
@@ -86,7 +87,7 @@ class ListenOptionsRow extends ConsumerWidget {
         ),
         _OptionButton(
           icon: Icons.repeat_rounded,
-          title: l10n.listenRepeatPassage,
+          title: _queueRepeatTitle(ref, l10n),
           value: queueWords.label,
           onTap: () => _chooseQueue(context),
         ),
@@ -106,16 +107,25 @@ class ListenOptionsRow extends ConsumerWidget {
   void _chooseEach(BuildContext context) =>
       AppSheet.show<void>(context: context, builder: (_) => const _EachSheet());
 
-  void _chooseQueue(BuildContext context) => AppSheet.show<void>(
-    context: context,
-    builder: (_) => const _QueueSheet(),
-  );
+  void _chooseQueue(BuildContext context) => showQueueRepeatSheet(context);
 
   void _chooseSpeed(BuildContext context) => AppSheet.show<void>(
     context: context,
     builder: (_) => const _SpeedSheet(),
   );
 }
+
+/// What the queue's repeat repeats: the playlist being played, or a passage.
+String _queueRepeatTitle(WidgetRef ref, AppLocalizations l10n) =>
+    ref.watch(
+      recitationControllerProvider.select((s) => s.queue.playlistId != null),
+    )
+    ? l10n.playlistRepeatTitle
+    : l10n.listenRepeatPassage;
+
+/// Opens the choice of how many times over the queue is played.
+Future<void> showQueueRepeatSheet(BuildContext context) =>
+    AppSheet.show<void>(context: context, builder: (_) => const _QueueSheet());
 
 class _OptionButton extends StatelessWidget {
   const _OptionButton({
@@ -216,7 +226,7 @@ class _QueueSheet extends ConsumerWidget {
       recitationControllerProvider.select((s) => s.isActive),
     );
     return _SheetFrame(
-      title: l10n.listenRepeatPassage,
+      title: _queueRepeatTitle(ref, l10n),
       child: ListenChoices<ListenRepeat>(
         value: listenShownQueueRepeat(ref),
         // A queue that plays has its own count; with none, the choice waits

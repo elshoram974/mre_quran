@@ -11,6 +11,7 @@ import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/time/clock_text.dart';
 import '../../../core/widgets/app_icon_badge.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_progress_ring.dart';
@@ -20,17 +21,21 @@ import '../../../core/widgets/empty_state.dart';
 import '../../quran_index/application/quran_metadata_provider.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/downloads_providers.dart';
+import '../application/playlist_length_provider.dart';
+import '../application/playlist_memory_provider.dart';
 import '../application/playlists_providers.dart';
 import '../application/recitation_controller.dart';
 import '../application/recitation_providers.dart';
 import '../data/reciters_catalogue.dart';
 import '../domain/playlist.dart';
 import '../domain/reciter.dart';
+import 'add_to_playlist_sheet.dart';
 import 'download_flow.dart';
 import 'listen_choices.dart';
 import 'listen_range_sheet.dart';
 import 'listen_repeat.dart';
 import 'playlist_actions.dart';
+import 'playlist_playing.dart';
 import 'playlist_reciter.dart';
 import 'playlist_words.dart';
 import 'span_download_button.dart';
@@ -53,16 +58,33 @@ class PlaylistDetailPage extends ConsumerStatefulWidget {
 }
 
 class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
-  ListenRepeat _repeat = const ListenRepeat.times(1);
-
   void _play({bool shuffle = false, int start = 0}) => ref
       .read(recitationControllerProvider.notifier)
-      .playPlaylist(
-        widget.playlistId,
-        startEntry: start,
-        shuffle: shuffle,
-        repeat: _repeat.queueCount,
-      );
+      .playPlaylist(widget.playlistId, startEntry: start, shuffle: shuffle);
+
+  /// The passage at [index]: played from its start, or, being the one heard,
+  /// paused and gone on with.
+  void _playEntry(PlaylistEntry entry, int index) {
+    final state = ref.read(recitationControllerProvider);
+    final heard =
+        state.isActive &&
+        state.queue.playlistId == widget.playlistId &&
+        state.entryId == entry.id;
+    if (!heard) return _play(start: index);
+    if (state.status == RecitationStatus.loading) return;
+    ref
+        .read(recitationControllerProvider.notifier)
+        .togglePlaylist(widget.playlistId);
+  }
+
+  /// Puts the passage in another playlist too, in the voice it has here.
+  Future<void> _copy(PlaylistEntry entry) => showAddToPlaylistSheet(
+    context,
+    from: entry.from,
+    to: entry.to,
+    reciterId: entry.reciterId,
+    except: widget.playlistId,
+  );
 
   /// Set once a delete is confirmed: the page is on its way out and shows
   /// nothing instead of «not found» while the playlist goes.
@@ -167,6 +189,7 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
     final padding = pagePadding(context);
     final words = PlaylistWords.watch(context, ref);
     final entries = playlist.entries;
+    final length = ref.watch(playlistLengthProvider(playlist.id)).value;
     return AppPageScaffold(
       // The playlist's own name heads the page, where a tap renames it.
       title: l10n.playlistsTitle,
@@ -183,9 +206,7 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
               sliver: SliverToBoxAdapter(
                 child: _Header(
                   playlist: playlist,
-                  repeat: _repeat,
-                  onRepeat: (r) => setState(() => _repeat = r),
-                  onPlay: () => _play(),
+                  onFromStart: () => _play(),
                   onShuffle: () => _play(shuffle: true),
                   onAdd: () => _addPassage(playlist),
                   onLeaving: () {
@@ -231,7 +252,9 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
                     entry: entries[i],
                     title: words.range(entries[i]),
                     reciter: words.reciter(entries[i]),
-                    onPlay: () => _play(start: i),
+                    length: length?.entries[entries[i].id],
+                    onPlay: () => _playEntry(entries[i], i),
+                    onCopy: () => _copy(entries[i]),
                     onUp: () => _move(playlist, i, i - 1),
                     onDown: () => _move(playlist, i, i + 2),
                     onReciter: () => _chooseReciter(playlist, entries[i]),
@@ -249,18 +272,14 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
 class _Header extends ConsumerWidget {
   const _Header({
     required this.playlist,
-    required this.repeat,
-    required this.onRepeat,
-    required this.onPlay,
+    required this.onFromStart,
     required this.onShuffle,
     required this.onAdd,
     required this.onLeaving,
   });
 
   final Playlist playlist;
-  final ListenRepeat repeat;
-  final ValueChanged<ListenRepeat> onRepeat;
-  final VoidCallback onPlay;
+  final VoidCallback onFromStart;
   final VoidCallback onShuffle;
   final VoidCallback onAdd;
   final VoidCallback onLeaving;
@@ -272,6 +291,10 @@ class _Header extends ConsumerWidget {
     final display = ref.watch(displayDigitsFormatterProvider);
     final words = PlaylistWords.watch(context, ref);
     final empty = playlist.entries.isEmpty;
+    final status = watchPlaylistStatus(ref, playlist.id);
+    final playing = status == RecitationStatus.playing;
+    final loading = status == RecitationStatus.loading;
+    final place = ref.watch(playlistPlaceProvider(playlist.id));
     final big = FilledButton.styleFrom(
       minimumSize: const Size(0, AppTokens.playButton),
     );
@@ -312,6 +335,16 @@ class _Header extends ConsumerWidget {
           ],
         ),
         _Summary(playlist: playlist, passages: words.passages(playlist)),
+        if (status == null && place != null) ...[
+          const SizedBox(height: AppTokens.spaceTiny),
+          Text(
+            l10n.playlistLeftAt(words.place(place)),
+            key: const ValueKey('playlist-place'),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.primary,
+            ),
+          ),
+        ],
         const SizedBox(height: AppTokens.spaceMedium),
         if (!empty) ...[
           Row(
@@ -321,9 +354,25 @@ class _Header extends ConsumerWidget {
                 child: FilledButton.icon(
                   key: const ValueKey('playlist-play'),
                   style: big,
-                  onPressed: onPlay,
-                  icon: const Icon(Icons.play_arrow_rounded),
-                  label: Text(l10n.playlistPlay),
+                  onPressed: loading
+                      ? null
+                      : () => ref
+                            .read(recitationControllerProvider.notifier)
+                            .togglePlaylist(playlist.id),
+                  icon: loading
+                      ? const PlaylistSpinner()
+                      : Icon(
+                          playing
+                              ? Icons.pause_rounded
+                              : Icons.play_arrow_rounded,
+                        ),
+                  label: Text(
+                    playing
+                        ? l10n.recBarPause
+                        : status != null || place != null
+                        ? l10n.playlistResume
+                        : l10n.playlistPlay,
+                  ),
                 ),
               ),
               Expanded(
@@ -337,12 +386,36 @@ class _Header extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: AppTokens.spaceMedium),
+          // The big button goes on from the place, so starting over is apart.
+          if (status != null || place != null)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                key: const ValueKey('playlist-from-start'),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, AppTokens.minTarget),
+                ),
+                onPressed: onFromStart,
+                icon: const Icon(Icons.replay_rounded),
+                label: Text(l10n.playlistFromStart),
+              ),
+            )
+          else
+            const SizedBox(height: AppTokens.spaceMedium),
           Text(l10n.playlistRepeatTitle, style: theme.textTheme.labelLarge),
           const SizedBox(height: AppTokens.spaceSmall),
           ListenChoices<ListenRepeat>(
-            value: repeat,
-            onChanged: onRepeat,
+            value: ListenRepeat.ofQueue(
+              ref.watch(playlistRepeatProvider(playlist.id)),
+            ),
+            // Kept for this playlist, and heard at once while it plays.
+            onChanged: (r) => status == null
+                ? ref
+                      .read(playlistMemoriesProvider.notifier)
+                      .setRepeat(playlist.id, r.queueCount)
+                : ref
+                      .read(recitationControllerProvider.notifier)
+                      .setQueueRepeat(r.queueCount),
             choices: [
               for (final r in ListenRepeat.queueChoices)
                 r.choice(l10n, display),
@@ -383,7 +456,7 @@ class _Header extends ConsumerWidget {
   }
 }
 
-enum _EntryMenu { reciter, remove }
+enum _EntryMenu { reciter, copy, remove }
 
 class _EntryRow extends ConsumerWidget {
   const _EntryRow({
@@ -394,7 +467,9 @@ class _EntryRow extends ConsumerWidget {
     required this.entry,
     required this.title,
     required this.reciter,
+    required this.length,
     required this.onPlay,
+    required this.onCopy,
     required this.onUp,
     required this.onDown,
     required this.onReciter,
@@ -407,7 +482,11 @@ class _EntryRow extends ConsumerWidget {
   final PlaylistEntry entry;
   final String title;
   final String reciter;
+
+  /// How long it is, once known.
+  final Duration? length;
   final VoidCallback onPlay;
+  final VoidCallback onCopy;
   final VoidCallback onUp;
   final VoidCallback onDown;
   final VoidCallback onReciter;
@@ -417,19 +496,23 @@ class _EntryRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     // Live: follows the player, however the playlist was started.
-    final playing = ref.watch(
+    final status = ref.watch(
       recitationControllerProvider.select(
         (s) =>
             s.isActive &&
-            s.queue.playlistId == playlistId &&
-            s.entryId == entry.id,
+                s.queue.playlistId == playlistId &&
+                s.entryId == entry.id
+            ? s.status
+            : null,
       ),
     );
+    final heard = status != null;
+    final digits = ref.watch(displayDigitsFormatterProvider);
     return Padding(
       padding: const EdgeInsetsDirectional.only(bottom: AppTokens.spaceSmall),
       child: Semantics(
         container: true,
-        selected: playing,
+        selected: heard,
         customSemanticsActions: {
           if (index > 0)
             CustomSemanticsAction(label: l10n.playlistMoveUp): onUp,
@@ -438,11 +521,23 @@ class _EntryRow extends ConsumerWidget {
         },
         child: AppTileCard(
           title: title,
-          subtitle: playing ? '$reciter · ${l10n.listenNowPlaying}' : reciter,
-          leading: AppIconBadge(
-            playing ? Icons.graphic_eq_rounded : Icons.menu_book_outlined,
-            emphasized: playing,
-          ),
+          subtitle: [
+            reciter,
+            [
+              if (length case final length?) digits(clockText(length)),
+              if (heard)
+                status == RecitationStatus.paused
+                    ? l10n.playlistPaused
+                    : l10n.listenNowPlaying,
+            ].join(' · '),
+          ].where((line) => line.isNotEmpty).join('\n'),
+          leading: AppIconBadge(switch (status) {
+            null => Icons.menu_book_outlined,
+            // What a tap on the row does.
+            RecitationStatus.playing => Icons.pause_rounded,
+            RecitationStatus.loading => Icons.graphic_eq_rounded,
+            _ => Icons.play_arrow_rounded,
+          }, emphasized: heard),
           onTap: onPlay,
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
@@ -457,12 +552,17 @@ class _EntryRow extends ConsumerWidget {
                 tooltip: l10n.playlistMore(title),
                 onSelected: (action) => switch (action) {
                   _EntryMenu.reciter => onReciter(),
+                  _EntryMenu.copy => onCopy(),
                   _EntryMenu.remove => onRemove(),
                 },
                 itemBuilder: (_) => [
                   PopupMenuItem(
                     value: _EntryMenu.reciter,
                     child: Text(l10n.playlistChangeReciter),
+                  ),
+                  PopupMenuItem(
+                    value: _EntryMenu.copy,
+                    child: Text(l10n.playlistCopyEntry),
                   ),
                   PopupMenuItem(
                     value: _EntryMenu.remove,
@@ -488,7 +588,7 @@ class _EntryRow extends ConsumerWidget {
   }
 }
 
-/// «٣ مقاطع», and that the playlist is on the phone once all of it is.
+/// «٣ مقاطع», how long they are together, and that the playlist is on the phone once all of it is.
 class _Summary extends ConsumerWidget {
   const _Summary({required this.playlist, required this.passages});
 
@@ -501,12 +601,25 @@ class _Summary extends ConsumerWidget {
     final style = theme.textTheme.bodyMedium?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
+    final l10n = context.l10n;
+    final digits = ref.watch(displayDigitsFormatterProvider);
+    final length = ref.watch(playlistLengthProvider(playlist.id)).value;
     return Wrap(
       spacing: AppTokens.spaceMedium,
       runSpacing: AppTokens.spaceHairline,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Text(passages, style: style),
+        if (length != null)
+          Text(
+            l10n.playlistLength(
+              length.estimated
+                  ? l10n.playerTotalEstimated(digits(clockText(length.total)))
+                  : digits(clockText(length.total)),
+            ),
+            key: const ValueKey('playlist-length'),
+            style: style,
+          ),
         if (_allSaved(ref, playlist))
           Row(
             mainAxisSize: MainAxisSize.min,

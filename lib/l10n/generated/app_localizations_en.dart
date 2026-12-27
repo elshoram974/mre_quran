@@ -4690,7 +4690,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get playerSeek => 'Position in the playlist';
+  String get playerSeek => 'Place in the surah';
 
   @override
   String playerSeekValue(String position, String total) {
@@ -4746,6 +4746,69 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recStyleMuallimChildren => 'Teacher, children repeating';
+
+  @override
+  String playlistPauseNamed(String name) {
+    return 'Pause $name';
+  }
+
+  @override
+  String get playlistFromStart => 'From the start';
+
+  @override
+  String playlistLeftAt(String place) {
+    return 'You stopped at $place';
+  }
+
+  @override
+  String get playlistResume => 'Continue';
+
+  @override
+  String playlistLength(String time) {
+    return '$time long';
+  }
+
+  @override
+  String get playlistPaused => 'Paused';
+
+  @override
+  String get playlistOpen => 'Open the playlist';
+
+  @override
+  String playlistOpenNamed(String name) {
+    return 'Open the playlist $name';
+  }
+
+  @override
+  String playlistEntryOf(String at, String count) {
+    return 'Passage $at of $count';
+  }
+
+  @override
+  String playlistWholeLength(String time) {
+    return 'The whole list: $time';
+  }
+
+  @override
+  String playlistRepeatValue(String value) {
+    return 'Repeat the list: $value';
+  }
+
+  @override
+  String get playlistCopyEntry => 'Copy to another playlist';
+
+  @override
+  String get playlistHolds => 'Already in it';
+
+  @override
+  String playlistIn(String names) {
+    return 'In $names';
+  }
+
+  @override
+  String playlistInMore(String names, String count) {
+    return 'In $names and $count more';
+  }
 
   @override
   String get playlistsTitle => 'My playlists';

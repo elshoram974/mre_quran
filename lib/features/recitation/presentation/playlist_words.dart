@@ -8,6 +8,7 @@ import '../../quran_index/domain/quran_metadata.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/recitation_providers.dart';
 import '../data/reciters_catalogue.dart';
+import '../domain/last_played.dart';
 import '../domain/playlist.dart';
 import '../domain/reciter.dart';
 
@@ -78,6 +79,11 @@ class PlaylistWords {
       digits(to.ayah),
     );
   }
+
+  /// «الكهف · آية ٥»: where a playlist was left.
+  String place(LastPlayed place) => place.ayah < 1
+      ? surah(place.surah)
+      : l10n.listenPlace(surah(place.surah), digits(place.ayah));
 
   /// Who recites [entry], by name: an entry with no reciter of its own is
   /// heard in the current one.
