@@ -118,13 +118,6 @@ class MainActivity : AudioServiceActivity() {
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
-    @Deprecated("The activity is not a ComponentActivity's: there is no result API to use instead.")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (videoGallery?.picked(requestCode, data?.data.takeIf { resultCode == RESULT_OK }) == true) return
-        @Suppress("DEPRECATION")
-        super.onActivityResult(requestCode, resultCode, data)
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         StartupTrace.begin(this, intent, restored = savedInstanceState != null)
         // Let Flutter draw its first frame. Holding Android's pre-draw until
@@ -173,7 +166,9 @@ class MainActivity : AudioServiceActivity() {
 
     @Deprecated("Flutter's activity still reports results this way")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (adhan?.onActivityResult(requestCode, resultCode, data) != true &&
+        val saveTo = data?.data.takeIf { resultCode == RESULT_OK }
+        if (videoGallery?.picked(requestCode, saveTo) != true &&
+            adhan?.onActivityResult(requestCode, resultCode, data) != true &&
             prayerAlarm?.onActivityResult(requestCode, resultCode, data) != true
         ) {
             @Suppress("DEPRECATION")
