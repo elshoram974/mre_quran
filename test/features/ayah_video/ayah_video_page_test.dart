@@ -25,6 +25,12 @@ void main() {
   setUpAll(() => loadQuranFonts(mushafScript: true, uiFont: true));
 
   Finder share() => find.byKey(const ValueKey('videoShare'));
+
+  /// Waits for the voice and its sounds to be on the phone, which takes longer
+  /// than a fixed wait on a busy machine.
+  Future<void> ready(AyahVideoHarness app) => app.until(
+    () => app.tester.widget<FilledButton>(share()).onPressed != null,
+  );
   Finder inStepper(String key, IconData icon) => find.descendant(
     of: find.byKey(ValueKey(key)),
     matching: find.byIcon(icon),
@@ -41,6 +47,7 @@ void main() {
     final app = await pumpAyahVideo(tester);
     expect(app.design.scene, const OfferedScene('clouds'));
     expect(app.design.sounds, isEmpty);
+    await ready(app);
     expect(tester.widget<FilledButton>(share()).onPressed, isNotNull);
     expect(app.exporter.loops.single, contains('clouds'));
   });
@@ -104,6 +111,7 @@ void main() {
       (app.container.read(previewSoundProvider) as FakePreviewSound).nature,
       hasLength(2),
     );
+    await ready(app);
     await tester.tap(share());
     await app.until(() => app.sharer.videos.isNotEmpty);
     final job = app.exporter.jobs.single;
@@ -132,12 +140,14 @@ void main() {
     tester,
   ) async {
     final app = await pumpAyahVideo(tester);
+    await ready(app);
     await tester.tap(share());
     await app.until(() => app.sharer.videos.isNotEmpty);
     expect(app.exporter.jobs, hasLength(1));
     expect(app.exporter.jobs.single.lines, isNotEmpty);
     expect(app.sharer.videos, hasLength(1));
     expect(find.byType(MadeVideosStrip), findsOneWidget);
+    await ready(app);
     await tester.tap(share());
     await app.settle();
     expect(app.exporter.jobs, hasLength(1));
@@ -147,6 +157,7 @@ void main() {
   testWidgets('the making is shown and can be stopped', (tester) async {
     final app = await pumpAyahVideo(tester);
     app.exporter.hold = Completer();
+    await ready(app);
     await tester.tap(share());
     await app.until(() => app.exporter.jobs.isNotEmpty);
     expect(find.textContaining('نجهّز'), findsOneWidget);
@@ -211,6 +222,7 @@ void main() {
     final folder = Directory.systemTemp.createTempSync('ayah_video');
     addTearDown(() => folder.deleteSync(recursive: true));
     final editor = await pumpAyahVideo(tester, folder: folder);
+    await ready(editor);
     await tester.tap(share());
     await editor.until(() => editor.sharer.videos.isNotEmpty);
     await tester.pumpWidget(const SizedBox());
