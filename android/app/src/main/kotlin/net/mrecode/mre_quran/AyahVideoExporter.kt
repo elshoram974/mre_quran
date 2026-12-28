@@ -160,11 +160,16 @@ private class AyahOverlay(private val video: AyahVideo) : BitmapOverlay() {
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val to = RectF()
     private var turn = 0
+    private var drawn: String? = null
     private val laid = HashMap<String, Bitmap>()
 
     override fun getBitmap(presentationTimeUs: Long): Bitmap {
         val now = presentationTimeUs / 1000.0
         val motion = video.motion
+        // Nothing moved since the last frame: the same one again, neither drawn nor uploaded.
+        val resting = resting(now)
+        if (resting != null && resting == drawn) return frames[turn]
+        drawn = resting
         turn = 1 - turn
         val frame = frames[turn]
         val canvas = Canvas(frame)
@@ -203,6 +208,24 @@ private class AyahOverlay(private val video: AyahVideo) : BitmapOverlay() {
         val edge = minOf(now, video.totalMs - now).coerceAtLeast(0.0)
         if (edge < motion.fadeMs) canvas.drawColor(((255 * (1 - edge / motion.fadeMs)).toInt()) shl 24)
         return frame
+    }
+
+    /** What the frame at [now] holds when nothing in it is moving; null while something is. */
+    private fun resting(now: Double): String? {
+        val motion = video.motion
+        if (minOf(now, video.totalMs - now) < motion.fadeMs) return null
+        val held = StringBuilder()
+        for ((i, line) in video.lines.withIndex()) {
+            if (now >= line.endMs || now < line.cells.first().atMs) continue
+            if (now < line.lastMs + motion.settleMs || line.endMs - now < motion.outMs) return null
+            held.append(i).append(' ')
+        }
+        for ((i, layer) in video.layers.withIndex()) {
+            if (now < layer.startMs || now >= layer.endMs) continue
+            if (now - layer.startMs < layer.inMs || layer.endMs - now < layer.outMs) return null
+            held.append('l').append(i).append(' ')
+        }
+        return held.toString()
     }
 
     private fun lay(canvas: Canvas, now: Double, above: Boolean, used: MutableSet<String>) {
