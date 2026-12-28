@@ -21,7 +21,16 @@ enum VideoSound {
   crickets,
 
   /// Birds at dawn. A chirp stands far over the rest of it.
-  birds(.3);
+  birds(.3),
+
+  /// A gentle wind.
+  breeze(.35),
+
+  /// A wind that gusts.
+  wind(.45),
+
+  /// A strong wind.
+  gale;
 
   const VideoSound([this.most = .5]);
 
@@ -81,9 +90,9 @@ enum VideoSound {
           VideoSection.forest ||
           VideoSection.flowers ||
           VideoSection.fields => const [birds, river],
-          VideoSection.sky ||
-          VideoSection.mountains ||
-          VideoSection.snow => const [],
+          VideoSection.sky => const [breeze],
+          VideoSection.mountains => const [wind, breeze],
+          VideoSection.snow => const [gale, wind],
         },
       };
 }

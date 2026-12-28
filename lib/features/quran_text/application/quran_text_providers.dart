@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../quran_index/application/quran_metadata_provider.dart';
-import '../domain/quran_search.dart';
 import '../data/quran_text_source.dart';
 import '../domain/ayah_search.dart';
+import '../domain/quran_search.dart';
 import '../domain/quran_text.dart';
 
 /// Provides the text source. Tests override it.

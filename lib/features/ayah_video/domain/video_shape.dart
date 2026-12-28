@@ -61,13 +61,15 @@ enum VideoBorder {
 }
 
 /// How what is behind the ayahs stands in the video: the video's [shape], what
-/// is around it, inside a border how much of the room it takes ([inner]), the
+/// is around it, inside a border how much of the room it takes ([inner]) and
+/// how round its corners are ([corner]), the
 /// ARGB number of a [VideoBorder.custom] border ([colour]), and the [filter]
 /// over its colours.
 typedef VideoFraming = ({
   VideoShape shape,
   VideoBorder border,
   double inner,
+  double corner,
   int colour,
   VideoFilter filter,
 });
@@ -83,8 +85,11 @@ abstract final class VideoFrames {
   /// The colour a border of one's own starts from, as an ARGB number.
   static const int colour = 0xFF7A1F3D;
 
-  /// How round its corners are, of the video's shorter side.
+  /// How round its corners are unless chosen, of the video's shorter side.
   static const double corner = .045;
+
+  /// The roundest they may be made; 0 is square.
+  static const double roundest = .2;
 
   /// How far the glass blurs, of the video's shorter side.
   static const double blur = .05;

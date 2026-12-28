@@ -69,17 +69,27 @@ void main() {
     expect(range, const AyahRange(AyahRef(2, 255), AyahRef(2, 256)));
   });
 
-  testWidgets('the last ayah is pressed, above or below, then done', (
+  Future<void> press(
+    WidgetTester tester,
+    AyahRangeHarness app,
+    Finder on,
+  ) async {
+    await tester.tap(on);
+    await app.settle(6);
+  }
+
+  testWidgets('each neighbour pressed is added, a chosen one is left out', (
     tester,
   ) async {
     final app = await open(tester, const AyahRange.single(AyahRef(36, 12)));
     await tester.tap(find.byKey(const ValueKey('rangeOpen')));
     await app.settle();
     // It opens where the person was, and what is before it is above.
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, 160));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 260));
     await app.settle(4);
-    await tester.tap(ayah(36, 11));
-    await tester.pump();
+    await press(tester, app, ayah(36, 11));
+    await press(tester, app, ayah(36, 10));
+    await press(tester, app, ayah(36, 10));
     expect(
       tester.getSemantics(ayah(36, 11)),
       isSemantics(isSelected: true, isButton: true),
@@ -89,20 +99,38 @@ void main() {
     expect(range, const AyahRange(AyahRef(36, 11), AyahRef(36, 12)));
   });
 
-  testWidgets('a new choice starts over and is cut at the limit', (
+  testWidgets('an ayah apart takes their place only when agreed', (
     tester,
   ) async {
     final app = await open(
       tester,
-      const AyahRange(AyahRef(112, 1), AyahRef(112, 4)),
+      const AyahRange(AyahRef(112, 1), AyahRef(112, 2)),
+    );
+    await tester.tap(find.byKey(const ValueKey('rangeOpen')));
+    await app.settle();
+    await press(tester, app, ayah(112, 4));
+    await press(tester, app, find.text('الإبقاء على اختياري'));
+    expect(
+      tester.getSemantics(ayah(112, 1)),
+      isSemantics(isSelected: true, isButton: true),
+    );
+    await press(tester, app, ayah(112, 4));
+    await press(tester, app, find.text('اختيار الآية ٤ فقط'));
+    await tester.tap(find.byKey(const ValueKey('rangeDone')));
+    await app.settle();
+    expect(range, const AyahRange.single(AyahRef(112, 4)));
+  });
+
+  testWidgets('no more than the limit is added', (tester) async {
+    final app = await open(
+      tester,
+      const AyahRange.single(AyahRef(112, 1)),
       limit: 2,
     );
     await tester.tap(find.byKey(const ValueKey('rangeOpen')));
     await app.settle();
-    await tester.tap(ayah(112, 1));
-    await tester.pump();
-    await tester.tap(ayah(112, 4));
-    await tester.pump();
+    await press(tester, app, ayah(112, 2));
+    await press(tester, app, ayah(112, 3));
     await tester.tap(find.byKey(const ValueKey('rangeDone')));
     await app.settle();
     expect(range, const AyahRange(AyahRef(112, 1), AyahRef(112, 2)));

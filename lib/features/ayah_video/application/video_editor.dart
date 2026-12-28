@@ -9,6 +9,7 @@ import '../../recitation/application/recitation_providers.dart';
 import '../../recitation/domain/qiraa.dart';
 import '../domain/ayah_suggestion.dart';
 import '../domain/ayah_video.dart';
+import '../domain/made_video.dart';
 import '../domain/video_background.dart';
 import 'ayah_video_providers.dart';
 import 'video_matches.dart';
@@ -17,8 +18,9 @@ import 'video_matches.dart';
 /// ([madeId]).
 typedef VideoStart = ({String editionId, AyahRange range, String? madeId});
 
-/// The most ayahs in one video.
-const int videoAyahLimit = 10;
+/// The most ayahs in one video: enough for a surah such as Ya-Sin or
+/// Al-Kahf to be given whole.
+const int videoAyahLimit = 120;
 
 /// The Hafs ayahs of [range] of an edition.
 final videoHafsAyahsProvider = FutureProvider.autoDispose
@@ -72,7 +74,11 @@ class VideoEditor extends AsyncNotifier<AyahVideoDesign> {
 
   @override
   Future<AyahVideoDesign> build() async {
-    if (start.madeId case final id?) {
+    if (start.madeId case final id? when isDraftId(id)) {
+      final drafts = await ref.read(madeVideosStoreProvider).drafts();
+      final draft = drafts.where((draft) => draft.id == id).firstOrNull;
+      if (draft != null) return draft.design;
+    } else if (start.madeId case final id?) {
       final made = await ref.read(madeVideosStoreProvider).all();
       final video = made.where((video) => video.id == id).firstOrNull;
       if (video != null) return video.design;

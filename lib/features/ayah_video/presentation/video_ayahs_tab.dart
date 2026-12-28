@@ -36,6 +36,7 @@ class VideoAyahsTab extends ConsumerWidget {
     final edition = MushafEditions.byId(design.editionId)!;
     final texts = ref.watch(editionTextsProvider(edition)).value;
     final made = ref.watch(madeVideosProvider).value ?? const [];
+    final drafts = ref.watch(videoDraftsProvider).value ?? const [];
     if (texts == null) return const SizedBox.shrink();
     final AyahRange(start: from, end: to) = design.range;
     List<String> words(AyahRef ayah) =>
@@ -63,6 +64,11 @@ class VideoAyahsTab extends ConsumerWidget {
             (d) => d.copyWith(firstWord: firstWord, lastWord: () => lastWord),
           ),
         ),
+        if (drafts.isNotEmpty) ...[
+          const SizedBox(height: AppTokens.spaceLarge),
+          AppSectionHeader(title: l10n.videoDrafts),
+          VideoDraftsStrip(drafts: drafts),
+        ],
         if (made.isNotEmpty) ...[
           const SizedBox(height: AppTokens.spaceLarge),
           AppSectionHeader(title: l10n.videoRecent),

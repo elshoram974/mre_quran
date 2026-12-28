@@ -3,6 +3,9 @@ import 'package:flutter/widgets.dart';
 /// Shared design tokens. Every themed surface, field, and sheet reads these so
 /// the whole app keeps one radius, spacing, and size rhythm.
 abstract final class AppTokens {
+  /// How long changes must pause before a draft is written.
+  static const Duration draftPause = Duration(milliseconds: 800);
+
   /// Font family for Quran text: Amiri Quran (SIL OFL 1.1), bundled in
   /// `assets/fonts/amiri_quran`. See `docs/QURAN_SOURCES.md`.
   static const String quranFontFamily = 'AmiriQuran';

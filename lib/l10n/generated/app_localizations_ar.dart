@@ -2713,13 +2713,26 @@ class AppLocalizationsAr extends AppLocalizations {
   String get rangePickTitle => 'اختيار الآيات';
 
   @override
-  String get rangePickFirst => 'اضغط أول آية';
-
-  @override
-  String get rangePickLast => 'اضغط آخر آية، أو «تم» لآية واحدة';
-
-  @override
   String get rangeGoTo => 'اذهب إلى آية';
+
+  @override
+  String get rangePickHint => 'اضغط آيات متتالية';
+
+  @override
+  String get rangeApartTitle => 'الآيات لا بد أن تكون متتالية';
+
+  @override
+  String rangeApartBody(String surah, String ayah) {
+    return 'سيُلغى اختيارك الحالي، وتُختار من سورة $surah الآية $ayah وحدها. يمكنك بعدها اختيار ما يليها.';
+  }
+
+  @override
+  String rangeApartOnly(String ayah) {
+    return 'اختيار الآية $ayah فقط';
+  }
+
+  @override
+  String get rangeApartKeep => 'الإبقاء على اختياري';
 
   @override
   String get rangeDone => 'تم';
@@ -6654,6 +6667,18 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get videoCorner => 'استدارة الزوايا';
+
+  @override
+  String get videoDraftDeleteMessage => 'ستُحذف التعديلات التي لم تُصنع فيديو.';
+
+  @override
+  String get videoDraftDeleteTitle => 'حذف المسودة؟';
+
+  @override
+  String get videoDrafts => 'المسودات · اضغط مطولًا للحذف';
+
+  @override
   String get videoInner => 'حجم الصورة داخل الإطار';
 
   @override
@@ -6773,6 +6798,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get videoTextRemove => 'حذف هذه الكتابة';
+
+  @override
+  String get videoLoading => 'جارٍ التحميل…';
+
+  @override
+  String videoLoadingPercent(String percent) {
+    return 'جارٍ التحميل $percent٪';
+  }
 
   @override
   String get videoOwnText => 'سطر تحت الآيات';

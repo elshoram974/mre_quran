@@ -12,8 +12,13 @@ typedef FilmSound = ({String path, int startMs, int endMs, double gain});
 /// Plays a video's recitation behind its preview, over and over. Tests
 /// replace it.
 abstract interface class PreviewSound {
-  /// Gets [parts] ready to be heard one after another, from the start.
-  Future<void> load(List<VoicePart> parts);
+  /// Gets [parts] ready to be heard one after another, from the start. With
+  /// [more] still to come it stops at their end rather than going round.
+  Future<void> load(List<VoicePart> parts, {bool more = false});
+
+  /// Takes [parts], which begin with those it has, without losing its place;
+  /// if it had stopped at their end it goes on into the new ones.
+  Future<void> extend(List<VoicePart> parts, {required bool more});
 
   /// Plays [sounds], and the sound of [film], under the recitation whenever
   /// that plays.
@@ -132,23 +137,58 @@ class PlayerPreviewSound implements PreviewSound {
   /// Where each part begins in the video.
   List<int> _starts = const [0];
 
-  @override
-  Future<void> load(List<VoicePart> parts) async {
+  /// What was last asked of the voice: one after another, never at once.
+  Future<void> _asked = Future.value();
+
+  Future<void> _then(Future<void> Function() next) =>
+      _asked = _asked.then((_) => next(), onError: (_) => next());
+
+  void _count(List<VoicePart> parts) {
     var at = 0;
     _starts = [
       for (final part in parts)
         (at += part.endMs - part.startMs) - (part.endMs - part.startMs),
     ];
-    await _player.setLoopMode(LoopMode.all);
-    await _player.setAudioSources([
-      for (final part in parts)
-        ClippingAudioSource(
-          child: ProgressiveAudioSource(Uri.file(part.path)),
-          start: Duration(milliseconds: part.startMs),
-          end: Duration(milliseconds: part.endMs),
-        ),
-    ]);
   }
+
+  static List<AudioSource> _sources(List<VoicePart> parts) => [
+    for (final part in parts)
+      ClippingAudioSource(
+        child: ProgressiveAudioSource(Uri.file(part.path)),
+        start: Duration(milliseconds: part.startMs),
+        end: Duration(milliseconds: part.endMs),
+      ),
+  ];
+
+  @override
+  Future<void> load(List<VoicePart> parts, {bool more = false}) =>
+      _then(() async {
+        _count(parts);
+        _held = parts.length;
+        await _player.setLoopMode(more ? LoopMode.off : LoopMode.all);
+        await _player.setAudioSources(_sources(parts));
+      });
+
+  @override
+  Future<void> extend(List<VoicePart> parts, {required bool more}) =>
+      _then(() async {
+        final had = _held;
+        var ended = _player.processingState == ProcessingState.completed;
+        _count(parts);
+        _held = parts.length;
+        if (parts.length > had) {
+          await _player.addAudioSources(_sources(parts.sublist(had)));
+          // It may have come to the end while they were being added.
+          ended = ended || _player.processingState == ProcessingState.completed;
+        }
+        await _player.setLoopMode(more ? LoopMode.off : LoopMode.all);
+        if (ended && parts.length > had) {
+          await _player.seek(Duration.zero, index: had);
+        }
+      });
+
+  /// How many parts the voice holds.
+  int _held = 0;
 
   @override
   void play() => unawaited(_player.play());

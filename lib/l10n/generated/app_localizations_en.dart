@@ -2724,13 +2724,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rangePickTitle => 'Choose ayahs';
 
   @override
-  String get rangePickFirst => 'Press the first ayah';
-
-  @override
-  String get rangePickLast => 'Press the last ayah, or Done for one';
-
-  @override
   String get rangeGoTo => 'Go to ayah';
+
+  @override
+  String get rangePickHint => 'Press ayahs in a row';
+
+  @override
+  String get rangeApartTitle => 'The ayahs must follow one another';
+
+  @override
+  String rangeApartBody(String surah, String ayah) {
+    return 'Your choice will be given up for ayah $ayah of $surah alone. You can then go on choosing from it.';
+  }
+
+  @override
+  String rangeApartOnly(String ayah) {
+    return 'Choose ayah $ayah only';
+  }
+
+  @override
+  String get rangeApartKeep => 'Keep my choice';
 
   @override
   String get rangeDone => 'Done';
@@ -6670,6 +6683,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get videoCorner => 'Corner rounding';
+
+  @override
+  String get videoDraftDeleteMessage =>
+      'The changes not yet made into a video will be lost.';
+
+  @override
+  String get videoDraftDeleteTitle => 'Delete this draft?';
+
+  @override
+  String get videoDrafts => 'Drafts · hold one to delete it';
+
+  @override
   String get videoInner => 'Picture size inside the border';
 
   @override
@@ -6789,6 +6815,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get videoTextRemove => 'Remove this text';
+
+  @override
+  String get videoLoading => 'Loading…';
+
+  @override
+  String videoLoadingPercent(String percent) {
+    return 'Loading $percent%';
+  }
 
   @override
   String get videoOwnText => 'A line under the ayahs';

@@ -183,7 +183,7 @@ class PlatformVideoExporter implements VideoExporter {
         'filter': job.framing.filter == VideoFilter.none
             ? null
             : Float64List.fromList(job.framing.filter.matrix),
-        'corner': VideoFrames.corner,
+        'corner': job.framing.corner,
         'blur': VideoFrames.blur,
         'dim': VideoFrames.dim,
         'settleMs': VideoMotion.settleMs,

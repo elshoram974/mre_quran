@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:meta/meta.dart';
 
-import '../domain/ayah_video.dart';
 import '../../../core/assets/app_assets.dart';
 import '../../../core/config/app_config.dart';
 import '../../mushaf/domain/mushaf_edition.dart';
@@ -22,6 +21,7 @@ import '../data/preview_sound.dart';
 import '../data/sound_files.dart';
 import '../data/video_exporter.dart';
 import '../data/word_timing_table.dart';
+import '../domain/ayah_video.dart';
 import '../domain/ayah_words.dart';
 import '../domain/made_video.dart';
 import '../domain/video_background.dart';
@@ -268,8 +268,88 @@ final recitedAyahProvider = FutureProvider.autoDispose
           videoWordsProvider((editionId: key.editionId, ayah: key.ayah)).future,
         ),
       ).wait;
-      return voice.recite(key.ayah, words, token: token);
+      final fetched = ref.read(videoFetchedProvider.notifier);
+      return voice.recite(
+        key.ayah,
+        words,
+        token: token,
+        onProgress: (done) {
+          if (ref.mounted) fetched.told(done);
+        },
+      );
     }, retry: (_, _) => null);
+
+/// How far the recording now being got has come, 0 to 1: a whole surah's is
+/// long on its way.
+final videoFetchedProvider = NotifierProvider<VideoFetched, double>(
+  VideoFetched.new,
+);
+
+/// Holds [videoFetchedProvider].
+class VideoFetched extends Notifier<double> {
+  @override
+  double build() => 0;
+
+  /// The recording is [done] of the way.
+  void told(double done) {
+    if (done != state) state = done;
+  }
+}
+
+/// What a video can play so far: its words and voice from the first ayah, as
+/// far as they are on the phone one after another, out of [of] ayahs.
+/// [failed] when the next ayah could not be had.
+typedef VideoSoFar = ({VideoTimeline? timeline, int got, int of, bool failed});
+
+/// How many ayahs are asked for at once: a long surah is not all asked for
+/// in one go.
+const int _atOnce = 4;
+
+/// What [VideoSpeech] can play so far: the preview starts with the first ayah
+/// and takes the rest as they come. Whole once [VideoSoFar.got] is all of them.
+final videoSoFarProvider = Provider.autoDispose.family<VideoSoFar, VideoSpeech>(
+  (ref, speech) {
+    final texts = ref
+        .watch(editionTextsProvider(MushafEditions.byId(speech.editionId)!))
+        .value;
+    if (texts == null) {
+      return (timeline: null, got: 0, of: 0, failed: false);
+    }
+    final refs = AyahOrder.of(texts).refs(speech.range).toList();
+    final got = <RecitedAyah>[];
+    var waiting = 0;
+    var failed = false;
+    for (final ayah in refs) {
+      final one = ref.watch(
+        recitedAyahProvider((
+          editionId: speech.editionId,
+          reciterId: speech.reciterId,
+          ayah: ayah,
+        )),
+      );
+      if (one.hasValue && !one.isLoading) {
+        // Those after a gap wait their turn.
+        if (waiting == 0 && !failed) got.add(one.requireValue);
+      } else if (one.hasError && !one.isLoading) {
+        failed = true;
+      } else if (++waiting >= _atOnce) {
+        break;
+      }
+    }
+    return (
+      timeline: got.isEmpty
+          ? null
+          : VideoTimeline.of(
+              got,
+              firstWord: speech.firstWord,
+              lastWord: got.length == refs.length ? speech.lastWord : null,
+            ),
+      got: got.length,
+      of: refs.length,
+      failed: failed,
+    );
+  },
+);
 
 /// What a video says: its ayahs, voice and cut.
 @immutable
@@ -311,47 +391,6 @@ class VideoSpeech {
   int get hashCode =>
       Object.hash(editionId, reciterId, range, firstWord, lastWord);
 }
-
-/// The ayahs of a video recited, one after another. Fails with the reason
-/// the first that cannot be had gives.
-final recitedAyahsProvider = FutureProvider.autoDispose
-    .family<
-      List<RecitedAyah>,
-      ({String editionId, String reciterId, AyahRange range})
-    >((ref, key) async {
-      final texts = await ref.watch(
-        editionTextsProvider(MushafEditions.byId(key.editionId)!).future,
-      );
-      // The person has gone on to other ayahs.
-      if (!ref.mounted) return const [];
-      return Future.wait([
-        for (final ayah in AyahOrder.of(texts!).refs(key.range))
-          ref.watch(
-            recitedAyahProvider((
-              editionId: key.editionId,
-              reciterId: key.reciterId,
-              ayah: ayah,
-            )).future,
-          ),
-      ]);
-    }, retry: (_, _) => null);
-
-/// The words and the voice of a video on one clock.
-final videoTimelineProvider = FutureProvider.autoDispose
-    .family<VideoTimeline, VideoSpeech>((ref, speech) async {
-      final ayahs = await ref.watch(
-        recitedAyahsProvider((
-          editionId: speech.editionId,
-          reciterId: speech.reciterId,
-          range: speech.range,
-        )).future,
-      );
-      return VideoTimeline.of(
-        ayahs,
-        firstWord: speech.firstWord,
-        lastWord: speech.lastWord,
-      );
-    }, retry: (_, _) => null);
 
 /// Where the made videos are kept. Tests override it.
 final madeVideosStoreProvider = Provider<MadeVideosStore>(
@@ -402,3 +441,36 @@ final hasVideoStorageProvider = Provider.autoDispose<bool>(
       (ref.watch(madeVideosProvider).value?.isNotEmpty ?? false) ||
       (ref.watch(downloadedBackgroundsProvider).value?.bytes ?? 0) > 0,
 );
+
+/// The videos begun and not made, the newest first.
+final videoDraftsProvider =
+    AsyncNotifierProvider<VideoDrafts, List<VideoDraft>>(VideoDrafts.new);
+
+/// Holds [videoDraftsProvider].
+class VideoDrafts extends AsyncNotifier<List<VideoDraft>> {
+  @override
+  Future<List<VideoDraft>> build() =>
+      ref.watch(madeVideosStoreProvider).drafts();
+
+  // One write after another: a later design is never written over by an
+  // earlier one still on its way.
+  Future<void> _last = Future.value();
+
+  Future<void> _then(Future<void> Function() next) =>
+      _last = _last.then((_) => next(), onError: (_) => next());
+
+  /// Keeps [design] as the draft [id], with its [still] when there is one.
+  Future<void> keep(String id, AyahVideoDesign design, {Uint8List? still}) =>
+      _then(() async {
+        await ref
+            .read(madeVideosStoreProvider)
+            .saveDraft(id, design: design, still: still, at: DateTime.now());
+        ref.invalidateSelf();
+      });
+
+  /// Takes the draft [id] off the phone.
+  Future<void> delete(String id) => _then(() async {
+    await ref.read(madeVideosStoreProvider).delete(id);
+    ref.invalidateSelf();
+  });
+}

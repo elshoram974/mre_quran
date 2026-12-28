@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_confirm_sheet.dart';
 import '../../../core/widgets/app_select_field.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/app_sheet_title.dart';
@@ -11,8 +14,9 @@ import '../../settings/application/digits_provider.dart';
 import '../domain/ayah_range.dart';
 import '../domain/ayah_texts.dart';
 
-/// Lets the person choose ayahs of [text] by pressing them: the first, then
-/// the last. Null when it was closed without a choice.
+/// Lets the person choose ayahs of [text] that follow one another, pressing
+/// each in turn; pressing a chosen one leaves it out. Null when it was closed
+/// without a choice.
 Future<AyahRange?> showAyahRangePicker(
   BuildContext context, {
   required AyahTexts text,
@@ -59,12 +63,12 @@ class _AyahRangePickerState extends ConsumerState<AyahRangePicker> {
   /// The ayah the list stands at when it is not scrolled.
   late AyahRef _at = widget.initial.start;
 
-  /// Whether the next press is the last ayah. One ayah alone is waiting for
-  /// it: it was chosen before the sheet opened.
-  late bool _growing = widget.initial.isSingle;
+  /// Whether the person has chosen here: the ayah the sheet opened on alone
+  /// is given up for another without a word.
+  bool _chose = false;
 
-  /// Whether the last choice was longer than allowed.
-  bool _cut = false;
+  /// Whether the last press would have been more than allowed.
+  bool _full = false;
 
   @override
   void dispose() {
@@ -77,20 +81,47 @@ class _AyahRangePickerState extends ConsumerState<AyahRangePicker> {
     _scroll.jumpTo(0);
   }
 
-  void _press(AyahRef ayah) => setState(() {
-    _cut = false;
-    if (!_growing) {
-      _range = AyahRange.single(ayah);
-      _growing = true;
-      return;
+  Future<void> _press(AyahRef ayah) async {
+    final AyahRange(:start, :end) = _range;
+    AyahRange? next;
+    if (_range.contains(ayah)) {
+      // One always stays chosen. In the middle, it and what follows go.
+      if (!_range.isSingle) {
+        next = ayah == start
+            ? AyahRange(_order.step(start, 1), end)
+            : AyahRange(start, _order.step(ayah, -1));
+      }
+    } else if (_order.indexOf(ayah) == _order.indexOf(start) - 1) {
+      next = AyahRange(ayah, end);
+    } else if (_order.indexOf(ayah) == _order.indexOf(end) + 1) {
+      next = AyahRange(start, ayah);
+    } else if (!_chose && _range.isSingle ||
+        await _startOver(ayah) && mounted) {
+      next = AyahRange.single(ayah);
     }
-    final wanted = AyahRange.between(_range.start, ayah);
-    _cut = _order.length(wanted) > widget.limit;
-    _range = _cut
-        ? AyahRange(wanted.start, _order.step(wanted.start, widget.limit - 1))
-        : wanted;
-    _growing = false;
-  });
+    if (!mounted) return;
+    setState(() {
+      _chose = true;
+      _full = next != null && _order.length(next) > widget.limit;
+      if (next != null && !_full) _range = next;
+    });
+  }
+
+  /// Asks before an ayah away from the chosen ones takes their place: it may
+  /// have been pressed by mistake.
+  Future<bool> _startOver(AyahRef ayah) {
+    final l10n = context.l10n;
+    final digits = ref.read(digitsFormatterProvider);
+    final name = widget.text.metadata.surah(ayah.surah).nameIn(l10n.localeName);
+    return AppConfirmSheet.show(
+      context: context,
+      icon: Icons.format_list_numbered_rounded,
+      title: l10n.rangeApartTitle,
+      message: l10n.rangeApartBody(name, digits(ayah.ayah)),
+      confirmLabel: l10n.rangeApartOnly(digits(ayah.ayah)),
+      cancelLabel: l10n.rangeApartKeep,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -108,7 +139,7 @@ class _AyahRangePickerState extends ConsumerState<AyahRangePicker> {
         number: digits(ayah),
         fontFamily: text.fontFamily,
         chosen: _range.contains(here),
-        onTap: () => _press(here),
+        onTap: () => unawaited(_press(here)),
       );
     }
 
@@ -126,11 +157,9 @@ class _AyahRangePickerState extends ConsumerState<AyahRangePicker> {
                 AppSheetTitle(
                   l10n.rangePickTitle,
                   icon: Icons.menu_book_outlined,
-                  subtitle: _cut
+                  subtitle: _full
                       ? l10n.shareLimit(digits(widget.limit))
-                      : _growing
-                      ? l10n.rangePickLast
-                      : l10n.rangePickFirst,
+                      : l10n.rangePickHint,
                 ),
                 const SizedBox(height: AppTokens.spaceSmall),
                 Row(

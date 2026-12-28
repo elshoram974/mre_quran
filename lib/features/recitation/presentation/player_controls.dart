@@ -6,8 +6,8 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_segmented_control.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/app_sheet_title.dart';
-import '../../settings/application/digits_provider.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../settings/application/digits_provider.dart';
 import '../application/recitation_controller.dart';
 import '../application/recitation_providers.dart';
 import '../domain/recitation_prefs.dart';
@@ -150,7 +150,7 @@ class PlayerTransport extends ConsumerWidget {
           : l10n.playerSkipBack(seconds, digits(seconds)),
       style: style,
       onPressed: () => controller.skipBy(forward ? jump : -jump),
-      icon: _SkipIcon(forward: forward, label: digits(seconds)),
+      icon: PlayerSkipIcon(forward: forward, label: digits(seconds)),
     );
     // Scaled down rather than wrapped, so the row keeps its order on the
     // narrowest phones.
@@ -186,10 +186,13 @@ class PlayerTransport extends ConsumerWidget {
 /// A turning arrow with the seconds inside it: anticlockwise goes back,
 /// clockwise forward, in either language, as on every player. Drawn from one
 /// glyph, mirrored, so any number of seconds has its button.
-class _SkipIcon extends StatelessWidget {
-  const _SkipIcon({required this.forward, required this.label});
+class PlayerSkipIcon extends StatelessWidget {
+  const PlayerSkipIcon({super.key, required this.forward, required this.label});
 
+  /// Whether it jumps ahead.
   final bool forward;
+
+  /// The seconds it jumps, as written.
   final String label;
 
   @override

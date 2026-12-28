@@ -144,7 +144,21 @@ class FakePreviewSound implements PreviewSound {
   int positionMs = 0;
 
   @override
-  Future<void> load(List<VoicePart> parts) async => this.parts = parts;
+  Future<void> load(List<VoicePart> parts, {bool more = false}) async {
+    this.parts = parts;
+    this.more = more;
+    loads++;
+  }
+
+  @override
+  Future<void> extend(List<VoicePart> parts, {required bool more}) async {
+    this.parts = parts;
+    this.more = more;
+  }
+
+  /// Whether more is still to come, and how often it started again.
+  bool more = false;
+  int loads = 0;
 
   @override
   Future<void> under(List<NatureSound> sounds, {FilmSound? film}) async {
@@ -156,10 +170,15 @@ class FakePreviewSound implements PreviewSound {
   FilmSound? film;
 
   @override
-  void play() => _changes.add(playing = true);
+  void play() {
+    // A player let go of does nothing.
+    if (!disposed) _changes.add(playing = true);
+  }
 
   @override
-  Future<void> pause() async => _changes.add(playing = false);
+  Future<void> pause() async {
+    if (!disposed) _changes.add(playing = false);
+  }
 
   @override
   Future<void> seek(int ms) async => positionMs = ms;
@@ -168,7 +187,10 @@ class FakePreviewSound implements PreviewSound {
   Stream<bool> get playingChanges => _changes.stream;
 
   @override
-  Future<void> dispose() async {}
+  Future<void> dispose() async => disposed = true;
+
+  /// Whether it was let go of.
+  bool disposed = false;
 }
 
 /// A share sheet that remembers the films it was given.
@@ -237,6 +259,7 @@ Future<AyahVideoHarness> pumpAyahVideo(
   Widget? home,
   Directory? folder,
   List<Override> overrides = const [],
+  Future<void> Function(int ayah)? arrives,
 }) async {
   tester.view.physicalSize = size * tester.view.devicePixelRatio;
   addTearDown(tester.view.reset);
@@ -259,7 +282,12 @@ Future<AyahVideoHarness> pumpAyahVideo(
       videoExporterProvider.overrideWithValue(
         FakeVideoExporter(supported: supported),
       ),
-      previewSoundProvider.overrideWithValue(FakePreviewSound()),
+      // Let go as the real one is, when nobody listens.
+      previewSoundProvider.overrideWith((ref) {
+        final sound = FakePreviewSound();
+        ref.onDispose(sound.dispose);
+        return sound;
+      }),
       sharerProvider.overrideWithValue(FakeVideoSharer()),
       soundFilesProvider.overrideWithValue(SoundFiles(directory: where)),
       madeVideosStoreProvider.overrideWithValue(
@@ -274,6 +302,7 @@ Future<AyahVideoHarness> pumpAyahVideo(
       videoWorkFolderProvider.overrideWithValue(where),
       recitedAyahProvider.overrideWith((ref, key) async {
         if (!online) throw const AyahAudioException(AyahAudioFailure.network);
+        await arrives?.call(key.ayah.ayah);
         final words = await ref.watch(
           videoWordsProvider((editionId: key.editionId, ayah: key.ayah)).future,
         );

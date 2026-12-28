@@ -4605,23 +4605,41 @@ abstract class AppLocalizations {
   /// **'Choose ayahs'**
   String get rangePickTitle;
 
-  /// No description provided for @rangePickFirst.
-  ///
-  /// In en, this message translates to:
-  /// **'Press the first ayah'**
-  String get rangePickFirst;
-
-  /// No description provided for @rangePickLast.
-  ///
-  /// In en, this message translates to:
-  /// **'Press the last ayah, or Done for one'**
-  String get rangePickLast;
-
   /// No description provided for @rangeGoTo.
   ///
   /// In en, this message translates to:
   /// **'Go to ayah'**
   String get rangeGoTo;
+
+  /// No description provided for @rangePickHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Press ayahs in a row'**
+  String get rangePickHint;
+
+  /// No description provided for @rangeApartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The ayahs must follow one another'**
+  String get rangeApartTitle;
+
+  /// No description provided for @rangeApartBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your choice will be given up for ayah {ayah} of {surah} alone. You can then go on choosing from it.'**
+  String rangeApartBody(String surah, String ayah);
+
+  /// No description provided for @rangeApartOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose ayah {ayah} only'**
+  String rangeApartOnly(String ayah);
+
+  /// No description provided for @rangeApartKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep my choice'**
+  String get rangeApartKeep;
 
   /// No description provided for @rangeDone.
   ///
@@ -10843,6 +10861,30 @@ abstract class AppLocalizations {
   /// **'{filter, select, none{As it is} warm{Warm} cool{Cool} vivid{Vivid} soft{Soft} mono{Black and white} other{}}'**
   String videoFilter(String filter);
 
+  /// No description provided for @videoCorner.
+  ///
+  /// In en, this message translates to:
+  /// **'Corner rounding'**
+  String get videoCorner;
+
+  /// No description provided for @videoDraftDeleteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The changes not yet made into a video will be lost.'**
+  String get videoDraftDeleteMessage;
+
+  /// No description provided for @videoDraftDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this draft?'**
+  String get videoDraftDeleteTitle;
+
+  /// No description provided for @videoDrafts.
+  ///
+  /// In en, this message translates to:
+  /// **'Drafts · hold one to delete it'**
+  String get videoDrafts;
+
   /// No description provided for @videoInner.
   ///
   /// In en, this message translates to:
@@ -11016,6 +11058,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove this text'**
   String get videoTextRemove;
+
+  /// No description provided for @videoLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading…'**
+  String get videoLoading;
+
+  /// No description provided for @videoLoadingPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading {percent}%'**
+  String videoLoadingPercent(String percent);
 
   /// No description provided for @videoOwnText.
   ///

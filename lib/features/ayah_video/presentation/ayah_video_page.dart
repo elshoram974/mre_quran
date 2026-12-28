@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../domain/video_sound.dart';
 import '../../../core/assets/app_assets.dart';
 import '../../../core/diagnostics/app_logger.dart';
 import '../../../core/l10n/l10n.dart';
@@ -25,19 +24,21 @@ import '../../settings/application/digits_provider.dart';
 import '../application/ayah_video_providers.dart';
 import '../application/video_editor.dart';
 import '../application/video_maker.dart';
-import '../domain/ayah_video.dart';
 import '../data/video_exporter.dart';
+import '../domain/made_video.dart';
+import '../domain/ayah_video.dart';
+import '../domain/video_sound.dart';
 import '../domain/video_timeline.dart';
 import 'video_art.dart';
 import 'video_ayahs_tab.dart';
-import 'video_framed.dart' as frame;
 import 'video_background_tab.dart';
+import 'video_framed.dart' as frame;
 import 'video_preview.dart';
 import 'video_sound_tab.dart';
 import 'video_style_tab.dart';
-import 'video_writing_tab.dart';
 import 'video_viewer_page.dart';
 import 'video_words.dart';
+import 'video_writing_tab.dart';
 
 enum _Tab { ayahs, background, sound, style, writing }
 
@@ -64,6 +65,12 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
 
   @override
   void dispose() {
+    // What waits to be kept is written as the screen goes.
+    _saving?.cancel();
+    // Without a picture: nothing is read from a screen on its way out.
+    if ((_draft, _unsaved) case (final id?, (final drafts, final design))) {
+      unawaited(drafts.keep(id, design));
+    }
     _art?.dispose();
     super.dispose();
   }
@@ -143,6 +150,49 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
   /// clips is kept with their copies, so it no longer equals what made it.
   final Map<AyahVideoDesign, String> _madeFrom = {};
 
+  /// The draft this screen's changes are kept in; none until the first.
+  late String? _draft =
+      widget.start.madeId != null && isDraftId(widget.start.madeId!)
+      ? widget.start.madeId
+      : null;
+  Timer? _saving;
+  (VideoDrafts, AyahVideoDesign)? _unsaved;
+
+  /// Keeps [design] once the changes pause.
+  void _keep(AyahVideoDesign design) {
+    final drafts = ref.read(videoDraftsProvider.notifier);
+    final id = _draft ??= 'draft-${DateTime.now().microsecondsSinceEpoch}';
+    _unsaved = (drafts, design);
+    _saving?.cancel();
+    _saving = Timer(AppTokens.draftPause, () => _write(id));
+  }
+
+  Future<void> _write(String id) async {
+    final unsaved = _unsaved;
+    if (unsaved == null) return;
+    _unsaved = null;
+    final (drafts, design) = unsaved;
+    try {
+      Uint8List? still;
+      // Its picture, while there is one to take.
+      if (mounted && _art != null) {
+        final own = _art!.copy();
+        try {
+          still = await _ArtPictures(
+            own,
+            design.scene,
+            ref.read(videoExporterProvider).filmFrame,
+          ).cover();
+        } finally {
+          own.dispose();
+        }
+      }
+      await drafts.keep(id, design, still: still);
+    } on Object catch (error, stack) {
+      AppLogger.recovered(error, stack, 'A draft could not be kept');
+    }
+  }
+
   /// Whether the preview has the whole screen. It is the same preview there,
   /// and goes on playing.
   bool _full = false;
@@ -184,6 +234,15 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
               );
       if (made == null) return;
       _madeFrom[design] = made.id;
+      // Made now: it is a video, no longer a draft.
+      if (_draft case final id?) {
+        _saving?.cancel();
+        _unsaved = null;
+        _draft = null;
+        if (mounted) {
+          await ref.read(videoDraftsProvider.notifier).delete(id);
+        }
+      }
       if (!save) {
         await sharer.shareVideo(made.path);
       } else if (mounted) {
@@ -201,6 +260,11 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final digits = ref.watch(displayDigitsFormatterProvider);
+    // What the person changes is kept, made or not.
+    ref.listen(videoEditorProvider(widget.start), (before, now) {
+      final (was, design) = (before?.value, now.value);
+      if (was != null && design != null && was != design) _keep(design);
+    });
     final design = ref.watch(videoEditorProvider(widget.start)).value;
     if (design == null) {
       return AppPageScaffold(
@@ -212,20 +276,18 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
     final texts = ref
         .watch(editionTextsProvider(MushafEditions.byId(design.editionId)!))
         .value;
-    final timeline = ref.watch(
-      videoTimelineProvider(
-        VideoSpeech(
-          editionId: design.editionId,
-          reciterId: design.reciterId,
-          range: design.range,
-          firstWord: design.firstWord,
-          lastWord: design.lastWord,
-        ),
-      ),
+    final speech = VideoSpeech(
+      editionId: design.editionId,
+      reciterId: design.reciterId,
+      range: design.range,
+      firstWord: design.firstWord,
+      lastWord: design.lastWord,
     );
-    final art = texts != null && timeline.hasValue && !timeline.isLoading
-        ? _draw(design, timeline.value!, texts)
+    final soFar = ref.watch(videoSoFarProvider(speech));
+    final art = texts != null && soFar.timeline != null
+        ? _draw(design, soFar.timeline!, texts)
         : null;
+    final voiceWhole = soFar.of > 0 && soFar.got == soFar.of;
     final film = switch (design.scene) {
       OfferedScene(:final id) => ref.watch(backgroundFilmProvider(id)),
       // The person's clips are already on the phone.
@@ -234,10 +296,18 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
     // Null while one of them is still being unpacked.
     final sounds = ref.watch(natureSoundsProvider(design));
     final making = ref.watch(videoMakerProvider);
-    final voiceFailed = timeline.hasError && !timeline.isLoading;
+    final voiceFailed = soFar.failed;
     final filmFailed = film.hasError && !film.isLoading;
     final ready =
-        art != null && film.hasValue && !film.isLoading && sounds != null;
+        art != null &&
+        voiceWhole &&
+        film.hasValue &&
+        !film.isLoading &&
+        sounds != null;
+    // By ayahs where there are several, else by what of the recording came.
+    final loaded = soFar.got > 0 && soFar.of > 1
+        ? soFar.got / soFar.of
+        : ref.watch(videoFetchedProvider);
 
     final preview = VideoPreview(
       key: _preview,
@@ -253,7 +323,9 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
       art: art,
       sounds: sounds ?? const [],
       filmGain: VideoSound.filmGainOf(design.filmSound, design.sounds),
-      waiting: timeline.isLoading || film.isLoading,
+      waiting: !voiceWhole && !voiceFailed || film.isLoading,
+      more: !voiceWhole,
+      loaded: loaded,
       making: making != null,
       framing: design.framing,
       onView: (clip, view) => ref
@@ -315,7 +387,7 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
         ),
       ],
     );
-    final length = art == null
+    final length = art == null || !voiceWhole
         ? null
         : Duration(milliseconds: art.timeline.totalMs);
     final foot = making != null

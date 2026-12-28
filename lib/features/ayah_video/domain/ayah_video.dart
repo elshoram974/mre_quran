@@ -166,6 +166,7 @@ class AyahVideoDesign {
     this.shape = VideoShape.tall,
     this.border = VideoBorder.none,
     this.inner = VideoFrames.inner,
+    this.corner = VideoFrames.corner,
     this.borderColour = VideoFrames.colour,
     this.wordsPlace = 0,
     this.filter = VideoFilter.none,
@@ -208,6 +209,7 @@ class AyahVideoDesign {
         border:
             VideoBorder.values.asNameMap()[json['border']] ?? VideoBorder.none,
         inner: (json['inner'] as num?)?.toDouble() ?? VideoFrames.inner,
+        corner: (json['corner'] as num?)?.toDouble() ?? VideoFrames.corner,
         borderColour: json['borderColour'] as int? ?? VideoFrames.colour,
         wordsPlace: (json['wordsPlace'] as num?)?.toDouble() ?? 0,
         filter:
@@ -284,6 +286,9 @@ class AyahVideoDesign {
   /// How much of the room it takes inside a [border].
   final double inner;
 
+  /// How round the corners inside a [border] are, of the video's shorter side.
+  final double corner;
+
   /// The colour of a [VideoBorder.custom] border, as an ARGB number.
   final int borderColour;
 
@@ -300,6 +305,7 @@ class AyahVideoDesign {
     border: border,
     inner: inner,
     colour: borderColour,
+    corner: corner,
     filter: filter,
   );
 
@@ -318,6 +324,7 @@ class AyahVideoDesign {
     shape: VideoShape.tall,
     border: VideoBorder.none,
     inner: VideoFrames.inner,
+    corner: VideoFrames.corner,
     borderColour: VideoFrames.colour,
     wordsPlace: 0,
     filter: VideoFilter.none,
@@ -341,6 +348,7 @@ class AyahVideoDesign {
     VideoShape? shape,
     VideoBorder? border,
     double? inner,
+    double? corner,
     int? borderColour,
     double? wordsPlace,
     VideoFilter? filter,
@@ -368,6 +376,7 @@ class AyahVideoDesign {
       shape: shape ?? this.shape,
       border: border ?? this.border,
       inner: inner ?? this.inner,
+      corner: corner ?? this.corner,
       borderColour: borderColour ?? this.borderColour,
       wordsPlace: wordsPlace ?? this.wordsPlace,
       filter: filter ?? this.filter,
@@ -394,6 +403,7 @@ class AyahVideoDesign {
     'shape': shape.name,
     'border': border.name,
     'inner': inner,
+    'corner': corner,
     'borderColour': borderColour,
     'wordsPlace': wordsPlace,
     'filter': filter.name,
