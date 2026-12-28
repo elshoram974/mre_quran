@@ -6719,6 +6719,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get timelineDone => 'Done';
 
   @override
+  String get videoBackgroundWatch => 'Watch';
+
+  @override
+  String get videoBackgroundDeleteTitle => 'Delete this background?';
+
+  @override
   String get videoZoom => 'Zoom';
 
   @override

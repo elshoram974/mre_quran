@@ -1,5 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../../app/router.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
@@ -73,6 +78,16 @@ class VideoAyahsTab extends ConsumerWidget {
           const SizedBox(height: AppTokens.spaceLarge),
           AppSectionHeader(title: l10n.videoRecent),
           MadeVideosStrip(videos: made),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton.icon(
+              key: const ValueKey('videoStorageLink'),
+              onPressed: () =>
+                  unawaited(context.push(AppRoute.recitationStorage.path)),
+              icon: const Icon(Icons.folder_outlined),
+              label: Text(l10n.recStorageLink),
+            ),
+          ),
         ],
       ],
     );

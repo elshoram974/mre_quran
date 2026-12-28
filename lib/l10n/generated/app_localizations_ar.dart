@@ -6703,6 +6703,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get timelineDone => 'تم';
 
   @override
+  String get videoBackgroundWatch => 'مشاهدة';
+
+  @override
+  String get videoBackgroundDeleteTitle => 'حذف هذه الخلفية؟';
+
+  @override
   String get videoZoom => 'التكبير';
 
   @override

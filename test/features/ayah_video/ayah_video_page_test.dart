@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/features/ayah_video/application/ayah_video_providers.dart';
+import 'package:mre_quran/features/ayah_video/application/video_editor.dart';
 import 'package:mre_quran/features/ayah_video/application/video_matches.dart';
 import 'package:mre_quran/features/ayah_video/domain/ayah_video.dart';
 import 'package:mre_quran/features/ayah_video/domain/video_sound.dart';
@@ -244,6 +245,49 @@ void main() {
     await tester.tap(find.text('حذف').last);
     await app.until(() => find.textContaining('النمل').evaluate().isEmpty);
     expect(find.textContaining('النمل'), findsNothing);
+  });
+
+  testWidgets('a downloaded background is listed, and deleted once sure', (
+    tester,
+  ) async {
+    final folder = Directory.systemTemp.createTempSync('ayah_video');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final file = File(
+      '${folder.path}/ayah_video_backgrounds/canyon_rain-4825d37f18ba.mp4',
+    )..createSync(recursive: true);
+    file.writeAsBytesSync(List.filled(4000, 1));
+    final app = await pumpAyahVideo(
+      tester,
+      folder: folder,
+      home: const Scaffold(
+        body: SingleChildScrollView(child: VideoStorageSection()),
+      ),
+    );
+    final tile = find.byKey(const ValueKey('videoBackgroundSaved-canyon_rain'));
+    await app.until(() => tile.evaluate().isNotEmpty);
+    // Chosen from here, it is what the next video is over.
+    app.container
+        .read(nextVideoBackgroundProvider.notifier)
+        .pick('canyon_rain');
+    final other = videoEditorProvider(app.start);
+    final held = app.container.listen(other, (_, _) {});
+    await app.until(() => app.container.read(other).hasValue);
+    expect(
+      app.container.read(other).value!.scene,
+      const OfferedScene('canyon_rain'),
+    );
+    held.close();
+    await tester.tap(tile);
+    await app.settle(6);
+    expect(find.text('مشاهدة'), findsOneWidget);
+    expect(find.text('استخدم هذه الخلفية'), findsOneWidget);
+    await tester.tap(find.text('حذف'));
+    await app.settle(6);
+    expect(file.existsSync(), isTrue);
+    await tester.tap(find.text('حذف').last);
+    await app.until(() => !file.existsSync());
+    await app.until(() => tile.evaluate().isEmpty);
+    expect(tile, findsNothing);
   });
 
   for (final (name, size, locale, scale) in [

@@ -1,5 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../../app/router.dart';
 
 import '../../../core/assets/app_assets.dart';
 import '../../../core/l10n/l10n.dart';
@@ -223,6 +228,22 @@ class _Backgrounds extends ConsumerWidget {
               icon: Icons.play_circle_outline_rounded,
               title: context.l10n.videoBrowse,
               onTap: () => watch(chosen ?? all.first.id),
+            ),
+          ),
+        // Where those downloaded are kept, used and deleted.
+        if (ref.watch(downloadedBackgroundsProvider).value?.ids.isNotEmpty ??
+            false)
+          Padding(
+            padding: gutter,
+            child: TextButton.icon(
+              key: const ValueKey('videoStorageLink'),
+              onPressed: () {
+                final router = GoRouter.of(context);
+                Navigator.of(context).pop();
+                unawaited(router.push(AppRoute.recitationStorage.path));
+              },
+              icon: const Icon(Icons.folder_outlined),
+              label: Text(context.l10n.recStorageLink),
             ),
           ),
         Expanded(

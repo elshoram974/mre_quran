@@ -3397,6 +3397,8 @@
   "timelineCopy": "تكرار",
   "timelineDelete": "حذف",
   "timelineDone": "تم",
+  "videoBackgroundWatch": "مشاهدة",
+  "videoBackgroundDeleteTitle": "حذف هذه الخلفية؟",
   "videoZoom": "التكبير",
   "videoFilterTitle": "فلتر الألوان",
   "videoFilter": "{filter, select, none{كما هي} warm{دافئ} cool{بارد} vivid{زاهي} soft{هادئ} mono{أبيض وأسود} other{}}",

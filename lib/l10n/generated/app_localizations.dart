@@ -10933,6 +10933,18 @@ abstract class AppLocalizations {
   /// **'Done'**
   String get timelineDone;
 
+  /// No description provided for @videoBackgroundWatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch'**
+  String get videoBackgroundWatch;
+
+  /// No description provided for @videoBackgroundDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this background?'**
+  String get videoBackgroundDeleteTitle;
+
   /// No description provided for @videoZoom.
   ///
   /// In en, this message translates to:
