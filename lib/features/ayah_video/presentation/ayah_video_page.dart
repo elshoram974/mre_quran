@@ -501,19 +501,6 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
-              // Too long for a status or a short: sent in parts.
-              if (ready && art.timeline.totalMs > videoPartSeconds.first * 1000)
-                TextButton.icon(
-                  key: const ValueKey('videoSplit'),
-                  onPressed: () => _split(
-                    design: design,
-                    art: art,
-                    background: film.value!,
-                    sounds: sounds,
-                  ),
-                  icon: const Icon(Icons.content_cut_rounded),
-                  label: Text(l10n.videoSplit),
-                ),
               Row(
                 spacing: AppTokens.spaceSmall,
                 children: [
@@ -541,6 +528,24 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
                       ),
                     ),
                   ),
+                  // Too long for a status or a short: sent in parts.
+                  if (ready &&
+                      art.timeline.totalMs > videoPartSeconds.first * 1000)
+                    IconButton.filledTonal(
+                      key: const ValueKey('videoSplit'),
+                      tooltip: l10n.videoSplit,
+                      constraints: const BoxConstraints(
+                        minWidth: AppTokens.playButton,
+                        minHeight: AppTokens.playButton,
+                      ),
+                      onPressed: () => _split(
+                        design: design,
+                        art: art,
+                        background: film.value!,
+                        sounds: sounds,
+                      ),
+                      icon: const Icon(Icons.content_cut_rounded),
+                    ),
                   IconButton.filledTonal(
                     key: const ValueKey('videoSaveNew'),
                     tooltip: l10n.videoSaveToPhone,
