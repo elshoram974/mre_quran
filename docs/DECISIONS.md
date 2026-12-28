@@ -4311,3 +4311,10 @@ The owner's requests.
 - A change or a timed text is a picture or a colour laid over the video for a while (`LayerTime`), drawn by the
   preview, Kotlin and Swift by the same numbers. The recitation is the clock: nothing moves an ayah. A change shows the
   outgoing clip's last picture standing still, so only one film is ever decoded.
+
+## D-284: Sharing what is heard: a picture, a video or the sound
+
+- The full player has a share button. It opens the ayah sharing on the ayah heard when it is pressed, in the voice
+  reading it when that voice is of the Mushaf's reading; the ayahs can then be changed.
+- The sharing offers a picture, a video, or the sound alone: the ayahs' recordings joined into one MP4 sound by the
+  phone (`exportAudio`, Media3 and AVFoundation).

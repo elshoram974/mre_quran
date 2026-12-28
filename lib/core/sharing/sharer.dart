@@ -16,6 +16,9 @@ abstract interface class Sharer {
 
   /// Offers the MP4 film at [path] to the apps that take one.
   Future<void> shareVideo(String path);
+
+  /// Offers the MP4 sound at [path] to the apps that take one.
+  Future<void> shareAudio(String path);
 }
 
 /// A PNG picture to share and the file name it is sent under.
@@ -47,6 +50,11 @@ class PlatformSharer implements Sharer {
   @override
   Future<void> shareVideo(String path) => SharePlus.instance.share(
     ShareParams(files: [XFile(path, mimeType: 'video/mp4')]),
+  );
+
+  @override
+  Future<void> shareAudio(String path) => SharePlus.instance.share(
+    ShareParams(files: [XFile(path, mimeType: 'audio/mp4')]),
   );
 }
 

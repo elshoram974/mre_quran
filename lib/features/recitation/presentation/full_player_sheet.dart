@@ -3,6 +3,10 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../quran_text/domain/ayah_range.dart';
+import '../../quran_text/application/ayah_texts_provider.dart';
+import '../../mushaf/presentation/ayah_share_sheet.dart';
+import '../../mushaf/application/svg_page_providers.dart';
 import '../../../core/features/app_feature.dart';
 import '../../../core/features/features_provider.dart';
 import '../../../core/l10n/l10n.dart';
@@ -12,6 +16,7 @@ import '../../../core/widgets/app_sheet.dart';
 import '../../mushaf/presentation/show_recited.dart';
 import '../application/recitation_controller.dart';
 import '../application/recitation_providers.dart';
+import '../domain/qiraa.dart';
 import '../domain/recitation_item.dart';
 import '../domain/reciter.dart';
 import 'add_playing_to_playlist.dart';
@@ -439,6 +444,7 @@ class _Controls extends ConsumerWidget {
                   onPressed: () => showSleepTimerSheet(context),
                   icon: const Icon(Icons.bedtime_outlined),
                 ),
+              const _ShareHeard(),
               IconButton(
                 tooltip: l10n.recBarStop,
                 style: IconButton.styleFrom(
@@ -451,6 +457,44 @@ class _Controls extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Shares what is being heard: the ayah it is at now, in the voice reading it.
+class _ShareHeard extends ConsumerWidget {
+  const _ShareHeard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ayah = ref.watch(currentAyahProvider);
+    final edition = ref.watch(printedEditionProvider);
+    final texts = ref.watch(editionTextsProvider(edition)).value;
+    return IconButton(
+      key: const ValueKey('playerShare'),
+      tooltip: context.l10n.playerShare,
+      style: IconButton.styleFrom(
+        minimumSize: const Size.square(AppTokens.minTarget),
+      ),
+      onPressed: ayah == null || texts == null
+          ? null
+          : () {
+              // Taken as it is pressed: the voice goes on while one chooses.
+              final reciter = ref
+                  .read(recitationControllerProvider)
+                  .item
+                  ?.reciter;
+              showAyahShare(
+                context,
+                texts,
+                AyahRange.single(ayah),
+                // A voice of another reading recites other words.
+                reciterId: reciter?.qiraaId == Qiraa.forEdition(edition.id)?.id
+                    ? reciter?.id
+                    : null,
+              );
+            },
+      icon: const Icon(Icons.ios_share_outlined),
     );
   }
 }

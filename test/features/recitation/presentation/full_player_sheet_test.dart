@@ -551,7 +551,7 @@ void main() {
       testWidgets('$name, $mode: 48 dp targets, no overflow', (tester) async {
         await _open(tester, size: size, theme: theme, textScale: scale);
         final buttons = _buttons(tester).toList();
-        expect(buttons, hasLength(9));
+        expect(buttons, hasLength(10));
         for (final element in buttons) {
           final box = tester.getSize(
             find.byElementPredicate((e) => e == element),

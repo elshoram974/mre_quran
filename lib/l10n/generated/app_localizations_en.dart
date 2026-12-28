@@ -7003,4 +7003,13 @@ class AppLocalizationsEn extends AppLocalizations {
     });
     return '$_temp0';
   }
+
+  @override
+  String get shareImageShort => 'Image';
+
+  @override
+  String get shareAudioShort => 'Audio';
+
+  @override
+  String get playerShare => 'Share what you hear';
 }

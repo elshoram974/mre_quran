@@ -348,6 +348,30 @@ class AyahVideoExporter(private val context: Context) {
         })
     }
 
+    /** Writes what [voices] say, one after another, as sound alone; [done] gets null, or what went wrong. */
+    fun exportAudio(voices: List<VideoVoicePart>, output: String, done: (ExportException?) -> Unit) {
+        cancel()
+        val items = voices.map {
+            EditedMediaItem.Builder(
+                MediaItem.Builder().setUri(Uri.fromFile(File(it.path)))
+                    .setClippingConfiguration(clip(it.startMs, it.endMs)).build(),
+            ).setRemoveVideo(true).build()
+        }
+        val transformer = Transformer.Builder(context).setAudioMimeType(MimeTypes.AUDIO_AAC)
+            .addListener(object : Transformer.Listener {
+                override fun onCompleted(composition: Composition, result: ExportResult) = finish(null)
+                override fun onError(composition: Composition, result: ExportResult, error: ExportException) =
+                    finish(error)
+
+                private fun finish(error: ExportException?) {
+                    running = null
+                    done(error)
+                }
+            }).build()
+        running = transformer
+        transformer.start(Composition.Builder(listOf(EditedMediaItemSequence(items))).build(), output)
+    }
+
     /** What kind of picture the file holds, whatever its name says; without it the Transformer takes it for a film. */
     private fun pictureType(path: String): String? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

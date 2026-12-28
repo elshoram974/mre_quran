@@ -16,9 +16,12 @@ import '../../../app/router.dart';
 import '../../../core/diagnostics/app_logger.dart';
 import '../../../core/features/app_feature.dart';
 import '../../../core/features/features_provider.dart';
+import '../../ayah_video/application/ayah_sound.dart';
 import '../../ayah_video/application/ayah_video_providers.dart';
 import '../../ayah_video/application/video_editor.dart';
 import '../application/svg_page_providers.dart';
+import '../../recitation/application/recitation_providers.dart';
+import '../../recitation/domain/qiraa.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/config/store_links.dart';
 import '../../../core/sharing/app_share_text.dart';
@@ -39,15 +42,21 @@ import '../../settings/application/settings_provider.dart';
 
 /// Opens the sharing of [initial]: choose from which ayah to which, across
 /// surahs if wanted, see the pictures as they will be sent, then copy, send
-/// as text, or send as pictures.
+/// as text, send as pictures, as a video, or as the sound alone. [reciterId]
+/// is who is being listened to, when the sharing is of what is heard.
 Future<void> showAyahShare(
   BuildContext context,
   AyahTexts text,
-  AyahRange initial,
-) => AppSheet.showFilling<void>(
+  AyahRange initial, {
+  String? reciterId,
+}) => AppSheet.showFilling<void>(
   context: context,
-  builder: (_, scroll) =>
-      AyahShareSheet(text: text, initial: initial, scroll: scroll),
+  builder: (_, scroll) => AyahShareSheet(
+    text: text,
+    initial: initial,
+    reciterId: reciterId,
+    scroll: scroll,
+  ),
 );
 
 /// The body of the sharing sheet.
@@ -58,7 +67,11 @@ class AyahShareSheet extends ConsumerStatefulWidget {
     required this.text,
     required this.initial,
     required this.scroll,
+    this.reciterId,
   });
+
+  /// Who recites them in a video or as sound; the person's own when null.
+  final String? reciterId;
 
   /// The reading's text.
   final AyahTexts text;
@@ -176,10 +189,31 @@ class _AyahShareSheetState extends ConsumerState<AyahShareSheet> {
         ayahVideoLocation(
           editionId: ref.read(printedEditionProvider).id,
           range: range,
+          reciterId: widget.reciterId,
         ),
       ),
     );
   }
+
+  Future<void> _shareAudio() => _run(() async {
+    final edition = ref.read(printedEditionProvider).id;
+    final path = await ref
+        .read(ayahSoundProvider)
+        .make(
+          editionId: edition,
+          reciterId:
+              widget.reciterId ??
+              ref
+                  .read(
+                    reciterOfQiraaProvider(
+                      Qiraa.forEdition(edition) ?? Qiraa.hafs,
+                    ),
+                  )
+                  .id,
+          range: _range,
+        );
+    await ref.read(sharerProvider).shareAudio(path);
+  });
 
   Future<void> _printImages() => _run(() async {
     final images = await _captureImages();
@@ -284,25 +318,49 @@ class _AyahShareSheetState extends ConsumerState<AyahShareSheet> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
+                  spacing: AppTokens.spaceSmall,
                   children: [
-                    Expanded(
-                      child: FilledButton.icon(
-                        onPressed: _busy ? null : _shareImages,
-                        icon: const Icon(Icons.image_outlined),
-                        label: Text(l10n.shareAsImage),
+                    // With the video and the sound beside it, each is named by
+                    // what is sent.
+                    for (final (key, icon, label, onPressed) in [
+                      (
+                        'shareImage',
+                        Icons.image_outlined,
+                        video ? l10n.shareImageShort : l10n.shareAsImage,
+                        _shareImages,
                       ),
-                    ),
-                    if (video) ...[
-                      const SizedBox(width: AppTokens.spaceSmall),
+                      if (video) ...[
+                        (
+                          'shareVideo',
+                          Icons.movie_outlined,
+                          l10n.videoAction,
+                          _openVideo,
+                        ),
+                        (
+                          'shareAudio',
+                          Icons.graphic_eq_rounded,
+                          l10n.shareAudioShort,
+                          _shareAudio,
+                        ),
+                      ],
+                    ])
                       Expanded(
                         child: FilledButton.icon(
-                          key: const ValueKey('shareVideo'),
-                          onPressed: _busy ? null : _openVideo,
-                          icon: const Icon(Icons.movie_outlined),
-                          label: Text(l10n.videoAction),
+                          key: ValueKey(key),
+                          style: FilledButton.styleFrom(
+                            padding: const EdgeInsetsDirectional.symmetric(
+                              horizontal: AppTokens.spaceSmall,
+                            ),
+                          ),
+                          onPressed: _busy ? null : onPressed,
+                          icon: Icon(icon),
+                          label: Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ),
-                    ],
                   ],
                 ),
                 const SizedBox(height: AppTokens.spaceSmall),

@@ -32,6 +32,9 @@ class _RecordingSharer implements Sharer {
   Future<void> shareVideo(String path) async {}
 
   @override
+  Future<void> shareAudio(String path) async {}
+
+  @override
   Future<void> shareText(String text) async => texts.add(text);
 
   @override

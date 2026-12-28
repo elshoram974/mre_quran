@@ -318,6 +318,10 @@ final class AyahVideoChannel: NSObject {
         }
         self.closeLoop()
         self.export(video, result)
+      case "exportAudio":
+        let map = call.arguments as? [String: Any] ?? [:]
+        self.exportAudio(
+          map["voices"] as? [[String: Any]] ?? [], to: map["output"] as? String ?? "", result)
       case "cancel":
         self.session?.cancelExport()
         result(nil)
@@ -369,6 +373,43 @@ final class AyahVideoChannel: NSObject {
     DispatchQueue.global(qos: .userInitiated).async {
       do {
         let session = try Self.session(for: video)
+        DispatchQueue.main.async { self.run(session, result) }
+      } catch {
+        let code = (error as NSError).code
+        DispatchQueue.main.async {
+          result(FlutterError(code: "failed", message: "compose \(code)", details: nil))
+        }
+      }
+    }
+  }
+
+  /// Writes what `voices` say, one after another, as sound alone.
+  private func exportAudio(_ voices: [[String: Any]], to output: String, _ result: @escaping FlutterResult) {
+    session?.cancelExport()
+    DispatchQueue.global(qos: .userInitiated).async {
+      do {
+        let composition = AVMutableComposition()
+        guard
+          let heard = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid),
+          let session = AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetAppleM4A)
+        else { throw NSError(domain: "AyahVideo", code: 2) }
+        var at = CMTime.zero
+        for voice in voices {
+          guard let path = voice["path"] as? String, let start = (voice["startMs"] as? NSNumber)?.doubleValue,
+            let end = (voice["endMs"] as? NSNumber)?.doubleValue,
+            let track = AVURLAsset(
+              url: URL(fileURLWithPath: path), options: [AVURLAssetPreferPreciseDurationAndTimingKey: true]
+            ).tracks(withMediaType: .audio).first
+          else { throw NSError(domain: "AyahVideo", code: 3) }
+          let range = CMTimeRange(start: Self.time(start), end: Self.time(end)).intersection(track.timeRange)
+          if range.duration > .zero {
+            try heard.insertTimeRange(range, of: track, at: at)
+            at = at + range.duration
+          }
+        }
+        try? FileManager.default.removeItem(atPath: output)
+        session.outputURL = URL(fileURLWithPath: output)
+        session.outputFileType = .m4a
         DispatchQueue.main.async { self.run(session, result) }
       } catch {
         let code = (error as NSError).code

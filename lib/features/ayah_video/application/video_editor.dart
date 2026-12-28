@@ -14,9 +14,14 @@ import '../domain/video_background.dart';
 import 'ayah_video_providers.dart';
 import 'video_matches.dart';
 
-/// What the editor opens on: ayahs of a Mushaf, or a video made before
-/// ([madeId]).
-typedef VideoStart = ({String editionId, AyahRange range, String? madeId});
+/// What the editor opens on: ayahs of a Mushaf, recited by [reciterId] when
+/// one is being listened to, or a video made before ([madeId]).
+typedef VideoStart = ({
+  String editionId,
+  AyahRange range,
+  String? madeId,
+  String? reciterId,
+});
 
 /// The most ayahs in one video: enough for a surah such as Ya-Sin or
 /// Al-Kahf to be given whole.
@@ -95,7 +100,7 @@ class VideoEditor extends AsyncNotifier<AyahVideoDesign> {
     return AyahVideoDesign(
       editionId: start.editionId,
       range: start.range,
-      reciterId: ref.read(reciterOfQiraaProvider(qiraa)).id,
+      reciterId: start.reciterId ?? ref.read(reciterOfQiraaProvider(qiraa)).id,
       scene: OfferedScene(
         openingBackground(all, matches: matches, here: here.ids).id,
       ),

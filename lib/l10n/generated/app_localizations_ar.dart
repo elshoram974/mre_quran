@@ -6985,4 +6985,13 @@ class AppLocalizationsAr extends AppLocalizations {
     });
     return '$_temp0';
   }
+
+  @override
+  String get shareImageShort => 'صورة';
+
+  @override
+  String get shareAudioShort => 'صوت';
+
+  @override
+  String get playerShare => 'مشاركة ما تسمعه';
 }

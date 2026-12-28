@@ -110,6 +110,10 @@ abstract interface class VideoExporter {
   /// Stops the video being made.
   Future<void> cancel();
 
+  /// Writes what [voices] say, one after another, as an MP4 sound at [output].
+  /// Throws a [VideoExportException] when it could not.
+  Future<void> exportAudio(List<VoicePart> voices, String output);
+
   /// Plays the film at [path] (a file, or an https address still on its
   /// way), from [startMs] to [endMs] (0: its end), for a `Texture`; the one
   /// playing before it stops. A background is silent and goes round; a video
@@ -271,6 +275,28 @@ class PlatformVideoExporter implements VideoExporter {
 
   @override
   Future<void> cancel() => _channel.invokeMethod<void>('cancel');
+
+  @override
+  Future<void> exportAudio(List<VoicePart> voices, String output) async {
+    try {
+      await _channel.invokeMethod<void>('exportAudio', {
+        'voices': [
+          for (final voice in voices)
+            {
+              'path': voice.path,
+              'startMs': voice.startMs,
+              'endMs': voice.endMs,
+            },
+        ],
+        'output': output,
+      });
+    } on PlatformException catch (error) {
+      throw VideoExportException(
+        '${error.message}',
+        cancelled: error.code == 'cancelled',
+      );
+    }
+  }
 
   @override
   Future<VideoLoop> openLoop(

@@ -54,6 +54,7 @@ class AyahVideoChannel(
                 finish { it.error("cancelled", null, null) }
                 result.success(null)
             }
+            "exportAudio" -> exportAudio(call.arguments as Map<*, *>, result)
             "openLoop" -> openLoop(call.arguments as Map<*, *>, result)
             "filmLength" -> read(result) { FilmReader.length(call.arguments as String) }
             "filmFrame" -> read(result) {
@@ -95,6 +96,26 @@ class AyahVideoChannel(
         export = result
         try {
             exporter.export(AyahVideo.from(map), { channel.invokeMethod("progress", it) }) { error ->
+                finish {
+                    if (error == null) it.success(null) else it.error("failed", error.errorCodeName, Build.MODEL)
+                }
+            }
+        } catch (error: RuntimeException) {
+            exporter.cancel()
+            finish { it.error("failed", error.javaClass.simpleName, Build.MODEL) }
+        }
+    }
+
+    private fun exportAudio(map: Map<*, *>, result: MethodChannel.Result) {
+        finish { it.error("cancelled", null, null) }
+        export = result
+        try {
+            val voices = (map["voices"] as List<*>).map { it as Map<*, *> }.map {
+                VideoVoicePart(
+                    it["path"] as String, (it["startMs"] as Number).toLong(), (it["endMs"] as Number).toLong(),
+                )
+            }
+            exporter.exportAudio(voices, map["output"] as String) { error ->
                 finish {
                     if (error == null) it.success(null) else it.error("failed", error.errorCodeName, Build.MODEL)
                 }

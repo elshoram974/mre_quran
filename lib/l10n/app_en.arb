@@ -4411,5 +4411,8 @@
   "transitionTitle": "Transition",
   "transitionAll": "Use it everywhere",
   "videoTransition": "{kind, select, cut{Cut} fade{Fade} black{Through black} white{White flash} slide{Slide} zoom{Zoom} other{}}",
-  "@videoTransition": {"placeholders": {"kind": {"type": "String"}}}
+  "@videoTransition": {"placeholders": {"kind": {"type": "String"}}},
+  "shareImageShort": "Image",
+  "shareAudioShort": "Audio",
+  "playerShare": "Share what you hear"
 }

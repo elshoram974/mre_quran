@@ -3466,5 +3466,8 @@
   "timelineTextHint": "اسحب الكلام لتغيير وقت ظهوره، واسحب طرفيه لمدته.",
   "transitionTitle": "الانتقال",
   "transitionAll": "طبّقه على الكل",
-  "videoTransition": "{kind, select, cut{مباشر} fade{تلاشٍ} black{عبر الأسود} white{ومضة بيضاء} slide{انزلاق} zoom{تكبير} other{}}"
+  "videoTransition": "{kind, select, cut{مباشر} fade{تلاشٍ} black{عبر الأسود} white{ومضة بيضاء} slide{انزلاق} zoom{تكبير} other{}}",
+  "shareImageShort": "صورة",
+  "shareAudioShort": "صوت",
+  "playerShare": "مشاركة ما تسمعه"
 }

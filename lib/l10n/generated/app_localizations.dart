@@ -11304,6 +11304,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{kind, select, cut{Cut} fade{Fade} black{Through black} white{White flash} slide{Slide} zoom{Zoom} other{}}'**
   String videoTransition(String kind);
+
+  /// No description provided for @shareImageShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Image'**
+  String get shareImageShort;
+
+  /// No description provided for @shareAudioShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio'**
+  String get shareAudioShort;
+
+  /// No description provided for @playerShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share what you hear'**
+  String get playerShare;
 }
 
 class _AppLocalizationsDelegate

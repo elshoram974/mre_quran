@@ -701,11 +701,13 @@ class _ShellBranchesState extends State<_ShellBranches> {
 }
 
 /// Where the editor of an ayah video opens on [range] of the Mushaf with id
-/// [editionId], or on the video made before with id [madeId].
+/// [editionId], recited by [reciterId] when given, or on the video made before
+/// with id [madeId].
 String ayahVideoLocation({
   required String editionId,
   required AyahRange range,
   String? madeId,
+  String? reciterId,
 }) {
   String at(AyahRef ayah) => '${ayah.surah}:${ayah.ayah}';
   return Uri(
@@ -715,6 +717,7 @@ String ayahVideoLocation({
       'from': at(range.start),
       'to': at(range.end),
       'made': ?madeId,
+      'reciter': ?reciterId,
     },
   ).toString();
 }
@@ -745,6 +748,7 @@ VideoStart? _videoStart(Uri uri) {
     editionId: edition.id,
     range: AyahRange(from, to),
     madeId: uri.queryParameters['made'],
+    reciterId: uri.queryParameters['reciter'],
   );
 }
 

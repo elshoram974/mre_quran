@@ -128,6 +128,13 @@ class FakeVideoExporter implements VideoExporter {
   Future<int?> filmLength(String path) async => 8000;
 
   @override
+  Future<void> exportAudio(List<VoicePart> voices, String output) async =>
+      heard.add((voices: voices, output: output));
+
+  /// What was made into sound.
+  final List<({List<VoicePart> voices, String output})> heard = [];
+
+  @override
   Future<Uint8List?> filmFrame(String path, int ms, {int? side}) async => null;
 }
 
@@ -196,9 +203,13 @@ class FakePreviewSound implements PreviewSound {
 /// A share sheet that remembers the films it was given.
 class FakeVideoSharer implements Sharer {
   final List<String> videos = [];
+  final List<String> sounds = <String>[];
 
   @override
   Future<void> shareVideo(String path) async => videos.add(path);
+
+  @override
+  Future<void> shareAudio(String path) async => sounds.add(path);
 
   @override
   Future<void> shareText(String text) async {}
@@ -266,7 +277,12 @@ Future<AyahVideoHarness> pumpAyahVideo(
   final place = folder ?? Directory.systemTemp.createTempSync('ayah_video');
   if (folder == null) addTearDown(() => place.deleteSync(recursive: true));
   Future<Directory> where() async => place;
-  final start = (editionId: MushafEditions.hafs.id, range: range, madeId: null);
+  final start = (
+    editionId: MushafEditions.hafs.id,
+    range: range,
+    madeId: null,
+    reciterId: null,
+  );
   final container = ProviderContainer(
     overrides: [
       recitationEngineProvider.overrideWithValue(FakeRecitationEngine()),

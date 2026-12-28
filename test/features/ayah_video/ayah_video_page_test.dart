@@ -243,6 +243,45 @@ void main() {
     expect(find.textContaining('النمل'), findsNothing);
   });
 
+  for (final (name, size, locale, scale) in [
+    ('compact Arabic, large text', const Size(360, 640), 'ar', 2.0),
+    ('English', const Size(390, 844), 'en', 1.0),
+  ]) {
+    testWidgets('the ayahs are shared as sound: $name', (tester) async {
+      final app = await pumpAyahVideo(
+        tester,
+        size: size,
+        locale: Locale(locale),
+        textScale: scale,
+        home: Consumer(
+          builder: (context, ref, _) => Scaffold(
+            body: TextButton(
+              onPressed: () async => showAyahShare(
+                context,
+                (await ref.read(
+                  editionTextsProvider(MushafEditions.hafs).future,
+                ))!,
+                const AyahRange.single(AyahRef(27, 88)),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await app.settle();
+      final button = find.byKey(const ValueKey('shareAudio'));
+      await tester.ensureVisible(button);
+      await tester.pump();
+      await tester.tap(button);
+      await app.until(() => app.sharer.sounds.isNotEmpty);
+      expect(app.exporter.heard.single.voices, isNotEmpty);
+      expect(app.sharer.sounds.single, app.exporter.heard.single.output);
+      expect(app.sharer.sounds.single, endsWith('quran-27-88-27-88.m4a'));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   for (final supported in [true, false]) {
     testWidgets('«فيديو» is offered where it can be made: $supported', (
       tester,
