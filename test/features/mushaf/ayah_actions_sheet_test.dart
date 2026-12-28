@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/core/l10n/l10n.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
@@ -12,6 +13,7 @@ import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
 import 'package:mre_quran/features/quran_text/application/quran_text_providers.dart';
 import 'package:mre_quran/features/quran_text/domain/ayah_texts.dart';
 import 'package:mre_quran/features/quran_text/domain/quran_text.dart';
+import 'package:mre_quran/features/recitation/application/recitation_controller.dart';
 import 'package:mre_quran/features/recitation/presentation/recitation_picker_sheet.dart';
 import 'package:mre_quran/l10n/generated/app_localizations.dart';
 
@@ -26,6 +28,7 @@ void main() {
     Size size = const Size(390, 844),
     double textScale = 1,
     VoidCallback? onSelectMore,
+    List<Override> overrides = const [],
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -38,6 +41,7 @@ void main() {
           FakeQuranMetadataSource(),
         ),
         quranTextSourceProvider.overrideWithValue(FakeQuranTextSource()),
+        ...overrides,
       ],
     );
     addTearDown(container.dispose);
@@ -71,6 +75,23 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
+  }
+
+  for (final (status, ayah, label) in [
+    (RecitationStatus.playing, const AyahRef(2, 255), 'إيقاف مؤقت'),
+    (RecitationStatus.paused, const AyahRef(2, 255), 'تابع'),
+    (RecitationStatus.playing, const AyahRef(2, 1), 'استمع من هنا'),
+  ]) {
+    testWidgets('with $status at $ayah the button says $label', (tester) async {
+      await open(
+        tester,
+        overrides: [
+          currentAyahProvider.overrideWithValue(ayah),
+          recitationControllerProvider.overrideWith(() => _Heard(status)),
+        ],
+      );
+      expect(find.text(label), findsOneWidget);
+    });
   }
 
   testWidgets('the pressed ayah floats above the sheet, on one line', (
@@ -202,4 +223,14 @@ void main() {
       expect(find.byType(AyahPreview), findsOneWidget);
     });
   }
+}
+
+/// A player standing at [status].
+class _Heard extends RecitationController {
+  _Heard(this.status);
+
+  final RecitationStatus status;
+
+  @override
+  RecitationState build() => RecitationState(status: status);
 }

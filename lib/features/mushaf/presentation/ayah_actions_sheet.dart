@@ -194,7 +194,22 @@ class _AyahActions extends ConsumerWidget {
     final toEnd = ref.watch(
       recitationPrefsProvider.select((p) => p.value?.continueToEnd ?? true),
     );
+    // What the button says follows what is being heard now.
+    final here = ref.watch(currentAyahProvider) == target;
+    final status = ref.watch(
+      recitationControllerProvider.select((state) => state.status),
+    );
+    final heard =
+        here &&
+        (status == RecitationStatus.playing ||
+            status == RecitationStatus.loading);
+    final held = here && status == RecitationStatus.paused;
+    // Something else is queued: this would take its place.
+    final elsewhere = !here && status != RecitationStatus.idle;
     void listen() {
+      // Pausing and going on keep the sheet: the person is still at it.
+      if (heard) return unawaited(player.pause());
+      if (held) return unawaited(player.resume());
       Navigator.of(context).pop();
       unawaited(toEnd ? player.playFromAyah(target) : player.playAyah(target));
     }
@@ -283,8 +298,15 @@ class _AyahActions extends ConsumerWidget {
             actions: [
               if (listening)
                 AppStripAction(
-                  icon: Icons.play_arrow_rounded,
-                  label: l10n.readerListenAction,
+                  icon: heard ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                  label: heard
+                      ? l10n.recBarPause
+                      : held
+                      ? l10n.playlistResume
+                      : elsewhere
+                      ? l10n.ayahListenFromHere
+                      : l10n.readerListenAction,
+                  selected: heard,
                   onTap: listen,
                 ),
               if (sharing)

@@ -3007,6 +3007,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playerFollowInMushaf => 'Follow in the Mushaf';
 
   @override
+  String get ayahListenFromHere => 'Listen from here';
+
+  @override
   String get readerListenAction => 'Listen';
 
   @override
@@ -6925,6 +6928,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'river': 'Running water',
       'crickets': 'Quiet night',
       'birds': 'Birds',
+      'breeze': 'Light breeze',
+      'wind': 'Wind',
+      'gale': 'Strong wind',
       'other': '',
     });
     return '$_temp0';

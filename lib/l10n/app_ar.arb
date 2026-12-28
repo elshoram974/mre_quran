@@ -1612,6 +1612,7 @@
   "readerListenFollow": "تابِع التلاوة",
   "readerFollowReciter": "تتبّع القارئ",
   "playerFollowInMushaf": "تابِع في المصحف",
+  "ayahListenFromHere": "استمع من هنا",
   "readerListenAction": "استمع",
   "selectAyahs": "تحديد أكثر من آية",
   "selectionHint": "اضغط على آخر آية تريدها، ولو في صفحة أخرى",

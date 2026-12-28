@@ -2996,6 +2996,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get playerFollowInMushaf => 'تابِع في المصحف';
 
   @override
+  String get ayahListenFromHere => 'استمع من هنا';
+
+  @override
   String get readerListenAction => 'استمع';
 
   @override
@@ -6907,6 +6910,9 @@ class AppLocalizationsAr extends AppLocalizations {
       'river': 'ماء جارٍ',
       'crickets': 'ليل هادئ',
       'birds': 'عصافير',
+      'breeze': 'ريح هادئة',
+      'wind': 'ريح متوسطة',
+      'gale': 'ريح قوية',
       'other': '',
     });
     return '$_temp0';

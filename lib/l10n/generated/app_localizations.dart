@@ -5067,6 +5067,12 @@ abstract class AppLocalizations {
   /// **'Follow in the Mushaf'**
   String get playerFollowInMushaf;
 
+  /// No description provided for @ayahListenFromHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen from here'**
+  String get ayahListenFromHere;
+
   /// No description provided for @readerListenAction.
   ///
   /// In en, this message translates to:
@@ -11212,7 +11218,7 @@ abstract class AppLocalizations {
   /// No description provided for @videoSound.
   ///
   /// In en, this message translates to:
-  /// **'{sound, select, thunder{Thunder and rain} rain{Rain} waves{Sea waves} river{Running water} crickets{Quiet night} birds{Birds} other{}}'**
+  /// **'{sound, select, thunder{Thunder and rain} rain{Rain} waves{Sea waves} river{Running water} crickets{Quiet night} birds{Birds} breeze{Light breeze} wind{Wind} gale{Strong wind} other{}}'**
   String videoSound(String sound);
 
   /// No description provided for @videoInk.
