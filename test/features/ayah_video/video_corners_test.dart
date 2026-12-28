@@ -28,7 +28,7 @@ void main() {
 
   test("a frame keeps its own corners, apart from the video's", () {
     final framed = design.copyWith(border: VideoBorder.glass, edge: .1);
-    expect(framed.framing.corner, VideoFrames.corner);
+    expect(framed.framing.corner, 0);
     expect(framed.framing.cut, isFalse);
   });
 }

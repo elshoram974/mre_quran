@@ -302,7 +302,7 @@ class VideoArt {
     shape: VideoShape.tall,
     border: VideoBorder.none,
     inner: VideoFrames.inner,
-    corner: VideoFrames.corner,
+    corner: 0,
     colour: VideoFrames.colour,
     filter: VideoFilter.none,
   );

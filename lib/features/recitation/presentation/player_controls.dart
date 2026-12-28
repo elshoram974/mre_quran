@@ -198,7 +198,7 @@ class PlayerSkipIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: Stack(
-      alignment: Alignment.center,
+      alignment: AlignmentDirectional.center,
       children: [
         Transform.flip(
           flipX: forward,
@@ -209,14 +209,32 @@ class PlayerSkipIcon extends StatelessWidget {
             textDirection: TextDirection.ltr,
           ),
         ),
-        Padding(
-          padding: const EdgeInsetsDirectional.only(top: AppTokens.spaceTiny),
-          child: Text(
-            label,
-            textScaler: TextScaler.noScaling,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-              fontSize: AppTokens.skipLabel,
+        // In the ring's own middle, which is below the glyph's: its arrow
+        // head takes the top. Scaled to it, so any number sits inside.
+        const SizedBox.square(dimension: AppTokens.skipIcon),
+        Positioned.fill(
+          child: Align(
+            alignment: const AlignmentDirectional(
+              0,
+              AppTokens.skipRingDrop / (1 - AppTokens.skipRingHeight),
+            ),
+            child: FractionallySizedBox(
+              widthFactor: AppTokens.skipRingWidth,
+              heightFactor: AppTokens.skipRingHeight,
+              child: FittedBox(
+                child: Text(
+                  label,
+                  textScaler: TextScaler.noScaling,
+                  textHeightBehavior: const TextHeightBehavior(
+                    leadingDistribution: TextLeadingDistribution.even,
+                  ),
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    height: 1,
+                    letterSpacing: 0,
+                  ),
+                ),
+              ),
             ),
           ),
         ),

@@ -242,8 +242,11 @@ abstract final class AppTokens {
   /// three.
   static const double largeTextScale = 1.3;
 
-  /// The number inside [skipIcon].
-  static const double skipLabel = 10;
+  /// The room for the number inside [skipIcon]'s ring, clear of its arrow head,
+  /// and how far below the glyph's middle it stands, each a share of the glyph.
+  static const double skipRingWidth = .4;
+  static const double skipRingHeight = .31;
+  static const double skipRingDrop = .1;
 
   /// The narrowest mini player that has room for «next» beside its words.
   static const double miniPlayerNextMinWidth = 300;

@@ -92,10 +92,8 @@ abstract final class VideoFrames {
   /// The colour a border of one's own starts from, as an ARGB number.
   static const int colour = 0xFF7A1F3D;
 
-  /// How round its corners are unless chosen, of the video's shorter side.
-  static const double corner = .045;
-
-  /// The roundest they may be made; 0 is square.
+  /// The roundest corners may be made, of the video's shorter side; 0, square,
+  /// is how they are unless chosen.
   static const double roundest = .2;
 
   /// How far the glass blurs, of the video's shorter side.

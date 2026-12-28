@@ -60,8 +60,8 @@ void main() {
             shape: shape,
             border: border,
             inner: VideoFrames.inner,
-            // With no border the video's own corners, square as set.
-            corner: border == VideoBorder.none ? 0 : VideoFrames.corner,
+            // Square as set, with a border or without.
+            corner: 0,
             colour: VideoFrames.colour,
             filter: VideoFilter.none,
           ));
