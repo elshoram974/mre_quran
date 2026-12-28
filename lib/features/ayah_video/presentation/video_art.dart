@@ -517,8 +517,15 @@ class VideoArt {
   }
 
   /// Paints the video but its background as it is [nowMs] in, on a canvas of
-  /// [size].
-  void paint(Canvas canvas, Size size, double nowMs, {bool allTexts = false}) {
+  /// [size]. Without [dimmed] the dark it comes in and goes out with is left
+  /// off, so what is stood on to be edited is seen.
+  void paint(
+    Canvas canvas,
+    Size size,
+    double nowMs, {
+    bool allTexts = false,
+    bool dimmed = true,
+  }) {
     canvas
       ..save()
       ..scale(size.width / _width);
@@ -538,7 +545,9 @@ class VideoArt {
       _paintText(canvas, text);
       if (alpha < 1) canvas.restore();
     }
-    final dark = VideoMotion.dark(nowMs, timeline.totalMs.toDouble());
+    final dark = dimmed
+        ? VideoMotion.dark(nowMs, timeline.totalMs.toDouble())
+        : 0.0;
     if (dark > 0) {
       canvas.drawRect(
         Rect.fromLTWH(0, 0, _width, _height),

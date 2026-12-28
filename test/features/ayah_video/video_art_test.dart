@@ -86,6 +86,26 @@ void main() {
     },
   );
 
+  test('standing at either end it is not dark, playing it is', () async {
+    final video = art();
+    Future<int> middle(double nowMs, {required bool dimmed}) async {
+      final recorder = ui.PictureRecorder();
+      final canvas = ui.Canvas(recorder)
+        ..drawColor(const ui.Color(0xFFFFFFFF), ui.BlendMode.src);
+      video.paint(canvas, const ui.Size(90, 160), nowMs, dimmed: dimmed);
+      final image = await recorder.endRecording().toImage(90, 160);
+      final pixels = (await image.toByteData())!;
+      // Near the edge, where no word is written.
+      return pixels.getUint8((80 * 90 + 1) * 4);
+    }
+
+    for (final nowMs in [0.0, 11500.0]) {
+      expect(await middle(nowMs, dimmed: true), 0);
+      expect(await middle(nowMs, dimmed: false), greaterThan(100));
+    }
+    video.dispose();
+  });
+
   test('at their largest, words keep inside every shape and border', () async {
     for (final shape in VideoShape.values) {
       for (final (border, place) in [

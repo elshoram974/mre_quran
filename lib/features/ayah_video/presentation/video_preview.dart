@@ -545,7 +545,12 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
                         label: art.timeline.words.join(' '),
                         child: RepaintBoundary(
                           child: CustomPaint(
-                            painter: _ArtPainter(art, _now, all: !_begun),
+                            painter: _ArtPainter(
+                              art,
+                              _now,
+                              all: !_begun,
+                              playing: _playing,
+                            ),
                           ),
                         ),
                       ),
@@ -902,19 +907,23 @@ class _ChangesState extends State<_Changes> {
 }
 
 class _ArtPainter extends CustomPainter {
-  _ArtPainter(this.art, this.now, {required this.all})
+  _ArtPainter(this.art, this.now, {required this.all, required this.playing})
     : super(repaint: Listenable.merge([now, art.written]));
 
   /// Whether every text is seen, whenever it is written for: before playing.
   final bool all;
+
+  /// Standing still, the dark of its start and end is not drawn.
+  final bool playing;
 
   final VideoArt art;
   final ValueNotifier<double> now;
 
   @override
   void paint(Canvas canvas, Size size) =>
-      art.paint(canvas, size, now.value, allTexts: all);
+      art.paint(canvas, size, now.value, allTexts: all, dimmed: playing);
 
   @override
-  bool shouldRepaint(_ArtPainter old) => old.art != art || old.all != all;
+  bool shouldRepaint(_ArtPainter old) =>
+      old.art != art || old.all != all || old.playing != playing;
 }
