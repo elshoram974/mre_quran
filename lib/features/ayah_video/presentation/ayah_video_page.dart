@@ -40,11 +40,12 @@ import 'video_framed.dart' as frame;
 import 'video_preview.dart';
 import 'video_sound_tab.dart';
 import 'video_style_tab.dart';
+import 'video_timeline_tab.dart';
 import 'video_viewer_page.dart';
 import 'video_words.dart';
 import 'video_writing_tab.dart';
 
-enum _Tab { ayahs, background, sound, style, writing }
+enum _Tab { ayahs, background, timeline, sound, style, writing }
 
 /// Puts a video of recited ayahs together: it opens ready to share, with the
 /// preview above and what can be changed under it.
@@ -64,6 +65,7 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
 
   /// Which written text is being changed.
   int _text = 0;
+  final VideoPlayhead _playhead = VideoPlayhead();
   VideoArt? _art;
   Object? _artOf;
 
@@ -76,6 +78,7 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
       unawaited(drafts.keep(id, design));
     }
     _art?.dispose();
+    _playhead.dispose();
     super.dispose();
   }
 
@@ -349,6 +352,7 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
       }),
       full: _full,
       onFull: () => setState(() => _full = !_full),
+      playhead: _playhead,
     );
     final start = widget.start;
     final controls = Column(
@@ -358,6 +362,7 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
           segments: {
             _Tab.ayahs: l10n.videoTabAyahs,
             _Tab.background: l10n.videoTabBackground,
+            _Tab.timeline: l10n.videoTabTimeline,
             _Tab.sound: l10n.videoTabSound,
             _Tab.style: l10n.videoTabStyle,
             _Tab.writing: l10n.videoTabWriting,
@@ -377,6 +382,16 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
               _Tab.background => VideoBackgroundTab(
                 start: start,
                 design: design,
+              ),
+              _Tab.timeline => VideoTimelineTab(
+                start: start,
+                design: design,
+                timeline: voiceWhole ? art?.timeline : null,
+                playhead: _playhead,
+                onText: (index) => setState(() {
+                  _tab = _Tab.writing;
+                  if (index != null) _text = index;
+                }),
               ),
               _Tab.sound => VideoSoundTab(start: start, design: design),
               _Tab.style => VideoStyleTab(start: start, design: design),

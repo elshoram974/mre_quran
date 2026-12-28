@@ -257,6 +257,14 @@ abstract final class AppTokens {
   /// How tall that tile is, with its length under it.
   static const double videoClipHeight = 140;
 
+  /// The tracks of the video's timeline: its ruler, its clips, a text or the
+  /// ayahs, the end of a block that is taken, and the mark between clips.
+  static const double timelineRuler = 18;
+  static const double timelineClips = 56;
+  static const double timelineText = 30;
+  static const double timelineHandle = 14;
+  static const double timelineJoint = 26;
+
   /// The line height of ayahs written with all their marks.
   static const double quranLineHeight = 1.9;
 

@@ -53,6 +53,7 @@ class VideoPreview extends ConsumerStatefulWidget {
     required this.onTextTap,
     required this.full,
     required this.onFull,
+    required this.playhead,
   });
 
   /// What is behind.
@@ -101,6 +102,9 @@ class VideoPreview extends ConsumerStatefulWidget {
 
   /// See [full].
   final VoidCallback onFull;
+
+  /// Where the video is, for the timeline, which also moves it.
+  final VideoPlayhead playhead;
 
   @override
   ConsumerState<VideoPreview> createState() => _VideoPreviewState();
@@ -173,6 +177,10 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
     // Listened to, not only read: a provider nobody listens to is let go after
     // a moment, and its player with it, and play would do nothing.
     _voice = ref.listenManual(previewSoundProvider, (_, _) {}).read();
+    _now.addListener(_tell);
+    widget.playhead._seek = (ms) {
+      if (widget.art != null) _seek(ms);
+    };
     _exporter = ref.read(videoExporterProvider);
     _changes = _voice.playingChanges.listen((playing) {
       if (!mounted || playing == _playing) return;
@@ -258,12 +266,25 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
   @override
   void dispose() {
     _asked++;
+    widget.playhead._seek = null;
     unawaited(_changes?.cancel());
     _ticker.dispose();
     _now.dispose();
     final loop = _loop;
     if (loop != null) _exporter.closeLoop(loop.texture).ignore();
     super.dispose();
+  }
+
+  /// Tells the timeline, after the frame where one is being built.
+  void _tell() {
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.playhead.value = _now.value;
+      });
+    } else {
+      widget.playhead.value = _now.value;
+    }
   }
 
   void _tick(Duration _) {
@@ -733,7 +754,16 @@ class VideoSceneStill extends StatelessWidget {
 class VideoClipStill extends ConsumerWidget {
   /// Creates the still of [clip], a film's as it is [atMs] in; its start
   /// when null.
-  const VideoClipStill(this.clip, {super.key, this.atMs});
+  const VideoClipStill(
+    this.clip, {
+    super.key,
+    this.atMs,
+    this.decodeHeight = 1280,
+  });
+
+  /// The most pixels down a picture is decoded to: a photograph is far larger
+  /// than it is ever shown, and many of them would fill the memory.
+  final int decodeHeight;
 
   /// What it shows.
   final OwnClip clip;
@@ -747,6 +777,7 @@ class VideoClipStill extends ConsumerWidget {
       return Image.file(
         File(clip.path),
         fit: BoxFit.cover,
+        cacheHeight: decodeHeight,
         gaplessPlayback: true,
         errorBuilder: _noStill,
       );
@@ -766,6 +797,17 @@ class VideoClipStill extends ConsumerWidget {
 
 Widget _noStill(BuildContext context, Object _, StackTrace? _) =>
     const ColoredBox(color: AppPalette.videoShade);
+
+/// Where the preview's video is, in milliseconds, and the way to move it.
+class VideoPlayhead extends ValueNotifier<double> {
+  /// A playhead at the start.
+  VideoPlayhead() : super(0);
+
+  void Function(double ms)? _seek;
+
+  /// Moves the video to [ms].
+  void seek(double ms) => _seek?.call(ms);
+}
 
 /// The changes between the person's clips as they are seen at [now].
 class _Changes extends StatefulWidget {

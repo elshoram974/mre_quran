@@ -4301,3 +4301,13 @@ The owner's requests.
 - With no border, the corner slider rounds the video itself (`edge`, square unless chosen). MP4 has no transparency,
   so what is cut off is black, in the preview, the picture and the film. The phone's code draws it as a black frame
   that takes all the room, so nothing native changed.
+
+## D-283: A timeline, and how one clip gives way to the next
+
+- The editor has a timeline tab: the strip is dragged to move in time under a line that stays in the middle; clips are
+  held to be moved and taken by their end to be timed; a written text is moved and timed the same way; the last change
+  can be undone. A video may have 30 pictures and films, and the pictures can be spread over the whole recitation.
+- Each clip says how it is come to: cut, fade, through black or white, slide or zoom. Videos kept before cut.
+- A change or a timed text is a picture or a colour laid over the video for a while (`LayerTime`), drawn by the
+  preview, Kotlin and Swift by the same numbers. The recitation is the clock: nothing moves an ayah. A change shows the
+  outgoing clip's last picture standing still, so only one film is ever decoded.

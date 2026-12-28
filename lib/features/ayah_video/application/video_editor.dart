@@ -116,10 +116,40 @@ class VideoEditor extends AsyncNotifier<AyahVideoDesign> {
     change((design) => overScene(design, OfferedScene(id), all));
   }
 
+  /// What the design was before each of the last changes.
+  final List<AyahVideoDesign> _past = [];
+  DateTime? _changed;
+
+  /// Changes closer together than this, as a slider makes them, are undone as
+  /// one.
+  static const Duration _oneChange = Duration(milliseconds: 600);
+  static const int _most = 50;
+
   /// Changes the design to what [change] makes of it.
   void change(AyahVideoDesign Function(AyahVideoDesign design) change) {
     final now = state.value;
-    if (now != null) state = AsyncData(change(now));
+    if (now == null) return;
+    final next = change(now);
+    if (next == now) return;
+    final at = DateTime.now();
+    final last = _changed;
+    // A clock put back reads as long ago.
+    if (last == null || at.difference(last).abs() > _oneChange) {
+      _past.add(now);
+      if (_past.length > _most) _past.removeAt(0);
+    }
+    _changed = at;
+    state = AsyncData(next);
+  }
+
+  /// Whether there is a change to take back.
+  bool get canUndo => _past.isNotEmpty;
+
+  /// Takes the last change back.
+  void undo() {
+    if (_past.isEmpty) return;
+    _changed = null;
+    state = AsyncData(_past.removeLast());
   }
 
   /// Puts the same ayahs in the reading of [editionId], whose reciters are

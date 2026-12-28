@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -58,10 +60,7 @@ class VideoOwnClips extends ConsumerWidget {
                       key: ValueKey('videoClip-$i'),
                       clip: clips[i],
                       number: i + 1,
-                      onTap: () => AppSheet.show<void>(
-                        context: context,
-                        builder: (_) => _ClipSheet(start: start, index: i),
-                      ),
+                      onTap: () => showClipSheet(context, start, i),
                     ),
             ),
           ),
@@ -145,7 +144,7 @@ class _Clip extends ConsumerWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  VideoClipStill(clip),
+                  VideoClipStill(clip, decodeHeight: 240),
                   Material(
                     type: MaterialType.transparency,
                     child: InkWell(onTap: onTap),
@@ -187,6 +186,13 @@ class _Add extends StatelessWidget {
 
 /// One clip: the part of a film that is shown or how long a picture stays,
 /// its place among the others, and taking it out.
+/// Opens the clip at [index] to be cut, moved or taken out.
+Future<void> showClipSheet(BuildContext context, VideoStart start, int index) =>
+    AppSheet.show<void>(
+      context: context,
+      builder: (_) => _ClipSheet(start: start, index: index),
+    );
+
 class _ClipSheet extends ConsumerStatefulWidget {
   const _ClipSheet({required this.start, required this.index});
 
@@ -248,6 +254,9 @@ class _ClipSheetState extends ConsumerState<_ClipSheet> {
     String clock(num ms) => videoClock(ref, Duration(milliseconds: ms.round()));
     final ends =
         _held ?? RangeValues(clip.startMs.toDouble(), clip.endMs.toDouble());
+    // A picture spread over a long recitation stays longer than the slider
+    // otherwise goes.
+    final most = math.max(OwnClip.pictureRange.$2, clip.ms);
     return Padding(
       padding: const EdgeInsetsDirectional.symmetric(
         horizontal: AppTokens.gutterCompact,
@@ -303,12 +312,11 @@ class _ClipSheetState extends ConsumerState<_ClipSheet> {
                 key: const ValueKey('videoClipStays'),
                 value: ends.end.clamp(
                   OwnClip.pictureRange.$1.toDouble(),
-                  OwnClip.pictureRange.$2.toDouble(),
+                  most.toDouble(),
                 ),
                 min: OwnClip.pictureRange.$1.toDouble(),
-                max: OwnClip.pictureRange.$2.toDouble(),
-                divisions:
-                    (OwnClip.pictureRange.$2 - OwnClip.pictureRange.$1) ~/ 1000,
+                max: most.toDouble(),
+                divisions: (most - OwnClip.pictureRange.$1) ~/ 1000,
                 label: clock(ends.end),
                 semanticFormatterCallback: clock,
                 onChanged: (ms) => setState(() => _held = RangeValues(0, ms)),

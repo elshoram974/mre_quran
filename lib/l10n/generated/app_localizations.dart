@@ -11226,6 +11226,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Surah {surah} · {ayahs}'**
   String videoCaption(String surah, String ayahs);
+
+  /// No description provided for @videoTabTimeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeline'**
+  String get videoTabTimeline;
+
+  /// No description provided for @timelineUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get timelineUndo;
+
+  /// No description provided for @timelineAddMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos and videos'**
+  String get timelineAddMedia;
+
+  /// No description provided for @timelineAddText.
+  ///
+  /// In en, this message translates to:
+  /// **'Words'**
+  String get timelineAddText;
+
+  /// No description provided for @timelineSpread.
+  ///
+  /// In en, this message translates to:
+  /// **'Spread photos over the recitation'**
+  String get timelineSpread;
+
+  /// No description provided for @timelineZoomIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Stretch the timeline'**
+  String get timelineZoomIn;
+
+  /// No description provided for @timelineZoomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Shrink the timeline'**
+  String get timelineZoomOut;
+
+  /// No description provided for @timelineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag the strip to move in time. Hold a photo to move it, and drag its end to change how long it stays.'**
+  String get timelineHint;
+
+  /// No description provided for @timelineOwnHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your photos to order them here, time each one and choose how one gives way to the next.'**
+  String get timelineOwnHint;
+
+  /// No description provided for @timelineTextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag the words to choose when they show, and their ends for how long.'**
+  String get timelineTextHint;
+
+  /// No description provided for @transitionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Transition'**
+  String get transitionTitle;
+
+  /// No description provided for @transitionAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Use it everywhere'**
+  String get transitionAll;
+
+  /// No description provided for @videoTransition.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, cut{Cut} fade{Fade} black{Through black} white{White flash} slide{Slide} zoom{Zoom} other{}}'**
+  String videoTransition(String kind);
 }
 
 class _AppLocalizationsDelegate

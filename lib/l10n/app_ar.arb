@@ -3453,5 +3453,18 @@
   "videoInk": "{ink, select, white{أبيض} gold{ذهبي} green{أخضر فاتح} blue{أزرق فاتح} other{}}",
   "@videoInk": {"placeholders": {"ink": {"type": "String"}}},
   "videoCaption": "سورة {surah} · {ayahs}",
-  "@videoCaption": {"placeholders": {"surah": {"type": "String"}, "ayahs": {"type": "String"}}}
+  "@videoCaption": {"placeholders": {"surah": {"type": "String"}, "ayahs": {"type": "String"}}},
+  "videoTabTimeline": "المونتاج",
+  "timelineUndo": "تراجع",
+  "timelineAddMedia": "صور وفيديو",
+  "timelineAddText": "كلام",
+  "timelineSpread": "وزّع الصور على التلاوة",
+  "timelineZoomIn": "تقريب الخط الزمني",
+  "timelineZoomOut": "إبعاد الخط الزمني",
+  "timelineHint": "اسحب الشريط للتنقّل. اضغط مطوّلًا على صورة لنقلها، واسحب طرفها لتغيير مدتها.",
+  "timelineOwnHint": "أضف صورك لترتيبها هنا وتغيير مدة كل منها والانتقال بينها.",
+  "timelineTextHint": "اسحب الكلام لتغيير وقت ظهوره، واسحب طرفيه لمدته.",
+  "transitionTitle": "الانتقال",
+  "transitionAll": "طبّقه على الكل",
+  "videoTransition": "{kind, select, cut{مباشر} fade{تلاشٍ} black{عبر الأسود} white{ومضة بيضاء} slide{انزلاق} zoom{تكبير} other{}}"
 }

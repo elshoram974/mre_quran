@@ -6932,4 +6932,57 @@ class AppLocalizationsAr extends AppLocalizations {
   String videoCaption(String surah, String ayahs) {
     return 'سورة $surah · $ayahs';
   }
+
+  @override
+  String get videoTabTimeline => 'المونتاج';
+
+  @override
+  String get timelineUndo => 'تراجع';
+
+  @override
+  String get timelineAddMedia => 'صور وفيديو';
+
+  @override
+  String get timelineAddText => 'كلام';
+
+  @override
+  String get timelineSpread => 'وزّع الصور على التلاوة';
+
+  @override
+  String get timelineZoomIn => 'تقريب الخط الزمني';
+
+  @override
+  String get timelineZoomOut => 'إبعاد الخط الزمني';
+
+  @override
+  String get timelineHint =>
+      'اسحب الشريط للتنقّل. اضغط مطوّلًا على صورة لنقلها، واسحب طرفها لتغيير مدتها.';
+
+  @override
+  String get timelineOwnHint =>
+      'أضف صورك لترتيبها هنا وتغيير مدة كل منها والانتقال بينها.';
+
+  @override
+  String get timelineTextHint =>
+      'اسحب الكلام لتغيير وقت ظهوره، واسحب طرفيه لمدته.';
+
+  @override
+  String get transitionTitle => 'الانتقال';
+
+  @override
+  String get transitionAll => 'طبّقه على الكل';
+
+  @override
+  String videoTransition(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'cut': 'مباشر',
+      'fade': 'تلاشٍ',
+      'black': 'عبر الأسود',
+      'white': 'ومضة بيضاء',
+      'slide': 'انزلاق',
+      'zoom': 'تكبير',
+      'other': '',
+    });
+    return '$_temp0';
+  }
 }
