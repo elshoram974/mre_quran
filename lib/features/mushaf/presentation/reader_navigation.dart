@@ -6,6 +6,8 @@ import '../../../app/router.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../quran_index/domain/reader_destination.dart';
 import '../../quran_index/presentation/quran_index_page.dart';
+
+export '../../quran_index/presentation/quran_index_page.dart' show IndexOpening;
 import '../../settings/application/settings_provider.dart';
 import '../../settings/domain/app_settings.dart';
 import '../application/highlighted_ayah_provider.dart';
@@ -14,8 +16,6 @@ import '../application/recitation_follow.dart';
 import '../application/svg_page_providers.dart';
 import 'go_to_page_sheet.dart';
 import 'saved_pages_panel.dart';
-
-export '../../quran_index/presentation/quran_index_page.dart' show IndexOpening;
 
 /// Opens the index or search over the reader and, when the person picks a
 /// place, goes there and highlights the ayah if one was chosen. The index

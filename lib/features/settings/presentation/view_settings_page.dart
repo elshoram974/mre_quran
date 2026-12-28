@@ -1,5 +1,5 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/haptics/haptics.dart';
 import '../../../core/haptics/haptics_provider.dart';
@@ -16,8 +16,8 @@ import '../../../core/widgets/app_select_field.dart';
 import '../../../core/widgets/app_switch_tile.dart';
 import '../../../core/widgets/text_size_slider.dart';
 import '../../mushaf/presentation/mushaf_edition_field.dart';
-import '../../mushaf/presentation/page_turn_field.dart';
 import '../../mushaf/presentation/reader_orientation.dart';
+import '../../mushaf/presentation/page_turn_field.dart';
 import '../../mushaf/presentation/reader_page_layout_field.dart';
 import '../../mushaf/presentation/surah_frame_field.dart';
 import '../application/digits_provider.dart';

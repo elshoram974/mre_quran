@@ -1,5 +1,5 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
@@ -7,8 +7,8 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../permissions/domain/app_permission.dart';
 import '../../permissions/presentation/permission_how_button.dart';
-import '../application/prayer_provider.dart';
 import '../data/location_source.dart';
+import '../application/prayer_provider.dart';
 import 'location_problem_notice.dart';
 
 /// Asks to use the location once, for the pages that need a place.

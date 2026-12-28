@@ -1,16 +1,14 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_icon_badge.dart';
-import '../../../core/widgets/app_late.dart';
 import '../../../core/widgets/app_segmented_control.dart';
+import '../../../core/widgets/app_late.dart';
 import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/app_surface_card.dart';
 import '../../../core/widgets/app_tag.dart';
-import '../../prayer/application/prayer_provider.dart';
-import '../../prayer/domain/prayer_times.dart';
 import '../../quran_text/application/quran_text_providers.dart';
 import '../../settings/application/digits_provider.dart';
 import '../../settings/application/reading_font_scale_provider.dart';
@@ -18,6 +16,8 @@ import '../application/adhkar_providers.dart';
 import '../application/dua_addressee_provider.dart';
 import '../application/passage_text.dart';
 import '../domain/adhkar_collection.dart';
+import '../../prayer/application/prayer_provider.dart';
+import '../../prayer/domain/prayer_times.dart';
 import '../domain/adhkar_layout.dart';
 import '../domain/dhikr.dart';
 import 'dhikr_counter.dart';

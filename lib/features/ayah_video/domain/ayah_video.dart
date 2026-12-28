@@ -3,10 +3,10 @@ import 'package:meta/meta.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../quran_text/domain/ayah_range.dart';
 import 'own_clip.dart';
+import 'video_text.dart';
 import 'video_filter.dart';
 import 'video_shape.dart';
 import 'video_sound.dart';
-import 'video_text.dart';
 import 'video_view.dart';
 
 /// What lies behind the ayahs of a video.

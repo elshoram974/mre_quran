@@ -2,10 +2,10 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:vector_graphics/vector_graphics_compat.dart'
     show RenderingStrategy;
 
@@ -16,7 +16,6 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/quran_colors.dart';
 import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/empty_state.dart';
-import '../../../core/widgets/loading_sign.dart';
 import '../../../core/widgets/pinch_zoom.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../quran_text/domain/ayah_range.dart';
@@ -24,6 +23,7 @@ import '../../settings/application/digits_provider.dart';
 import '../../settings/application/settings_provider.dart';
 import '../../settings/domain/app_settings.dart';
 import '../../startup/application/startup_providers.dart';
+import '../../../core/widgets/loading_sign.dart';
 import '../../startup/presentation/reader_painted_mark.dart';
 import '../application/highlighted_ayah_provider.dart';
 import '../application/svg_page_providers.dart';

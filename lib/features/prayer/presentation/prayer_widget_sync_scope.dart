@@ -1,9 +1,9 @@
 import 'dart:async';
 
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart' show initializeDateFormatting;
 import 'package:intl/intl.dart' show DateFormat;
-import 'package:material_ui/material_ui.dart';
 
 import '../../../core/features/app_feature.dart';
 import '../../../core/features/features_provider.dart';

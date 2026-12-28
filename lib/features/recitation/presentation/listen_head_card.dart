@@ -21,10 +21,10 @@ import '../domain/last_played.dart';
 import '../domain/reciter.dart';
 import 'add_playing_to_playlist.dart';
 import 'listen_range_sheet.dart';
+import 'recitation_bar.dart';
 import 'player_controls.dart';
 import 'player_playlist.dart';
 import 'queue_seek_bar.dart';
-import 'recitation_bar.dart';
 
 /// Whether the Listen page is scrolled past its [ListenHeadCard], so the
 /// shell shows the floating player there as on the other tabs.

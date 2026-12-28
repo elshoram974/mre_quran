@@ -5,8 +5,8 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/diagnostics/app_logger.dart';
-import '../../quran_index/application/quran_metadata_provider.dart';
 import '../../quran_index/domain/quran_metadata.dart';
+import '../../quran_index/application/quran_metadata_provider.dart';
 import '../data/ayah_audio_store.dart';
 import '../data/ayah_clip_url.dart';
 import '../data/heard_audio.dart';

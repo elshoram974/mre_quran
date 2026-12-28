@@ -1,20 +1,20 @@
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:mre_fields/mre_fields.dart';
 
 import '../../../core/features/app_feature.dart';
 import '../../../core/features/features_provider.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
-import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_inert.dart';
 import '../../../core/widgets/app_late.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_segmented_control.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../bookmarks/presentation/bookmarks_list.dart';
 import '../../quran_text/application/ayah_texts_provider.dart';
 import '../../quran_text/application/quran_text_providers.dart';

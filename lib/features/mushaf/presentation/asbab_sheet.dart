@@ -1,26 +1,26 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_late.dart';
-import '../../../core/widgets/app_notice.dart';
-import '../../../core/widgets/app_reading_blocks.dart';
-import '../../../core/widgets/app_reading_text.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/app_sheet_title.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../settings/application/reading_font_scale_provider.dart';
+import '../../settings/presentation/reading_text_pinch.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../quran_text/application/asbab_provider.dart';
+import '../../../core/widgets/app_notice.dart';
+import '../../../core/widgets/app_reading_blocks.dart';
+import '../../../core/widgets/app_reading_text.dart';
 import '../../quran_text/application/tafsir_provider.dart';
 import '../../quran_text/domain/asbab_layout.dart';
 import '../../quran_text/domain/ayah_range.dart';
 import '../../quran_text/domain/ayah_texts.dart';
-import '../../settings/application/digits_provider.dart';
-import '../../settings/application/reading_font_scale_provider.dart';
-import '../../settings/presentation/reading_text_pinch.dart';
 import '../domain/mushaf_edition.dart';
 import 'tafsir_sheet.dart';
+import '../../settings/application/digits_provider.dart';
 
 /// Opens the occasions of revelation of [ayahs] (Hafs numbering), under
 /// [place]: one ayah's, from its actions, or a surah's, from its sheet.

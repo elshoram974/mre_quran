@@ -1,36 +1,29 @@
 import 'dart:async';
 
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
 import '../../../core/features/app_feature.dart';
 import '../../../core/features/features_provider.dart';
 import '../../../core/hints/hints.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/widgets/app_hint_sheet.dart';
+import '../../adhan/application/adhan_providers.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/notifications/reminder_scheduler_provider.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/time/ticking_clock.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_hero_card.dart';
-import '../../../core/widgets/app_hint_sheet.dart';
 import '../../../core/widgets/app_icon_badge.dart';
 import '../../../core/widgets/app_inert.dart';
+import '../../../core/widgets/app_tile_card.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_select_field.dart';
 import '../../../core/widgets/app_switch_tile.dart';
-import '../../../core/widgets/app_tile_card.dart';
 import '../../../core/widgets/empty_state.dart';
-import '../../adhan/application/adhan_providers.dart';
-import '../../adhan/presentation/adhan_battery_notice.dart';
-import '../../home_widgets/presentation/widget_hint.dart';
-import '../../permissions/domain/app_permission.dart';
-import '../../permissions/presentation/permission_guide_sheet.dart';
-import '../../permissions/presentation/permission_how_button.dart';
-import '../../permissions/presentation/permission_warning.dart';
-import '../../reminders/presentation/notifications_off_notice.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/exact_alarms_provider.dart';
 import '../application/prayer_provider.dart';
@@ -39,10 +32,17 @@ import '../domain/prayer_alerts.dart';
 import '../domain/prayer_times.dart';
 import 'location_problem_notice.dart';
 import 'moment_passed.dart';
-import 'place_card.dart';
 import 'prayer_labels.dart';
+import 'place_card.dart';
 import 'prayer_no_place.dart';
 import 'second_clock.dart';
+import '../../adhan/presentation/adhan_battery_notice.dart';
+import '../../permissions/domain/app_permission.dart';
+import '../../permissions/presentation/permission_guide_sheet.dart';
+import '../../permissions/presentation/permission_how_button.dart';
+import '../../permissions/presentation/permission_warning.dart';
+import '../../home_widgets/presentation/widget_hint.dart';
+import '../../reminders/presentation/notifications_off_notice.dart';
 
 /// Today's prayer times at the person's place, an alert for each prayer, and
 /// how the times are worked out.

@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/l10n/l10n.dart';
 import '../../../core/time/clock_text.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../quran_index/application/quran_metadata_provider.dart';
 import '../../quran_index/domain/quran_metadata.dart';

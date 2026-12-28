@@ -3,12 +3,12 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/router.dart';
 import '../../../core/features/app_feature.dart';
 import '../../../core/features/features_provider.dart';
+import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
-import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/links/link_opener.dart';
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/maps/map_services.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_late.dart';
@@ -20,22 +20,22 @@ import '../../../core/widgets/app_shimmer.dart';
 import '../../../core/widgets/app_tag.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../../core/widgets/empty_state.dart';
-import '../../permissions/presentation/permission_warning.dart';
 import '../../prayer/application/place_providers.dart';
 import '../../prayer/application/prayer_provider.dart';
 import '../../prayer/data/location_source.dart';
-import '../../prayer/domain/prayer_times.dart';
-import '../../prayer/presentation/location_problem_notice.dart';
 import '../../prayer/presentation/place_card.dart';
-import '../../prayer/presentation/prayer_no_place.dart';
 import '../../settings/application/digits_provider.dart';
 import '../../settings/application/settings_provider.dart';
+import '../../prayer/domain/prayer_times.dart';
+import '../../prayer/presentation/location_problem_notice.dart';
+import '../../prayer/presentation/prayer_no_place.dart';
 import '../application/mosque_providers.dart';
 import '../data/mosque_source.dart';
 import '../domain/mosque.dart';
 import 'mosque_attribution.dart';
 import 'mosque_labels.dart';
 import 'mosque_sheet.dart';
+import '../../permissions/presentation/permission_warning.dart';
 
 /// The mosques nearest the person, nearest first: from OpenStreetMap's map,
 /// and where the app draws Google's map from Google Maps too (D-142).

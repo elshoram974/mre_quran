@@ -3,10 +3,10 @@ import 'dart:ui' show Locale;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/diagnostics/app_logger.dart';
-import '../../../core/downloads/download_job.dart';
 import '../../../core/features/app_feature.dart';
 import '../../../core/features/features_provider.dart';
+import '../../../core/diagnostics/app_logger.dart';
+import '../../../core/downloads/download_job.dart';
 import '../../../core/network/network_status.dart';
 import '../../../core/remote_config/remote_values_provider.dart';
 import '../../../l10n/generated/app_localizations.dart';

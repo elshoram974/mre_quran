@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/quran_app.dart';
@@ -20,18 +20,15 @@ import 'core/input/scroll_anchor.dart';
 import 'core/notifications/plan_gate.dart';
 import 'core/notifications/planned_reminder_scheduler.dart';
 import 'core/notifications/reminder_scheduler.dart';
-import 'core/notifications/reminder_scheduler_provider.dart';
 import 'core/push/apple_push_platform.dart';
 import 'core/push/channel_push_platform.dart';
 import 'core/push/push_providers.dart';
-import 'core/remote_config/firebase_remote_config_source.dart';
-import 'core/remote_config/remote_values_provider.dart';
 import 'core/sounds/count_sounds.dart';
 import 'core/theme/app_tokens.dart';
 import 'features/adhan/data/ios_adhan_sounds.dart';
+import 'firebase_options.dart';
 import 'features/prayer/application/prayer_provider.dart';
 import 'features/prayer/data/prayer_soon_platform.dart';
-import 'features/prayer/domain/prayer_alerts.dart';
 import 'features/privacy/application/consent_gate.dart';
 import 'features/privacy/data/consent_repository.dart';
 import 'features/privacy/presentation/consent_app.dart';
@@ -41,10 +38,13 @@ import 'features/settings/domain/app_settings.dart';
 import 'features/startup/application/launch_hold.dart';
 import 'features/startup/application/optional_startup.dart';
 import 'features/startup/application/startup_providers.dart';
-import 'features/startup/data/last_tab_repository.dart';
 import 'features/startup/data/startup_trace.dart';
+import 'features/startup/data/last_tab_repository.dart';
 import 'features/startup/domain/launch_stall.dart';
-import 'firebase_options.dart';
+import 'core/notifications/reminder_scheduler_provider.dart';
+import 'features/prayer/domain/prayer_alerts.dart';
+import 'core/remote_config/firebase_remote_config_source.dart';
+import 'core/remote_config/remote_values_provider.dart';
 import 'l10n/generated/app_localizations.dart';
 
 // Android's background jobs start here; only code reached from `main` is

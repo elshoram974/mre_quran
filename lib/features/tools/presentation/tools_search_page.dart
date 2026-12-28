@@ -1,16 +1,16 @@
 import 'dart:async';
 
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:mre_fields/mre_fields.dart';
 
 import '../../../core/l10n/l10n.dart';
-import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/search/focus_when_shown.dart';
+import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
-import '../../../core/widgets/app_fold_header.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
+import '../../../core/widgets/app_fold_header.dart';
 import '../../../core/widgets/app_tag.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../adhkar/application/adhkar_providers.dart';

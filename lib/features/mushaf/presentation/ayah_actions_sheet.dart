@@ -1,11 +1,13 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
-
 import '../../../core/features/app_feature.dart';
 import '../../../core/features/features_provider.dart';
+import '../../../core/widgets/app_snack_bar.dart';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/quran_colors.dart';
@@ -14,21 +16,20 @@ import '../../../core/widgets/app_directional_icon.dart';
 import '../../../core/widgets/app_group_card.dart';
 import '../../../core/widgets/app_icon_badge.dart';
 import '../../../core/widgets/app_sheet.dart';
-import '../../../core/widgets/app_snack_bar.dart';
 import '../../../core/widgets/app_surface_card.dart';
 import '../../bookmarks/application/bookmarks_provider.dart';
 import '../../quran_index/domain/quran_metadata.dart';
-import '../../quran_text/domain/ayah_range.dart';
-import '../../quran_text/domain/ayah_texts.dart';
 import '../../recitation/application/recitation_controller.dart';
 import '../../recitation/application/recitation_providers.dart';
 import '../../recitation/presentation/add_to_playlist_sheet.dart';
 import '../../recitation/presentation/recitation_picker_sheet.dart';
+import '../../quran_text/domain/ayah_range.dart';
+import '../../quran_text/domain/ayah_texts.dart';
 import '../../settings/application/digits_provider.dart';
 import '../domain/mushaf_edition.dart';
-import 'asbab_sheet.dart';
 import 'ayah_share_format.dart';
 import 'ayah_share_sheet.dart';
+import 'asbab_sheet.dart';
 import 'tafsir_sheet.dart';
 
 /// Opens the actions for [target]: copy with its reference, read its tafsir

@@ -1,40 +1,42 @@
 import 'dart:async';
+
+import '../../../core/widgets/app_snack_bar.dart';
+
 import 'dart:ui' show DisplayFeature, DisplayFeatureType;
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/l10n/l10n.dart';
-import '../../../core/theme/app_tokens.dart';
-import '../../../core/widgets/app_snack_bar.dart';
 import '../../bookmarks/application/bookmarks_provider.dart';
+import '../../recitation/application/recitation_controller.dart';
 import '../../quran_index/domain/quran_metadata.dart';
-import '../../quran_text/application/ayah_texts_provider.dart';
 import '../../quran_text/domain/ayah_range.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../quran_text/domain/ayah_texts.dart';
 import '../../quran_text/domain/quran_text.dart';
-import '../../recitation/application/recitation_controller.dart';
-import '../../settings/application/digits_provider.dart';
 import '../../settings/application/settings_provider.dart';
+import '../../settings/application/digits_provider.dart';
 import '../../settings/domain/app_settings.dart';
-import '../../startup/application/startup_providers.dart';
+import '../application/reader_book_end_provider.dart';
+import '../application/reader_immersive_provider.dart';
+import '../application/reader_orientation_provider.dart';
+import '../application/reading_position_provider.dart';
+import '../../../core/l10n/l10n.dart';
 import '../application/ayah_selection_provider.dart';
 import '../application/highlighted_ayah_provider.dart';
 import '../application/mushaf_packs.dart';
 import '../application/page_elsewhere.dart';
 import '../application/page_prefetcher.dart';
 import '../application/printed_fallback.dart';
-import '../application/reader_book_end_provider.dart';
-import '../application/reader_immersive_provider.dart';
-import '../application/reader_orientation_provider.dart';
-import '../application/reading_position_provider.dart';
 import '../application/recitation_follow.dart';
 import '../application/svg_page_providers.dart';
 import '../domain/svg_page.dart';
+import '../../startup/application/startup_providers.dart';
+import '../../quran_text/application/ayah_texts_provider.dart';
 import 'ayah_actions_sheet.dart';
 import 'ayah_share_format.dart';
-import 'basmala_actions_sheet.dart';
 import 'closing_book.dart';
+import 'basmala_actions_sheet.dart';
 import 'flip/book_flip.dart';
 import 'mushaf_page_frame.dart';
 import 'mushaf_page_view.dart';

@@ -1,10 +1,10 @@
-import '../../../core/fallback_assets/fallback_art.dart';
-import '../../../core/fallback_assets/listen/begin.dart';
 import '../../../core/fallback_assets/listen/car.dart';
+import '../../../core/fallback_assets/listen/sleep.dart';
+import '../../../core/fallback_assets/listen/begin.dart';
+import '../../../core/fallback_assets/listen/mulk.dart';
 import '../../../core/fallback_assets/listen/kahf.dart';
 import '../../../core/fallback_assets/listen/kursi.dart';
-import '../../../core/fallback_assets/listen/mulk.dart';
-import '../../../core/fallback_assets/listen/sleep.dart';
+import '../../../core/fallback_assets/fallback_art.dart';
 
 /// The picture of a tile of the Listen tab.
 enum ListenPicture {

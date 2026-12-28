@@ -1,9 +1,9 @@
 import 'dart:ui' as ui;
 
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../domain/book_end.dart';
 import 'book_geometry.dart';

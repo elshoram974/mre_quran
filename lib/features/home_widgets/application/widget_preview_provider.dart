@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart' show initializeDateFormatting;
 import 'package:intl/intl.dart' show DateFormat;
 
-import '../../../core/time/ticking_clock.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../prayer/application/prayer_provider.dart';
 import '../../prayer/application/prayer_widget_sync.dart';
@@ -12,6 +11,7 @@ import '../../prayer/domain/prayer_times.dart';
 import '../../prayer/presentation/prayer_labels.dart';
 import '../../settings/application/digits_provider.dart';
 import '../../settings/application/settings_provider.dart';
+import '../../../core/time/ticking_clock.dart';
 import '../domain/widget_preview_data.dart';
 
 /// What the previews of the home-screen widgets say, in the language the

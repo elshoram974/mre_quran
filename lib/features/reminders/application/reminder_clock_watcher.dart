@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../occasions/application/occasions_provider.dart';
 import '../../../core/diagnostics/app_logger.dart';
 import '../../../core/notifications/plan_gate.dart';
 import '../../../core/notifications/planned_reminder_scheduler.dart';
@@ -12,7 +13,6 @@ import '../../../core/time/ticking_clock.dart';
 import '../../adhkar/application/reminders_provider.dart';
 import '../../adhkar/application/weekly_reminders_provider.dart';
 import '../../fasting/application/fasting_reminders_provider.dart';
-import '../../occasions/application/occasions_provider.dart';
 import '../../prayer/application/prayer_alarms_provider.dart';
 import '../../prayer/application/prayer_provider.dart';
 import 'custom_reminders_provider.dart';

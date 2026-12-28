@@ -7,16 +7,16 @@ import '../../../core/features/features_provider.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_icon_badge.dart';
-import '../../../core/widgets/app_tile_card.dart';
 import '../../quran_index/domain/quran_metadata.dart';
-import '../../settings/application/digits_provider.dart';
-import '../application/listen_providers.dart';
-import '../application/recitation_controller.dart';
-import '../application/recitation_providers.dart';
 import 'add_to_playlist_sheet.dart';
 import 'listen_range_sheet.dart';
 import 'listen_selection.dart';
 import 'span_download_button.dart';
+import '../../settings/application/digits_provider.dart';
+import '../application/listen_providers.dart';
+import '../application/recitation_controller.dart';
+import '../application/recitation_providers.dart';
+import '../../../core/widgets/app_tile_card.dart';
 
 /// One surah of the Listen list. A tap plays it at once; «⋯» opens the passage
 /// sheet, which plays or adds to a playlist; a long press starts picking; a

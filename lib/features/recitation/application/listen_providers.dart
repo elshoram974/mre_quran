@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../quran_index/application/quran_metadata_provider.dart';
 import '../data/reciters_catalogue.dart';
 import '../domain/ayah_clip.dart';
+import '../../quran_index/application/quran_metadata_provider.dart';
 import 'downloads_providers.dart';
 import 'recitation_controller.dart';
 import 'recitation_providers.dart';

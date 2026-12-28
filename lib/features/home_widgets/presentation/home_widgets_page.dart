@@ -1,17 +1,18 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/widgets/app_snack_bar.dart';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_platform.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_group_card.dart';
+import '../../../core/widgets/app_switch_tile.dart';
 import '../../../core/widgets/app_notice.dart';
-import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_select_field.dart';
-import '../../../core/widgets/app_snack_bar.dart';
-import '../../../core/widgets/app_switch_tile.dart';
+import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../settings/application/settings_provider.dart';

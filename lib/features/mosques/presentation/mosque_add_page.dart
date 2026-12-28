@@ -3,15 +3,15 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_fields/mre_fields.dart';
 
-import '../../../app/router.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/diagnostics/app_logger.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/links/link_opener.dart';
+import '../../../app/router.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_pin_map.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
-import '../../../core/widgets/app_pin_map.dart';
 import '../../../core/widgets/app_snack_bar.dart';
 import '../../prayer/application/place_providers.dart';
 import '../../prayer/application/prayer_provider.dart';

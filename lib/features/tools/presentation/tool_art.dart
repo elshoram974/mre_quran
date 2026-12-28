@@ -1,15 +1,15 @@
-import '../../../core/fallback_assets/fallback_art.dart';
-import '../../../core/fallback_assets/tools/adhkar.dart';
-import '../../../core/fallback_assets/tools/alarms.dart';
-import '../../../core/fallback_assets/tools/arbaeen.dart';
-import '../../../core/fallback_assets/tools/calendar.dart';
-import '../../../core/fallback_assets/tools/duas.dart';
 import '../../../core/fallback_assets/tools/mosques.dart';
-import '../../../core/fallback_assets/tools/occasions.dart';
-import '../../../core/fallback_assets/tools/prayer.dart';
 import '../../../core/fallback_assets/tools/qibla.dart';
+import '../../../core/fallback_assets/tools/alarms.dart';
+import '../../../core/fallback_assets/tools/calendar.dart';
+import '../../../core/fallback_assets/tools/prayer.dart';
+import '../../../core/fallback_assets/tools/adhkar.dart';
+import '../../../core/fallback_assets/tools/duas.dart';
 import '../../../core/fallback_assets/tools/tasbih.dart';
 import '../../../core/fallback_assets/tools/teaching.dart';
+import '../../../core/fallback_assets/tools/arbaeen.dart';
+import '../../../core/fallback_assets/tools/occasions.dart';
+import '../../../core/fallback_assets/fallback_art.dart';
 
 /// The picture on a Tools tile: a shipped picture, and its drawn stand-in.
 enum ToolPicture {

@@ -1,6 +1,6 @@
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
@@ -9,8 +9,8 @@ import '../../../core/widgets/app_directional_icon.dart';
 import '../../../core/widgets/app_select_field.dart';
 import '../../settings/application/settings_provider.dart';
 import '../../settings/domain/app_settings.dart';
-import '../application/svg_page_providers.dart';
 import 'saved_pages_summary.dart';
+import '../application/svg_page_providers.dart';
 
 /// Chooses the reading the reader shows, printed or typeset, and says what a
 /// reading other than the app's own text cannot do.
