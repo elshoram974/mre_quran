@@ -4390,7 +4390,7 @@
   "videoBackgroundsDelete": "Delete downloaded backgrounds",
   "videoBackgroundsDeleteTitle": "Delete downloaded backgrounds?",
   "videoBackgroundsDeleteMessage": "The backgrounds that come with the app stay, and your videos are not affected.",
-  "videoSection": "{section, select, sea{Sea} sky{Sky and clouds} night{Night and lightning} mountains{Mountains} water{Falls and rivers} forest{Forests} flowers{Flowers} fields{Fields} snow{Snow} other{}}",
+  "videoSection": "{section, select, majesty{Majesty} sea{Sea} sky{Sky and clouds} night{Night and lightning} mountains{Mountains} water{Falls and rivers} forest{Forests} flowers{Flowers} fields{Fields} snow{Snow} other{}}",
   "@videoSection": {"placeholders": {"section": {"type": "String"}}},
   "videoSound": "{sound, select, thunder{Thunder and rain} rain{Rain} waves{Sea waves} river{Running water} crickets{Quiet night} birds{Birds} breeze{Light breeze} wind{Wind} gale{Strong wind} other{}}",
   "@videoSound": {"placeholders": {"sound": {"type": "String"}}},

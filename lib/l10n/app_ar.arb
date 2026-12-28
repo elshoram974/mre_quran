@@ -3446,7 +3446,7 @@
   "videoBackgroundsDelete": "حذف الخلفيات المحمّلة",
   "videoBackgroundsDeleteTitle": "حذف الخلفيات المحمّلة؟",
   "videoBackgroundsDeleteMessage": "تبقى الخلفيات المرفقة بالتطبيق، وفيديوهاتك لا تتأثر.",
-  "videoSection": "{section, select, sea{بحر وأمواج} sky{سحاب وسماء} night{ليل وبرق} mountains{جبال} water{شلالات وأنهار} forest{غابات} flowers{ورد} fields{حقول} snow{ثلج} other{}}",
+  "videoSection": "{section, select, majesty{عظمة الخلق} sea{بحر وأمواج} sky{سحاب وسماء} night{ليل وبرق} mountains{جبال} water{شلالات وأنهار} forest{غابات} flowers{ورد} fields{حقول} snow{ثلج} other{}}",
   "@videoSection": {"placeholders": {"section": {"type": "String"}}},
   "videoSound": "{sound, select, thunder{رعد ومطر} rain{مطر} waves{موج البحر} river{ماء جارٍ} crickets{ليل هادئ} birds{عصافير} breeze{ريح هادئة} wind{ريح متوسطة} gale{ريح قوية} other{}}",
   "@videoSound": {"placeholders": {"sound": {"type": "String"}}},

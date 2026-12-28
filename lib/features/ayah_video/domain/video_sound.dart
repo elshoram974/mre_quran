@@ -90,6 +90,7 @@ enum VideoSound {
           VideoSection.forest ||
           VideoSection.flowers ||
           VideoSection.fields => const [birds, river],
+          VideoSection.majesty => const [wind, breeze],
           VideoSection.sky => const [breeze],
           VideoSection.mountains => const [wind, breeze],
           VideoSection.snow => const [gale, wind],

@@ -2,6 +2,10 @@ import 'package:meta/meta.dart';
 
 /// The sections of the backgrounds, in the order they are shown.
 enum VideoSection {
+  /// The greatness of creation: cloud shadows over mountains, seas of cloud.
+  /// First, so it is what the person sees first.
+  majesty,
+
   /// Waves and shores.
   sea,
 

@@ -17,7 +17,7 @@ import sys
 from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SHIPPED = ['shore', 'clouds', 'lightning', 'stars', 'snow_valley', 'valley_dusk']
+SHIPPED = ['cloud_sea', 'canyon_sunrise', 'shore', 'clouds', 'lightning', 'stars', 'snow_valley', 'valley_dusk']
 
 
 def main():

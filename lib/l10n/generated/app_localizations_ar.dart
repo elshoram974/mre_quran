@@ -6884,6 +6884,7 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String videoSection(String section) {
     String _temp0 = intl.Intl.selectLogic(section, {
+      'majesty': 'عظمة الخلق',
       'sea': 'بحر وأمواج',
       'sky': 'سحاب وسماء',
       'night': 'ليل وبرق',
@@ -6907,6 +6908,9 @@ class AppLocalizationsAr extends AppLocalizations {
       'river': 'ماء جارٍ',
       'crickets': 'ليل هادئ',
       'birds': 'عصافير',
+      'breeze': 'ريح هادئة',
+      'wind': 'ريح متوسطة',
+      'gale': 'ريح قوية',
       'other': '',
     });
     return '$_temp0';

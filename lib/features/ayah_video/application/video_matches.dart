@@ -48,7 +48,7 @@ VideoBackground openingBackground(
 }) {
   bool ready(VideoBackground b) => b.shipped || here.contains(b.id);
   return matches.where(ready).firstOrNull ??
-      all.where((b) => b.id == 'clouds').firstOrNull ??
+      all.where((b) => b.id == 'cloud_sea').firstOrNull ??
       all.firstWhere(ready);
 }
 

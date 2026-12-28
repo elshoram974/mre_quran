@@ -11206,13 +11206,13 @@ abstract class AppLocalizations {
   /// No description provided for @videoSection.
   ///
   /// In en, this message translates to:
-  /// **'{section, select, sea{Sea} sky{Sky and clouds} night{Night and lightning} mountains{Mountains} water{Falls and rivers} forest{Forests} flowers{Flowers} fields{Fields} snow{Snow} other{}}'**
+  /// **'{section, select, majesty{Majesty} sea{Sea} sky{Sky and clouds} night{Night and lightning} mountains{Mountains} water{Falls and rivers} forest{Forests} flowers{Flowers} fields{Fields} snow{Snow} other{}}'**
   String videoSection(String section);
 
   /// No description provided for @videoSound.
   ///
   /// In en, this message translates to:
-  /// **'{sound, select, thunder{Thunder and rain} rain{Rain} waves{Sea waves} river{Running water} crickets{Quiet night} birds{Birds} other{}}'**
+  /// **'{sound, select, thunder{Thunder and rain} rain{Rain} waves{Sea waves} river{Running water} crickets{Quiet night} birds{Birds} breeze{Light breeze} wind{Wind} gale{Strong wind} other{}}'**
   String videoSound(String sound);
 
   /// No description provided for @videoInk.

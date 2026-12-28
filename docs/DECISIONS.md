@@ -4287,3 +4287,11 @@ The owner's requests.
 
 - A video takes up to 120 ayahs, so a surah such as Ya-Sin or Al-Kahf is given whole. Their recitations are asked for
   a few at a time.
+
+## D-281: The greatness of creation comes first
+
+- A gallery section «عظمة الخلق», before the others: eight time-lapses of the Grand Canyon (cloud shadows, seas of
+  cloud, rain), public domain, from the National Park Service. `cloud_sea` and `canyon_sunrise` ship with the app, and
+  `cloud_sea` is what a video starts on.
+- The other six are downloaded from `mre_quran_global`. Its branch `claude/backgrounds-majesty` must be on `global`
+  before a release that lists them.
