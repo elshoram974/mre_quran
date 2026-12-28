@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/assets/app_assets.dart';
 import '../../../core/diagnostics/app_logger.dart';
+import '../../../core/config/app_config.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/sharing/sharer.dart';
 import '../../../core/theme/app_palette.dart';
@@ -25,6 +26,7 @@ import '../../settings/application/digits_provider.dart';
 import '../application/ayah_video_providers.dart';
 import '../application/video_editor.dart';
 import '../application/video_maker.dart';
+import '../application/video_parts.dart';
 import '../data/video_exporter.dart';
 import '../domain/own_clip.dart';
 import '../domain/video_schedule.dart';
@@ -33,6 +35,7 @@ import '../domain/made_video.dart';
 import '../domain/ayah_video.dart';
 import '../domain/video_sound.dart';
 import '../domain/video_timeline.dart';
+import 'video_parts_sheet.dart';
 import 'video_art.dart';
 import 'video_ayahs_tab.dart';
 import 'video_background_tab.dart';
@@ -136,7 +139,14 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
   List<SceneClip> _scenes(VideoScene scene, String film, int totalMs) =>
       switch (scene) {
         OfferedScene(:final view) => [
-          (path: film, isImage: false, startMs: 0, endMs: 0, view: view),
+          (
+            path: film,
+            isImage: false,
+            startMs: 0,
+            endMs: 0,
+            view: view,
+            speed: 1,
+          ),
         ],
         OwnScene(:final clips) => [
           for (final clip in clips)
@@ -149,6 +159,7 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
                   ? (clips.length == 1 ? totalMs : clip.ms)
                   : (clip.isCut ? clip.endMs : 0),
               view: clip.view,
+              speed: clip.speed,
             ),
         ],
       };
@@ -204,6 +215,59 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
   /// and goes on playing.
   bool _full = false;
   final GlobalKey _preview = GlobalKey();
+
+  /// Asks how long each part may be, then makes the parts and shares them,
+  /// or saves them to the phone.
+  Future<void> _split({
+    required AyahVideoDesign design,
+    required VideoArt art,
+    required String background,
+    required List<NatureSound> sounds,
+  }) async {
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final sharer = ref.read(sharerProvider);
+    final exporter = ref.read(videoExporterProvider);
+    final asked = await showVideoPartsSheet(context, art.timeline);
+    if (asked == null || !mounted) return;
+    final own = art.copy();
+    try {
+      final made = await ref
+          .read(videoMakerProvider.notifier)
+          .split(
+            design: design,
+            timeline: own.timeline,
+            pictures: _ArtPictures(own, design.scene, exporter.filmFrame),
+            scenes: _scenes(design.scene, background, own.timeline.totalMs),
+            sounds: sounds,
+            parts: asked.parts,
+          );
+      if (made == null) return;
+      if (!asked.save) {
+        await sharer.shareVideos(made);
+        return;
+      }
+      // Told apart by when they were made, and by their place.
+      final at = DateTime.now().millisecondsSinceEpoch;
+      var saved = true;
+      for (final (i, path) in made.indexed) {
+        saved =
+            saved &&
+            await exporter.saveToPhone(
+              path,
+              '${AppConfig.name} $at-${i + 1}.mp4',
+            );
+      }
+      if (saved) {
+        messenger?.showSnackBar(AppSnackBar(l10n.videoSavedToPhone));
+      }
+    } on Object catch (error, stack) {
+      AppLogger.recovered(error, stack, 'ayah video parts');
+      messenger?.showSnackBar(AppSnackBar(l10n.videoMakeFailed));
+    } finally {
+      own.dispose();
+    }
+  }
 
   /// Makes [design] into a video, or finds it made already, and shares it, or
   /// saves it to the phone when [save].
@@ -436,6 +500,19 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
+                ),
+              // Too long for a status or a short: sent in parts.
+              if (ready && art.timeline.totalMs > videoPartSeconds.first * 1000)
+                TextButton.icon(
+                  key: const ValueKey('videoSplit'),
+                  onPressed: () => _split(
+                    design: design,
+                    art: art,
+                    background: film.value!,
+                    sounds: sounds,
+                  ),
+                  icon: const Icon(Icons.content_cut_rounded),
+                  label: Text(l10n.videoSplit),
                 ),
               Row(
                 spacing: AppTokens.spaceSmall,

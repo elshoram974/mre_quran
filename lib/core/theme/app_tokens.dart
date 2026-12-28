@@ -265,7 +265,10 @@ abstract final class AppTokens {
   static const double timelineRuler = 18;
   static const double timelineClips = 56;
   static const double timelineText = 30;
-  static const double timelineHandle = 14;
+  static const double timelineHandle = 22;
+
+  /// The room before the video's start and after its end on the timeline.
+  static const double timelineLead = 24;
   static const double timelineJoint = 26;
 
   /// The line height of ayahs written with all their marks.

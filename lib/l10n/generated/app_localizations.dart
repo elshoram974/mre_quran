@@ -10849,6 +10849,66 @@ abstract class AppLocalizations {
   /// **'Drag the picture above to move it, and pinch to enlarge it.'**
   String get videoMoveHint;
 
+  /// No description provided for @videoClipSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get videoClipSpeed;
+
+  /// No description provided for @videoSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Send in parts'**
+  String get videoSplit;
+
+  /// No description provided for @videoSplitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest a part may be'**
+  String get videoSplitTitle;
+
+  /// No description provided for @videoSplitCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{One part} other{{n} parts}}'**
+  String videoSplitCount(int count, String n);
+
+  /// No description provided for @videoSplitSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} seconds'**
+  String videoSplitSeconds(String n);
+
+  /// No description provided for @videoSplitShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share the parts'**
+  String get videoSplitShare;
+
+  /// No description provided for @videoSplitSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to the phone'**
+  String get videoSplitSave;
+
+  /// No description provided for @timelineSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut the clip at the line'**
+  String get timelineSplit;
+
+  /// No description provided for @timelineSplitShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut'**
+  String get timelineSplitShort;
+
+  /// No description provided for @timelineSplitNowhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Put the line inside a clip, away from its ends'**
+  String get timelineSplitNowhere;
+
   /// No description provided for @videoZoom.
   ///
   /// In en, this message translates to:
@@ -11278,7 +11338,7 @@ abstract class AppLocalizations {
   /// No description provided for @timelineHint.
   ///
   /// In en, this message translates to:
-  /// **'Drag the strip to move in time. Hold a photo to move it, and drag its end to change how long it stays.'**
+  /// **'Drag the strip to move in time, and pinch to zoom. Tap a clip to choose it, then drag its ends; tap it again for more. Hold it to move it. Tap anywhere to move the line.'**
   String get timelineHint;
 
   /// No description provided for @timelineOwnHint.

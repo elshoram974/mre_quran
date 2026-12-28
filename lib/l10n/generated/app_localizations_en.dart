@@ -6666,6 +6666,47 @@ class AppLocalizationsEn extends AppLocalizations {
       'Drag the picture above to move it, and pinch to enlarge it.';
 
   @override
+  String get videoClipSpeed => 'Speed';
+
+  @override
+  String get videoSplit => 'Send in parts';
+
+  @override
+  String get videoSplitTitle => 'Longest a part may be';
+
+  @override
+  String videoSplitCount(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n parts',
+      one: 'One part',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String videoSplitSeconds(String n) {
+    return '$n seconds';
+  }
+
+  @override
+  String get videoSplitShare => 'Share the parts';
+
+  @override
+  String get videoSplitSave => 'Save to the phone';
+
+  @override
+  String get timelineSplit => 'Cut the clip at the line';
+
+  @override
+  String get timelineSplitShort => 'Cut';
+
+  @override
+  String get timelineSplitNowhere =>
+      'Put the line inside a clip, away from its ends';
+
+  @override
   String get videoZoom => 'Zoom';
 
   @override
@@ -6977,7 +7018,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get timelineHint =>
-      'Drag the strip to move in time. Hold a photo to move it, and drag its end to change how long it stays.';
+      'Drag the strip to move in time, and pinch to zoom. Tap a clip to choose it, then drag its ends; tap it again for more. Hold it to move it. Tap anywhere to move the line.';
 
   @override
   String get timelineOwnHint =>

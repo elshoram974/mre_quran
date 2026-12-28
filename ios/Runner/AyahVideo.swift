@@ -41,6 +41,8 @@ private struct AyahVideo {
     let startMs: Double
     let endMs: Double
     let view: View
+    /// How fast a film goes; 1 for a picture.
+    let speed: Double
   }
 
   /// The colours changed (`VideoFilter.matrix`): three rows of red, green, blue and what is added.
@@ -130,7 +132,9 @@ private struct AyahVideo {
       let view = View(
         zoom: CGFloat(number("zoom", scene) ?? 1), x: CGFloat(number("x", scene) ?? 0),
         y: CGFloat(number("y", scene) ?? 0))
-      return Scene(path: path, isImage: isImage, startMs: startMs, endMs: endMs, view: view)
+      return Scene(
+        path: path, isImage: isImage, startMs: startMs, endMs: endMs, view: view,
+        speed: number("speed", scene) ?? 1)
     }
     self.filter = (map["filter"] as? FlutterStandardTypedData).map { AyahVideo.doubles($0.data) }
     self.filmGain = number("filmGain", map) ?? 0
@@ -310,6 +314,8 @@ final class AyahVideoChannel: NSObject {
     channel.setMethodCallHandler { [weak self] call, result in
       guard let self else { return result(nil) }
       switch call.method {
+      case "hasSpeeds":
+        result(true)
       case "isSupported":
         result(true)
       case "export":
@@ -478,8 +484,17 @@ final class AyahVideoChannel: NSObject {
     while at < total {
       let index = next % films.count
       let film = films[index]
-      let length = CMTimeMinimum(film.range.duration, total - at)
+      // A film gone faster is over sooner, and a slower one later.
+      let speed = video.scenes[index].isImage ? 1 : video.scenes[index].speed
+      let lasts = speed == 1 ? film.range.duration : time(film.range.duration.seconds * 1000 / speed)
+      let length = CMTimeMinimum(lasts, total - at)
       var filled = CMTime.zero
+      if speed != 1 {
+        let taken = CMTimeMinimum(time(length.seconds * 1000 * speed), film.range.duration)
+        try shown.insertTimeRange(CMTimeRange(start: film.range.start, duration: taken), of: film.source, at: at)
+        shown.scaleTimeRange(CMTimeRange(start: at, duration: taken), toDuration: length)
+        filled = length
+      }
       while filled < length {
         // A picture's time may be longer than the film that keeps it.
         let start = video.scenes[index].isImage ? film.source.timeRange.start : film.range.start + filled
@@ -540,10 +555,17 @@ final class AyahVideoChannel: NSObject {
           url: URL(fileURLWithPath: video.scenes[turn.scene].path),
           options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
         guard let track = asset.tracks(withMediaType: .audio).first else { continue }
-        let wanted = CMTimeRange(start: films[turn.scene].range.start, duration: turn.range.duration)
+        let speed = video.scenes[turn.scene].speed
+        let taken = speed == 1 ? turn.range.duration : time(turn.range.duration.seconds * 1000 * speed)
+        let wanted = CMTimeRange(start: films[turn.scene].range.start, duration: taken)
         let range = wanted.intersection(track.timeRange)
         guard range.duration > .zero else { continue }
         try own.insertTimeRange(range, of: track, at: turn.range.start)
+        if speed != 1 {
+          own.scaleTimeRange(
+            CMTimeRange(start: turn.range.start, duration: range.duration),
+            toDuration: time(range.duration.seconds * 1000 / speed))
+        }
         any = true
       }
       if any {
@@ -595,6 +617,7 @@ final class AyahVideoChannel: NSObject {
     session.shouldOptimizeForNetworkUse = true
     session.videoComposition = layout
     session.audioMix = mix
+    session.audioTimePitchAlgorithm = .spectral
     session.timeRange = CMTimeRange(start: .zero, duration: total)
     return session
   }
@@ -708,7 +731,9 @@ final class AyahVideoChannel: NSObject {
       try? AVAudioSession.sharedInstance().setActive(true)
     }
     guard let textures, let url,
-      let loop = LoopTexture(url: url, part: part, sound: sound, repeats: film["loop"] as? Bool ?? true, textures: textures)
+      let loop = LoopTexture(
+        url: url, part: part, sound: sound, repeats: film["loop"] as? Bool ?? true,
+        speed: (film["speed"] as? NSNumber)?.floatValue ?? 1, textures: textures)
     else {
       return result(FlutterError(code: "failed", message: "loop", details: nil))
     }
@@ -758,6 +783,7 @@ private final class LoopTexture: NSObject, FlutterTexture {
   private let player: AVQueuePlayer
   private var looper: AVPlayerLooper?
   private var ended = false
+  private let speed: Float
   private var over: NSObjectProtocol?
   private let textures: FlutterTextureRegistry
   private let format: [String: Any] = [
@@ -769,7 +795,8 @@ private final class LoopTexture: NSObject, FlutterTexture {
   private var frame: CVPixelBuffer?
   private let lock = NSLock()
 
-  init?(url: URL, part: CMTimeRange, sound: Bool, repeats: Bool, textures: FlutterTextureRegistry) {
+  init?(url: URL, part: CMTimeRange, sound: Bool, repeats: Bool, speed: Float, textures: FlutterTextureRegistry) {
+    self.speed = speed
     let asset = AVURLAsset(url: url)
     guard let track = asset.tracks(withMediaType: .video).first else { return nil }
     let drawn = track.naturalSize.applying(track.preferredTransform)
@@ -796,7 +823,7 @@ private final class LoopTexture: NSObject, FlutterTexture {
     let link = CADisplayLink(target: Weak(self), selector: #selector(Weak.tick))
     link.add(to: .main, forMode: .common)
     self.link = link
-    player.play()
+    player.playImmediately(atRate: speed)
   }
 
   var state: [String: Any] {
@@ -812,7 +839,7 @@ private final class LoopTexture: NSObject, FlutterTexture {
 
   func play(_ playing: Bool) {
     if playing && ended { seek(.zero) }
-    if playing { player.play() } else { player.pause() }
+    if playing { player.playImmediately(atRate: speed) } else { player.pause() }
   }
 
   func seek(_ time: CMTime) {

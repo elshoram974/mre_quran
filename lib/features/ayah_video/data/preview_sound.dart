@@ -7,7 +7,13 @@ import '../domain/video_timeline.dart';
 
 /// The sound of the film of the person's own now shown, from [startMs] to
 /// [endMs] (0: its end), and what it is multiplied by.
-typedef FilmSound = ({String path, int startMs, int endMs, double gain});
+typedef FilmSound = ({
+  String path,
+  int startMs,
+  int endMs,
+  double gain,
+  double speed,
+});
 
 /// Plays a video's recitation behind its preview, over and over. Tests
 /// replace it.
@@ -62,7 +68,7 @@ class PlayerPreviewSound implements PreviewSound {
   );
 
   AudioPlayer? _film;
-  (String, int, int)? _filmOf;
+  (String, int, int, double)? _filmOf;
 
   void _followVoice() {
     for (final nature in [..._nature.values, ?_film]) {
@@ -95,7 +101,7 @@ class PlayerPreviewSound implements PreviewSound {
   Future<void> _hear(FilmSound? film) async {
     final of = film == null || film.gain <= 0
         ? null
-        : (film.path, film.startMs, film.endMs);
+        : (film.path, film.startMs, film.endMs, film.speed);
     if (of == _filmOf) {
       if (of != null) await _film?.setVolume(film!.gain);
       return;
@@ -107,6 +113,7 @@ class PlayerPreviewSound implements PreviewSound {
     final player = _film = _quiet();
     try {
       await player.setVolume(film!.gain);
+      await player.setSpeed(film.speed);
       await player.setLoopMode(LoopMode.one);
       final whole = ProgressiveAudioSource(Uri.file(film.path));
       await player.setAudioSource(

@@ -2,6 +2,8 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mre_quran/features/ayah_video/domain/video_schedule.dart';
+import 'package:mre_quran/features/ayah_video/domain/own_clip.dart';
 import 'package:mre_quran/features/ayah_video/data/word_timing_checksums.dart';
 import 'package:mre_quran/features/ayah_video/data/word_timing_table.dart';
 import 'package:mre_quran/features/ayah_video/domain/ayah_words.dart';
@@ -157,5 +159,31 @@ void main() {
       ]);
       expect(line.totalMs, 2760 + 1140);
     });
+  });
+
+  test('a film gone faster is over sooner, and keeps its speed', () {
+    const film = OwnClip.film('b.mp4', lengthMs: 8000);
+    final fast = film.sped(2);
+    expect(fast.ms, 4000);
+    expect(film.sped(0.5).ms, 16000);
+    expect(OwnClip.fromJson(fast.toJson()), fast);
+    expect(OwnClip.fromJson({...fast.toJson(), 'speed': 7})!.speed, 1);
+    expect(const OwnClip.picture('a.jpg').sped(2).speed, 1);
+  });
+
+  test('a clip is cut in two where the line stands', () {
+    const film = OwnClip.film('b.mp4', lengthMs: 8000, speed: 2);
+    const picture = OwnClip.picture('a.jpg', ms: 5000);
+    final cut = splitClipAt([picture, film], 7000, 30000)!;
+    expect(cut.length, 3);
+    expect((cut[1].startMs, cut[1].endMs), (0, 4000));
+    expect((cut[2].startMs, cut[2].endMs), (4000, 8000));
+    expect(cut[1].ms + cut[2].ms, film.ms);
+    // Its second turn, two seconds into the picture.
+    expect(splitClipAt([picture, film], 11000, 30000)!.length, 3);
+    expect(splitClipAt([picture, film], 5200, 30000), isNull);
+    final one = splitClipAt([picture], 9000, 30000)!;
+    expect(one.map((c) => c.ms), [9000, 21000]);
+    expect(splitClipAt(const [], 100, 30000), isNull);
   });
 }

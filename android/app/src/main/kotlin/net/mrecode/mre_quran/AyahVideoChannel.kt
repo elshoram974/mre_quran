@@ -48,6 +48,7 @@ class AyahVideoChannel(
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "isSupported" -> result.success(true)
+            "hasSpeeds" -> result.success(true)
             "export" -> export(call.arguments as Map<*, *>, result)
             "cancel" -> {
                 exporter.cancel()
@@ -178,6 +179,7 @@ class AyahVideoChannel(
                 exo.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true).build()
         }
         exo.repeatMode = if (film["loop"] as Boolean) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+        exo.setPlaybackSpeed((film["speed"] as Number).toFloat())
         exo.setVideoSurface(producer.surface)
         // A file on the phone, or a background still on its way, played from where it is kept.
         val path = film["path"] as String

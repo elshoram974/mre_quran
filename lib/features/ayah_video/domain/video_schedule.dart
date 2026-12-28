@@ -174,3 +174,34 @@ List<OwnClip> spreadClips(List<OwnClip> clips, int totalMs) {
   );
   return [for (final clip in clips) clip.isImage ? clip.staying(each) : clip];
 }
+
+/// [clips] with the one behind [ms] of the video cut in two there; null when
+/// that would leave a piece too short, or there are as many as there may be.
+/// A clip shown again is cut where it stands in its turn.
+List<OwnClip>? splitClipAt(List<OwnClip> clips, int ms, int totalMs) {
+  if (clips.isEmpty || clips.length >= OwnClip.most) return null;
+  final slot = clips.length == 1 && clips.first.isImage
+      // The only picture stays all along.
+      ? (clip: 0, startMs: 0, endMs: totalMs)
+      : clipSlots(
+          clips,
+          totalMs,
+        ).where((slot) => ms >= slot.startMs && ms < slot.endMs).firstOrNull;
+  if (slot == null) return null;
+  final clip = clips[slot.clip];
+  final at = ms - slot.startMs;
+  final whole = clip.isImage && clips.length == 1 ? totalMs : clip.ms;
+  final least = clip.isImage ? OwnClip.pictureRange.$1 : OwnClip.shortestMs;
+  if (at < least || whole - at < least) return null;
+  final (first, second) = clip.isImage
+      ? (clip.staying(at), clip.staying(whole - at))
+      : (
+          clip.cut(clip.startMs, clip.startMs + (at * clip.speed).round()),
+          clip.cut(clip.startMs + (at * clip.speed).round(), clip.endMs),
+        );
+  // Cut, not changed: the second goes straight on from the first.
+  return [...clips]..replaceRange(slot.clip, slot.clip + 1, [
+    first,
+    second.entering(VideoTransition.cut),
+  ]);
+}

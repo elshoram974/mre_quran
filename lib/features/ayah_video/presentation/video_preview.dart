@@ -150,19 +150,24 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
 
   /// What [_open] last opened. Kept: by the time the widget changes, the clip
   /// shown may be another of the new scene's.
-  (String?, int, int)? _opened;
+  (String?, int, int, double)? _opened;
 
   VideoView get _view => _moved ?? widget.scene.viewOf(_clip);
 
   /// What is opened for [scene] now: its file and the part of it played.
-  (String?, int, int) _source(VideoScene scene, String? film) {
+  (String?, int, int, double) _source(VideoScene scene, String? film) {
     if (scene case OwnScene(:final clips)) {
       final own = clips[math.min(_clip, clips.length - 1)];
       return own.isImage
-          ? (null, 0, 0)
-          : (own.path, own.isCut ? own.startMs : 0, own.isCut ? own.endMs : 0);
+          ? (null, 0, 0, 1)
+          : (
+              own.path,
+              own.isCut ? own.startMs : 0,
+              own.isCut ? own.endMs : 0,
+              own.speed,
+            );
     }
-    return (film, 0, 0);
+    return (film, 0, 0, 1);
   }
 
   bool _playing = false;
@@ -317,7 +322,7 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
   }
 
   void _under() {
-    final (path, startMs, endMs) = _source(widget.scene, null);
+    final (path, startMs, endMs, speed) = _source(widget.scene, null);
     _voice
         .under(
           widget.sounds,
@@ -328,6 +333,7 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
                   startMs: startMs,
                   endMs: endMs,
                   gain: widget.filmGain,
+                  speed: speed,
                 ),
         )
         .ignore();
@@ -351,7 +357,7 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
   Future<void> _open() async {
     final asked = ++_asked;
     final source = _opened = _source(widget.scene, widget.film);
-    final (film, startMs, endMs) = source;
+    final (film, startMs, endMs, speed) = source;
     // The last texture is closed as the next opens.
     final last = _loop;
     setState(() {
@@ -364,7 +370,12 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
     }
     VideoLoop? loop;
     try {
-      loop = await _exporter.openLoop(film, startMs: startMs, endMs: endMs);
+      loop = await _exporter.openLoop(
+        film,
+        startMs: startMs,
+        endMs: endMs,
+        speed: speed,
+      );
     } on VideoExportException {
       // The still stays where the film would move.
     }

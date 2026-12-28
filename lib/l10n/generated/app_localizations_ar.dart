@@ -6649,6 +6649,48 @@ class AppLocalizationsAr extends AppLocalizations {
       'اسحب الصورة أعلاه لتحريكها، وباعد بين إصبعين عليها لتكبيرها.';
 
   @override
+  String get videoClipSpeed => 'السرعة';
+
+  @override
+  String get videoSplit => 'شارك على أجزاء';
+
+  @override
+  String get videoSplitTitle => 'أقصى مدة للجزء';
+
+  @override
+  String videoSplitCount(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n جزءًا',
+      few: '$n أجزاء',
+      two: 'جزآن',
+      one: 'جزء واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String videoSplitSeconds(String n) {
+    return '$n ثانية';
+  }
+
+  @override
+  String get videoSplitShare => 'شارك الأجزاء';
+
+  @override
+  String get videoSplitSave => 'احفظها على الهاتف';
+
+  @override
+  String get timelineSplit => 'قص المقطع عند المؤشر';
+
+  @override
+  String get timelineSplitShort => 'قص';
+
+  @override
+  String get timelineSplitNowhere => 'ضع المؤشر داخل مقطع، بعيدًا عن طرفيه';
+
+  @override
   String get videoZoom => 'التكبير';
 
   @override
@@ -6958,7 +7000,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get timelineHint =>
-      'اسحب الشريط للتنقّل. اضغط مطوّلًا على صورة لنقلها، واسحب طرفها لتغيير مدتها.';
+      'اسحب الشريط للتنقّل، وكبّره بصباعين. اضغط على المقطع لتحديده ثم اسحب طرفيه، واضغط عليه ثانيةً للمزيد. اضغط مطوّلًا لنقله. اضغط في أي مكان لنقل المؤشر.';
 
   @override
   String get timelineOwnHint =>

@@ -14,6 +14,7 @@ class OwnClip {
     int? endMs,
     this.view = const VideoView(),
     this.enter = VideoTransition.fade,
+    this.speed = 1,
   }) : isImage = false,
        endMs = endMs ?? lengthMs;
 
@@ -24,6 +25,7 @@ class OwnClip {
     this.view = const VideoView(),
     this.enter = VideoTransition.fade,
   }) : isImage = true,
+       speed = 1,
        lengthMs = 0,
        startMs = 0,
        endMs = ms;
@@ -56,6 +58,10 @@ class OwnClip {
           endMs: end,
           view: VideoView.fromJson(json['view']),
           enter: enter,
+          // Only the speeds offered: anything else plays as it was filmed.
+          speed: speeds.contains(json['speed'])
+              ? (json['speed']! as num).toDouble()
+              : 1,
         ),
       _ => null,
     };
@@ -73,6 +79,12 @@ class OwnClip {
   /// The shortest a film may be cut to.
   static const int shortestMs = 1000;
 
+  /// The speeds a film may be shown at.
+  static const List<double> speeds = [0.5, 0.75, 1, 1.5, 2];
+
+  /// How fast a film goes, its own sound with it; 1 for a picture.
+  final double speed;
+
   /// The file. For a saved video, its name in the video's own folder.
   final String path;
 
@@ -88,8 +100,8 @@ class OwnClip {
   /// Where in the film it ends; for a picture, how long it stays.
   final int endMs;
 
-  /// How long it is shown.
-  int get ms => endMs - startMs;
+  /// How long it is shown: a film gone faster is over sooner.
+  int get ms => ((endMs - startMs) / speed).round();
 
   /// Whether some of the film is left out.
   bool get isCut => !isImage && (startMs > 0 || endMs < lengthMs);
@@ -106,6 +118,7 @@ class OwnClip {
     int? endMs,
     VideoView? view,
     VideoTransition? enter,
+    double? speed,
   }) => isImage
       ? OwnClip.picture(
           path ?? this.path,
@@ -120,6 +133,7 @@ class OwnClip {
           endMs: endMs ?? this.endMs,
           view: view ?? this.view,
           enter: enter ?? this.enter,
+          speed: speed ?? this.speed,
         );
 
   /// The same clip in the file at [path].
@@ -137,6 +151,9 @@ class OwnClip {
   /// The same clip come to by [enter].
   OwnClip entering(VideoTransition enter) => _with(enter: enter);
 
+  /// The film gone at [speed]; a picture stands still whatever is asked.
+  OwnClip sped(double speed) => _with(speed: speed);
+
   /// What [fromJson] reads.
   Map<String, Object?> toJson() => {
     if (isImage) ...{
@@ -147,6 +164,7 @@ class OwnClip {
       'length': lengthMs,
       'start': startMs,
       'end': endMs,
+      if (speed != 1) 'speed': speed,
     },
     if (!view.isSet) 'view': view.toJson(),
     'enter': enter.name,
@@ -161,9 +179,10 @@ class OwnClip {
       other.startMs == startMs &&
       other.endMs == endMs &&
       other.view == view &&
-      other.enter == enter;
+      other.enter == enter &&
+      other.speed == speed;
 
   @override
   int get hashCode =>
-      Object.hash(path, isImage, lengthMs, startMs, endMs, view, enter);
+      Object.hash(path, isImage, lengthMs, startMs, endMs, view, enter, speed);
 }

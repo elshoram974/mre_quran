@@ -67,6 +67,10 @@ void main() {
       );
 
       // The first picture made longer by its end.
+      final chosen = find.byKey(const ValueKey('timelineClip-0'));
+      await see(chosen);
+      await tester.tap(chosen);
+      await app.settle(3);
       final trim = find.byKey(const ValueKey('timelineTrim-0'));
       await see(trim);
       await tester.drag(trim, Offset(40 * forward, 0));
@@ -121,6 +125,10 @@ void main() {
     final strip = find.byKey(const ValueKey('timelineStrip'));
     await app.until(() => strip.evaluate().isNotEmpty);
     int first() => (app.design.scene as OwnScene).clips.first.ms;
+    final chosen = find.byKey(const ValueKey('timelineClip-0'));
+    await tester.ensureVisible(chosen);
+    await tester.tap(chosen);
+    await app.settle(3);
 
     // Longer, past where the clips' round changes, then shorter again.
     for (final (by, longer) in [(-50.0, true), (40.0, false)]) {
@@ -140,6 +148,97 @@ void main() {
     await app.settle(3);
     expect(scroll.offset, isNot(closeTo(at, 1)));
   });
+
+  for (final (name, locale) in [('Arabic', 'ar'), ('English', 'en')]) {
+    testWidgets('a film is cut by either end once chosen: $name', (
+      tester,
+    ) async {
+      final app = await pumpAyahVideo(tester, locale: Locale(locale));
+      app.container
+          .read(videoEditorProvider(app.start).notifier)
+          .change(
+            (d) => d.copyWith(
+              scene: const OwnScene([
+                OwnClip.film('b.mp4', lengthMs: 8000),
+                OwnClip.picture('a.jpg', ms: 3000),
+              ]),
+            ),
+          );
+      await app.settle(6);
+      await tester.tap(find.text(locale == 'ar' ? 'المونتاج' : 'Timeline'));
+      await app.settle(6);
+      final strip = find.byKey(const ValueKey('timelineStrip'));
+      await app.until(() => strip.evaluate().isNotEmpty);
+      final clip = find.byKey(const ValueKey('timelineClip-0'));
+      await tester.ensureVisible(clip);
+      await tester.tap(clip);
+      await app.settle(3);
+      OwnClip film() => (app.design.scene as OwnScene).clips.first;
+      final forward = locale == 'ar' ? -1.0 : 1.0;
+      final start = find.byKey(const ValueKey('timelineStart-0'));
+      // The tap took the line into the clip; its start is scrolled back to.
+      await tester.ensureVisible(start);
+      await app.settle(3);
+      expect(tester.getSize(start).width, greaterThanOrEqualTo(44));
+      await tester.drag(start, Offset(60 * forward, 0));
+      await app.settle(3);
+      expect(film().startMs, greaterThan(300));
+      expect(film().endMs, 8000);
+      final startMs = film().startMs;
+      final end = find.byKey(const ValueKey('timelineTrim-0'));
+      // The clip is wider than the screen: its end is scrolled to.
+      await tester.ensureVisible(end);
+      await app.settle(3);
+      await tester.drag(end, Offset(-40 * forward, 0));
+      await app.settle(3);
+      expect(film().endMs, lessThan(8000));
+      expect(film().startMs, startMs);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final (name, locale) in [('Arabic', 'ar'), ('English', 'en')]) {
+    testWidgets('a tap moves the line, which stops at the middle: $name', (
+      tester,
+    ) async {
+      final app = await pumpAyahVideo(tester, locale: Locale(locale));
+      app.container
+          .read(videoEditorProvider(app.start).notifier)
+          .change((d) => d.copyWith(scene: const OwnScene(_clips)));
+      await app.settle(6);
+      final tab = find.text(locale == 'ar' ? 'المونتاج' : 'Timeline');
+      await tester.ensureVisible(tab);
+      await tester.tap(tab);
+      await app.settle(6);
+      final strip = find.byKey(const ValueKey('timelineStrip'));
+      await app.until(() => strip.evaluate().isNotEmpty);
+      await tester.ensureVisible(strip);
+      await app.settle(3);
+      final box = tester.getRect(strip);
+      final rtl = locale == 'ar';
+      // How far from the start something is.
+      double from(double x) => rtl ? box.right - x : x - box.left;
+      Offset point(double along) =>
+          Offset(rtl ? box.right - along : box.left + along, box.top + 8);
+      double line() =>
+          from(tester.getCenter(find.byKey(const ValueKey('timelineLine'))).dx);
+      final scroll = tester.widget<SingleChildScrollView>(strip).controller!;
+
+      // Before the middle: the line goes there and nothing else moves.
+      final before = scroll.offset;
+      await tester.tapAt(point(100));
+      await app.settle(3);
+      expect(scroll.offset, before);
+      expect(line(), closeTo(100, 1));
+
+      // Past it: the line comes back to the middle, over the same moment.
+      await tester.tapAt(point(box.width - 40));
+      await app.settle(3);
+      expect(line(), closeTo(box.width / 2, 1));
+      expect(scroll.offset, closeTo(before + box.width / 2 - 40, 1));
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   for (final (name, locale) in [('Arabic', 'ar'), ('English', 'en')]) {
     testWidgets('two fingers widen and narrow the timeline: $name', (

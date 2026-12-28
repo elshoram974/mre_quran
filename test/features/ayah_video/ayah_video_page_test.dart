@@ -324,4 +324,28 @@ void main() {
       'waves',
     ]);
   });
+
+  testWidgets('a long video is sent in parts', (tester) async {
+    final app = await pumpAyahVideo(
+      tester,
+      range: const AyahRange(AyahRef(13, 12), AyahRef(13, 20)),
+    );
+    final split = find.byKey(const ValueKey('videoSplit'));
+    await app.until(() => split.evaluate().isNotEmpty);
+    await tester.tap(split);
+    await app.settle(6);
+    await tester.tap(find.byKey(const ValueKey('videoPart-15')));
+    await app.settle(3);
+    await tester.tap(find.byKey(const ValueKey('videoSplitShare')));
+    // Each part is drawn and made in turn.
+    for (var i = 0; i < 5 && app.sharer.videos.isEmpty; i++) {
+      await app.until(() => app.sharer.videos.isNotEmpty);
+    }
+    expect(app.sharer.videos.length, greaterThan(1));
+    expect(app.exporter.jobs.length, app.sharer.videos.length);
+    for (final job in app.exporter.jobs) {
+      expect(job.totalMs, lessThanOrEqualTo(15000));
+    }
+    expect(tester.takeException(), isNull);
+  });
 }

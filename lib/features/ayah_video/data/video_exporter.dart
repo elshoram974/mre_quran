@@ -41,6 +41,7 @@ typedef SceneClip = ({
   int startMs,
   int endMs,
   VideoView view,
+  double speed,
 });
 
 /// Where an open film is, and whether it is playing or over.
@@ -124,7 +125,12 @@ abstract interface class VideoExporter {
     int endMs = 0,
     bool sound = false,
     bool loop = true,
+    double speed = 1,
   });
+
+  /// Whether this phone's app can show a film faster or slower: false in one
+  /// installed before it could, which a patch cannot teach it.
+  Future<bool> hasSpeeds();
 
   /// Stops the film of [openLoop]; only the one of [texture] when given, so
   /// that a screen never stops another's.
@@ -218,6 +224,7 @@ class PlatformVideoExporter implements VideoExporter {
               'isImage': scene.isImage,
               'startMs': scene.startMs,
               'endMs': scene.endMs,
+              'speed': scene.speed,
               'zoom': scene.view.zoom,
               'x': scene.view.x,
               'y': scene.view.y,
@@ -305,6 +312,7 @@ class PlatformVideoExporter implements VideoExporter {
     int endMs = 0,
     bool sound = false,
     bool loop = true,
+    double speed = 1,
   }) async {
     try {
       final opened = (await _channel.invokeMapMethod<String, Object?>(
@@ -315,6 +323,7 @@ class PlatformVideoExporter implements VideoExporter {
           'endMs': endMs,
           'sound': sound,
           'loop': loop,
+          'speed': speed,
         },
       ))!;
       return (
@@ -365,6 +374,17 @@ class PlatformVideoExporter implements VideoExporter {
           false;
     } on PlatformException catch (error) {
       throw VideoExportException('${error.message}');
+    }
+  }
+
+  @override
+  Future<bool> hasSpeeds() async {
+    try {
+      return await _channel.invokeMethod<bool>('hasSpeeds') ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
     }
   }
 

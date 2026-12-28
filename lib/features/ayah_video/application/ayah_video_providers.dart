@@ -40,6 +40,11 @@ final videoSupportedProvider = FutureProvider<bool>(
   (ref) => ref.watch(videoExporterProvider).isSupported(),
 );
 
+/// Whether a film may be shown faster or slower on this phone.
+final videoSpeedsProvider = FutureProvider<bool>(
+  (ref) => ref.watch(videoExporterProvider).hasSpeeds(),
+);
+
 /// A film of the person's own as it is at a moment, for its tile.
 final filmFrameProvider = FutureProvider.autoDispose
     .family<Uint8List?, ({String path, int ms})>(

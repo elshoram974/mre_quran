@@ -29,6 +29,9 @@ class _RecordingSharer implements Sharer {
   final List<({List<SharedImage> images, String? text})> shares = [];
 
   @override
+  Future<void> shareVideos(List<String> paths) async {}
+
+  @override
   Future<void> shareVideo(String path) async {}
 
   @override

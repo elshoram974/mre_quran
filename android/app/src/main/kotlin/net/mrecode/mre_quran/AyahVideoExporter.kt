@@ -18,12 +18,14 @@ import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
+import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.BitmapOverlay
 import androidx.media3.effect.OverlayEffect
+import androidx.media3.effect.SpeedChangeEffect
 import androidx.media3.effect.Presentation
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
@@ -63,7 +65,11 @@ class VideoVoicePart(val path: String, val startMs: Long, val endMs: Long)
 /** What is behind for a while: a picture, or a film from [startMs] to [endMs], where 0 is its end. */
 class VideoScene(
     val path: String, val isImage: Boolean, val startMs: Long, val endMs: Long, val view: VideoView,
-)
+    val speed: Float = 1f,
+) {
+    /** The same scene with [view] of it seen. */
+    fun seen(view: VideoView) = VideoScene(path, isImage, startMs, endMs, view, speed)
+}
 
 /** The sound of nature under the voices: what it is multiplied by, and how long it takes to come in and to go. */
 class VideoSound(val path: String, val gain: Double, val fadeMs: Double)
@@ -78,6 +84,11 @@ class AyahVideo(
     val motion: VideoMotion, val border: VideoBorder?, val filter: DoubleArray?, val filmSound: VideoSound?, val output: String,
     val layers: List<VideoLayer>,
 ) {
+    /** The same video over [scenes]. */
+    fun of(scenes: List<VideoScene>) = AyahVideo(
+        width, height, totalMs, scenes, still, lines, voices, sounds, motion, border, filter, filmSound, output, layers,
+    )
+
     companion object {
         /** Reads what Dart sends (`VideoExporter.export`). */
         fun from(map: Map<*, *>): AyahVideo {
@@ -92,6 +103,7 @@ class AyahVideo(
                         it["path"] as String, it["isImage"] as Boolean, number(it, "startMs").toLong(),
                         number(it, "endMs").toLong(),
                         VideoView(number(it, "zoom").toFloat(), number(it, "x").toFloat(), number(it, "y").toFloat()),
+                        number(it, "speed").toFloat(),
                     )
                 },
                 still = map["still"] as String,
@@ -306,9 +318,105 @@ class AyahVideoExporter(private val context: Context) {
     private var running: Transformer? = null
     private val main = Handler(Looper.getMainLooper())
 
-    /** Makes [video]; [done] gets null, or what went wrong. */
+    /** The films made faster or slower for the video being made; deleted with it. */
+    private val retimed = mutableListOf<File>()
+
+    /**
+     * Makes [video]; [done] gets null, or what went wrong. A film shown faster or slower is first made into a film of
+     * its own at that speed: the Transformer times each item of a sequence by how long its file is, so a speed changed
+     * inside the sequence would move every item after it.
+     */
     fun export(video: AyahVideo, progress: (Int) -> Unit, done: (ExportException?) -> Unit) {
         cancel()
+        val sped = video.scenes.filter { !it.isImage && it.speed != 1f }.distinctBy { cut(it) }
+        val steps = sped.size + 1
+        val made = mutableMapOf<List<Any>, VideoScene>()
+        fun next(step: Int) {
+            val percent = { p: Int -> progress((step * 100 + p) / steps) }
+            val scene = sped.getOrNull(step)
+            if (scene == null) {
+                val scenes = video.scenes.map { made[cut(it)]?.let { own -> own.seen(it.view) } ?: it }
+                compose(video.of(scenes), percent) { error ->
+                    forget()
+                    done(error)
+                }
+                return
+            }
+            retime(scene, step, percent) { own, error ->
+                if (own == null) {
+                    forget()
+                    done(error)
+                } else {
+                    made[cut(scene)] = own
+                    next(step + 1)
+                }
+            }
+        }
+        next(0)
+    }
+
+    private fun cut(scene: VideoScene): List<Any> = listOf(scene.path, scene.startMs, scene.endMs, scene.speed)
+
+    private fun forget() {
+        retimed.forEach { it.delete() }
+        retimed.clear()
+    }
+
+    /** [scene]'s stretch of its film at its speed, as a film of its own, its sound with it. */
+    private fun retime(
+        scene: VideoScene, step: Int, progress: (Int) -> Unit, done: (VideoScene?, ExportException?) -> Unit,
+    ) {
+        val end = if (scene.endMs > 0) scene.endMs else FilmReader.length(scene.path)?.toLong() ?: 0
+        val shown = ((end - scene.startMs) / scene.speed).toLong()
+        val output = File(context.cacheDir, "ayah_video_speed_$step.mp4")
+        output.delete()
+        retimed += output
+        val sound = hasSound(scene.path)
+        val audio = if (sound) {
+            listOf<AudioProcessor>(SonicAudioProcessor().apply { setSpeed(scene.speed) })
+        } else {
+            emptyList()
+        }
+        val item = EditedMediaItem.Builder(
+            MediaItem.Builder().setUri(Uri.fromFile(File(scene.path)))
+                .setClippingConfiguration(clip(scene.startMs, end)).build(),
+        ).setRemoveAudio(!sound).setEffects(Effects(audio, listOf<Effect>(SpeedChangeEffect(scene.speed)))).build()
+        val composition = Composition.Builder(listOf(EditedMediaItemSequence(listOf(item))))
+            .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL).build()
+        start(composition, output.path, progress) { error ->
+            val own = VideoScene(output.path, false, 0, shown, scene.view)
+            done(own.takeIf { error == null && shown > 0 }, error)
+        }
+    }
+
+    /** Runs a Transformer over [composition] into [output], one at a time. */
+    private fun start(
+        composition: Composition, output: String, progress: (Int) -> Unit, done: (ExportException?) -> Unit,
+    ) {
+        val transformer = Transformer.Builder(context).setVideoMimeType(MimeTypes.VIDEO_H264)
+            .setAudioMimeType(MimeTypes.AUDIO_AAC).addListener(object : Transformer.Listener {
+                override fun onCompleted(composition: Composition, result: ExportResult) = finish(null)
+                override fun onError(composition: Composition, result: ExportResult, error: ExportException) =
+                    finish(error)
+
+                private fun finish(error: ExportException?) {
+                    running = null
+                    done(error)
+                }
+            }).build()
+        running = transformer
+        transformer.start(composition, output)
+        val holder = ProgressHolder()
+        main.post(object : Runnable {
+            override fun run() {
+                if (running !== transformer) return
+                if (transformer.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE) progress(holder.progress)
+                main.postDelayed(this, 250)
+            }
+        })
+    }
+
+    private fun compose(video: AyahVideo, progress: (Int) -> Unit, done: (ExportException?) -> Unit) {
         // The Transformer lays nothing but a size over the whole composition, so the words are laid on every scene, by one
         // overlay: its times run on from scene to scene.
         val words = OverlayEffect(ImmutableList.of(AyahOverlay(video)))
@@ -347,28 +455,10 @@ class AyahVideoExporter(private val context: Context) {
             EditedMediaItemSequence(scenes)
         val composition = Composition.Builder(sequences)
             .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL).build()
-        val transformer = Transformer.Builder(context).setVideoMimeType(MimeTypes.VIDEO_H264)
-            .setAudioMimeType(MimeTypes.AUDIO_AAC).addListener(object : Transformer.Listener {
-                override fun onCompleted(composition: Composition, result: ExportResult) = finish(null)
-                override fun onError(composition: Composition, result: ExportResult, error: ExportException) =
-                    finish(error)
-
-                private fun finish(error: ExportException?) {
-                    running = null
-                    silenceFile.delete()
-                    done(error)
-                }
-            }).build()
-        running = transformer
-        transformer.start(composition, video.output)
-        val holder = ProgressHolder()
-        main.post(object : Runnable {
-            override fun run() {
-                if (running !== transformer) return
-                if (transformer.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE) progress(holder.progress)
-                main.postDelayed(this, 250)
-            }
-        })
+        start(composition, video.output, progress) { error ->
+            silenceFile.delete()
+            done(error)
+        }
     }
 
     /** Writes what [voices] say, one after another, as sound alone; [done] gets null, or what went wrong. */
@@ -508,6 +598,7 @@ class AyahVideoExporter(private val context: Context) {
 
     /** Stops the video being made, if any. */
     fun cancel() {
+        forget()
         running?.cancel()
         running = null
         silenceFile.delete()

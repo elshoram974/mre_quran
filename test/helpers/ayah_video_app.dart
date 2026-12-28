@@ -85,6 +85,7 @@ class FakeVideoExporter implements VideoExporter {
     int endMs = 0,
     bool sound = false,
     bool loop = true,
+    double speed = 1,
   }) async {
     loops.add(path);
     if (!textures) throw const VideoExportException('no textures in a test');
@@ -123,6 +124,9 @@ class FakeVideoExporter implements VideoExporter {
     saved.add(name);
     return true;
   }
+
+  @override
+  Future<bool> hasSpeeds() async => true;
 
   @override
   Future<int?> filmLength(String path) async => 8000;
@@ -208,6 +212,9 @@ class FakePreviewSound implements PreviewSound {
 class FakeVideoSharer implements Sharer {
   final List<String> videos = [];
   final List<String> sounds = <String>[];
+
+  @override
+  Future<void> shareVideos(List<String> paths) async => videos.addAll(paths);
 
   @override
   Future<void> shareVideo(String path) async => videos.add(path);

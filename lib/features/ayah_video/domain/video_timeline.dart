@@ -58,7 +58,7 @@ class VideoTimeline {
         words.add(ayah.words[i]);
         starts.add(at + (ayah.times.starts[i] - open).clamp(0, close - open));
       }
-      parts.addAll(_cut(ayah.parts, open, close));
+      parts.addAll(cut(ayah.parts, open, close));
       at += close - open;
     }
     return VideoTimeline(
@@ -77,7 +77,7 @@ class VideoTimeline {
   static const int _breath = 700;
 
   /// The stretches of [parts] between [open] and [close], counted over them.
-  static Iterable<VoicePart> _cut(
+  static Iterable<VoicePart> cut(
     List<VoicePart> parts,
     int open,
     int close,

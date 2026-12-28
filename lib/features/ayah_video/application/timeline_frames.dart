@@ -21,7 +21,7 @@ class TimelineFrames extends ChangeNotifier {
   /// The longest side of a frame.
   static const int side = 160;
 
-  static const int _atOnce = 2;
+  static const int _atOnce = 3;
   static const int _kept = 200;
   static const int _waiting = 40;
 
@@ -94,7 +94,9 @@ class TimelineFrames extends ChangeNotifier {
 final timelineFramesProvider = Provider.autoDispose<TimelineFrames>((ref) {
   final exporter = ref.watch(videoExporterProvider);
   final frames = TimelineFrames(
-    (at) => exporter.filmFrame(at.path, at.ms, side: TimelineFrames.side),
+    // The nearest frame the film can give at once: a sample, not the very
+    // moment, so that the strip fills quickly.
+    (at) => exporter.filmFrame(at.path, at.ms),
   );
   ref.onDispose(frames.dispose);
   return frames;

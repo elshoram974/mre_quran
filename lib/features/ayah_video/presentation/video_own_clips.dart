@@ -204,6 +204,9 @@ class _ClipSheet extends ConsumerStatefulWidget {
 }
 
 class _ClipSheetState extends ConsumerState<_ClipSheet> {
+  static String _speed(double speed) =>
+      speed == speed.roundToDouble() ? '${speed.round()}' : '$speed';
+
   late int _index = widget.index;
 
   /// The ends while a slider is held, before they are the clip's.
@@ -348,6 +351,34 @@ class _ClipSheetState extends ConsumerState<_ClipSheet> {
                 setState(() => _held = null);
                 _replace(clip.cut(to.start.round(), to.end.round()));
               },
+            ),
+          ],
+          if (!clip.isImage &&
+              (ref.watch(videoSpeedsProvider).value ?? false)) ...[
+            Text(
+              '${l10n.videoClipSpeed} · ${clock(clip.ms)}',
+              style: theme.textTheme.titleSmall,
+            ),
+            Wrap(
+              spacing: AppTokens.spaceSmall,
+              runSpacing: AppTokens.spaceSmall,
+              children: [
+                for (final speed in OwnClip.speeds)
+                  ChoiceChip(
+                    key: ValueKey('videoClipSpeed-$speed'),
+                    // A number read the same way in both directions.
+                    label: Text(
+                      '×${ref.watch(displayDigitsFormatterProvider)(_speed(speed))}',
+                      textDirection: TextDirection.ltr,
+                    ),
+                    selected: clip.speed == speed,
+                    // Never so fast that there is nothing to see.
+                    onSelected:
+                        (clip.endMs - clip.startMs) / speed < OwnClip.shortestMs
+                        ? null
+                        : (_) => _replace(clip.sped(speed)),
+                  ),
+              ],
             ),
           ],
           Text(l10n.videoZoom, style: theme.textTheme.titleSmall),

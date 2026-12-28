@@ -23,6 +23,9 @@ typedef FilmstripSource = ({
 
   /// How long the film is when it goes round; 0 when it does not.
   int loopMs,
+
+  /// How fast the film goes.
+  double speed,
 });
 
 /// A block of the timeline filled with the video's own pictures, one tile
@@ -53,7 +56,7 @@ class VideoFilmstrip extends ConsumerWidget {
   /// How much of the strip is a second.
   final double pixelsPerSecond;
 
-  /// The timeline's scrolling: its offset is the middle of what is seen.
+  /// The timeline's scrolling.
   final ScrollController scroll;
 
   /// How wide what is seen is.
@@ -97,7 +100,9 @@ class VideoFilmstrip extends ConsumerWidget {
           errorBuilder: _plain,
         );
       }
-      var ms = source.fromMs + (i * _tile / pixelsPerSecond * 1000).round();
+      var ms =
+          source.fromMs +
+          (i * _tile / pixelsPerSecond * 1000 * source.speed).round();
       if (source.loopMs > 0) ms %= source.loopMs;
       final frame = frames.frame((path: path, ms: ms - ms % step));
       if (frame == null) return _plain(context, '', null);
@@ -114,9 +119,10 @@ class VideoFilmstrip extends ConsumerWidget {
       listenable: Listenable.merge([scroll, frames]),
       builder: (context, _) {
         // Positions are counted from the start, whichever side that is.
-        final middle = scroll.hasClients ? scroll.offset : 0;
-        final from = ((middle - view / 2 - start) / _tile).floor() - 1;
-        final to = ((middle + view / 2 - start) / _tile).ceil() + 1;
+        final offset = scroll.hasClients ? scroll.offset : 0;
+        final first = offset - AppTokens.timelineLead - start;
+        final from = (first / _tile).floor() - 1;
+        final to = ((first + view) / _tile).ceil() + 1;
         return Stack(
           clipBehavior: Clip.hardEdge,
           children: [

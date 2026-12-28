@@ -9,8 +9,10 @@ import '../domain/video_sound.dart';
 import '../data/video_exporter.dart';
 import '../domain/ayah_video.dart';
 import '../domain/made_video.dart';
+import '../domain/own_clip.dart';
 import '../domain/video_timeline.dart';
 import 'ayah_video_providers.dart';
+import 'video_parts.dart';
 
 /// The pictures of what lies over a video's background, drawn by the screen.
 abstract interface class VideoPictures {
@@ -74,6 +76,81 @@ class VideoMaker extends Notifier<double?> {
     required VideoPictures pictures,
     required List<SceneClip> scenes,
     required List<NatureSound> sounds,
+  }) => _work(
+    design: design,
+    timeline: timeline,
+    pictures: pictures,
+    scenes: scenes,
+    sounds: sounds,
+    run: (job, export) async {
+      final store = ref.read(madeVideosStoreProvider);
+      await export(job, 0, 1);
+      final made = await store.keep(
+        job.output,
+        design: design,
+        still: await pictures.cover(),
+        length: Duration(milliseconds: timeline.totalMs),
+        at: DateTime.now(),
+      );
+      if (ref.mounted) ref.invalidate(madeVideosProvider);
+      return made;
+    },
+  );
+
+  /// Makes the video of [design] as a video for each of [parts], to be sent
+  /// one after another; they are not kept with the person's videos. Null when
+  /// the person stopped it.
+  Future<List<String>?> split({
+    required AyahVideoDesign design,
+    required VideoTimeline timeline,
+    required VideoPictures pictures,
+    required List<SceneClip> scenes,
+    required List<NatureSound> sounds,
+    required List<VideoPart> parts,
+  }) => _work(
+    design: design,
+    timeline: timeline,
+    pictures: pictures,
+    scenes: scenes,
+    sounds: sounds,
+    run: (job, export) async {
+      // Left where the app it is sent to can still read them; the next cut
+      // clears them.
+      final folder = Directory(
+        '${(await ref.read(videoWorkFolderProvider)()).path}/ayah_video_parts',
+      );
+      if (await folder.exists()) await folder.delete(recursive: true);
+      await folder.create(recursive: true);
+      final clips = switch (design.scene) {
+        OwnScene(:final clips) => clips,
+        OfferedScene() => const <OwnClip>[],
+      };
+      final made = <String>[];
+      for (final (i, part) in parts.indexed) {
+        if (_stopped) return null;
+        final output = '${folder.path}/mushafi-${i + 1}.mp4';
+        await export(
+          videoPartOf(job, part, clips: clips, output: output),
+          i,
+          parts.length,
+        );
+        made.add(output);
+      }
+      return made;
+    },
+  );
+
+  Future<T?> _work<T>({
+    required AyahVideoDesign design,
+    required VideoTimeline timeline,
+    required VideoPictures pictures,
+    required List<SceneClip> scenes,
+    required List<NatureSound> sounds,
+    required Future<T?> Function(
+      VideoJob job,
+      Future<void> Function(VideoJob job, int step, int steps) export,
+    )
+    run,
   }) async {
     if (_making) return null;
     _making = true;
@@ -107,43 +184,38 @@ class VideoMaker extends Notifier<double?> {
       }
       final draft = await store.draftPath();
       if (_stopped || !ref.mounted) return null;
-      await exporter.export(
-        (
-          scenes: scenes,
-          framing: design.framing,
-          borderColour: pictures.borderColour,
-          still: still.path,
-          lines: lines,
-          layers: [
-            for (final layer in over.layers)
-              (
-                picture: layer.picture == null
-                    ? null
-                    : '${work.path}/layer${layer.picture}.png',
-                colour: layer.colour,
-                time: layer.time,
-                above: layer.above,
-              ),
-          ],
-          voices: timeline.parts,
-          sounds: sounds,
-          filmGain: VideoSound.filmGainOf(design.filmSound, design.sounds),
-          totalMs: timeline.totalMs,
-          output: draft,
+      final job = (
+        scenes: scenes,
+        framing: design.framing,
+        borderColour: pictures.borderColour,
+        still: still.path,
+        lines: lines,
+        layers: [
+          for (final layer in over.layers)
+            (
+              picture: layer.picture == null
+                  ? null
+                  : '${work.path}/layer${layer.picture}.png',
+              colour: layer.colour,
+              time: layer.time,
+              above: layer.above,
+            ),
+        ],
+        voices: timeline.parts,
+        sounds: sounds,
+        filmGain: VideoSound.filmGainOf(design.filmSound, design.sounds),
+        totalMs: timeline.totalMs,
+        output: draft,
+      );
+      return await run(
+        job,
+        (part, step, steps) => exporter.export(
+          part,
+          onProgress: (progress) {
+            if (ref.mounted && _making) state = (step + progress) / steps;
+          },
         ),
-        onProgress: (progress) {
-          if (ref.mounted && _making) state = progress;
-        },
       );
-      final made = await store.keep(
-        draft,
-        design: design,
-        still: await pictures.cover(),
-        length: Duration(milliseconds: timeline.totalMs),
-        at: DateTime.now(),
-      );
-      if (ref.mounted) ref.invalidate(madeVideosProvider);
-      return made;
     } on VideoExportException catch (error) {
       if (error.cancelled) return null;
       rethrow;

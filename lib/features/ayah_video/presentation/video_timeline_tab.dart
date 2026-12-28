@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,6 +11,7 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/app_sheet_title.dart';
+import '../../../core/widgets/app_snack_bar.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/ayah_video_providers.dart';
 import '../application/timeline_frames.dart';
@@ -25,7 +28,9 @@ import 'video_words.dart';
 
 /// The video laid out in time, as video editors show it: the pictures and
 /// films, the written texts and the ayahs, each on its own track under one
-/// line that stays in the middle. Dragging the strip moves in time.
+/// line that says where the video is. A tap moves the line, and dragging the
+/// strip moves in time. The line goes with the video as far as the middle,
+/// and from there the strip goes under it until its end.
 class VideoTimelineTab extends ConsumerStatefulWidget {
   /// Creates the tab.
   const VideoTimelineTab({
@@ -63,7 +68,9 @@ const double _mostPps = 128;
 
 class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
   final ScrollController _scroll = ScrollController();
-  double _pps = 16;
+
+  /// A tile for each second to begin with.
+  double _pps = AppTokens.timelineClips;
 
   /// Where the fingers on the strip are, and what two of them started from.
   final Map<int, Offset> _fingers = {};
@@ -72,10 +79,17 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
   /// Whether a finger is moving the strip: then it leads and the video
   /// follows, and otherwise the other way round.
   bool _scrubbing = false;
+  double _scrubMs = 0;
+
+  /// The one finger that may yet prove to be a tap.
+  ({int pointer, Offset at, Duration since})? _tap;
+
+  /// How wide what is seen of the strip is.
+  double _view = 0;
 
   /// A block's ends while a finger holds them, before they are kept.
   ({int text, int from, int to})? _held;
-  ({int clip, int ms})? _stretched;
+  ({int clip, int ms, bool fromStart})? _stretched;
 
   VideoEditor get _editor =>
       ref.read(videoEditorProvider(widget.start).notifier);
@@ -94,20 +108,24 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
     super.dispose();
   }
 
-  /// Brings the moment the video is at under the line.
+  /// Where [ms] is along the strip, from its start.
+  double _along(double ms) => AppTokens.timelineLead + ms / 1000 * _pps;
+
+  void _scrollTo(double offset) {
+    final to = offset.clamp(0.0, _scroll.position.maxScrollExtent);
+    if ((to - _scroll.offset).abs() >= .5) _scroll.jumpTo(to);
+  }
+
+  /// Keeps the line on the screen: it goes on by itself as far as the middle,
+  /// and past that the strip goes under it.
   void _follow() {
     // Not while a finger holds the strip or one of its blocks.
     if (_scrubbing || _held != null || _stretched != null) return;
-    _centre();
-  }
-
-  void _centre() {
     if (!_scroll.hasClients) return;
-    final to = (widget.playhead.value / 1000 * _pps).clamp(
-      0.0,
-      _scroll.position.maxScrollExtent,
-    );
-    if ((to - _scroll.offset).abs() >= .5) _scroll.jumpTo(to);
+    final middle = _scroll.position.viewportDimension / 2;
+    final along = _along(widget.playhead.value);
+    final line = along - _scroll.offset;
+    if (line > middle || line < 0) _scrollTo(along - middle);
   }
 
   bool _onScroll(ScrollNotification note) {
@@ -115,23 +133,54 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
     if (_pinch != null) return false;
     if (note is ScrollStartNotification && note.dragDetails != null) {
       _scrubbing = true;
+      _scrubMs = widget.playhead.value;
       widget.playhead.pause();
-    } else if (note is ScrollUpdateNotification && _scrubbing) {
-      widget.playhead.seek(note.metrics.pixels / _pps * 1000);
     } else if (note is ScrollEndNotification) {
       _scrubbing = false;
+    } else if (_scrubbing) {
+      // As far as the finger went: the strip goes under the line, and once it
+      // can go no further the line itself goes on to the end.
+      final moved = switch (note) {
+        ScrollUpdateNotification(:final scrollDelta) => scrollDelta ?? 0,
+        OverscrollNotification(:final overscroll) => overscroll,
+        _ => 0.0,
+      };
+      if (moved != 0) {
+        _scrubMs = (_scrubMs + moved / _pps * 1000).clamp(
+          0,
+          widget.timeline!.totalMs.toDouble(),
+        );
+        widget.playhead.seek(_scrubMs);
+      }
     }
     return false;
   }
 
-  /// The moment under the line stays there as the strip grows or shrinks.
+  /// The line stays where it is on the screen as the strip grows or shrinks.
   void _zoom(double pps) {
     final next = pps.clamp(_leastPps, _mostPps);
     if (next == _pps) return;
+    final line = _scroll.hasClients
+        ? _along(widget.playhead.value) - _scroll.offset
+        : 0.0;
     setState(() => _pps = next);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _centre();
+      if (!mounted || !_scroll.hasClients) return;
+      _scrollTo(_along(widget.playhead.value) - line);
+      _follow();
     });
+  }
+
+  /// Takes the line to where the strip was tapped, playing or not.
+  void _seekTo(double x) {
+    final total = widget.timeline?.totalMs;
+    if (total == null || !_scroll.hasClients) return;
+    final fromStart = Directionality.of(context) == TextDirection.rtl
+        ? _view - x
+        : x;
+    final along = fromStart + _scroll.offset - AppTokens.timelineLead;
+    widget.playhead.seek((along / _pps * 1000).clamp(0, total.toDouble()));
+    _follow();
   }
 
   double _apart() {
@@ -141,6 +190,9 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
 
   void _down(PointerDownEvent event) {
     _fingers[event.pointer] = event.position;
+    _tap = _fingers.length == 1
+        ? (pointer: event.pointer, at: event.position, since: event.timeStamp)
+        : null;
     if (_fingers.length != 2) return;
     widget.playhead.pause();
     setState(() {
@@ -156,6 +208,10 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
   void _move(PointerMoveEvent event) {
     if (!_fingers.containsKey(event.pointer)) return;
     _fingers[event.pointer] = event.position;
+    if (_tap case final tap?
+        when (event.position - tap.at).distance > kTouchSlop) {
+      _tap = null;
+    }
     final pinch = _pinch;
     if (pinch != null && _fingers.length >= 2) {
       _zoom(pinch.pps * _apart() / pinch.apart);
@@ -163,11 +219,19 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
   }
 
   void _up(PointerEvent event) {
+    // Lifted where it came down, before it could be a hold: a tap.
+    if (_tap case final tap?
+        when event is PointerUpEvent &&
+            tap.pointer == event.pointer &&
+            event.timeStamp - tap.since < kLongPressTimeout) {
+      _seekTo(event.localPosition.dx);
+    }
+    _tap = null;
     _fingers.remove(event.pointer);
     // Until both are off, so the one left does not drag the strip away.
     if (_fingers.isEmpty && _pinch != null) {
       setState(() => _pinch = null);
-      _centre();
+      _follow();
     }
   }
 
@@ -187,26 +251,80 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
 
   void _reorder(int from, int to) {
     if (from == to) return;
+    setState(() => _selected = null);
     final clips = [..._clips];
     clips.insert(to, clips.removeAt(from));
     _setClips(clips);
   }
 
-  /// Lengthens or shortens a clip by its end as a finger takes it.
-  void _stretch(int index, double dx) {
+  /// The clip with its handles out, as in video editors: a tap chooses one,
+  /// and another opens what else it can be given.
+  int? _selected;
+
+  void _tapClip(int clip) {
+    if (_selected == clip) {
+      widget.playhead.pause();
+      showClipSheet(context, widget.start, clip);
+    } else {
+      HapticFeedback.selectionClick();
+      setState(() => _selected = clip);
+    }
+  }
+
+  /// Cuts the clip under the line in two there.
+  void _split(int totalMs) {
+    widget.playhead.pause();
+    final cut = splitClipAt(_clips, widget.playhead.value.round(), totalMs);
+    if (cut == null) {
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(AppSnackBar(context.l10n.timelineSplitNowhere));
+      return;
+    }
+    HapticFeedback.mediumImpact();
+    setState(() => _selected = null);
+    _setClips(cut);
+  }
+
+  /// [clip] shown for [ms], cut at the end that was taken.
+  static OwnClip _lasting(OwnClip clip, int ms, {required bool fromStart}) {
+    if (clip.isImage) return clip.staying(ms);
+    final taken = (ms * clip.speed).round();
+    return fromStart
+        ? clip.cut(math.max(0, clip.endMs - taken), clip.endMs)
+        : clip.cut(clip.startMs, math.min(clip.lengthMs, clip.startMs + taken));
+  }
+
+  /// Lengthens or shortens a clip by one of its ends as a finger takes it.
+  void _stretch(int index, double dx, {required bool fromStart}) {
     if (_pinch != null) return;
     widget.playhead.pause();
     final clip = _clips[index];
     final now = _stretched?.clip == index ? _stretched!.ms : clip.ms;
     final (least, most) = clip.isImage
         ? (OwnClip.pictureRange.$1, math.max(clip.ms, 10 * 60 * 1000))
-        : (OwnClip.shortestMs, clip.lengthMs - clip.startMs);
-    setState(
-      () => _stretched = (
-        clip: index,
-        ms: (now + _ms(dx)).clamp(least, math.max(least, most)),
-      ),
-    );
+        : (
+            OwnClip.shortestMs,
+            ((fromStart ? clip.endMs : clip.lengthMs - clip.startMs) /
+                    clip.speed)
+                .round(),
+          );
+    final by = fromStart ? -_ms(dx) : _ms(dx);
+    final ms = (now + by).clamp(least, math.max(least, most)).toInt();
+    if (ms == now) return;
+    setState(() => _stretched = (clip: index, ms: ms, fromStart: fromStart));
+    // What is before a clip stays where it is, so as its start is pulled the
+    // strip goes with it and the handle stays under the finger.
+    if (fromStart) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_scroll.hasClients) return;
+        _scroll.jumpTo(
+          (_scroll.offset + (ms - now) / 1000 * _pps).clamp(
+            0.0,
+            _scroll.position.maxScrollExtent,
+          ),
+        );
+      });
+    }
   }
 
   void _keepStretch() {
@@ -214,10 +332,11 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
     if (held == null) return;
     setState(() => _stretched = null);
     final clips = [..._clips];
-    final clip = clips[held.clip];
-    clips[held.clip] = clip.isImage
-        ? clip.staying(held.ms)
-        : clip.cut(clip.startMs, clip.startMs + held.ms);
+    clips[held.clip] = _lasting(
+      clips[held.clip],
+      held.ms,
+      fromStart: held.fromStart,
+    );
     _setClips(clips);
   }
 
@@ -336,6 +455,15 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
                   : () => addOwnClips(context, ref, widget.start),
             ),
             tool(
+              'timelineSplit',
+              Icons.content_cut_rounded,
+              l10n.timelineSplitShort,
+              l10n.timelineSplit,
+              clips.isNotEmpty && clips.length < OwnClip.most
+                  ? () => _split(total)
+                  : null,
+            ),
+            tool(
               'timelineAddText',
               Icons.title_rounded,
               l10n.timelineAddText,
@@ -415,62 +543,78 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
             for (final (i, clip) in clips.indexed)
               if (i != _stretched!.clip)
                 clip
-              else if (clip.isImage)
-                clip.staying(_stretched!.ms)
               else
-                clip.cut(clip.startMs, clip.startMs + _stretched!.ms),
+                _lasting(
+                  clip,
+                  _stretched!.ms,
+                  fromStart: _stretched!.fromStart,
+                ),
           ];
     final slots = clipSlots(shown, total);
     return LayoutBuilder(
-      builder: (context, room) => Stack(
-        alignment: AlignmentDirectional.topCenter,
-        children: [
-          NotificationListener<ScrollNotification>(
-            onNotification: _onScroll,
-            child: SingleChildScrollView(
-              key: const ValueKey('timelineStrip'),
-              controller: _scroll,
-              scrollDirection: Axis.horizontal,
-              physics: _pinch == null
-                  ? const ClampingScrollPhysics()
-                  : const NeverScrollableScrollPhysics(),
-              // Room either side, so the line reaches both ends of the video.
-              padding: EdgeInsetsDirectional.symmetric(
-                horizontal: room.maxWidth / 2,
-              ),
-              child: SizedBox(
-                width: width,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: AppTokens.spaceHairline,
-                  children: [
-                    _ruler(total),
-                    _clipTrack(shown, slots, at, room.maxWidth),
-                    if (shown.length > 1) _jointTrack(shown, slots, at),
-                    for (final (i, text) in widget.design.texts.indexed)
-                      _textTrack(i, text, total, at),
-                    _ayahTrack(timeline, at),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          // The moment the video is at.
-          Positioned.fill(
-            child: IgnorePointer(
-              child: Center(
-                child: ColoredBox(
-                  color: Theme.of(context).colorScheme.primary,
-                  child: const SizedBox(
-                    width: AppTokens.spaceHairline,
-                    height: double.infinity,
+      builder: (context, room) {
+        _view = room.maxWidth;
+        return Stack(
+          children: [
+            NotificationListener<ScrollNotification>(
+              onNotification: _onScroll,
+              child: ScrollConfiguration(
+                behavior: ScrollConfiguration.of(context)
+                    .copyWith(overscroll: false),
+                child: SingleChildScrollView(
+                  key: const ValueKey('timelineStrip'),
+                  controller: _scroll,
+                  scrollDirection: Axis.horizontal,
+                  // Dragged even when it all fits, to move the line.
+                  physics: _pinch == null
+                      ? const AlwaysScrollableScrollPhysics(
+                          parent: ClampingScrollPhysics(),
+                        )
+                      : const NeverScrollableScrollPhysics(),
+                  // Room either side, so the ends are not at the screen's edge.
+                  padding: const EdgeInsetsDirectional.symmetric(
+                    horizontal: AppTokens.timelineLead,
+                  ),
+                  child: SizedBox(
+                    width: width,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: AppTokens.spaceHairline,
+                      children: [
+                        _ruler(total),
+                        _clipTrack(shown, slots, at, room.maxWidth),
+                        if (shown.length > 1) _jointTrack(shown, slots, at),
+                        for (final (i, text) in widget.design.texts.indexed)
+                          _textTrack(i, text, total, at),
+                        _ayahTrack(timeline, at),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
-      ),
+            // The moment the video is at.
+            ListenableBuilder(
+              listenable: Listenable.merge([widget.playhead, _scroll]),
+              builder: (context, _) => PositionedDirectional(
+                key: const ValueKey('timelineLine'),
+                start:
+                    _along(widget.playhead.value) -
+                    (_scroll.hasClients ? _scroll.offset : 0) -
+                    AppTokens.spaceHairline / 2,
+                width: AppTokens.spaceHairline,
+                top: 0,
+                bottom: 0,
+                child: IgnorePointer(
+                  child: ColoredBox(
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -532,6 +676,7 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
       film: !clip.isImage,
       fromMs: clip.startMs,
       loopMs: 0,
+      speed: clip.speed,
     );
     Widget block(Widget child, {Color? color}) => Padding(
       padding: const EdgeInsetsDirectional.only(end: 1),
@@ -568,6 +713,7 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
               film: true,
               fromMs: 0,
               loopMs: length ?? 0,
+              speed: 1,
             ),
             0,
             total,
@@ -582,6 +728,7 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
       );
     }
     final changing = clips.length > 1;
+    final chosen = _selected;
     return SizedBox(
       height: AppTokens.timelineClips,
       child: Stack(
@@ -607,16 +754,14 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
                     childWhenDragging: block(const SizedBox.expand()),
                     child: Semantics(
                       button: true,
+                      selected: chosen == slot.clip,
                       label: context.clipName(
                         clips[slot.clip],
                         digits('${slot.clip + 1}'),
                       ),
                       child: GestureDetector(
                         key: ValueKey('timelineClip-${slot.clip}'),
-                        onTap: () {
-                          widget.playhead.pause();
-                          showClipSheet(context, widget.start, slot.clip);
-                        },
+                        onTap: () => _tapClip(slot.clip),
                         child: block(
                           color: over.isEmpty ? null : scheme.primary,
                           Padding(
@@ -663,31 +808,102 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
                   ),
                 ),
               ),
-          // The end of each, taken to make it longer or shorter.
-          if (changing)
-            for (final (n, slot) in slots.indexed)
-              if (n < clips.length)
-                PositionedDirectional(
-                  // Kept as itself while the blocks before it change in
-                  // number, or the finger holding it is let go of.
-                  key: ValueKey(('trim', slot.clip)),
-                  start: at(slot.endMs) - AppTokens.timelineHandle,
-                  width: AppTokens.timelineHandle,
-                  top: 0,
-                  bottom: 0,
-                  child: GestureDetector(
-                    key: ValueKey('timelineTrim-${slot.clip}'),
-                    behavior: HitTestBehavior.opaque,
-                    onHorizontalDragUpdate: (d) =>
-                        _stretch(slot.clip, d.delta.dx),
-                    onHorizontalDragEnd: (_) => _keepStretch(),
-                    onHorizontalDragCancel: _keepStretch,
-                    child: const _Grip(),
-                  ),
-                ),
+          // The chosen one, framed, with a handle at each end. The only
+          // picture stays all along, so it has none.
+          if (chosen != null && chosen < clips.length && chosen < slots.length)
+            ..._handles(
+              slots[chosen],
+              at,
+              resizable: changing || !clips[chosen].isImage,
+              length: videoClock(ref, Duration(milliseconds: clips[chosen].ms)),
+              onTap: () => _tapClip(chosen),
+            ),
         ],
       ),
     );
+  }
+
+  List<Widget> _handles(
+    ClipSlot slot,
+    double Function(num) at, {
+    required bool resizable,
+    required String length,
+    required VoidCallback onTap,
+  }) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final from = at(slot.startMs);
+    final width = at(slot.endMs) - from;
+    // As easy to take as anything that is tapped, and never over each other.
+    final touch = (width / 2).clamp(
+      AppTokens.timelineHandle,
+      AppTokens.minTarget,
+    );
+    Widget handle({required bool start}) => PositionedDirectional(
+      // Kept as itself while the clip changes under it, or the finger holding
+      // it is let go of.
+      key: ValueKey((start, slot.clip)),
+      start: start ? from : from + width - touch,
+      width: touch,
+      top: 0,
+      bottom: 0,
+      child: GestureDetector(
+        key: ValueKey('timeline${start ? 'Start' : 'Trim'}-${slot.clip}'),
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        onHorizontalDragStart: (_) => HapticFeedback.selectionClick(),
+        onHorizontalDragUpdate: (d) =>
+            _stretch(slot.clip, d.delta.dx, fromStart: start),
+        onHorizontalDragEnd: (_) => _keepStretch(),
+        onHorizontalDragCancel: _keepStretch,
+        child: Align(
+          alignment: start
+              ? AlignmentDirectional.centerStart
+              : AlignmentDirectional.centerEnd,
+          child: const SizedBox(
+            width: AppTokens.timelineHandle,
+            height: double.infinity,
+            child: _Grip(),
+          ),
+        ),
+      ),
+    );
+    return [
+      PositionedDirectional(
+        start: from,
+        width: width,
+        top: 0,
+        bottom: 0,
+        child: IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border.all(color: scheme.primary, width: 3),
+              borderRadius: BorderRadius.circular(AppTokens.radiusBadge),
+            ),
+            child: Align(
+              alignment: AlignmentDirectional.topCenter,
+              child: DecoratedBox(
+                decoration: BoxDecoration(color: scheme.primary),
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.symmetric(
+                    horizontal: AppTokens.spaceHairline,
+                  ),
+                  child: Text(
+                    length,
+                    maxLines: 1,
+                    textScaler: TextScaler.noScaling,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: scheme.onPrimary,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+      if (resizable) ...[handle(start: true), handle(start: false)],
+    ];
   }
 
   /// Under the clips, so the marks never cover an end that is to be taken:
@@ -864,10 +1080,10 @@ class _Grip extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return ColoredBox(
-      color: scheme.primary.withValues(alpha: .85),
+      color: scheme.primary,
       child: Icon(
         Icons.drag_indicator_rounded,
-        size: 12,
+        size: 16,
         color: scheme.onPrimary,
       ),
     );
