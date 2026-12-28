@@ -254,7 +254,7 @@ void main() {
             // At this size the actions come after the hadith's words.
             await tester.drag(
               find.byType(ListView).first,
-              const Offset(0, -3000),
+              const Offset(0, -20000),
             );
             await tester.pumpAndSettle();
             await tester.tap(find.byIcon(Icons.psychology_alt_outlined));
@@ -298,7 +298,7 @@ void main() {
         ),
         findsNothing,
       );
-      await tester.drag(find.byType(ListView).first, const Offset(0, -3000));
+      await tester.drag(find.byType(ListView).first, const Offset(0, -20000));
       await tester.pumpAndSettle();
       expect(
         find.descendant(
