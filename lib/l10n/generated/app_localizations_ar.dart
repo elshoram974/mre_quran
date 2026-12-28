@@ -6994,4 +6994,16 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get playerShare => 'مشاركة ما تسمعه';
+
+  @override
+  String get timelineMediaShort => 'صور';
+
+  @override
+  String get timelineSpreadShort => 'وزّع';
+
+  @override
+  String get timelineZoomOutShort => 'إبعاد';
+
+  @override
+  String get timelineZoomInShort => 'تقريب';
 }

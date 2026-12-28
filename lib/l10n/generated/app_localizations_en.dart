@@ -7012,4 +7012,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playerShare => 'Share what you hear';
+
+  @override
+  String get timelineMediaShort => 'Media';
+
+  @override
+  String get timelineSpreadShort => 'Spread';
+
+  @override
+  String get timelineZoomOutShort => 'Shrink';
+
+  @override
+  String get timelineZoomInShort => 'Stretch';
 }

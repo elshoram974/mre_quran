@@ -89,7 +89,9 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
 
   /// Brings the moment the video is at under the line.
   void _follow() {
-    if (_scrubbing || !_scroll.hasClients) return;
+    // Not while a finger holds the strip or one of its blocks.
+    if (_scrubbing || _held != null || _stretched != null) return;
+    if (!_scroll.hasClients) return;
     final to = (widget.playhead.value / 1000 * _pps).clamp(
       0.0,
       _scroll.position.maxScrollExtent,
@@ -100,6 +102,7 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
   bool _onScroll(ScrollNotification note) {
     if (note is ScrollStartNotification && note.dragDetails != null) {
       _scrubbing = true;
+      widget.playhead.pause();
     } else if (note is ScrollUpdateNotification && _scrubbing) {
       widget.playhead.seek(note.metrics.pixels / _pps * 1000);
     } else if (note is ScrollEndNotification) {
@@ -136,6 +139,7 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
 
   /// Lengthens or shortens a clip by its end as a finger takes it.
   void _stretch(int index, double dx) {
+    widget.playhead.pause();
     final clip = _clips[index];
     final now = _stretched?.clip == index ? _stretched!.ms : clip.ms;
     final (least, most) = clip.isImage
@@ -163,6 +167,7 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
 
   /// Moves a text ([start] and [end] both 1) or one of its ends.
   void _hold(int index, int total, double dx, {int start = 0, int end = 0}) {
+    widget.playhead.pause();
     final text = widget.design.texts[index];
     final held = _held?.text == index ? _held! : null;
     var from = held?.from ?? text.fromMs ?? 0;
@@ -195,10 +200,13 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
     });
   }
 
-  void _transition(int clip) => AppSheet.show<void>(
-    context: context,
-    builder: (_) => _TransitionSheet(start: widget.start, clip: clip),
-  );
+  void _transition(int clip) {
+    widget.playhead.pause();
+    AppSheet.show<void>(
+      context: context,
+      builder: (_) => _TransitionSheet(start: widget.start, clip: clip),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -219,30 +227,52 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
     Widget tool(
       String key,
       IconData icon,
+      String name,
       String tooltip,
       VoidCallback? onPressed,
-    ) => IconButton(
-      key: ValueKey(key),
-      tooltip: tooltip,
-      onPressed: onPressed,
-      icon: Icon(icon),
+    ) => Expanded(
+      child: Tooltip(
+        message: tooltip,
+        child: TextButton(
+          key: ValueKey(key),
+          style: TextButton.styleFrom(
+            foregroundColor: theme.colorScheme.onSurface,
+            padding: EdgeInsetsDirectional.zero,
+            minimumSize: const Size.square(AppTokens.minTarget),
+          ),
+          onPressed: onPressed,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon),
+              Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppTokens.spaceSmall,
       children: [
-        Wrap(
-          alignment: WrapAlignment.center,
+        Row(
           children: [
             tool(
               'timelineUndo',
               Icons.undo_rounded,
+              l10n.timelineUndo,
               l10n.timelineUndo,
               editor.canUndo ? editor.undo : null,
             ),
             tool(
               'timelineAddMedia',
               Icons.add_photo_alternate_outlined,
+              l10n.timelineMediaShort,
               l10n.timelineAddMedia,
               clips.length >= OwnClip.most
                   ? null
@@ -252,11 +282,13 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
               'timelineAddText',
               Icons.title_rounded,
               l10n.timelineAddText,
+              l10n.timelineAddText,
               () => widget.onText(null),
             ),
             tool(
               'timelineSpread',
               Icons.width_full_outlined,
+              l10n.timelineSpreadShort,
               l10n.timelineSpread,
               clips.length > 1 && clips.any((clip) => clip.isImage)
                   ? () => _setClips(spreadClips(clips, total))
@@ -265,12 +297,14 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
             tool(
               'timelineZoomOut',
               Icons.zoom_out_rounded,
+              l10n.timelineZoomOutShort,
               l10n.timelineZoomOut,
               _scale > 0 ? () => _zoom(-1) : null,
             ),
             tool(
               'timelineZoomIn',
               Icons.zoom_in_rounded,
+              l10n.timelineZoomInShort,
               l10n.timelineZoomIn,
               _scale < _scales.length - 1 ? () => _zoom(1) : null,
             ),
@@ -456,6 +490,7 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
                   builder: (context, over, _) => LongPressDraggable<int>(
                     data: slot.clip,
                     maxSimultaneousDrags: changing ? 1 : 0,
+                    onDragStarted: widget.playhead.pause,
                     feedback: SizedBox.square(
                       dimension: AppTokens.timelineClips,
                       child: VideoClipStill(
@@ -472,8 +507,10 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
                       ),
                       child: GestureDetector(
                         key: ValueKey('timelineClip-${slot.clip}'),
-                        onTap: () =>
-                            showClipSheet(context, widget.start, slot.clip),
+                        onTap: () {
+                          widget.playhead.pause();
+                          showClipSheet(context, widget.start, slot.clip);
+                        },
                         child: block(
                           color: over.isEmpty ? null : scheme.primary,
                           Padding(

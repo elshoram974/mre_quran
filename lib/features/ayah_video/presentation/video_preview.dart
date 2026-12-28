@@ -178,14 +178,28 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
     // a moment, and its player with it, and play would do nothing.
     _voice = ref.listenManual(previewSoundProvider, (_, _) {}).read();
     _now.addListener(_tell);
-    widget.playhead._seek = (ms) {
-      if (widget.art != null) _seek(ms);
-    };
+    widget.playhead
+      .._seek = (ms) {
+        if (widget.art != null) _seek(ms);
+      }
+      .._pause = () {
+        if (_playing) unawaited(_voice.pause());
+      };
     _exporter = ref.read(videoExporterProvider);
     _changes = _voice.playingChanges.listen((playing) {
       if (!mounted || playing == _playing) return;
       setState(() => _playing = playing);
       playing ? _ticker.start() : _ticker.stop();
+      // Heard to its end it rests on its words again, not on the dark it
+      // ends in.
+      final total = widget.art?.timeline.totalMs;
+      if (!playing && total != null && !widget.more) {
+        if (_voice.positionMs >= total - 100) {
+          _begun = false;
+          _rest();
+          _follow();
+        }
+      }
       _film();
     });
     _open();
@@ -266,7 +280,9 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
   @override
   void dispose() {
     _asked++;
-    widget.playhead._seek = null;
+    widget.playhead
+      .._seek = null
+      .._pause = null;
     unawaited(_changes?.cancel());
     _ticker.dispose();
     _now.dispose();
@@ -578,7 +594,9 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
                             now >= (art?.timeline.totalMs ?? 0) - 150;
                         if (!(art == null && widget.waiting ||
                             starved ||
-                            _opening)) {
+                            // The person's own clip shows its picture
+                            // while its film opens.
+                            _opening && widget.scene is! OwnScene)) {
                           return const SizedBox.shrink();
                         }
                         return IgnorePointer(
@@ -805,8 +823,13 @@ class VideoPlayhead extends ValueNotifier<double> {
 
   void Function(double ms)? _seek;
 
+  VoidCallback? _pause;
+
   /// Moves the video to [ms].
   void seek(double ms) => _seek?.call(ms);
+
+  /// Stops it where it is: nothing moves under a finger that is editing.
+  void pause() => _pause?.call();
 }
 
 /// The changes between the person's clips as they are seen at [now].

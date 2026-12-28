@@ -3469,5 +3469,9 @@
   "videoTransition": "{kind, select, cut{مباشر} fade{تلاشٍ} black{عبر الأسود} white{ومضة بيضاء} slide{انزلاق} zoom{تكبير} other{}}",
   "shareImageShort": "صورة",
   "shareAudioShort": "صوت",
-  "playerShare": "مشاركة ما تسمعه"
+  "playerShare": "مشاركة ما تسمعه",
+  "timelineMediaShort": "صور",
+  "timelineSpreadShort": "وزّع",
+  "timelineZoomOutShort": "إبعاد",
+  "timelineZoomInShort": "تقريب"
 }

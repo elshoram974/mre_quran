@@ -11322,6 +11322,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Share what you hear'**
   String get playerShare;
+
+  /// No description provided for @timelineMediaShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Media'**
+  String get timelineMediaShort;
+
+  /// No description provided for @timelineSpreadShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Spread'**
+  String get timelineSpreadShort;
+
+  /// No description provided for @timelineZoomOutShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Shrink'**
+  String get timelineZoomOutShort;
+
+  /// No description provided for @timelineZoomInShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Stretch'**
+  String get timelineZoomInShort;
 }
 
 class _AppLocalizationsDelegate
