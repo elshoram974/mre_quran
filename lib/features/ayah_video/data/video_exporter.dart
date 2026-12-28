@@ -176,9 +176,12 @@ class PlatformVideoExporter implements VideoExporter {
         'width': job.framing.shape.width,
         'height': job.framing.shape.height,
         // 'none', 'whole', or else a frame, whose colour is null when glass.
-        'border': job.framing.border.name,
+        // Cut corners are a black frame that takes all the room.
+        'border': job.framing.cut
+            ? VideoBorder.black.name
+            : job.framing.border.name,
         'borderColour': job.borderColour,
-        'inner': job.framing.inner,
+        'inner': job.framing.cut ? 1.0 : job.framing.inner,
         // Null when the colours are left as they are.
         'filter': job.framing.filter == VideoFilter.none
             ? null

@@ -167,6 +167,7 @@ class AyahVideoDesign {
     this.border = VideoBorder.none,
     this.inner = VideoFrames.inner,
     this.corner = VideoFrames.corner,
+    this.edge = 0,
     this.borderColour = VideoFrames.colour,
     this.wordsPlace = 0,
     this.filter = VideoFilter.none,
@@ -210,6 +211,7 @@ class AyahVideoDesign {
             VideoBorder.values.asNameMap()[json['border']] ?? VideoBorder.none,
         inner: (json['inner'] as num?)?.toDouble() ?? VideoFrames.inner,
         corner: (json['corner'] as num?)?.toDouble() ?? VideoFrames.corner,
+        edge: (json['edge'] as num?)?.toDouble() ?? 0,
         borderColour: json['borderColour'] as int? ?? VideoFrames.colour,
         wordsPlace: (json['wordsPlace'] as num?)?.toDouble() ?? 0,
         filter:
@@ -289,6 +291,11 @@ class AyahVideoDesign {
   /// How round the corners inside a [border] are, of the video's shorter side.
   final double corner;
 
+  /// How round the corners of the video itself are cut when it has no border,
+  /// of its shorter side; 0, square, unless the person asks. A video file has
+  /// no transparency, so what is cut off is black.
+  final double edge;
+
   /// The colour of a [VideoBorder.custom] border, as an ARGB number.
   final int borderColour;
 
@@ -305,7 +312,7 @@ class AyahVideoDesign {
     border: border,
     inner: inner,
     colour: borderColour,
-    corner: corner,
+    corner: border == VideoBorder.none ? edge : corner,
     filter: filter,
   );
 
@@ -325,6 +332,7 @@ class AyahVideoDesign {
     border: VideoBorder.none,
     inner: VideoFrames.inner,
     corner: VideoFrames.corner,
+    edge: 0,
     borderColour: VideoFrames.colour,
     wordsPlace: 0,
     filter: VideoFilter.none,
@@ -349,6 +357,7 @@ class AyahVideoDesign {
     VideoBorder? border,
     double? inner,
     double? corner,
+    double? edge,
     int? borderColour,
     double? wordsPlace,
     VideoFilter? filter,
@@ -377,6 +386,7 @@ class AyahVideoDesign {
       border: border ?? this.border,
       inner: inner ?? this.inner,
       corner: corner ?? this.corner,
+      edge: edge ?? this.edge,
       borderColour: borderColour ?? this.borderColour,
       wordsPlace: wordsPlace ?? this.wordsPlace,
       filter: filter ?? this.filter,
@@ -404,6 +414,7 @@ class AyahVideoDesign {
     'border': border.name,
     'inner': inner,
     'corner': corner,
+    'edge': edge,
     'borderColour': borderColour,
     'wordsPlace': wordsPlace,
     'filter': filter.name,

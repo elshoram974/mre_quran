@@ -4295,3 +4295,9 @@ The owner's requests.
   `cloud_sea` is what a video starts on.
 - The other six are downloaded from `mre_quran_global`. Its branch `claude/backgrounds-majesty` must be on `global`
   before a release that lists them.
+
+## D-282: The video's own corners can be cut
+
+- With no border, the corner slider rounds the video itself (`edge`, square unless chosen). MP4 has no transparency,
+  so what is cut off is black, in the preview, the picture and the film. The phone's code draws it as a black frame
+  that takes all the room, so nothing native changed.

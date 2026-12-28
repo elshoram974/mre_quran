@@ -74,6 +74,13 @@ typedef VideoFraming = ({
   VideoFilter filter,
 });
 
+/// What [VideoFraming] says of the video's own corners.
+extension VideoCorners on VideoFraming {
+  /// Whether the corners of the video itself are cut: it has no border, and
+  /// the person made them round.
+  bool get cut => border == VideoBorder.none && corner > 0;
+}
+
 /// The numbers of a border, the same in the preview and the film.
 abstract final class VideoFrames {
   /// How much of the room what is inside a border takes unless chosen.

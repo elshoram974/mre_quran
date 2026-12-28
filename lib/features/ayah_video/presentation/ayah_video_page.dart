@@ -25,6 +25,7 @@ import '../application/ayah_video_providers.dart';
 import '../application/video_editor.dart';
 import '../application/video_maker.dart';
 import '../data/video_exporter.dart';
+import '../domain/video_shape.dart';
 import '../domain/made_video.dart';
 import '../domain/ayah_video.dart';
 import '../domain/video_sound.dart';
@@ -596,8 +597,9 @@ class _ArtPictures implements VideoPictures {
   final VideoScene scene;
 
   @override
-  int? get borderColour =>
-      frame.borderColour(art.framing.border, art.framing.colour)?.toARGB32();
+  int? get borderColour => art.framing.cut
+      ? AppPalette.videoShade.toARGB32()
+      : frame.borderColour(art.framing.border, art.framing.colour)?.toARGB32();
 
   @override
   Future<Uint8List> stillImage() => art.stillImage();

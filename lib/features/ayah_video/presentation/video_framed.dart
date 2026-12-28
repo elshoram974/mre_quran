@@ -23,6 +23,12 @@ Color? borderColour(VideoBorder border, int own) => switch (border) {
 /// Where the ayahs and what is behind them stand in a video [size] large.
 RRect framedRoom(Size size, VideoFraming framing) {
   final room = Offset.zero & size;
+  if (framing.cut) {
+    return RRect.fromRectAndRadius(
+      room,
+      Radius.circular(size.shortestSide * framing.corner),
+    );
+  }
   if (!framing.border.isFrame) return RRect.fromRectAndRadius(room, .zero);
   final inner = size * framing.inner;
   return RRect.fromRectAndRadius(
@@ -125,6 +131,16 @@ class VideoFramed extends StatelessWidget {
     final seen = measure == null
         ? child
         : KeyedSubtree(key: measure, child: child);
+    if (framing.cut) {
+      // As the file will be: black where the corners are cut off.
+      return ColoredBox(
+        color: AppPalette.videoShade,
+        child: ClipRRect(
+          clipper: _Room(framing),
+          child: _placed(BoxFit.cover, seen),
+        ),
+      );
+    }
     if (framing.border == VideoBorder.none) return _placed(BoxFit.cover, seen);
     final colour = borderColour(framing.border, framing.colour);
     return LayoutBuilder(
@@ -215,7 +231,9 @@ void paintFramed(
   canvas
     ..save()
     ..clipRect(room);
-  if (colour != null) {
+  if (framing.cut) {
+    canvas.drawColor(AppPalette.videoShade, BlendMode.srcOver);
+  } else if (colour != null) {
     canvas.drawColor(colour, BlendMode.srcOver);
   } else if (framing.border != VideoBorder.none) {
     canvas.saveLayer(room, Paint()..imageFilter = _glass(size));
