@@ -51,6 +51,8 @@ class VideoText {
     this.bold = false,
     this.shadow = VideoTextShadow.soft,
     this.colour = 0xFFFFFFFF,
+    this.fromMs,
+    this.toMs,
   });
 
   /// Reads what [toJson] wrote; null when it is not that.
@@ -70,6 +72,8 @@ class VideoText {
         size: size.toDouble(),
         bold: bold,
         colour: colour,
+        fromMs: json['from'] as int?,
+        toMs: json['to'] as int?,
         font: VideoFont.values.asNameMap()[json['font']] ?? VideoFont.phone,
         shadow:
             VideoTextShadow.values.asNameMap()[json['shadow']] ??
@@ -107,6 +111,29 @@ class VideoText {
   /// Its colour.
   final int colour;
 
+  /// When it comes and goes; null for from the start and to the end.
+  final int? fromMs, toMs;
+
+  /// Whether it is written only for a while.
+  bool get timed => fromMs != null || toMs != null;
+
+  /// How long a timed text takes to come and to go, and the least it stays.
+  static const int fadeMs = 300, shortestMs = 1000;
+
+  /// The same text shown from [from] to [to].
+  VideoText during(int? from, int? to) => VideoText(
+    text: text,
+    x: x,
+    y: y,
+    size: size,
+    font: font,
+    bold: bold,
+    shadow: shadow,
+    colour: colour,
+    fromMs: from,
+    toMs: to,
+  );
+
   /// The same with some of it changed.
   VideoText copyWith({
     String? text,
@@ -126,6 +153,8 @@ class VideoText {
     bold: bold ?? this.bold,
     shadow: shadow ?? this.shadow,
     colour: colour ?? this.colour,
+    fromMs: fromMs,
+    toMs: toMs,
   );
 
   /// What is kept with a saved video.
@@ -138,6 +167,8 @@ class VideoText {
     'bold': bold,
     'shadow': shadow.name,
     'colour': colour,
+    'from': ?fromMs,
+    'to': ?toMs,
   };
 
   @override
@@ -150,8 +181,11 @@ class VideoText {
       other.font == font &&
       other.bold == bold &&
       other.shadow == shadow &&
-      other.colour == colour;
+      other.colour == colour &&
+      other.fromMs == fromMs &&
+      other.toMs == toMs;
 
   @override
-  int get hashCode => Object.hash(text, x, y, size, font, bold, shadow, colour);
+  int get hashCode =>
+      Object.hash(text, x, y, size, font, bold, shadow, colour, fromMs, toMs);
 }

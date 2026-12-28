@@ -48,6 +48,15 @@ class VideoLine(val picture: String, val left: Float, val top: Float, val endMs:
     val lastMs = cells.maxOf { it.atMs }
 }
 
+/**
+ * A picture or a [colour] laid over the video for a while: under the words, or [above] them. It comes and goes by the
+ * same numbers as Dart's `LayerTime.lookAt`.
+ */
+class VideoLayer(
+    val picture: String?, val colour: Int?, val startMs: Double, val endMs: Double, val inMs: Double, val outMs: Double,
+    val move: String, val above: Boolean,
+)
+
 /** A stretch of a recording. */
 class VideoVoicePart(val path: String, val startMs: Long, val endMs: Long)
 
@@ -67,6 +76,7 @@ class AyahVideo(
     val width: Int, val height: Int, val totalMs: Long, val scenes: List<VideoScene>,
     val still: String, val lines: List<VideoLine>, val voices: List<VideoVoicePart>, val sounds: List<VideoSound>,
     val motion: VideoMotion, val border: VideoBorder?, val filter: DoubleArray?, val filmSound: VideoSound?, val output: String,
+    val layers: List<VideoLayer>,
 ) {
     companion object {
         /** Reads what Dart sends (`VideoExporter.export`). */
@@ -128,6 +138,13 @@ class AyahVideo(
                 filmSound = number(map, "filmGain").toDouble().takeIf { it > 0 }
                     ?.let { VideoSound("", it, number(map, "soundFadeMs").toDouble()) },
                 output = map["output"] as String,
+                layers = list(map, "layers").map {
+                    VideoLayer(
+                        it["picture"] as String?, (it["colour"] as Number?)?.toInt(), number(it, "startMs").toDouble(),
+                        number(it, "endMs").toDouble(), number(it, "inMs").toDouble(), number(it, "outMs").toDouble(),
+                        it["move"] as String, it["above"] as Boolean,
+                    )
+                },
             )
         }
     }
@@ -143,6 +160,7 @@ private class AyahOverlay(private val video: AyahVideo) : BitmapOverlay() {
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val to = RectF()
     private var turn = 0
+    private val laid = HashMap<String, Bitmap>()
 
     override fun getBitmap(presentationTimeUs: Long): Bitmap {
         val now = presentationTimeUs / 1000.0
@@ -151,6 +169,8 @@ private class AyahOverlay(private val video: AyahVideo) : BitmapOverlay() {
         val frame = frames[turn]
         val canvas = Canvas(frame)
         canvas.drawColor(0, PorterDuff.Mode.CLEAR)
+        val used = HashSet<String>()
+        lay(canvas, now, above = false, used)
         paint.alpha = 255
         canvas.drawBitmap(still, 0f, 0f, paint)
         for (line in video.lines) {
@@ -177,13 +197,46 @@ private class AyahOverlay(private val video: AyahVideo) : BitmapOverlay() {
                 canvas.drawBitmap(picture, cell.rect, to, paint)
             }
         }
+        lay(canvas, now, above = true, used)
+        // Only what is on the screen is held in memory.
+        laid.keys.filter { it !in used }.forEach { laid.remove(it)?.recycle() }
         val edge = minOf(now, video.totalMs - now).coerceAtLeast(0.0)
         if (edge < motion.fadeMs) canvas.drawColor(((255 * (1 - edge / motion.fadeMs)).toInt()) shl 24)
         return frame
     }
 
+    private fun lay(canvas: Canvas, now: Double, above: Boolean, used: MutableSet<String>) {
+        for (layer in video.layers) {
+            if (layer.above != above || now < layer.startMs || now >= layer.endMs) continue
+            val came = if (layer.inMs <= 0) 1.0 else minOf(1.0, (now - layer.startMs) / layer.inMs)
+            val left = if (layer.outMs <= 0) 0.0 else maxOf(0.0, 1 - (layer.endMs - now) / layer.outMs)
+            val gone = left * left * (3 - 2 * left)
+            val alpha = if (layer.move == "slide") came else came * (1 - gone)
+            val solid = layer.colour
+            if (solid != null) {
+                canvas.drawColor((solid and 0xFFFFFF) or ((255 * alpha).toInt() shl 24))
+                continue
+            }
+            val path = layer.picture ?: continue
+            used += path
+            val picture = laid.getOrPut(path) { BitmapFactory.decodeFile(path) ?: return }
+            paint.alpha = (255 * alpha).toInt()
+            to.set(0f, 0f, video.width.toFloat(), video.height.toFloat())
+            when (layer.move) {
+                "slide" -> to.offset((-gone * video.width).toFloat(), 0f)
+                "zoom" -> {
+                    val grown = (.125 * gone).toFloat()
+                    to.inset(-grown * video.width, -grown * video.height)
+                }
+            }
+            canvas.drawBitmap(picture, null, to, paint)
+        }
+    }
+
     override fun release() {
         super.release()
+        laid.values.forEach(Bitmap::recycle)
+        laid.clear()
         pictures.values.forEach(Bitmap::recycle)
         pictures.clear()
     }

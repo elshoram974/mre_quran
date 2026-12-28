@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import 'video_schedule.dart';
 import 'video_view.dart';
 
 /// A picture or a stretch of a film of the person's own.
@@ -12,6 +13,7 @@ class OwnClip {
     this.startMs = 0,
     int? endMs,
     this.view = const VideoView(),
+    this.enter = VideoTransition.fade,
   }) : isImage = false,
        endMs = endMs ?? lengthMs;
 
@@ -20,36 +22,47 @@ class OwnClip {
     this.path, {
     int ms = pictureMs,
     this.view = const VideoView(),
+    this.enter = VideoTransition.fade,
   }) : isImage = true,
        lengthMs = 0,
        startMs = 0,
        endMs = ms;
 
   /// Reads what [toJson] wrote; null when it is not that.
-  static OwnClip? fromJson(Object? json) => switch (json) {
-    {'picture': final String path, 'ms': final int ms} => OwnClip.picture(
-      path,
-      ms: ms,
-      view: VideoView.fromJson(json['view']),
-    ),
-    {
-      'film': final String path,
-      'length': final int length,
-      'start': final int start,
-      'end': final int end,
-    } =>
-      OwnClip.film(
+  static OwnClip? fromJson(Object? json) {
+    // What was kept before there were changes between clips cuts, as it did.
+    final enter =
+        VideoTransition.values.asNameMap()[json is Map
+            ? json['enter']
+            : null] ??
+        VideoTransition.cut;
+    return switch (json) {
+      {'picture': final String path, 'ms': final int ms} => OwnClip.picture(
         path,
-        lengthMs: length,
-        startMs: start,
-        endMs: end,
+        ms: ms,
         view: VideoView.fromJson(json['view']),
+        enter: enter,
       ),
-    _ => null,
-  };
+      {
+        'film': final String path,
+        'length': final int length,
+        'start': final int start,
+        'end': final int end,
+      } =>
+        OwnClip.film(
+          path,
+          lengthMs: length,
+          startMs: start,
+          endMs: end,
+          view: VideoView.fromJson(json['view']),
+          enter: enter,
+        ),
+      _ => null,
+    };
+  }
 
   /// How many a video may have.
-  static const int most = 10;
+  static const int most = 30;
 
   /// How long a picture among others stays unless chosen.
   static const int pictureMs = 5000;
@@ -84,12 +97,21 @@ class OwnClip {
   /// Which part of it is seen.
   final VideoView view;
 
-  OwnClip _with({String? path, int? startMs, int? endMs, VideoView? view}) =>
-      isImage
+  /// How the clip before it gives way to it.
+  final VideoTransition enter;
+
+  OwnClip _with({
+    String? path,
+    int? startMs,
+    int? endMs,
+    VideoView? view,
+    VideoTransition? enter,
+  }) => isImage
       ? OwnClip.picture(
           path ?? this.path,
           ms: endMs ?? this.endMs,
           view: view ?? this.view,
+          enter: enter ?? this.enter,
         )
       : OwnClip.film(
           path ?? this.path,
@@ -97,6 +119,7 @@ class OwnClip {
           startMs: startMs ?? this.startMs,
           endMs: endMs ?? this.endMs,
           view: view ?? this.view,
+          enter: enter ?? this.enter,
         );
 
   /// The same clip in the file at [path].
@@ -111,6 +134,9 @@ class OwnClip {
   /// The same clip with [view] of it seen.
   OwnClip viewed(VideoView view) => _with(view: view);
 
+  /// The same clip come to by [enter].
+  OwnClip entering(VideoTransition enter) => _with(enter: enter);
+
   /// What [fromJson] reads.
   Map<String, Object?> toJson() => {
     if (isImage) ...{
@@ -123,6 +149,7 @@ class OwnClip {
       'end': endMs,
     },
     if (!view.isSet) 'view': view.toJson(),
+    'enter': enter.name,
   };
 
   @override
@@ -133,9 +160,10 @@ class OwnClip {
       other.lengthMs == lengthMs &&
       other.startMs == startMs &&
       other.endMs == endMs &&
-      other.view == view;
+      other.view == view &&
+      other.enter == enter;
 
   @override
   int get hashCode =>
-      Object.hash(path, isImage, lengthMs, startMs, endMs, view);
+      Object.hash(path, isImage, lengthMs, startMs, endMs, view, enter);
 }

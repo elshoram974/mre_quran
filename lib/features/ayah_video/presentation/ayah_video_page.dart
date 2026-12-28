@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -25,6 +26,8 @@ import '../application/ayah_video_providers.dart';
 import '../application/video_editor.dart';
 import '../application/video_maker.dart';
 import '../data/video_exporter.dart';
+import '../domain/own_clip.dart';
+import '../domain/video_schedule.dart';
 import '../domain/video_shape.dart';
 import '../domain/made_video.dart';
 import '../domain/ayah_video.dart';
@@ -591,7 +594,7 @@ class _Making extends ConsumerWidget {
 class _ArtPictures implements VideoPictures {
   const _ArtPictures(this.art, this.scene, this.filmFrame);
 
-  final Future<Uint8List?> Function(String path, int ms) filmFrame;
+  final Future<Uint8List?> Function(String path, int ms, {int? side}) filmFrame;
 
   final VideoArt art;
   final VideoScene scene;
@@ -603,6 +606,105 @@ class _ArtPictures implements VideoPictures {
 
   @override
   Future<Uint8List> stillImage() => art.stillImage();
+
+  @override
+  Future<
+    ({
+      List<Uint8List> pictures,
+      List<({int? picture, int? colour, LayerTime time, bool above})> layers,
+    })
+  >
+  layers() async {
+    final pictures = <Uint8List>[];
+    final layers =
+        <({int? picture, int? colour, LayerTime time, bool above})>[];
+    if (scene case OwnScene(:final clips)) {
+      // Each clip's last picture is drawn once, however often it goes.
+      final drawn = <int, int?>{};
+      for (final change in clipChanges(
+        clips,
+        clipSlots(clips, art.timeline.totalMs),
+      )) {
+        final colour = switch (change.kind) {
+          VideoTransition.black => AppPalette.videoShade.toARGB32(),
+          VideoTransition.white => AppPalette.videoInk.toARGB32(),
+          _ => null,
+        };
+        int? picture;
+        if (colour == null) {
+          if (!drawn.containsKey(change.from)) {
+            final last = await _last(clips[change.from]);
+            drawn[change.from] = last == null ? null : pictures.length;
+            if (last != null) {
+              pictures.add(
+                await art.behindImage(last, clips[change.from].view),
+              );
+              last.dispose();
+            }
+          }
+          picture = drawn[change.from];
+          // One that cannot be drawn gives way at once.
+          if (picture == null) continue;
+        }
+        layers.add((
+          picture: picture,
+          colour: colour,
+          time: change.time,
+          above: false,
+        ));
+      }
+    }
+    for (final (i, text) in art.written.value.indexed) {
+      if (!text.timed) continue;
+      final time = art.timeOf(text);
+      if (time.endMs <= time.startMs) continue;
+      layers.add((
+        picture: pictures.length,
+        colour: null,
+        time: time,
+        above: true,
+      ));
+      pictures.add(await art.textImage(i));
+    }
+    return (pictures: pictures, layers: layers);
+  }
+
+  /// [clip] as it is when it is left; null when it cannot be read.
+  Future<ui.Image?> _last(OwnClip clip) async {
+    try {
+      final side = art.framing.shape.height;
+      final buffer = clip.isImage
+          ? await ui.ImmutableBuffer.fromFilePath(clip.path)
+          : switch (await filmFrame(
+              clip.path,
+              math.max(clip.startMs, clip.endMs - 100),
+              side: side,
+            )) {
+              final Uint8List jpeg => await ui.ImmutableBuffer.fromUint8List(
+                jpeg,
+              ),
+              null => null,
+            };
+      if (buffer == null) return null;
+      // No larger than the video needs, however large the photograph.
+      final codec = await ui.instantiateImageCodecWithSize(
+        buffer,
+        getTargetSize: (width, height) {
+          final longer = math.max(width, height);
+          if (longer <= side * 2) return const ui.TargetImageSize();
+          return width > height
+              ? ui.TargetImageSize(width: side * 2)
+              : ui.TargetImageSize(height: side * 2);
+        },
+      );
+      final frame = await codec.getNextFrame();
+      codec.dispose();
+      return frame.image;
+    } on Object catch (error, stack) {
+      AppLogger.recovered(error, stack, 'A clip could not be drawn');
+      return null;
+    }
+  }
 
   @override
   Stream<

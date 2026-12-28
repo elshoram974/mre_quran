@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../../core/config/app_config.dart';
 import '../domain/video_filter.dart';
 import '../domain/video_motion.dart';
+import '../domain/video_schedule.dart';
 import '../domain/video_shape.dart';
 import '../domain/video_sound.dart';
 import '../domain/video_timeline.dart';
@@ -21,6 +22,15 @@ typedef VideoLinePicture = ({
   double top,
   double endMs,
   Float64List cells,
+});
+
+/// Something laid over the video for a while: a [picture], or else a solid
+/// [colour]; [above] the words, or under them and over the background.
+typedef VideoLayer = ({
+  String? picture,
+  int? colour,
+  LayerTime time,
+  bool above,
 });
 
 /// A picture, or a film from [startMs] to [endMs]; an [endMs] of 0 is all of
@@ -50,6 +60,9 @@ typedef VideoJob = ({
   /// The picture that stays over the background: the shade and the names.
   String still,
   List<VideoLinePicture> lines,
+
+  /// The changes between clips and the texts written for a while.
+  List<VideoLayer> layers,
   List<VoicePart> voices,
 
   /// The sounds of nature under the voices. Each goes round until the end.
@@ -131,9 +144,9 @@ abstract interface class VideoExporter {
   /// cannot play it.
   Future<int?> filmLength(String path);
 
-  /// The film at [path] as it is at [ms], a small JPEG; null when the phone
-  /// cannot give one.
-  Future<Uint8List?> filmFrame(String path, int ms);
+  /// The film at [path] as it is at [ms], a JPEG no longer than [side] on its
+  /// longer side, small unless asked; null when the phone cannot give one.
+  Future<Uint8List?> filmFrame(String path, int ms, {int? side});
 }
 
 /// The phone's own video code (`AyahVideoChannel` in Kotlin and Swift).
@@ -207,6 +220,19 @@ class PlatformVideoExporter implements VideoExporter {
             },
         ],
         'still': job.still,
+        'layers': [
+          for (final layer in job.layers)
+            {
+              'picture': layer.picture,
+              'colour': layer.colour,
+              'startMs': layer.time.startMs,
+              'endMs': layer.time.endMs,
+              'inMs': layer.time.inMs,
+              'outMs': layer.time.outMs,
+              'move': layer.time.move.name,
+              'above': layer.above,
+            },
+        ],
         'output': job.output,
         'sounds': [
           for (final sound in job.sounds)
@@ -321,6 +347,10 @@ class PlatformVideoExporter implements VideoExporter {
       _channel.invokeMethod<int>('filmLength', path);
 
   @override
-  Future<Uint8List?> filmFrame(String path, int ms) =>
-      _channel.invokeMethod<Uint8List>('filmFrame', {'path': path, 'ms': ms});
+  Future<Uint8List?> filmFrame(String path, int ms, {int? side}) =>
+      _channel.invokeMethod<Uint8List>('filmFrame', {
+        'path': path,
+        'ms': ms,
+        'side': side,
+      });
 }

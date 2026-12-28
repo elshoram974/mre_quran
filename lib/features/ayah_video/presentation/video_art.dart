@@ -8,6 +8,7 @@ import '../../../core/theme/app_palette.dart';
 import '../domain/ayah_video.dart';
 import '../domain/video_filter.dart';
 import '../domain/video_motion.dart';
+import '../domain/video_schedule.dart';
 import '../domain/video_screens.dart';
 import '../domain/video_shape.dart';
 import '../domain/video_text.dart';
@@ -450,28 +451,74 @@ class VideoArt {
         Offset((_width - line.words.width) / 2, line.top),
       );
     }
-    for (final text in _texts) {
-      if (text.plate) {
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTRB(
-              text.rect.left - 10,
-              text.rect.top - 4,
-              text.rect.right + 10,
-              text.rect.bottom + 4,
-            ),
-            const Radius.circular(8),
-          ),
-          Paint()..color = AppPalette.videoShade.withValues(alpha: .55),
-        );
-      }
-      text.words.paint(canvas, text.rect.topLeft);
+    final texts = written.value;
+    for (final (i, text) in _texts.indexed) {
+      // Those written for a while are laid over, not part of what stays.
+      if (!texts[i].timed) _paintText(canvas, text);
     }
+  }
+
+  void _paintText(Canvas canvas, _Written text) {
+    if (text.plate) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTRB(
+            text.rect.left - 10,
+            text.rect.top - 4,
+            text.rect.right + 10,
+            text.rect.bottom + 4,
+          ),
+          const Radius.circular(8),
+        ),
+        Paint()..color = AppPalette.videoShade.withValues(alpha: .55),
+      );
+    }
+    text.words.paint(canvas, text.rect.topLeft);
+  }
+
+  /// When [text], which is timed, is seen.
+  LayerTime timeOf(VideoText text) {
+    final total = timeline.totalMs;
+    final from = (text.fromMs ?? 0).clamp(0, total);
+    final to = (text.toMs ?? total).clamp(from, total);
+    final fade = math.min(VideoText.fadeMs, (to - from) ~/ 2);
+    return LayerTime(
+      startMs: from,
+      endMs: to,
+      inMs: from == 0 ? 0 : fade,
+      outMs: to == total ? 0 : fade,
+    );
+  }
+
+  /// The [index]th text alone on a clear picture as large as the video.
+  Future<Uint8List> textImage(int index) => _png(
+    Size(_width, _height),
+    (canvas) => _paintText(canvas, _texts[index]),
+  );
+
+  /// [image] as it stands behind the words, [view] of it seen, as large as
+  /// the video.
+  Future<Uint8List> behindImage(ui.Image image, VideoView view) async {
+    final size = Size(
+      framing.shape.width.toDouble(),
+      framing.shape.height.toDouble(),
+    );
+    final recorder = ui.PictureRecorder();
+    paintFramed(Canvas(recorder), size, image, framing, view);
+    final picture = recorder.endRecording();
+    final drawn = await picture.toImage(
+      framing.shape.width,
+      framing.shape.height,
+    );
+    picture.dispose();
+    final data = await drawn.toByteData(format: ui.ImageByteFormat.png);
+    drawn.dispose();
+    return data!.buffer.asUint8List();
   }
 
   /// Paints the video but its background as it is [nowMs] in, on a canvas of
   /// [size].
-  void paint(Canvas canvas, Size size, double nowMs) {
+  void paint(Canvas canvas, Size size, double nowMs, {bool allTexts = false}) {
     canvas
       ..save()
       ..scale(size.width / _width);
@@ -481,6 +528,15 @@ class VideoArt {
       if (shown <= 0 || line.letters.isEmpty) continue;
       if (nowMs < line.letters.first.atMs) continue;
       _paintLine(canvas, line, nowMs, shown);
+    }
+    final texts = written.value;
+    for (final (i, text) in _texts.indexed) {
+      if (!texts[i].timed) continue;
+      final alpha = allTexts ? 1.0 : timeOf(texts[i]).lookAt(nowMs)?.alpha;
+      if (alpha == null || alpha <= 0) continue;
+      if (alpha < 1) canvas.saveLayer(null, _faded(alpha));
+      _paintText(canvas, text);
+      if (alpha < 1) canvas.restore();
     }
     final dark = VideoMotion.dark(nowMs, timeline.totalMs.toDouble());
     if (dark > 0) {
@@ -612,7 +668,7 @@ class VideoArt {
     if (behind != null) {
       paintFramed(canvas, frame.size, behind, framing, view);
     }
-    paint(canvas, frame.size, restMs);
+    paint(canvas, frame.size, restMs, allTexts: true);
   });
 
   /// The same drawing laid out apart, for work that goes on when this one is

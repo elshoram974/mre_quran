@@ -128,7 +128,7 @@ class FakeVideoExporter implements VideoExporter {
   Future<int?> filmLength(String path) async => 8000;
 
   @override
-  Future<Uint8List?> filmFrame(String path, int ms) async => null;
+  Future<Uint8List?> filmFrame(String path, int ms, {int? side}) async => null;
 }
 
 /// A player that only remembers.

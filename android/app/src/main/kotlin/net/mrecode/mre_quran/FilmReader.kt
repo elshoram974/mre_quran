@@ -14,10 +14,14 @@ object FilmReader {
             ?.let { film.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toIntOrNull() }
     }
 
-    /** The film at [path] as it is at [ms], a JPEG no larger than a tile needs. */
-    fun frame(path: String, ms: Long): ByteArray? = open(path) { film ->
-        val whole = film.getFrameAtTime(ms * 1000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC) ?: return@open null
-        val scale = (SIDE.toFloat() / maxOf(whole.width, whole.height)).coerceAtMost(1f)
+    /**
+     * The film at [path] as it is at [ms], a JPEG no larger than a tile needs; with [side], that large and of that very
+     * moment rather than of the nearest frame that is quick to read.
+     */
+    fun frame(path: String, ms: Long, side: Int?): ByteArray? = open(path) { film ->
+        val at = if (side == null) MediaMetadataRetriever.OPTION_CLOSEST_SYNC else MediaMetadataRetriever.OPTION_CLOSEST
+        val whole = film.getFrameAtTime(ms * 1000, at) ?: return@open null
+        val scale = ((side ?: SIDE).toFloat() / maxOf(whole.width, whole.height)).coerceAtMost(1f)
         val small = Bitmap.createScaledBitmap(
             whole, (whole.width * scale).toInt().coerceAtLeast(1), (whole.height * scale).toInt().coerceAtLeast(1), true,
         )

@@ -57,7 +57,10 @@ class AyahVideoChannel(
             "openLoop" -> openLoop(call.arguments as Map<*, *>, result)
             "filmLength" -> read(result) { FilmReader.length(call.arguments as String) }
             "filmFrame" -> read(result) {
-                FilmReader.frame(call.argument<String>("path")!!, call.argument<Number>("ms")!!.toLong())
+                FilmReader.frame(
+                    call.argument<String>("path")!!, call.argument<Number>("ms")!!.toLong(),
+                    call.argument<Number>("side")?.toInt(),
+                )
             }
             "closeLoop" -> {
                 closeLoop(call.arguments as Number?)

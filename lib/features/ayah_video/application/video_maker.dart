@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../domain/video_schedule.dart';
 import '../domain/video_sound.dart';
 import '../data/video_exporter.dart';
 import '../domain/ayah_video.dart';
@@ -21,6 +22,16 @@ abstract interface class VideoPictures {
     ({Uint8List png, double left, double top, double endMs, Float64List cells})
   >
   lineImages();
+
+  /// What is laid over the video for a while, and the pictures of it, each
+  /// layer naming its own by its place among them.
+  Future<
+    ({
+      List<Uint8List> pictures,
+      List<({int? picture, int? colour, LayerTime time, bool above})> layers,
+    })
+  >
+  layers();
 
   /// The colour of the border, as an ARGB number; null when it has none.
   int? get borderColour;
@@ -90,6 +101,10 @@ class VideoMaker extends Notifier<double?> {
           cells: line.cells,
         ));
       }
+      final over = await pictures.layers();
+      for (final (i, png) in over.pictures.indexed) {
+        await File('${work.path}/layer$i.png').writeAsBytes(png);
+      }
       final draft = await store.draftPath();
       if (_stopped || !ref.mounted) return null;
       await exporter.export(
@@ -99,6 +114,17 @@ class VideoMaker extends Notifier<double?> {
           borderColour: pictures.borderColour,
           still: still.path,
           lines: lines,
+          layers: [
+            for (final layer in over.layers)
+              (
+                picture: layer.picture == null
+                    ? null
+                    : '${work.path}/layer${layer.picture}.png',
+                colour: layer.colour,
+                time: layer.time,
+                above: layer.above,
+              ),
+          ],
           voices: timeline.parts,
           sounds: sounds,
           filmGain: VideoSound.filmGainOf(design.filmSound, design.sounds),

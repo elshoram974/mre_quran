@@ -66,6 +66,19 @@ private struct AyahVideo {
     return numbers
   }
 
+  /// A picture or a colour laid over the video for a while: under the words, or `above` them. It comes and goes by
+  /// the same numbers as Dart's `LayerTime.lookAt`.
+  struct Layer {
+    let picture: String?
+    let colour: UInt32?
+    let startMs: Double
+    let endMs: Double
+    let inMs: Double
+    let outMs: Double
+    let move: String
+    let above: Bool
+  }
+
   struct Voice {
     let path: String
     let startMs: Double
@@ -79,6 +92,7 @@ private struct AyahVideo {
   let still: String
   let lines: [Line]
   let voices: [Voice]
+  let layers: [Layer]
   /// The sounds of nature under the voices.
   let sounds: [(path: String, gain: Double)]
   let soundFadeMs: Double
@@ -147,6 +161,15 @@ private struct AyahVideo {
       }
       return Line(picture: picture, left: left, top: top, endMs: endMs, cells: cells, lastMs: cells.map(\.atMs).max() ?? 0)
     }
+    self.layers = (map["layers"] as? [[String: Any]] ?? []).compactMap { layer in
+      guard let startMs = number("startMs", layer), let endMs = number("endMs", layer),
+        let move = layer["move"] as? String, let above = layer["above"] as? Bool
+      else { return nil }
+      return Layer(
+        picture: layer["picture"] as? String, colour: (layer["colour"] as? NSNumber)?.uint32Value,
+        startMs: startMs, endMs: endMs, inMs: number("inMs", layer) ?? 0, outMs: number("outMs", layer) ?? 0,
+        move: move, above: above)
+    }
     self.voices = voices.compactMap { voice in
       guard let path = voice["path"] as? String, let startMs = number("startMs", voice),
         let endMs = number("endMs", voice)
@@ -161,12 +184,44 @@ private final class AyahOverlay {
   private let video: AyahVideo
   private let still: CGImage?
   private var letters: [Int: (whole: CGImage?, each: [CGImage?])] = [:]
+  private var laid: [String: CGImage] = [:]
   // Frames may be asked for on more than one queue.
   private let lock = NSLock()
 
   init(_ video: AyahVideo) {
     self.video = video
     still = UIImage(contentsOfFile: video.still)?.cgImage
+  }
+
+  private func lay(_ context: CGContext, at now: Double, above: Bool, used: inout Set<String>) {
+    let size = video.size
+    for layer in video.layers where layer.above == above && now >= layer.startMs && now < layer.endMs {
+      let came = layer.inMs <= 0 ? 1 : min(1, (now - layer.startMs) / layer.inMs)
+      let left = layer.outMs <= 0 ? 0 : max(0, 1 - (layer.endMs - now) / layer.outMs)
+      let gone = left * left * (3 - 2 * left)
+      let alpha = CGFloat(layer.move == "slide" ? came : came * (1 - gone))
+      let whole = CGRect(origin: .zero, size: size)
+      if let colour = layer.colour {
+        func part(_ shift: UInt32) -> CGFloat { CGFloat(colour >> shift & 0xFF) / 255 }
+        context.setAlpha(1)
+        context.setFillColor(red: part(16), green: part(8), blue: part(0), alpha: alpha)
+        context.fill(whole)
+        continue
+      }
+      guard let path = layer.picture else { continue }
+      used.insert(path)
+      if laid[path] == nil { laid[path] = UIImage(contentsOfFile: path)?.cgImage }
+      guard let picture = laid[path] else { continue }
+      var to = whole
+      if layer.move == "slide" {
+        to = to.offsetBy(dx: CGFloat(-gone) * size.width, dy: 0)
+      } else if layer.move == "zoom" {
+        let grown = CGFloat(0.125 * gone)
+        to = to.insetBy(dx: -grown * size.width, dy: -grown * size.height)
+      }
+      context.setAlpha(alpha)
+      context.draw(picture, in: to)
+    }
   }
 
   /// The overlay at `now` milliseconds, clear where the background shows.
@@ -184,6 +239,9 @@ private final class AyahOverlay {
     func place(_ rect: CGRect) -> CGRect {
       CGRect(x: rect.minX, y: size.height - rect.maxY, width: rect.width, height: rect.height)
     }
+    var used = Set<String>()
+    lay(context, at: now, above: false, used: &used)
+    context.setAlpha(1)
     if let still { context.draw(still, in: CGRect(origin: .zero, size: size)) }
     for (index, line) in video.lines.enumerated() {
       if now >= line.endMs {
@@ -222,6 +280,9 @@ private final class AyahOverlay {
               width: CGFloat(picture.width), height: CGFloat(picture.height))))
       }
     }
+    lay(context, at: now, above: true, used: &used)
+    // Only what is on the screen is held in memory.
+    laid = laid.filter { used.contains($0.key) }
     let edge = max(min(now, video.totalMs - now), 0)
     if edge < video.fadeMs {
       context.setAlpha(1)
@@ -267,7 +328,9 @@ final class AyahVideoChannel: NSObject {
       case "filmFrame":
         let film = call.arguments as? [String: Any] ?? [:]
         Self.read(result) {
-          FilmReader.frame(film["path"] as? String ?? "", at: (film["ms"] as? NSNumber)?.doubleValue ?? 0)
+          FilmReader.frame(
+            film["path"] as? String ?? "", at: (film["ms"] as? NSNumber)?.doubleValue ?? 0,
+            side: (film["side"] as? NSNumber)?.intValue)
             .map { FlutterStandardTypedData(bytes: $0) }
         }
       case "closeLoop":
@@ -629,11 +692,17 @@ private enum FilmReader {
     return Int(asset.duration.seconds * 1000)
   }
 
-  /// The film at `path` as it is at `ms`, a JPEG no larger than a tile needs.
-  static func frame(_ path: String, at ms: Double) -> Data? {
+  /// The film at `path` as it is at `ms`, a JPEG no larger than a tile needs; with `side`, that large and of that
+  /// very moment.
+  static func frame(_ path: String, at ms: Double, side: Int?) -> Data? {
     let reader = AVAssetImageGenerator(asset: AVURLAsset(url: URL(fileURLWithPath: path)))
     reader.appliesPreferredTrackTransform = true
-    reader.maximumSize = CGSize(width: 480, height: 480)
+    let longest = side ?? 480
+    reader.maximumSize = CGSize(width: longest, height: longest)
+    if side != nil {
+      reader.requestedTimeToleranceBefore = .zero
+      reader.requestedTimeToleranceAfter = .zero
+    }
     let time = CMTime(value: CMTimeValue(ms.rounded()), timescale: 1000)
     guard let image = try? reader.copyCGImage(at: time, actualTime: nil) else { return nil }
     return UIImage(cgImage: image).jpegData(compressionQuality: 0.8)

@@ -23,6 +23,7 @@ import '../data/preview_sound.dart';
 import '../data/video_exporter.dart';
 import '../domain/ayah_video.dart';
 import '../domain/own_clip.dart';
+import '../domain/video_schedule.dart';
 import '../domain/video_shape.dart';
 import '../domain/video_sound.dart';
 import '../domain/video_text.dart';
@@ -488,12 +489,27 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
                         view: _view,
                         child: VideoFilm(loop),
                       ),
+                    // The last of the clip before, as the next comes.
+                    if (art != null && _begun)
+                      if (widget.scene case OwnScene(:final clips))
+                        IgnorePointer(
+                          child: ExcludeSemantics(
+                            child: _Changes(
+                              clips: clips,
+                              totalMs: art.timeline.totalMs,
+                              framing: widget.framing,
+                              now: _now,
+                            ),
+                          ),
+                        ),
                     if (art != null)
                       Semantics(
                         image: true,
                         label: art.timeline.words.join(' '),
                         child: RepaintBoundary(
-                          child: CustomPaint(painter: _ArtPainter(art, _now)),
+                          child: CustomPaint(
+                            painter: _ArtPainter(art, _now, all: !_begun),
+                          ),
                         ),
                       ),
                     // A finger moves what is behind and two enlarge it; with
@@ -751,16 +767,89 @@ class VideoClipStill extends ConsumerWidget {
 Widget _noStill(BuildContext context, Object _, StackTrace? _) =>
     const ColoredBox(color: AppPalette.videoShade);
 
+/// The changes between the person's clips as they are seen at [now].
+class _Changes extends StatefulWidget {
+  const _Changes({
+    required this.clips,
+    required this.totalMs,
+    required this.framing,
+    required this.now,
+  });
+
+  final List<OwnClip> clips;
+  final int totalMs;
+  final VideoFraming framing;
+  final ValueNotifier<double> now;
+
+  @override
+  State<_Changes> createState() => _ChangesState();
+}
+
+class _ChangesState extends State<_Changes> {
+  late List<ClipChange> _changes = _all();
+
+  List<ClipChange> _all() =>
+      clipChanges(widget.clips, clipSlots(widget.clips, widget.totalMs));
+
+  @override
+  void didUpdateWidget(_Changes old) {
+    super.didUpdateWidget(old);
+    if (old.totalMs != widget.totalMs || !listEquals(old.clips, widget.clips)) {
+      _changes = _all();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: widget.now,
+    builder: (context, now, _) {
+      for (final change in _changes) {
+        final look = change.time.lookAt(now);
+        if (look == null) continue;
+        final from = widget.clips[change.from];
+        final layer = switch (change.kind) {
+          VideoTransition.black => const ColoredBox(
+            color: AppPalette.videoShade,
+          ),
+          VideoTransition.white => const ColoredBox(color: AppPalette.videoInk),
+          _ => VideoFramed(
+            framing: widget.framing,
+            view: from.view,
+            child: VideoClipStill(
+              from,
+              atMs: math.max(from.startMs, from.endMs - 100),
+            ),
+          ),
+        };
+        return ClipRect(
+          child: FractionalTranslation(
+            translation: Offset(look.slide, 0),
+            child: Transform.scale(
+              scale: look.scale,
+              child: Opacity(opacity: look.alpha, child: layer),
+            ),
+          ),
+        );
+      }
+      return const SizedBox.shrink();
+    },
+  );
+}
+
 class _ArtPainter extends CustomPainter {
-  _ArtPainter(this.art, this.now)
+  _ArtPainter(this.art, this.now, {required this.all})
     : super(repaint: Listenable.merge([now, art.written]));
+
+  /// Whether every text is seen, whenever it is written for: before playing.
+  final bool all;
 
   final VideoArt art;
   final ValueNotifier<double> now;
 
   @override
-  void paint(Canvas canvas, Size size) => art.paint(canvas, size, now.value);
+  void paint(Canvas canvas, Size size) =>
+      art.paint(canvas, size, now.value, allTexts: all);
 
   @override
-  bool shouldRepaint(_ArtPainter old) => old.art != art;
+  bool shouldRepaint(_ArtPainter old) => old.art != art || old.all != all;
 }
