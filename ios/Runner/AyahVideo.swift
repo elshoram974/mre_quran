@@ -43,18 +43,27 @@ private struct AyahVideo {
     let view: View
   }
 
-  /// Which part of a picture or film is seen (`VideoView`): `zoom` times as large, leaning from the left or the top
-  /// (-1) to the right or the bottom (1) of what does not fit.
   /// The colours changed (`VideoFilter.matrix`): three rows of red, green, blue and what is added.
   let filter: [Double]?
 
   /// What the films' own sound is multiplied by; 0 for none.
   let filmGain: Double
 
+  /// Which part of a picture or film is seen (`VideoView`): `zoom` times as large, leaning from the left or the top
+  /// (-1) to the right or the bottom (1) of what does not fit.
   struct View {
     var zoom: CGFloat = 1
     var x: CGFloat = 0
     var y: CGFloat = 0
+  }
+
+  /// The numbers Dart sent as a list of doubles.
+  private static func doubles(_ data: Data) -> [Double] {
+    var numbers = [Double](repeating: 0, count: data.count / MemoryLayout<Double>.size)
+    numbers.withUnsafeMutableBytes { (to: UnsafeMutableRawBufferPointer) -> Void in
+      _ = data.copyBytes(to: to)
+    }
+    return numbers
   }
 
   struct Voice {
@@ -109,9 +118,7 @@ private struct AyahVideo {
         y: CGFloat(number("y", scene) ?? 0))
       return Scene(path: path, isImage: isImage, startMs: startMs, endMs: endMs, view: view)
     }
-    self.filter = (map["filter"] as? FlutterStandardTypedData).map { data in
-      data.data.withUnsafeBytes { Array($0.bindMemory(to: Double.self)) }
-    }
+    self.filter = (map["filter"] as? FlutterStandardTypedData).map { AyahVideo.doubles($0.data) }
     self.filmGain = number("filmGain", map) ?? 0
     self.still = still
     self.settleMs = settleMs
@@ -124,16 +131,15 @@ private struct AyahVideo {
       return (path: path, gain: gain)
     }
     self.soundFadeMs = number("soundFadeMs", map) ?? 0
-    self.lines = lines.compactMap { line in
+    self.lines = lines.compactMap { line -> Line? in
       guard let picture = line["picture"] as? String, let left = number("left", line),
         let top = number("top", line), let endMs = number("endMs", line),
         let data = (line["cells"] as? FlutterStandardTypedData)?.data
       else { return nil }
       // Five numbers a letter: its left, top, right and bottom in the picture, and its time.
-      var numbers = [Double](repeating: 0, count: data.count / MemoryLayout<Double>.size)
-      _ = numbers.withUnsafeMutableBytes { data.copyBytes(to: $0) }
-      let cells = stride(from: 0, to: numbers.count - 4, by: 5).map { i in
-        Cell(
+      let numbers = AyahVideo.doubles(data)
+      let cells: [Cell] = stride(from: 0, to: numbers.count - 4, by: 5).map { (i: Int) -> Cell in
+        return Cell(
           rect: CGRect(
             x: numbers[i], y: numbers[i + 1], width: numbers[i + 2] - numbers[i],
             height: numbers[i + 3] - numbers[i + 1]),
