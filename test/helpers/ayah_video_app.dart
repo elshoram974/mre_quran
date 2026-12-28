@@ -143,7 +143,13 @@ class FakePreviewSound implements PreviewSound {
   Future<void> load(List<VoicePart> parts) async => this.parts = parts;
 
   @override
-  Future<void> under(List<NatureSound> sounds) async => nature = sounds;
+  Future<void> under(List<NatureSound> sounds, {FilmSound? film}) async {
+    nature = sounds;
+    this.film = film;
+  }
+
+  /// The film's sound last asked for.
+  FilmSound? film;
 
   @override
   void play() => _changes.add(playing = true);
@@ -187,6 +193,8 @@ class AyahVideoHarness {
       container.read(videoExporterProvider) as FakeVideoExporter;
   FakeVideoSharer get sharer =>
       container.read(sharerProvider) as FakeVideoSharer;
+  FakePreviewSound get sound =>
+      container.read(previewSoundProvider) as FakePreviewSound;
   AyahVideoDesign get design =>
       container.read(videoEditorProvider(start)).requireValue;
 

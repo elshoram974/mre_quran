@@ -4229,3 +4229,15 @@ The owner's requests.
 - They are kept with the starred lists under the key their count has (`list:order`), so nothing moves for who has
   favourites already, and an older version ignores them. An entry must keep its `order` in the data files.
 - **Patch:** Dart only.
+
+## D-272: A video is made one's own by hand (2026-12-28)
+
+- **Asked (the owner):** all that helps people make a video look as they like, as photo apps do.
+- **Added:** the picture or film behind is moved and enlarged with the fingers (each of the person's clips on its own);
+  a border of any colour; filters over the colours; the words moved up or down; and the sound of the person's own film.
+- **A film's sound** starts off and is at most a quarter of its own loudness, shared with the sounds of nature, so the
+  reciter stays over it: how loud a film was taken is not known.
+- **Filters** are one colour matrix each, worked on the colours as stored, the same in Flutter, the Android shader and
+  Core Image. They leave the words and a border's own colour as they are.
+- **Store release:** the Kotlin and Swift that draw and mix changed, so this cannot reach phones as a patch.
+

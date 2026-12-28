@@ -167,6 +167,7 @@ class AyahVideoDesign {
     this.borderColour = VideoFrames.colour,
     this.wordsPlace = 0,
     this.filter = VideoFilter.none,
+    this.filmSound = 0,
   });
 
   /// Reads what [toJson] wrote; null when it is not that.
@@ -205,6 +206,7 @@ class AyahVideoDesign {
         wordsPlace: (json['wordsPlace'] as num?)?.toDouble() ?? 0,
         filter:
             VideoFilter.values.asNameMap()[json['filter']] ?? VideoFilter.none,
+        filmSound: (json['filmSound'] as num?)?.toDouble() ?? 0,
         sounds: {
           if (json['sounds'] case final Map<String, Object?> sounds)
             for (final sound in VideoSound.values)
@@ -259,6 +261,10 @@ class AyahVideoDesign {
   /// The sounds of nature under the recitation, none at first, and how loud
   /// each is, from 0 to 1, which is still under the recitation.
   final Map<VideoSound, double> sounds;
+
+  /// How loud the person's own films are heard under the recitation, from 0,
+  /// which is what it starts at, to 1.
+  final double filmSound;
 
   /// The proportions of the video.
   final VideoShape shape;
@@ -328,6 +334,7 @@ class AyahVideoDesign {
     int? borderColour,
     double? wordsPlace,
     VideoFilter? filter,
+    double? filmSound,
     String? editionId,
   }) {
     final other =
@@ -353,6 +360,7 @@ class AyahVideoDesign {
       borderColour: borderColour ?? this.borderColour,
       wordsPlace: wordsPlace ?? this.wordsPlace,
       filter: filter ?? this.filter,
+      filmSound: filmSound ?? this.filmSound,
     );
   }
 
@@ -377,6 +385,7 @@ class AyahVideoDesign {
     'borderColour': borderColour,
     'wordsPlace': wordsPlace,
     'filter': filter.name,
+    'filmSound': filmSound,
     'sounds': {
       for (final MapEntry(key: sound, value: level) in sounds.entries)
         sound.name: level,
@@ -400,6 +409,7 @@ class AyahVideoDesign {
       other.shade == shade &&
       other.framing == framing &&
       other.wordsPlace == wordsPlace &&
+      other.filmSound == filmSound &&
       other.sounds.length == sounds.length &&
       sounds.entries.every((sound) => other.sounds[sound.key] == sound.value);
 
@@ -419,6 +429,7 @@ class AyahVideoDesign {
     shade,
     framing,
     wordsPlace,
+    filmSound,
     Object.hashAllUnordered([
       for (final MapEntry(key: sound, value: level) in sounds.entries)
         (sound, level),

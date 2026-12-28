@@ -101,6 +101,7 @@ class VideoMaker extends Notifier<double?> {
           lines: lines,
           voices: timeline.parts,
           sounds: sounds,
+          filmGain: VideoSound.filmGainOf(design.filmSound, design.sounds),
           totalMs: timeline.totalMs,
           output: draft,
         ),

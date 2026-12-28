@@ -9,6 +9,19 @@ import 'package:mre_quran/features/quran_text/domain/ayah_range.dart';
 import 'ayah_suggestions_test.dart' show backgroundsOfTheApp;
 
 void main() {
+  test("a film's own sound starts off and stays the lowest of all", () {
+    expect(VideoSound.filmGainOf(0, const {}), 0);
+    expect(VideoSound.filmGainOf(1, const {}), VideoSound.filmMost);
+    for (final sound in VideoSound.values) {
+      expect(VideoSound.filmMost, lessThan(sound.most));
+    }
+    // Beside others it shares what one alone may have.
+    const levels = {VideoSound.rain: 1.0};
+    final film = VideoSound.filmGainOf(1, levels);
+    final rain = VideoSound.gainsOf(levels, film: 1)[VideoSound.rain]!;
+    expect(film / VideoSound.filmMost + rain / VideoSound.rain.most, 1);
+  });
+
   final List<VideoBackground> all = backgroundsOfTheApp();
   AyahVideoDesign design(String scene, Map<VideoSound, double> sounds) =>
       AyahVideoDesign(

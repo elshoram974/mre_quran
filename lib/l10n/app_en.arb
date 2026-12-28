@@ -4324,6 +4324,8 @@
   "videoFitsAyahs": "Ayahs that suit it",
   "videoBackgroundName": "{section} {number}",
   "@videoBackgroundName": {"placeholders": {"section": {"type": "String"}, "number": {"type": "String"}}},
+  "videoFilmSound": "Sound of your video",
+  "videoFilmSoundHint": "Kept low, under the recitation.",
   "videoNature": "Sound of nature",
   "videoNatureHint": "Always quieter than the recitation.",
   "videoSoundsFit": "Suit the background",

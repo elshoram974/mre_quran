@@ -48,6 +48,9 @@ private struct AyahVideo {
   /// The colours changed (`VideoFilter.matrix`): three rows of red, green, blue and what is added.
   let filter: [Double]?
 
+  /// What the films' own sound is multiplied by; 0 for none.
+  let filmGain: Double
+
   struct View {
     var zoom: CGFloat = 1
     var x: CGFloat = 0
@@ -109,6 +112,7 @@ private struct AyahVideo {
     self.filter = (map["filter"] as? FlutterStandardTypedData).map { data in
       data.data.withUnsafeBytes { Array($0.bindMemory(to: Double.self)) }
     }
+    self.filmGain = number("filmGain", map) ?? 0
     self.still = still
     self.settleMs = settleMs
     self.outMs = outMs
@@ -416,6 +420,33 @@ final class AyahVideoChannel: NSObject {
       level.setVolumeRamp(
         fromStartVolume: gain, toEndVolume: 0, timeRange: CMTimeRange(start: total - fade, duration: fade))
       levels.append(level)
+    }
+    // The films' own sound, where each is shown; pictures and silent films leave it quiet.
+    if video.filmGain > 0,
+      let own = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) {
+      var any = false
+      for turn in turns where !video.scenes[turn.scene].isImage {
+        let asset = AVURLAsset(
+          url: URL(fileURLWithPath: video.scenes[turn.scene].path),
+          options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
+        guard let track = asset.tracks(withMediaType: .audio).first else { continue }
+        let wanted = CMTimeRange(start: films[turn.scene].range.start, duration: turn.range.duration)
+        let range = wanted.intersection(track.timeRange)
+        guard range.duration > .zero else { continue }
+        try own.insertTimeRange(range, of: track, at: turn.range.start)
+        any = true
+      }
+      if any {
+        let level = AVMutableAudioMixInputParameters(track: own)
+        let gain = Float(video.filmGain)
+        let fade = CMTimeMinimum(time(video.soundFadeMs), CMTimeMultiplyByRatio(total, multiplier: 1, divisor: 2))
+        level.setVolumeRamp(fromStartVolume: 0, toEndVolume: gain, timeRange: CMTimeRange(start: .zero, duration: fade))
+        level.setVolumeRamp(
+          fromStartVolume: gain, toEndVolume: 0, timeRange: CMTimeRange(start: total - fade, duration: fade))
+        levels.append(level)
+      } else {
+        composition.removeTrack(own)
+      }
     }
     let mix = levels.isEmpty ? nil : AVMutableAudioMix()
     mix?.inputParameters = levels

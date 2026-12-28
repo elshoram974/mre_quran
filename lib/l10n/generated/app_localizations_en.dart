@@ -6680,6 +6680,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get videoFilmSound => 'Sound of your video';
+
+  @override
+  String get videoFilmSoundHint => 'Kept low, under the recitation.';
+
+  @override
   String get videoNature => 'Sound of nature';
 
   @override

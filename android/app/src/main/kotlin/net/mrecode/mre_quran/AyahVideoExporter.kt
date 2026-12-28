@@ -34,6 +34,7 @@ import androidx.media3.transformer.Transformer
 import com.google.common.collect.ImmutableList
 import java.io.File
 import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 /** One letter of a line: its place in the line's picture, and when it starts to come down. */
 class VideoCell(val rect: Rect, val atMs: Double)
@@ -62,7 +63,7 @@ class VideoMotion(val settleMs: Double, val outMs: Double, val drop: Float, val 
 class AyahVideo(
     val width: Int, val height: Int, val totalMs: Long, val scenes: List<VideoScene>,
     val still: String, val lines: List<VideoLine>, val voices: List<VideoVoicePart>, val sounds: List<VideoSound>,
-    val motion: VideoMotion, val border: VideoBorder?, val filter: DoubleArray?, val output: String,
+    val motion: VideoMotion, val border: VideoBorder?, val filter: DoubleArray?, val filmSound: VideoSound?, val output: String,
 ) {
     companion object {
         /** Reads what Dart sends (`VideoExporter.export`). */
@@ -121,6 +122,8 @@ class AyahVideo(
                     )
                 },
                 filter = map["filter"] as DoubleArray?,
+                filmSound = number(map, "filmGain").toDouble().takeIf { it > 0 }
+                    ?.let { VideoSound("", it, number(map, "soundFadeMs").toDouble()) },
                 output = map["output"] as String,
             )
         }
@@ -240,7 +243,9 @@ class AyahVideoExporter(private val context: Context) {
                 )
             return Effects(emptyList(), listOf(fit, words))
         }
-        val scenes = rounds(video.scenes, video.totalMs).map { (scene, startMs, length) ->
+        val turns = rounds(video.scenes, video.totalMs)
+        val own = video.filmSound?.let { filmSounds(turns, it, video.totalMs) }
+        val scenes = turns.map { (scene, startMs, length) ->
             val shown = MediaItem.Builder().setUri(Uri.fromFile(File(scene.path)))
             if (scene.isImage) {
                 shown.setImageDurationMs(length).setMimeType(pictureType(scene.path))
@@ -259,6 +264,7 @@ class AyahVideoExporter(private val context: Context) {
         }
         val sequences = listOf(EditedMediaItemSequence(voices)) +
             video.sounds.mapNotNull { rounds(it, video.totalMs) }.map { EditedMediaItemSequence(it) } +
+            listOfNotNull(own?.let { EditedMediaItemSequence(it) }) +
             EditedMediaItemSequence(scenes)
         val composition = Composition.Builder(sequences)
             .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL).build()
@@ -329,6 +335,53 @@ class AyahVideoExporter(private val context: Context) {
             val item = MediaItem.Builder().setUri(Uri.fromFile(File(sound.path))).setClippingConfiguration(cut).build()
             EditedMediaItem.Builder(item)
                 .setEffects(Effects(listOf(SoundLevel(sound, from, totalMs)), emptyList())).build()
+        }
+    }
+
+    /**
+     * The films' own sound, in the places the films are shown, with silence in the places of pictures and of films that
+     * have none; null when no film has a sound. Films of more than two channels are left silent.
+     */
+    private fun filmSounds(
+        turns: List<Triple<VideoScene, Long, Long>>, level: VideoSound, totalMs: Long,
+    ): List<EditedMediaItem>? {
+        val heard = turns.map { it.first }.distinct().filter { !it.isImage && hasSound(it.path) }.map { it.path }.toSet()
+        if (heard.isEmpty()) return null
+        val silence = silence(turns.maxOf { it.third })
+        var from = 0L
+        return turns.map { (scene, startMs, length) ->
+            val film = scene.path in heard
+            val item = MediaItem.Builder().setUri(Uri.fromFile(if (film) File(scene.path) else silence))
+                .setClippingConfiguration(if (film) clip(startMs, startMs + length) else clip(0, length)).build()
+            val sound = VideoSound(scene.path, level.gain, level.fadeMs)
+            EditedMediaItem.Builder(item).setRemoveVideo(true)
+                .setEffects(Effects(listOf(SoundLevel(sound, from, totalMs)), emptyList())).build()
+                .also { from += length }
+        }
+    }
+
+    private fun hasSound(path: String): Boolean {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(path)
+            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO) == "yes"
+        } catch (_: RuntimeException) {
+            false
+        } finally {
+            retriever.release()
+        }
+    }
+
+    /** A recording of nothing, [ms] long, in the phone's cache. */
+    private fun silence(ms: Long): File {
+        val rate = 44100
+        val bytes = (ms * rate / 1000).toInt() * 4
+        val header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
+            .put("RIFF".toByteArray()).putInt(36 + bytes).put("WAVE".toByteArray())
+            .put("fmt ".toByteArray()).putInt(16).putShort(1).putShort(2).putInt(rate).putInt(rate * 4)
+            .putShort(4).putShort(16).put("data".toByteArray()).putInt(bytes)
+        return File(context.cacheDir, "ayah_video_silence.wav").also { file ->
+            file.outputStream().use { it.write(header.array()); it.write(ByteArray(bytes)) }
         }
     }
 

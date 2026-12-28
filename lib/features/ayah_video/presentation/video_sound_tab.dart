@@ -155,6 +155,34 @@ class VideoSoundTab extends ConsumerWidget {
           onChanged: editor.read,
         ),
         const SizedBox(height: AppTokens.spaceLarge),
+        // A film of the person's own may have something worth hearing.
+        if (design.scene case OwnScene(:final clips)
+            when clips.any((clip) => !clip.isImage)) ...[
+          const SizedBox(height: AppTokens.spaceLarge),
+          Text(
+            l10n.videoFilmSound,
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          Row(
+            children: [
+              const Icon(Icons.volume_off_outlined, size: 20),
+              Expanded(
+                child: Slider.adaptive(
+                  key: const ValueKey('videoFilmSound'),
+                  value: design.filmSound,
+                  divisions: 10,
+                  onChanged: (level) =>
+                      editor.change((d) => d.copyWith(filmSound: level)),
+                ),
+              ),
+              const Icon(Icons.volume_up_outlined, size: 20),
+            ],
+          ),
+          Text(
+            l10n.videoFilmSoundHint,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
         _Nature(start: start, design: design),
       ],
     );

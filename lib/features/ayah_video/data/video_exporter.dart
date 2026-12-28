@@ -54,6 +54,9 @@ typedef VideoJob = ({
 
   /// The sounds of nature under the voices. Each goes round until the end.
   List<NatureSound> sounds,
+
+  /// What the films' own sound is multiplied by; 0 for none.
+  double filmGain,
   int totalMs,
 
   /// Where the film is written.
@@ -207,6 +210,7 @@ class PlatformVideoExporter implements VideoExporter {
             {'path': sound.path, 'gain': sound.gain},
         ],
         'soundFadeMs': VideoSound.fadeMs,
+        'filmGain': job.filmGain,
         'lines': [
           for (final line in job.lines)
             {

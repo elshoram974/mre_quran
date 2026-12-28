@@ -10861,6 +10861,18 @@ abstract class AppLocalizations {
   /// **'{section} {number}'**
   String videoBackgroundName(String section, String number);
 
+  /// No description provided for @videoFilmSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound of your video'**
+  String get videoFilmSound;
+
+  /// No description provided for @videoFilmSoundHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept low, under the recitation.'**
+  String get videoFilmSoundHint;
+
   /// No description provided for @videoNature.
   ///
   /// In en, this message translates to:

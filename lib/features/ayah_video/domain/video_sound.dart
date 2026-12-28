@@ -35,12 +35,29 @@ enum VideoSound {
   /// How loud a sound is when it is first chosen, from 0 to 1.
   static const double firstLevel = .5;
 
-  /// What each of [levels] is multiplied by. Several together are brought
+  /// The most of its own loudness the person's film is heard at. How loud a
+  /// film was taken is not known, so it is kept lower than any sound of
+  /// nature.
+  static const double filmMost = .25;
+
+  /// What a film's own sound at [level] is multiplied by, beside [levels].
+  static double filmGainOf(double level, Map<VideoSound, double> levels) =>
+      level * _share(levels, level) * filmMost;
+
+  static double _share(Map<VideoSound, double> levels, double film) {
+    final all = levels.values.fold<double>(film, (sum, level) => sum + level);
+    return all > 1 ? 1 / all : 1;
+  }
+
+  /// What each of [levels] is multiplied by. Several together, a [film]'s own
+  /// among them, are brought
   /// down until they are no louder than one may be alone, so the recitation
   /// stays over them however many there are.
-  static Map<VideoSound, double> gainsOf(Map<VideoSound, double> levels) {
-    final all = levels.values.fold<double>(0, (sum, level) => sum + level);
-    final share = all > 1 ? 1 / all : 1;
+  static Map<VideoSound, double> gainsOf(
+    Map<VideoSound, double> levels, {
+    double film = 0,
+  }) {
+    final share = _share(levels, film);
     return {
       for (final MapEntry(key: sound, value: level) in levels.entries)
         sound: level * share * sound.most,

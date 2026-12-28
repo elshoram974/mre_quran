@@ -35,6 +35,7 @@ class VideoPreview extends ConsumerStatefulWidget {
     required this.film,
     required this.art,
     required this.sounds,
+    this.filmGain = 0,
     required this.waiting,
     required this.making,
     required this.framing,
@@ -55,6 +56,9 @@ class VideoPreview extends ConsumerStatefulWidget {
 
   /// The sounds of nature under the recitation.
   final List<NatureSound> sounds;
+
+  /// What the sound of the person's own film is multiplied by; 0 for none.
+  final double filmGain;
 
   /// Whether something is still being got.
   final bool waiting;
@@ -152,6 +156,7 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
     _clip = clip;
     _moved = null;
     _open();
+    _under();
   }
 
   @override
@@ -183,7 +188,11 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
     } else if (old.art != widget.art) {
       if (!_begun) _rest();
     }
-    if (!listEquals(old.sounds, widget.sounds)) _under();
+    if (!listEquals(old.sounds, widget.sounds) ||
+        old.filmGain != widget.filmGain ||
+        old.scene != widget.scene) {
+      _under();
+    }
     if (widget.making && !old.making) unawaited(_voice.pause());
   }
 
@@ -205,7 +214,22 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
 
   void _rest() => _now.value = widget.art?.restMs ?? 0;
 
-  void _under() => _voice.under(widget.sounds).ignore();
+  void _under() {
+    final (path, startMs, endMs) = _source(widget.scene, null);
+    _voice
+        .under(
+          widget.sounds,
+          film: path == null
+              ? null
+              : (
+                  path: path,
+                  startMs: startMs,
+                  endMs: endMs,
+                  gain: widget.filmGain,
+                ),
+        )
+        .ignore();
+  }
 
   Future<void> _load() async {
     _begun = false;

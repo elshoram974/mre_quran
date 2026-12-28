@@ -3387,6 +3387,8 @@
   "videoFitsAyahs": "آيات تناسب الخلفية",
   "videoBackgroundName": "{section} {number}",
   "@videoBackgroundName": {"placeholders": {"section": {"type": "String"}, "number": {"type": "String"}}},
+  "videoFilmSound": "صوت الفيديو المضاف",
+  "videoFilmSoundHint": "يُسمع خافتًا تحت التلاوة.",
   "videoNature": "صوت الطبيعة",
   "videoNatureHint": "يبقى أخفض من التلاوة دائمًا.",
   "videoSoundsFit": "تناسب الخلفية",

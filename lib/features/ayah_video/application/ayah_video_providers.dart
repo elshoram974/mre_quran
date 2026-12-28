@@ -68,6 +68,7 @@ final natureSoundsProvider = Provider.autoDispose
       final sounds = <NatureSound>[];
       for (final MapEntry(key: sound, value: gain) in VideoSound.gainsOf(
         design.sounds,
+        film: design.filmSound,
       ).entries) {
         final path = ref.watch(soundPathProvider(sound)).value;
         if (path == null) return null;

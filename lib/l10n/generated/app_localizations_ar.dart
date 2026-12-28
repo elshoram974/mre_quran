@@ -6664,6 +6664,12 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get videoFilmSound => 'صوت الفيديو المضاف';
+
+  @override
+  String get videoFilmSoundHint => 'يُسمع خافتًا تحت التلاوة.';
+
+  @override
   String get videoNature => 'صوت الطبيعة';
 
   @override

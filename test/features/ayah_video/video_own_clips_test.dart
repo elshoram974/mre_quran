@@ -107,6 +107,22 @@ void main() {
       expect(clips()[1].startMs, greaterThan(0));
       expect(clips()[1].endMs, 8000);
 
+      // Its sound is off until asked for, and stays low.
+      Navigator.of(tester.element(slider)).pop();
+      await app.settle();
+      await press(find.text(locale == 'ar' ? 'الصوت' : 'Sound'));
+      expect(app.design.filmSound, 0);
+      final level = find.byKey(const ValueKey('videoFilmSound'));
+      await tester.ensureVisible(level);
+      await tester.pump();
+      await tester.tap(level);
+      await app.settle();
+      expect(app.design.filmSound, greaterThan(0));
+      final film = app.sound.film;
+      if (film != null) expect(film.gain, lessThanOrEqualTo(.25));
+      await press(find.text(locale == 'ar' ? 'الخلفية' : 'Background'));
+      await press(find.byKey(const ValueKey('videoClip-1')));
+
       final cut = clips()[1];
       await press(find.byKey(const ValueKey('videoClipEarlier')));
       expect(clips().first, cut);

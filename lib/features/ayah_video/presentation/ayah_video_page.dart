@@ -246,6 +246,7 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
       },
       art: art,
       sounds: sounds ?? const [],
+      filmGain: VideoSound.filmGainOf(design.filmSound, design.sounds),
       waiting: timeline.isLoading || film.isLoading,
       making: making != null,
       framing: design.framing,
