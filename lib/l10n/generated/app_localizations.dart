@@ -4605,23 +4605,41 @@ abstract class AppLocalizations {
   /// **'Choose ayahs'**
   String get rangePickTitle;
 
-  /// No description provided for @rangePickFirst.
-  ///
-  /// In en, this message translates to:
-  /// **'Press the first ayah'**
-  String get rangePickFirst;
-
-  /// No description provided for @rangePickLast.
-  ///
-  /// In en, this message translates to:
-  /// **'Press the last ayah, or Done for one'**
-  String get rangePickLast;
-
   /// No description provided for @rangeGoTo.
   ///
   /// In en, this message translates to:
   /// **'Go to ayah'**
   String get rangeGoTo;
+
+  /// No description provided for @rangePickHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Press ayahs in a row'**
+  String get rangePickHint;
+
+  /// No description provided for @rangeApartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The ayahs must follow one another'**
+  String get rangeApartTitle;
+
+  /// No description provided for @rangeApartBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your choice will be given up for ayah {ayah} of {surah} alone. You can then go on choosing from it.'**
+  String rangeApartBody(String surah, String ayah);
+
+  /// No description provided for @rangeApartOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose ayah {ayah} only'**
+  String rangeApartOnly(String ayah);
+
+  /// No description provided for @rangeApartKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep my choice'**
+  String get rangeApartKeep;
 
   /// No description provided for @rangeDone.
   ///
@@ -11016,6 +11034,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove this text'**
   String get videoTextRemove;
+
+  /// No description provided for @videoLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading…'**
+  String get videoLoading;
+
+  /// No description provided for @videoLoadingPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading {percent}%'**
+  String videoLoadingPercent(String percent);
 
   /// No description provided for @videoOwnText.
   ///
