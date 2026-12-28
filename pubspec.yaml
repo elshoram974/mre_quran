@@ -130,6 +130,11 @@ flutter:
     - assets/fonts/video/OFL_amiri.txt
     - assets/fonts/video/OFL_reem_kufi.txt
     - assets/fonts/video/OFL_aref_ruqaa.txt
+    - assets/fonts/video/OFL_lalezar.txt
+    - assets/fonts/video/OFL_marhey.txt
+    - assets/fonts/video/OFL_el_messiri.txt
+    - assets/fonts/video/OFL_rakkas.txt
+    - assets/fonts/video/OFL_lateef.txt
     - assets/adhkar/
     - assets/prayer_guide/
     - assets/arbaeen/
@@ -209,3 +214,18 @@ flutter:
         - asset: assets/fonts/video/aref_ruqaa_regular.ttf
         - asset: assets/fonts/video/aref_ruqaa_bold.ttf
           weight: 700
+    - family: VideoLalezar
+      fonts:
+        - asset: assets/fonts/video/lalezar_regular.ttf
+    - family: VideoMarhey
+      fonts:
+        - asset: assets/fonts/video/marhey_regular.ttf
+    - family: VideoElMessiri
+      fonts:
+        - asset: assets/fonts/video/el_messiri_regular.ttf
+    - family: VideoRakkas
+      fonts:
+        - asset: assets/fonts/video/rakkas_regular.ttf
+    - family: VideoLateef
+      fonts:
+        - asset: assets/fonts/video/lateef_regular.ttf

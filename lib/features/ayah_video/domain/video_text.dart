@@ -15,9 +15,31 @@ enum VideoFont {
   kufi('VideoReemKufi'),
 
   /// Ruqaa.
-  ruqaa('VideoArefRuqaa');
+  ruqaa('VideoArefRuqaa'),
 
-  const VideoFont(this.family);
+  /// The Mushaf's naskh, which the app has always had.
+  mushaf('AmiriQuran'),
+
+  /// A heavy display face.
+  lalezar('VideoLalezar', added: true),
+
+  /// A playful one.
+  marhey('VideoMarhey', added: true),
+
+  /// A soft modern one.
+  messiri('VideoElMessiri', added: true),
+
+  /// A broad brush.
+  rakkas('VideoRakkas', added: true),
+
+  /// A long flowing naskh.
+  lateef('VideoLateef', added: true);
+
+  const VideoFont(this.family, {this.added = false});
+
+  /// Whether an app installed before it was added does not have it, and a
+  /// patch cannot bring it.
+  final bool added;
 
   /// Its name in `pubspec.yaml`; null for the phone's own.
   final String? family;
@@ -53,6 +75,7 @@ class VideoText {
     this.colour = 0xFFFFFFFF,
     this.fromMs,
     this.toMs,
+    this.angle = 0,
   });
 
   /// Reads what [toJson] wrote; null when it is not that.
@@ -74,6 +97,7 @@ class VideoText {
         colour: colour,
         fromMs: json['from'] as int?,
         toMs: json['to'] as int?,
+        angle: (json['angle'] as num?)?.toDouble() ?? 0,
         font: VideoFont.values.asNameMap()[json['font']] ?? VideoFont.phone,
         shadow:
             VideoTextShadow.values.asNameMap()[json['shadow']] ??
@@ -108,6 +132,12 @@ class VideoText {
   /// What lies behind its letters.
   final VideoTextShadow shadow;
 
+  /// How far it is tilted, in degrees, clockwise.
+  final double angle;
+
+  /// The most it is tilted, either way.
+  static const double tilt = 45;
+
   /// Its colour.
   final int colour;
 
@@ -132,6 +162,7 @@ class VideoText {
     colour: colour,
     fromMs: from,
     toMs: to,
+    angle: angle,
   );
 
   /// The same with some of it changed.
@@ -144,6 +175,7 @@ class VideoText {
     bool? bold,
     VideoTextShadow? shadow,
     int? colour,
+    double? angle,
   }) => VideoText(
     text: text ?? this.text,
     x: (x ?? this.x).clamp(0, 1).toDouble(),
@@ -155,6 +187,7 @@ class VideoText {
     colour: colour ?? this.colour,
     fromMs: fromMs,
     toMs: toMs,
+    angle: (angle ?? this.angle).clamp(-tilt, tilt).toDouble(),
   );
 
   /// What is kept with a saved video.
@@ -169,6 +202,7 @@ class VideoText {
     'colour': colour,
     'from': ?fromMs,
     'to': ?toMs,
+    if (angle != 0) 'angle': angle,
   };
 
   @override
@@ -183,9 +217,21 @@ class VideoText {
       other.shadow == shadow &&
       other.colour == colour &&
       other.fromMs == fromMs &&
-      other.toMs == toMs;
+      other.toMs == toMs &&
+      other.angle == angle;
 
   @override
-  int get hashCode =>
-      Object.hash(text, x, y, size, font, bold, shadow, colour, fromMs, toMs);
+  int get hashCode => Object.hash(
+    text,
+    x,
+    y,
+    size,
+    font,
+    bold,
+    shadow,
+    colour,
+    fromMs,
+    toMs,
+    angle,
+  );
 }

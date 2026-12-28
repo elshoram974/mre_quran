@@ -10945,6 +10945,12 @@ abstract class AppLocalizations {
   /// **'Delete this background?'**
   String get videoBackgroundDeleteTitle;
 
+  /// No description provided for @videoTextTilt.
+  ///
+  /// In en, this message translates to:
+  /// **'Tilt'**
+  String get videoTextTilt;
+
   /// No description provided for @videoZoom.
   ///
   /// In en, this message translates to:
@@ -11110,7 +11116,7 @@ abstract class AppLocalizations {
   /// No description provided for @videoFont.
   ///
   /// In en, this message translates to:
-  /// **'{font, select, phone{Phone’s own} cairo{Cairo} amiri{Naskh} kufi{Kufi} ruqaa{Ruqaa} other{}}'**
+  /// **'{font, select, phone{Phone’s own} cairo{Cairo} amiri{Naskh} kufi{Kufi} ruqaa{Ruqaa} mushaf{Mushaf} lalezar{Lalezar} marhey{Marhey} messiri{El Messiri} rakkas{Rakkas} lateef{Lateef} other{}}'**
   String videoFont(String font);
 
   /// No description provided for @videoBold.

@@ -136,6 +136,7 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
   int? _held;
   VideoText? _heldText;
   double _sizeFrom = 1;
+  double _angleFrom = 0;
 
   /// Where the first finger came down: by the time a drag is told from a tap
   /// it has moved well off a small text.
@@ -397,6 +398,7 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
     if (held == null) return;
     _heldText = art!.written.value[held];
     _sizeFrom = _heldText!.size;
+    _angleFrom = _heldText!.angle;
   }
 
   /// Writes the held text where the fingers have it.
@@ -404,9 +406,14 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
     final art = widget.art;
     final text = _heldText;
     if (art == null || text == null || held >= art.written.value.length) return;
+    // Turned by two fingers as they turn, and level again when nearly so.
+    final angle = _angleFrom + details.rotation * 180 / math.pi;
     final next = art.moved(
       held,
-      text.copyWith(size: _sizeFrom * details.scale),
+      text.copyWith(
+        size: _sizeFrom * details.scale,
+        angle: angle.abs() < 4 ? 0 : angle,
+      ),
       details.focalPointDelta,
       canvas,
     );

@@ -16,6 +16,11 @@ abstract final class AppAssets {
     'Amiri': 'assets/fonts/video/OFL_amiri.txt',
     'Reem Kufi': 'assets/fonts/video/OFL_reem_kufi.txt',
     'Aref Ruqaa': 'assets/fonts/video/OFL_aref_ruqaa.txt',
+    'Lalezar': 'assets/fonts/video/OFL_lalezar.txt',
+    'Marhey': 'assets/fonts/video/OFL_marhey.txt',
+    'El Messiri': 'assets/fonts/video/OFL_el_messiri.txt',
+    'Rakkas': 'assets/fonts/video/OFL_rakkas.txt',
+    'Lateef': 'assets/fonts/video/OFL_lateef.txt',
   };
 
   /// The licence of the adhkar database.

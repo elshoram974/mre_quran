@@ -9,6 +9,7 @@ import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_switch_tile.dart';
 import '../../../core/widgets/text_size_slider.dart';
 import '../../settings/application/digits_provider.dart';
+import '../application/ayah_video_providers.dart';
 import '../application/video_editor.dart';
 import '../domain/ayah_video.dart';
 import '../domain/video_shape.dart';
@@ -154,15 +155,17 @@ class _VideoWritingTabState extends ConsumerState<VideoWritingTab> {
             runSpacing: AppTokens.spaceSmall,
             children: [
               for (final font in VideoFont.values)
-                ChoiceChip(
-                  key: ValueKey('videoFont-${font.name}'),
-                  label: Text(
-                    l10n.videoFont(font.name),
-                    style: TextStyle(fontFamily: font.family),
+                if (!font.added ||
+                    (ref.watch(videoSpeedsProvider).value ?? false))
+                  ChoiceChip(
+                    key: ValueKey('videoFont-${font.name}'),
+                    label: Text(
+                      l10n.videoFont(font.name),
+                      style: TextStyle(fontFamily: font.family),
+                    ),
+                    selected: text.font == font,
+                    onSelected: (_) => _write((t) => t.copyWith(font: font)),
                   ),
-                  selected: text.font == font,
-                  onSelected: (_) => _write((t) => t.copyWith(font: font)),
-                ),
             ],
           ),
           const SizedBox(height: AppTokens.spaceSmall),
@@ -236,6 +239,20 @@ class _VideoWritingTabState extends ConsumerState<VideoWritingTab> {
             formatDigits: digits,
             onChanged: (size) => _write((t) => t.copyWith(size: size)),
             onChangeEnd: (size) => _write((t) => t.copyWith(size: size)),
+          ),
+          // Also turned by two fingers on the video.
+          Text(
+            l10n.videoTextTilt,
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          Slider.adaptive(
+            key: const ValueKey('videoTextAngle'),
+            value: text.angle,
+            min: -VideoText.tilt,
+            max: VideoText.tilt,
+            divisions: VideoText.tilt ~/ 1.5,
+            label: digits('${text.angle.round()}°'),
+            onChanged: (angle) => _write((t) => t.copyWith(angle: angle)),
           ),
           // Also by a slider, for one who cannot drag it on the video.
           Text(

@@ -6725,6 +6725,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get videoBackgroundDeleteTitle => 'Delete this background?';
 
   @override
+  String get videoTextTilt => 'Tilt';
+
+  @override
   String get videoZoom => 'Zoom';
 
   @override
@@ -6830,6 +6833,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'amiri': 'Naskh',
       'kufi': 'Kufi',
       'ruqaa': 'Ruqaa',
+      'mushaf': 'Mushaf',
+      'lalezar': 'Lalezar',
+      'marhey': 'Marhey',
+      'messiri': 'El Messiri',
+      'rakkas': 'Rakkas',
+      'lateef': 'Lateef',
       'other': '',
     });
     return '$_temp0';

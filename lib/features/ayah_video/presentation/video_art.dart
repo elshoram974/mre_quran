@@ -37,7 +37,13 @@ typedef VideoCaption = ({
 });
 
 /// A written text laid out, where it stands, and whether it has a plate.
-typedef _Written = ({int index, TextPainter words, Rect rect, bool plate});
+typedef _Written = ({
+  int index,
+  TextPainter words,
+  Rect rect,
+  bool plate,
+  double turn,
+});
 
 /// Draws what lies over a video's background: the ayahs, coming together
 /// letter by letter as they are heard, at most three lines at a time, and the
@@ -231,6 +237,7 @@ class VideoArt {
         words.height,
       ),
       plate: text.shadow == VideoTextShadow.box,
+      turn: text.angle * math.pi / 180,
     );
   }
 
@@ -248,7 +255,13 @@ class VideoArt {
   int? textAt(Offset point, Size size) {
     final at = point * (_width / size.width);
     for (final text in _texts.reversed) {
-      if (text.rect.inflate(_reach).contains(at)) return text.index;
+      // The point as it stands against the text before it was tilted.
+      final from = at - text.rect.center;
+      final (sin, cos) = (math.sin(-text.turn), math.cos(-text.turn));
+      final level =
+          text.rect.center +
+          Offset(from.dx * cos - from.dy * sin, from.dx * sin + from.dy * cos);
+      if (text.rect.inflate(_reach).contains(level)) return text.index;
     }
     return null;
   }
@@ -459,6 +472,15 @@ class VideoArt {
   }
 
   void _paintText(Canvas canvas, _Written text) {
+    canvas.save();
+    if (text.turn != 0) {
+      // About its own middle.
+      final middle = text.rect.center;
+      canvas
+        ..translate(middle.dx, middle.dy)
+        ..rotate(text.turn)
+        ..translate(-middle.dx, -middle.dy);
+    }
     if (text.plate) {
       canvas.drawRRect(
         RRect.fromRectAndRadius(
@@ -474,6 +496,7 @@ class VideoArt {
       );
     }
     text.words.paint(canvas, text.rect.topLeft);
+    canvas.restore();
   }
 
   /// When [text], which is timed, is seen.

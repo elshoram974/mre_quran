@@ -174,4 +174,13 @@ void main() {
     expect(app.design.texts.single.text, 'hello');
     expect(tester.takeException(), isNull);
   });
+
+  test('a tilt is kept, and held to what is offered', () {
+    const text = VideoText(text: 'x');
+    final tilted = text.copyWith(angle: 30, font: VideoFont.rakkas);
+    expect(VideoText.fromJson(tilted.toJson()), tilted);
+    expect(tilted.during(0, 2000).angle, 30);
+    expect(text.copyWith(angle: 90).angle, VideoText.tilt);
+    expect(text.toJson(), isNot(contains('angle')));
+  });
 }
