@@ -1,3 +1,4 @@
+import 'package:mre_quran/features/ayah_video/domain/video_filter.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/features/ayah_video/domain/ayah_video.dart';
@@ -59,6 +60,7 @@ void main() {
             border: border,
             inner: VideoFrames.inner,
             colour: VideoFrames.colour,
+            filter: VideoFilter.none,
           ));
           expect(tester.takeException(), isNull);
         }
@@ -78,6 +80,11 @@ void main() {
       await tester.drag(words, const Offset(60, 0));
       await app.settle(3);
       expect(app.design.wordsPlace, isNot(0));
+      for (final filter in VideoFilter.values.reversed) {
+        await press(find.byKey(ValueKey('videoFilter-${filter.name}')));
+        expect(app.design.filter, filter);
+      }
+      await press(find.byKey(const ValueKey('videoFilter-warm')));
       // The background enlarged, then moved by hand; the film is not opened
       // again for it.
       final zoom = find.byKey(const ValueKey('videoZoom'));

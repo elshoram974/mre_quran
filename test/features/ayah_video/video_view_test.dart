@@ -1,3 +1,5 @@
+import 'package:mre_quran/features/ayah_video/domain/video_filter.dart';
+
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
@@ -71,12 +73,17 @@ void main() {
       VideoBorder.custom,
       VideoBorder.green,
     ]) {
-      for (final seen in const [VideoView(), view, VideoView(zoom: 3, x: 1)]) {
+      for (final (seen, filter) in const [
+        (VideoView(), VideoFilter.none),
+        (view, VideoFilter.vivid),
+        (VideoView(zoom: 3, x: 1), VideoFilter.mono),
+      ]) {
         final framing = (
           shape: VideoShape.tall,
           border: border,
           inner: .8,
           colour: VideoFrames.colour,
+          filter: filter,
         );
         final key = GlobalKey();
         await tester.pumpWidget(
@@ -121,7 +128,7 @@ void main() {
           expect(
             off,
             lessThan(shown.length / 4 * .03),
-            reason: '$border $seen',
+            reason: '$border $seen $filter',
           );
         });
       }

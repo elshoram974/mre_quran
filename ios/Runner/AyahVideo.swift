@@ -45,6 +45,9 @@ private struct AyahVideo {
 
   /// Which part of a picture or film is seen (`VideoView`): `zoom` times as large, leaning from the left or the top
   /// (-1) to the right or the bottom (1) of what does not fit.
+  /// The colours changed (`VideoFilter.matrix`): three rows of red, green, blue and what is added.
+  let filter: [Double]?
+
   struct View {
     var zoom: CGFloat = 1
     var x: CGFloat = 0
@@ -102,6 +105,9 @@ private struct AyahVideo {
         zoom: CGFloat(number("zoom", scene) ?? 1), x: CGFloat(number("x", scene) ?? 0),
         y: CGFloat(number("y", scene) ?? 0))
       return Scene(path: path, isImage: isImage, startMs: startMs, endMs: endMs, view: view)
+    }
+    self.filter = (map["filter"] as? FlutterStandardTypedData).map { data in
+      data.data.withUnsafeBytes { Array($0.bindMemory(to: Double.self)) }
     }
     self.still = still
     self.settleMs = settleMs
@@ -420,13 +426,14 @@ final class AyahVideoChannel: NSObject {
       uniqueKeysWithValues: try video.scenes.enumerated().filter { $0.element.isImage }.map { index, scene in
         guard let image = CIImage(contentsOf: URL(fileURLWithPath: scene.path), options: [.applyOrientationProperty: true])
         else { throw failure }
-        return (index, framed(frame, image, video.border, scene.view))
+        return (index, framed(frame, coloured(image, video.filter), video.border, scene.view))
       })
     let layout = AVMutableVideoComposition(asset: composition) { request in
       let seconds = request.compositionTime
       let turn = turns.first { $0.range.containsTime(seconds) } ?? turns[turns.count - 1]
       let behind = pictures[turn.scene] ?? framed(
-        frame, upright(request.sourceImage, turn.turn), video.border, video.scenes[turn.scene].view)
+        frame, coloured(upright(request.sourceImage, turn.turn), video.filter), video.border,
+        video.scenes[turn.scene].view)
       let now = seconds.seconds * 1000
       let whole = overlay.image(at: now)?.composited(over: behind) ?? behind
       request.finish(with: whole.cropped(to: frame), context: nil)
@@ -457,6 +464,23 @@ final class AyahVideoChannel: NSObject {
     // `turn` counts down from the top; Core Image counts up from the bottom.
     let flip = CGAffineTransform(scaleX: 1, y: -1)
     return image.transformed(by: flip.concatenating(turn).concatenating(flip))
+  }
+
+  /// `image` with its colours changed by `filter`, on the colours as they are stored: Core Image works on light.
+  private static func coloured(_ image: CIImage, _ filter: [Double]?) -> CIImage {
+    guard let rows = filter, rows.count == 12 else { return image }
+    func row(_ at: Int) -> CIVector {
+      CIVector(x: CGFloat(rows[at * 4]), y: CGFloat(rows[at * 4 + 1]), z: CGFloat(rows[at * 4 + 2]), w: 0)
+    }
+    return image.applyingFilter("CILinearToSRGBToneCurve")
+      .applyingFilter(
+        "CIColorMatrix",
+        parameters: [
+          "inputRVector": row(0), "inputGVector": row(1), "inputBVector": row(2),
+          "inputBiasVector": CIVector(x: CGFloat(rows[3]), y: CGFloat(rows[7]), z: CGFloat(rows[11]), w: 0),
+        ])
+      .applyingFilter("CIColorClamp")
+      .applyingFilter("CISRGBToneCurveToLinear")
   }
 
   /// `image` in a video as large as `frame`, with `border` around it.

@@ -1,3 +1,5 @@
+import 'package:mre_quran/features/ayah_video/domain/video_filter.dart';
+
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
@@ -30,6 +32,7 @@ void main() {
           border: VideoBorder.none,
           inner: VideoFrames.inner,
           colour: VideoFrames.colour,
+          filter: VideoFilter.none,
         ),
     timeline:
         timeline ??
@@ -93,6 +96,7 @@ void main() {
           border: border,
           inner: VideoFrames.inners.$1,
           colour: VideoFrames.colour,
+          filter: VideoFilter.none,
         );
         final video = art(framing: framing, place: place);
         final room = framedRoom(

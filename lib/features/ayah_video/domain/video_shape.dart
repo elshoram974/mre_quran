@@ -1,3 +1,5 @@
+import 'video_filter.dart';
+
 /// The proportions of a video, and its size in pixels: even in sixteens, as
 /// encoders like them.
 enum VideoShape {
@@ -59,13 +61,15 @@ enum VideoBorder {
 }
 
 /// How what is behind the ayahs stands in the video: the video's [shape], what
-/// is around it, inside a border how much of the room it takes ([inner]), and
-/// the ARGB number of a [VideoBorder.custom] border ([colour]).
+/// is around it, inside a border how much of the room it takes ([inner]), the
+/// ARGB number of a [VideoBorder.custom] border ([colour]), and the [filter]
+/// over its colours.
 typedef VideoFraming = ({
   VideoShape shape,
   VideoBorder border,
   double inner,
   int colour,
+  VideoFilter filter,
 });
 
 /// The numbers of a border, the same in the preview and the film.

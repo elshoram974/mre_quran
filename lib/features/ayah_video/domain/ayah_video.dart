@@ -3,6 +3,7 @@ import 'package:meta/meta.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../quran_text/domain/ayah_range.dart';
 import 'own_clip.dart';
+import 'video_filter.dart';
 import 'video_shape.dart';
 import 'video_sound.dart';
 import 'video_view.dart';
@@ -165,6 +166,7 @@ class AyahVideoDesign {
     this.inner = VideoFrames.inner,
     this.borderColour = VideoFrames.colour,
     this.wordsPlace = 0,
+    this.filter = VideoFilter.none,
   });
 
   /// Reads what [toJson] wrote; null when it is not that.
@@ -201,6 +203,8 @@ class AyahVideoDesign {
         inner: (json['inner'] as num?)?.toDouble() ?? VideoFrames.inner,
         borderColour: json['borderColour'] as int? ?? VideoFrames.colour,
         wordsPlace: (json['wordsPlace'] as num?)?.toDouble() ?? 0,
+        filter:
+            VideoFilter.values.asNameMap()[json['filter']] ?? VideoFilter.none,
         sounds: {
           if (json['sounds'] case final Map<String, Object?> sounds)
             for (final sound in VideoSound.values)
@@ -272,9 +276,17 @@ class AyahVideoDesign {
   /// above what is written under them.
   final double wordsPlace;
 
+  /// The filter over the colours of what is behind.
+  final VideoFilter filter;
+
   /// How what is behind the ayahs stands in the video.
-  VideoFraming get framing =>
-      (shape: shape, border: border, inner: inner, colour: borderColour);
+  VideoFraming get framing => (
+    shape: shape,
+    border: border,
+    inner: inner,
+    colour: borderColour,
+    filter: filter,
+  );
 
   /// The smallest and the largest [textScale].
   static const (double, double) textScales = (.75, 1.25);
@@ -293,6 +305,7 @@ class AyahVideoDesign {
     inner: VideoFrames.inner,
     borderColour: VideoFrames.colour,
     wordsPlace: 0,
+    filter: VideoFilter.none,
   );
 
   /// This design with some of it changed. New ayahs are taken whole.
@@ -314,6 +327,7 @@ class AyahVideoDesign {
     double? inner,
     int? borderColour,
     double? wordsPlace,
+    VideoFilter? filter,
     String? editionId,
   }) {
     final other =
@@ -338,6 +352,7 @@ class AyahVideoDesign {
       inner: inner ?? this.inner,
       borderColour: borderColour ?? this.borderColour,
       wordsPlace: wordsPlace ?? this.wordsPlace,
+      filter: filter ?? this.filter,
     );
   }
 
@@ -361,6 +376,7 @@ class AyahVideoDesign {
     'inner': inner,
     'borderColour': borderColour,
     'wordsPlace': wordsPlace,
+    'filter': filter.name,
     'sounds': {
       for (final MapEntry(key: sound, value: level) in sounds.entries)
         sound.name: level,

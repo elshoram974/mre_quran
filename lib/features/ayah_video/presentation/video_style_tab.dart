@@ -13,6 +13,7 @@ import '../../../core/widgets/text_size_slider.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/video_editor.dart';
 import '../domain/ayah_video.dart';
+import '../domain/video_filter.dart';
 import '../domain/video_shape.dart';
 import '../domain/video_view.dart';
 import 'video_colour_picker.dart';
@@ -126,6 +127,21 @@ class _VideoStyleTabState extends ConsumerState<VideoStyleTab> {
               onChangeEnd: (inner) => _change((d) => d.copyWith(inner: inner)),
             ),
           ),
+        const SizedBox(height: AppTokens.spaceMedium),
+        AppSectionHeader(title: l10n.videoFilterTitle),
+        Wrap(
+          spacing: AppTokens.spaceSmall,
+          runSpacing: AppTokens.spaceSmall,
+          children: [
+            for (final filter in VideoFilter.values)
+              ChoiceChip(
+                key: ValueKey('videoFilter-${filter.name}'),
+                label: Text(l10n.videoFilter(filter.name)),
+                selected: design.filter == filter,
+                onSelected: (_) => _change((d) => d.copyWith(filter: filter)),
+              ),
+          ],
+        ),
         const SizedBox(height: AppTokens.spaceMedium),
         Text(l10n.videoMoveHint, style: Theme.of(context).textTheme.bodySmall),
         // One of the person's own is enlarged from its own sheet.

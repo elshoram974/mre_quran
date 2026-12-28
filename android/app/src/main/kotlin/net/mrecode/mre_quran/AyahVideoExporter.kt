@@ -62,7 +62,7 @@ class VideoMotion(val settleMs: Double, val outMs: Double, val drop: Float, val 
 class AyahVideo(
     val width: Int, val height: Int, val totalMs: Long, val scenes: List<VideoScene>,
     val still: String, val lines: List<VideoLine>, val voices: List<VideoVoicePart>, val sounds: List<VideoSound>,
-    val motion: VideoMotion, val border: VideoBorder?, val output: String,
+    val motion: VideoMotion, val border: VideoBorder?, val filter: DoubleArray?, val output: String,
 ) {
     companion object {
         /** Reads what Dart sends (`VideoExporter.export`). */
@@ -120,6 +120,7 @@ class AyahVideo(
                         dim = number(map, "dim").toFloat(),
                     )
                 },
+                filter = map["filter"] as DoubleArray?,
                 output = map["output"] as String,
             )
         }
@@ -232,8 +233,8 @@ class AyahVideoExporter(private val context: Context) {
         fun effects(view: VideoView): Effects {
             val border = video.border
                 ?: VideoBorder(whole = false, colour = 0, inner = 1f, corner = 0f, blur = 0f, dim = 0f)
-                    .takeUnless { view.isSet }
-            val fit: Effect = border?.let { VideoBorderEffect(video.width, video.height, it, view) }
+                    .takeUnless { view.isSet && video.filter == null }
+            val fit: Effect = border?.let { VideoBorderEffect(video.width, video.height, it, view, video.filter) }
                 ?: Presentation.createForWidthAndHeight(
                     video.width, video.height, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP,
                 )

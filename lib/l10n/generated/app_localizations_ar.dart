@@ -6633,6 +6633,23 @@ class AppLocalizationsAr extends AppLocalizations {
   String get videoZoom => 'التكبير';
 
   @override
+  String get videoFilterTitle => 'فلتر الألوان';
+
+  @override
+  String videoFilter(String filter) {
+    String _temp0 = intl.Intl.selectLogic(filter, {
+      'none': 'كما هي',
+      'warm': 'دافئ',
+      'cool': 'بارد',
+      'vivid': 'زاهي',
+      'soft': 'هادئ',
+      'mono': 'أبيض وأسود',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get videoInner => 'حجم الصورة داخل الإطار';
 
   @override

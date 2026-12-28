@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart';
 
 import '../../../core/config/app_config.dart';
+import '../domain/video_filter.dart';
 import '../domain/video_motion.dart';
 import '../domain/video_shape.dart';
 import '../domain/video_sound.dart';
@@ -175,6 +176,10 @@ class PlatformVideoExporter implements VideoExporter {
         'border': job.framing.border.name,
         'borderColour': job.borderColour,
         'inner': job.framing.inner,
+        // Null when the colours are left as they are.
+        'filter': job.framing.filter == VideoFilter.none
+            ? null
+            : Float64List.fromList(job.framing.filter.matrix),
         'corner': VideoFrames.corner,
         'blur': VideoFrames.blur,
         'dim': VideoFrames.dim,

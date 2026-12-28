@@ -6649,6 +6649,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get videoZoom => 'Zoom';
 
   @override
+  String get videoFilterTitle => 'Filter';
+
+  @override
+  String videoFilter(String filter) {
+    String _temp0 = intl.Intl.selectLogic(filter, {
+      'none': 'As it is',
+      'warm': 'Warm',
+      'cool': 'Cool',
+      'vivid': 'Vivid',
+      'soft': 'Soft',
+      'mono': 'Black and white',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get videoInner => 'Picture size inside the border';
 
   @override

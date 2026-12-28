@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../../core/theme/app_palette.dart';
 import '../domain/ayah_video.dart';
+import '../domain/video_filter.dart';
 import '../domain/video_motion.dart';
 import '../domain/video_screens.dart';
 import '../domain/video_shape.dart';
@@ -156,6 +157,7 @@ class VideoArt {
     border: VideoBorder.none,
     inner: VideoFrames.inner,
     colour: VideoFrames.colour,
+    filter: VideoFilter.none,
   );
 
   static const double _size = 31;

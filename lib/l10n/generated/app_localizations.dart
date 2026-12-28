@@ -10825,6 +10825,18 @@ abstract class AppLocalizations {
   /// **'Zoom'**
   String get videoZoom;
 
+  /// No description provided for @videoFilterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get videoFilterTitle;
+
+  /// No description provided for @videoFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'{filter, select, none{As it is} warm{Warm} cool{Cool} vivid{Vivid} soft{Soft} mono{Black and white} other{}}'**
+  String videoFilter(String filter);
+
   /// No description provided for @videoInner.
   ///
   /// In en, this message translates to:

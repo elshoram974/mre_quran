@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_palette.dart';
+import '../domain/video_filter.dart';
 import '../domain/video_shape.dart';
 import '../domain/video_view.dart';
 
@@ -44,6 +45,26 @@ ui.ImageFilter _glass(Size size) {
 }
 
 final Color _dim = AppPalette.videoShade.withValues(alpha: VideoFrames.dim);
+
+/// [filter] as Flutter takes it; null for none.
+ColorFilter? videoColours(VideoFilter filter) {
+  if (filter == VideoFilter.none) return null;
+  final m = filter.matrix;
+  return ColorFilter.matrix([
+    for (var row = 0; row < 12; row += 4) ...[
+      m[row],
+      m[row + 1],
+      m[row + 2],
+      0,
+      m[row + 3] * 255,
+    ],
+    0,
+    0,
+    0,
+    1,
+    0,
+  ]);
+}
 
 /// Which way [view] leans, as the picture's own sides.
 Alignment _towards(VideoView view) => Alignment(view.x, view.y);
@@ -97,6 +118,10 @@ class VideoFramed extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colours = videoColours(framing.filter);
+    final child = colours == null
+        ? this.child
+        : ColorFiltered(colorFilter: colours, child: this.child);
     final seen = measure == null
         ? child
         : KeyedSubtree(key: measure, child: child);
@@ -183,7 +208,9 @@ void paintFramed(
     image,
     Offset.zero & source,
     placedIn(room, source, fit, view),
-    Paint()..filterQuality = FilterQuality.medium,
+    Paint()
+      ..filterQuality = FilterQuality.medium
+      ..colorFilter = videoColours(framing.filter),
   );
   canvas
     ..save()

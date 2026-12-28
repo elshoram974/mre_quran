@@ -28,10 +28,11 @@ class VideoView(val zoom: Float, val x: Float, val y: Float) {
     val isSet: Boolean get() = zoom == 1f && x == 0f && y == 0f
 }
 
-/** Brings each frame to [width] by [height] with [border] around it, [view] of it seen. */
+/** Brings each frame to [width] by [height] with [border] around it, [view] of it seen, its colours changed by [filter]. */
 @OptIn(UnstableApi::class)
 class VideoBorderEffect(
     private val width: Int, private val height: Int, private val border: VideoBorder, private val view: VideoView,
+    private val filter: DoubleArray?,
 ) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr)
 
@@ -58,6 +59,13 @@ class VideoBorderEffect(
             for (each in listOfNotNull(program, far)) {
                 each.setFloatsUniform("uCanvas", floatArrayOf(width.toFloat(), height.toFloat()))
                 each.setFloatsUniform("uSource", floatArrayOf(inputWidth.toFloat(), inputHeight.toFloat()))
+                // Three rows of red, green, blue and what is added (`VideoFilter.matrix`).
+                val rows = filter ?: doubleArrayOf(1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0)
+                fun row(at: Int) = FloatArray(3) { rows[at * 4 + it].toFloat() }
+                each.setFloatsUniform("uRed", row(0))
+                each.setFloatsUniform("uGreen", row(1))
+                each.setFloatsUniform("uBlue", row(2))
+                each.setFloatsUniform("uShift", FloatArray(3) { rows[it * 4 + 3].toFloat() })
             }
             program.setFloatsUniform("uColour", floatArrayOf(part(16), part(8), part(0)))
             program.setFloatUniform("uGlass", if (far == null) 0f else 1f)
@@ -135,10 +143,15 @@ precision highp float;
 uniform sampler2D uTexture;
 uniform vec2 uCanvas;
 uniform vec2 uSource;
+uniform vec3 uRed;
+uniform vec3 uGreen;
+uniform vec3 uBlue;
+uniform vec3 uShift;
 varying vec2 vAt;
 
 vec3 fitted(vec2 at, float scale) {
-  return texture2D(uTexture, clamp(at / (uSource * scale) + 0.5, 0.0, 1.0)).rgb;
+  vec3 c = texture2D(uTexture, clamp(at / (uSource * scale) + 0.5, 0.0, 1.0)).rgb;
+  return clamp(vec3(dot(uRed, c), dot(uGreen, c), dot(uBlue, c)) + uShift, 0.0, 1.0);
 }
 """
 
