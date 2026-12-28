@@ -7,23 +7,28 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../domain/video_sound.dart';
 import '../../../core/assets/app_assets.dart';
+import '../../../core/diagnostics/app_logger.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_late.dart';
 import '../../recitation/application/recitation_controller.dart';
+import '../../recitation/application/recitation_providers.dart';
+import '../../recitation/domain/recitation_prefs.dart';
+import '../../recitation/presentation/player_controls.dart';
+import '../../settings/application/digits_provider.dart';
 import '../application/ayah_video_providers.dart';
 import '../data/preview_sound.dart';
 import '../data/video_exporter.dart';
 import '../domain/ayah_video.dart';
 import '../domain/own_clip.dart';
 import '../domain/video_shape.dart';
+import '../domain/video_sound.dart';
 import '../domain/video_text.dart';
 import '../domain/video_view.dart';
-import 'video_film.dart';
 import 'video_art.dart';
+import 'video_film.dart';
 import 'video_framed.dart';
 
 /// The video as it will be: the background moving, the ayahs coming together
@@ -38,6 +43,8 @@ class VideoPreview extends ConsumerStatefulWidget {
     required this.sounds,
     this.filmGain = 0,
     required this.waiting,
+    required this.more,
+    required this.loaded,
     required this.making,
     required this.framing,
     required this.onView,
@@ -65,6 +72,12 @@ class VideoPreview extends ConsumerStatefulWidget {
 
   /// Whether something is still being got.
   final bool waiting;
+
+  /// Whether ayahs are still to come after those of [art].
+  final bool more;
+
+  /// How much of what is waited for has come, 0 to 1; null when not known.
+  final double? loaded;
 
   /// Whether the video is being made: the phone's decoder is needed there.
   final bool making;
@@ -127,6 +140,9 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
   /// The picture or film behind, as it is laid out sharp.
   final GlobalKey _seen = GlobalKey();
 
+  /// Whether a film is being opened.
+  bool _opening = false;
+
   /// What [_open] last opened. Kept: by the time the widget changes, the clip
   /// shown may be another of the new scene's.
   (String?, int, int)? _opened;
@@ -153,12 +169,15 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
   @override
   void initState() {
     super.initState();
-    _voice = ref.read(previewSoundProvider);
+    // Listened to, not only read: a provider nobody listens to is let go after
+    // a moment, and its player with it, and play would do nothing.
+    _voice = ref.listenManual(previewSoundProvider, (_, _) {}).read();
     _exporter = ref.read(videoExporterProvider);
     _changes = _voice.playingChanges.listen((playing) {
       if (!mounted || playing == _playing) return;
       setState(() => _playing = playing);
       playing ? _ticker.start() : _ticker.stop();
+      _film();
     });
     _open();
     _load();
@@ -202,12 +221,28 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
     }
     // Not for what only moves it: the decoder would be closed and opened at
     // every step.
-    if (_source(widget.scene, widget.film) != _opened ||
+    final arrived =
+        _loop != null &&
+        old.scene == widget.scene &&
+        widget.film != null &&
+        (_opened?.$1?.startsWith('https:') ?? false);
+    if (!arrived && _source(widget.scene, widget.film) != _opened ||
         old.making != widget.making) {
       _open();
     }
-    if (old.art?.timeline != widget.art?.timeline) {
-      _load();
+    final was = old.art?.timeline.parts;
+    final parts = widget.art?.timeline.parts;
+    if (old.art?.timeline != widget.art?.timeline || old.more != widget.more) {
+      // More of the same: it plays on. Anything else starts again.
+      if (was != null &&
+          parts != null &&
+          parts.length >= was.length &&
+          listEquals(was, parts.sublist(0, was.length))) {
+        unawaited(_voice.extend(parts, more: widget.more));
+        if (!_begun) _rest();
+      } else {
+        _load();
+      }
     } else if (old.art != widget.art) {
       if (!_begun) _rest();
     }
@@ -237,6 +272,12 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
 
   void _rest() => _now.value = widget.art?.restMs ?? 0;
 
+  /// The film behind goes and stops with the voice. Before the first play it
+  /// goes by itself, so a background is seen moving as it is chosen.
+  void _film() {
+    if (_loop != null) _exporter.playVideo(!_begun || _playing).ignore();
+  }
+
   void _under() {
     final (path, startMs, endMs) = _source(widget.scene, null);
     _voice
@@ -258,9 +299,15 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
     _begun = false;
     _rest();
     _follow();
+    _film();
     unawaited(_voice.pause());
     final timeline = widget.art?.timeline;
-    if (timeline != null) await _voice.load(timeline.parts);
+    if (timeline == null) return;
+    try {
+      await _voice.load(timeline.parts, more: widget.more);
+    } on Object catch (error, stack) {
+      AppLogger.recovered(error, stack, 'A video could not be heard');
+    }
   }
 
   Future<void> _open() async {
@@ -269,7 +316,10 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
     final (film, startMs, endMs) = source;
     // The last texture is closed as the next opens.
     final last = _loop;
-    setState(() => _loop = null);
+    setState(() {
+      _loop = null;
+      _opening = film != null && !widget.making && !_covered;
+    });
     if (film == null || widget.making || _covered) {
       if (last != null) _exporter.closeLoop(last.texture).ignore();
       return;
@@ -281,7 +331,11 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
       // The still stays where the film would move.
     }
     if (mounted && asked == _asked) {
-      setState(() => _loop = loop);
+      setState(() {
+        _loop = loop;
+        _opening = false;
+      });
+      _film();
     } else if (loop != null) {
       _exporter.closeLoop(loop.texture).ignore();
     }
@@ -361,13 +415,18 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
 
   Future<void> _toggle() async {
     if (_playing) return _voice.pause();
-    await ref.read(recitationControllerProvider.notifier).pause();
-    if (!mounted) return;
+    // Neither is waited for: nothing may keep the video from playing.
+    unawaited(ref.read(recitationControllerProvider.notifier).pause());
     if (!_begun) {
       _begun = true;
-      await _voice.seek(0);
+      unawaited(_voice.seek(0));
     }
     _voice.play();
+  }
+
+  void _skip(int ms) {
+    final total = widget.art!.timeline.totalMs.toDouble();
+    _seek(math.min(math.max((_begun ? _now.value : 0.0) + ms, 0), total));
   }
 
   void _seek(double ms) {
@@ -385,6 +444,22 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
     final art = widget.art;
     final loop = _loop;
     final ready = art != null && !widget.making;
+    final seconds = ref.watch(
+      recitationPrefsProvider.select(
+        (p) => p.value?.skipSeconds ?? RecitationPrefs.defaultSkipSeconds,
+      ),
+    );
+    final digits = ref.watch(displayDigitsFormatterProvider);
+    Widget skip({required bool forward}) => IconButton(
+      key: ValueKey(forward ? 'videoForward' : 'videoBack'),
+      tooltip: forward
+          ? l10n.playerSkipForward(seconds, digits('$seconds'))
+          : l10n.playerSkipBack(seconds, digits('$seconds')),
+      onPressed: ready
+          ? () => _skip((forward ? seconds : -seconds) * 1000)
+          : null,
+      icon: PlayerSkipIcon(forward: forward, label: digits('$seconds')),
+    );
     return Column(
       children: [
         Expanded(
@@ -455,10 +530,29 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
                         ),
                       ),
                     ),
-                    if (widget.waiting)
-                      const AppLate(
-                        child: Center(child: CircularProgressIndicator()),
-                      ),
+                    // Over the video itself, and no finger is held off.
+                    ValueListenableBuilder(
+                      valueListenable: _now,
+                      builder: (context, now, _) {
+                        // Heard to the end of what has come.
+                        final starved =
+                            widget.more &&
+                            _playing &&
+                            now >= (art?.timeline.totalMs ?? 0) - 150;
+                        if (!(art == null && widget.waiting ||
+                            starved ||
+                            _opening)) {
+                          return const SizedBox.shrink();
+                        }
+                        return IgnorePointer(
+                          child: AppLate(
+                            child: VideoLoading(
+                              art == null || starved ? widget.loaded : null,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
                     // Out of the way of words moved to the top.
                     PositionedDirectional(
                       start: raised ? AppTokens.spaceSmall : null,
@@ -497,26 +591,73 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
             ),
           ),
         ),
-        ValueListenableBuilder(
-          valueListenable: _now,
-          builder: (context, now, _) {
-            final total = art?.timeline.totalMs.toDouble() ?? 1;
-            return Semantics(
-              label: l10n.videoPlay,
-              child: SliderTheme(
-                data: theme.sliderTheme.copyWith(
-                  trackHeight: AppTokens.barProgressHeight,
-                ),
-                child: Slider(
-                  value: (_begun ? now : 0).clamp(0, total).toDouble(),
-                  max: total,
-                  onChanged: ready ? _seek : null,
-                ),
+        Row(
+          children: [
+            skip(forward: false),
+            Expanded(
+              child: ValueListenableBuilder(
+                valueListenable: _now,
+                builder: (context, now, _) {
+                  final total = art?.timeline.totalMs.toDouble() ?? 1;
+                  return Semantics(
+                    label: l10n.videoPlay,
+                    child: SliderTheme(
+                      data: theme.sliderTheme.copyWith(
+                        trackHeight: AppTokens.barProgressHeight,
+                      ),
+                      child: Slider(
+                        value: (_begun ? now : 0).clamp(0, total).toDouble(),
+                        max: total,
+                        onChanged: ready ? _seek : null,
+                      ),
+                    ),
+                  );
+                },
               ),
-            );
-          },
+            ),
+            skip(forward: true),
+          ],
         ),
       ],
+    );
+  }
+}
+
+/// A video on its way: a shade over it, a turning ring, and how far it has
+/// come when that is known.
+class VideoLoading extends ConsumerWidget {
+  /// Creates the sign of [done], 0 to 1.
+  const VideoLoading(this.done, {super.key});
+
+  /// How far; null when not known.
+  final double? done;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final digits = ref.watch(displayDigitsFormatterProvider);
+    final percent = done == null || done! <= 0 || done! >= 1
+        ? null
+        : (done! * 100).round();
+    return ColoredBox(
+      key: const ValueKey('videoLoading'),
+      color: AppPalette.videoShade.withValues(alpha: AppTokens.inertOpacity),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppTokens.spaceSmall,
+          children: [
+            const CircularProgressIndicator(color: AppPalette.videoInk),
+            Text(
+              percent == null
+                  ? context.l10n.videoLoading
+                  : context.l10n.videoLoadingPercent(digits('$percent')),
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.labelLarge
+                  ?.copyWith(color: AppPalette.videoInk),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -3,11 +3,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../quran_index/domain/quran_metadata.dart';
+import '../../settings/application/digits_provider.dart';
 import '../application/playlist_index_provider.dart';
 import '../application/recitation_controller.dart';
-import '../../quran_index/domain/quran_metadata.dart';
 import '../domain/playlist.dart';
-import '../../settings/application/digits_provider.dart';
 
 /// What the player does with the playlist [id], watched; null while something
 /// else, or nothing, is queued.

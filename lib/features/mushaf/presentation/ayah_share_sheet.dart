@@ -2,40 +2,39 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import '../../../core/assets/app_assets.dart';
-import '../../../core/widgets/app_sheet_title.dart';
-import '../../../core/widgets/app_snack_bar.dart';
-
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
+import '../../../core/assets/app_assets.dart';
+import '../../../core/config/store_links.dart';
 import '../../../core/diagnostics/app_logger.dart';
 import '../../../core/features/app_feature.dart';
 import '../../../core/features/features_provider.dart';
-import '../../ayah_video/application/ayah_video_providers.dart';
-import '../../ayah_video/application/video_editor.dart';
-import '../application/svg_page_providers.dart';
 import '../../../core/l10n/l10n.dart';
-import '../../../core/config/store_links.dart';
 import '../../../core/sharing/app_share_text.dart';
 import '../../../core/sharing/sharer.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/app_sheet_title.dart';
+import '../../../core/widgets/app_snack_bar.dart';
 import '../../../core/widgets/app_stepper.dart';
+import '../../ayah_video/application/ayah_video_providers.dart';
+import '../../ayah_video/application/video_editor.dart';
 import '../../quran_text/domain/ayah_range.dart';
 import '../../quran_text/domain/ayah_share_text.dart';
 import '../../quran_text/domain/ayah_texts.dart';
 import '../../quran_text/presentation/ayah_range_field.dart';
 import '../../settings/application/digits_provider.dart';
+import '../../settings/application/settings_provider.dart';
+import '../../settings/domain/app_settings.dart';
 import '../application/ayah_printer.dart';
+import '../application/svg_page_providers.dart';
 import 'ayah_share_card.dart';
 import 'ayah_share_format.dart';
-import '../../settings/domain/app_settings.dart';
-import '../../settings/application/settings_provider.dart';
 
 /// Opens the sharing of [initial]: choose from which ayah to which, across
 /// surahs if wanted, see the pictures as they will be sent, then copy, send

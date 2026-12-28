@@ -7,9 +7,10 @@ import 'package:intl/date_symbol_data_local.dart' show initializeDateFormatting;
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/diagnostics/app_logger.dart';
 import '../../../core/features/app_feature.dart';
 import '../../../core/features/features_provider.dart';
-import '../../../core/diagnostics/app_logger.dart';
+import '../../../core/maps/place_name_provider.dart';
 import '../../../core/notifications/plan_gate.dart';
 import '../../../core/notifications/reminder_payload.dart';
 import '../../../core/notifications/reminder_scheduler.dart';
@@ -17,9 +18,9 @@ import '../../../core/notifications/reminder_scheduler_provider.dart';
 import '../../../core/time/ticking_clock.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../adhan/application/adhan_providers.dart';
-import '../../adhan/domain/adhan_settings.dart';
 import '../../adhan/data/adhan_platform.dart';
 import '../../adhan/data/ios_adhan_sounds.dart';
+import '../../adhan/domain/adhan_settings.dart';
 import '../../prayer_hadith/application/prayer_hadith_providers.dart';
 import '../../prayer_hadith/application/prayer_hadith_text.dart';
 import '../../prayer_hadith/data/prayer_hadith_source.dart';
@@ -34,7 +35,6 @@ import '../domain/eid.dart';
 import '../domain/prayer_alerts.dart';
 import '../domain/prayer_times.dart';
 import '../domain/prayer_tuning.dart';
-import '../../../core/maps/place_name_provider.dart';
 
 /// Provides the prayer store.
 final prayerRepositoryProvider = Provider<PrayerRepository>(

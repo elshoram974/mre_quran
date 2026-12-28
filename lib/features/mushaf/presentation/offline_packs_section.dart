@@ -1,25 +1,24 @@
 import 'dart:async';
 
-import '../../../core/widgets/app_snack_bar.dart';
-
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_confirm_sheet.dart';
-import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_prompt.dart';
+import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/app_snack_bar.dart';
 import '../../../core/widgets/app_star.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../settings/application/digits_provider.dart';
 import '../../settings/application/settings_provider.dart';
 import '../../settings/domain/app_settings.dart';
 import '../application/mushaf_packs.dart';
-import '../application/svg_page_providers.dart';
 import '../application/saved_pages_provider.dart';
+import '../application/svg_page_providers.dart';
 import '../data/pack_downloader.dart';
 import 'saved_pages_summary.dart';
 

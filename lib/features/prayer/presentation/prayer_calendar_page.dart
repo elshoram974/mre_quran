@@ -16,6 +16,7 @@ import '../../../core/widgets/app_inert.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../permissions/presentation/permission_warning.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/prayer_month_provider.dart';
 import '../application/prayer_provider.dart';
@@ -25,7 +26,6 @@ import 'calendar_date_sheet.dart';
 import 'prayer_calendar_day.dart';
 import 'prayer_labels.dart';
 import 'prayer_no_place.dart';
-import '../../permissions/presentation/permission_warning.dart';
 
 /// The prayer times of a whole Hijri month, a day to a card, one month at a
 /// time: the arrows or a swipe move between months, «today» comes back, and

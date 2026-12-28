@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/router.dart';
 import '../../../core/features/app_feature.dart';
 import '../../../core/features/features_provider.dart';
-import '../../../app/router.dart';
 import '../../../core/search/search_query.dart';
 import '../../adhkar/application/adhkar_providers.dart';
 import '../../adhkar/domain/adhkar_collection.dart';

@@ -1,12 +1,12 @@
-import 'package:flutter/foundation.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoThemeData;
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_fields/mre_fields.dart';
 
 import 'app_palette.dart';
 import 'app_surface_style.dart';
-import 'quran_colors.dart';
 import 'app_tokens.dart';
+import 'quran_colors.dart';
 
 /// Application themes: one paper plus one accent, from [AppPalette].
 abstract final class AppTheme {

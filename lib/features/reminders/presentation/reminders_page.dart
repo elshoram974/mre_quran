@@ -5,9 +5,9 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/router.dart';
 import '../../../core/features/app_feature.dart';
 import '../../../core/features/features_provider.dart';
-import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/widgets/app_directional_icon.dart';
@@ -37,9 +37,9 @@ import '../application/active_reminders_provider.dart';
 import '../application/custom_reminders_provider.dart';
 import 'after_prayer_adhkar_setting.dart';
 import 'my_reminders_section.dart';
+import 'notifications_off_notice.dart';
 import 'reminder_labels.dart';
 import 'reminder_time_row.dart';
-import 'notifications_off_notice.dart';
 import 'reminder_timing_editor.dart';
 
 /// Why a switch stayed off.

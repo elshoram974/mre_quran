@@ -5,10 +5,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/features/app_feature.dart';
-import '../../../core/features/features_provider.dart';
 import '../../../core/diagnostics/app_logger.dart';
 import '../../../core/downloads/download_job.dart';
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../core/network/network_status.dart';
 import '../../settings/domain/app_settings.dart';
 import '../data/pack_downloader.dart';

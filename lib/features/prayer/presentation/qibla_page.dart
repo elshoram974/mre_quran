@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
@@ -14,6 +14,7 @@ import '../../../core/widgets/app_inert.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../permissions/presentation/permission_warning.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/compass_provider.dart';
 import '../application/place_providers.dart';
@@ -22,12 +23,11 @@ import '../data/location_source.dart';
 import '../domain/magnetic_field.dart';
 import '../domain/prayer_times.dart';
 import '../domain/qibla.dart';
-import 'prayer_labels.dart';
 import 'place_card.dart';
+import 'prayer_labels.dart';
 import 'prayer_no_place.dart';
 import 'qibla_compass.dart';
 import 'qibla_heading_mark.dart';
-import '../../permissions/presentation/permission_warning.dart';
 
 /// A compass that points to the Qibla from the person's approximate place.
 /// Everything is worked out on the phone: the place stays on the device and

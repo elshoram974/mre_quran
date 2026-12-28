@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:meta/meta.dart';
 
-import '../domain/ayah_video.dart';
 import '../../../core/assets/app_assets.dart';
 import '../../../core/config/app_config.dart';
 import '../../mushaf/domain/mushaf_edition.dart';
@@ -22,6 +21,7 @@ import '../data/preview_sound.dart';
 import '../data/sound_files.dart';
 import '../data/video_exporter.dart';
 import '../data/word_timing_table.dart';
+import '../domain/ayah_video.dart';
 import '../domain/ayah_words.dart';
 import '../domain/made_video.dart';
 import '../domain/video_background.dart';
@@ -268,8 +268,75 @@ final recitedAyahProvider = FutureProvider.autoDispose
           videoWordsProvider((editionId: key.editionId, ayah: key.ayah)).future,
         ),
       ).wait;
-      return voice.recite(key.ayah, words, token: token);
+      final fetched = ref.read(videoFetchedProvider.notifier);
+      return voice.recite(
+        key.ayah,
+        words,
+        token: token,
+        onProgress: (done) {
+          if (ref.mounted) fetched.told(done);
+        },
+      );
     }, retry: (_, _) => null);
+
+/// How far the recording now being got has come, 0 to 1: a whole surah's is
+/// long on its way.
+final videoFetchedProvider = NotifierProvider<VideoFetched, double>(
+  VideoFetched.new,
+);
+
+/// Holds [videoFetchedProvider].
+class VideoFetched extends Notifier<double> {
+  @override
+  double build() => 0;
+
+  /// The recording is [done] of the way.
+  void told(double done) {
+    if (done != state) state = done;
+  }
+}
+
+/// What a video can play so far: its words and voice from the first ayah, as
+/// far as they are on the phone one after another, out of [of] ayahs.
+typedef VideoSoFar = ({VideoTimeline? timeline, int got, int of});
+
+/// What [VideoSpeech] can play so far: the preview starts with the first ayah
+/// and takes the rest as they come. Whole once [VideoSoFar.got] is all of them.
+final videoSoFarProvider = Provider.autoDispose.family<VideoSoFar, VideoSpeech>(
+  (ref, speech) {
+    final texts = ref
+        .watch(editionTextsProvider(MushafEditions.byId(speech.editionId)!))
+        .value;
+    if (texts == null) return (timeline: null, got: 0, of: 0);
+    final refs = AyahOrder.of(texts).refs(speech.range).toList();
+    // Every one is asked for at once; those after a gap wait their turn.
+    final all = [
+      for (final ayah in refs)
+        ref.watch(
+          recitedAyahProvider((
+            editionId: speech.editionId,
+            reciterId: speech.reciterId,
+            ayah: ayah,
+          )),
+        ),
+    ];
+    final got = <RecitedAyah>[
+      for (final one in all.takeWhile((a) => a.hasValue && !a.isLoading))
+        one.requireValue,
+    ];
+    return (
+      timeline: got.isEmpty
+          ? null
+          : VideoTimeline.of(
+              got,
+              firstWord: speech.firstWord,
+              lastWord: got.length == refs.length ? speech.lastWord : null,
+            ),
+      got: got.length,
+      of: refs.length,
+    );
+  },
+);
 
 /// What a video says: its ayahs, voice and cut.
 @immutable

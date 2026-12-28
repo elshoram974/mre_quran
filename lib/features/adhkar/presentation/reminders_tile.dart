@@ -1,12 +1,12 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/app_tile_card.dart';
-import '../../settings/application/digits_provider.dart';
 import '../../reminders/application/active_reminders_provider.dart';
+import '../../settings/application/digits_provider.dart';
 
 /// A row that says how many reminders are on and opens the reminders.
 class RemindersTile extends ConsumerWidget {

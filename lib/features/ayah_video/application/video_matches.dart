@@ -1,9 +1,9 @@
 import '../../quran_index/domain/quran_metadata.dart';
-import '../domain/video_sound.dart';
-import '../domain/ayah_video.dart';
 import '../data/ayah_suggestions.dart';
 import '../domain/ayah_suggestion.dart';
+import '../domain/ayah_video.dart';
 import '../domain/video_background.dart';
+import '../domain/video_sound.dart';
 
 /// The suggestion that holds one of [ayahs] (Hafs), or null.
 AyahSuggestion? suggestionFor(Iterable<AyahRef> ayahs) {

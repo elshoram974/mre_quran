@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
@@ -14,10 +14,10 @@ import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/keep_screen_awake.dart';
 import '../../../core/widgets/loading_sign.dart';
 import '../../settings/application/digits_provider.dart';
+import '../../settings/presentation/reading_text_pinch.dart';
 import '../application/adhkar_providers.dart';
 import '../application/dhikr_counter.dart';
 import '../domain/adhkar_collection.dart';
-import '../../settings/presentation/reading_text_pinch.dart';
 import 'adhkar_complete_card.dart';
 import 'adhkar_finish_button.dart';
 import 'adhkar_progress_strip.dart';

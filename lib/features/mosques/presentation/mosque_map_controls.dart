@@ -7,10 +7,10 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_pin_map.dart';
 import '../../../core/widgets/app_snack_bar.dart';
+import '../../permissions/presentation/permission_warning.dart';
 import '../../prayer/application/prayer_provider.dart';
 import '../../prayer/data/location_source.dart';
 import '../../prayer/presentation/location_problem_notice.dart';
-import '../../permissions/presentation/permission_warning.dart';
 
 /// How close the map is when the pin is put on one building.
 const double mosqueMapZoom = 18;

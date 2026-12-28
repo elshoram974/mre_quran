@@ -1,6 +1,5 @@
-import 'package:material_ui/material_ui.dart';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/text/reading_runs.dart';
@@ -12,9 +11,9 @@ import '../../../core/widgets/app_sheet_title.dart';
 import '../../quran_text/application/quran_text_providers.dart';
 import '../../settings/application/digits_provider.dart';
 import '../../settings/application/reading_font_scale_provider.dart';
+import '../../settings/presentation/reading_text_pinch.dart';
 import '../application/passage_text.dart';
 import '../domain/dhikr.dart';
-import '../../settings/presentation/reading_text_pinch.dart';
 
 /// Shows the evidence behind a dhikr: its source, virtue, and hadith.
 abstract final class EvidenceSheet {

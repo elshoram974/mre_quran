@@ -20,8 +20,8 @@ import 'player_playlist.dart';
 import 'player_queue_row.dart';
 import 'player_words.dart';
 import 'queue_seek_bar.dart';
-import 'sleep_timer_sheet.dart';
 import 'recitation_bar.dart';
+import 'sleep_timer_sheet.dart';
 
 /// Opens the full player over [context]'s screen.
 Future<void> showFullPlayer(BuildContext context) => AppSheet.showFilling<void>(

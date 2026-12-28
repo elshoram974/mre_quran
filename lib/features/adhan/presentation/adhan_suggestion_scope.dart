@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../../app/router.dart';
 import '../../../core/features/app_feature.dart';
 import '../../../core/features/features_provider.dart';
-import '../../../app/router.dart';
 import '../../../core/hints/hints.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/time/ticking_clock.dart';

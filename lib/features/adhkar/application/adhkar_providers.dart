@@ -5,17 +5,17 @@ import 'package:meta/meta.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/diagnostics/app_logger.dart';
+import '../../../core/time/ticking_clock.dart';
+import '../../prayer/application/prayer_provider.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../quran_text/application/quran_text_providers.dart';
 import '../../quran_text/domain/quran_text.dart';
-import '../../prayer/application/prayer_provider.dart';
 import '../data/adhkar_progress_repository.dart';
 import '../data/adhkar_source.dart';
 import '../domain/adhkar_collection.dart';
 import '../domain/adhkar_progress.dart';
 import '../domain/adhkar_search.dart';
 import '../domain/dhikr.dart';
-import '../../../core/time/ticking_clock.dart';
 import 'prayer_moment.dart';
 
 /// Provides the bundled adhkar source. Tests override it.

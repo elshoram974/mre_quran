@@ -1,28 +1,28 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/config/app_version.dart';
+import '../../../core/config/store_links.dart';
 import '../../../core/features/app_feature.dart';
 import '../../../core/features/features_provider.dart';
-import '../../../core/remote_config/remote_values_provider.dart';
-import '../../../core/theme/app_tokens.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
-import '../../../core/config/store_links.dart';
 import '../../../core/links/link_opener.dart';
+import '../../../core/remote_config/remote_values_provider.dart';
 import '../../../core/sharing/app_share_text.dart';
 import '../../../core/sharing/sharer.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_brand.dart';
+import '../../../core/widgets/app_section_header.dart';
 import '../../../core/widgets/app_snack_bar.dart';
+import '../../../core/widgets/app_tile_card.dart';
 import '../../rating/application/rating_providers.dart';
 import '../../rating/application/store_rating.dart';
-import '../../../core/widgets/app_section_header.dart';
-import '../../../core/widgets/app_tile_card.dart';
 
 /// The settings, as a list of the things that can be set: each opens a page of
 /// its own, so no page is long, and a person finds what they came for by its

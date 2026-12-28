@@ -1,13 +1,14 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/maps/google_storage.dart';
 import '../../../core/maps/place_name.dart';
+import '../../../core/maps/place_name_provider.dart';
 import '../../../core/maps/place_search.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_card.dart';
@@ -20,10 +21,9 @@ import '../application/place_providers.dart';
 import '../application/prayer_provider.dart';
 import '../domain/prayer_times.dart';
 import '../domain/qibla.dart';
-import 'qibla_heading_mark.dart';
-import 'prayer_labels.dart';
 import 'location_problem_notice.dart';
-import '../../../core/maps/place_name_provider.dart';
+import 'prayer_labels.dart';
+import 'qibla_heading_mark.dart';
 
 /// Lets a person choose a place on the map without asking for device-location
 /// permission: the place of the prayer times, which is saved, or a place to

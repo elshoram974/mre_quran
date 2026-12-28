@@ -1,17 +1,17 @@
+import '../../../core/fallback_assets/adhkar/generic.dart';
+import '../../../core/fallback_assets/adhkar/home.dart';
+import '../../../core/fallback_assets/adhkar/janaza.dart';
+import '../../../core/fallback_assets/adhkar/prayer.dart';
+import '../../../core/fallback_assets/adhkar/ruqya.dart';
+import '../../../core/fallback_assets/adhkar/sleep.dart';
+import '../../../core/fallback_assets/adhkar/social.dart';
 import '../../../core/fallback_assets/adhkar/sunrise.dart';
 import '../../../core/fallback_assets/adhkar/sunset.dart';
-import '../../../core/fallback_assets/adhkar/sleep.dart';
-import '../../../core/fallback_assets/adhkar/wake.dart';
-import '../../../core/fallback_assets/adhkar/prayer.dart';
-import '../../../core/fallback_assets/adhkar/home.dart';
-import '../../../core/fallback_assets/adhkar/worry.dart';
-import '../../../core/fallback_assets/adhkar/janaza.dart';
-import '../../../core/fallback_assets/adhkar/ruqya.dart';
-import '../../../core/fallback_assets/adhkar/weather.dart';
-import '../../../core/fallback_assets/adhkar/social.dart';
 import '../../../core/fallback_assets/adhkar/travel.dart';
 import '../../../core/fallback_assets/adhkar/virtue.dart';
-import '../../../core/fallback_assets/adhkar/generic.dart';
+import '../../../core/fallback_assets/adhkar/wake.dart';
+import '../../../core/fallback_assets/adhkar/weather.dart';
+import '../../../core/fallback_assets/adhkar/worry.dart';
 import '../../../core/fallback_assets/fallback_art.dart';
 import '../domain/adhkar_collection.dart';
 

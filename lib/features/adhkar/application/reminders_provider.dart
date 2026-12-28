@@ -5,24 +5,24 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/diagnostics/app_logger.dart';
 import '../../../core/features/app_feature.dart';
 import '../../../core/features/features_provider.dart';
-import '../../../core/diagnostics/app_logger.dart';
 import '../../../core/notifications/plan_gate.dart';
-import '../../../l10n/generated/app_localizations.dart';
+import '../../../core/notifications/reminder_payload.dart';
+import '../../../core/notifications/reminder_scheduler.dart';
+import '../../../core/notifications/reminder_scheduler_provider.dart';
 import '../../../core/time/ticking_clock.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../prayer/application/prayer_provider.dart';
 import '../../prayer/domain/prayer_times.dart';
 import '../../prayer/domain/prayer_tuning.dart';
 import '../../settings/application/settings_provider.dart';
-import '../../../core/notifications/reminder_scheduler.dart';
 import '../data/reminders_repository.dart';
 import '../domain/adhkar_collection.dart';
 import '../domain/adhkar_reminder_plan.dart';
-import '../../../core/notifications/reminder_payload.dart';
 import '../domain/reminder_setting.dart';
 import 'adhkar_providers.dart';
-import '../../../core/notifications/reminder_scheduler_provider.dart';
 
 /// Provides the reminder store.
 final remindersRepositoryProvider = Provider<RemindersRepository>(

@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../domain/video_sound.dart';
 import '../../../core/assets/app_assets.dart';
 import '../../../core/diagnostics/app_logger.dart';
 import '../../../core/l10n/l10n.dart';
@@ -25,19 +24,20 @@ import '../../settings/application/digits_provider.dart';
 import '../application/ayah_video_providers.dart';
 import '../application/video_editor.dart';
 import '../application/video_maker.dart';
-import '../domain/ayah_video.dart';
 import '../data/video_exporter.dart';
+import '../domain/ayah_video.dart';
+import '../domain/video_sound.dart';
 import '../domain/video_timeline.dart';
 import 'video_art.dart';
 import 'video_ayahs_tab.dart';
-import 'video_framed.dart' as frame;
 import 'video_background_tab.dart';
+import 'video_framed.dart' as frame;
 import 'video_preview.dart';
 import 'video_sound_tab.dart';
 import 'video_style_tab.dart';
-import 'video_writing_tab.dart';
 import 'video_viewer_page.dart';
 import 'video_words.dart';
+import 'video_writing_tab.dart';
 
 enum _Tab { ayahs, background, sound, style, writing }
 
@@ -212,20 +212,18 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
     final texts = ref
         .watch(editionTextsProvider(MushafEditions.byId(design.editionId)!))
         .value;
-    final timeline = ref.watch(
-      videoTimelineProvider(
-        VideoSpeech(
-          editionId: design.editionId,
-          reciterId: design.reciterId,
-          range: design.range,
-          firstWord: design.firstWord,
-          lastWord: design.lastWord,
-        ),
-      ),
+    final speech = VideoSpeech(
+      editionId: design.editionId,
+      reciterId: design.reciterId,
+      range: design.range,
+      firstWord: design.firstWord,
+      lastWord: design.lastWord,
     );
-    final art = texts != null && timeline.hasValue && !timeline.isLoading
-        ? _draw(design, timeline.value!, texts)
+    final soFar = ref.watch(videoSoFarProvider(speech));
+    final art = texts != null && soFar.timeline != null
+        ? _draw(design, soFar.timeline!, texts)
         : null;
+    final voiceWhole = soFar.of > 0 && soFar.got == soFar.of;
     final film = switch (design.scene) {
       OfferedScene(:final id) => ref.watch(backgroundFilmProvider(id)),
       // The person's clips are already on the phone.
@@ -234,10 +232,20 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
     // Null while one of them is still being unpacked.
     final sounds = ref.watch(natureSoundsProvider(design));
     final making = ref.watch(videoMakerProvider);
+    // Watched once the speech is known: it says why an ayah could not be had.
+    final timeline = ref.watch(videoTimelineProvider(speech));
     final voiceFailed = timeline.hasError && !timeline.isLoading;
     final filmFailed = film.hasError && !film.isLoading;
     final ready =
-        art != null && film.hasValue && !film.isLoading && sounds != null;
+        art != null &&
+        voiceWhole &&
+        film.hasValue &&
+        !film.isLoading &&
+        sounds != null;
+    // By ayahs where there are several, else by what of the recording came.
+    final loaded = soFar.got > 0 && soFar.of > 1
+        ? soFar.got / soFar.of
+        : ref.watch(videoFetchedProvider);
 
     final preview = VideoPreview(
       key: _preview,
@@ -253,7 +261,9 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
       art: art,
       sounds: sounds ?? const [],
       filmGain: VideoSound.filmGainOf(design.filmSound, design.sounds),
-      waiting: timeline.isLoading || film.isLoading,
+      waiting: !voiceWhole && !voiceFailed || film.isLoading,
+      more: !voiceWhole,
+      loaded: loaded,
       making: making != null,
       framing: design.framing,
       onView: (clip, view) => ref
@@ -315,7 +325,7 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
         ),
       ],
     );
-    final length = art == null
+    final length = art == null || !voiceWhole
         ? null
         : Duration(milliseconds: art.timeline.totalMs);
     final foot = making != null

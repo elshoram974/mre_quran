@@ -1,45 +1,44 @@
 import 'dart:math' as math;
 
-import '../../../core/features/app_feature.dart';
-import '../../../core/features/features_provider.dart';
-import '../../../core/widgets/app_snack_bar.dart';
-
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_late.dart';
 import '../../../core/widgets/app_shimmer.dart';
+import '../../../core/widgets/app_snack_bar.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../bookmarks/application/bookmarks_provider.dart';
+import '../../prayer/application/prayer_provider.dart';
 import '../../quran_index/application/quran_metadata_provider.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../quran_text/application/ayah_texts_provider.dart';
 import '../../quran_text/application/quran_text_providers.dart';
+import '../../settings/application/digits_provider.dart';
 import '../../settings/application/settings_provider.dart';
 import '../../settings/domain/app_settings.dart';
-import '../../settings/application/digits_provider.dart';
-import '../../prayer/application/prayer_provider.dart';
 import '../application/ayah_selection_provider.dart';
 import '../application/reader_immersive_provider.dart';
 import '../application/reading_position_provider.dart';
 import '../application/svg_page_providers.dart';
 import 'ayah_selection_bar.dart';
+import 'close_hint.dart';
 import 'display_options_sheet.dart';
 import 'mushaf_pager.dart';
-import 'text_fallback_bar.dart';
 import 'printed_mushaf_reminder.dart';
-import 'close_hint.dart';
 import 'reader_bar.dart';
 import 'reader_controls.dart';
 import 'reader_navigation.dart';
 import 'reader_orientation.dart';
 import 'reader_playback_layer.dart';
 import 'reader_prayer_pill.dart';
+import 'text_fallback_bar.dart';
 
 /// The Mushaf tab: the pages, labelled like a printed Mushaf (surah, hizb and
 /// juz above, page number below, arrows onward). A tap on the page or an ayah

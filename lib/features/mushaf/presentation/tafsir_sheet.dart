@@ -1,31 +1,25 @@
 import 'dart:async';
 
-import '../../../core/widgets/app_sheet_title.dart';
-import '../../../core/widgets/app_snack_bar.dart';
-
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/links/link_opener.dart';
+import '../../../core/text/reading_runs.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/quran_colors.dart';
-import '../../../core/text/reading_runs.dart';
 import '../../../core/widgets/app_late.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/app_reading_text.dart';
 import '../../../core/widgets/app_segmented_control.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/app_sheet_title.dart';
+import '../../../core/widgets/app_snack_bar.dart';
 import '../../../core/widgets/app_surface_card.dart';
-import '../../settings/application/reading_font_scale_provider.dart';
-import '../../settings/application/settings_provider.dart';
-import '../../settings/domain/app_settings.dart';
-import '../../settings/presentation/reading_text_pinch.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../quran_text/application/tafsir_books_provider.dart';
-import '../../quran_text/presentation/tafsir_names.dart';
 import '../../quran_text/application/tafsir_provider.dart';
 import '../../quran_text/data/tafsir_book_store.dart';
 import '../../quran_text/domain/ayah_range.dart';
@@ -33,7 +27,12 @@ import '../../quran_text/domain/ayah_share_text.dart';
 import '../../quran_text/domain/ayah_texts.dart';
 import '../../quran_text/domain/tafsir.dart';
 import '../../quran_text/domain/tafsir_book.dart';
+import '../../quran_text/presentation/tafsir_names.dart';
 import '../../settings/application/digits_provider.dart';
+import '../../settings/application/reading_font_scale_provider.dart';
+import '../../settings/application/settings_provider.dart';
+import '../../settings/domain/app_settings.dart';
+import '../../settings/presentation/reading_text_pinch.dart';
 
 /// Opens the tafsir of [ayah] of [edition], with the ayah above it in the
 /// reading's own script, and steps to the ayah before or after it. A tab

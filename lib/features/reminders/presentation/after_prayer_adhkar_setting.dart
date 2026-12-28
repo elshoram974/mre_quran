@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/widgets/app_label_value_row.dart';
 import '../../../core/widgets/app_select_field.dart';
 import '../../prayer/application/prayer_provider.dart' show prayerNameOn;
 import '../../prayer/domain/prayer_alerts.dart';
 import '../../prayer/domain/prayer_times.dart';
-import '../../../core/widgets/app_label_value_row.dart';
 
 /// The delay of the after-prayer adhkar reminder: smart by default (after the
 /// iqama and the prayer, with the minutes each prayer gets), or a number of

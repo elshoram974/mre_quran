@@ -1,14 +1,13 @@
-import '../../../core/features/app_feature.dart';
-import '../../../core/features/features_provider.dart';
-import '../../../core/widgets/app_snack_bar.dart';
-
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../../core/features/app_feature.dart';
+import '../../../core/features/features_provider.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/adaptive_layout.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_snack_bar.dart';
 import '../../quran_text/domain/ayah_range.dart';
 import '../../recitation/presentation/recitation_bar.dart';
 import '../../settings/application/digits_provider.dart';

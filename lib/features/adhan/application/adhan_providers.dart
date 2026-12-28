@@ -1,6 +1,6 @@
 import 'dart:async';
-import 'dart:ui' show Locale;
 import 'dart:io';
+import 'dart:ui' show Locale;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
@@ -15,11 +15,11 @@ import '../../../core/notifications/reminder_scheduler.dart';
 import '../../../core/notifications/reminder_scheduler_provider.dart';
 import '../../../core/notifications/reminder_tap.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../settings/application/settings_provider.dart';
 import '../data/adhan_catalog.dart';
 import '../data/adhan_platform.dart';
 import '../data/adhan_repository.dart';
 import '../data/ios_adhan_sounds.dart';
-import '../../settings/application/settings_provider.dart';
 import '../data/voice_store.dart';
 import '../domain/adhan_settings.dart';
 import '../domain/adhan_voice.dart';

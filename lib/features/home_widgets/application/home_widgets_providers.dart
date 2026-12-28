@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/home_widgets_platform.dart';
 import '../domain/home_widget.dart';
 import '../domain/prayer_schedule_options.dart';
-import '../data/home_widgets_platform.dart';
 
 /// Provides the platform. Tests override it.
 final homeWidgetsPlatformProvider = Provider<HomeWidgetsPlatform>(

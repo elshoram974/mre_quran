@@ -5,8 +5,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../config/app_config.dart';
 import '../diagnostics/app_logger.dart';
 import '../l10n/l10n.dart';
-import '../widgets/app_snack_bar.dart';
 import '../remote_config/remote_values_provider.dart';
+import '../widgets/app_snack_bar.dart';
 
 /// Opens an address outside the app, in the browser.
 abstract interface class LinkOpener {

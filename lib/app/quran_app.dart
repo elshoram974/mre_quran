@@ -1,45 +1,45 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../core/input/app_scroll_behavior.dart';
 import '../core/features/features_provider.dart';
 import '../core/haptics/haptics.dart';
+import '../core/input/app_scroll_behavior.dart';
 import '../core/l10n/l10n.dart';
 import '../core/notifications/reminder_payload.dart';
+import '../core/notifications/reminder_scheduler_provider.dart';
 import '../core/push/push_providers.dart';
 import '../core/sounds/count_sounds.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets/app_system_bars.dart';
 import '../core/widgets/snack_bars_over_modals.dart';
-import '../features/occasions/application/occasions_provider.dart';
-import '../features/app_update/presentation/update_gate.dart';
 import '../features/adhan/application/adhan_providers.dart';
 import '../features/adhan/presentation/adhan_suggestion_scope.dart';
 import '../features/adhan/presentation/in_app_adhan_scope.dart';
-import '../features/startup/application/startup_providers.dart';
-import '../features/startup/presentation/launch_gate.dart';
+import '../features/adhkar/application/reminders_provider.dart';
+import '../features/adhkar/application/weekly_reminders_provider.dart';
 import '../features/adhkar/presentation/adhkar_widget_sync_scope.dart';
-import '../features/privacy/presentation/policy_update_gate.dart';
+import '../features/app_update/presentation/update_gate.dart';
 import '../features/fasting/application/fasting_reminders_provider.dart';
+import '../features/mushaf/application/mushaf_packs.dart';
+import '../features/occasions/application/occasions_provider.dart';
 import '../features/prayer/application/prayer_alarms_provider.dart';
 import '../features/prayer/application/prayer_provider.dart';
 import '../features/prayer/presentation/prayer_widget_sync_scope.dart';
+import '../features/privacy/presentation/policy_update_gate.dart';
+import '../features/rating/application/rating_providers.dart';
 import '../features/reminders/application/custom_reminders_provider.dart';
 import '../features/reminders/application/reminder_clock_watcher.dart';
-import '../features/adhkar/application/reminders_provider.dart';
-import '../features/adhkar/application/weekly_reminders_provider.dart';
-import '../features/mushaf/application/mushaf_packs.dart';
-import '../features/rating/application/rating_providers.dart';
 import '../features/settings/application/push_sync_provider.dart';
 import '../features/settings/application/settings_provider.dart';
 import '../features/settings/domain/app_settings.dart';
+import '../features/startup/application/startup_providers.dart';
+import '../features/startup/presentation/launch_gate.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'app_shortcuts.dart';
 import 'reminder_opener.dart';
 import 'router.dart';
-import '../core/notifications/reminder_scheduler_provider.dart';
 
 class QuranApp extends ConsumerWidget {
   const QuranApp({super.key});

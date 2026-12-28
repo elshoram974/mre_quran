@@ -4216,7 +4216,7 @@ The owner's requests.
 - **Reported (the owner):** choosing ayahs in the share sheet was not easy or pleasant. It was two forms, «من» and «إلى»,
   where + at the start took an ayah away, and they pushed the picture off the screen.
 - **Now** (`AyahRangeField`, for sharing and for videos): one card with what is chosen. + is an ayah more and − an ayah
-  less at both ends. Pressing it opens the surah's text at the ayah: press the first, then the last.
+  less at both ends. Pressing it opens the surah's text at the ayah (how it is chosen there: D-276).
 - The number of pictures shows only when there is more than one ayah. Copy, text and print share one row.
 - **Patch:** Dart only, and no icon that 1.2.8+11 does not ship.
 
@@ -4252,3 +4252,17 @@ The owner's requests.
   code draws text. It lies under the ayahs, which stay readable where the two meet.
 - The fonts are bundled, so this reaches a phone only with a store release.
 
+## D-275: A video plays as it loads
+
+- The preview starts with the first ayah's recitation and takes the others as they arrive; heard to the end of what
+  has come, it waits there. Share and save wait for the whole.
+- What is waited for is said over the video itself: a shade, a ring and how much has come.
+- Play drives the recitation, the sounds, the words and the film behind them. Before the first play the film goes by
+  itself, so a background is seen moving as it is chosen. The jumps are by the player's own step.
+- The preview's player is listened to for as long as the preview is shown: only read, it was let go at once and the
+  play button did nothing.
+
+## D-276: Choosing ayahs one after another
+
+- Each neighbour pressed is added; pressing a chosen one leaves it out, from the middle with all that follows.
+- An ayah away from the chosen ones replaces them only after being asked, since it may be pressed by mistake.

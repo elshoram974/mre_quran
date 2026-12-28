@@ -8,9 +8,9 @@ import '../../quran_index/domain/quran_metadata.dart';
 import '../../quran_text/domain/ayah_range.dart';
 import '../../quran_text/domain/ayah_share_text.dart';
 import '../../quran_text/domain/ayah_texts.dart';
+import '../../settings/domain/app_settings.dart';
 import 'ayah_share_format.dart';
 import 'surah_banner.dart';
-import '../../settings/domain/app_settings.dart';
 
 /// Ayahs set as a card to share as a picture: each surah's name in its
 /// frame, its ayahs one under another in the Mushaf's own script with their
