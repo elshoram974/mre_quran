@@ -64,6 +64,8 @@ void main() {
       );
       final before = tester.state(find.byType(VideoPreview));
       final small = tester.getSize(find.byType(VideoPreview)).height;
+      // The background is unpacked first, however long that takes here.
+      await app.until(() => app.exporter.loops.isNotEmpty);
       final loops = app.exporter.loops.length;
       await tester.tap(find.byKey(const ValueKey('videoFull')));
       await app.settle(6);
