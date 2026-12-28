@@ -33,8 +33,22 @@ void main() {
   Future<Uri> played(RecitationSourceResolver resolver) async =>
       ((await resolver.resolve(item)) as NetworkRecitationSource).uri;
 
-  test('every reciter has somewhere else to be had from', () {
-    for (final r in RecitersCatalogue.all) {
+  test('every reciter but those of D-285 has somewhere else to be had '
+      'from', () {
+    // mp3quran's alone: no file for each ayah, and no copy of the app's own.
+    const alone = {
+      'salimi',
+      'jalil',
+      'baleela',
+      'abkar',
+      'kurdi',
+      'luhaidan',
+      'yamani',
+      'oosi',
+      'banna',
+      'mustafa-ismail-surah',
+    };
+    for (final r in RecitersCatalogue.all.where((r) => !alone.contains(r.id))) {
       expect(
         r.hasAyahClips || (r.recording?.mirrored ?? false),
         isTrue,

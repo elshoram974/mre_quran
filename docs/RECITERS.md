@@ -34,10 +34,31 @@ sources only. **No neutral survey exists**, so the order is an estimate:
 - Do not describe the order to the person as a ranking; the heading says «most listened to first».
 
 Well-listened recitations that are **not** in the app, because EveryAyah has no ayah-by-ayah set of them: a
-better take of Saad Al-Ghamdi, Idris Abkar, Islam Sobhi, Khalid Al-Jalil, Al-Kazabri and Al-Kouchi exist
+better take of Saad Al-Ghamdi, Islam Sobhi, Al-Kazabri and Al-Kouchi exist
 only as a file per surah (mp3quran, quran.com, with timings). The player now has that second kind of source
-(`SurahRecording`, D-180); they are not added, and a reciter of one of them needs only a `Reciter`, a timings file and
-the checks below.
+(`SurahRecording`, D-180); a reciter of one of them needs only a `Reciter`, a timings file and
+the checks below. Islam Sobhi's set is incomplete (109 surahs).
+
+## The Hafs voices with no ayah files (D-285)
+
+mp3quran's, checked 2026-12-28: 114 files each, range requests answered, one bit rate inside each file (surahs encoded
+at another rate than the reciter's are in `SurahRecording.surahKbps`). No second address. Their places in the order
+are a judgement: low confidence.
+
+| id | Sheikh | mp3quran read | folder |
+|---|---|---|---|
+| `salimi` | Mansour Al-Salimi (256 kb/s, Al-Baqarah 268 MB) | 245 | `mansour-salimi/r1` |
+| `jalil` | Khalid Al-Jalil | 20 | `khalid-jalil/r1` |
+| `baleela` | Bandar Baleela | 217 | `bandar-baleela/r1` |
+| `abkar` | Idris Abkar | 12 | `idrees-abkar/r1` |
+| `kurdi` | Raad Al-Kurdi | 221 | `raad-kurdi/r1` |
+| `luhaidan` | Muhammad Al-Luhaidan | 107 | `muhammad-luhaidan/r1` |
+| `yamani` | Wadee Al-Yamani | 219 | `wadee-yamani/r1` |
+| `oosi` | Abdur-Rahman Al-Oosi | 225 | `abdulrahman-oosi/r1` |
+| `banna` | Mahmoud Ali Al-Banna | 121 | `mahmoud-banna/r1` |
+| `mustafa-ismail-surah` | Mustafa Ismail | 125 | `mustafa-ismail/r1` |
+
+Left out: `khalifa-tunaiji` (variable bit rate, 32 to 320 kb/s) and `abdullah-juhani` (a Xing header).
 
 ## Recording lengths (D-229)
 

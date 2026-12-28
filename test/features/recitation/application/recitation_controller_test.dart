@@ -840,7 +840,7 @@ void main() {
   test('changeReciter goes on from where it was after a few seconds, else '
       'starts again', () async {
     build();
-    final other = RecitersCatalogue.of('hafs').last;
+    final other = RecitersCatalogue.byId('basfar')!;
     await controller().playQueue(ayahs(3));
     await _pump();
     engine.tick(const Duration(seconds: 8));

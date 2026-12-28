@@ -25,7 +25,7 @@ import numpy as np
 
 from common import (APP, RECITATION, TIMINGS, Cache, Reciter, arguments, levels,
                     reciters, sound, surah_url, write_dart)
-from speech import RATE, READING_LETTERS, Model, romanize
+from speech import RATE, READING_LETTERS, Model, quran_text, romanize
 
 STAGES = ['align', 'verify', 'write']
 #: Recordings whose every start is aligned: the sample found many silent errors.
@@ -38,6 +38,9 @@ def _timings(voice: str) -> dict[tuple[int, int], int]:
 
 
 def _text(qiraa: str) -> dict[tuple[int, int], list[str]]:
+    if qiraa == 'hafs':
+        return {(int(k[:3]), int(k[3:])): v.split()
+                for k, v in quran_text('quran-simple-clean').items()}
     words = {}
     path = APP / f'assets/quran/riwayat/{qiraa}_kfqc.txt'
     for line in path.read_text(encoding='utf-8').split('\n'):

@@ -108,7 +108,7 @@ class ClipLengths {
   }) {
     final key = _key(item, basmala);
     if (_exact.containsKey(key)) return;
-    final bytesPerSecond = item.reciter.kbps * 1000 / 8;
+    final bytesPerSecond = item.reciter.kbpsOf(item.surah) * 1000 / 8;
     var length = Duration(microseconds: (bytes / bytesPerSecond * 1e6).round());
     if (basmala) {
       length = ClipCuts.ofBasmala(item).end ?? length;

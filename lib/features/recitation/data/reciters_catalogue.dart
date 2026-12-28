@@ -14,6 +14,9 @@ import 'package:mre_quran/features/recitation/domain/reciter.dart';
 /// Ali Jaber, Jibreel, Bukhatir and Basfar) were each checked to have all 6236
 /// files, and a first ayah that opens at its first word (their basmala is the
 /// recording of Al-Fatiha's first ayah, as for most of the others).
+///
+/// The Hafs voices added on 2026-12-28 (D-285) are mp3quran.net's, one file
+/// for each surah, with no file for each ayah and no second address.
 /// `docs/RECITERS.md` says where each comes from.
 abstract final class RecitersCatalogue {
   /// Every reciter, Hafs first, then Warsh, then the readings whose
@@ -539,6 +542,197 @@ abstract final class RecitersCatalogue {
       ),
     ),
     Reciter(
+      id: 'salimi',
+      sheikhId: 'salimi',
+      qiraaId: 'hafs',
+      names: {'ar': 'منصور السالمي', 'en': 'Mansour Al-Salimi'},
+      folder: 'mansour-salimi/r1',
+      kbps: 256,
+      recording: SurahRecording(
+        timingsSha256:
+            'c0fd8c6f21da5fea2fe70143c1f68afecc1cc9c5e869b5392e3a293b2065e6cd',
+        opensWithBasmala: true,
+      ),
+    ),
+    Reciter(
+      id: 'jalil',
+      sheikhId: 'jalil',
+      qiraaId: 'hafs',
+      names: {'ar': 'خالد الجليل', 'en': 'Khalid Al-Jalil'},
+      folder: 'khalid-jalil/r1',
+      kbps: 192,
+      recording: SurahRecording(
+        timingsSha256:
+            '068917668b2604b186973cf72d560f6cac4bcef2c1b2b697b0b9ac6936c1642a',
+        opensWithBasmala: true,
+        surahKbps: {
+          1: 128,
+          10: 128,
+          14: 128,
+          15: 128,
+          16: 128,
+          27: 128,
+          29: 128,
+          57: 128,
+        },
+      ),
+    ),
+    Reciter(
+      id: 'baleela',
+      sheikhId: 'baleela',
+      qiraaId: 'hafs',
+      names: {'ar': 'بندر بليلة', 'en': 'Bandar Baleela'},
+      folder: 'bandar-baleela/r1',
+      kbps: 128,
+      recording: SurahRecording(
+        timingsSha256:
+            '583877cb7db60736e5fcd9d42066059a20448cc00d99ccd015b0435b2bbd0d5a',
+        opensWithBasmala: true,
+        surahKbps: {
+          1: 256,
+          2: 256,
+          21: 256,
+          22: 256,
+          33: 256,
+          34: 256,
+          35: 256,
+          67: 256,
+          68: 256,
+          69: 256,
+          70: 256,
+          71: 256,
+          72: 256,
+          73: 256,
+          74: 256,
+          75: 256,
+          76: 256,
+          77: 256,
+        },
+      ),
+    ),
+    Reciter(
+      id: 'abkar',
+      sheikhId: 'abkar',
+      qiraaId: 'hafs',
+      names: {'ar': 'إدريس أبكر', 'en': 'Idris Abkar'},
+      folder: 'idrees-abkar/r1',
+      kbps: 128,
+      recording: SurahRecording(
+        timingsSha256:
+            'af8f27f81eea206c04da1bdd36b009325295bc679e583b46d111b41babc8fa5f',
+        opensWithBasmala: true,
+        surahKbps: {
+          9: 96,
+          27: 192,
+          32: 192,
+          33: 192,
+          58: 192,
+          59: 192,
+          61: 192,
+          62: 192,
+          64: 192,
+          66: 192,
+        },
+      ),
+    ),
+    Reciter(
+      id: 'kurdi',
+      sheikhId: 'kurdi',
+      qiraaId: 'hafs',
+      names: {'ar': 'رعد محمد الكردي', 'en': 'Raad Al-Kurdi'},
+      folder: 'raad-kurdi/r1',
+      kbps: 128,
+      recording: SurahRecording(
+        timingsSha256:
+            '9f4c9cc28dfe98a55c8e3849298b8c2e90d7ab6a43f8cf7f42e92cb12601ed39',
+        opensWithBasmala: true,
+        surahKbps: {
+          3: 192,
+          20: 192,
+          23: 320,
+          31: 192,
+          32: 192,
+          36: 192,
+          41: 96,
+          47: 192,
+          48: 192,
+          51: 192,
+          52: 192,
+          65: 192,
+          66: 192,
+          67: 192,
+          68: 192,
+          69: 192,
+          70: 192,
+        },
+      ),
+    ),
+    Reciter(
+      id: 'luhaidan',
+      sheikhId: 'luhaidan',
+      qiraaId: 'hafs',
+      names: {'ar': 'محمد اللحيدان', 'en': 'Muhammad Al-Luhaidan'},
+      folder: 'muhammad-luhaidan/r1',
+      kbps: 128,
+      recording: SurahRecording(
+        timingsSha256:
+            'e0e108492ddb2e336dd82223451a2aa4b5f41858b273e93417a580d0df2cc9ac',
+        opensWithBasmala: true,
+      ),
+    ),
+    Reciter(
+      id: 'yamani',
+      sheikhId: 'yamani',
+      qiraaId: 'hafs',
+      names: {'ar': 'وديع اليمني', 'en': 'Wadee Al-Yamani'},
+      folder: 'wadee-yamani/r1',
+      kbps: 128,
+      recording: SurahRecording(
+        timingsSha256:
+            '6c836c22de06bf8e43b9b9f874e41f0250e3525e7268f0e7b829cb2898346604',
+        opensWithBasmala: true,
+      ),
+    ),
+    Reciter(
+      id: 'oosi',
+      sheikhId: 'oosi',
+      qiraaId: 'hafs',
+      names: {'ar': 'عبد الرحمن العوسي', 'en': 'Abdur-Rahman Al-Oosi'},
+      folder: 'abdulrahman-oosi/r1',
+      kbps: 128,
+      recording: SurahRecording(
+        timingsSha256:
+            'e36f5655cc8cd2dc7cc89d264664bf8e96d607c8e9426da83b5a7de8667fb110',
+        opensWithBasmala: true,
+        surahKbps: {86: 256},
+      ),
+    ),
+    Reciter(
+      id: 'banna',
+      sheikhId: 'banna',
+      qiraaId: 'hafs',
+      names: {'ar': 'محمود علي البنا', 'en': 'Mahmoud Ali Al-Banna'},
+      folder: 'mahmoud-banna/r1',
+      kbps: 128,
+      recording: SurahRecording(
+        timingsSha256:
+            '65f3b29509b5a436871fc73d49fbb22738d1a75593c79e75c7e3752a21df3958',
+      ),
+    ),
+    Reciter(
+      id: 'mustafa-ismail-surah',
+      sheikhId: 'mustafa-ismail-surah',
+      qiraaId: 'hafs',
+      names: {'ar': 'مصطفى إسماعيل', 'en': 'Mustafa Ismail'},
+      folder: 'mustafa-ismail/r1',
+      kbps: 128,
+      recording: SurahRecording(
+        timingsSha256:
+            '2b4b8fa594e7ab69084c47728449ef5d61f52f0fede8bcd639e5fa7f8c741b8d',
+        opensWithBasmala: true,
+      ),
+    ),
+    Reciter(
       id: 'warsh-dosary',
       sheikhId: 'warsh-dosary',
       qiraaId: 'warsh',
@@ -750,6 +944,36 @@ abstract final class RecitersCatalogue {
       names: {'ar': 'ناصر القطامي', 'en': 'Nasser Al-Qatami'},
     ),
     Sheikh(
+      id: 'salimi',
+      qiraaId: 'hafs',
+      names: {'ar': 'منصور السالمي', 'en': 'Mansour Al-Salimi'},
+    ),
+    Sheikh(
+      id: 'jalil',
+      qiraaId: 'hafs',
+      names: {'ar': 'خالد الجليل', 'en': 'Khalid Al-Jalil'},
+    ),
+    Sheikh(
+      id: 'baleela',
+      qiraaId: 'hafs',
+      names: {'ar': 'بندر بليلة', 'en': 'Bandar Baleela'},
+    ),
+    Sheikh(
+      id: 'abkar',
+      qiraaId: 'hafs',
+      names: {'ar': 'إدريس أبكر', 'en': 'Idris Abkar'},
+    ),
+    Sheikh(
+      id: 'kurdi',
+      qiraaId: 'hafs',
+      names: {'ar': 'رعد محمد الكردي', 'en': 'Raad Al-Kurdi'},
+    ),
+    Sheikh(
+      id: 'luhaidan',
+      qiraaId: 'hafs',
+      names: {'ar': 'محمد اللحيدان', 'en': 'Muhammad Al-Luhaidan'},
+    ),
+    Sheikh(
       id: 'matroud',
       qiraaId: 'hafs',
       names: {'ar': 'عبد الله المطرود', 'en': 'Abdullah Matroud'},
@@ -793,6 +1017,26 @@ abstract final class RecitersCatalogue {
       id: 'jibreel',
       qiraaId: 'hafs',
       names: {'ar': 'محمد جبريل', 'en': 'Muhammad Jibreel'},
+    ),
+    Sheikh(
+      id: 'yamani',
+      qiraaId: 'hafs',
+      names: {'ar': 'وديع اليمني', 'en': 'Wadee Al-Yamani'},
+    ),
+    Sheikh(
+      id: 'oosi',
+      qiraaId: 'hafs',
+      names: {'ar': 'عبد الرحمن العوسي', 'en': 'Abdur-Rahman Al-Oosi'},
+    ),
+    Sheikh(
+      id: 'banna',
+      qiraaId: 'hafs',
+      names: {'ar': 'محمود علي البنا', 'en': 'Mahmoud Ali Al-Banna'},
+    ),
+    Sheikh(
+      id: 'mustafa-ismail-surah',
+      qiraaId: 'hafs',
+      names: {'ar': 'مصطفى إسماعيل', 'en': 'Mustafa Ismail'},
     ),
     Sheikh(
       id: 'bukhatir',

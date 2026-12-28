@@ -61,6 +61,16 @@ READS = {
     'bukhatir': (46, 'salah-bukhatir/r1'),
     'basfar': (60, 'abdullah-basfar/r1'),
     'warsh-jazaery': (14, 'yassen-jazairi/r1'),
+    'salimi': (245, 'mansour-salimi/r1'),
+    'jalil': (20, 'khalid-jalil/r1'),
+    'baleela': (217, 'bandar-baleela/r1'),
+    'abkar': (12, 'idrees-abkar/r1'),
+    'kurdi': (221, 'raad-kurdi/r1'),
+    'luhaidan': (107, 'muhammad-luhaidan/r1'),
+    'yamani': (219, 'wadee-yamani/r1'),
+    'oosi': (225, 'abdulrahman-oosi/r1'),
+    'banna': (121, 'mahmoud-banna/r1'),
+    'mustafa-ismail-surah': (125, 'mustafa-ismail/r1'),
 }
 
 

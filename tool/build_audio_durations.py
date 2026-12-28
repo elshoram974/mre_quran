@@ -95,6 +95,10 @@ def checksum_table(checksums: dict[str, str]) -> None:
 def add_surah_lengths() -> None:
     whole = surah_lengths()
     checksums = {}
+    for name, lengths in whole.items():
+        path = ASSETS / f"{name}.bin"
+        if not path.exists():
+            path.write_bytes(lengths)
     for path in ASSETS.glob("*.bin"):
         data = path.read_bytes()
         if path.stem in whole and len(data) >= 6236 * 2:
@@ -128,6 +132,11 @@ def main() -> None:
             data += whole[reciter]
         (ASSETS / f"{reciter}.bin").write_bytes(data)
         checksums[reciter] = hashlib.sha256(data).hexdigest()
+    # A recording with no file for each ayah has the surahs' lengths alone.
+    for reciter, data in whole.items():
+        if reciter in known and reciter not in checksums:
+            (ASSETS / f"{reciter}.bin").write_bytes(data)
+            checksums[reciter] = hashlib.sha256(data).hexdigest()
     for stale in ASSETS.glob("*.bin"):
         if stale.stem not in checksums:
             stale.unlink()

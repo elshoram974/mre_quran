@@ -117,7 +117,10 @@ void main() {
 
   group('the readings with a recording of each surah', () {
     final recordings = RecitersCatalogue.all
-        .where((Reciter r) => r.isSurahRecording && !r.hasAyahClips)
+        .where(
+          (Reciter r) =>
+              r.isSurahRecording && !r.hasAyahClips && r.qiraaId != 'hafs',
+        )
         .toList();
 
     test(

@@ -84,6 +84,7 @@ class SurahRecording {
     required this.timingsSha256,
     this.folder,
     this.kbps,
+    this.surahKbps = const <int, int>{},
     this.opensWithBasmala = false,
     this.hosted = const <int, HostedSurah>{},
     this.mirrored = false,
@@ -99,6 +100,9 @@ class SurahRecording {
 
   /// Bit rate of the recordings, when it is not [Reciter.kbps].
   final int? kbps;
+
+  /// The surahs encoded at another bit rate than the rest, with their rate.
+  final Map<int, int> surahKbps;
 
   /// Whether what the recording says before a surah's first ayah, its
   /// basmala, is heard when the surah is opened (D-257).
@@ -216,7 +220,10 @@ class Reciter {
 
   /// The bit rate of the file of [surah].
   int kbpsOf(int surah) =>
-      recording?.hosted[surah]?.kbps ?? recording?.kbps ?? kbps;
+      recording?.hosted[surah]?.kbps ??
+      recording?.surahKbps[surah] ??
+      recording?.kbps ??
+      kbps;
 
   @override
   bool operator ==(Object other) => other is Reciter && other.id == id;
