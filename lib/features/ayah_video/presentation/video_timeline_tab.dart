@@ -79,6 +79,7 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
   /// Whether a finger is moving the strip: then it leads and the video
   /// follows, and otherwise the other way round.
   bool _scrubbing = false;
+  bool _scrubbed = false;
   double _scrubMs = 0;
 
   /// The one finger that may yet prove to be a tap.
@@ -132,9 +133,10 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
     // Two fingers change the scale, and move nothing in time.
     if (_pinch != null) return false;
     if (note is ScrollStartNotification && note.dragDetails != null) {
+      // A finger on the strip with nothing else under it is a drag from the
+      // moment it lands, before it is known whether it will move.
       _scrubbing = true;
-      _scrubMs = widget.playhead.value;
-      widget.playhead.pause();
+      _scrubbed = false;
     } else if (note is ScrollEndNotification) {
       _scrubbing = false;
     } else if (_scrubbing) {
@@ -146,6 +148,11 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
         _ => 0.0,
       };
       if (moved != 0) {
+        if (!_scrubbed) {
+          _scrubbed = true;
+          _scrubMs = widget.playhead.value;
+          widget.playhead.pause();
+        }
         _scrubMs = (_scrubMs + moved / _pps * 1000).clamp(
           0,
           widget.timeline!.totalMs.toDouble(),
@@ -179,6 +186,8 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
         ? _view - x
         : x;
     final along = fromStart + _scroll.offset - AppTokens.timelineLead;
+    // It was a tap, so no finger is carrying the strip.
+    _scrubbing = false;
     widget.playhead.seek((along / _pps * 1000).clamp(0, total.toDouble()));
     _follow();
   }

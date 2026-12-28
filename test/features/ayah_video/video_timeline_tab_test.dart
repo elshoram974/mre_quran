@@ -225,6 +225,8 @@ void main() {
       final scroll = tester.widget<SingleChildScrollView>(strip).controller!;
 
       // Before the middle: the line goes there and nothing else moves.
+      scroll.jumpTo(0);
+      await app.settle(3);
       final before = scroll.offset;
       await tester.tapAt(point(100));
       await app.settle(3);
