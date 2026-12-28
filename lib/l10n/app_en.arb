@@ -728,7 +728,7 @@
     }
   },
   "alarmPermissionDenied": "Notifications aren't allowed, so the alarm was saved off.",
-  "alarmNoPlace": "Choose your place on the prayer times page first, so the alarms' times can be worked out.",
+  "alarmNoPlace": "Choose your place first, so the alarms' times can be worked out.",
   "alarmJumuahOnly": "Rings on Fridays only.",
   "alarmEidOnly": "Rings on the two Eids only.",
   "alarmStopTitle": "Turn off the alarm",
@@ -2621,7 +2621,7 @@
   },
   "prayerTuningHijriBackButton": "One day back",
   "prayerTuningHijriForwardButton": "One day forward",
-  "prayerTuningNeedsPlace": "Choose your place first on the prayer times page: the adjustments are made to the times of your place.",
+  "prayerTuningNeedsPlace": "Choose your place first: the adjustments are made to the times of your place.",
   "customReminderBody": "A reminder you made.",
   "customReminderChannel": "My reminders",
   "myRemindersTitle": "My reminders",

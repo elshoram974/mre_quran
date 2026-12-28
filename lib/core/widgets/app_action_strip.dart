@@ -34,9 +34,11 @@ class AppStripAction {
 /// label: the quick row at the top of an actions sheet, above the longer
 /// rows.
 ///
-/// The actions share the width equally and are equally tall, so a label that
-/// wraps (large text, a narrow phone) never leaves its neighbours short. The
-/// first action is at the start, so in Arabic it is on the right.
+/// The actions share the width equally, their badges on one line, and are
+/// equally tall, so a label that wraps never leaves its neighbours short.
+/// Where a word of a label would be cut in two (large text, a narrow phone)
+/// they go two to a row instead. The first action is at the start, so in
+/// Arabic it is on the right.
 class AppActionStrip extends StatelessWidget {
   /// Creates a strip of [actions].
   const AppActionStrip({super.key, required this.actions});
@@ -47,17 +49,58 @@ class AppActionStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AppCard(
     padding: const EdgeInsetsDirectional.all(AppTokens.tagGap),
-    // Only plain Material widgets inside, so measuring their height first is
-    // safe and cheap.
-    child: IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final action in actions) Expanded(child: _Action(action)),
-        ],
-      ),
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final perRow = _wordsFit(context, constraints.maxWidth / actions.length)
+            ? actions.length
+            : 2;
+        return Column(
+          children: [
+            for (var first = 0; first < actions.length; first += perRow)
+              // Only plain Material widgets inside, so measuring their height
+              // first is safe and cheap.
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = first; i < first + perRow; i++)
+                      Expanded(
+                        child: i < actions.length
+                            ? _Action(actions[i])
+                            : const SizedBox.shrink(),
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
     ),
   );
+
+  /// Whether every word of every label fits one line of a [width] share.
+  bool _wordsFit(BuildContext context, double width) {
+    if (actions.length <= 2) return true;
+    final painter = TextPainter(
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    );
+    final style = DefaultTextStyle.of(context).style
+        .merge(Theme.of(context).textTheme.labelLarge);
+    final room = width - AppTokens.spaceHairline * 2;
+    var fits = true;
+    for (final word in actions.expand((a) => a.label.split(RegExp(r'\s+')))) {
+      painter
+        ..text = TextSpan(text: word, style: style)
+        ..layout();
+      if (painter.width > room) {
+        fits = false;
+        break;
+      }
+    }
+    painter.dispose();
+    return fits;
+  }
 }
 
 class _Action extends StatelessWidget {
@@ -93,7 +136,6 @@ class _Action extends StatelessWidget {
                     vertical: AppTokens.spaceSnug,
                   ),
                   child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       AppIconBadge(action.icon, emphasized: action.selected),
                       const SizedBox(height: AppTokens.spaceSmall),

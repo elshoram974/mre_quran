@@ -2227,7 +2227,7 @@ abstract class AppLocalizations {
   /// No description provided for @alarmNoPlace.
   ///
   /// In en, this message translates to:
-  /// **'Choose your place on the prayer times page first, so the alarms\' times can be worked out.'**
+  /// **'Choose your place first, so the alarms\' times can be worked out.'**
   String get alarmNoPlace;
 
   /// No description provided for @alarmJumuahOnly.
@@ -6264,7 +6264,7 @@ abstract class AppLocalizations {
   /// No description provided for @prayerTuningNeedsPlace.
   ///
   /// In en, this message translates to:
-  /// **'Choose your place first on the prayer times page: the adjustments are made to the times of your place.'**
+  /// **'Choose your place first: the adjustments are made to the times of your place.'**
   String get prayerTuningNeedsPlace;
 
   /// No description provided for @customReminderBody.

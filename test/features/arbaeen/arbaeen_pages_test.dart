@@ -5,6 +5,8 @@ import 'package:mre_quran/app/router.dart';
 import 'package:mre_quran/core/theme/app_theme.dart';
 import 'package:mre_quran/features/arbaeen/domain/arbaeen.dart';
 
+import 'package:mre_quran/core/widgets/app_action_strip.dart';
+
 import '../../helpers/arbaeen_app.dart';
 
 void main() {
@@ -25,7 +27,10 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('إنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ'), findsOneWidget);
+      expect(
+        find.textContaining('إنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('counts what is learnt and goes on from where it stopped', (
@@ -246,6 +251,12 @@ void main() {
               theme: dark ? AppTheme.dark : AppTheme.light,
             );
             expect(tester.takeException(), isNull);
+            // At this size the actions come after the hadith's words.
+            await tester.drag(
+              find.byType(ListView).first,
+              const Offset(0, -3000),
+            );
+            await tester.pumpAndSettle();
             await tester.tap(find.byIcon(Icons.psychology_alt_outlined));
             await tester.pumpAndSettle();
             expect(tester.takeException(), isNull);
@@ -253,6 +264,51 @@ void main() {
         }
       }
     }
+
+    testWidgets('reads right to left in English too', (tester) async {
+      await pumpArbaeen(tester, at: '/tools/arbaeen/1', locale: 'en');
+      final words = tester.widgetList<Text>(
+        find.descendant(
+          of: find.byKey(const ValueKey('arbaeen-pages')),
+          matching: find.byType(Text),
+        ),
+      );
+      for (final word in words) {
+        final element = tester.element(find.byWidget(word));
+        final direction = word.textDirection ?? Directionality.of(element);
+        final arabic = RegExp('[\u0600-\u06FF]').hasMatch(word.data ?? '');
+        if (arabic) expect(direction, TextDirection.rtl, reason: word.data);
+      }
+    });
+
+    testWidgets('at large text the actions scroll with the words', (
+      tester,
+    ) async {
+      await pumpArbaeen(
+        tester,
+        at: '/tools/arbaeen/1',
+        size: const Size(360, 640),
+        textScale: 2,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(ListView),
+          matching: find.byType(AppActionStrip),
+          skipOffstage: false,
+        ),
+        findsNothing,
+      );
+      await tester.drag(find.byType(ListView).first, const Offset(0, -3000));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byType(ListView),
+          matching: find.byType(AppActionStrip),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets('the English page says the same in English', (tester) async {
       await pumpArbaeen(

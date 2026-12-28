@@ -103,15 +103,40 @@ void main() {
     ('large text', 320.0, 2.0, null),
     ('dark', 360.0, 1.0, AppTheme.dark),
   ]) {
-    testWidgets('actions stay equally tall and fit: $name', (tester) async {
+    testWidgets('actions of a row are equally tall and fit: $name', (
+      tester,
+    ) async {
       await pump(tester, width: width, textScale: scale, theme: theme);
       expect(tester.takeException(), isNull);
-      final heights = tester
-          .widgetList<InkWell>(find.byType(InkWell))
-          .map((well) => tester.getSize(find.byWidget(well)).height)
-          .toSet();
-      expect(heights, hasLength(1));
-      expect(heights.single, greaterThanOrEqualTo(48));
+      final rows = <double, Set<double>>{};
+      for (final well in tester.widgetList<InkWell>(find.byType(InkWell))) {
+        final rect = tester.getRect(find.byWidget(well));
+        rows.putIfAbsent(rect.top, () => {}).add(rect.height);
+      }
+      for (final heights in rows.values) {
+        expect(heights, hasLength(1));
+        expect(heights.single, greaterThanOrEqualTo(48));
+      }
     });
   }
+
+  testWidgets('badges stay on one line when one label wraps', (tester) async {
+    await pump(tester, width: 320);
+    final tops = tester
+        .widgetList<AppIconBadge>(find.byType(AppIconBadge))
+        .indexed
+        .map((e) => tester.getTopLeft(find.byType(AppIconBadge).at(e.$1)).dy)
+        .toSet();
+    expect(tops, hasLength(1));
+  });
+
+  testWidgets('goes two to a row where a word would be cut in two', (
+    tester,
+  ) async {
+    await pump(tester, width: 240, textScale: 2);
+    final first = tester.getRect(find.text('نسخ الآية'));
+    final third = tester.getRect(find.text('إزالة العلامة'));
+    expect(third.top, greaterThan(first.bottom));
+    expect(tester.takeException(), isNull);
+  });
 }

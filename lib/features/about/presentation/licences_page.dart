@@ -65,148 +65,150 @@ class LicencesPage extends ConsumerWidget {
       // The page is drawn at once; the voices from the bundled catalogue
       // join their section when it is read.
       loading: catalogue.isLoading && !catalogue.hasValue,
-      body: Builder(
-        builder: (context) => SelectionArea(
-          child: ListView(
-            padding: pagePadding(context),
-            children: [
-              Row(
-                spacing: AppTokens.spaceMedium,
-                children: [
-                  const AppIcon(size: AppTokens.badgeMedium),
-                  Expanded(
-                    child: Text(switch (version) {
-                      final version? => l10n.appVersion(
-                        l10n.appTitle,
-                        version.version,
-                      ),
-                      null => l10n.appTitle,
-                    }, style: theme.textTheme.titleMedium),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppTokens.spaceSmall),
-              Text(l10n.sourcesIntro, style: theme.textTheme.bodyMedium),
-              const SizedBox(height: AppTokens.spaceSmall),
-              Text(
-                l10n.licencesLegend,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              _Section(
-                title: l10n.sourcesQuran,
-                entries: [
-                  _Entry(l10n.creditsTanzil, _Terms.open, 'CC BY 3.0'),
-                  _Entry(l10n.creditsMushafScript, _Terms.publisher),
-                  _Entry(l10n.creditsAsbab, _Terms.publisher),
-                  if (tafsirs.isNotEmpty)
-                    _Entry(
-                      l10n.creditsTafsirBooks(
-                        [
-                          for (final book in tafsirs)
-                            '«${book.title}»، ${book.author} '
-                                '(\u2066${book.version}\u2069)',
-                        ].join('\n'),
-                      ),
-                      _Terms.publisher,
+      body: ContentContainer(
+        child: Builder(
+          builder: (context) => SelectionArea(
+            child: ListView(
+              padding: pagePadding(context),
+              children: [
+                Row(
+                  spacing: AppTokens.spaceMedium,
+                  children: [
+                    const AppIcon(size: AppTokens.badgeMedium),
+                    Expanded(
+                      child: Text(switch (version) {
+                        final version? => l10n.appVersion(
+                          l10n.appTitle,
+                          version.version,
+                        ),
+                        null => l10n.appTitle,
+                      }, style: theme.textTheme.titleMedium),
                     ),
-                ],
-              ),
-              _Section(
-                title: l10n.sourcesMushaf,
-                entries: [
-                  _Entry(l10n.creditsImages, _Terms.publisher),
-                  _Entry(l10n.creditsRiwayat, _Terms.publisher),
-                ],
-              ),
-              _Section(
-                title: l10n.sourcesAdhkar,
-                entries: [
-                  _Entry(l10n.creditsAdhkar, _Terms.open, 'MIT · Unlicense'),
-                  _Entry(l10n.creditsArbaeen, _Terms.open, 'Unlicense'),
-                  _Entry(l10n.creditsPrayerHadith, _Terms.open, 'Unlicense'),
-                ],
-              ),
-              _Section(
-                title: l10n.sourcesRecitation,
-                entries: [
-                  _Entry(l10n.creditsRecitation),
-                  _Entry(l10n.creditsVideo),
-                  _Entry(l10n.creditsVideoFonts, _Terms.open, 'OFL 1.1'),
-                ],
-              ),
-              _Section(
-                title: l10n.sourcesAudio,
-                // The voices come from the catalogue: when it cannot be
-                // read, the card says so instead of leaving them out unseen.
-                status: catalogue.hasError && !catalogue.hasValue
-                    ? _CatalogueFailed(
-                        onRetry: () => ref.invalidate(adhanCatalogProvider),
-                      )
-                    : null,
-                entries: [
-                  _Entry(l10n.creditsAudioIntro),
-                  for (final voice in voices)
-                    if (voice.license case final license?)
-                      _Entry(
-                        l10n.creditsAudioVoice(
-                          voice.title(language),
-                          voice.credit,
-                          voice.sourceUrl,
-                          license.name,
-                        ),
-                        _Terms.open,
-                        license.name,
-                      )
-                    else
-                      _Entry(
-                        l10n.creditsAudioVoicePlain(
-                          voice.title(language),
-                          voice.credit,
-                          voice.sourceUrl,
-                        ),
-                      ),
-                  _Entry(l10n.creditsAudioDuaShaarawy),
-                  _Entry(l10n.creditsAudioIqama),
-                  _Entry(l10n.creditsAudioNear),
-                  _Entry(l10n.creditsAudioSunrise, _Terms.open, 'CC0 1.0'),
-                  _Entry(l10n.creditsAudioAppSounds),
-                ],
-              ),
-              _Section(
-                title: l10n.sourcesPrayer,
-                entries: [
-                  _Entry(l10n.creditsPrayer, _Terms.open, 'MIT · BSD'),
-                  _Entry(
-                    l10n.creditsMagneticModel,
-                    _Terms.open,
-                    l10n.licencePublicDomain,
-                  ),
-                ],
-              ),
-              _Section(
-                title: l10n.sourcesDesign,
-                entries: [
-                  _Entry(l10n.creditsQuranFont, _Terms.open, 'OFL 1.1'),
-                  _Entry(l10n.creditsIcons, _Terms.open, 'Apache 2.0'),
-                ],
-              ),
-              const SizedBox(height: AppTokens.spaceMedium),
-              AppTileCard(
-                icon: Icons.description_outlined,
-                title: l10n.creditsLibraries,
-                onTap: () => showLicensePage(
-                  context: context,
-                  applicationName: l10n.appTitle,
-                  applicationIcon: const Padding(
-                    padding: EdgeInsets.all(AppTokens.spaceSmall),
-                    child: AppIcon(size: AppTokens.appIconHero),
-                  ),
-                  applicationVersion: version?.version,
+                  ],
                 ),
-              ),
-            ],
+                const SizedBox(height: AppTokens.spaceSmall),
+                Text(l10n.sourcesIntro, style: theme.textTheme.bodyMedium),
+                const SizedBox(height: AppTokens.spaceSmall),
+                Text(
+                  l10n.licencesLegend,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                _Section(
+                  title: l10n.sourcesQuran,
+                  entries: [
+                    _Entry(l10n.creditsTanzil, _Terms.open, 'CC BY 3.0'),
+                    _Entry(l10n.creditsMushafScript, _Terms.publisher),
+                    _Entry(l10n.creditsAsbab, _Terms.publisher),
+                    if (tafsirs.isNotEmpty)
+                      _Entry(
+                        l10n.creditsTafsirBooks(
+                          [
+                            for (final book in tafsirs)
+                              '«${book.title}»، ${book.author} '
+                                  '(\u2066${book.version}\u2069)',
+                          ].join('\n'),
+                        ),
+                        _Terms.publisher,
+                      ),
+                  ],
+                ),
+                _Section(
+                  title: l10n.sourcesMushaf,
+                  entries: [
+                    _Entry(l10n.creditsImages, _Terms.publisher),
+                    _Entry(l10n.creditsRiwayat, _Terms.publisher),
+                  ],
+                ),
+                _Section(
+                  title: l10n.sourcesAdhkar,
+                  entries: [
+                    _Entry(l10n.creditsAdhkar, _Terms.open, 'MIT · Unlicense'),
+                    _Entry(l10n.creditsArbaeen, _Terms.open, 'Unlicense'),
+                    _Entry(l10n.creditsPrayerHadith, _Terms.open, 'Unlicense'),
+                  ],
+                ),
+                _Section(
+                  title: l10n.sourcesRecitation,
+                  entries: [
+                    _Entry(l10n.creditsRecitation),
+                    _Entry(l10n.creditsVideo),
+                    _Entry(l10n.creditsVideoFonts, _Terms.open, 'OFL 1.1'),
+                  ],
+                ),
+                _Section(
+                  title: l10n.sourcesAudio,
+                  // The voices come from the catalogue: when it cannot be
+                  // read, the card says so instead of leaving them out unseen.
+                  status: catalogue.hasError && !catalogue.hasValue
+                      ? _CatalogueFailed(
+                          onRetry: () => ref.invalidate(adhanCatalogProvider),
+                        )
+                      : null,
+                  entries: [
+                    _Entry(l10n.creditsAudioIntro),
+                    for (final voice in voices)
+                      if (voice.license case final license?)
+                        _Entry(
+                          l10n.creditsAudioVoice(
+                            voice.title(language),
+                            voice.credit,
+                            voice.sourceUrl,
+                            license.name,
+                          ),
+                          _Terms.open,
+                          license.name,
+                        )
+                      else
+                        _Entry(
+                          l10n.creditsAudioVoicePlain(
+                            voice.title(language),
+                            voice.credit,
+                            voice.sourceUrl,
+                          ),
+                        ),
+                    _Entry(l10n.creditsAudioDuaShaarawy),
+                    _Entry(l10n.creditsAudioIqama),
+                    _Entry(l10n.creditsAudioNear),
+                    _Entry(l10n.creditsAudioSunrise, _Terms.open, 'CC0 1.0'),
+                    _Entry(l10n.creditsAudioAppSounds),
+                  ],
+                ),
+                _Section(
+                  title: l10n.sourcesPrayer,
+                  entries: [
+                    _Entry(l10n.creditsPrayer, _Terms.open, 'MIT · BSD'),
+                    _Entry(
+                      l10n.creditsMagneticModel,
+                      _Terms.open,
+                      l10n.licencePublicDomain,
+                    ),
+                  ],
+                ),
+                _Section(
+                  title: l10n.sourcesDesign,
+                  entries: [
+                    _Entry(l10n.creditsQuranFont, _Terms.open, 'OFL 1.1'),
+                    _Entry(l10n.creditsIcons, _Terms.open, 'Apache 2.0'),
+                  ],
+                ),
+                const SizedBox(height: AppTokens.spaceMedium),
+                AppTileCard(
+                  icon: Icons.description_outlined,
+                  title: l10n.creditsLibraries,
+                  onTap: () => showLicensePage(
+                    context: context,
+                    applicationName: l10n.appTitle,
+                    applicationIcon: const Padding(
+                      padding: EdgeInsets.all(AppTokens.spaceSmall),
+                      child: AppIcon(size: AppTokens.appIconHero),
+                    ),
+                    applicationVersion: version?.version,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

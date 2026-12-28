@@ -1261,8 +1261,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'لم يُسمح بالإشعارات، فحُفظ المنبه متوقفًا.';
 
   @override
-  String get alarmNoPlace =>
-      'اختر مكانك من صفحة المواقيت أولًا، لتُحسب أوقات المنبهات.';
+  String get alarmNoPlace => 'اختر مكانك أولًا، لتُحسب أوقات المنبهات.';
 
   @override
   String get alarmJumuahOnly => 'يرن يوم الجمعة فقط.';
@@ -3772,7 +3771,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get prayerTuningNeedsPlace =>
-      'اختر مكانك أولًا من صفحة مواقيت الصلاة، فالضبط يكون على مواقيت مكانك.';
+      'اختر مكانك أولًا، فالضبط يكون على مواقيت مكانك.';
 
   @override
   String get customReminderBody => 'تذكير أضفته بنفسك.';

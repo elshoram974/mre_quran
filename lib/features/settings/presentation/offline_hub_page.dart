@@ -46,14 +46,16 @@ class OfflineHubPage extends ConsumerWidget {
     ];
     return AppPageScaffold(
       title: l10n.offlineHubTitle,
-      body: ListView(
-        padding: pagePadding(context),
-        children: [
-          for (final (index, tile) in tiles.indexed) ...[
-            if (index > 0) const SizedBox(height: AppTokens.spaceMedium),
-            tile,
+      body: ContentContainer(
+        child: ListView(
+          padding: pagePadding(context),
+          children: [
+            for (final (index, tile) in tiles.indexed) ...[
+              if (index > 0) const SizedBox(height: AppTokens.spaceMedium),
+              tile,
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

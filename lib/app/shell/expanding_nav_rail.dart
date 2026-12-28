@@ -143,28 +143,38 @@ class ExpandingNavRail extends StatelessWidget {
     }
     final items = Padding(
       padding: const EdgeInsets.all(_padding),
-      child: SingleChildScrollView(
-        child: MediaQuery.withClampedTextScaling(
-          maxScaleFactor: AppTokens.navMaxTextScale,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var i = 0; i < destinations.length; i++) ...[
-                if (i > 0) const SizedBox(height: AppTokens.spaceTiny),
-                _RailItem(
-                  destination: destinations[i],
-                  selected: i == index,
-                  beside: labelsBeside,
-                  duration: duration,
-                  onTap: () {
-                    if (i != index) onSelected(i);
-                  },
-                ),
-              ],
-            ],
-          ),
-        ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // A short window (a phone on its side, a title above) draws the
+          // items closer, so the chosen one and its name stay whole.
+          final compact =
+              !labelsBeside &&
+              constraints.maxHeight < destinations.length * _stackedExtent;
+          return SingleChildScrollView(
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: AppTokens.navMaxTextScale,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < destinations.length; i++) ...[
+                    if (i > 0) const SizedBox(height: AppTokens.spaceTiny),
+                    _RailItem(
+                      destination: destinations[i],
+                      selected: i == index,
+                      beside: labelsBeside,
+                      compact: compact,
+                      duration: duration,
+                      onTap: () {
+                        if (i != index) onSelected(i);
+                      },
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
     final radius = labelsBeside ? AppTokens.floatingBarHeight / 2 : width / 2;
@@ -199,6 +209,7 @@ class _RailItem extends StatelessWidget {
     required this.destination,
     required this.selected,
     required this.beside,
+    required this.compact,
     required this.duration,
     required this.onTap,
   });
@@ -206,6 +217,7 @@ class _RailItem extends StatelessWidget {
   final ShellDestination destination;
   final bool selected;
   final bool beside;
+  final bool compact;
   final Duration duration;
   final VoidCallback onTap;
 
@@ -240,6 +252,8 @@ class _RailItem extends StatelessWidget {
         constraints: BoxConstraints(
           minHeight: beside
               ? AppTokens.navChipHeight
+              : compact
+              ? AppTokens.minTarget
               : ExpandingNavRail._stackedExtent - AppTokens.spaceSmall,
         ),
         decoration: ShapeDecoration(
@@ -267,9 +281,11 @@ class _RailItem extends StatelessWidget {
                       horizontal: ExpandingNavRail._itemPadding,
                       vertical: ExpandingNavRail._itemPadding,
                     )
-                  : const EdgeInsetsDirectional.symmetric(
+                  : EdgeInsetsDirectional.symmetric(
                       horizontal: AppTokens.spaceTiny,
-                      vertical: AppTokens.spaceSmall,
+                      vertical: compact
+                          ? AppTokens.spaceTiny
+                          : AppTokens.spaceSmall,
                     ),
               child: beside
                   ? Row(

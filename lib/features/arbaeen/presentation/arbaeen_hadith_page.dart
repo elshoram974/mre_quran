@@ -108,6 +108,42 @@ class _ArbaeenHadithPageState extends ConsumerState<ArbaeenHadithPage> {
     }
   }
 
+  Widget _strip(ArbaeenBook hadiths, Set<int> learnt) {
+    final l10n = context.l10n;
+    final hadith = hadiths.hadiths[_current - 1];
+    final done = learnt.contains(_current);
+    return AppActionStrip(
+      actions: [
+        AppStripAction(
+          icon: Icons.copy_outlined,
+          label: l10n.copyText,
+          onTap: () => unawaited(_copy(hadith)),
+        ),
+        AppStripAction(
+          icon: Icons.share_outlined,
+          label: l10n.shareAyah,
+          onTap: () => unawaited(_share(hadith)),
+        ),
+        AppStripAction(
+          icon: done ? Icons.star_rounded : Icons.star_outline_rounded,
+          label: l10n.arbaeenMarkLearnt,
+          onTap: () => unawaited(
+            ref
+                .read(arbaeenProvider.notifier)
+                .setMemorised(_current, memorised: !done),
+          ),
+          selected: done,
+        ),
+        AppStripAction(
+          icon: Icons.psychology_alt_outlined,
+          label: _testing ? l10n.arbaeenTestEnd : l10n.arbaeenTest,
+          onTap: () => setState(() => _testing = !_testing),
+          selected: _testing,
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -117,6 +153,11 @@ class _ArbaeenHadithPageState extends ConsumerState<ArbaeenHadithPage> {
       arbaeenProvider.select((p) => p.value?.memorised ?? const <int>{}),
     );
     final hadiths = book.value;
+    // With large text the actions would leave a line or two of the hadith, so
+    // they follow its words instead, and only the way to the next stays put.
+    final inList =
+        MediaQuery.textScalerOf(context).scale(1) >= AppTokens.stackTextScale;
+    final strip = hadiths == null ? null : _strip(hadiths, learnt);
     return AppPageScaffold(
       title: l10n.arbaeenHadithTitle(digits(_current)),
       loading: book.isLoading && !book.hasValue,
@@ -145,25 +186,20 @@ class _ArbaeenHadithPageState extends ConsumerState<ArbaeenHadithPage> {
                       key: ValueKey(index + 1),
                       hadith: hadiths.hadiths[index],
                       testing: _testing,
+                      footer: inList && index + 1 == _current
+                          ? Padding(
+                              padding: const EdgeInsetsDirectional.only(
+                                top: AppTokens.spaceLarge,
+                              ),
+                              child: strip,
+                            )
+                          : null,
                     ),
                   ),
                 ),
                 _Actions(
                   hadith: hadiths.hadiths[_current - 1],
-                  learnt: learnt.contains(_current),
-                  testing: _testing,
-                  onCopy: () => unawaited(_copy(hadiths.hadiths[_current - 1])),
-                  onShare: () =>
-                      unawaited(_share(hadiths.hadiths[_current - 1])),
-                  onLearnt: () => unawaited(
-                    ref
-                        .read(arbaeenProvider.notifier)
-                        .setMemorised(
-                          _current,
-                          memorised: !learnt.contains(_current),
-                        ),
-                  ),
-                  onTest: () => setState(() => _testing = !_testing),
+                  strip: inList ? null : strip,
                   onPrevious: _current > 1 ? () => _go(_current - 1) : null,
                   onNext: _current < ArbaeenBook.count
                       ? () => _go(_current + 1)
@@ -177,10 +213,18 @@ class _ArbaeenHadithPageState extends ConsumerState<ArbaeenHadithPage> {
 
 /// The page of one hadith: narrator, words, takhrij.
 class _HadithView extends StatefulWidget {
-  const _HadithView({super.key, required this.hadith, required this.testing});
+  const _HadithView({
+    super.key,
+    required this.hadith,
+    required this.testing,
+    this.footer,
+  });
 
   final Hadith hadith;
   final bool testing;
+
+  /// What scrolls after the words: the actions, at large text.
+  final Widget? footer;
 
   @override
   State<_HadithView> createState() => _HadithViewState();
@@ -214,7 +258,11 @@ class _HadithViewState extends State<_HadithView> {
       child: ListView(
         padding: pagePadding(context),
         children: [
-          Text(widget.hadith.lead, style: muted),
+          // The hadith is Arabic whatever the interface language is.
+          Directionality(
+            textDirection: TextDirection.rtl,
+            child: Text(widget.hadith.lead, style: muted),
+          ),
           const SizedBox(height: AppTokens.spaceMedium),
           if (widget.testing) ...[
             Text(l10n.arbaeenTestHint, style: theme.textTheme.bodyMedium),
@@ -238,6 +286,7 @@ class _HadithViewState extends State<_HadithView> {
               ),
             ),
             Wrap(
+              textDirection: TextDirection.rtl,
               spacing: AppTokens.spaceSmall,
               runSpacing: AppTokens.spaceSmall,
               children: [
@@ -258,11 +307,19 @@ class _HadithViewState extends State<_HadithView> {
           ] else
             AppSurfaceCard(
               padding: const EdgeInsetsDirectional.all(AppTokens.cardPadding),
-              child: Text(widget.hadith.spoken, style: words),
+              child: Text(
+                widget.hadith.spoken,
+                style: words,
+                textDirection: TextDirection.rtl,
+              ),
             ),
           const SizedBox(height: AppTokens.spaceLarge),
           AppSectionHeader(title: l10n.arbaeenTakhrij),
-          Text(widget.hadith.takhrij, style: muted),
+          Directionality(
+            textDirection: TextDirection.rtl,
+            child: Text(widget.hadith.takhrij, style: muted),
+          ),
+          ?widget.footer,
         ],
       ),
     );
@@ -311,6 +368,7 @@ class _Phrase extends StatelessWidget {
               child: shown
                   ? Text(
                       text,
+                      textDirection: TextDirection.rtl,
                       style: style?.copyWith(color: scheme.onPrimaryContainer),
                     )
                   : Icon(
@@ -329,23 +387,15 @@ class _Phrase extends StatelessWidget {
 class _Actions extends ConsumerWidget {
   const _Actions({
     required this.hadith,
-    required this.learnt,
-    required this.testing,
-    required this.onCopy,
-    required this.onShare,
-    required this.onLearnt,
-    required this.onTest,
+    required this.strip,
     required this.onPrevious,
     required this.onNext,
   });
 
   final Hadith hadith;
-  final bool learnt;
-  final bool testing;
-  final VoidCallback onCopy;
-  final VoidCallback onShare;
-  final VoidCallback onLearnt;
-  final VoidCallback onTest;
+
+  /// The actions, or null where they scroll with the words.
+  final Widget? strip;
   final VoidCallback? onPrevious;
   final VoidCallback? onNext;
 
@@ -367,34 +417,7 @@ class _Actions extends ConsumerWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              AppActionStrip(
-                actions: [
-                  AppStripAction(
-                    icon: Icons.copy_outlined,
-                    label: l10n.copyText,
-                    onTap: onCopy,
-                  ),
-                  AppStripAction(
-                    icon: Icons.share_outlined,
-                    label: l10n.shareAyah,
-                    onTap: onShare,
-                  ),
-                  AppStripAction(
-                    icon: learnt
-                        ? Icons.star_rounded
-                        : Icons.star_outline_rounded,
-                    label: l10n.arbaeenMarkLearnt,
-                    onTap: onLearnt,
-                    selected: learnt,
-                  ),
-                  AppStripAction(
-                    icon: Icons.psychology_alt_outlined,
-                    label: testing ? l10n.arbaeenTestEnd : l10n.arbaeenTest,
-                    onTap: onTest,
-                    selected: testing,
-                  ),
-                ],
-              ),
+              ?strip,
               Row(
                 children: [
                   IconButton(

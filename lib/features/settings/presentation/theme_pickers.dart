@@ -194,8 +194,11 @@ class _PaperSwatch extends StatelessWidget {
               ),
             ),
           ),
-          SizedBox(
-            width: AppTokens.minTarget + AppTokens.spaceMedium,
+          // As wide as its word at large text: "Cream" never breaks in two.
+          ConstrainedBox(
+            constraints: const BoxConstraints(
+              minWidth: AppTokens.minTarget + AppTokens.spaceMedium,
+            ),
             child: Text(
               label,
               textAlign: TextAlign.center,

@@ -1274,7 +1274,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alarmNoPlace =>
-      'Choose your place on the prayer times page first, so the alarms\' times can be worked out.';
+      'Choose your place first, so the alarms\' times can be worked out.';
 
   @override
   String get alarmJumuahOnly => 'Rings on Fridays only.';
@@ -3781,7 +3781,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get prayerTuningNeedsPlace =>
-      'Choose your place first on the prayer times page: the adjustments are made to the times of your place.';
+      'Choose your place first: the adjustments are made to the times of your place.';
 
   @override
   String get customReminderBody => 'A reminder you made.';

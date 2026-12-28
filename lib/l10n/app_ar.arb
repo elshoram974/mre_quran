@@ -616,7 +616,7 @@
     }
   },
   "alarmPermissionDenied": "لم يُسمح بالإشعارات، فحُفظ المنبه متوقفًا.",
-  "alarmNoPlace": "اختر مكانك من صفحة المواقيت أولًا، لتُحسب أوقات المنبهات.",
+  "alarmNoPlace": "اختر مكانك أولًا، لتُحسب أوقات المنبهات.",
   "alarmJumuahOnly": "يرن يوم الجمعة فقط.",
   "alarmEidOnly": "يرن في يومي العيد فقط.",
   "alarmStopTitle": "إيقاف المنبه",
@@ -2228,7 +2228,7 @@
   },
   "prayerTuningHijriBackButton": "يوم للخلف",
   "prayerTuningHijriForwardButton": "يوم للأمام",
-  "prayerTuningNeedsPlace": "اختر مكانك أولًا من صفحة مواقيت الصلاة، فالضبط يكون على مواقيت مكانك.",
+  "prayerTuningNeedsPlace": "اختر مكانك أولًا، فالضبط يكون على مواقيت مكانك.",
   "customReminderBody": "تذكير أضفته بنفسك.",
   "customReminderChannel": "تذكيراتي",
   "myRemindersTitle": "تذكيراتي",

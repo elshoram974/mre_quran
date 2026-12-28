@@ -78,10 +78,17 @@ class AppIconBadge extends StatelessWidget {
         ),
         child: icon != null
             ? Icon(icon, size: size.iconSize, color: foreground)
-            : Text(
-                text!,
-                maxLines: 1,
-                style: theme.textTheme.labelLarge?.copyWith(color: foreground),
+            // Shrunk to fit, never cut: "114" at large text would
+            // otherwise read "11".
+            : FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  text!,
+                  maxLines: 1,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: foreground,
+                  ),
+                ),
               ),
       ),
     );

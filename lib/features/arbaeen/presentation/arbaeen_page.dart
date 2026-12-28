@@ -63,7 +63,8 @@ class _ArbaeenPageState extends ConsumerState<ArbaeenPage> {
       return AppTileCard(
         key: key ?? ValueKey(hadith.number),
         leading: AppIconBadge.text(digits(hadith.number), emphasized: done),
-        title: hadith.opening(),
+        // Isolated as Arabic, so its "…" ends the words in English too.
+        title: '\u2067${hadith.opening()}\u2069',
         subtitle: done ? l10n.arbaeenLearnt : null,
         trailing: done
             ? ExcludeSemantics(

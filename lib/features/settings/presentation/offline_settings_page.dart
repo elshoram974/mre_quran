@@ -13,9 +13,11 @@ class OfflineSettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AppPageScaffold(
     title: context.l10n.offlineMushaf,
-    body: ListView(
-      padding: pagePadding(context),
-      children: const [OfflinePacksSection()],
+    body: ContentContainer(
+      child: ListView(
+        padding: pagePadding(context),
+        children: const [OfflinePacksSection()],
+      ),
     ),
   );
 }

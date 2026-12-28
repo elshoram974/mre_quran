@@ -32,57 +32,59 @@ class PrivacySettingsPage extends ConsumerWidget {
     return AppPageScaffold(
       title: l10n.privacy,
       loading: settingsLoading(ref),
-      body: SettingsBody(
-        builder: (context, settings) => ListView(
-          padding: pagePadding(context),
-          children: [
-            // A switch on with the phone's notifications off says so.
-            if (push && settings.announcementsEnabled)
-              const NotificationsOffNotice(),
-            AppGroupCard(
-              children: [
-                AppSwitchTile(
-                  value: settings.crashReportsEnabled,
-                  onChanged: (value) => notifier.save(
-                    settings.copyWith(crashReportsEnabled: value),
-                  ),
-                  icon: Icons.shield_outlined,
-                  title: l10n.crashReports,
-                  subtitle: l10n.crashReportsDescription,
-                ),
-                if (push)
+      body: ContentContainer(
+        child: SettingsBody(
+          builder: (context, settings) => ListView(
+            padding: pagePadding(context),
+            children: [
+              // A switch on with the phone's notifications off says so.
+              if (push && settings.announcementsEnabled)
+                const NotificationsOffNotice(),
+              AppGroupCard(
+                children: [
                   AppSwitchTile(
-                    value: settings.announcementsEnabled,
+                    value: settings.crashReportsEnabled,
                     onChanged: (value) => notifier.save(
-                      settings.copyWith(announcementsEnabled: value),
+                      settings.copyWith(crashReportsEnabled: value),
                     ),
-                    icon: Icons.campaign_outlined,
-                    title: l10n.pushAnnouncements,
-                    subtitle: l10n.pushAnnouncementsDescription,
+                    icon: Icons.shield_outlined,
+                    title: l10n.crashReports,
+                    subtitle: l10n.crashReportsDescription,
                   ),
-              ],
-            ),
-            const SizedBox(height: AppTokens.spaceMedium),
-            AppTileCard(
-              icon: Icons.policy_outlined,
-              title: l10n.privacyPolicy,
-              subtitle: l10n.privacyPolicyDescription,
-              onTap: () => context.push(AppRoute.privacyPolicy.path),
-            ),
-            // The licences sit with the policy: both say on what terms the
-            // app holds what it holds.
-            // Turned off from afar, the page stays reachable from the foot
-            // of the policy: the licences ask that their credit be kept.
-            if (ref.watch(featuresProvider).has(AppFeature.licences)) ...[
+                  if (push)
+                    AppSwitchTile(
+                      value: settings.announcementsEnabled,
+                      onChanged: (value) => notifier.save(
+                        settings.copyWith(announcementsEnabled: value),
+                      ),
+                      icon: Icons.campaign_outlined,
+                      title: l10n.pushAnnouncements,
+                      subtitle: l10n.pushAnnouncementsDescription,
+                    ),
+                ],
+              ),
               const SizedBox(height: AppTokens.spaceMedium),
               AppTileCard(
-                icon: Icons.verified_outlined,
-                title: l10n.licencesTitle,
-                subtitle: l10n.licencesTileHint,
-                onTap: () => context.push(AppRoute.licences.path),
+                icon: Icons.policy_outlined,
+                title: l10n.privacyPolicy,
+                subtitle: l10n.privacyPolicyDescription,
+                onTap: () => context.push(AppRoute.privacyPolicy.path),
               ),
+              // The licences sit with the policy: both say on what terms the
+              // app holds what it holds.
+              // Turned off from afar, the page stays reachable from the foot
+              // of the policy: the licences ask that their credit be kept.
+              if (ref.watch(featuresProvider).has(AppFeature.licences)) ...[
+                const SizedBox(height: AppTokens.spaceMedium),
+                AppTileCard(
+                  icon: Icons.verified_outlined,
+                  title: l10n.licencesTitle,
+                  subtitle: l10n.licencesTileHint,
+                  onTap: () => context.push(AppRoute.licences.path),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

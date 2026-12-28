@@ -143,7 +143,11 @@ class PrayerAlarmsPage extends ConsumerWidget {
               ],
               if (!hasPlace) ...[
                 const SizedBox(height: AppTokens.spaceSmall),
-                AppNotice(l10n.alarmNoPlace, important: true),
+                AppNotice(
+                  l10n.alarmNoPlace,
+                  important: true,
+                  action: const _ChooseOnMap(),
+                ),
               ],
               if (ringsAsAlarm && anyOn) ..._permissionCards(context, ref),
               // Where the phone has no alarm clock for the app, the alarms
@@ -1020,7 +1024,11 @@ class _AlarmFormState extends ConsumerState<_AlarmForm> {
             icon: Icons.event_available_outlined,
           )
         else if (place == null)
-          AppNotice(l10n.alarmNoPlace, icon: Icons.location_off_outlined),
+          AppNotice(
+            l10n.alarmNoPlace,
+            icon: Icons.location_off_outlined,
+            action: const _ChooseOnMap(),
+          ),
         if (_tried && widget.initial == null && !widget.canAdd) ...[
           const SizedBox(height: AppTokens.spaceSmall),
           AppNotice(
@@ -1056,4 +1064,15 @@ class _AlarmFormState extends ConsumerState<_AlarmForm> {
     AlarmAnchor.isha => prayerIcon(DailyPrayer.isha),
     AlarmAnchor.eid => eidIcon,
   };
+}
+
+/// The way to give the app a place, from where one is asked for.
+class _ChooseOnMap extends StatelessWidget {
+  const _ChooseOnMap();
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+    onPressed: () => context.push(AppRoute.prayerLocationPicker.path),
+    child: Text(context.l10n.prayerChooseMap),
+  );
 }

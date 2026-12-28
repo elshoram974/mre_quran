@@ -28,20 +28,22 @@ class TafsirDownloadsPage extends ConsumerWidget {
     final books = ref.watch(tafsirBooksProvider).value ?? const [];
     return AppPageScaffold(
       title: l10n.offlineHubTafsir,
-      body: ListView(
-        padding: pagePadding(context),
-        children: [
-          Text(
-            l10n.tafsirDownloadsIntro,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+      body: ContentContainer(
+        child: ListView(
+          padding: pagePadding(context),
+          children: [
+            Text(
+              l10n.tafsirDownloadsIntro,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
-          ),
-          for (final book in books) ...[
-            const SizedBox(height: AppTokens.spaceMedium),
-            _TafsirTile(book),
+            for (final book in books) ...[
+              const SizedBox(height: AppTokens.spaceMedium),
+              _TafsirTile(book),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
