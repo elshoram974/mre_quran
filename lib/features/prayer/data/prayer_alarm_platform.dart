@@ -262,7 +262,9 @@ abstract interface class PrayerAlarmPlatform {
   Future<bool> tryNow(PrayerAlarmRing ring, PrayerAlarmConfig config);
 
   /// Plays [tone] once, as it will ring, on the alarm's volume.
-  Future<void> previewTone(AlarmTone tone);
+  /// Returns true once it is no longer heard, where the phone says (see
+  /// [hasExtras]); false at once elsewhere.
+  Future<bool> previewTone(AlarmTone tone);
 
   /// Stops [previewTone].
   Future<void> stopPreview();
@@ -436,8 +438,16 @@ class ChannelPrayerAlarmPlatform implements PrayerAlarmPlatform {
   }
 
   @override
-  Future<void> previewTone(AlarmTone tone) async {
-    await _call('previewTone', tone.toJson());
+  Future<bool> previewTone(AlarmTone tone) async {
+    try {
+      return await _channel.invokeMethod<bool>('previewTone', tone.toJson()) ??
+          false;
+    } on MissingPluginException {
+      return false;
+    } on Object catch (error) {
+      AppLogger.debug('Prayer alarm previewTone failed: ${error.runtimeType}');
+      return false;
+    }
   }
 
   @override

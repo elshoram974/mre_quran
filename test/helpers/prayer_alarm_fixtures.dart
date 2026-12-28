@@ -138,7 +138,13 @@ class FakePrayerAlarmPlatform implements PrayerAlarmPlatform {
   Future<AlarmTone?> pickTone(AlarmTone current) async => picked;
 
   @override
-  Future<void> previewTone(AlarmTone tone) async => previewing = tone;
+  Future<bool> previewTone(AlarmTone tone) async {
+    previewing = tone;
+    return endsAtOnce;
+  }
+
+  /// Whether a preview is over as soon as it is asked for.
+  bool endsAtOnce = false;
 
   @override
   Future<void> stopPreview() async => previewing = null;

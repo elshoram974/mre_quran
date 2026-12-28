@@ -577,12 +577,17 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
   static const int trialId = PrayerAlarmPlan.firstId - 1;
 
   /// Rings now as [alarm] would, with the shared choices, setting nothing.
-  /// Returns whether it started.
-  Future<bool> tryNow(PrayerAlarm alarm) async {
+  /// Asks for the notification permission first, without which it could not
+  /// be stopped from the screen, so call it from the person's tap. It puts
+  /// itself off, and is then forgotten, after a minute.
+  Future<AlarmSaveResult> tryNow(PrayerAlarm alarm) async {
+    if (!await _scheduler.requestPermission()) {
+      return AlarmSaveResult.permissionDenied;
+    }
     await ref.read(settingsProvider.future);
     final language = ref.read(settingsProvider).value?.localeCode ?? 'ar';
     final l10n = lookupAppLocalizations(Locale(language));
-    return ref
+    final started = await ref
         .read(prayerAlarmPlatformProvider)
         .tryNow(
           PrayerAlarmRing(
@@ -595,8 +600,14 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
                 : alarmAnchorName(l10n, alarm.anchor),
             tone: alarm.tone,
           ),
-          _config(l10n, await _options(), language, const []),
+          _config(
+            l10n,
+            (await _options()).copyWith(ringMinutes: 1),
+            language,
+            const [],
+          ),
         );
+    return started ? AlarmSaveResult.saved : AlarmSaveResult.refused;
   }
 
   /// Returns whether the phone was given the plan.

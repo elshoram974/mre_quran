@@ -32,6 +32,9 @@ internal class PrayerAlarmChannel(private val activity: Activity, messenger: Bin
     private var preview: MediaPlayer? = null
     private var loading: PlayerLoader? = null
 
+    /** The answer owed to the preview being heard: it comes when it ends. */
+    private var previewing: MethodChannel.Result? = null
+
     init {
         channel.setMethodCallHandler { call, result ->
             if (SchedulingChannels.answerPrayerAlarm(activity, call, result)) return@setMethodCallHandler
@@ -45,10 +48,7 @@ internal class PrayerAlarmChannel(private val activity: Activity, messenger: Bin
                     result.success(null)
                 }
                 "tryNow" -> result.success(tryNow(call.arguments as Map<*, *>))
-                "previewTone" -> {
-                    play(call.arguments as? Map<*, *>)
-                    result.success(null)
-                }
+                "previewTone" -> play(call.arguments as? Map<*, *>, result)
                 "stopPreview" -> {
                     stopPreview()
                     result.success(null)
@@ -217,10 +217,19 @@ internal class PrayerAlarmChannel(private val activity: Activity, messenger: Bin
         }
     }
 
-    /** Plays [tone] once, on the alarm's volume, as it will ring. */
-    private fun play(tone: Map<*, *>?) {
+    /**
+     * Plays [tone] once, on the alarm's volume, as it will ring, and answers
+     * [result] with true once it is no longer heard.
+     */
+    private fun play(tone: Map<*, *>?, result: MethodChannel.Result) {
         stopPreview()
-        loading = PrayerAlarmTone.load(activity, tone?.let { JSONObject(it) }, looping = false) {
+        previewing = result
+        loading = PrayerAlarmTone.load(
+            activity,
+            tone?.let { JSONObject(it) },
+            looping = false,
+            onNone = { stopPreview() },
+        ) {
             preview = it
             it.setOnCompletionListener { stopPreview() }
             try {
@@ -242,6 +251,8 @@ internal class PrayerAlarmChannel(private val activity: Activity, messenger: Bin
             it.release()
         }
         preview = null
+        previewing?.success(true)
+        previewing = null
     }
 
     /**

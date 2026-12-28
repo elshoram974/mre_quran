@@ -148,6 +148,16 @@ void main() {
     await tester.tap(find.text('استماع'));
     await tester.pumpAndSettle();
     expect(h.alarmClock.previewing, AlarmTone.takbir);
+    // A sound that ends by itself leaves the button ready to play again.
+    await tester.tap(find.text('إيقاف'));
+    h.alarmClock.endsAtOnce = true;
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('استماع'));
+    await tester.pumpAndSettle();
+    expect(find.text('استماع'), findsOneWidget);
+    h.alarmClock.endsAtOnce = false;
+    await tester.tap(find.text('استماع'));
+    await tester.pumpAndSettle();
     h.alarmClock.picked = const AlarmTone(
       source: AlarmToneSource.phone,
       uri: 'content://media/internal/audio/media/7',
@@ -192,6 +202,45 @@ void main() {
     await tester.pumpAndSettle();
     expect(h.alarms.alarms.single.tone, h.alarmClock.file);
     expect(h.alarmClock.kept.last, ['tone_1']);
+  });
+
+  testWidgets('a trial does not ring without the notification permission', (
+    tester,
+  ) async {
+    final h = await pumpPrayerPage(
+      tester,
+      home: const PrayerAlarmsPage(),
+      allowNotifications: false,
+    );
+    await tester.tap(find.text('إضافة منبه'));
+    await tester.pumpAndSettle();
+    await revealOnPage(tester, find.text('جرّب المنبه الآن'));
+    await tester.tap(find.text('جرّب المنبه الآن'));
+    await tester.pumpAndSettle();
+    expect(h.alarmClock.tried, isEmpty);
+  });
+
+  testWidgets('an app installed before the new choices hides them, and rings '
+      'the takbir for a further tone', (tester) async {
+    final h = await pumpPrayerPage(
+      tester,
+      home: const PrayerAlarmsPage(),
+      extras: false,
+      alarms: const [
+        PrayerAlarm(
+          id: 'a',
+          anchor: AlarmAnchor.fajr,
+          tone: AlarmTone(source: AlarmToneSource.beeps),
+        ),
+      ],
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('alarmVolume')), findsNothing);
+    await tester.tap(find.text('قبل الفجر بـ ٣٠ دقيقة'));
+    await tester.pumpAndSettle();
+    await revealOnPage(tester, find.text('التكبير (الافتراضي)'));
+    expect(find.text('جرّب المنبه الآن'), findsNothing);
+    expect(h.alarmClock.tried, isEmpty);
   });
 
   testWidgets('the volume, the rise and the ring’s length go to the phone, '

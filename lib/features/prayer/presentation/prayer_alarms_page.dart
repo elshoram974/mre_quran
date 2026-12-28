@@ -793,9 +793,16 @@ class _ToneFieldState extends ConsumerState<_ToneField> {
     await _platform.stopPreview();
   }
 
+  /// Which preview is the latest, so an earlier one ending changes nothing.
+  int _preview = 0;
+
   Future<void> _play(AlarmTone tone) async {
+    final mine = ++_preview;
     setState(() => _playing = true);
-    await _platform.previewTone(tone);
+    final ended = await _platform.previewTone(tone);
+    if (ended && mine == _preview && mounted) {
+      setState(() => _playing = false);
+    }
   }
 
   /// [tone] where it can ring here: a phone's sound, a file or a further tone
@@ -1179,11 +1186,15 @@ class _AlarmFormState extends ConsumerState<_AlarmForm> {
 
   /// Rings now as this alarm would.
   Future<void> _try(PrayerAlarm draft) async {
-    final ok = await ref.read(prayerAlarmsProvider.notifier).tryNow(draft);
-    if (!ok && mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(AppSnackBar(context.l10n.alarmTryFailed));
-    }
+    final result = await ref.read(prayerAlarmsProvider.notifier).tryNow(draft);
+    if (!mounted || result == AlarmSaveResult.saved) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      AppSnackBar(
+        result == AlarmSaveResult.permissionDenied
+            ? context.l10n.alarmPermissionDenied
+            : context.l10n.alarmTryFailed,
+      ),
+    );
   }
 
   static IconData _anchorIcon(AlarmAnchor anchor) => switch (anchor) {

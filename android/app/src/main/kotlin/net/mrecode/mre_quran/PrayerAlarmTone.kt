@@ -30,6 +30,7 @@ internal object PrayerAlarmTone {
         context: Context,
         tone: JSONObject?,
         looping: Boolean,
+        onNone: () -> Unit = {},
         onReady: (MediaPlayer) -> Unit,
     ): PlayerLoader {
         val chosen = when (tone?.optString("source")) {
@@ -50,7 +51,7 @@ internal object PrayerAlarmTone {
                 it.isLooping = looping
                 onReady(it)
             },
-            onNone = {},
+            onNone = onNone,
         )
         loader.load()
         return loader

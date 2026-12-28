@@ -94,6 +94,7 @@ Future<PrayerPageHarness> pumpPrayerPage(
   List<PrayerAlarm> alarms = const [],
   bool fillsScreen = true,
   bool alarmClock = true,
+  bool extras = true,
   FakeLocationSource? location,
   FakePlaceNameSource? names,
   List<Override> overrides = const [],
@@ -115,7 +116,8 @@ Future<PrayerPageHarness> pumpPrayerPage(
     alarms: MemoryPrayerAlarmsRepository()..alarms = [...alarms],
     alarmClock: FakePrayerAlarmPlatform()
       ..fillsScreen = fillsScreen
-      ..supported = alarmClock,
+      ..supported = alarmClock
+      ..extras = extras,
     appSettings: MemorySettingsRepository()
       ..settings = AppSettings(localeCode: locale),
   );
