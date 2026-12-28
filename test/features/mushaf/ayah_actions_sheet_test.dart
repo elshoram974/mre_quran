@@ -159,10 +159,15 @@ void main() {
       tester.getRect(strip).bottom,
       lessThanOrEqualTo(tester.getRect(group).top),
     );
-    // Copy is at the start: on the right in Arabic.
+    // Copy is read before share: to its right in Arabic, or on a row above
+    // it when the words are too wide for one row, as in the test's font.
+    final copy = tester.getCenter(find.text('نسخ الآية'));
+    final share = tester.getCenter(find.text('مشاركة'));
     expect(
-      tester.getCenter(find.text('نسخ الآية')).dx,
-      greaterThan(tester.getCenter(find.text('مشاركة')).dx),
+      copy.dy < share.dy - 1 ||
+          ((copy.dy - share.dy).abs() <= 1 && copy.dx > share.dx),
+      isTrue,
+      reason: 'copy at $copy, share at $share',
     );
   });
 
