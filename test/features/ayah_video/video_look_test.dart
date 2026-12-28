@@ -1,3 +1,4 @@
+import 'package:mre_quran/features/ayah_video/application/video_editor.dart';
 import 'package:mre_quran/features/ayah_video/domain/video_filter.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -138,4 +139,17 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('the whole-screen button leaves the words their top', (
+    tester,
+  ) async {
+    final app = await pumpAyahVideo(tester);
+    final full = find.byKey(const ValueKey('videoFull'));
+    final top = tester.getRect(full).top;
+    app.container
+        .read(videoEditorProvider(app.start).notifier)
+        .change((d) => d.copyWith(wordsPlace: -1));
+    await app.settle();
+    await app.until(() => tester.getRect(full).top > top);
+  });
 }

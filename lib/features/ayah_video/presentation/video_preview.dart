@@ -329,6 +329,7 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
 
   @override
   Widget build(BuildContext context) {
+    final raised = (widget.art?.place ?? 0) < 0;
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final art = widget.art;
@@ -389,9 +390,12 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
                       const AppLate(
                         child: Center(child: CircularProgressIndicator()),
                       ),
+                    // Out of the way of words moved to the top.
                     PositionedDirectional(
-                      end: AppTokens.spaceSmall,
-                      top: AppTokens.spaceSmall,
+                      start: raised ? AppTokens.spaceSmall : null,
+                      end: raised ? null : AppTokens.spaceSmall,
+                      top: raised ? null : AppTokens.spaceSmall,
+                      bottom: raised ? AppTokens.spaceSmall : null,
                       child: VideoFullButton(
                         full: widget.full,
                         onPressed: widget.onFull,
