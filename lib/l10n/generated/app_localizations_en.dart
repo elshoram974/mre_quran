@@ -6642,6 +6642,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get videoWordsPlace => 'Place of the words';
 
   @override
+  String get videoMoveHint =>
+      'Drag the picture above to move it, and pinch to enlarge it.';
+
+  @override
+  String get videoZoom => 'Zoom';
+
+  @override
   String get videoInner => 'Picture size inside the border';
 
   @override

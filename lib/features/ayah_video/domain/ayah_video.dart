@@ -5,6 +5,7 @@ import '../../quran_text/domain/ayah_range.dart';
 import 'own_clip.dart';
 import 'video_shape.dart';
 import 'video_sound.dart';
+import 'video_view.dart';
 
 /// What lies behind the ayahs of a video.
 sealed class VideoScene {
@@ -12,7 +13,10 @@ sealed class VideoScene {
 
   /// Reads what [toJson] wrote; null when it is not that.
   static VideoScene? fromJson(Object? json) => switch (json) {
-    {'background': final String id} => OfferedScene(id),
+    {'background': final String id} => OfferedScene(
+      id,
+      view: VideoView.fromJson(json['view']),
+    ),
     {'own': final List<Object?> clips} => _own([
       for (final clip in clips) ?OwnClip.fromJson(clip),
     ]),
@@ -24,25 +28,51 @@ sealed class VideoScene {
 
   /// The scene to keep with a saved video.
   Map<String, Object?> toJson();
+
+  /// Which part is seen of what is shown at [clip], a place among the
+  /// person's own.
+  VideoView viewOf(int clip);
+
+  /// This scene with [view] seen of what is shown at [clip].
+  VideoScene viewed(int clip, VideoView view);
+
+  /// This scene with nothing moved or enlarged.
+  VideoScene get unmoved;
 }
 
 /// One of the app's backgrounds.
 @immutable
 class OfferedScene extends VideoScene {
   /// Creates the scene of the background with id [id].
-  const OfferedScene(this.id);
+  const OfferedScene(this.id, {this.view = const VideoView()});
 
   /// The background.
   final String id;
 
-  @override
-  Map<String, Object?> toJson() => {'background': id};
+  /// Which part of it is seen.
+  final VideoView view;
 
   @override
-  bool operator ==(Object other) => other is OfferedScene && other.id == id;
+  VideoView viewOf(int clip) => view;
 
   @override
-  int get hashCode => id.hashCode;
+  OfferedScene get unmoved => OfferedScene(id);
+
+  @override
+  OfferedScene viewed(int clip, VideoView view) => OfferedScene(id, view: view);
+
+  @override
+  Map<String, Object?> toJson() => {
+    'background': id,
+    if (!view.isSet) 'view': view.toJson(),
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is OfferedScene && other.id == id && other.view == view;
+
+  @override
+  int get hashCode => Object.hash(id, view);
 }
 
 /// Pictures and films of the person's own, one after the other, and round
@@ -68,6 +98,18 @@ class OwnScene extends VideoScene {
     }
     return clips.length - 1;
   }
+
+  @override
+  VideoView viewOf(int clip) => clips[clip.clamp(0, clips.length - 1)].view;
+
+  @override
+  OwnScene get unmoved =>
+      OwnScene([for (final own in clips) own.viewed(const VideoView())]);
+
+  @override
+  OwnScene viewed(int clip, VideoView view) => OwnScene([
+    for (final (i, own) in clips.indexed) i == clip ? own.viewed(view) : own,
+  ]);
 
   @override
   Map<String, Object?> toJson() => {
@@ -242,6 +284,7 @@ class AyahVideoDesign {
 
   /// This design looking as the app sets a video.
   AyahVideoDesign asSet() => copyWith(
+    scene: scene.unmoved,
     ink: VideoInk.white,
     textScale: 1,
     shade: 1,

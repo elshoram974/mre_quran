@@ -4314,6 +4314,8 @@
   "videoColourStrength": "Strength",
   "videoColourLight": "Lightness",
   "videoWordsPlace": "Place of the words",
+  "videoMoveHint": "Drag the picture above to move it, and pinch to enlarge it.",
+  "videoZoom": "Zoom",
   "videoInner": "Picture size inside the border",
   "videoLookReset": "Back to the original look",
   "videoFitsAyahs": "Ayahs that suit it",

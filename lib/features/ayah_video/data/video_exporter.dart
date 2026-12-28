@@ -8,6 +8,7 @@ import '../domain/video_motion.dart';
 import '../domain/video_shape.dart';
 import '../domain/video_sound.dart';
 import '../domain/video_timeline.dart';
+import '../domain/video_view.dart';
 
 /// A line of the ayahs as a picture, for the phone to lay over the
 /// background: where its picture stands, when it goes, and its letters, five
@@ -23,7 +24,13 @@ typedef VideoLinePicture = ({
 
 /// A picture, or a film from [startMs] to [endMs]; an [endMs] of 0 is all of
 /// it. A picture stays from the one to the other.
-typedef SceneClip = ({String path, bool isImage, int startMs, int endMs});
+typedef SceneClip = ({
+  String path,
+  bool isImage,
+  int startMs,
+  int endMs,
+  VideoView view,
+});
 
 /// Where an open film is, and whether it is playing or over.
 typedef VideoState = ({int ms, int totalMs, bool playing, bool ended});
@@ -183,6 +190,9 @@ class PlatformVideoExporter implements VideoExporter {
               'isImage': scene.isImage,
               'startMs': scene.startMs,
               'endMs': scene.endMs,
+              'zoom': scene.view.zoom,
+              'x': scene.view.x,
+              'y': scene.view.y,
             },
         ],
         'still': job.still,

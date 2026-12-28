@@ -40,6 +40,15 @@ private struct AyahVideo {
     let isImage: Bool
     let startMs: Double
     let endMs: Double
+    let view: View
+  }
+
+  /// Which part of a picture or film is seen (`VideoView`): `zoom` times as large, leaning from the left or the top
+  /// (-1) to the right or the bottom (1) of what does not fit.
+  struct View {
+    var zoom: CGFloat = 1
+    var x: CGFloat = 0
+    var y: CGFloat = 0
   }
 
   struct Voice {
@@ -89,7 +98,10 @@ private struct AyahVideo {
       guard let path = scene["path"] as? String, let isImage = scene["isImage"] as? Bool,
         let startMs = number("startMs", scene), let endMs = number("endMs", scene)
       else { return nil }
-      return Scene(path: path, isImage: isImage, startMs: startMs, endMs: endMs)
+      let view = View(
+        zoom: CGFloat(number("zoom", scene) ?? 1), x: CGFloat(number("x", scene) ?? 0),
+        y: CGFloat(number("y", scene) ?? 0))
+      return Scene(path: path, isImage: isImage, startMs: startMs, endMs: endMs, view: view)
     }
     self.still = still
     self.settleMs = settleMs
@@ -408,12 +420,13 @@ final class AyahVideoChannel: NSObject {
       uniqueKeysWithValues: try video.scenes.enumerated().filter { $0.element.isImage }.map { index, scene in
         guard let image = CIImage(contentsOf: URL(fileURLWithPath: scene.path), options: [.applyOrientationProperty: true])
         else { throw failure }
-        return (index, framed(frame, image, video.border))
+        return (index, framed(frame, image, video.border, scene.view))
       })
     let layout = AVMutableVideoComposition(asset: composition) { request in
       let seconds = request.compositionTime
       let turn = turns.first { $0.range.containsTime(seconds) } ?? turns[turns.count - 1]
-      let behind = pictures[turn.scene] ?? framed(frame, upright(request.sourceImage, turn.turn), video.border)
+      let behind = pictures[turn.scene] ?? framed(
+        frame, upright(request.sourceImage, turn.turn), video.border, video.scenes[turn.scene].view)
       let now = seconds.seconds * 1000
       let whole = overlay.image(at: now)?.composited(over: behind) ?? behind
       request.finish(with: whole.cropped(to: frame), context: nil)
@@ -447,8 +460,10 @@ final class AyahVideoChannel: NSObject {
   }
 
   /// `image` in a video as large as `frame`, with `border` around it.
-  private static func framed(_ frame: CGRect, _ image: CIImage, _ border: AyahVideo.Border?) -> CIImage {
-    guard let border else { return filling(frame, with: image) }
+  private static func framed(
+    _ frame: CGRect, _ image: CIImage, _ border: AyahVideo.Border?, _ view: AyahVideo.View
+  ) -> CIImage {
+    guard let border else { return filling(frame, with: image, view) }
     let short = min(frame.width, frame.height)
     let around: CIImage
     if let colour = border.colour {
@@ -460,12 +475,7 @@ final class AyahVideoChannel: NSObject {
           .applyingGaussianBlur(sigma: Double(border.blur * short / 2)).cropped(to: frame))
     }
     if border.whole {
-      let extent = image.extent
-      let scale = min(frame.width / extent.width, frame.height / extent.height)
-      return image.transformed(by: CGAffineTransform(translationX: -extent.midX, y: -extent.midY))
-        .transformed(by: CGAffineTransform(scaleX: scale, y: scale))
-        .transformed(by: CGAffineTransform(translationX: frame.midX, y: frame.midY))
-        .composited(over: around).cropped(to: frame)
+      return placed(frame, image, view, whole: true).composited(over: around).cropped(to: frame)
     }
     let room = frame.insetBy(dx: frame.width * (1 - border.inner) / 2, dy: frame.height * (1 - border.inner) / 2)
     let corners = CIFilter(
@@ -474,21 +484,33 @@ final class AyahVideoChannel: NSObject {
         "inputExtent": CIVector(cgRect: room), "inputRadius": border.corner * short,
         "inputColor": CIColor(red: 1, green: 1, blue: 1),
       ])?.outputImage
-    let inside = filling(room, with: image)
+    let inside = filling(room, with: image, view)
     guard let corners else { return inside.composited(over: around) }
     return inside.applyingFilter(
       "CIBlendWithMask", parameters: ["inputBackgroundImage": around, "inputMaskImage": corners]
     ).cropped(to: frame)
   }
 
-  /// `image` as large as fills `frame`, from its middle.
-  private static func filling(_ frame: CGRect, with image: CIImage) -> CIImage {
+  /// `image` as large as fills `frame`, `view` of it seen.
+  private static func filling(
+    _ frame: CGRect, with image: CIImage, _ view: AyahVideo.View = AyahVideo.View()
+  ) -> CIImage {
+    return placed(frame, image, view, whole: false).cropped(to: frame)
+  }
+
+  /// `image` where `view` puts it in `room`, filling it or, `whole`, all of it in it.
+  private static func placed(_ room: CGRect, _ image: CIImage, _ view: AyahVideo.View, whole: Bool) -> CIImage {
     let extent = image.extent
-    let scale = max(frame.width / extent.width, frame.height / extent.height)
-    let moved = image.transformed(by: CGAffineTransform(translationX: -extent.midX, y: -extent.midY))
+    let across = room.width / extent.width
+    let down = room.height / extent.height
+    let scale = (whole ? min(across, down) : max(across, down)) * view.zoom
+    // Core Image counts up from the bottom.
+    let middle = CGPoint(
+      x: room.midX + view.x * (room.width - extent.width * scale) / 2,
+      y: room.midY - view.y * (room.height - extent.height * scale) / 2)
+    return image.transformed(by: CGAffineTransform(translationX: -extent.midX, y: -extent.midY))
       .transformed(by: CGAffineTransform(scaleX: scale, y: scale))
-      .transformed(by: CGAffineTransform(translationX: frame.midX, y: frame.midY))
-    return moved.cropped(to: frame)
+      .transformed(by: CGAffineTransform(translationX: middle.x, y: middle.y))
   }
 
   /// Puts the video at `path` in the photo library, asking only to add to it.

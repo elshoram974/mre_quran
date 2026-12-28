@@ -6607,7 +6607,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'paper': 'ورقي',
       'green': 'أخضر',
       'night': 'كحلي',
-      'custom': 'لون تاني',
+      'custom': 'لون آخر',
       'other': '',
     });
     return '$_temp0';
@@ -6624,6 +6624,13 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get videoWordsPlace => 'مكان الكلام';
+
+  @override
+  String get videoMoveHint =>
+      'اسحب الصورة أعلاه لتحريكها، وباعد بين إصبعين عليها لتكبيرها.';
+
+  @override
+  String get videoZoom => 'التكبير';
 
   @override
   String get videoInner => 'حجم الصورة داخل الإطار';

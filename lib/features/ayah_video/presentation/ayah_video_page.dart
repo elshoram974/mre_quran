@@ -115,7 +115,9 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
   /// the person's clips.
   List<SceneClip> _scenes(VideoScene scene, String film, int totalMs) =>
       switch (scene) {
-        OfferedScene() => [(path: film, isImage: false, startMs: 0, endMs: 0)],
+        OfferedScene(:final view) => [
+          (path: film, isImage: false, startMs: 0, endMs: 0, view: view),
+        ],
         OwnScene(:final clips) => [
           for (final clip in clips)
             (
@@ -126,6 +128,7 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
                   // The only picture stays all along.
                   ? (clips.length == 1 ? totalMs : clip.ms)
                   : (clip.isCut ? clip.endMs : 0),
+              view: clip.view,
             ),
         ],
       };
@@ -246,6 +249,9 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
       waiting: timeline.isLoading || film.isLoading,
       making: making != null,
       framing: design.framing,
+      onView: (clip, view) => ref
+          .read(videoEditorProvider(widget.start).notifier)
+          .change((d) => d.copyWith(scene: d.scene.viewed(clip, view))),
       full: _full,
       onFull: () => setState(() => _full = !_full),
     );
@@ -507,7 +513,7 @@ class _ArtPictures implements VideoPictures {
   @override
   Future<Uint8List> cover() async {
     final behind = await _behind();
-    final cover = await art.coverImage(behind);
+    final cover = await art.coverImage(behind, scene.viewOf(0));
     behind?.dispose();
     return cover;
   }

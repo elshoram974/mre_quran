@@ -20,6 +20,7 @@ import '../data/video_exporter.dart';
 import '../domain/ayah_video.dart';
 import '../domain/own_clip.dart';
 import '../domain/video_shape.dart';
+import '../domain/video_view.dart';
 import 'video_film.dart';
 import 'video_art.dart';
 import 'video_framed.dart';
@@ -37,6 +38,7 @@ class VideoPreview extends ConsumerStatefulWidget {
     required this.waiting,
     required this.making,
     required this.framing,
+    required this.onView,
     required this.full,
     required this.onFull,
   });
@@ -62,6 +64,10 @@ class VideoPreview extends ConsumerStatefulWidget {
 
   /// The shape of the video, and how its background stands in it.
   final VideoFraming framing;
+
+  /// Keeps the part seen of what is behind, moved or enlarged by hand, of
+  /// the person's own clip it is (0 for one of the app's backgrounds).
+  final void Function(int clip, VideoView view) onView;
 
   /// Whether it has the whole screen, and what gives or takes it.
   final bool full;
@@ -90,6 +96,27 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
 
   /// Which of the person's own clips is shown.
   int _clip = 0;
+
+  /// The part seen while fingers are on the video, and as they came down.
+  VideoView? _moved;
+  double _zoomFrom = 1;
+
+  /// The picture or film behind, as it is laid out sharp.
+  final GlobalKey _seen = GlobalKey();
+
+  VideoView get _view => _moved ?? widget.scene.viewOf(_clip);
+
+  /// What is opened for [scene] now: its file and the part of it played.
+  (String?, int, int) _source(VideoScene scene, String? film) {
+    if (scene case OwnScene(:final clips)) {
+      final own = clips[math.min(_clip, clips.length - 1)];
+      return own.isImage
+          ? (null, 0, 0)
+          : (own.path, own.isCut ? own.startMs : 0, own.isCut ? own.endMs : 0);
+    }
+    return (film, 0, 0);
+  }
+
   bool _playing = false;
 
   /// Whether it was ever played or moved: until then it stands at a moment
@@ -123,6 +150,7 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
     final clip = scene is OwnScene && _begun ? scene.indexAt(_now.value) : 0;
     if (clip == _clip) return;
     _clip = clip;
+    _moved = null;
     _open();
   }
 
@@ -144,8 +172,9 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
       final scene = widget.scene;
       _clip = scene is OwnScene && _begun ? scene.indexAt(_now.value) : 0;
     }
-    if (old.scene != widget.scene ||
-        old.film != widget.film ||
+    // Not for what only moves it: the decoder would be closed and opened at
+    // every step.
+    if (_source(old.scene, old.film) != _source(widget.scene, widget.film) ||
         old.making != widget.making) {
       _open();
     }
@@ -189,8 +218,7 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
 
   Future<void> _open() async {
     final asked = ++_asked;
-    final own = _own;
-    final film = own == null ? widget.film : (own.isImage ? null : own.path);
+    final (film, startMs, endMs) = _source(widget.scene, widget.film);
     // The last texture is closed as the next opens.
     final last = _loop;
     setState(() => _loop = null);
@@ -200,11 +228,7 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
     }
     VideoLoop? loop;
     try {
-      loop = await _exporter.openLoop(
-        film,
-        startMs: own != null && own.isCut ? own.startMs : 0,
-        endMs: own != null && own.isCut ? own.endMs : 0,
-      );
+      loop = await _exporter.openLoop(film, startMs: startMs, endMs: endMs);
     } on VideoExportException {
       // The still stays where the film would move.
     }
@@ -213,6 +237,47 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
     } else if (loop != null) {
       _exporter.closeLoop(loop.texture).ignore();
     }
+  }
+
+  void _grab(ScaleStartDetails _) => _zoomFrom = _view.zoom;
+
+  /// Moves what is behind with the fingers, and enlarges it between them.
+  void _drag(ScaleUpdateDetails details, Size canvas) {
+    final was = _view;
+    final zoom = (_zoomFrom * details.scale).clamp(1.0, VideoView.most);
+    final loop = _loop;
+    final box = _seen.currentContext?.findRenderObject();
+    final source = loop != null
+        ? Size(loop.width, loop.height)
+        : (box is RenderBox && box.hasSize ? box.size : Size.zero);
+    if (source.isEmpty) return;
+    final framing = widget.framing;
+    final room = framing.border == VideoBorder.whole
+        ? Offset.zero & canvas
+        : framedRoom(canvas, framing).outerRect;
+    final shown = placedIn(
+      room,
+      source,
+      framing.border == VideoBorder.whole ? BoxFit.contain : BoxFit.cover,
+      VideoView(zoom: zoom),
+    ).size;
+    // How far what does not fit, or what is left free, lets it go.
+    double lean(double at, double by, double spare) =>
+        spare.abs() < 1 ? at : at + 2 * by / spare;
+    setState(
+      () => _moved = VideoView(
+        zoom: zoom,
+        x: lean(was.x, details.focalPointDelta.dx, room.width - shown.width),
+        y: lean(was.y, details.focalPointDelta.dy, room.height - shown.height),
+      ).kept,
+    );
+  }
+
+  void _drop(ScaleEndDetails _) {
+    final view = _moved;
+    if (view == null) return;
+    widget.onView(_clip, view);
+    setState(() => _moved = null);
   }
 
   Future<void> _toggle() async {
@@ -254,6 +319,8 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
                     ExcludeSemantics(
                       child: VideoFramed(
                         framing: widget.framing,
+                        view: _view,
+                        measure: _seen,
                         child: switch (_own) {
                           final OwnClip clip => VideoClipStill(clip),
                           null => VideoSceneStill(widget.scene),
@@ -263,6 +330,7 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
                     if (loop != null)
                       VideoFramed(
                         framing: widget.framing,
+                        view: _view,
                         child: VideoFilm(loop),
                       ),
                     if (art != null)
@@ -273,13 +341,21 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
                           child: CustomPaint(painter: _ArtPainter(art, _now)),
                         ),
                       ),
-                    // With the whole screen, anywhere on it plays and pauses.
-                    if (widget.full && ready)
-                      GestureDetector(
+                    // A finger moves what is behind and two enlarge it; with
+                    // the whole screen, a tap also plays and pauses.
+                    LayoutBuilder(
+                      builder: (context, canvas) => GestureDetector(
+                        key: const ValueKey('videoMove'),
                         behavior: HitTestBehavior.opaque,
                         excludeFromSemantics: true,
-                        onTap: _toggle,
+                        onTap: widget.full && ready ? _toggle : null,
+                        onScaleStart: widget.making ? null : _grab,
+                        onScaleUpdate: widget.making
+                            ? null
+                            : (details) => _drag(details, canvas.biggest),
+                        onScaleEnd: widget.making ? null : _drop,
                       ),
+                    ),
                     if (widget.waiting)
                       const AppLate(
                         child: Center(child: CircularProgressIndicator()),

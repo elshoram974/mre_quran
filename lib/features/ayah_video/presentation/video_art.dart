@@ -10,6 +10,7 @@ import '../domain/video_motion.dart';
 import '../domain/video_screens.dart';
 import '../domain/video_shape.dart';
 import '../domain/video_timeline.dart';
+import '../domain/video_view.dart';
 import 'video_framed.dart';
 
 /// A letter's place in its line, and when it starts to come down.
@@ -433,15 +434,17 @@ class VideoArt {
   }
 
   /// The video at [restMs] over [behind], half as large, as a PNG.
-  Future<Uint8List> coverImage(ui.Image? behind) =>
-      _png(Size(_width / 2, _height / 2), (canvas) {
-        final frame = Rect.fromLTWH(0, 0, _width / 2, _height / 2);
-        canvas.drawRect(frame, Paint()..color = AppPalette.videoShade);
-        if (behind != null) {
-          paintFramed(canvas, frame.size, behind, framing);
-        }
-        paint(canvas, frame.size, restMs);
-      });
+  Future<Uint8List> coverImage(
+    ui.Image? behind, [
+    VideoView view = const VideoView(),
+  ]) => _png(Size(_width / 2, _height / 2), (canvas) {
+    final frame = Rect.fromLTWH(0, 0, _width / 2, _height / 2);
+    canvas.drawRect(frame, Paint()..color = AppPalette.videoShade);
+    if (behind != null) {
+      paintFramed(canvas, frame.size, behind, framing, view);
+    }
+    paint(canvas, frame.size, restMs);
+  });
 
   /// The same drawing laid out apart, for work that goes on when this one is
   /// let go of.

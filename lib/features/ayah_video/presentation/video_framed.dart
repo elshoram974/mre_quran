@@ -1,9 +1,11 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_palette.dart';
 import '../domain/video_shape.dart';
+import '../domain/video_view.dart';
 
 /// The colour of a border; null when it has none of its own. [own] is the
 /// ARGB number of a border of one's own colour.
@@ -43,26 +45,62 @@ ui.ImageFilter _glass(Size size) {
 
 final Color _dim = AppPalette.videoShade.withValues(alpha: VideoFrames.dim);
 
+/// Which way [view] leans, as the picture's own sides.
+Alignment _towards(VideoView view) => Alignment(view.x, view.y);
+
 /// Shows [child], which is laid out at its own size, in a video of [framing]
-/// as the phone's own code will lay it.
+/// as the phone's own code will lay it, [view] of it seen.
 class VideoFramed extends StatelessWidget {
   /// Frames [child].
-  const VideoFramed({super.key, required this.framing, required this.child});
+  const VideoFramed({
+    super.key,
+    required this.framing,
+    required this.child,
+    this.view = const VideoView(),
+    this.measure,
+  });
 
   /// How it stands in the video.
   final VideoFraming framing;
 
+  /// Which part of it is seen.
+  final VideoView view;
+
+  /// Put on [child] where it is seen sharp, so its own size can be read.
+  final GlobalKey? measure;
+
   /// A picture or a film.
   final Widget child;
 
+  /// [child] filling what it is given, or all of it seen with [BoxFit.contain],
+  /// as much larger as [view] says and leaning its way.
+  Widget _placed(BoxFit fit, Widget child) => ClipRect(
+    child: LayoutBuilder(
+      builder: (context, room) {
+        final size = room.biggest * view.zoom;
+        return OverflowBox(
+          alignment: _towards(view),
+          minWidth: size.width,
+          maxWidth: size.width,
+          minHeight: size.height,
+          maxHeight: size.height,
+          child: FittedBox(
+            fit: fit,
+            alignment: _towards(view),
+            clipBehavior: Clip.hardEdge,
+            child: child,
+          ),
+        );
+      },
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
-    final filling = FittedBox(
-      fit: BoxFit.cover,
-      clipBehavior: Clip.hardEdge,
-      child: child,
-    );
-    if (framing.border == VideoBorder.none) return filling;
+    final seen = measure == null
+        ? child
+        : KeyedSubtree(key: measure, child: child);
+    if (framing.border == VideoBorder.none) return _placed(BoxFit.cover, seen);
     final colour = borderColour(framing.border, framing.colour);
     return LayoutBuilder(
       builder: (context, room) => Stack(
@@ -71,10 +109,15 @@ class VideoFramed extends StatelessWidget {
           if (colour != null)
             ColoredBox(color: colour)
           else ...[
+            // Behind the glass, all of it whatever is seen in front.
             ClipRect(
               child: ImageFiltered(
                 imageFilter: _glass(room.biggest),
-                child: filling,
+                child: FittedBox(
+                  fit: BoxFit.cover,
+                  clipBehavior: Clip.hardEdge,
+                  child: child,
+                ),
               ),
             ),
             ColoredBox(color: _dim),
@@ -85,12 +128,12 @@ class VideoFramed extends StatelessWidget {
               child: Center(
                 child: SizedBox.fromSize(
                   size: room.biggest * framing.inner,
-                  child: filling,
+                  child: _placed(BoxFit.cover, seen),
                 ),
               ),
             )
           else
-            FittedBox(child: child),
+            _placed(BoxFit.contain, seen),
         ],
       ),
     );
@@ -109,17 +152,39 @@ class _Room extends CustomClipper<RRect> {
   bool shouldReclip(_Room old) => old.framing != framing;
 }
 
+/// Where a picture [source] large stands in [room], as [VideoFramed] places it.
+Rect placedIn(Rect room, Size source, BoxFit fit, VideoView view) {
+  final across = room.width / source.width, down = room.height / source.height;
+  final scale =
+      (fit == BoxFit.contain
+          ? math.min(across, down)
+          : math.max(across, down)) *
+      view.zoom;
+  final size = source * scale;
+  return Offset(
+        room.left + (room.width - size.width) * (1 + view.x) / 2,
+        room.top + (room.height - size.height) * (1 + view.y) / 2,
+      ) &
+      size;
+}
+
 /// Paints [image] on [canvas], [size] large, as [VideoFramed] shows it.
 void paintFramed(
   Canvas canvas,
   Size size,
   ui.Image image,
-  VideoFraming framing,
-) {
+  VideoFraming framing, [
+  VideoView view = const VideoView(),
+]) {
   final room = Offset.zero & size;
+  final source = Size(image.width.toDouble(), image.height.toDouble());
   final colour = borderColour(framing.border, framing.colour);
-  void draw(Rect rect, BoxFit fit) =>
-      paintImage(canvas: canvas, rect: rect, image: image, fit: fit);
+  void draw(Rect room, BoxFit fit, VideoView view) => canvas.drawImageRect(
+    image,
+    Offset.zero & source,
+    placedIn(room, source, fit, view),
+    Paint()..filterQuality = FilterQuality.medium,
+  );
   canvas
     ..save()
     ..clipRect(room);
@@ -127,7 +192,7 @@ void paintFramed(
     canvas.drawColor(colour, BlendMode.srcOver);
   } else if (framing.border != VideoBorder.none) {
     canvas.saveLayer(room, Paint()..imageFilter = _glass(size));
-    draw(room, BoxFit.cover);
+    draw(room, BoxFit.cover, const VideoView());
     canvas
       ..restore()
       ..drawColor(_dim, BlendMode.srcOver);
@@ -137,6 +202,7 @@ void paintFramed(
   draw(
     inner.outerRect,
     framing.border == VideoBorder.whole ? BoxFit.contain : BoxFit.cover,
+    view,
   );
   canvas.restore();
 }

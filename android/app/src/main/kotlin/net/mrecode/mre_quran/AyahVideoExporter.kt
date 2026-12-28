@@ -48,7 +48,9 @@ class VideoLine(val picture: String, val left: Float, val top: Float, val endMs:
 class VideoVoicePart(val path: String, val startMs: Long, val endMs: Long)
 
 /** What is behind for a while: a picture, or a film from [startMs] to [endMs], where 0 is its end. */
-class VideoScene(val path: String, val isImage: Boolean, val startMs: Long, val endMs: Long)
+class VideoScene(
+    val path: String, val isImage: Boolean, val startMs: Long, val endMs: Long, val view: VideoView,
+)
 
 /** The sound of nature under the voices: what it is multiplied by, and how long it takes to come in and to go. */
 class VideoSound(val path: String, val gain: Double, val fadeMs: Double)
@@ -75,6 +77,7 @@ class AyahVideo(
                     VideoScene(
                         it["path"] as String, it["isImage"] as Boolean, number(it, "startMs").toLong(),
                         number(it, "endMs").toLong(),
+                        VideoView(number(it, "zoom").toFloat(), number(it, "x").toFloat(), number(it, "y").toFloat()),
                     )
                 },
                 still = map["still"] as String,
@@ -223,11 +226,19 @@ class AyahVideoExporter(private val context: Context) {
     /** Makes [video]; [done] gets null, or what went wrong. */
     fun export(video: AyahVideo, progress: (Int) -> Unit, done: (ExportException?) -> Unit) {
         cancel()
-        val fit: Effect = video.border?.let { VideoBorderEffect(video.width, video.height, it) }
-            ?: Presentation.createForWidthAndHeight(video.width, video.height, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
         // The Transformer lays nothing but a size over the whole composition, so the words are laid on every scene, by one
         // overlay: its times run on from scene to scene.
-        val effects = Effects(emptyList(), listOf(fit, OverlayEffect(ImmutableList.of(AyahOverlay(video)))))
+        val words = OverlayEffect(ImmutableList.of(AyahOverlay(video)))
+        fun effects(view: VideoView): Effects {
+            val border = video.border
+                ?: VideoBorder(whole = false, colour = 0, inner = 1f, corner = 0f, blur = 0f, dim = 0f)
+                    .takeUnless { view.isSet }
+            val fit: Effect = border?.let { VideoBorderEffect(video.width, video.height, it, view) }
+                ?: Presentation.createForWidthAndHeight(
+                    video.width, video.height, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP,
+                )
+            return Effects(emptyList(), listOf(fit, words))
+        }
         val scenes = rounds(video.scenes, video.totalMs).map { (scene, startMs, length) ->
             val shown = MediaItem.Builder().setUri(Uri.fromFile(File(scene.path)))
             if (scene.isImage) {
@@ -235,7 +246,7 @@ class AyahVideoExporter(private val context: Context) {
             } else {
                 shown.setClippingConfiguration(clip(startMs, startMs + length))
             }
-            EditedMediaItem.Builder(shown.build()).setRemoveAudio(true).setEffects(effects)
+            EditedMediaItem.Builder(shown.build()).setRemoveAudio(true).setEffects(effects(scene.view))
                 // A picture has no length of its own: the Transformer refuses one without it here too.
                 .apply { if (scene.isImage) setDurationUs(length * 1000).setFrameRate(FRAME_RATE) }.build()
         }

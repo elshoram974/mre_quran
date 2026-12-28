@@ -1,5 +1,7 @@
 import 'package:meta/meta.dart';
 
+import 'video_view.dart';
+
 /// A picture or a stretch of a film of the person's own.
 @immutable
 class OwnClip {
@@ -9,21 +11,26 @@ class OwnClip {
     required this.lengthMs,
     this.startMs = 0,
     int? endMs,
+    this.view = const VideoView(),
   }) : isImage = false,
        endMs = endMs ?? lengthMs;
 
   /// Creates a picture shown for [ms].
-  const OwnClip.picture(this.path, {int ms = pictureMs})
-    : isImage = true,
-      lengthMs = 0,
-      startMs = 0,
-      endMs = ms;
+  const OwnClip.picture(
+    this.path, {
+    int ms = pictureMs,
+    this.view = const VideoView(),
+  }) : isImage = true,
+       lengthMs = 0,
+       startMs = 0,
+       endMs = ms;
 
   /// Reads what [toJson] wrote; null when it is not that.
   static OwnClip? fromJson(Object? json) => switch (json) {
     {'picture': final String path, 'ms': final int ms} => OwnClip.picture(
       path,
       ms: ms,
+      view: VideoView.fromJson(json['view']),
     ),
     {
       'film': final String path,
@@ -31,7 +38,13 @@ class OwnClip {
       'start': final int start,
       'end': final int end,
     } =>
-      OwnClip.film(path, lengthMs: length, startMs: start, endMs: end),
+      OwnClip.film(
+        path,
+        lengthMs: length,
+        startMs: start,
+        endMs: end,
+        view: VideoView.fromJson(json['view']),
+      ),
     _ => null,
   };
 
@@ -68,19 +81,49 @@ class OwnClip {
   /// Whether some of the film is left out.
   bool get isCut => !isImage && (startMs > 0 || endMs < lengthMs);
 
+  /// Which part of it is seen.
+  final VideoView view;
+
+  OwnClip _with({String? path, int? startMs, int? endMs, VideoView? view}) =>
+      isImage
+      ? OwnClip.picture(
+          path ?? this.path,
+          ms: endMs ?? this.endMs,
+          view: view ?? this.view,
+        )
+      : OwnClip.film(
+          path ?? this.path,
+          lengthMs: lengthMs,
+          startMs: startMs ?? this.startMs,
+          endMs: endMs ?? this.endMs,
+          view: view ?? this.view,
+        );
+
   /// The same clip in the file at [path].
-  OwnClip at(String path) => isImage
-      ? OwnClip.picture(path, ms: endMs)
-      : OwnClip.film(path, lengthMs: lengthMs, startMs: startMs, endMs: endMs);
+  OwnClip at(String path) => _with(path: path);
 
   /// The film cut to [startMs] and [endMs].
-  OwnClip cut(int startMs, int endMs) =>
-      OwnClip.film(path, lengthMs: lengthMs, startMs: startMs, endMs: endMs);
+  OwnClip cut(int startMs, int endMs) => _with(startMs: startMs, endMs: endMs);
+
+  /// The picture shown for [ms].
+  OwnClip staying(int ms) => _with(endMs: ms);
+
+  /// The same clip with [view] of it seen.
+  OwnClip viewed(VideoView view) => _with(view: view);
 
   /// What [fromJson] reads.
-  Map<String, Object?> toJson() => isImage
-      ? {'picture': path, 'ms': endMs}
-      : {'film': path, 'length': lengthMs, 'start': startMs, 'end': endMs};
+  Map<String, Object?> toJson() => {
+    if (isImage) ...{
+      'picture': path,
+      'ms': endMs,
+    } else ...{
+      'film': path,
+      'length': lengthMs,
+      'start': startMs,
+      'end': endMs,
+    },
+    if (!view.isSet) 'view': view.toJson(),
+  };
 
   @override
   bool operator ==(Object other) =>
@@ -89,8 +132,10 @@ class OwnClip {
       other.isImage == isImage &&
       other.lengthMs == lengthMs &&
       other.startMs == startMs &&
-      other.endMs == endMs;
+      other.endMs == endMs &&
+      other.view == view;
 
   @override
-  int get hashCode => Object.hash(path, isImage, lengthMs, startMs, endMs);
+  int get hashCode =>
+      Object.hash(path, isImage, lengthMs, startMs, endMs, view);
 }

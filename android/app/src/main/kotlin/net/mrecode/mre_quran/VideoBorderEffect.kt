@@ -20,9 +20,19 @@ class VideoBorder(
     val whole: Boolean, val colour: Int?, val inner: Float, val corner: Float, val blur: Float, val dim: Float,
 )
 
-/** Brings each frame to [width] by [height] with [border] around it. */
+/**
+ * Which part of a picture or film is seen (`VideoView`): [zoom] times as large, leaning from the left or the top (-1)
+ * to the right or the bottom (1) of what does not fit.
+ */
+class VideoView(val zoom: Float, val x: Float, val y: Float) {
+    val isSet: Boolean get() = zoom == 1f && x == 0f && y == 0f
+}
+
+/** Brings each frame to [width] by [height] with [border] around it, [view] of it seen. */
 @OptIn(UnstableApi::class)
-class VideoBorderEffect(private val width: Int, private val height: Int, private val border: VideoBorder) : GlEffect {
+class VideoBorderEffect(
+    private val width: Int, private val height: Int, private val border: VideoBorder, private val view: VideoView,
+) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr)
 
     private inner class Program(useHdr: Boolean) : BaseGlShaderProgram(useHdr, /* texturePoolCapacity= */ 1) {
@@ -54,6 +64,9 @@ class VideoBorderEffect(private val width: Int, private val height: Int, private
             program.setFloatUniform("uWhole", if (border.whole) 1f else 0f)
             program.setFloatUniform("uInner", border.inner)
             program.setFloatUniform("uCorner", border.corner * short)
+            program.setFloatUniform("uZoom", view.zoom)
+            // The shader counts up from the bottom.
+            program.setFloatsUniform("uPan", floatArrayOf(view.x, -view.y))
             far?.setFloatUniform("uBlur", border.blur * short)
             far?.setFloatUniform("uDim", border.dim)
             return Size(width, height)
@@ -158,18 +171,24 @@ uniform float uGlass;
 uniform float uWhole;
 uniform float uInner;
 uniform float uCorner;
+uniform float uZoom;
+uniform vec2 uPan;
 
 void main() {
   vec2 at = (vAt - 0.5) * uCanvas;
   vec2 ratio = uCanvas / uSource;
-  float scale = mix(max(ratio.x, ratio.y) * uInner, min(ratio.x, ratio.y), uWhole);
+  float scale = mix(max(ratio.x, ratio.y) * uInner, min(ratio.x, ratio.y), uWhole) * uZoom;
   float corner = uCorner * (1.0 - uWhole);
-  vec2 room = mix(uCanvas * uInner, uSource * scale, uWhole) * 0.5;
-  vec2 past = abs(at) - room + corner;
+  vec2 room = uCanvas * mix(uInner, 1.0, uWhole);
+  vec2 shown = uSource * scale;
+  // Where the middle of the picture is, from the middle of the video.
+  vec2 middle = uPan * (room - shown) * 0.5;
+  // The whole picture ends where it does; a frame stands where it is, whatever is seen in it.
+  vec2 past = abs(at - middle * uWhole) - mix(room, shown, uWhole) * 0.5 + corner;
   float edge = length(max(past, 0.0)) + min(max(past.x, past.y), 0.0) - corner;
   float inside = clamp(0.5 - edge, 0.0, 1.0);
   vec3 around = mix(uColour, texture2D(uFar, vAt).rgb, uGlass);
-  gl_FragColor = vec4(mix(around, fitted(at, scale), inside), 1.0);
+  gl_FragColor = vec4(mix(around, fitted(at - middle, scale), inside), 1.0);
 }
 """
     }

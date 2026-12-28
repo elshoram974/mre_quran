@@ -14,6 +14,7 @@ import '../../settings/application/digits_provider.dart';
 import '../application/video_editor.dart';
 import '../domain/ayah_video.dart';
 import '../domain/video_shape.dart';
+import '../domain/video_view.dart';
 import 'video_colour_picker.dart';
 import 'video_framed.dart';
 
@@ -124,6 +125,32 @@ class _VideoStyleTabState extends ConsumerState<VideoStyleTab> {
               onChanged: (inner) => _change((d) => d.copyWith(inner: inner)),
               onChangeEnd: (inner) => _change((d) => d.copyWith(inner: inner)),
             ),
+          ),
+        const SizedBox(height: AppTokens.spaceMedium),
+        Text(l10n.videoMoveHint, style: Theme.of(context).textTheme.bodySmall),
+        // One of the person's own is enlarged from its own sheet.
+        if (design.scene case OfferedScene(:final view))
+          Row(
+            children: [
+              const Icon(Icons.zoom_out_rounded, size: 20),
+              Expanded(
+                child: Slider.adaptive(
+                  key: const ValueKey('videoZoom'),
+                  value: view.zoom,
+                  min: 1,
+                  max: VideoView.most,
+                  onChanged: (zoom) => _change(
+                    (d) => d.copyWith(
+                      scene: d.scene.viewed(
+                        0,
+                        VideoView(zoom: zoom, x: view.x, y: view.y),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const Icon(Icons.zoom_in_rounded, size: 20),
+            ],
           ),
         const SizedBox(height: AppTokens.spaceLarge),
         MRETextField(

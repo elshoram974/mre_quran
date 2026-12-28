@@ -10813,6 +10813,18 @@ abstract class AppLocalizations {
   /// **'Place of the words'**
   String get videoWordsPlace;
 
+  /// No description provided for @videoMoveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag the picture above to move it, and pinch to enlarge it.'**
+  String get videoMoveHint;
+
+  /// No description provided for @videoZoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom'**
+  String get videoZoom;
+
   /// No description provided for @videoInner.
   ///
   /// In en, this message translates to:

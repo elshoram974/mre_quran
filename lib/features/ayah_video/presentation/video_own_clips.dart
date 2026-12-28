@@ -16,6 +16,7 @@ import '../application/ayah_video_providers.dart';
 import '../data/own_scene_picker.dart';
 import '../domain/ayah_video.dart';
 import '../domain/own_clip.dart';
+import '../domain/video_view.dart';
 import 'video_preview.dart';
 import 'video_words.dart';
 
@@ -305,7 +306,7 @@ class _ClipSheetState extends ConsumerState<_ClipSheet> {
                 onChanged: (ms) => setState(() => _held = RangeValues(0, ms)),
                 onChangeEnd: (ms) {
                   setState(() => _held = null);
-                  _replace(OwnClip.picture(clip.path, ms: ms.round()));
+                  _replace(clip.staying(ms.round()));
                 },
               ),
           ] else ...[
@@ -333,6 +334,18 @@ class _ClipSheetState extends ConsumerState<_ClipSheet> {
               },
             ),
           ],
+          Text(l10n.videoZoom, style: theme.textTheme.titleSmall),
+          Slider.adaptive(
+            key: const ValueKey('videoClipZoom'),
+            value: clip.view.zoom,
+            min: 1,
+            max: VideoView.most,
+            onChanged: (zoom) => _replace(
+              clip.viewed(
+                VideoView(zoom: zoom, x: clip.view.x, y: clip.view.y),
+              ),
+            ),
+          ),
           Row(
             spacing: AppTokens.spaceSmall,
             children: [

@@ -78,6 +78,24 @@ void main() {
       await tester.drag(words, const Offset(60, 0));
       await app.settle(3);
       expect(app.design.wordsPlace, isNot(0));
+      // The background enlarged, then moved by hand; the film is not opened
+      // again for it.
+      final zoom = find.byKey(const ValueKey('videoZoom'));
+      await tester.ensureVisible(zoom);
+      await tester.pump();
+      await tester.drag(zoom, Offset(locale == 'ar' ? -60 : 60, 0));
+      await app.settle(3);
+      final enlarged = app.design.scene.viewOf(0);
+      expect(enlarged.zoom, greaterThan(1));
+      final opened = app.exporter.loops.length;
+      await tester.drag(
+        find.byKey(const ValueKey('videoMove')),
+        const Offset(30, 30),
+      );
+      await app.settle(3);
+      expect(app.design.scene.viewOf(0), isNot(enlarged));
+      expect(app.design.scene.viewOf(0).zoom, enlarged.zoom);
+      expect(app.exporter.loops.length, opened);
       expect(tester.takeException(), isNull);
       expect(AyahVideoDesign.fromJson(app.design.toJson()), app.design);
       await press(find.byKey(const ValueKey('videoLookReset')));
