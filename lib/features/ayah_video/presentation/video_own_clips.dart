@@ -266,6 +266,8 @@ class _ClipSheetState extends ConsumerState<_ClipSheet> {
             height: AppTokens.videoClipHeight,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
+              // As high as the row, however wide the film is.
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: AppTokens.spaceSmall,
               children: [
                 // A film is seen at both ends of what is shown of it.
