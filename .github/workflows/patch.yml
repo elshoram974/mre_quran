@@ -30,6 +30,10 @@ on:
         description: 'Publish even if assets changed. The changed files do NOT reach phones.'
         type: boolean
         default: false
+      allow_native_diffs:
+        description: 'Publish even if native code changed. It does NOT reach phones: only when the Dart works without it.'
+        type: boolean
+        default: false
 
 # `actions: read` is for the checks to find the last run that passed.
 permissions:
@@ -101,6 +105,7 @@ jobs:
           flags=(--release-version "$version" --split-debug-info=build/symbols --no-confirm)
           if [ "${{ inputs.dry_run }}" = "true" ]; then flags+=(--dry-run); fi
           if [ "${{ inputs.allow_asset_diffs }}" = "true" ]; then flags+=(--allow-asset-diffs); fi
+          if [ "${{ inputs.allow_native_diffs }}" = "true" ]; then flags+=(--allow-native-diffs); fi
           shorebird patch android "${flags[@]}"
           echo "Patched $version (dry run: ${{ inputs.dry_run }})." >> "$GITHUB_STEP_SUMMARY"
 
@@ -148,6 +153,7 @@ jobs:
           flags=(--release-version "$version" --split-debug-info=build/symbols --no-confirm --no-codesign)
           if [ "${{ inputs.dry_run }}" = "true" ]; then flags+=(--dry-run); fi
           if [ "${{ inputs.allow_asset_diffs }}" = "true" ]; then flags+=(--allow-asset-diffs); fi
+          if [ "${{ inputs.allow_native_diffs }}" = "true" ]; then flags+=(--allow-native-diffs); fi
           shorebird patch ios "${flags[@]}"
           echo "Patched $version (dry run: ${{ inputs.dry_run }})." >> "$GITHUB_STEP_SUMMARY"
 

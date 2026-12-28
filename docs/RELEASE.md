@@ -188,6 +188,8 @@ Codemagic: artifacts) فتُرفع يدويًا بالأداة نفسها. لم 
 Actions ← «Shorebird Patch» من الفرع الذي فيه الإصلاح. تمر الفحوص أولًا، وتُحفظ رموز الأعطال مع التشغيلة 90 يومًا
 (`patch-symbols-android` و`patch-symbols-ios`)؛ رموز Android تُرفع أيضًا إلى Crashlytics. يصل لكود Dart فقط. أي تغيير في كود أندرويد أو iOS أو
 الملفات المرفقة (ومنها `assets/quran/tafsir/books.json`) أو الصلاحيات يحتاج إصدارًا جديدًا.
+وإن كان الفرع يحمل تغييرًا كهذا وكود Dart يعمل بدونه (يسأل المنصة أولًا ويخفي ما ليس فيها)، فيُنشر الـ patch مع
+`allow_native_diffs` و`allow_asset_diffs`، ولا يصل ذلك التغيير إلا مع الإصدار التالي.
 
 ## انتقال Google Play إلى الإنتاج لاحقًا
 
