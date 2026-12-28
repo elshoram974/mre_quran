@@ -2996,6 +2996,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get playerFollowInMushaf => 'تابِع في المصحف';
 
   @override
+  String get ayahListenFromHere => 'استمع من هنا';
+
+  @override
   String get readerListenAction => 'استمع';
 
   @override

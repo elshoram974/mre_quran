@@ -5067,6 +5067,12 @@ abstract class AppLocalizations {
   /// **'Follow in the Mushaf'**
   String get playerFollowInMushaf;
 
+  /// No description provided for @ayahListenFromHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen from here'**
+  String get ayahListenFromHere;
+
   /// No description provided for @readerListenAction.
   ///
   /// In en, this message translates to:

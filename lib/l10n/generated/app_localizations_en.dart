@@ -3007,6 +3007,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playerFollowInMushaf => 'Follow in the Mushaf';
 
   @override
+  String get ayahListenFromHere => 'Listen from here';
+
+  @override
   String get readerListenAction => 'Listen';
 
   @override

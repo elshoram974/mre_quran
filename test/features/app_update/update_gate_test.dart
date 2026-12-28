@@ -327,6 +327,9 @@ void main() {
     for (final newest in [10, 11]) {
       await publish(newest);
       expect(find.text(l10n.updateAvailableTitle), findsOneWidget);
+      // Updating is what the sheet offers: the main button.
+      expect(find.widgetWithText(FilledButton, l10n.updateNow), findsOneWidget);
+      expect(find.widgetWithText(TextButton, l10n.updateLater), findsOneWidget);
       await tester.tap(find.text(l10n.updateLater));
       await tester.pumpAndSettle();
       await publish(newest);

@@ -9,7 +9,10 @@ import 'app_star.dart';
 abstract final class AppConfirmSheet {
   /// Asks [title] with [message]. Returns true when the person picks
   /// [confirmLabel], false for [cancelLabel], and false when dismissed. A
-  /// [destructive] confirmation is drawn as a caution. When [moot] completes
+  /// [destructive] confirmation is drawn as a caution. When the sheet itself
+  /// offers something ([offers]: an update, a download), saying yes is the main
+  /// button; otherwise staying as things are is, so that a slip of the finger
+  /// loses nothing. When [moot] completes
   /// the question no longer stands, and the sheet closes itself as dismissed.
   static Future<bool> show({
     required BuildContext context,
@@ -19,36 +22,42 @@ abstract final class AppConfirmSheet {
     required String cancelLabel,
     IconData icon = Icons.help_outline_rounded,
     bool destructive = false,
+    bool offers = false,
     Future<void>? moot,
   }) async {
+    assert(!(offers && destructive), 'A loss is never what the sheet offers.');
     final result = await AppSheet.show<bool>(
       context: context,
-      builder: (context) => _Standing(
-        moot: moot,
-        child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(
-            AppTokens.gutterCompact,
-            AppTokens.spaceTiny,
-            AppTokens.gutterCompact,
-            AppTokens.sheetEndPadding,
-          ),
-          child: AppPrompt(
-            icon: icon,
-            tone: destructive ? AppTone.caution : AppTone.accent,
-            title: title,
-            message: message,
-            primary: AppPromptAction(
-              cancelLabel,
-              () => Navigator.of(context).pop(false),
+      builder: (context) {
+        final no = AppPromptAction(
+          cancelLabel,
+          () => Navigator.of(context).pop(false),
+        );
+        final yes = AppPromptAction(
+          confirmLabel,
+          () => Navigator.of(context).pop(true),
+          destructive: destructive,
+        );
+        return _Standing(
+          moot: moot,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(
+              AppTokens.gutterCompact,
+              AppTokens.spaceTiny,
+              AppTokens.gutterCompact,
+              AppTokens.sheetEndPadding,
             ),
-            tertiary: AppPromptAction(
-              confirmLabel,
-              () => Navigator.of(context).pop(true),
-              destructive: destructive,
+            child: AppPrompt(
+              icon: icon,
+              tone: destructive ? AppTone.caution : AppTone.accent,
+              title: title,
+              message: message,
+              primary: offers ? yes : no,
+              tertiary: offers ? no : yes,
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
     return result ?? false;
   }

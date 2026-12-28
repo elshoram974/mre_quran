@@ -171,6 +171,7 @@ Future<void> startDownload(
         ].join('\n'),
         confirmLabel: l10n.dlDownload,
         cancelLabel: l10n.dlCancel,
+        offers: true,
         icon: Icons.download_rounded,
       );
       if (!sure) return;

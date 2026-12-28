@@ -112,6 +112,7 @@ class _UpdateGateState extends ConsumerState<UpdateGate>
       message: l10n.updateAvailableBody,
       confirmLabel: l10n.updateNow,
       cancelLabel: l10n.updateLater,
+      offers: true,
       icon: Icons.system_update_rounded,
     );
     _offering = false;
