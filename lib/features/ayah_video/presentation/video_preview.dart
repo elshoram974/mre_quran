@@ -20,6 +20,7 @@ import '../data/video_exporter.dart';
 import '../domain/ayah_video.dart';
 import '../domain/own_clip.dart';
 import '../domain/video_shape.dart';
+import 'video_film.dart';
 import 'video_art.dart';
 import 'video_framed.dart';
 
@@ -262,11 +263,7 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
                     if (loop != null)
                       VideoFramed(
                         framing: widget.framing,
-                        child: SizedBox(
-                          width: loop.width,
-                          height: loop.height,
-                          child: Texture(textureId: loop.texture),
-                        ),
+                        child: VideoFilm(loop),
                       ),
                     if (art != null)
                       Semantics(

@@ -28,6 +28,7 @@ import '../domain/made_video.dart';
 import '../domain/video_background.dart';
 import '../domain/video_shape.dart';
 import 'made_videos.dart';
+import 'video_film.dart';
 import 'video_preview.dart' show VideoFullButton;
 import 'video_words.dart';
 
@@ -404,11 +405,7 @@ class _Frame extends StatelessWidget {
                       FittedBox(
                         fit: BoxFit.cover,
                         clipBehavior: Clip.hardEdge,
-                        child: SizedBox(
-                          width: film.width,
-                          height: film.height,
-                          child: Texture(textureId: film.texture),
-                        ),
+                        child: VideoFilm(film),
                       ),
                     PositionedDirectional(
                       top: AppTokens.spaceSmall,

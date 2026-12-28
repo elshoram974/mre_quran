@@ -124,9 +124,16 @@ class AyahVideoChannel(
                 val waiting = opening ?: return
                 if (player !== exo || size.width == 0) return
                 opening = null
-                producer.setSize(size.width, size.height)
+                // A film may be kept on its side, with a note of how to turn it: a phone's camera and the Transformer
+                // both do that. Not every surface turns it, so Dart does where this one does not.
+                val turns = if (producer.handlesCropAndRotation()) 0 else (exo.videoFormat?.rotationDegrees ?: 0) / 90
+                if (turns % 2 == 0) producer.setSize(size.width, size.height) else producer.setSize(size.height, size.width)
                 exo.setVideoSurface(producer.surface)
-                waiting.success(mapOf("texture" to producer.id(), "width" to size.width, "height" to size.height))
+                waiting.success(
+                    mapOf(
+                        "texture" to producer.id(), "width" to size.width, "height" to size.height, "turns" to turns,
+                    ),
+                )
             }
 
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {

@@ -52,8 +52,9 @@ typedef VideoJob = ({
   String output,
 });
 
-/// A background playing for the preview.
-typedef VideoLoop = ({int texture, double width, double height});
+/// A film playing in a `Texture`, as large as it is seen; the texture itself is
+/// to be turned [turns] quarters of a circle to stand upright.
+typedef VideoLoop = ({int texture, double width, double height, int turns});
 
 /// How the making of a video ended without one.
 class VideoExportException implements Exception {
@@ -244,6 +245,7 @@ class PlatformVideoExporter implements VideoExporter {
       ))!;
       return (
         texture: opened['texture']! as int,
+        turns: opened['turns'] as int? ?? 0,
         width: (opened['width']! as num).toDouble(),
         height: (opened['height']! as num).toDouble(),
       );
