@@ -10786,8 +10786,32 @@ abstract class AppLocalizations {
   /// No description provided for @videoBorder.
   ///
   /// In en, this message translates to:
-  /// **'{border, select, none{No border} whole{Whole picture} glass{Glass} black{Black} white{White} paper{Paper} green{Green} night{Navy} other{}}'**
+  /// **'{border, select, none{No border} whole{Whole picture} glass{Glass} black{Black} white{White} paper{Paper} green{Green} night{Navy} custom{My colour} other{}}'**
   String videoBorder(String border);
+
+  /// No description provided for @videoColourHue.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour'**
+  String get videoColourHue;
+
+  /// No description provided for @videoColourStrength.
+  ///
+  /// In en, this message translates to:
+  /// **'Strength'**
+  String get videoColourStrength;
+
+  /// No description provided for @videoColourLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Lightness'**
+  String get videoColourLight;
+
+  /// No description provided for @videoWordsPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Place of the words'**
+  String get videoWordsPlace;
 
   /// No description provided for @videoInner.
   ///

@@ -49,16 +49,24 @@ enum VideoBorder {
   green,
 
   /// Dark blue.
-  night;
+  night,
+
+  /// Any colour the person mixes.
+  custom;
 
   /// Whether what is behind is brought into a smaller, rounded frame.
   bool get isFrame => this != none && this != whole;
 }
 
 /// How what is behind the ayahs stands in the video: the video's [shape], what
-/// is around it, and inside a border, how much of the room it takes
-/// ([inner]).
-typedef VideoFraming = ({VideoShape shape, VideoBorder border, double inner});
+/// is around it, inside a border how much of the room it takes ([inner]), and
+/// the ARGB number of a [VideoBorder.custom] border ([colour]).
+typedef VideoFraming = ({
+  VideoShape shape,
+  VideoBorder border,
+  double inner,
+  int colour,
+});
 
 /// The numbers of a border, the same in the preview and the film.
 abstract final class VideoFrames {
@@ -67,6 +75,9 @@ abstract final class VideoFrames {
 
   /// The least and the most it may take.
   static const (double, double) inners = (.75, .95);
+
+  /// The colour a border of one's own starts from, as an ARGB number.
+  static const int colour = 0xFF7A1F3D;
 
   /// How round its corners are, of the video's shorter side.
   static const double corner = .045;

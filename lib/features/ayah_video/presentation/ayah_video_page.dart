@@ -88,6 +88,7 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
       design.textScale,
       design.shade,
       design.framing,
+      design.wordsPlace,
       family,
     );
     if (_artOf == of) return _art!;
@@ -104,6 +105,7 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
       ink: design.ink,
       textScale: design.textScale,
       shade: design.shade,
+      place: design.wordsPlace,
       captionFamily: family,
       framing: design.framing,
     );
@@ -490,7 +492,8 @@ class _ArtPictures implements VideoPictures {
   final VideoScene scene;
 
   @override
-  int? get borderColour => frame.borderColour(art.framing.border)?.toARGB32();
+  int? get borderColour =>
+      frame.borderColour(art.framing.border, art.framing.colour)?.toARGB32();
 
   @override
   Future<Uint8List> stillImage() => art.stillImage();

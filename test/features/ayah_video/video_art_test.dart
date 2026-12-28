@@ -16,7 +16,12 @@ void main() {
 
   final words = 'هُوَ ٱلَّذِي يُرِيكُمُ ٱلۡبَرۡقَ خَوۡفٗا وَطَمَعٗا وَيُنشِئُ ٱلسَّحَابَ ٱلثِّقَالَ\u00A0ﰋ'
       .split(' ');
-  VideoArt art({VideoTimeline? timeline, VideoFraming? framing}) => VideoArt(
+  VideoArt art({
+    VideoTimeline? timeline,
+    VideoFraming? framing,
+    double place = 0,
+  }) => VideoArt(
+    place: place,
     textScale: framing == null ? 1 : AyahVideoDesign.textScales.$2,
     framing:
         framing ??
@@ -24,6 +29,7 @@ void main() {
           shape: VideoShape.tall,
           border: VideoBorder.none,
           inner: VideoFrames.inner,
+          colour: VideoFrames.colour,
         ),
     timeline:
         timeline ??
@@ -78,20 +84,24 @@ void main() {
 
   test('at their largest, words keep inside every shape and border', () async {
     for (final shape in VideoShape.values) {
-      for (final border in VideoBorder.values) {
+      for (final (border, place) in [
+        for (final border in VideoBorder.values)
+          for (final place in const [-1.0, 0.0, 1.0]) (border, place),
+      ]) {
         final framing = (
           shape: shape,
           border: border,
           inner: VideoFrames.inners.$1,
+          colour: VideoFrames.colour,
         );
-        final video = art(framing: framing);
+        final video = art(framing: framing, place: place);
         final room = framedRoom(
           ui.Size(shape.width.toDouble(), shape.height.toDouble()),
           framing,
         );
         await for (final line in video.lineImages()) {
           final cells = line.cells;
-          final why = '$framing';
+          final why = '$framing $place';
           expect(line.top, greaterThanOrEqualTo(room.top - 33), reason: why);
           for (var i = 0; i < cells.length; i += 5) {
             expect(line.left + cells[i], greaterThan(room.left), reason: why);
@@ -103,6 +113,25 @@ void main() {
         expect((still.width, still.height), (shape.width, shape.height));
         video.dispose();
       }
+    }
+  });
+
+  test('the words are moved up and down, and nowhere else', () async {
+    Future<List<(double, double)>> at(double place) async {
+      final video = art(place: place);
+      final lines = [
+        await for (final line in video.lineImages()) (line.left, line.top),
+      ];
+      video.dispose();
+      return lines;
+    }
+
+    final up = await at(-1), set = await at(0), down = await at(1);
+    for (var i = 0; i < set.length; i++) {
+      expect(up[i].$1, set[i].$1);
+      expect(down[i].$1, set[i].$1);
+      expect(up[i].$2, lessThan(set[i].$2));
+      expect(down[i].$2, greaterThan(set[i].$2));
     }
   });
 

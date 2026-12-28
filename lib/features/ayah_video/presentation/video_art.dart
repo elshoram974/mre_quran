@@ -48,6 +48,7 @@ class VideoArt {
     this.ink = VideoInk.white,
     this.textScale = 1,
     this.shade = 1,
+    this.place = 0,
     this.captionFamily,
     this.framing = _filling,
   }) {
@@ -95,6 +96,12 @@ class VideoArt {
       var top = framing.shape == VideoShape.tall
           ? (_height - height) / 2 - 24
           : math.max((_room.top + _captionTop - height) / 2, _room.top);
+      // Towards the top of the room, or down to what is written under them.
+      final moved = place < 0
+          ? top + (_room.top - top) * -place
+          : top + math.max(_captionTop - height - top, 0) * place;
+      _moved += (moved - top) / layout.length;
+      top = moved;
       for (final (i, painter) in painters.indexed) {
         _lines.add((
           words: painter,
@@ -125,6 +132,13 @@ class VideoArt {
   /// How far the background is darkened, 1 as the app sets it.
   final double shade;
 
+  /// Where the words stand: 0 as the app sets them, -1 at the top, 1 right
+  /// above the caption.
+  final double place;
+
+  /// How far [place] moved the words, on the average of the screens.
+  double _moved = 0;
+
   /// The font of the caption; null for the phone's own.
   final String? captionFamily;
 
@@ -140,6 +154,7 @@ class VideoArt {
     shape: VideoShape.tall,
     border: VideoBorder.none,
     inner: VideoFrames.inner,
+    colour: VideoFrames.colour,
   );
 
   static const double _size = 31;
@@ -243,25 +258,29 @@ class VideoArt {
     ];
   }
 
+  /// Where the shade changes: its dark band goes with the words.
+  List<double> _shadeStops() {
+    final stops = framing.shape == VideoShape.tall
+        ? [0.0, .38, .56, .72, .87, 1.0]
+        : [0.0, .2, .5, .62, .8, 1.0];
+    final by = _moved / _height;
+    stops[1] = (stops[1] + by).clamp(.02, stops[3] - .04);
+    stops[2] = (stops[2] + by).clamp(stops[1], stops[3] - .02);
+    return stops;
+  }
+
   /// Paints the shade and the caption.
   void _paintStill(Canvas canvas) {
     // A border keeps its colour.
     canvas.drawRRect(
       _room,
       Paint()
-        ..shader = ui.Gradient.linear(
-          Offset.zero,
-          Offset(0, _height),
-          [
-            for (final opacity in [.12, .42, .42, .22, .5, .12])
-              AppPalette.videoShade.withValues(
-                alpha: (opacity * shade).clamp(0, .9),
-              ),
-          ],
-          framing.shape == VideoShape.tall
-              ? const [0, .38, .56, .72, .87, 1]
-              : const [0, .2, .5, .62, .8, 1],
-        ),
+        ..shader = ui.Gradient.linear(Offset.zero, Offset(0, _height), [
+          for (final opacity in [.12, .42, .42, .22, .5, .12])
+            AppPalette.videoShade.withValues(
+              alpha: (opacity * shade).clamp(0, .9),
+            ),
+        ], _shadeStops()),
     );
     if (framing.border == VideoBorder.glass) {
       // The light on the edge of the glass.
@@ -433,6 +452,7 @@ class VideoArt {
     ink: ink,
     textScale: textScale,
     shade: shade,
+    place: place,
     captionFamily: captionFamily,
     framing: framing,
   );

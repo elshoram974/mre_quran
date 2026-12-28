@@ -121,6 +121,8 @@ class AyahVideoDesign {
     this.shape = VideoShape.tall,
     this.border = VideoBorder.none,
     this.inner = VideoFrames.inner,
+    this.borderColour = VideoFrames.colour,
+    this.wordsPlace = 0,
   });
 
   /// Reads what [toJson] wrote; null when it is not that.
@@ -155,6 +157,8 @@ class AyahVideoDesign {
         border:
             VideoBorder.values.asNameMap()[json['border']] ?? VideoBorder.none,
         inner: (json['inner'] as num?)?.toDouble() ?? VideoFrames.inner,
+        borderColour: json['borderColour'] as int? ?? VideoFrames.colour,
+        wordsPlace: (json['wordsPlace'] as num?)?.toDouble() ?? 0,
         sounds: {
           if (json['sounds'] case final Map<String, Object?> sounds)
             for (final sound in VideoSound.values)
@@ -219,8 +223,16 @@ class AyahVideoDesign {
   /// How much of the room it takes inside a [border].
   final double inner;
 
+  /// The colour of a [VideoBorder.custom] border, as an ARGB number.
+  final int borderColour;
+
+  /// Where the ayahs stand: 0 as the app sets them, -1 at the top, 1 right
+  /// above what is written under them.
+  final double wordsPlace;
+
   /// How what is behind the ayahs stands in the video.
-  VideoFraming get framing => (shape: shape, border: border, inner: inner);
+  VideoFraming get framing =>
+      (shape: shape, border: border, inner: inner, colour: borderColour);
 
   /// The smallest and the largest [textScale].
   static const (double, double) textScales = (.75, 1.25);
@@ -236,6 +248,8 @@ class AyahVideoDesign {
     shape: VideoShape.tall,
     border: VideoBorder.none,
     inner: VideoFrames.inner,
+    borderColour: VideoFrames.colour,
+    wordsPlace: 0,
   );
 
   /// This design with some of it changed. New ayahs are taken whole.
@@ -255,6 +269,8 @@ class AyahVideoDesign {
     VideoShape? shape,
     VideoBorder? border,
     double? inner,
+    int? borderColour,
+    double? wordsPlace,
     String? editionId,
   }) {
     final other =
@@ -277,6 +293,8 @@ class AyahVideoDesign {
       shape: shape ?? this.shape,
       border: border ?? this.border,
       inner: inner ?? this.inner,
+      borderColour: borderColour ?? this.borderColour,
+      wordsPlace: wordsPlace ?? this.wordsPlace,
     );
   }
 
@@ -298,6 +316,8 @@ class AyahVideoDesign {
     'shape': shape.name,
     'border': border.name,
     'inner': inner,
+    'borderColour': borderColour,
+    'wordsPlace': wordsPlace,
     'sounds': {
       for (final MapEntry(key: sound, value: level) in sounds.entries)
         sound.name: level,
@@ -320,6 +340,7 @@ class AyahVideoDesign {
       other.textScale == textScale &&
       other.shade == shade &&
       other.framing == framing &&
+      other.wordsPlace == wordsPlace &&
       other.sounds.length == sounds.length &&
       sounds.entries.every((sound) => other.sounds[sound.key] == sound.value);
 
@@ -338,6 +359,7 @@ class AyahVideoDesign {
     textScale,
     shade,
     framing,
+    wordsPlace,
     Object.hashAllUnordered([
       for (final MapEntry(key: sound, value: level) in sounds.entries)
         (sound, level),

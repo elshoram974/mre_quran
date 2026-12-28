@@ -5,8 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_palette.dart';
 import '../domain/video_shape.dart';
 
-/// The colour of a border; null when it has none of its own.
-Color? borderColour(VideoBorder border) => switch (border) {
+/// The colour of a border; null when it has none of its own. [own] is the
+/// ARGB number of a border of one's own colour.
+Color? borderColour(VideoBorder border, int own) => switch (border) {
+  VideoBorder.custom => Color(own),
   VideoBorder.none || VideoBorder.whole || VideoBorder.glass => null,
   VideoBorder.black => AppPalette.videoShade,
   VideoBorder.white => AppPalette.videoInk,
@@ -61,7 +63,7 @@ class VideoFramed extends StatelessWidget {
       child: child,
     );
     if (framing.border == VideoBorder.none) return filling;
-    final colour = borderColour(framing.border);
+    final colour = borderColour(framing.border, framing.colour);
     return LayoutBuilder(
       builder: (context, room) => Stack(
         fit: StackFit.expand,
@@ -115,7 +117,7 @@ void paintFramed(
   VideoFraming framing,
 ) {
   final room = Offset.zero & size;
-  final colour = borderColour(framing.border);
+  final colour = borderColour(framing.border, framing.colour);
   void draw(Rect rect, BoxFit fit) =>
       paintImage(canvas: canvas, rect: rect, image: image, fit: fit);
   canvas

@@ -3,12 +3,27 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/features/ayah_video/domain/ayah_video.dart';
 import 'package:mre_quran/features/ayah_video/domain/video_shape.dart';
 import 'package:mre_quran/features/ayah_video/presentation/video_preview.dart';
+import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
+import 'package:mre_quran/features/quran_text/domain/ayah_range.dart';
 
 import '../../helpers/ayah_video_app.dart';
 import '../../helpers/quran_fonts.dart';
 
 void main() {
   setUpAll(() => loadQuranFonts(mushafScript: true, uiFont: true));
+
+  test('a design saved before these choices opens as it was', () {
+    const old = AyahVideoDesign(
+      editionId: 'hafs',
+      range: AyahRange(AyahRef(1, 1), AyahRef(1, 2)),
+      reciterId: 'alafasy',
+      scene: OfferedScene('stars'),
+    );
+    final json = old.toJson()
+      ..remove('borderColour')
+      ..remove('wordsPlace');
+    expect(AyahVideoDesign.fromJson(json), old);
+  });
 
   for (final (name, size, locale, dark, scale) in [
     ('compact Arabic, large text', const Size(360, 640), 'ar', false, 2.0),
@@ -43,10 +58,27 @@ void main() {
             shape: shape,
             border: border,
             inner: VideoFrames.inner,
+            colour: VideoFrames.colour,
           ));
           expect(tester.takeException(), isNull);
         }
       }
+      // A colour of one's own, mixed, and the words moved.
+      for (final key in ['videoColourHue', 'videoColourLight']) {
+        final slider = find.byKey(ValueKey(key));
+        await tester.ensureVisible(slider);
+        await tester.pump();
+        await tester.drag(slider, const Offset(40, 0));
+        await app.settle(3);
+      }
+      expect(app.design.borderColour, isNot(VideoFrames.colour));
+      final words = find.byKey(const ValueKey('videoWordsPlace'));
+      await tester.ensureVisible(words);
+      await tester.pump();
+      await tester.drag(words, const Offset(60, 0));
+      await app.settle(3);
+      expect(app.design.wordsPlace, isNot(0));
+      expect(tester.takeException(), isNull);
       expect(AyahVideoDesign.fromJson(app.design.toJson()), app.design);
       await press(find.byKey(const ValueKey('videoLookReset')));
       expect(app.design, start);

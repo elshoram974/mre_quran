@@ -6607,10 +6607,23 @@ class AppLocalizationsAr extends AppLocalizations {
       'paper': 'ورقي',
       'green': 'أخضر',
       'night': 'كحلي',
+      'custom': 'لون تاني',
       'other': '',
     });
     return '$_temp0';
   }
+
+  @override
+  String get videoColourHue => 'اللون';
+
+  @override
+  String get videoColourStrength => 'قوة اللون';
+
+  @override
+  String get videoColourLight => 'الإضاءة';
+
+  @override
+  String get videoWordsPlace => 'مكان الكلام';
 
   @override
   String get videoInner => 'حجم الصورة داخل الإطار';

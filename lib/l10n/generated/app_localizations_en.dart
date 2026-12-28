@@ -6623,10 +6623,23 @@ class AppLocalizationsEn extends AppLocalizations {
       'paper': 'Paper',
       'green': 'Green',
       'night': 'Navy',
+      'custom': 'My colour',
       'other': '',
     });
     return '$_temp0';
   }
+
+  @override
+  String get videoColourHue => 'Colour';
+
+  @override
+  String get videoColourStrength => 'Strength';
+
+  @override
+  String get videoColourLight => 'Lightness';
+
+  @override
+  String get videoWordsPlace => 'Place of the words';
 
   @override
   String get videoInner => 'Picture size inside the border';

@@ -14,6 +14,7 @@ import '../../settings/application/digits_provider.dart';
 import '../application/video_editor.dart';
 import '../domain/ayah_video.dart';
 import '../domain/video_shape.dart';
+import 'video_colour_picker.dart';
 import 'video_framed.dart';
 
 /// Chooses how the video looks and what is written under the ayahs.
@@ -82,7 +83,7 @@ class _VideoStyleTabState extends ConsumerState<VideoStyleTab> {
                 key: ValueKey('videoBorder-${border.name}'),
                 avatar: design.border == border
                     ? null
-                    : switch (borderColour(border)) {
+                    : switch (borderColour(border, design.borderColour)) {
                         final Color colour => _Dot(colour),
                         null => Icon(switch (border) {
                           VideoBorder.whole => Icons.fit_screen_outlined,
@@ -96,6 +97,17 @@ class _VideoStyleTabState extends ConsumerState<VideoStyleTab> {
               ),
           ],
         ),
+        if (design.border == VideoBorder.custom)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(
+              top: AppTokens.spaceMedium,
+            ),
+            child: VideoColourPicker(
+              colour: design.borderColour,
+              onChanged: (colour) =>
+                  _change((d) => d.copyWith(borderColour: colour)),
+            ),
+          ),
         if (design.border.isFrame)
           Padding(
             padding: const EdgeInsetsDirectional.only(
@@ -161,6 +173,26 @@ class _VideoStyleTabState extends ConsumerState<VideoStyleTab> {
           max: largest,
           formatDigits: digits,
           onChangeEnd: (size) => _change((d) => d.copyWith(textScale: size)),
+        ),
+        Text(
+          l10n.videoWordsPlace,
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+        Row(
+          children: [
+            const Icon(Icons.vertical_align_top_rounded, size: 20),
+            Expanded(
+              child: Slider.adaptive(
+                key: const ValueKey('videoWordsPlace'),
+                value: design.wordsPlace,
+                min: -1,
+                divisions: 10,
+                onChanged: (place) =>
+                    _change((d) => d.copyWith(wordsPlace: place)),
+              ),
+            ),
+            const Icon(Icons.vertical_align_bottom_rounded, size: 20),
+          ],
         ),
         TextSizeSlider(
           title: l10n.videoShade,
