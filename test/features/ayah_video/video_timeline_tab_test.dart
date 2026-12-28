@@ -109,4 +109,35 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('an end drawn out slowly by a finger is kept', (tester) async {
+    final app = await pumpAyahVideo(tester, size: const Size(412, 915));
+    app.container
+        .read(videoEditorProvider(app.start).notifier)
+        .change((d) => d.copyWith(scene: const OwnScene(_clips)));
+    await app.settle(6);
+    await tester.tap(find.text('المونتاج'));
+    await app.settle(6);
+    final strip = find.byKey(const ValueKey('timelineStrip'));
+    await app.until(() => strip.evaluate().isNotEmpty);
+    int first() => (app.design.scene as OwnScene).clips.first.ms;
+
+    // Longer, past where the clips' round changes, then shorter again.
+    for (final (by, longer) in [(-50.0, true), (40.0, false)]) {
+      final trim = find.byKey(const ValueKey('timelineTrim-0'));
+      await tester.ensureVisible(trim);
+      await app.settle(3);
+      final before = first();
+      await tester.timedDrag(trim, Offset(by, 0), const Duration(seconds: 2));
+      await app.settle(6);
+      expect(first(), longer ? greaterThan(before) : lessThan(before));
+    }
+
+    // Nothing is left held: the strip still goes where the video goes.
+    final scroll = tester.widget<SingleChildScrollView>(strip).controller!;
+    final at = scroll.offset;
+    await tester.tap(find.byKey(const ValueKey('videoBack')));
+    await app.settle(3);
+    expect(scroll.offset, isNot(closeTo(at, 1)));
+  });
 }

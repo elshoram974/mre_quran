@@ -548,6 +548,9 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
             for (final (n, slot) in slots.indexed)
               if (n < clips.length)
                 PositionedDirectional(
+                  // Kept as itself while the blocks before it change in
+                  // number, or the finger holding it is let go of.
+                  key: ValueKey(('trim', slot.clip)),
                   start: at(slot.endMs) - AppTokens.timelineHandle,
                   width: AppTokens.timelineHandle,
                   top: 0,

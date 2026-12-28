@@ -210,7 +210,8 @@ class AyahVideoDesign {
         border:
             VideoBorder.values.asNameMap()[json['border']] ?? VideoBorder.none,
         inner: (json['inner'] as num?)?.toDouble() ?? VideoFrames.inner,
-        corner: (json['corner'] as num?)?.toDouble() ?? 0,
+        // A video made before this was kept had its frame rounded.
+        corner: (json['corner'] as num?)?.toDouble() ?? .045,
         edge: (json['edge'] as num?)?.toDouble() ?? 0,
         borderColour: json['borderColour'] as int? ?? VideoFrames.colour,
         wordsPlace: (json['wordsPlace'] as num?)?.toDouble() ?? 0,
