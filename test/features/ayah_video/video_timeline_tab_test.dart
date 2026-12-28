@@ -140,4 +140,50 @@ void main() {
     await app.settle(3);
     expect(scroll.offset, isNot(closeTo(at, 1)));
   });
+
+  for (final (name, locale) in [('Arabic', 'ar'), ('English', 'en')]) {
+    testWidgets('two fingers widen and narrow the timeline: $name', (
+      tester,
+    ) async {
+      final app = await pumpAyahVideo(tester, locale: Locale(locale));
+      app.container
+          .read(videoEditorProvider(app.start).notifier)
+          .change((d) => d.copyWith(scene: const OwnScene(_clips)));
+      await app.settle(6);
+      final tab = find.text(locale == 'ar' ? 'المونتاج' : 'Timeline');
+      await tester.ensureVisible(tab);
+      await tester.pump();
+      await tester.tap(tab);
+      await app.settle(6);
+      final strip = find.byKey(const ValueKey('timelineStrip'));
+      await app.until(() => strip.evaluate().isNotEmpty);
+      await tester.ensureVisible(strip);
+      await tester.pump();
+      final first = find.byKey(const ValueKey('timelineClip-0'));
+      final before = tester.getSize(first).width;
+      final middle = tester.getCenter(strip);
+
+      Future<void> pinch(double from, double to) async {
+        final left = await tester.startGesture(middle - Offset(from, 0));
+        final right = await tester.startGesture(middle + Offset(from, 0));
+        for (var i = 1; i <= 4; i++) {
+          final apart = from + (to - from) * i / 4;
+          await left.moveTo(middle - Offset(apart, 0));
+          await right.moveTo(middle + Offset(apart, 0));
+          await tester.pump();
+        }
+        await left.up();
+        await right.up();
+        await app.settle(3);
+      }
+
+      await pinch(40, 80);
+      expect(tester.getSize(first).width, closeTo(before * 2, 4));
+      await pinch(80, 40);
+      expect(tester.getSize(first).width, closeTo(before, 4));
+      // Nothing was moved or cut by the fingers.
+      expect((app.design.scene as OwnScene).clips, _clips);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

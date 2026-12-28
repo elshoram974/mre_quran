@@ -135,7 +135,11 @@ class FakeVideoExporter implements VideoExporter {
   final List<({List<VoicePart> voices, String output})> heard = [];
 
   @override
-  Future<Uint8List?> filmFrame(String path, int ms, {int? side}) async => null;
+  Future<Uint8List?> filmFrame(String path, int ms, {int? side}) async =>
+      frames?.call(path, ms);
+
+  /// What a film looks like at a moment; nothing unless a test says.
+  Uint8List? Function(String path, int ms)? frames;
 }
 
 /// A player that only remembers.
