@@ -51,9 +51,7 @@ void main() {
   test('those with no file for each ayah are the ones chosen', () {
     expect(reciters.where((r) => !r.hasAyahClips).map((r) => r.id), [
       'salimi',
-      'jalil',
       'baleela',
-      'abkar',
       'kurdi',
       'luhaidan',
       'yamani',

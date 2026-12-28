@@ -4319,15 +4319,15 @@ The owner's requests.
 - The sharing offers a picture, a video, or the sound alone: the ayahs' recordings joined into one MP4 sound by the
   phone (`exportAudio`, Media3 and AVFoundation).
 
-## D-285: Ten Hafs voices with one recording for each surah
+## D-285: Eight Hafs voices with one recording for each surah
 
 - **Asked** (2026-12-28): more reciters, the well-known ones, Mansour Al-Salimi among them.
-- **Decision:** Al-Salimi, Khalid Al-Jalil, Bandar Baleela, Idris Abkar, Raad Al-Kurdi, Al-Luhaidan, Wadee
+- **Decision:** Al-Salimi, Bandar Baleela, Raad Al-Kurdi, Al-Luhaidan, Wadee
   Al-Yamani, Al-Oosi, Mahmoud Ali Al-Banna and Mustafa Ismail, from mp3quran.net with their ayah times (D-180).
   EveryAyah has no usable files for them, so they have no file for each ayah, and no second address: an exception to
   D-260 until a copy is kept. Mustafa Ismail's id is `mustafa-ismail-surah`; `mustafa-ismail` was removed once and
   phones may still hold its files.
-- **Left out:** Islam Sobhi (109 surahs) and Hazza Al-Balushi (91) are incomplete; Khalifa At-Tunaiji's files have a
+- **Left out:** Khalid Al-Jalil and Idris Abkar, too many ayah starts in doubt (the owner's word); Islam Sobhi (109 surahs) and Hazza Al-Balushi (91) are incomplete; Khalifa At-Tunaiji's files have a
   variable bit rate and Abdullah Al-Juhani's have a Xing header, which put a seek off (`docs/RECITERS.md`).
 
 ## D-286: A prayer notice the phone held back is shown, not lost

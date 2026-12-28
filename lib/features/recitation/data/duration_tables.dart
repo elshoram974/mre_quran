@@ -7,7 +7,6 @@ const Map<String, String> durationTableSha256 = <String, String>{
       '1af69b8c5c83392c7a6863e9ff818b81fdb4540fde8e1f2bb8f1e0831d33bb7e',
   'abdulbasit-mujawwad':
       '1b186152106e4024b121acf9964e2ece6ca357992fd144b5cf38b9e6b6277019',
-  'abkar': 'e6bfd4370bf10dafde981faa35037f3aac3f6f3ee3cbf3c18da1274798cf691d',
   'ajmi': 'cb6b7ad5dda835689b337229ad26c756003fb192b6232c32e10b2944c2d5beba',
   'alafasy': '6063207d05e62849a5f784790531696121104f37870478578ba7751dc08a1826',
   'ali-jaber':
@@ -34,7 +33,6 @@ const Map<String, String> durationTableSha256 = <String, String>{
       '1c2cd4af83bd118fd17a6b67aa0655bc0260c046920edb29dafd744dbeb0613c',
   'husary-mujawwad':
       'bb5e1496e3718531bb25dd264942e98a0aa72665480fde7f3bffe7305decad74',
-  'jalil': 'fe6054ff8810e2433567d5093f8c066d4136b52daee7a15123f7a144f79d1b17',
   'jibreel': '2750c8d3ceb7ee823eaefeeda301f6abae2b135a3919fe1edcd99968278fd81f',
   'kurdi': '0f0c02bed229114d053bb7d16548a609dea6017ba92a1cebc8e7c1ecb9bab0b0',
   'luhaidan':

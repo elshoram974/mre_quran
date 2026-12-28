@@ -555,29 +555,6 @@ abstract final class RecitersCatalogue {
       ),
     ),
     Reciter(
-      id: 'jalil',
-      sheikhId: 'jalil',
-      qiraaId: 'hafs',
-      names: {'ar': 'خالد الجليل', 'en': 'Khalid Al-Jalil'},
-      folder: 'khalid-jalil/r1',
-      kbps: 192,
-      recording: SurahRecording(
-        timingsSha256:
-            'b94ddbe42bd0adea68a21541ad1608a42b2e6262cbb972a700a759c4b50f1fe7',
-        opensWithBasmala: true,
-        surahKbps: {
-          1: 128,
-          10: 128,
-          14: 128,
-          15: 128,
-          16: 128,
-          27: 128,
-          29: 128,
-          57: 128,
-        },
-      ),
-    ),
-    Reciter(
       id: 'baleela',
       sheikhId: 'baleela',
       qiraaId: 'hafs',
@@ -607,31 +584,6 @@ abstract final class RecitersCatalogue {
           75: 256,
           76: 256,
           77: 256,
-        },
-      ),
-    ),
-    Reciter(
-      id: 'abkar',
-      sheikhId: 'abkar',
-      qiraaId: 'hafs',
-      names: {'ar': 'إدريس أبكر', 'en': 'Idris Abkar'},
-      folder: 'idrees-abkar/r1',
-      kbps: 128,
-      recording: SurahRecording(
-        timingsSha256:
-            '8ab58aa69bb0597b20faad1b5761d2247d08d026196cca819f3afbac43b59790',
-        opensWithBasmala: true,
-        surahKbps: {
-          9: 96,
-          27: 192,
-          32: 192,
-          33: 192,
-          58: 192,
-          59: 192,
-          61: 192,
-          62: 192,
-          64: 192,
-          66: 192,
         },
       ),
     ),
@@ -949,19 +901,9 @@ abstract final class RecitersCatalogue {
       names: {'ar': 'منصور السالمي', 'en': 'Mansour Al-Salimi'},
     ),
     Sheikh(
-      id: 'jalil',
-      qiraaId: 'hafs',
-      names: {'ar': 'خالد الجليل', 'en': 'Khalid Al-Jalil'},
-    ),
-    Sheikh(
       id: 'baleela',
       qiraaId: 'hafs',
       names: {'ar': 'بندر بليلة', 'en': 'Bandar Baleela'},
-    ),
-    Sheikh(
-      id: 'abkar',
-      qiraaId: 'hafs',
-      names: {'ar': 'إدريس أبكر', 'en': 'Idris Abkar'},
     ),
     Sheikh(
       id: 'kurdi',

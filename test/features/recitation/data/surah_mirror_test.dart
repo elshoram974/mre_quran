@@ -38,9 +38,7 @@ void main() {
     // mp3quran's alone: no file for each ayah, and no copy of the app's own.
     const alone = {
       'salimi',
-      'jalil',
       'baleela',
-      'abkar',
       'kurdi',
       'luhaidan',
       'yamani',

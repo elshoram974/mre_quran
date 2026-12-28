@@ -34,7 +34,7 @@ sources only. **No neutral survey exists**, so the order is an estimate:
 - Do not describe the order to the person as a ranking; the heading says «most listened to first».
 
 Well-listened recitations that are **not** in the app, because EveryAyah has no ayah-by-ayah set of them: a
-better take of Saad Al-Ghamdi, Islam Sobhi, Al-Kazabri and Al-Kouchi exist
+better take of Saad Al-Ghamdi, Idris Abkar, Islam Sobhi, Khalid Al-Jalil, Al-Kazabri and Al-Kouchi exist
 only as a file per surah (mp3quran, quran.com, with timings). The player now has that second kind of source
 (`SurahRecording`, D-180); a reciter of one of them needs only a `Reciter`, a timings file and
 the checks below. Islam Sobhi's set is incomplete (109 surahs).
@@ -48,9 +48,7 @@ are a judgement: low confidence.
 | id | Sheikh | mp3quran read | folder |
 |---|---|---|---|
 | `salimi` | Mansour Al-Salimi (256 kb/s, Al-Baqarah 268 MB) | 245 | `mansour-salimi/r1` |
-| `jalil` | Khalid Al-Jalil | 20 | `khalid-jalil/r1` |
 | `baleela` | Bandar Baleela | 217 | `bandar-baleela/r1` |
-| `abkar` | Idris Abkar | 12 | `idrees-abkar/r1` |
 | `kurdi` | Raad Al-Kurdi | 221 | `raad-kurdi/r1` |
 | `luhaidan` | Muhammad Al-Luhaidan | 107 | `muhammad-luhaidan/r1` |
 | `yamani` | Wadee Al-Yamani | 219 | `wadee-yamani/r1` |
