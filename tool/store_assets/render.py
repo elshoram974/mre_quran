@@ -2,6 +2,7 @@
 """Renders framed, captioned store images from raw screenshots. See README.md."""
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -19,7 +20,8 @@ import specs
 sys.path.insert(0, str(page.REPO / "tool"))
 import validate_store_metadata as rules  # noqa: E402
 
-CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+# Elsewhere than on a Mac: the path of Chrome in the CHROME variable.
+CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
 RAW = page.REPO / "build/store_raw"
 # Headless Chrome's viewport is shorter than its window; render tall, then crop.
 WINDOW_SLACK = 200

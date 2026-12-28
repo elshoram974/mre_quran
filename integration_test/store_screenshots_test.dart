@@ -10,14 +10,20 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/app/quran_app.dart';
 import 'package:mre_quran/app/router.dart';
 import 'package:mre_quran/core/hints/hints.dart';
+import 'package:mre_quran/features/adhkar/application/adhkar_providers.dart';
+import 'package:mre_quran/features/adhkar/application/favorites_provider.dart';
+import 'package:mre_quran/features/adhkar/domain/adhkar_progress.dart';
+import 'package:mre_quran/features/ayah_video/presentation/video_preview.dart';
 import 'package:mre_quran/features/mushaf/application/reader_immersive_provider.dart';
 import 'package:mre_quran/features/mushaf/application/reading_position_provider.dart';
+import 'package:mre_quran/features/mushaf/presentation/ayah_share_sheet.dart';
 import 'package:mre_quran/features/mushaf/presentation/tafsir_sheet.dart';
 import 'package:mre_quran/features/prayer/application/place_providers.dart';
 import 'package:mre_quran/features/prayer/application/prayer_provider.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
 import 'package:mre_quran/features/quran_text/application/ayah_texts_provider.dart';
+import 'package:mre_quran/features/quran_text/domain/ayah_range.dart';
 import 'package:mre_quran/features/recitation/application/recitation_controller.dart';
 import 'package:mre_quran/features/recitation/application/recitation_providers.dart';
 import 'package:mre_quran/features/recitation/data/ayah_clip_url.dart';
@@ -240,11 +246,67 @@ void main() {
       Navigator.of(root, rootNavigator: true).pop();
       await run(2);
 
+      // Sharing: the sheet, and the ayahs chosen from their text.
+      const shared = AyahRange(AyahRef(94, 5), AyahRef(94, 6));
+      unawaited(showAyahShare(root, text, shared));
+      await run(5);
+      await shot('share');
+      await tester.tap(find.byKey(const ValueKey('rangeOpen')).first);
+      await run(3);
+      await shot('share_choose');
+      Navigator.of(root, rootNavigator: true).pop();
+      await run(2);
+      Navigator.of(root, rootNavigator: true).pop();
+      await run(2);
+
+      // The first of these opens over lightning, which comes with the app.
+      await open(
+        ayahVideoLocation(
+          editionId: MushafEditions.hafs.id,
+          range: const AyahRange(AyahRef(13, 12), AyahRef(13, 13)),
+        ),
+        push: true,
+      );
+      // The recitation comes from the network; without it nothing is ready.
+      final ready = find.byKey(const ValueKey('videoShare'));
+      for (var tries = 0; tries < 60; tries++) {
+        if (ready.evaluate().isNotEmpty &&
+            tester.widget<FilledButton>(ready).onPressed != null) {
+          break;
+        }
+        await run(1);
+      }
+      await tester.tap(
+        find.text(language == 'ar' ? 'الخلفية' : 'Background').first,
+      );
+      await run(3);
+      await shot('video_edit');
+      await tester.tap(find.byType(VideoFullButton));
+      await shot('video_full');
+      await tester.tap(find.byType(VideoFullButton));
+      await run(2);
+      router.pop();
+      await run(2);
+
       await open(AppRoute.prayerTimes.path);
       await shot('prayer_times');
 
       await open(AppRoute.adhkarSessionPath('morning'), push: true);
       await shot('adhkar');
+      router.pop();
+      await run(2);
+
+      final favourites = container.read(adhkarFavoritesProvider.notifier);
+      if ((await container.read(adhkarFavoritesProvider.future)).isEmpty) {
+        final catalog = await container.read(adhkarCatalogProvider.future);
+        for (final collection in catalog.collections.take(3)) {
+          for (final dhikr in collection.entries.skip(3).take(2)) {
+            await favourites.toggle(AdhkarProgress.key(collection, dhikr));
+          }
+        }
+      }
+      await open(AppRoute.adhkarFavorites.path, push: true);
+      await shot('adhkar_favourites');
       router.pop();
       await run(2);
 
@@ -305,5 +367,5 @@ void main() {
       await shot('night');
       container.read(readerImmersiveProvider.notifier).exit();
     }
-  }, timeout: const Timeout(Duration(minutes: 25)));
+  }, timeout: const Timeout(Duration(minutes: 40)));
 }

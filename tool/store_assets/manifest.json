@@ -24,6 +24,18 @@
     "nearby": [
       "mosques",
       "qibla"
+    ],
+    "video": [
+      "video_edit",
+      "video_full"
+    ],
+    "share_ayahs": [
+      "share_choose",
+      "share"
+    ],
+    "adhkar_kept": [
+      "adhkar_favourites",
+      "adhkar"
     ]
   },
   "screenshots": {
@@ -63,33 +75,33 @@
     ],
     "play_phone": [
       "mushaf",
+      "video",
       "listen",
       "tafsir",
       "prayer",
       "nearby",
-      "adhkar",
-      "night_and_day",
-      "together"
+      "adhkar_kept",
+      "share_ayahs"
     ],
     "play_tablet7": [
       "mushaf",
+      "video",
       "listen",
       "tafsir",
       "prayer",
       "nearby",
-      "adhkar",
-      "night_and_day",
-      "together"
+      "adhkar_kept",
+      "share_ayahs"
     ],
     "play_tablet10": [
       "mushaf",
+      "video",
       "listen",
       "tafsir",
       "prayer",
       "nearby",
-      "adhkar",
-      "night_and_day",
-      "together"
+      "adhkar_kept",
+      "share_ayahs"
     ],
     "huawei_phone": [
       "mushaf",
@@ -159,6 +171,18 @@
       "nearby": [
         "أقرب مسجد والقبلة",
         "المساجد حولك واتجاه القبلة من مكانك"
+      ],
+      "video": [
+        "فيديو للآيات",
+        "التلاوة فوق مناظر طبيعية، والكلمات تظهر مع القارئ"
+      ],
+      "share_ayahs": [
+        "شارك الآيات",
+        "اختر الآيات من نص السورة، وشاركها كما تحب"
+      ],
+      "adhkar_kept": [
+        "أذكار بعدّاد ومفضلة",
+        "نجمة لكل ذكر ودعاء، وصفحة تجمعها"
       ]
     },
     "en-US": {
@@ -201,6 +225,18 @@
       "nearby": [
         "Nearest mosque and qibla",
         "Mosques around you and the way to pray"
+      ],
+      "video": [
+        "Make ayah videos",
+        "Recitation over moving nature, each word shown as it is heard"
+      ],
+      "share_ayahs": [
+        "Share ayahs",
+        "Choose them from the text of the surah"
+      ],
+      "adhkar_kept": [
+        "Adhkar you keep",
+        "A counter, and a star for the ones you return to"
       ]
     }
   },
