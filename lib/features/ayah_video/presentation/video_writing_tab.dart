@@ -245,14 +245,18 @@ class _VideoWritingTabState extends ConsumerState<VideoWritingTab> {
             l10n.videoTextTilt,
             style: Theme.of(context).textTheme.titleSmall,
           ),
-          Slider.adaptive(
-            key: const ValueKey('videoTextAngle'),
-            value: text.angle,
-            min: -VideoText.tilt,
-            max: VideoText.tilt,
-            divisions: VideoText.tilt ~/ 1.5,
-            label: digits('${text.angle.round()}°'),
-            onChanged: (angle) => _write((t) => t.copyWith(angle: angle)),
+          // Never mirrored: a tilt is seen the same in every language.
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Slider.adaptive(
+              key: const ValueKey('videoTextAngle'),
+              value: text.angle,
+              min: -VideoText.tilt,
+              max: VideoText.tilt,
+              divisions: VideoText.tilt ~/ 1.5,
+              label: digits('${text.angle.round()}°'),
+              onChanged: (angle) => _write((t) => t.copyWith(angle: angle)),
+            ),
           ),
           // Also by a slider, for one who cannot drag it on the video.
           Text(

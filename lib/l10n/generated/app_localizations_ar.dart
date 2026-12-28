@@ -499,7 +499,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get creditsVideoFonts =>
-      'خطوط الكتابة على الفيديو: Cairo وAmiri وReem Kufi وAref Ruqaa، من Google Fonts.';
+      'خطوط الكتابة على الفيديو: Cairo وAmiri وReem Kufi وAref Ruqaa وLalezar وMarhey وEl Messiri وRakkas وLateef، من Google Fonts.';
 
   @override
   String get creditsVideo =>

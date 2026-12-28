@@ -186,9 +186,14 @@ Future<void> _start(
     ], await rootBundle.loadString(AppAssets.amiriQuranLicense));
     for (final MapEntry(key: font, value: path)
         in AppAssets.videoFontLicenses.entries) {
-      yield LicenseEntryWithLineBreaks([
-        font,
-      ], await rootBundle.loadString(path));
+      final String terms;
+      try {
+        terms = await rootBundle.loadString(path);
+      } on FlutterError {
+        // Added since this app was installed: a patch brings no font.
+        continue;
+      }
+      yield LicenseEntryWithLineBreaks([font], terms);
     }
     yield LicenseEntryWithLineBreaks(const [
       'Morning and Evening Adhkar database (Seen Arabic)',

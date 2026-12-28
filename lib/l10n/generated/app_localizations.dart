@@ -973,7 +973,7 @@ abstract class AppLocalizations {
   /// No description provided for @creditsVideoFonts.
   ///
   /// In en, this message translates to:
-  /// **'Fonts for writing on videos: Cairo, Amiri, Reem Kufi and Aref Ruqaa, from Google Fonts.'**
+  /// **'Fonts for writing on videos: Cairo, Amiri, Reem Kufi, Aref Ruqaa, Lalezar, Marhey, El Messiri, Rakkas and Lateef, from Google Fonts.'**
   String get creditsVideoFonts;
 
   /// No description provided for @creditsVideo.

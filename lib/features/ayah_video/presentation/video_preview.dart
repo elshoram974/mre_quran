@@ -407,13 +407,14 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
     final text = _heldText;
     if (art == null || text == null || held >= art.written.value.length) return;
     // Turned by two fingers as they turn, and level again when nearly so.
-    final angle = _angleFrom + details.rotation * 180 / math.pi;
+    // One finger only drags, and leaves a tilt as it was set.
+    final turned = _angleFrom + details.rotation * 180 / math.pi;
+    final angle = details.pointerCount < 2
+        ? text.angle
+        : (turned.abs() < 4 ? 0.0 : turned);
     final next = art.moved(
       held,
-      text.copyWith(
-        size: _sizeFrom * details.scale,
-        angle: angle.abs() < 4 ? 0 : angle,
-      ),
+      text.copyWith(size: _sizeFrom * details.scale, angle: angle),
       details.focalPointDelta,
       canvas,
     );
