@@ -6691,6 +6691,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get timelineSplitNowhere => 'ضع المؤشر داخل مقطع، بعيدًا عن طرفيه';
 
   @override
+  String get timelineEdit => 'تعديل';
+
+  @override
+  String get timelineCopy => 'تكرار';
+
+  @override
+  String get timelineDelete => 'حذف';
+
+  @override
+  String get timelineDone => 'تم';
+
+  @override
   String get videoZoom => 'التكبير';
 
   @override
@@ -6859,9 +6871,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get videoShowReciter => 'اسم القارئ';
-
-  @override
-  String get videoShowApp => 'اسم التطبيق';
 
   @override
   String videoMaking(String percent) {

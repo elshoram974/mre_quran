@@ -59,6 +59,7 @@ void main() {
         tester,
         range: const AyahRange.single(AyahRef(2, 255)),
       );
+      await app.openAyahs();
       await tester.tap(inStepper('rangeEnd', Icons.add));
       await app.settle();
       expect(
@@ -146,6 +147,8 @@ void main() {
     expect(app.exporter.jobs, hasLength(1));
     expect(app.exporter.jobs.single.lines, isNotEmpty);
     expect(app.sharer.videos, hasLength(1));
+    await app.openAyahs();
+    await app.until(() => find.byType(MadeVideosStrip).evaluate().isNotEmpty);
     expect(find.byType(MadeVideosStrip), findsOneWidget);
     await ready(app);
     await tester.tap(share());

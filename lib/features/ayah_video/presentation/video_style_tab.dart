@@ -188,11 +188,6 @@ class _VideoStyleTabState extends ConsumerState<VideoStyleTab> {
               title: l10n.videoShowReciter,
               onChanged: (on) => _change((d) => d.copyWith(showReciter: on)),
             ),
-            AppSwitchTile(
-              value: design.showApp,
-              title: l10n.videoShowApp,
-              onChanged: (on) => _change((d) => d.copyWith(showApp: on)),
-            ),
           ],
         ),
         const SizedBox(height: AppTokens.spaceLarge),

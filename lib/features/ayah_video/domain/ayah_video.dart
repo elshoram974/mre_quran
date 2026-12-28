@@ -156,7 +156,6 @@ class AyahVideoDesign {
     this.firstWord = 0,
     this.lastWord,
     this.showReciter = true,
-    this.showApp = true,
     this.ownText = '',
     this.texts = const [],
     this.ink = VideoInk.white,
@@ -184,7 +183,6 @@ class AyahVideoDesign {
       'scene': final Object scene,
       'firstWord': final int firstWord,
       'showReciter': final bool showReciter,
-      'showApp': final bool showApp,
       'ownText': final String ownText,
     }) {
       final read = VideoScene.fromJson(scene);
@@ -197,7 +195,6 @@ class AyahVideoDesign {
         firstWord: firstWord,
         lastWord: json['lastWord'] as int?,
         showReciter: showReciter,
-        showApp: showApp,
         ownText: ownText,
         texts: [
           if (json['texts'] case final List<Object?> texts)
@@ -252,9 +249,6 @@ class AyahVideoDesign {
 
   /// Whether the reciter's name is written.
   final bool showReciter;
-
-  /// Whether the app's name is written.
-  final bool showApp;
 
   /// A line of the person's own, such as their name; empty for none.
   final String ownText;
@@ -347,7 +341,6 @@ class AyahVideoDesign {
     int? firstWord,
     int? Function()? lastWord,
     bool? showReciter,
-    bool? showApp,
     String? ownText,
     List<VideoText>? texts,
     VideoInk? ink,
@@ -376,7 +369,6 @@ class AyahVideoDesign {
       firstWord: firstWord ?? (other ? 0 : this.firstWord),
       lastWord: lastWord != null ? lastWord() : (other ? null : this.lastWord),
       showReciter: showReciter ?? this.showReciter,
-      showApp: showApp ?? this.showApp,
       ownText: ownText ?? this.ownText,
       texts: texts ?? this.texts,
       ink: ink ?? this.ink,
@@ -405,7 +397,6 @@ class AyahVideoDesign {
     'firstWord': firstWord,
     'lastWord': lastWord,
     'showReciter': showReciter,
-    'showApp': showApp,
     'ownText': ownText,
     'texts': [for (final text in texts) text.toJson()],
     'ink': ink.name,
@@ -436,7 +427,6 @@ class AyahVideoDesign {
       other.firstWord == firstWord &&
       other.lastWord == lastWord &&
       other.showReciter == showReciter &&
-      other.showApp == showApp &&
       other.ownText == ownText &&
       other.texts.length == texts.length &&
       texts.indexed.every((text) => other.texts[text.$1] == text.$2) &&
@@ -458,7 +448,6 @@ class AyahVideoDesign {
     firstWord,
     lastWord,
     showReciter,
-    showApp,
     ownText,
     Object.hashAll(texts),
     ink,

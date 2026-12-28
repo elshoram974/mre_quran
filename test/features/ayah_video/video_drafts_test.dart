@@ -48,6 +48,7 @@ void main() {
       () => find.byKey(const ValueKey('videoPlay')).evaluate().isNotEmpty,
     );
     expect(await drafts(), 0);
+    await app.openAyahs();
     await tester.tap(find.widgetWithIcon(IconButton, Icons.add).first);
     await app.settle(4);
     await tester.pump(const Duration(seconds: 1));

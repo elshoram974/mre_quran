@@ -10909,6 +10909,30 @@ abstract class AppLocalizations {
   /// **'Put the line inside a clip, away from its ends'**
   String get timelineSplitNowhere;
 
+  /// No description provided for @timelineEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get timelineEdit;
+
+  /// No description provided for @timelineCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get timelineCopy;
+
+  /// No description provided for @timelineDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get timelineDelete;
+
+  /// No description provided for @timelineDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get timelineDone;
+
   /// No description provided for @videoZoom.
   ///
   /// In en, this message translates to:
@@ -11154,12 +11178,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reciter’s name'**
   String get videoShowReciter;
-
-  /// No description provided for @videoShowApp.
-  ///
-  /// In en, this message translates to:
-  /// **'App name'**
-  String get videoShowApp;
 
   /// No description provided for @videoMaking.
   ///

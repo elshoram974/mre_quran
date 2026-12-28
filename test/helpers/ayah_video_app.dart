@@ -257,6 +257,14 @@ class AyahVideoHarness {
     await settle();
   }
 
+  /// Goes to the tab of the ayahs; the screen opens on the backgrounds.
+  Future<void> openAyahs() async {
+    final tab = find.text('الآيات');
+    await tester.ensureVisible(tab);
+    await tester.tap(tab);
+    await settle(6);
+  }
+
   /// Lets files be read and pictures be drawn, then the screen settle.
   Future<void> settle([int turns = 12]) async {
     for (var i = 0; i < turns; i++) {

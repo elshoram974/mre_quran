@@ -64,7 +64,7 @@ class AyahVideoPage extends ConsumerStatefulWidget {
 }
 
 class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
-  _Tab _tab = _Tab.ayahs;
+  _Tab _tab = _Tab.background;
 
   /// Which written text is being changed.
   int _text = 0;
@@ -98,7 +98,7 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
           ? RecitersCatalogue.byId(design.reciterId)?.name(l10n.localeName)
           : null,
       ownText: design.ownText,
-      app: design.showApp ? l10n.appTitle : null,
+      app: l10n.appTitle,
     );
     final family = Theme.of(context).textTheme.bodyMedium?.fontFamily;
     final of = (

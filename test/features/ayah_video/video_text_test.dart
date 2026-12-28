@@ -59,7 +59,6 @@ void main() {
       'scene': const OfferedScene('sea').toJson(),
       'firstWord': 0,
       'showReciter': true,
-      'showApp': true,
       'ownText': '',
     })!;
     expect(design.texts, isEmpty);

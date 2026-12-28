@@ -6707,6 +6707,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'Put the line inside a clip, away from its ends';
 
   @override
+  String get timelineEdit => 'Edit';
+
+  @override
+  String get timelineCopy => 'Copy';
+
+  @override
+  String get timelineDelete => 'Delete';
+
+  @override
+  String get timelineDone => 'Done';
+
+  @override
   String get videoZoom => 'Zoom';
 
   @override
@@ -6876,9 +6888,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get videoShowReciter => 'Reciter’s name';
-
-  @override
-  String get videoShowApp => 'App name';
 
   @override
   String videoMaking(String percent) {

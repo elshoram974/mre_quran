@@ -257,27 +257,94 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
     _setClips(clips);
   }
 
-  /// The clip with its handles out, as in video editors: a tap chooses one,
-  /// and another opens what else it can be given.
+  /// The clip with its handles out, or the text chosen, as in video editors:
+  /// a tap chooses one and the tools are then about it; another opens it.
   int? _selected;
+  int? _selectedText;
+
+  void _select({int? clip, int? text}) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _selected = clip;
+      _selectedText = text;
+    });
+  }
 
   void _tapClip(int clip) {
     if (_selected == clip) {
-      widget.playhead.pause();
-      showClipSheet(context, widget.start, clip);
+      _openClip(clip);
     } else {
-      HapticFeedback.selectionClick();
-      setState(() => _selected = clip);
+      _select(clip: clip);
     }
   }
+
+  void _openClip(int clip) {
+    widget.playhead.pause();
+    showClipSheet(context, widget.start, clip);
+  }
+
+  void _removeClip(int index) {
+    final clips = [..._clips]..removeAt(index);
+    setState(() => _selected = null);
+    // With none of their own left, one of the app's is behind again.
+    clips.isEmpty ? _editor.useOffered() : _setClips(clips);
+  }
+
+  void _copyClip(int index) {
+    final clips = [..._clips];
+    clips.insert(index + 1, clips[index]);
+    _setClips(clips);
+    _select(clip: index + 1);
+  }
+
+  void _setTexts(List<VideoText> texts) =>
+      _editor.change((d) => d.copyWith(texts: texts));
+
+  void _removeText(int index) {
+    setState(() => _selectedText = null);
+    _setTexts([...widget.design.texts]..removeAt(index));
+  }
+
+  void _copyText(int index) {
+    final texts = [...widget.design.texts];
+    final text = texts[index];
+    // A little lower, so the copy is not hidden under what it came from.
+    texts.insert(index + 1, text.copyWith(y: text.y + .12));
+    _setTexts(texts);
+    _select(text: index + 1);
+  }
+
+  /// Cuts the chosen text in two at the line.
+  void _splitText(int index, int totalMs) {
+    widget.playhead.pause();
+    final texts = widget.design.texts;
+    final text = texts[index];
+    final at = widget.playhead.value.round();
+    if (texts.length >= VideoText.most ||
+        at - (text.fromMs ?? 0) < VideoText.shortestMs ||
+        (text.toMs ?? totalMs) - at < VideoText.shortestMs) {
+      _cannotCut();
+      return;
+    }
+    HapticFeedback.mediumImpact();
+    _setTexts(
+      [...texts]..replaceRange(index, index + 1, [
+        text.during(text.fromMs, at),
+        text.during(at, text.toMs),
+      ]),
+    );
+  }
+
+  void _cannotCut() =>
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(AppSnackBar(context.l10n.timelineSplitNowhere));
 
   /// Cuts the clip under the line in two there.
   void _split(int totalMs) {
     widget.playhead.pause();
     final cut = splitClipAt(_clips, widget.playhead.value.round(), totalMs);
     if (cut == null) {
-      ScaffoldMessenger.maybeOf(context)
-          ?.showSnackBar(AppSnackBar(context.l10n.timelineSplitNowhere));
+      _cannotCut();
       return;
     }
     HapticFeedback.mediumImpact();
@@ -399,7 +466,6 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
     }
     final total = timeline.totalMs;
     final clips = _clips;
-    final editor = _editor;
     Widget tool(
       String key,
       IconData icon,
@@ -436,65 +502,7 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppTokens.spaceSmall,
       children: [
-        Row(
-          children: [
-            tool(
-              'timelineUndo',
-              Icons.undo_rounded,
-              l10n.timelineUndo,
-              l10n.timelineUndo,
-              editor.canUndo ? editor.undo : null,
-            ),
-            tool(
-              'timelineAddMedia',
-              Icons.add_photo_alternate_outlined,
-              l10n.timelineMediaShort,
-              l10n.timelineAddMedia,
-              clips.length >= OwnClip.most
-                  ? null
-                  : () => addOwnClips(context, ref, widget.start),
-            ),
-            tool(
-              'timelineSplit',
-              Icons.content_cut_rounded,
-              l10n.timelineSplitShort,
-              l10n.timelineSplit,
-              clips.isNotEmpty && clips.length < OwnClip.most
-                  ? () => _split(total)
-                  : null,
-            ),
-            tool(
-              'timelineAddText',
-              Icons.title_rounded,
-              l10n.timelineAddText,
-              l10n.timelineAddText,
-              () => widget.onText(null),
-            ),
-            tool(
-              'timelineSpread',
-              Icons.width_full_outlined,
-              l10n.timelineSpreadShort,
-              l10n.timelineSpread,
-              clips.length > 1 && clips.any((clip) => clip.isImage)
-                  ? () => _setClips(spreadClips(clips, total))
-                  : null,
-            ),
-            tool(
-              'timelineZoomOut',
-              Icons.zoom_out_rounded,
-              l10n.timelineZoomOutShort,
-              l10n.timelineZoomOut,
-              _pps > _leastPps ? () => _zoom(_pps / 2) : null,
-            ),
-            tool(
-              'timelineZoomIn',
-              Icons.zoom_in_rounded,
-              l10n.timelineZoomInShort,
-              l10n.timelineZoomIn,
-              _pps < _mostPps ? () => _zoom(_pps * 2) : null,
-            ),
-          ],
-        ),
+        Row(children: _tools(total, tool)),
         Listener(
           onPointerDown: _down,
           onPointerMove: _move,
@@ -531,6 +539,124 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
           ),
       ],
     );
+  }
+
+  /// The tools: for the whole video, or for what is chosen.
+  List<Widget> _tools(
+    int total,
+    Widget Function(String, IconData, String, String, VoidCallback?) tool,
+  ) {
+    final l10n = context.l10n;
+    final clips = _clips;
+    final editor = _editor;
+    final undo = tool(
+      'timelineUndo',
+      Icons.undo_rounded,
+      l10n.timelineUndo,
+      l10n.timelineUndo,
+      editor.canUndo ? editor.undo : null,
+    );
+    final clip = _selected;
+    final text = _selectedText;
+    final onClip = clip != null && clip < clips.length;
+    final onText = text != null && text < widget.design.texts.length;
+    if (onClip || onText) {
+      return [
+        undo,
+        tool(
+          'timelineEdit',
+          Icons.tune_rounded,
+          l10n.timelineEdit,
+          l10n.timelineEdit,
+          () => onClip ? _openClip(clip) : widget.onText(text),
+        ),
+        tool(
+          'timelineSplit',
+          Icons.content_cut_rounded,
+          l10n.timelineSplitShort,
+          l10n.timelineSplit,
+          onClip
+              ? (clips.length < OwnClip.most ? () => _split(total) : null)
+              : () => _splitText(text!, total),
+        ),
+        tool(
+          'timelineCopy',
+          Icons.copy_rounded,
+          l10n.timelineCopy,
+          l10n.timelineCopy,
+          onClip
+              ? (clips.length < OwnClip.most ? () => _copyClip(clip) : null)
+              : (widget.design.texts.length < VideoText.most
+                    ? () => _copyText(text!)
+                    : null),
+        ),
+        tool(
+          'timelineDelete',
+          Icons.delete_outline_rounded,
+          l10n.timelineDelete,
+          l10n.timelineDelete,
+          () => onClip ? _removeClip(clip) : _removeText(text!),
+        ),
+        tool(
+          'timelineDone',
+          Icons.check_rounded,
+          l10n.timelineDone,
+          l10n.timelineDone,
+          _select,
+        ),
+      ];
+    }
+    return [
+      undo,
+      tool(
+        'timelineAddMedia',
+        Icons.add_photo_alternate_outlined,
+        l10n.timelineMediaShort,
+        l10n.timelineAddMedia,
+        clips.length >= OwnClip.most
+            ? null
+            : () => addOwnClips(context, ref, widget.start),
+      ),
+      tool(
+        'timelineSplit',
+        Icons.content_cut_rounded,
+        l10n.timelineSplitShort,
+        l10n.timelineSplit,
+        clips.isNotEmpty && clips.length < OwnClip.most
+            ? () => _split(total)
+            : null,
+      ),
+      tool(
+        'timelineAddText',
+        Icons.title_rounded,
+        l10n.timelineAddText,
+        l10n.timelineAddText,
+        () => widget.onText(null),
+      ),
+      tool(
+        'timelineSpread',
+        Icons.width_full_outlined,
+        l10n.timelineSpreadShort,
+        l10n.timelineSpread,
+        clips.length > 1 && clips.any((clip) => clip.isImage)
+            ? () => _setClips(spreadClips(clips, total))
+            : null,
+      ),
+      tool(
+        'timelineZoomOut',
+        Icons.zoom_out_rounded,
+        l10n.timelineZoomOutShort,
+        l10n.timelineZoomOut,
+        _pps > _leastPps ? () => _zoom(_pps / 2) : null,
+      ),
+      tool(
+        'timelineZoomIn',
+        Icons.zoom_in_rounded,
+        l10n.timelineZoomInShort,
+        l10n.timelineZoomIn,
+        _pps < _mostPps ? () => _zoom(_pps * 2) : null,
+      ),
+    ];
   }
 
   Widget _strip(VideoTimeline timeline, List<OwnClip> clips) {
@@ -959,6 +1085,8 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final held = _held?.text == index ? _held : null;
+    final chosen = _selectedText == index;
+    void carry(double dx) => _hold(index, total, dx, start: 1, end: 1);
     final from = (held?.from ?? text.fromMs ?? 0).clamp(0, total);
     final to = (held?.to ?? text.toMs ?? total).clamp(from, total);
     Widget grip({required bool start}) => GestureDetector(
@@ -986,7 +1114,13 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
             bottom: 0,
             child: Material(
               color: scheme.secondaryContainer,
-              borderRadius: BorderRadius.circular(AppTokens.radiusBadge),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppTokens.radiusBadge),
+                side: chosen
+                    ? BorderSide(color: scheme.primary, width: 3)
+                    : BorderSide.none,
+              ),
+              clipBehavior: Clip.antiAlias,
               child: Row(
                 children: [
                   grip(start: true),
@@ -994,7 +1128,17 @@ class _VideoTimelineTabState extends ConsumerState<VideoTimelineTab> {
                     child: GestureDetector(
                       key: ValueKey('timelineText-$index'),
                       behavior: HitTestBehavior.opaque,
-                      onTap: () => widget.onText(index),
+                      onTap: () =>
+                          chosen ? widget.onText(index) : _select(text: index),
+                      // Once chosen it is carried at once; until then a drag
+                      // across it moves in time, and a hold carries it.
+                      onHorizontalDragUpdate: chosen
+                          ? (d) => carry(d.delta.dx)
+                          : null,
+                      onHorizontalDragEnd: chosen ? (_) => _kept(total) : null,
+                      onHorizontalDragCancel: chosen
+                          ? () => _kept(total)
+                          : null,
                       // Held first, so a drag across it still moves in time.
                       onLongPressStart: (_) => _dragged = 0,
                       onLongPressMoveUpdate: (d) {
