@@ -228,13 +228,12 @@ class AyahVideoExporter(private val context: Context) {
         // The Transformer lays nothing but a size over the whole composition, so the words are laid on every scene, by one
         // overlay: its times run on from scene to scene.
         val effects = Effects(emptyList(), listOf(fit, OverlayEffect(ImmutableList.of(AyahOverlay(video)))))
-        val scenes = video.scenes.map { scene ->
+        val scenes = rounds(video.scenes, video.totalMs).map { (scene, startMs, length) ->
             val shown = MediaItem.Builder().setUri(Uri.fromFile(File(scene.path)))
-            val length = scene.endMs - scene.startMs
             if (scene.isImage) {
                 shown.setImageDurationMs(length).setMimeType(pictureType(scene.path))
-            } else if (length > 0) {
-                shown.setClippingConfiguration(clip(scene.startMs, scene.endMs))
+            } else {
+                shown.setClippingConfiguration(clip(startMs, startMs + length))
             }
             EditedMediaItem.Builder(shown.build()).setRemoveAudio(true).setEffects(effects)
                 // A picture has no length of its own: the Transformer refuses one without it here too.
@@ -248,7 +247,7 @@ class AyahVideoExporter(private val context: Context) {
         }
         val sequences = listOf(EditedMediaItemSequence(voices)) +
             video.sounds.mapNotNull { rounds(it, video.totalMs) }.map { EditedMediaItemSequence(it) } +
-            EditedMediaItemSequence(scenes, /* isLooping= */ true)
+            EditedMediaItemSequence(scenes)
         val composition = Composition.Builder(sequences)
             .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL).build()
         val transformer = Transformer.Builder(context).setVideoMimeType(MimeTypes.VIDEO_H264)
@@ -281,6 +280,26 @@ class AyahVideoExporter(private val context: Context) {
         return bounds.outMimeType
     }
 
+    /**
+     * [scenes] in their order, again and again until [totalMs]: each with where it starts and how long it stays. The
+     * Transformer's own looping never ends with a picture in it: the picture waits for the voices to be read to their
+     * end, and they wait for the picture.
+     */
+    private fun rounds(scenes: List<VideoScene>, totalMs: Long): List<Triple<VideoScene, Long, Long>> {
+        val whole = scenes.mapNotNull { scene ->
+            val end = if (scene.endMs > 0) scene.endMs else FilmReader.length(scene.path)?.toLong() ?: 0
+            (end - scene.startMs).takeIf { it >= SHORTEST_MS }?.let { Triple(scene, scene.startMs, it) }
+        }
+        val shown = mutableListOf<Triple<VideoScene, Long, Long>>()
+        var left = totalMs
+        while (whole.isNotEmpty() && left >= SHORTEST_MS) {
+            val (scene, start, length) = whole[shown.size % whole.size]
+            shown += Triple(scene, start, minOf(length, left))
+            left -= length
+        }
+        return shown
+    }
+
     /** [sound] again and again until [totalMs]; null when the phone cannot read it: the video is made without it. */
     private fun rounds(sound: VideoSound, totalMs: Long): List<EditedMediaItem>? {
         val retriever = MediaMetadataRetriever()
@@ -309,5 +328,8 @@ class AyahVideoExporter(private val context: Context) {
 
     private companion object {
         const val FRAME_RATE = 30
+
+        /** Nothing shorter is shown: it may not hold a frame. */
+        const val SHORTEST_MS = 100L
     }
 }
