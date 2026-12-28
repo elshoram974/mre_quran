@@ -39,7 +39,6 @@ void main() {
     const alone = {
       'salimi',
       'baleela',
-      'kurdi',
       'luhaidan',
       'yamani',
       'oosi',

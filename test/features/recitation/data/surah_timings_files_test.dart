@@ -52,7 +52,6 @@ void main() {
     expect(reciters.where((r) => !r.hasAyahClips).map((r) => r.id), [
       'salimi',
       'baleela',
-      'kurdi',
       'luhaidan',
       'yamani',
       'oosi',

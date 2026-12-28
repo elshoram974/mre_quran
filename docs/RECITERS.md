@@ -49,7 +49,6 @@ are a judgement: low confidence.
 |---|---|---|---|
 | `salimi` | Mansour Al-Salimi (256 kb/s, Al-Baqarah 268 MB) | 245 | `mansour-salimi/r1` |
 | `baleela` | Bandar Baleela | 217 | `bandar-baleela/r1` |
-| `kurdi` | Raad Al-Kurdi | 221 | `raad-kurdi/r1` |
 | `luhaidan` | Muhammad Al-Luhaidan | 107 | `muhammad-luhaidan/r1` |
 | `yamani` | Wadee Al-Yamani | 219 | `wadee-yamani/r1` |
 | `oosi` | Abdur-Rahman Al-Oosi | 225 | `abdulrahman-oosi/r1` |

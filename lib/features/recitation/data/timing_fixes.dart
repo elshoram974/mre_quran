@@ -13,7 +13,6 @@ abstract final class TimingFixes {
       <String, Map<int, Map<int, int>>>{
         'douri-husary': _douriHusary,
         'douri-saltani': _douriSaltani,
-        'kurdi': _kurdi,
         'mustafa-ismail-surah': _mustafaIsmailSurah,
         'salimi': _salimi,
         'shubah-hudhaify': _shubahHudhaify,
@@ -28,11 +27,6 @@ abstract final class TimingFixes {
   static const Map<int, Map<int, int>> _douriSaltani = <int, Map<int, int>>{
     6: <int, int>{28: 470475},
     10: <int, int>{91: 1925135},
-  };
-
-  static const Map<int, Map<int, int>> _kurdi = <int, Map<int, int>>{
-    2: <int, int>{223: 6012415},
-    37: <int, int>{161: 1302085},
   };
 
   static const Map<int, Map<int, int>> _mustafaIsmailSurah =

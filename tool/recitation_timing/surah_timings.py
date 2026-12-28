@@ -63,7 +63,6 @@ READS = {
     'warsh-jazaery': (14, 'yassen-jazairi/r1'),
     'salimi': (245, 'mansour-salimi/r1'),
     'baleela': (217, 'bandar-baleela/r1'),
-    'kurdi': (221, 'raad-kurdi/r1'),
     'luhaidan': (107, 'muhammad-luhaidan/r1'),
     'yamani': (219, 'wadee-yamani/r1'),
     'oosi': (225, 'abdulrahman-oosi/r1'),
