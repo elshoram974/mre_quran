@@ -11,11 +11,21 @@ abstract final class TimingFixes {
 
   static const Map<String, Map<int, Map<int, int>>> _all =
       <String, Map<int, Map<int, int>>>{
+        'abkar': _abkar,
         'douri-husary': _douriHusary,
         'douri-saltani': _douriSaltani,
+        'jalil': _jalil,
+        'kurdi': _kurdi,
+        'mustafa-ismail-surah': _mustafaIsmailSurah,
+        'salimi': _salimi,
         'shubah-hudhaify': _shubahHudhaify,
         'warsh-abdulbasit-surah': _warshAbdulbasitSurah,
+        'yamani': _yamani,
       };
+
+  static const Map<int, Map<int, int>> _abkar = <int, Map<int, int>>{
+    27: <int, int>{44: 831955},
+  };
 
   static const Map<int, Map<int, int>> _douriHusary = <int, Map<int, int>>{
     7: <int, int>{190: 5284035},
@@ -24,6 +34,25 @@ abstract final class TimingFixes {
   static const Map<int, Map<int, int>> _douriSaltani = <int, Map<int, int>>{
     6: <int, int>{28: 470475},
     10: <int, int>{91: 1925135},
+  };
+
+  static const Map<int, Map<int, int>> _jalil = <int, Map<int, int>>{
+    26: <int, int>{105: 658275},
+  };
+
+  static const Map<int, Map<int, int>> _kurdi = <int, Map<int, int>>{
+    2: <int, int>{223: 6012415},
+    37: <int, int>{161: 1302085},
+  };
+
+  static const Map<int, Map<int, int>> _mustafaIsmailSurah =
+      <int, Map<int, int>>{
+        79: <int, int>{40: 223955},
+      };
+
+  static const Map<int, Map<int, int>> _salimi = <int, Map<int, int>>{
+    9: <int, int>{110: 2728185},
+    69: <int, int>{43: 318185},
   };
 
   static const Map<int, Map<int, int>> _shubahHudhaify = <int, Map<int, int>>{
@@ -156,4 +185,8 @@ abstract final class TimingFixes {
         98: <int, int>{2: 20685},
         101: <int, int>{4: 25425},
       };
+
+  static const Map<int, Map<int, int>> _yamani = <int, Map<int, int>>{
+    5: <int, int>{11: 433605},
+  };
 }
