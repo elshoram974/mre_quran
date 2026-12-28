@@ -26,7 +26,16 @@ class VideoBorderEffect(private val width: Int, private val height: Int, private
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr)
 
     private inner class Program(useHdr: Boolean) : BaseGlShaderProgram(useHdr, /* texturePoolCapacity= */ 1) {
-        private val program = GlProgram(VERTEX, FRAGMENT).apply {
+        private val program = program(FRAGMENT)
+
+        // What is out of focus is drawn small and stretched: at its full size it takes a slow phone minutes.
+        private val far = if (border.colour == null) program(FAR) else null
+        private val farWidth = maxOf(width / SMALLER, 1)
+        private val farHeight = maxOf(height / SMALLER, 1)
+        private var farTexture = 0
+        private var farBuffer = 0
+
+        private fun program(fragment: String) = GlProgram(VERTEX, fragment).apply {
             setBufferAttribute(
                 "aPosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE,
             )
@@ -34,34 +43,60 @@ class VideoBorderEffect(private val width: Int, private val height: Int, private
 
         override fun configure(inputWidth: Int, inputHeight: Int): Size {
             val short = minOf(width, height)
-            val colour = border.colour
-            fun part(shift: Int) = ((colour ?: 0) shr shift and 0xFF) / 255f
-            program.setFloatsUniform("uCanvas", floatArrayOf(width.toFloat(), height.toFloat()))
-            program.setFloatsUniform("uSource", floatArrayOf(inputWidth.toFloat(), inputHeight.toFloat()))
+            val colour = border.colour ?: 0
+            fun part(shift: Int) = (colour shr shift and 0xFF) / 255f
+            for (each in listOfNotNull(program, far)) {
+                each.setFloatsUniform("uCanvas", floatArrayOf(width.toFloat(), height.toFloat()))
+                each.setFloatsUniform("uSource", floatArrayOf(inputWidth.toFloat(), inputHeight.toFloat()))
+            }
             program.setFloatsUniform("uColour", floatArrayOf(part(16), part(8), part(0)))
-            program.setFloatUniform("uGlass", if (colour == null) 1f else 0f)
+            program.setFloatUniform("uGlass", if (far == null) 0f else 1f)
             program.setFloatUniform("uWhole", if (border.whole) 1f else 0f)
             program.setFloatUniform("uInner", border.inner)
             program.setFloatUniform("uCorner", border.corner * short)
-            program.setFloatUniform("uBlur", border.blur * short)
-            program.setFloatUniform("uDim", border.dim)
+            far?.setFloatUniform("uBlur", border.blur * short)
+            far?.setFloatUniform("uDim", border.dim)
             return Size(width, height)
         }
 
         override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) = try {
-            program.use()
-            program.setSamplerTexIdUniform("uTexture", inputTexId, /* texUnitIndex= */ 0)
-            program.bindAttributesAndUniforms()
-            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
-            GlUtil.checkGlError()
+            if (far != null) {
+                val target = IntArray(1)
+                GLES20.glGetIntegerv(GLES20.GL_FRAMEBUFFER_BINDING, target, 0)
+                if (farBuffer == 0) {
+                    farTexture = GlUtil.createTexture(farWidth, farHeight, /* useHighPrecisionColorComponents= */ false)
+                    farBuffer = GlUtil.createFboForTexture(farTexture)
+                }
+                GlUtil.focusFramebufferUsingCurrentContext(farBuffer, farWidth, farHeight)
+                draw(far, inputTexId)
+                GlUtil.focusFramebufferUsingCurrentContext(target[0], width, height)
+            }
+            draw(program, inputTexId)
         } catch (error: GlUtil.GlException) {
             throw VideoFrameProcessingException(error, presentationTimeUs)
+        }
+
+        private fun draw(with: GlProgram, inputTexId: Int) {
+            with.use()
+            with.setSamplerTexIdUniform("uTexture", inputTexId, /* texUnitIndex= */ 0)
+            if (with === program) {
+                // Never read over a colour, but a sampler has to have a picture.
+                with.setSamplerTexIdUniform("uFar", if (far == null) inputTexId else farTexture, /* texUnitIndex= */ 1)
+            }
+            with.bindAttributesAndUniforms()
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+            GlUtil.checkGlError()
         }
 
         override fun release() {
             super.release()
             try {
                 program.delete()
+                far?.delete()
+                if (farBuffer != 0) {
+                    GlUtil.deleteFbo(farBuffer)
+                    GlUtil.deleteTexture(farTexture)
+                }
             } catch (error: GlUtil.GlException) {
                 throw VideoFrameProcessingException(error)
             }
@@ -69,6 +104,9 @@ class VideoBorderEffect(private val width: Int, private val height: Int, private
     }
 
     private companion object {
+        /** How many times smaller than the video what is out of focus is drawn. */
+        const val SMALLER = 8
+
         const val VERTEX = """
 attribute vec4 aPosition;
 varying vec2 vAt;
@@ -79,49 +117,59 @@ void main() {
 """
 
         /** `fitted` turns pixels of the video, from its middle, into a place in the frame `scale` times as large. */
-        const val FRAGMENT = """
+        const val FITTED = """
 precision highp float;
 uniform sampler2D uTexture;
 uniform vec2 uCanvas;
 uniform vec2 uSource;
-uniform vec3 uColour;
-uniform float uGlass;
-uniform float uWhole;
-uniform float uInner;
-uniform float uCorner;
-uniform float uBlur;
-uniform float uDim;
 varying vec2 vAt;
 
 vec3 fitted(vec2 at, float scale) {
   return texture2D(uTexture, clamp(at / (uSource * scale) + 0.5, 0.0, 1.0)).rgb;
 }
+"""
+
+        /** The frame as large as fills the video, out of focus and darker. */
+        const val FAR = FITTED + """
+uniform float uBlur;
+uniform float uDim;
 
 void main() {
   vec2 at = (vAt - 0.5) * uCanvas;
   vec2 ratio = uCanvas / uSource;
-  float cover = max(ratio.x, ratio.y);
-  float scale = mix(cover * uInner, min(ratio.x, ratio.y), uWhole);
+  vec3 sum = vec3(0.0);
+  float weights = 0.0;
+  for (int i = 0; i < 64; i++) {
+    float k = (float(i) + 0.5) / 64.0;
+    float turn = float(i) * 2.39996323;
+    float weight = exp(-2.0 * k);
+    sum += fitted(at + vec2(cos(turn), sin(turn)) * sqrt(k) * uBlur, max(ratio.x, ratio.y)) * weight;
+    weights += weight;
+  }
+  gl_FragColor = vec4(sum / weights * (1.0 - uDim), 1.0);
+}
+"""
+
+        /** What is inside the border, over what is around it. */
+        const val FRAGMENT = FITTED + """
+uniform sampler2D uFar;
+uniform vec3 uColour;
+uniform float uGlass;
+uniform float uWhole;
+uniform float uInner;
+uniform float uCorner;
+
+void main() {
+  vec2 at = (vAt - 0.5) * uCanvas;
+  vec2 ratio = uCanvas / uSource;
+  float scale = mix(max(ratio.x, ratio.y) * uInner, min(ratio.x, ratio.y), uWhole);
   float corner = uCorner * (1.0 - uWhole);
   vec2 room = mix(uCanvas * uInner, uSource * scale, uWhole) * 0.5;
   vec2 past = abs(at) - room + corner;
   float edge = length(max(past, 0.0)) + min(max(past.x, past.y), 0.0) - corner;
   float inside = clamp(0.5 - edge, 0.0, 1.0);
-  vec3 around = uColour;
-  if (uGlass > 0.5 && inside < 1.0) {
-    vec3 sum = vec3(0.0);
-    float weights = 0.0;
-    for (int i = 0; i < 64; i++) {
-      float k = (float(i) + 0.5) / 64.0;
-      float turn = float(i) * 2.39996323;
-      float weight = exp(-2.0 * k);
-      sum += fitted(at + vec2(cos(turn), sin(turn)) * sqrt(k) * uBlur, cover) * weight;
-      weights += weight;
-    }
-    around = sum / weights * (1.0 - uDim);
-  }
-  vec3 seen = inside > 0.0 ? fitted(at, scale) : around;
-  gl_FragColor = vec4(mix(around, seen, inside), 1.0);
+  vec3 around = mix(uColour, texture2D(uFar, vAt).rgb, uGlass);
+  gl_FragColor = vec4(mix(around, fitted(at, scale), inside), 1.0);
 }
 """
     }

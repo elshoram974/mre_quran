@@ -225,6 +225,9 @@ class AyahVideoExporter(private val context: Context) {
         cancel()
         val fit: Effect = video.border?.let { VideoBorderEffect(video.width, video.height, it) }
             ?: Presentation.createForWidthAndHeight(video.width, video.height, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
+        // The Transformer lays nothing but a size over the whole composition, so the words are laid on every scene, by one
+        // overlay: its times run on from scene to scene.
+        val effects = Effects(emptyList(), listOf(fit, OverlayEffect(ImmutableList.of(AyahOverlay(video)))))
         val scenes = video.scenes.map { scene ->
             val shown = MediaItem.Builder().setUri(Uri.fromFile(File(scene.path)))
             val length = scene.endMs - scene.startMs
@@ -233,7 +236,7 @@ class AyahVideoExporter(private val context: Context) {
             } else if (length > 0) {
                 shown.setClippingConfiguration(clip(scene.startMs, scene.endMs))
             }
-            EditedMediaItem.Builder(shown.build()).setRemoveAudio(true).setEffects(Effects(emptyList(), listOf(fit)))
+            EditedMediaItem.Builder(shown.build()).setRemoveAudio(true).setEffects(effects)
                 // A picture has no length of its own: the Transformer refuses one without it here too.
                 .apply { if (scene.isImage) setDurationUs(length * 1000).setFrameRate(FRAME_RATE) }.build()
         }
@@ -246,7 +249,7 @@ class AyahVideoExporter(private val context: Context) {
         val sequences = listOf(EditedMediaItemSequence(voices)) +
             video.sounds.mapNotNull { rounds(it, video.totalMs) }.map { EditedMediaItemSequence(it) } +
             EditedMediaItemSequence(scenes, /* isLooping= */ true)
-        val composition = Composition.Builder(sequences).setEffects(Effects(emptyList(), listOf(OverlayEffect(ImmutableList.of(AyahOverlay(video))))))
+        val composition = Composition.Builder(sequences)
             .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL).build()
         val transformer = Transformer.Builder(context).setVideoMimeType(MimeTypes.VIDEO_H264)
             .setAudioMimeType(MimeTypes.AUDIO_AAC).addListener(object : Transformer.Listener {
