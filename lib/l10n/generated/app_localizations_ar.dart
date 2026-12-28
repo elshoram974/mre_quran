@@ -6667,6 +6667,9 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get videoCorner => 'استدارة الزوايا';
+
+  @override
   String get videoInner => 'حجم الصورة داخل الإطار';
 
   @override

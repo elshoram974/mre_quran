@@ -4266,3 +4266,8 @@ The owner's requests.
 
 - Each neighbour pressed is added; pressing a chosen one leaves it out, from the middle with all that follows.
 - An ayah away from the chosen ones replaces them only after being asked, since it may be pressed by mistake.
+
+## D-277: A frame's corners are the person's
+
+- Inside a frame the corners run from square to very round; they start where they always were. The preview's own
+  corners are square, as the made file's are.

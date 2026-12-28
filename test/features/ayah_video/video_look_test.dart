@@ -60,6 +60,7 @@ void main() {
             shape: shape,
             border: border,
             inner: VideoFrames.inner,
+            corner: VideoFrames.corner,
             colour: VideoFrames.colour,
             filter: VideoFilter.none,
           ));

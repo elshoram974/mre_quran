@@ -31,6 +31,7 @@ void main() {
           shape: VideoShape.tall,
           border: VideoBorder.none,
           inner: VideoFrames.inner,
+          corner: VideoFrames.corner,
           colour: VideoFrames.colour,
           filter: VideoFilter.none,
         ),
@@ -95,6 +96,7 @@ void main() {
           shape: shape,
           border: border,
           inner: VideoFrames.inners.$1,
+          corner: VideoFrames.corner,
           colour: VideoFrames.colour,
           filter: VideoFilter.none,
         );

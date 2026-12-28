@@ -114,6 +114,27 @@ class _VideoStyleTabState extends ConsumerState<VideoStyleTab> {
               onChangeEnd: (inner) => _change((d) => d.copyWith(inner: inner)),
             ),
           ),
+        // Square at one end, and as round as they may be at the other.
+        if (design.border.isFrame)
+          Text(l10n.videoCorner, style: Theme.of(context).textTheme.titleSmall),
+        if (design.border.isFrame)
+          Row(
+            children: [
+              const Icon(Icons.crop_square_rounded, size: 20),
+              Expanded(
+                child: Slider.adaptive(
+                  key: const ValueKey('videoCorner'),
+                  value: design.corner,
+                  max: VideoFrames.roundest,
+                  semanticFormatterCallback: (corner) =>
+                      '${l10n.videoCorner} ${digits('${(corner / VideoFrames.roundest * 100).round()}')}',
+                  onChanged: (corner) =>
+                      _change((d) => d.copyWith(corner: corner)),
+                ),
+              ),
+              const Icon(Icons.circle_outlined, size: 20),
+            ],
+          ),
         const SizedBox(height: AppTokens.spaceMedium),
         AppSectionHeader(title: l10n.videoFilterTitle),
         Wrap(

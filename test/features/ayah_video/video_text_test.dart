@@ -21,6 +21,7 @@ VideoArt _art(
     shape: shape,
     border: border,
     inner: VideoFrames.inners.$1,
+    corner: VideoFrames.corner,
     colour: VideoFrames.colour,
     filter: VideoFilter.none,
   ),

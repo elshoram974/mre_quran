@@ -31,7 +31,7 @@ RRect framedRoom(Size size, VideoFraming framing) {
       width: inner.width,
       height: inner.height,
     ),
-    Radius.circular(size.shortestSide * VideoFrames.corner),
+    Radius.circular(size.shortestSide * framing.corner),
   );
 }
 

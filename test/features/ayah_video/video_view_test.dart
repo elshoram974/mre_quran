@@ -82,6 +82,7 @@ void main() {
           shape: VideoShape.tall,
           border: border,
           inner: .8,
+          corner: VideoFrames.corner,
           colour: VideoFrames.colour,
           filter: filter,
         );

@@ -6683,6 +6683,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get videoCorner => 'Corner rounding';
+
+  @override
   String get videoInner => 'Picture size inside the border';
 
   @override

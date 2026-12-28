@@ -10861,6 +10861,12 @@ abstract class AppLocalizations {
   /// **'{filter, select, none{As it is} warm{Warm} cool{Cool} vivid{Vivid} soft{Soft} mono{Black and white} other{}}'**
   String videoFilter(String filter);
 
+  /// No description provided for @videoCorner.
+  ///
+  /// In en, this message translates to:
+  /// **'Corner rounding'**
+  String get videoCorner;
+
   /// No description provided for @videoInner.
   ///
   /// In en, this message translates to:

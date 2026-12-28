@@ -466,8 +466,8 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
           child: Center(
             child: AspectRatio(
               aspectRatio: widget.framing.shape.aspectRatio,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(AppTokens.radiusCard),
+              // Square corners, as the video is made.
+              child: ClipRect(
                 child: Stack(
                   fit: StackFit.expand,
                   children: [

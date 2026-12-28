@@ -4325,6 +4325,7 @@
   "videoFilterTitle": "Filter",
   "videoFilter": "{filter, select, none{As it is} warm{Warm} cool{Cool} vivid{Vivid} soft{Soft} mono{Black and white} other{}}",
   "@videoFilter": {"placeholders": {"filter": {"type": "String"}}},
+  "videoCorner": "Corner rounding",
   "videoInner": "Picture size inside the border",
   "videoLookReset": "Back to the original look",
   "videoFitsAyahs": "Ayahs that suit it",
