@@ -563,7 +563,7 @@ abstract final class RecitersCatalogue {
       kbps: 192,
       recording: SurahRecording(
         timingsSha256:
-            '068917668b2604b186973cf72d560f6cac4bcef2c1b2b697b0b9ac6936c1642a',
+            'b94ddbe42bd0adea68a21541ad1608a42b2e6262cbb972a700a759c4b50f1fe7',
         opensWithBasmala: true,
         surahKbps: {
           1: 128,
@@ -619,7 +619,7 @@ abstract final class RecitersCatalogue {
       kbps: 128,
       recording: SurahRecording(
         timingsSha256:
-            'af8f27f81eea206c04da1bdd36b009325295bc679e583b46d111b41babc8fa5f',
+            '8ab58aa69bb0597b20faad1b5761d2247d08d026196cca819f3afbac43b59790',
         opensWithBasmala: true,
         surahKbps: {
           9: 96,
@@ -644,7 +644,7 @@ abstract final class RecitersCatalogue {
       kbps: 128,
       recording: SurahRecording(
         timingsSha256:
-            '9f4c9cc28dfe98a55c8e3849298b8c2e90d7ab6a43f8cf7f42e92cb12601ed39',
+            '60e5be4ab52be3ceaa665a7f67db0417596555441bc7bbf61ecb74ae37adbce9',
         opensWithBasmala: true,
         surahKbps: {
           3: 192,
@@ -676,7 +676,7 @@ abstract final class RecitersCatalogue {
       kbps: 128,
       recording: SurahRecording(
         timingsSha256:
-            'e0e108492ddb2e336dd82223451a2aa4b5f41858b273e93417a580d0df2cc9ac',
+            'da642097d6f7787252d1bf2f84b0a3e156af8c1403a8f219bfd1a891e7ad83ce',
         opensWithBasmala: true,
       ),
     ),
