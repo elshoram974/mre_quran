@@ -18,8 +18,9 @@ import 'video_matches.dart';
 /// ([madeId]).
 typedef VideoStart = ({String editionId, AyahRange range, String? madeId});
 
-/// The most ayahs in one video.
-const int videoAyahLimit = 10;
+/// The most ayahs in one video: enough for a surah such as Ya-Sin or
+/// Al-Kahf to be given whole.
+const int videoAyahLimit = 120;
 
 /// The Hafs ayahs of [range] of an edition.
 final videoHafsAyahsProvider = FutureProvider.autoDispose

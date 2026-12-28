@@ -296,9 +296,7 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
     // Null while one of them is still being unpacked.
     final sounds = ref.watch(natureSoundsProvider(design));
     final making = ref.watch(videoMakerProvider);
-    // Watched once the speech is known: it says why an ayah could not be had.
-    final timeline = ref.watch(videoTimelineProvider(speech));
-    final voiceFailed = timeline.hasError && !timeline.isLoading;
+    final voiceFailed = soFar.failed;
     final filmFailed = film.hasError && !film.isLoading;
     final ready =
         art != null &&

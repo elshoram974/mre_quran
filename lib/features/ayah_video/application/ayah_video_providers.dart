@@ -298,7 +298,12 @@ class VideoFetched extends Notifier<double> {
 
 /// What a video can play so far: its words and voice from the first ayah, as
 /// far as they are on the phone one after another, out of [of] ayahs.
-typedef VideoSoFar = ({VideoTimeline? timeline, int got, int of});
+/// [failed] when the next ayah could not be had.
+typedef VideoSoFar = ({VideoTimeline? timeline, int got, int of, bool failed});
+
+/// How many ayahs are asked for at once: a long surah is not all asked for
+/// in one go.
+const int _atOnce = 4;
 
 /// What [VideoSpeech] can play so far: the preview starts with the first ayah
 /// and takes the rest as they come. Whole once [VideoSoFar.got] is all of them.
@@ -307,23 +312,30 @@ final videoSoFarProvider = Provider.autoDispose.family<VideoSoFar, VideoSpeech>(
     final texts = ref
         .watch(editionTextsProvider(MushafEditions.byId(speech.editionId)!))
         .value;
-    if (texts == null) return (timeline: null, got: 0, of: 0);
+    if (texts == null) {
+      return (timeline: null, got: 0, of: 0, failed: false);
+    }
     final refs = AyahOrder.of(texts).refs(speech.range).toList();
-    // Every one is asked for at once; those after a gap wait their turn.
-    final all = [
-      for (final ayah in refs)
-        ref.watch(
-          recitedAyahProvider((
-            editionId: speech.editionId,
-            reciterId: speech.reciterId,
-            ayah: ayah,
-          )),
-        ),
-    ];
-    final got = <RecitedAyah>[
-      for (final one in all.takeWhile((a) => a.hasValue && !a.isLoading))
-        one.requireValue,
-    ];
+    final got = <RecitedAyah>[];
+    var waiting = 0;
+    var failed = false;
+    for (final ayah in refs) {
+      final one = ref.watch(
+        recitedAyahProvider((
+          editionId: speech.editionId,
+          reciterId: speech.reciterId,
+          ayah: ayah,
+        )),
+      );
+      if (one.hasValue && !one.isLoading) {
+        // Those after a gap wait their turn.
+        if (waiting == 0 && !failed) got.add(one.requireValue);
+      } else if (one.hasError && !one.isLoading) {
+        failed = true;
+      } else if (++waiting >= _atOnce) {
+        break;
+      }
+    }
     return (
       timeline: got.isEmpty
           ? null
@@ -334,6 +346,7 @@ final videoSoFarProvider = Provider.autoDispose.family<VideoSoFar, VideoSpeech>(
             ),
       got: got.length,
       of: refs.length,
+      failed: failed,
     );
   },
 );
@@ -378,47 +391,6 @@ class VideoSpeech {
   int get hashCode =>
       Object.hash(editionId, reciterId, range, firstWord, lastWord);
 }
-
-/// The ayahs of a video recited, one after another. Fails with the reason
-/// the first that cannot be had gives.
-final recitedAyahsProvider = FutureProvider.autoDispose
-    .family<
-      List<RecitedAyah>,
-      ({String editionId, String reciterId, AyahRange range})
-    >((ref, key) async {
-      final texts = await ref.watch(
-        editionTextsProvider(MushafEditions.byId(key.editionId)!).future,
-      );
-      // The person has gone on to other ayahs.
-      if (!ref.mounted) return const [];
-      return Future.wait([
-        for (final ayah in AyahOrder.of(texts!).refs(key.range))
-          ref.watch(
-            recitedAyahProvider((
-              editionId: key.editionId,
-              reciterId: key.reciterId,
-              ayah: ayah,
-            )).future,
-          ),
-      ]);
-    }, retry: (_, _) => null);
-
-/// The words and the voice of a video on one clock.
-final videoTimelineProvider = FutureProvider.autoDispose
-    .family<VideoTimeline, VideoSpeech>((ref, speech) async {
-      final ayahs = await ref.watch(
-        recitedAyahsProvider((
-          editionId: speech.editionId,
-          reciterId: speech.reciterId,
-          range: speech.range,
-        )).future,
-      );
-      return VideoTimeline.of(
-        ayahs,
-        firstWord: speech.firstWord,
-        lastWord: speech.lastWord,
-      );
-    }, retry: (_, _) => null);
 
 /// Where the made videos are kept. Tests override it.
 final madeVideosStoreProvider = Provider<MadeVideosStore>(

@@ -4282,3 +4282,8 @@ The owner's requests.
 - Three winds (a breeze, a gusting wind, a strong wind) join the sounds of nature. No free recording could be had, so
   `tool/build_ayah_video_sounds.py` makes them from noise: nothing to license, and they loop without a seam.
 - They are assets, so they reach a phone only with a store release.
+
+## D-280: A whole surah in one video
+
+- A video takes up to 120 ayahs, so a surah such as Ya-Sin or Al-Kahf is given whole. Their recitations are asked for
+  a few at a time.
