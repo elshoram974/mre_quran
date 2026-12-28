@@ -53,6 +53,9 @@ class FakeVideoExporter implements VideoExporter {
   final List<VideoJob> jobs = [];
   final List<String> loops = [];
 
+  /// Whether films open here, each with the number of its opening.
+  bool textures = false;
+
   /// Holds the making until it is completed, when it is set.
   Completer<void>? hold;
 
@@ -84,7 +87,8 @@ class FakeVideoExporter implements VideoExporter {
     bool loop = true,
   }) async {
     loops.add(path);
-    throw const VideoExportException('no textures in a test');
+    if (!textures) throw const VideoExportException('no textures in a test');
+    return (texture: loops.length, width: 720.0, height: 1280.0, turns: 0);
   }
 
   @override

@@ -131,6 +131,8 @@ void main() {
     }
 
     final up = await at(-1), set = await at(0), down = await at(1);
+    // Clear of the edge at the top.
+    expect(up.first.$2, greaterThan(20));
     for (var i = 0; i < set.length; i++) {
       expect(up[i].$1, set[i].$1);
       expect(down[i].$1, set[i].$1);

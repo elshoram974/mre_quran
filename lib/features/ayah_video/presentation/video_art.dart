@@ -98,10 +98,11 @@ class VideoArt {
       var top = framing.shape == VideoShape.tall
           ? (_height - height) / 2 - 24
           : math.max((_room.top + _captionTop - height) / 2, _room.top);
-      // Towards the top of the room, or down to what is written under them.
+      // Towards the top of the room, or down to what is written under them,
+      // short of touching either.
       final moved = place < 0
-          ? top + (_room.top - top) * -place
-          : top + math.max(_captionTop - height - top, 0) * place;
+          ? top + math.min(_room.top + _above - top, 0) * -place
+          : top + math.max(_captionTop - _below - height - top, 0) * place;
       _moved += (moved - top) / layout.length;
       top = moved;
       for (final (i, painter) in painters.indexed) {
@@ -169,6 +170,10 @@ class VideoArt {
   /// more in a wide video, where a longer line is hard to follow.
   double get _textWidth =>
       math.min(_room.width - (framing.border.isFrame ? 24 : 52), 500);
+
+  /// What is left free over words moved to the top, and under words moved to
+  /// the bottom.
+  static const double _above = 28, _below = 14;
 
   /// Room around a line for what its letters reach past it.
   static const double _bleed = 16;

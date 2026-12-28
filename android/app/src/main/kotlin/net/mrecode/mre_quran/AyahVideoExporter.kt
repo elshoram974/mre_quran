@@ -8,14 +8,16 @@ import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.Rect
 import android.graphics.RectF
+import android.media.MediaExtractor
+import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import androidx.annotation.OptIn
+import androidx.media3.common.C
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
-import androidx.media3.common.C
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
@@ -33,6 +35,7 @@ import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import com.google.common.collect.ImmutableList
 import java.io.File
+import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -276,6 +279,7 @@ class AyahVideoExporter(private val context: Context) {
 
                 private fun finish(error: ExportException?) {
                     running = null
+                    silenceFile.delete()
                     done(error)
                 }
             }).build()
@@ -347,11 +351,13 @@ class AyahVideoExporter(private val context: Context) {
     ): List<EditedMediaItem>? {
         val heard = turns.map { it.first }.distinct().filter { !it.isImage && hasSound(it.path) }.map { it.path }.toSet()
         if (heard.isEmpty()) return null
-        val silence = silence(turns.maxOf { it.third })
+        // As long as the longest turn that needs it; none when every turn has a sound.
+        val quiet = turns.filter { it.first.path !in heard }.maxOfOrNull { it.third }
+        val silence = quiet?.let { silence(it) }
         var from = 0L
         return turns.map { (scene, startMs, length) ->
             val film = scene.path in heard
-            val item = MediaItem.Builder().setUri(Uri.fromFile(if (film) File(scene.path) else silence))
+            val item = MediaItem.Builder().setUri(Uri.fromFile(if (film) File(scene.path) else silence!!))
                 .setClippingConfiguration(if (film) clip(startMs, startMs + length) else clip(0, length)).build()
             val sound = VideoSound(scene.path, level.gain, level.fadeMs)
             EditedMediaItem.Builder(item).setRemoveVideo(true)
@@ -360,28 +366,43 @@ class AyahVideoExporter(private val context: Context) {
         }
     }
 
+    /** Whether the film has a sound of one or two channels: more than that cannot be mixed with the voices. */
     private fun hasSound(path: String): Boolean {
-        val retriever = MediaMetadataRetriever()
+        val extractor = MediaExtractor()
         return try {
-            retriever.setDataSource(path)
-            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO) == "yes"
+            extractor.setDataSource(path)
+            val sound = (0 until extractor.trackCount).map { extractor.getTrackFormat(it) }
+                .firstOrNull { it.getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true }
+            sound != null && sound.getInteger(MediaFormat.KEY_CHANNEL_COUNT) <= 2
+        } catch (_: IOException) {
+            false
         } catch (_: RuntimeException) {
             false
         } finally {
-            retriever.release()
+            extractor.release()
         }
     }
+
+    private val silenceFile get() = File(context.cacheDir, "ayah_video_silence.wav")
 
     /** A recording of nothing, [ms] long, in the phone's cache. */
     private fun silence(ms: Long): File {
         val rate = 44100
-        val bytes = (ms * rate / 1000).toInt() * 4
+        var left = (ms * rate / 1000).toInt() * 4
         val header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
-            .put("RIFF".toByteArray()).putInt(36 + bytes).put("WAVE".toByteArray())
+            .put("RIFF".toByteArray()).putInt(36 + left).put("WAVE".toByteArray())
             .put("fmt ".toByteArray()).putInt(16).putShort(1).putShort(2).putInt(rate).putInt(rate * 4)
-            .putShort(4).putShort(16).put("data".toByteArray()).putInt(bytes)
-        return File(context.cacheDir, "ayah_video_silence.wav").also { file ->
-            file.outputStream().use { it.write(header.array()); it.write(ByteArray(bytes)) }
+            .putShort(4).putShort(16).put("data".toByteArray()).putInt(left)
+        val nothing = ByteArray(1 shl 16)
+        return silenceFile.also { file ->
+            file.outputStream().use {
+                it.write(header.array())
+                while (left > 0) {
+                    val part = minOf(left, nothing.size)
+                    it.write(nothing, 0, part)
+                    left -= part
+                }
+            }
         }
     }
 
@@ -389,6 +410,7 @@ class AyahVideoExporter(private val context: Context) {
     fun cancel() {
         running?.cancel()
         running = null
+        silenceFile.delete()
     }
 
     private companion object {

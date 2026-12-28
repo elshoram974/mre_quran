@@ -6,6 +6,7 @@ import 'package:mre_quran/features/ayah_video/application/video_editor.dart';
 import 'package:mre_quran/features/ayah_video/data/own_scene_picker.dart';
 import 'package:mre_quran/features/ayah_video/domain/ayah_video.dart';
 import 'package:mre_quran/features/ayah_video/domain/own_clip.dart';
+import 'package:mre_quran/features/ayah_video/domain/video_sound.dart';
 
 import '../../helpers/ayah_video_app.dart';
 import '../../helpers/quran_fonts.dart';
@@ -14,6 +15,48 @@ const _picture = OwnClip.picture('a.jpg');
 const _film = OwnClip.film('b.mp4', lengthMs: 8000);
 
 void main() {
+  for (final (name, left) in [
+    ('the film shown is taken out', [_picture]),
+    (
+      'its file is changed',
+      [_picture, const OwnClip.film('c.mp4', lengthMs: 8000)],
+    ),
+  ]) {
+    testWidgets('the preview lets go of a film when $name', (tester) async {
+      final app = await pumpAyahVideo(tester);
+      app.exporter.textures = true;
+      final editor = app.container.read(
+        videoEditorProvider(app.start).notifier,
+      );
+      editor.change(
+        (d) => d.copyWith(scene: const OwnScene([_picture, _film])),
+      );
+      await app.settle();
+      // Moved into the film, so it is the clip shown.
+      final slider = find.byWidgetPredicate(
+        (widget) => widget is Slider && widget.key == null,
+      );
+      await app.until(
+        () => tester.widgetList<Slider>(slider).first.onChanged != null,
+      );
+      final whole = tester.widgetList<Slider>(slider).first.max;
+      tester.widgetList<Slider>(slider).first.onChanged!(whole * .5);
+      final shown = app.design.scene as OwnScene;
+      await app.until(() => app.exporter.loops.contains(_film.path));
+      expect(shown.indexAt(whole * .5), 1);
+      final opened = app.exporter.loops.length;
+      editor.change((d) => d.copyWith(scene: OwnScene(left)));
+      await app.settle();
+      // Its texture is given up, or given over to the next file, which the
+      // phone does as it opens it.
+      if (left.length == 1) expect(app.exporter.closed, contains(opened));
+      if (left.length > 1) {
+        expect(app.exporter.loops.length, greaterThan(opened));
+        expect(app.exporter.loops.last, 'c.mp4');
+      }
+    });
+  }
+
   setUpAll(() => loadQuranFonts(mushafScript: true, uiFont: true));
 
   test('clips go round in their order, each for its own time', () {
@@ -119,7 +162,9 @@ void main() {
       await app.settle();
       expect(app.design.filmSound, greaterThan(0));
       final film = app.sound.film;
-      if (film != null) expect(film.gain, lessThanOrEqualTo(.25));
+      if (film != null) {
+        expect(film.gain, lessThanOrEqualTo(VideoSound.filmMost));
+      }
       await press(find.text(locale == 'ar' ? 'الخلفية' : 'Background'));
       await press(find.byKey(const ValueKey('videoClip-1')));
 

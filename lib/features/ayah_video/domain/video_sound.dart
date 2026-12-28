@@ -36,9 +36,9 @@ enum VideoSound {
   static const double firstLevel = .5;
 
   /// The most of its own loudness the person's film is heard at. How loud a
-  /// film was taken is not known, so it is kept lower than any sound of
-  /// nature.
-  static const double filmMost = .25;
+  /// film was taken is not known: at a tenth, even one at full scale stays
+  /// under the quietest reciter (D-272).
+  static const double filmMost = .1;
 
   /// What a film's own sound at [level] is multiplied by, beside [levels].
   static double filmGainOf(double level, Map<VideoSound, double> levels) =>

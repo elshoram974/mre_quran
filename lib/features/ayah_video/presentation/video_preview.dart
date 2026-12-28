@@ -108,6 +108,10 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
   /// The picture or film behind, as it is laid out sharp.
   final GlobalKey _seen = GlobalKey();
 
+  /// What [_open] last opened. Kept: by the time the widget changes, the clip
+  /// shown may be another of the new scene's.
+  (String?, int, int)? _opened;
+
   VideoView get _view => _moved ?? widget.scene.viewOf(_clip);
 
   /// What is opened for [scene] now: its file and the part of it played.
@@ -179,7 +183,7 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
     }
     // Not for what only moves it: the decoder would be closed and opened at
     // every step.
-    if (_source(old.scene, old.film) != _source(widget.scene, widget.film) ||
+    if (_source(widget.scene, widget.film) != _opened ||
         old.making != widget.making) {
       _open();
     }
@@ -242,7 +246,8 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
 
   Future<void> _open() async {
     final asked = ++_asked;
-    final (film, startMs, endMs) = _source(widget.scene, widget.film);
+    final source = _opened = _source(widget.scene, widget.film);
+    final (film, startMs, endMs) = source;
     // The last texture is closed as the next opens.
     final last = _loop;
     setState(() => _loop = null);

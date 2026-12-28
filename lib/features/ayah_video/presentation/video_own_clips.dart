@@ -17,6 +17,7 @@ import '../data/own_scene_picker.dart';
 import '../domain/ayah_video.dart';
 import '../domain/own_clip.dart';
 import '../domain/video_view.dart';
+import 'video_framed.dart';
 import 'video_preview.dart';
 import 'video_words.dart';
 
@@ -236,10 +237,12 @@ class _ClipSheetState extends ConsumerState<_ClipSheet> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final scene = ref.watch(videoEditorProvider(widget.start)).value?.scene;
+    final design = ref.watch(videoEditorProvider(widget.start)).value;
+    final scene = design?.scene;
     if (scene is! OwnScene || _index >= scene.clips.length) {
       return const SizedBox.shrink();
     }
+    final framing = design!.framing;
     final clips = scene.clips;
     final clip = clips[_index];
     String clock(num ms) => videoClock(ref, Duration(milliseconds: ms.round()));
@@ -266,19 +269,22 @@ class _ClipSheetState extends ConsumerState<_ClipSheet> {
             height: AppTokens.videoClipHeight,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
-              // As high as the row, however wide the film is.
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: AppTokens.spaceSmall,
               children: [
-                // A film is seen at both ends of what is shown of it.
+                // As the video will show it; a film at both ends of what is
+                // shown of it.
                 for (final at in [clip.startMs, if (!clip.isImage) clip.endMs])
-                  SizedBox(
-                    width: AppTokens.videoClipWidth,
+                  AspectRatio(
+                    aspectRatio: framing.shape.aspectRatio,
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(
                         AppTokens.radiusField,
                       ),
-                      child: VideoClipStill(clip, atMs: at),
+                      child: VideoFramed(
+                        framing: framing,
+                        view: clip.view,
+                        child: VideoClipStill(clip, atMs: at),
+                      ),
                     ),
                   ),
               ],
