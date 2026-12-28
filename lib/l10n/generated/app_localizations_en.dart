@@ -1373,6 +1373,59 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alarmExactAllow => 'Allow exact alarms';
 
   @override
+  String get alarmToneBeeps => 'Alarm beeps';
+
+  @override
+  String get alarmToneSoft => 'Soft tone';
+
+  @override
+  String get alarmToneFromFile => 'Choose a sound file';
+
+  @override
+  String get alarmToneFile => 'Sound file';
+
+  @override
+  String get alarmToneBad =>
+      'That file cannot be played. Choose another sound.';
+
+  @override
+  String get alarmVolumeLabel => 'Alarm volume';
+
+  @override
+  String get alarmVolumeAsPhone => 'As the phone is';
+
+  @override
+  String alarmVolumePercent(String percent) {
+    return '$percent%';
+  }
+
+  @override
+  String get alarmRiseLabel => 'Sound rises';
+
+  @override
+  String get alarmRiseNone => 'Loud at once';
+
+  @override
+  String alarmRiseOver(String seconds) {
+    return 'Rises over $seconds seconds';
+  }
+
+  @override
+  String get alarmRingLengthLabel => 'Rings for, if unanswered';
+
+  @override
+  String get alarmReset => 'Restore the defaults';
+
+  @override
+  String get alarmTryNow => 'Try the alarm now';
+
+  @override
+  String get alarmTryTitle => 'Trying the alarm';
+
+  @override
+  String get alarmTryFailed => 'The trial could not start.';
+
+  @override
   String get alarmToneLabel => 'Sound';
 
   @override
@@ -1389,7 +1442,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alarmToneHint =>
-      'The takbir is a voice without music. The phone\'s sounds are the ones in its alarm list.';
+      'The takbir is a voice without music. The phone\'s sounds are its alarm sounds and ringtones.';
 
   @override
   String get alarmToneListen => 'Listen';

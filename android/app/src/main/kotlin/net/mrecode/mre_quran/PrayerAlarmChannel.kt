@@ -8,11 +8,17 @@ import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
+import android.provider.OpenableColumns
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 import org.json.JSONObject
+import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+import kotlin.concurrent.thread
 
 /**
  * The prayer alarms as the app's screens see them: choosing a sound from the
@@ -31,6 +37,14 @@ internal class PrayerAlarmChannel(private val activity: Activity, messenger: Bin
             if (SchedulingChannels.answerPrayerAlarm(activity, call, result)) return@setMethodCallHandler
             when (call.method) {
                 "pickTone" -> pick(call.arguments as? Map<*, *>, result)
+                // What an app installed before these cannot do.
+                "hasExtras" -> result.success(true)
+                "pickToneFile" -> pickFile(result)
+                "keepTones" -> {
+                    AlarmToneFiles.keepOnly(activity, (call.arguments as? List<*>)?.filterIsInstance<String>().orEmpty().toSet())
+                    result.success(null)
+                }
+                "tryNow" -> result.success(tryNow(call.arguments as Map<*, *>))
                 "previewTone" -> {
                     play(call.arguments as? Map<*, *>)
                     result.success(null)
@@ -60,7 +74,10 @@ internal class PrayerAlarmChannel(private val activity: Activity, messenger: Bin
             else -> null
         }
         val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
-            .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
+            .putExtra(
+                RingtoneManager.EXTRA_RINGTONE_TYPE,
+                RingtoneManager.TYPE_ALARM or RingtoneManager.TYPE_RINGTONE,
+            )
             .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
             .putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI, Settings.System.DEFAULT_ALARM_ALERT_URI)
             // An alarm that makes no sound is no alarm.
@@ -81,6 +98,10 @@ internal class PrayerAlarmChannel(private val activity: Activity, messenger: Bin
      * default alarm sound, or null when nothing was chosen.
      */
     fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
+        if (requestCode == FILE_REQUEST) {
+            fileChosen(data?.data?.takeIf { resultCode == Activity.RESULT_OK })
+            return true
+        }
         if (requestCode != PICK_REQUEST) return false
         val result = pendingPick ?: return true
         pendingPick = null
@@ -103,6 +124,97 @@ internal class PrayerAlarmChannel(private val activity: Activity, messenger: Bin
             )
         }
         return true
+    }
+
+    /** Opens the phone's files for a sound to ring with. */
+    private fun pickFile(result: MethodChannel.Result) {
+        if (pendingPick != null) {
+            result.error("busy", "A sound is already being picked", null)
+            return
+        }
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("audio/*")
+        try {
+            pendingPick = result
+            activity.startActivityForResult(intent, FILE_REQUEST)
+        } catch (_: ActivityNotFoundException) {
+            pendingPick = null
+            result.success(null)
+        }
+    }
+
+    /**
+     * Copies the chosen file into the app, so the alarm has it though the
+     * first is moved or deleted. Answers its saved name and the name to show,
+     * null when nothing was chosen, or an "unplayable" error.
+     */
+    private fun fileChosen(uri: Uri?) {
+        val result = pendingPick ?: return
+        pendingPick = null
+        if (uri == null) {
+            result.success(null)
+            return
+        }
+        thread {
+            val copy = File(AlarmToneFiles.folder(activity), "tone_${System.currentTimeMillis()}")
+            val name = try {
+                val shown = shownName(uri)
+                activity.contentResolver.openInputStream(uri)!!.use { from ->
+                    copy.outputStream().use { to -> copyAtMost(from, to, MOST_BYTES) }
+                }
+                MediaPlayer().run {
+                    try {
+                        setDataSource(copy.path)
+                        prepare()
+                    } finally {
+                        release()
+                    }
+                }
+                shown
+            } catch (_: Exception) {
+                copy.delete()
+                null
+            }
+            activity.runOnUiThread {
+                if (name == null) {
+                    result.error("unplayable", "Not a sound", null)
+                } else {
+                    result.success(mapOf("uri" to copy.name, "name" to name))
+                }
+            }
+        }
+    }
+
+    private fun shownName(uri: Uri): String {
+        val asked = activity.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+        val name = asked?.use { if (it.moveToFirst()) it.getString(0) else null }.orEmpty()
+        return name.substringBeforeLast('.').ifEmpty { name }
+    }
+
+    /** A file larger than [most] is no alarm sound. */
+    private fun copyAtMost(from: InputStream, to: OutputStream, most: Long) {
+        val buffer = ByteArray(64 * 1024)
+        var copied = 0L
+        while (true) {
+            val read = from.read(buffer)
+            if (read < 0) return
+            copied += read
+            if (copied > most) throw IOException("Too large")
+            to.write(buffer, 0, read)
+        }
+    }
+
+    /** Rings once as a set alarm would, without becoming one. */
+    private fun tryNow(arguments: Map<*, *>): Boolean {
+        stopPreview()
+        val alarm = JSONObject(arguments["alarm"] as Map<*, *>).put(PrayerAlarmService.TRIAL, true)
+        return try {
+            PrayerAlarmService.start(activity, alarm, JSONObject(arguments["config"] as Map<*, *>))
+            true
+        } catch (_: Exception) {
+            false
+        }
     }
 
     /** Plays [tone] once, on the alarm's volume, as it will ring. */
@@ -181,5 +293,7 @@ internal class PrayerAlarmChannel(private val activity: Activity, messenger: Bin
 
     private companion object {
         const val PICK_REQUEST = 7312
+        const val FILE_REQUEST = 7313
+        const val MOST_BYTES = 30L * 1024 * 1024
     }
 }

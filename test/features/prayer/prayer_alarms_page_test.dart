@@ -157,14 +157,71 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('اختيار من نغمات الهاتف').last);
     await tester.pumpAndSettle();
-    // Choosing stopped the sound being heard.
-    expect(h.alarmClock.previewing, isNull);
+    // What is chosen is heard at once.
+    expect(h.alarmClock.previewing, h.alarmClock.picked);
     expect(find.text('Dawn'), findsOneWidget);
     await revealOnPage(tester, find.text('حفظ المنبه'));
     await tester.tap(find.text('حفظ المنبه'));
     await tester.pumpAndSettle();
     expect(h.alarms.alarms.single.tone, h.alarmClock.picked);
     expect(h.alarmClock.rings.first.tone, h.alarmClock.picked);
+  });
+
+  testWidgets('a sound file may be brought, tried and kept', (tester) async {
+    final h = await pumpPrayerPage(tester, home: const PrayerAlarmsPage());
+    await tester.tap(find.text('إضافة منبه'));
+    await tester.pumpAndSettle();
+    h.alarmClock.file = const AlarmTone(
+      source: AlarmToneSource.file,
+      uri: 'tone_1',
+      name: 'فجر',
+    );
+    await revealOnPage(tester, find.text('التكبير (الافتراضي)'));
+    await tester.tap(find.text('التكبير (الافتراضي)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('اختيار ملف صوت').last);
+    await tester.pumpAndSettle();
+    await revealOnPage(tester, find.text('جرّب المنبه الآن'));
+    await tester.tap(find.text('جرّب المنبه الآن'));
+    await tester.pumpAndSettle();
+    final (ring, _) = h.alarmClock.tried.single;
+    expect(ring.tone, h.alarmClock.file);
+    expect(h.alarms.alarms, isEmpty);
+    await revealOnPage(tester, find.text('حفظ المنبه'));
+    await tester.tap(find.text('حفظ المنبه'));
+    await tester.pumpAndSettle();
+    expect(h.alarms.alarms.single.tone, h.alarmClock.file);
+    expect(h.alarmClock.kept.last, ['tone_1']);
+  });
+
+  testWidgets('the volume, the rise and the ring’s length go to the phone, '
+      'and the defaults come back', (tester) async {
+    final h = await pumpPrayerPage(
+      tester,
+      home: const PrayerAlarmsPage(),
+      alarms: const [PrayerAlarm(id: 'a', anchor: AlarmAnchor.fajr)],
+    );
+    await tester.pumpAndSettle();
+    Future<void> choose(String field, String option) async {
+      await revealOnPage(tester, find.byKey(ValueKey(field)));
+      await tester.tap(find.byKey(ValueKey(field)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(option).last);
+      await tester.pumpAndSettle();
+    }
+
+    await choose('alarmVolume', '١٠٠٪');
+    await choose('alarmRise', 'يعلو تدريجيًا خلال ٣٠ ثانية');
+    await choose('alarmRingLength', '٥ دقائق');
+    expect(h.alarmClock.config?.volume, 100);
+    expect(h.alarmClock.config?.riseSeconds, 30);
+    expect(h.alarmClock.config?.ringMinutes, 5);
+    await revealOnPage(tester, find.byKey(const ValueKey('alarmReset')));
+    await tester.tap(find.byKey(const ValueKey('alarmReset')));
+    await tester.pumpAndSettle();
+    expect(h.alarms.options, const PrayerAlarmOptions());
+    expect(h.alarmClock.config?.volume, 0);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('the alarm settings set the snooze, the volume buttons and '

@@ -1362,6 +1362,59 @@ class AppLocalizationsAr extends AppLocalizations {
   String get alarmExactAllow => 'السماح بالمنبهات الدقيقة';
 
   @override
+  String get alarmToneBeeps => 'صفير منبه';
+
+  @override
+  String get alarmToneSoft => 'نغمة هادئة';
+
+  @override
+  String get alarmToneFromFile => 'اختيار ملف صوت';
+
+  @override
+  String get alarmToneFile => 'ملف صوت';
+
+  @override
+  String get alarmToneBad =>
+      'لم نتمكن من تشغيل هذا الملف. اختر ملفًا صوتيًا آخر.';
+
+  @override
+  String get alarmVolumeLabel => 'علو المنبه';
+
+  @override
+  String get alarmVolumeAsPhone => 'كما في الهاتف';
+
+  @override
+  String alarmVolumePercent(String percent) {
+    return '$percent٪';
+  }
+
+  @override
+  String get alarmRiseLabel => 'ارتفاع الصوت';
+
+  @override
+  String get alarmRiseNone => 'عالٍ من أوله';
+
+  @override
+  String alarmRiseOver(String seconds) {
+    return 'يعلو تدريجيًا خلال $seconds ثانية';
+  }
+
+  @override
+  String get alarmRingLengthLabel => 'مدة الرنين إن لم يرد أحد';
+
+  @override
+  String get alarmReset => 'استرجاع الإعدادات الافتراضية';
+
+  @override
+  String get alarmTryNow => 'جرّب المنبه الآن';
+
+  @override
+  String get alarmTryTitle => 'تجربة المنبه';
+
+  @override
+  String get alarmTryFailed => 'تعذّر تشغيل التجربة.';
+
+  @override
   String get alarmToneLabel => 'صوت المنبه';
 
   @override
@@ -1378,7 +1431,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get alarmToneHint =>
-      'التكبير صوت بلا موسيقى. ونغمات الهاتف هي التي في قائمة منبهاته.';
+      'التكبير صوت بلا موسيقى. ونغمات الهاتف هي منبهاته ورنّاته.';
 
   @override
   String get alarmToneListen => 'استماع';

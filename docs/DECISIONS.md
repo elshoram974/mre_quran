@@ -4338,3 +4338,14 @@ The owner's requests.
   exact alarms the one inexact alarm could come after the prayer.
 - **Decision:** what is due, unshown and still of use is shown first (`DueNotices`); without exact alarms a second
   alarm with a ten-minute window goes with the inexact one. `USE_EXACT_ALARM` is not asked for.
+
+## D-287: The prayer alarm's sound settings
+
+- **Asked** (2026-12-28): more sounds than the takbir, the phone's own and one's own files, and the settings an alarm
+  clock has.
+- **Decision** (Android): two plain signals without melody, the phone's alarm and ringtone sounds, and a sound file,
+  copied into device-protected storage so it rings before the first unlock; a file that is gone or broken gives way to
+  the takbir. For all alarms: volume (default: the phone's left as it is; the person's own is given back afterwards),
+  a gradual rise, the ring's length, a trial that sets nothing and never takes a real alarm's place, and a reset.
+  An app installed before these asks `hasExtras` and hides them, so a patch changes nothing there. iOS keeps its
+  choices. No bell or horn tone is offered.

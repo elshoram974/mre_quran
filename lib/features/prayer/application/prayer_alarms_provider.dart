@@ -143,6 +143,7 @@ class PrayerAlarmAbilities {
     required this.phoneTones,
     required this.volumeKeys,
     required this.vibration,
+    this.extras = false,
   });
 
   /// Whether the alarms ring as the phone's alarm clock (Android, iOS 26 and
@@ -159,6 +160,11 @@ class PrayerAlarmAbilities {
 
   /// Whether the app chooses vibration (Android: on iOS the system does).
   final bool vibration;
+
+  /// Whether there are the app's further tones, sound files, the volume, the
+  /// rise, the ring's length and the trial (see
+  /// [PrayerAlarmPlatform.hasExtras]).
+  final bool extras;
 }
 
 /// What the phone's alarm clock does here, for the pages to offer only that.
@@ -174,6 +180,10 @@ final prayerAlarmAbilitiesProvider = FutureProvider<PrayerAlarmAbilities>((
     phoneTones: ringsAsAlarm && android,
     volumeKeys: ringsAsAlarm && android,
     vibration: ringsAsAlarm && android,
+    extras:
+        ringsAsAlarm &&
+        android &&
+        await ref.read(prayerAlarmPlatformProvider).hasExtras(),
   );
 });
 
@@ -379,6 +389,11 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
     try {
       await _repository.save(next);
       await _plan(next);
+      // The sound files of alarms removed or changed go.
+      await ref.read(prayerAlarmPlatformProvider).keepTones([
+        for (final alarm in next)
+          if (alarm.tone.source == AlarmToneSource.file) alarm.tone.uri,
+      ]);
     } on Object catch (error) {
       AppLogger.debug('Prayer alarm update failed: ${error.runtimeType}');
       state = AsyncData(previous ?? const []);
@@ -520,6 +535,70 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
     ];
   }
 
+  /// What every ring shares, in the app's words.
+  PrayerAlarmConfig _config(
+    AppLocalizations l10n,
+    PrayerAlarmOptions options,
+    String language,
+    List<String> on,
+  ) {
+    final number = ref.read(digitsFormatterProvider);
+    return PrayerAlarmConfig(
+      stopLabel: l10n.alarmStop,
+      snoozeLabel: l10n.alarmSnoozeFor(
+        l10n.minutesCount(options.snoozeMinutes, number(options.snoozeMinutes)),
+      ),
+      channelName: l10n.alarmChannelName,
+      payload: ReminderPayload.prayerAlarms,
+      rtl: language == 'ar',
+      snoozedText: l10n.alarmSnoozedUntil('{time}'),
+      ringNowLabel: l10n.alarmRingNow,
+      snoozeStopLabel: l10n.alarmSnoozeDismiss,
+      language: language,
+      digits: ref.read(displayDigitsFormatterProvider)('0123456789'),
+      snoozeMinutes: options.snoozeMinutes,
+      volumeKeys: options.volumeKeys,
+      vibrate: options.vibrate,
+      volume: options.volume,
+      riseSeconds: options.riseSeconds,
+      ringMinutes: options.ringMinutes,
+      noticeTitle: l10n.alarmUpcomingTitle,
+      skipLabel: l10n.alarmUpcomingSkip,
+      dismissLabel: l10n.alarmUpcomingDismiss,
+      missedTitle: l10n.alarmMissedTitle,
+      missedTitleMany: l10n.alarmsMissedTitle,
+      missedHint: l10n.alarmMissedHint,
+      missedChannelName: l10n.alarmMissedChannel,
+      alarmIds: on,
+    );
+  }
+
+  /// The id of a trial's ring and notice, which no set alarm has.
+  static const int trialId = PrayerAlarmPlan.firstId - 1;
+
+  /// Rings now as [alarm] would, with the shared choices, setting nothing.
+  /// Returns whether it started.
+  Future<bool> tryNow(PrayerAlarm alarm) async {
+    await ref.read(settingsProvider.future);
+    final language = ref.read(settingsProvider).value?.localeCode ?? 'ar';
+    final l10n = lookupAppLocalizations(Locale(language));
+    return ref
+        .read(prayerAlarmPlatformProvider)
+        .tryNow(
+          PrayerAlarmRing(
+            id: trialId,
+            key: 'alarm:trial',
+            at: ref.read(clockProvider)(),
+            title: l10n.alarmTryTitle,
+            body: alarm.label.isNotEmpty
+                ? alarm.label
+                : alarmAnchorName(l10n, alarm.anchor),
+            tone: alarm.tone,
+          ),
+          _config(l10n, await _options(), language, const []),
+        );
+  }
+
   /// Returns whether the phone was given the plan.
   Future<bool> _planNow(List<PrayerAlarm> alarms) async {
     try {
@@ -592,55 +671,25 @@ class PrayerAlarmsNotifier extends AsyncNotifier<List<PrayerAlarm>> {
       );
 
       if (alarmClock) {
-        final handover = await platform.schedule(
-          [
-            for (final ring
-                in defaultTargetPlatform == TargetPlatform.iOS
-                    ? rings.take(iosAlarmLimit)
-                    : rings)
-              PrayerAlarmRing(
-                id: ring.id,
-                key: ring.key,
-                at: ring.at,
-                title: title(ring),
-                body: body(ring),
-                tone: ring.alarm.tone,
-                // Only Android shows it by itself (see below for the rest).
-                noticeAt: defaultTargetPlatform == TargetPlatform.android
-                    ? ring.noticeAt(lead)
-                    : null,
-                noticeBody: upcoming(ring),
-              ),
-          ],
-          PrayerAlarmConfig(
-            stopLabel: l10n.alarmStop,
-            snoozeLabel: l10n.alarmSnoozeFor(
-              l10n.minutesCount(
-                options.snoozeMinutes,
-                number(options.snoozeMinutes),
-              ),
+        final handover = await platform.schedule([
+          for (final ring
+              in defaultTargetPlatform == TargetPlatform.iOS
+                  ? rings.take(iosAlarmLimit)
+                  : rings)
+            PrayerAlarmRing(
+              id: ring.id,
+              key: ring.key,
+              at: ring.at,
+              title: title(ring),
+              body: body(ring),
+              tone: ring.alarm.tone,
+              // Only Android shows it by itself (see below for the rest).
+              noticeAt: defaultTargetPlatform == TargetPlatform.android
+                  ? ring.noticeAt(lead)
+                  : null,
+              noticeBody: upcoming(ring),
             ),
-            channelName: l10n.alarmChannelName,
-            payload: ReminderPayload.prayerAlarms,
-            rtl: language == 'ar',
-            snoozedText: l10n.alarmSnoozedUntil('{time}'),
-            ringNowLabel: l10n.alarmRingNow,
-            snoozeStopLabel: l10n.alarmSnoozeDismiss,
-            language: language,
-            digits: ref.read(displayDigitsFormatterProvider)('0123456789'),
-            snoozeMinutes: options.snoozeMinutes,
-            volumeKeys: options.volumeKeys,
-            vibrate: options.vibrate,
-            noticeTitle: l10n.alarmUpcomingTitle,
-            skipLabel: l10n.alarmUpcomingSkip,
-            dismissLabel: l10n.alarmUpcomingDismiss,
-            missedTitle: l10n.alarmMissedTitle,
-            missedTitleMany: l10n.alarmsMissedTitle,
-            missedHint: l10n.alarmMissedHint,
-            missedChannelName: l10n.alarmMissedChannel,
-            alarmIds: on,
-          ),
-        );
+        ], _config(l10n, options, language, on));
         final taken = handover != AlarmHandover.refused;
         if (taken && defaultTargetPlatform == TargetPlatform.android) {
           if (handed.isNotEmpty) await _repository.saveNotices(const {});

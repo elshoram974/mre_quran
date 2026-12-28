@@ -35,6 +35,9 @@ internal object PrayerAlarmTone {
         val chosen = when (tone?.optString("source")) {
             "phone" -> tone.optString("uri").takeIf { it.isNotEmpty() }?.let(Uri::parse)
             "phoneDefault" -> RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            "beeps" -> resource(context, R.raw.prayer_alarm_beeps)
+            "soft" -> resource(context, R.raw.prayer_alarm_soft)
+            "file" -> AlarmToneFiles.named(context, tone.optString("uri"))?.takeIf { it.isFile }?.let(Uri::fromFile)
             else -> null
         }
         val sources: List<AudioSource> = listOfNotNull(chosen, takbir(context), phoneAlarm())
@@ -54,8 +57,10 @@ internal object PrayerAlarmTone {
     }
 
     /** The takbir the app carries. */
-    private fun takbir(context: Context): Uri =
-        Uri.parse("android.resource://${context.packageName}/${R.raw.prayer_alarm_takbir}")
+    private fun takbir(context: Context): Uri = resource(context, R.raw.prayer_alarm_takbir)
+
+    private fun resource(context: Context, id: Int): Uri =
+        Uri.parse("android.resource://${context.packageName}/$id")
 
     private fun phoneAlarm(): Uri? = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
         ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)

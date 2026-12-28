@@ -15,6 +15,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -30,7 +31,7 @@ import java.lang.ref.WeakReference
  * with vibration unless turned off, and a notice that fills the screen
  * ([PrayerAlarmActivity]) even over the lock screen, with Stop and Snooze.
  * The volume buttons snooze or stop it, as the person chose. Unanswered for
- * [RING_MILLIS], it puts itself off and comes back, again and again, until
+ * [ringMillis], it puts itself off and comes back, again and again, until
  * the person stops it ([PrayerAlarmSnoozes]).
  */
 class PrayerAlarmService : Service() {
@@ -38,6 +39,10 @@ class PrayerAlarmService : Service() {
     private var loader: PlayerLoader? = null
     private var vibrator: Vibrator? = null
     private var volumeKeys: VolumeKeyStopper? = null
+    private val volume by lazy { AlarmVolume(this) }
+
+    /** Whether a volume button is what is ending the ring. */
+    private var byKey = false
     private var ringing: Pair<JSONObject, JSONObject>? = null
     private val main = Handler(Looper.getMainLooper())
 
@@ -60,7 +65,14 @@ class PrayerAlarmService : Service() {
         val current = ringing
         val key = AlarmChain.keyOf(alarm)
         val currentKey = current?.let { AlarmChain.keyOf(it.first) }
-        if (current != null && SnoozeRules.arrival(currentKey, key, snoozed) == SnoozeRules.Arrival.PUT_OFF) {
+        val trial = alarm.optBoolean(TRIAL)
+        // A trial never takes a real alarm's place, and is never waited for.
+        val currentTrial = current?.first?.optBoolean(TRIAL) == true
+        if (current != null && trial && !currentTrial) {
+            foreground(notice(this, current.first, current.second))
+            return
+        }
+        if (current != null && !currentTrial && SnoozeRules.arrival(currentKey, key, snoozed) == SnoozeRules.Arrival.PUT_OFF) {
             PrayerAlarmSnoozes.snooze(this, alarm, config)
             // Each start of a sound service is to be answered with its notice.
             foreground(notice(this, current.first, current.second))
@@ -71,7 +83,7 @@ class PrayerAlarmService : Service() {
         release()
         ringing = null
         if (!foreground(notice(this, alarm, config))) {
-            postFallback(this, alarm, config)
+            if (!trial) postFallback(this, alarm, config)
             return
         }
         ringing = alarm to config
@@ -79,7 +91,7 @@ class PrayerAlarmService : Service() {
         PrayerAlarmActivity.takeOver(alarm, config)
         PrayerAlarmSnoozes.ringStarted(this, alarm, config)
         ring(alarm, config)
-        main.postDelayed({ ringOut() }, RING_MILLIS)
+        main.postDelayed({ ringOut() }, ringMillis(config))
     }
 
     /**
@@ -132,7 +144,9 @@ class PrayerAlarmService : Service() {
     private fun ring(alarm: JSONObject, config: JSONObject) {
         // With no sound at all the vibration and the screen still wake the
         // person.
-        play(alarm.optJSONObject("tone"))
+        // Before the buttons are listened to, so this is not taken for a press.
+        volume.raise(config.optInt("volume", 0))
+        play(alarm.optJSONObject("tone"), config.optInt("riseSeconds", 0) * 1000L)
         when (config.optString("volumeKeys", "snooze")) {
             "snooze" -> volumeKeys = stopper { snooze(alarm, config) }
             "stop" -> volumeKeys = stopper { stop(alarm) }
@@ -156,25 +170,40 @@ class PrayerAlarmService : Service() {
     }
 
     private fun stopper(onPress: () -> Unit) =
-        VolumeKeyStopper(this, singleSteps = true) { main.post(onPress) }.also { it.start() }
+        VolumeKeyStopper(this, singleSteps = true) {
+            main.post {
+                byKey = true
+                onPress()
+                byKey = false
+            }
+        }.also { it.start() }
 
     /** Plays [tone] in a loop; a player that fails on the way gives way to the takbir. */
-    private fun play(tone: JSONObject?) {
+    private fun play(tone: JSONObject?, rise: Long) {
         loader = PrayerAlarmTone.load(this, tone, looping = true) { ready ->
             player = ready
             ready.setOnErrorListener { failed, _, _ ->
                 if (player === failed) {
                     failed.release()
                     player = null
-                    if (tone != null) play(null)
+                    if (tone != null) play(null, rise)
                 }
                 true
             }
             try {
+                climb(ready, rise, SystemClock.elapsedRealtime())
                 ready.start()
             } catch (_: IllegalStateException) {
             }
         }
+    }
+
+    /** Brings [rising] up from quiet over [rise], while it is the one heard. */
+    private fun climb(rising: MediaPlayer, rise: Long, since: Long) {
+        if (rise <= 0 || player !== rising) return
+        val level = AlarmSoundRules.level(SystemClock.elapsedRealtime() - since, rise)
+        rising.setVolume(level, level)
+        if (level < 1f) main.postDelayed({ climb(rising, rise, since) }, RISE_STEP_MILLIS)
     }
 
     private fun release() {
@@ -193,6 +222,7 @@ class PrayerAlarmService : Service() {
         vibrator = null
         volumeKeys?.stop()
         volumeKeys = null
+        volume.restore(byKey)
     }
 
     /** Stops the sound and takes the screen away. */
@@ -225,8 +255,13 @@ class PrayerAlarmService : Service() {
 
         private const val EXTRA_SNOOZED = "snoozed"
 
-        /** How long it rings before it puts itself off. */
-        const val RING_MILLIS = 10 * 60_000L
+        /** How long it rings before it puts itself off, as the person chose. */
+        fun ringMillis(config: JSONObject): Long = AlarmSoundRules.ringMillis(config.optInt("ringMinutes", 10))
+
+        /** Marks an alarm that is only being tried. */
+        const val TRIAL = "trial"
+
+        private const val RISE_STEP_MILLIS = 200L
 
         private val VIBRATION = longArrayOf(0, 800, 800)
 
@@ -344,7 +379,7 @@ class PrayerAlarmService : Service() {
                 .setShowWhen(true)
                 .setOnlyAlertOnce(true)
                 .setOngoing(true)
-                .apply { if (channel == FALLBACK_CHANNEL_ID) setTimeoutAfter(RING_MILLIS) }
+                .apply { if (channel == FALLBACK_CHANNEL_ID) setTimeoutAfter(ringMillis(config)) }
                 .setContentIntent(open)
             val screen = PendingIntent.getActivity(
                 context,

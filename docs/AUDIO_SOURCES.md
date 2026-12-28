@@ -98,6 +98,16 @@ voices catalogue.
   from about 26.9 s; silencedetect (-20 dB) puts the pause between them at 26.03 to 27.18 s, and the cut ends in it.
   On the cut itself Whisper hears only «الله أكبر». **Listen once before a release.**
 
+### The prayer alarms' two plain signals
+
+Also offered for an alarm (D-287): signals with no melody, made from sine waves by `tool/build_alarm_tones.py`.
+They are the project's own work: nothing is recorded or taken from anyone.
+
+| id | Bundled as | SHA-256 |
+|---|---|---|
+| `alarm_beeps` | `res/raw/prayer_alarm_beeps.m4a` (8,371 B) | `9db25656e8fb4e23b410bd0c9b2c8ececbab0f4efdf23f655e2cbcd63ba6dcb3` |
+| `alarm_soft` | `res/raw/prayer_alarm_soft.m4a` (20,253 B) | `38f23c25d0c7352e886da29c26415b113f663990f4a7802a25e982513ba3eda1` |
+
 ### The birdsong at sunrise
 
 The sound of the notice at sunrise, when Fajr's time ends (`docs/DECISIONS.md` D-111): one phrase of a

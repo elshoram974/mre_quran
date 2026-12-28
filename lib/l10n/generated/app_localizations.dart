@@ -2374,6 +2374,102 @@ abstract class AppLocalizations {
   /// **'Allow exact alarms'**
   String get alarmExactAllow;
 
+  /// No description provided for @alarmToneBeeps.
+  ///
+  /// In en, this message translates to:
+  /// **'Alarm beeps'**
+  String get alarmToneBeeps;
+
+  /// No description provided for @alarmToneSoft.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft tone'**
+  String get alarmToneSoft;
+
+  /// No description provided for @alarmToneFromFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a sound file'**
+  String get alarmToneFromFile;
+
+  /// No description provided for @alarmToneFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound file'**
+  String get alarmToneFile;
+
+  /// No description provided for @alarmToneBad.
+  ///
+  /// In en, this message translates to:
+  /// **'That file cannot be played. Choose another sound.'**
+  String get alarmToneBad;
+
+  /// No description provided for @alarmVolumeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Alarm volume'**
+  String get alarmVolumeLabel;
+
+  /// No description provided for @alarmVolumeAsPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'As the phone is'**
+  String get alarmVolumeAsPhone;
+
+  /// No description provided for @alarmVolumePercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String alarmVolumePercent(String percent);
+
+  /// No description provided for @alarmRiseLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound rises'**
+  String get alarmRiseLabel;
+
+  /// No description provided for @alarmRiseNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Loud at once'**
+  String get alarmRiseNone;
+
+  /// No description provided for @alarmRiseOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Rises over {seconds} seconds'**
+  String alarmRiseOver(String seconds);
+
+  /// No description provided for @alarmRingLengthLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Rings for, if unanswered'**
+  String get alarmRingLengthLabel;
+
+  /// No description provided for @alarmReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore the defaults'**
+  String get alarmReset;
+
+  /// No description provided for @alarmTryNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Try the alarm now'**
+  String get alarmTryNow;
+
+  /// No description provided for @alarmTryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trying the alarm'**
+  String get alarmTryTitle;
+
+  /// No description provided for @alarmTryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The trial could not start.'**
+  String get alarmTryFailed;
+
   /// No description provided for @alarmToneLabel.
   ///
   /// In en, this message translates to:
@@ -2407,7 +2503,7 @@ abstract class AppLocalizations {
   /// No description provided for @alarmToneHint.
   ///
   /// In en, this message translates to:
-  /// **'The takbir is a voice without music. The phone\'s sounds are the ones in its alarm list.'**
+  /// **'The takbir is a voice without music. The phone\'s sounds are its alarm sounds and ringtones.'**
   String get alarmToneHint;
 
   /// No description provided for @alarmToneListen.

@@ -55,6 +55,26 @@ class FakePrayerAlarmPlatform implements PrayerAlarmPlatform {
   /// Whether the fake platform takes them (false: as if it failed).
   bool works = true;
 
+  bool extras = true;
+  final List<List<String>> kept = [];
+  final List<(PrayerAlarmRing, PrayerAlarmConfig)> tried = [];
+  AlarmTone? file;
+
+  @override
+  Future<bool> hasExtras() async => extras;
+
+  @override
+  Future<AlarmTone?> pickToneFile() async => file;
+
+  @override
+  Future<void> keepTones(List<String> files) async => kept.add(files);
+
+  @override
+  Future<bool> tryNow(PrayerAlarmRing ring, PrayerAlarmConfig config) async {
+    tried.add((ring, config));
+    return true;
+  }
+
   @override
   Future<AlarmHandover> schedule(
     List<PrayerAlarmRing> rings,

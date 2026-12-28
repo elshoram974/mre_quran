@@ -75,6 +75,9 @@ class PrayerAlarmConfig {
     this.snoozeMinutes = 10,
     this.volumeKeys = AlarmVolumeKeys.snooze,
     this.vibrate = true,
+    this.volume = 0,
+    this.riseSeconds = 0,
+    this.ringMinutes = 10,
     this.noticeTitle = '',
     this.skipLabel = '',
     this.dismissLabel = '',
@@ -126,6 +129,15 @@ class PrayerAlarmConfig {
   /// Whether the phone vibrates while it rings.
   final bool vibrate;
 
+  /// The alarm's volume in percent; 0 leaves the phone's.
+  final int volume;
+
+  /// How long the sound takes to rise; 0 starts loud.
+  final int riseSeconds;
+
+  /// How long an unanswered ring lasts.
+  final int ringMinutes;
+
   /// The title of the quiet «upcoming alarm» notice.
   final String noticeTitle;
 
@@ -167,6 +179,9 @@ class PrayerAlarmConfig {
     'snoozeMinutes': snoozeMinutes,
     'volumeKeys': volumeKeys.name,
     'vibrate': vibrate,
+    'volume': volume,
+    'riseSeconds': riseSeconds,
+    'ringMinutes': ringMinutes,
     'noticeTitle': noticeTitle,
     'skipLabel': skipLabel,
     'dismissLabel': dismissLabel,
@@ -175,6 +190,12 @@ class PrayerAlarmConfig {
     'missedHint': missedHint,
     'missedChannelName': missedChannelName,
   };
+}
+
+/// A sound file the phone cannot play, or too large to be an alarm's.
+class UnplayableTone implements Exception {
+  /// Creates the failure.
+  const UnplayableTone();
 }
 
 /// How the phone took a plan.
@@ -224,6 +245,21 @@ abstract interface class PrayerAlarmPlatform {
   /// Opens the phone's list of alarm sounds, on [current]. Returns the sound
   /// picked, or null when the person went back without choosing.
   Future<AlarmTone?> pickTone(AlarmTone current);
+
+  /// Whether this install has the app's further tones, sound files, the
+  /// volume, the rise, the ring's length and the trial (Android, from the
+  /// version that added them).
+  Future<bool> hasExtras();
+
+  /// Opens the phone's files for a sound and keeps a copy. Null when nothing
+  /// was chosen; throws [UnplayableTone] for one that cannot ring.
+  Future<AlarmTone?> pickToneFile();
+
+  /// Deletes the copied sound files no alarm names among [files].
+  Future<void> keepTones(List<String> files);
+
+  /// Rings [ring] now, as a set alarm would, without setting one.
+  Future<bool> tryNow(PrayerAlarmRing ring, PrayerAlarmConfig config);
 
   /// Plays [tone] once, as it will ring, on the alarm's volume.
   Future<void> previewTone(AlarmTone tone);
@@ -352,6 +388,50 @@ class ChannelPrayerAlarmPlatform implements PrayerAlarmPlatform {
     } on Object catch (error) {
       AppLogger.debug('Prayer alarm pickTone failed: ${error.runtimeType}');
       return null;
+    }
+  }
+
+  @override
+  Future<bool> hasExtras() => _ask('hasExtras');
+
+  @override
+  Future<AlarmTone?> pickToneFile() async {
+    try {
+      final picked = await _channel.invokeMapMethod<String, Object?>(
+        'pickToneFile',
+      );
+      if (picked == null) return null;
+      return AlarmTone.tryFromJson({
+        'source': AlarmToneSource.file.name,
+        'uri': picked['uri'],
+        'name': picked['name'],
+      });
+    } on PlatformException catch (error) {
+      if (error.code == 'unplayable') throw const UnplayableTone();
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> keepTones(List<String> files) async {
+    await _call('keepTones', files);
+  }
+
+  @override
+  Future<bool> tryNow(PrayerAlarmRing ring, PrayerAlarmConfig config) async {
+    try {
+      return await _channel.invokeMethod<bool>('tryNow', {
+            'alarm': ring.toMap(),
+            'config': config.toMap(),
+          }) ??
+          false;
+    } on MissingPluginException {
+      return false;
+    } on Object catch (error) {
+      AppLogger.debug('Prayer alarm tryNow failed: ${error.runtimeType}');
+      return false;
     }
   }
 

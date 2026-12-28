@@ -398,4 +398,29 @@ void main() {
     );
     expect(PrayerAlarmOptions.fromJson(null), const PrayerAlarmOptions());
   });
+
+  test('a file, the further tones and the new choices are kept, and what is '
+      'out of range is not', () {
+    const file = AlarmTone(
+      source: AlarmToneSource.file,
+      uri: 'tone_1',
+      name: 'x',
+    );
+    expect(AlarmTone.tryFromJson(file.toJson()), file);
+    expect(AlarmTone.tryFromJson({'source': 'file'}), isNull);
+    expect(
+      AlarmTone.tryFromJson({'source': 'soft'})?.source,
+      AlarmToneSource.soft,
+    );
+    const options = PrayerAlarmOptions(
+      volume: 75,
+      riseSeconds: 60,
+      ringMinutes: 30,
+    );
+    expect(PrayerAlarmOptions.fromJson(options.toJson()), options);
+    expect(
+      PrayerAlarmOptions.fromJson({'volume': 3, 'ringMinutes': 0}),
+      const PrayerAlarmOptions(),
+    );
+  });
 }

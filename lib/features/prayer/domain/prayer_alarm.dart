@@ -242,19 +242,37 @@ enum AlarmToneSource {
   /// The takbir the app carries: a voice, without music. The default.
   takbir,
 
+  /// The app's quick beeps.
+  beeps,
+
+  /// The app's slow, soft tone.
+  soft,
+
   /// The phone's own default alarm sound, whatever it is set to.
   phoneDefault,
 
   /// One of the phone's sounds the person picked.
   phone,
+
+  /// A sound file the person brought, copied into the app.
+  file;
+
+  /// Whether it is one the person chose, with an address and a name.
+  bool get chosen => this == phone || this == file;
+
+  /// Whether an app installed before it was added cannot ring it.
+  bool get added => this == beeps || this == soft || this == file;
 }
 
 /// The sound an alarm rings with.
 @immutable
 class AlarmTone {
-  /// Creates a tone. A [AlarmToneSource.phone] tone needs its [uri].
+  /// Creates a tone. A phone's sound or a file needs its [uri].
   const AlarmTone({required this.source, this.uri = '', this.name = ''})
-    : assert(source != AlarmToneSource.phone || uri != '');
+    : assert(
+        (source != AlarmToneSource.phone && source != AlarmToneSource.file) ||
+            uri != '',
+      );
 
   /// The takbir the app carries.
   static const AlarmTone takbir = AlarmTone(source: AlarmToneSource.takbir);
@@ -274,8 +292,8 @@ class AlarmTone {
     final name = json['name'];
     return switch (source) {
       null => null,
-      AlarmToneSource.phone when uri is! String || uri.isEmpty => null,
-      AlarmToneSource.phone => AlarmTone(
+      _ when source.chosen && (uri is! String || uri.isEmpty) => null,
+      _ when source.chosen => AlarmTone(
         source: source,
         uri: uri! as String,
         name: name is String ? name : '',
@@ -287,17 +305,17 @@ class AlarmTone {
   /// Where the sound comes from.
   final AlarmToneSource source;
 
-  /// The phone's address of the sound picked; empty unless [source] is
-  /// [AlarmToneSource.phone].
+  /// The phone's address of the sound picked, or the saved name of the file
+  /// brought; empty for the others.
   final String uri;
 
-  /// The name the phone gives the sound picked, to show it.
+  /// The name of the sound picked or the file brought, to show it.
   final String name;
 
   /// The form [tryFromJson] reads, and the platform too.
   Map<String, Object> toJson() => {
     'source': source.name,
-    if (source == AlarmToneSource.phone) ...{'uri': uri, 'name': name},
+    if (source.chosen) ...{'uri': uri, 'name': name},
   };
 
   @override
@@ -332,7 +350,19 @@ class PrayerAlarmOptions {
     this.volumeKeys = AlarmVolumeKeys.snooze,
     this.vibrate = true,
     this.upcomingMinutes = defaultUpcomingMinutes,
+    this.volume = 0,
+    this.riseSeconds = 0,
+    this.ringMinutes = 10,
   });
+
+  /// The volumes offered, in percent of the loudest; 0 leaves the phone's.
+  static const List<int> volumeChoices = [0, 50, 75, 100];
+
+  /// The seconds offered for the sound to rise from quiet; 0 starts loud.
+  static const List<int> riseChoices = [0, 15, 30, 60];
+
+  /// How many minutes an unanswered ring may last before it is put off.
+  static const List<int> ringChoices = [5, 10, 15, 30];
 
   /// The snooze lengths offered, in minutes.
   static const List<int> snoozeChoices = [5, 10, 15, 20, 30];
@@ -352,7 +382,15 @@ class PrayerAlarmOptions {
   factory PrayerAlarmOptions.fromJson(Object? json) {
     if (json is! Map<String, Object?>) return const PrayerAlarmOptions();
     final snooze = json['snoozeMinutes'];
+    int chosen(String name, List<int> choices, int otherwise) {
+      final value = json[name];
+      return value is int && choices.contains(value) ? value : otherwise;
+    }
+
     return PrayerAlarmOptions(
+      volume: chosen('volume', volumeChoices, 0),
+      riseSeconds: chosen('riseSeconds', riseChoices, 0),
+      ringMinutes: chosen('ringMinutes', ringChoices, 10),
       snoozeMinutes: snooze is int && snoozeChoices.contains(snooze)
           ? snooze
           : 10,
@@ -390,13 +428,28 @@ class PrayerAlarmOptions {
   /// notice comes, one of [upcomingChoices]; 0 for none.
   final int upcomingMinutes;
 
+  /// The alarm's volume while it rings, one of [volumeChoices].
+  final int volume;
+
+  /// How long the sound takes to rise, one of [riseChoices].
+  final int riseSeconds;
+
+  /// How long an unanswered ring lasts, one of [ringChoices].
+  final int ringMinutes;
+
   /// A copy with the given fields replaced.
   PrayerAlarmOptions copyWith({
     int? snoozeMinutes,
     AlarmVolumeKeys? volumeKeys,
     bool? vibrate,
     int? upcomingMinutes,
+    int? volume,
+    int? riseSeconds,
+    int? ringMinutes,
   }) => PrayerAlarmOptions(
+    volume: volume ?? this.volume,
+    riseSeconds: riseSeconds ?? this.riseSeconds,
+    ringMinutes: ringMinutes ?? this.ringMinutes,
     snoozeMinutes: snoozeMinutes ?? this.snoozeMinutes,
     volumeKeys: volumeKeys ?? this.volumeKeys,
     vibrate: vibrate ?? this.vibrate,
@@ -409,6 +462,9 @@ class PrayerAlarmOptions {
     'volumeKeys': volumeKeys.name,
     'vibrate': vibrate,
     'noticeMinutes': upcomingMinutes,
+    'volume': volume,
+    'riseSeconds': riseSeconds,
+    'ringMinutes': ringMinutes,
   };
 
   @override
@@ -417,11 +473,21 @@ class PrayerAlarmOptions {
       other.snoozeMinutes == snoozeMinutes &&
       other.volumeKeys == volumeKeys &&
       other.vibrate == vibrate &&
-      other.upcomingMinutes == upcomingMinutes;
+      other.upcomingMinutes == upcomingMinutes &&
+      other.volume == volume &&
+      other.riseSeconds == riseSeconds &&
+      other.ringMinutes == ringMinutes;
 
   @override
-  int get hashCode =>
-      Object.hash(snoozeMinutes, volumeKeys, vibrate, upcomingMinutes);
+  int get hashCode => Object.hash(
+    snoozeMinutes,
+    volumeKeys,
+    vibrate,
+    upcomingMinutes,
+    volume,
+    riseSeconds,
+    ringMinutes,
+  );
 }
 
 /// Reads a saved list of alarms, skipping what cannot be read.

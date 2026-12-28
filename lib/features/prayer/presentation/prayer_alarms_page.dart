@@ -38,6 +38,7 @@ import '../../reminders/presentation/notifications_off_notice.dart';
 import '../application/exact_alarms_provider.dart';
 import '../application/prayer_alarms_provider.dart';
 import '../application/prayer_provider.dart';
+import '../data/prayer_alarm_platform.dart';
 import '../domain/prayer_alarm.dart';
 import '../domain/prayer_times.dart';
 import 'alarm_off_sheet.dart';
@@ -645,6 +646,72 @@ class _AlarmOptions extends ConsumerWidget {
             ],
           ),
         ],
+        if (abilities.extras) ...[
+          const SizedBox(height: AppTokens.spaceMedium),
+          AppSelectField<int>(
+            key: const ValueKey('alarmVolume'),
+            label: l10n.alarmVolumeLabel,
+            value: options.volume,
+            options: [
+              for (final percent in PrayerAlarmOptions.volumeChoices)
+                AppSelectOption(
+                  value: percent,
+                  label: percent == 0
+                      ? l10n.alarmVolumeAsPhone
+                      : l10n.alarmVolumePercent(number(percent)),
+                  icon: Icons.volume_up_outlined,
+                ),
+            ],
+            onChanged: (volume) =>
+                notifier.save(options.copyWith(volume: volume)),
+          ),
+          const SizedBox(height: AppTokens.spaceMedium),
+          AppSelectField<int>(
+            key: const ValueKey('alarmRise'),
+            label: l10n.alarmRiseLabel,
+            value: options.riseSeconds,
+            options: [
+              for (final seconds in PrayerAlarmOptions.riseChoices)
+                AppSelectOption(
+                  value: seconds,
+                  label: seconds == 0
+                      ? l10n.alarmRiseNone
+                      : l10n.alarmRiseOver(number(seconds)),
+                  icon: Icons.trending_up,
+                ),
+            ],
+            onChanged: (seconds) =>
+                notifier.save(options.copyWith(riseSeconds: seconds)),
+          ),
+          const SizedBox(height: AppTokens.spaceMedium),
+          AppSelectField<int>(
+            key: const ValueKey('alarmRingLength'),
+            label: l10n.alarmRingLengthLabel,
+            value: options.ringMinutes,
+            options: [
+              for (final minutes in PrayerAlarmOptions.ringChoices)
+                AppSelectOption(
+                  value: minutes,
+                  label: l10n.minutesCount(minutes, number(minutes)),
+                  icon: Icons.timer_outlined,
+                ),
+            ],
+            onChanged: (minutes) =>
+                notifier.save(options.copyWith(ringMinutes: minutes)),
+          ),
+        ],
+        if (options != const PrayerAlarmOptions()) ...[
+          const SizedBox(height: AppTokens.spaceSmall),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              key: const ValueKey('alarmReset'),
+              onPressed: () => notifier.save(const PrayerAlarmOptions()),
+              icon: const Icon(Icons.restart_alt),
+              label: Text(l10n.alarmReset),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -658,6 +725,7 @@ class _ToneField extends ConsumerStatefulWidget {
   const _ToneField({
     required this.tone,
     required this.phoneTones,
+    required this.extras,
     required this.onChanged,
   });
 
@@ -665,6 +733,9 @@ class _ToneField extends ConsumerStatefulWidget {
 
   /// Whether the phone's own sounds may be picked.
   final bool phoneTones;
+
+  /// Whether there are the app's further tones and sound files.
+  final bool extras;
 
   final ValueChanged<AlarmTone> onChanged;
 
@@ -678,23 +749,42 @@ class _ToneFieldState extends ConsumerState<_ToneField> {
   // Read once: the provider cannot be read after the widget is gone.
   late final _platform = ref.read(prayerAlarmPlatformProvider);
 
+  // Nothing keeps playing once the app is left.
+  late final _lifecycle = AppLifecycleListener(onHide: () => _stop());
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle;
+  }
+
   @override
   void dispose() {
+    _lifecycle.dispose();
     if (_playing) _platform.stopPreview();
     super.dispose();
   }
 
+  /// Takes the choice, and lets it be heard.
   Future<void> _choose(AlarmToneSource source) async {
     await _stop();
-    switch (source) {
-      case AlarmToneSource.takbir:
-        widget.onChanged(AlarmTone.takbir);
-      case AlarmToneSource.phoneDefault:
-        widget.onChanged(AlarmTone.phoneDefault);
-      case AlarmToneSource.phone:
-        final picked = await _platform.pickTone(widget.tone);
-        if (picked != null && mounted) widget.onChanged(picked);
+    final AlarmTone? picked;
+    try {
+      picked = switch (source) {
+        AlarmToneSource.phone => await _platform.pickTone(widget.tone),
+        AlarmToneSource.file => await _platform.pickToneFile(),
+        _ => AlarmTone(source: source),
+      };
+    } on UnplayableTone {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(AppSnackBar(context.l10n.alarmToneBad));
+      }
+      return;
     }
+    if (picked == null || !mounted) return;
+    widget.onChanged(picked);
+    if (widget.extras) await _play(picked);
   }
 
   Future<void> _stop() async {
@@ -703,31 +793,32 @@ class _ToneFieldState extends ConsumerState<_ToneField> {
     await _platform.stopPreview();
   }
 
-  Future<void> _listen() async {
-    if (_playing) return _stop();
+  Future<void> _play(AlarmTone tone) async {
     setState(() => _playing = true);
-    await _platform.previewTone(
-      !widget.phoneTones && widget.tone.source == AlarmToneSource.phone
-          ? AlarmTone.takbir
-          : widget.tone,
-    );
+    await _platform.previewTone(tone);
   }
+
+  /// [tone] where it can ring here: a phone's sound, a file or a further tone
+  /// restored from another phone rings the takbir where it cannot be used.
+  AlarmTone _offered(AlarmTone tone) =>
+      (tone.source == AlarmToneSource.phone && !widget.phoneTones) ||
+          (tone.source.added && !widget.extras)
+      ? AlarmTone.takbir
+      : tone;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    // A phone sound chosen on Android (and restored here) rings the takbir
-    // where the phone's sounds cannot be used.
-    final tone =
-        !widget.phoneTones && widget.tone.source == AlarmToneSource.phone
-        ? AlarmTone.takbir
-        : widget.tone;
+    final tone = _offered(widget.tone);
     // iOS plays its default alarm sound only when the alarm rings.
     final canListen =
         widget.phoneTones || tone.source == AlarmToneSource.takbir;
-    final picked = tone.source == AlarmToneSource.phone
-        ? (tone.name.isEmpty ? l10n.alarmTonePhoneUnnamed : tone.name)
-        : null;
+    String? named(AlarmToneSource source, String unnamed) =>
+        tone.source != source
+        ? null
+        : (tone.name.isEmpty ? unnamed : tone.name);
+    final picked = named(AlarmToneSource.phone, l10n.alarmTonePhoneUnnamed);
+    final file = named(AlarmToneSource.file, l10n.alarmToneFile);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -744,6 +835,18 @@ class _ToneFieldState extends ConsumerState<_ToneField> {
               label: l10n.alarmToneTakbir,
               icon: Icons.record_voice_over_outlined,
             ),
+            if (widget.extras) ...[
+              AppSelectOption(
+                value: AlarmToneSource.beeps,
+                label: l10n.alarmToneBeeps,
+                icon: Icons.graphic_eq,
+              ),
+              AppSelectOption(
+                value: AlarmToneSource.soft,
+                label: l10n.alarmToneSoft,
+                icon: Icons.waves,
+              ),
+            ],
             AppSelectOption(
               value: AlarmToneSource.phoneDefault,
               label: l10n.alarmTonePhoneDefault,
@@ -756,6 +859,13 @@ class _ToneFieldState extends ConsumerState<_ToneField> {
                 subtitle: picked == null ? null : l10n.alarmTonePick,
                 icon: Icons.library_music_outlined,
               ),
+            if (widget.extras)
+              AppSelectOption(
+                value: AlarmToneSource.file,
+                label: file ?? l10n.alarmToneFromFile,
+                subtitle: file == null ? null : l10n.alarmToneFromFile,
+                icon: Icons.audio_file_outlined,
+              ),
           ],
           onChanged: _choose,
         ),
@@ -764,7 +874,7 @@ class _ToneFieldState extends ConsumerState<_ToneField> {
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(
-              onPressed: _listen,
+              onPressed: () => _playing ? _stop() : _play(tone),
               icon: Icon(_playing ? Icons.stop : Icons.play_arrow),
               label: Text(
                 _playing ? l10n.alarmToneStopListening : l10n.alarmToneListen,
@@ -1003,8 +1113,19 @@ class _AlarmFormState extends ConsumerState<_AlarmForm> {
           _ToneField(
             tone: draft.tone,
             phoneTones: abilities.phoneTones,
+            extras: abilities.extras,
             onChanged: (tone) => _set(_draft.copyWith(tone: tone)),
           ),
+          if (abilities.extras)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                key: const ValueKey('alarmTryNow'),
+                onPressed: () => _try(draft),
+                icon: const Icon(Icons.play_circle_outline),
+                label: Text(l10n.alarmTryNow),
+              ),
+            ),
         ],
         const SizedBox(height: AppTokens.spaceLarge),
         MRETextField(
@@ -1054,6 +1175,15 @@ class _AlarmFormState extends ConsumerState<_AlarmForm> {
         ],
       ],
     );
+  }
+
+  /// Rings now as this alarm would.
+  Future<void> _try(PrayerAlarm draft) async {
+    final ok = await ref.read(prayerAlarmsProvider.notifier).tryNow(draft);
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(AppSnackBar(context.l10n.alarmTryFailed));
+    }
   }
 
   static IconData _anchorIcon(AlarmAnchor anchor) => switch (anchor) {

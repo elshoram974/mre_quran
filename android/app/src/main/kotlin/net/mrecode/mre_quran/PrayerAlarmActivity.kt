@@ -66,7 +66,7 @@ class PrayerAlarmActivity : Activity() {
         volumeKeys = config.optString("volumeKeys", "snooze")
         setContentView(layout(alarm, config))
         main.removeCallbacks(ringOut)
-        main.postDelayed(ringOut, PrayerAlarmService.RING_MILLIS)
+        main.postDelayed(ringOut, PrayerAlarmService.ringMillis(config))
     }
 
     /**

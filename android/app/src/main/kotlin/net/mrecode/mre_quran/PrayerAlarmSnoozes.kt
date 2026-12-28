@@ -28,9 +28,10 @@ internal object PrayerAlarmSnoozes {
 
     /** A ring of [alarm] started: it comes back after it rang out and the snooze length, unless stopped. */
     fun ringStarted(context: Context, alarm: JSONObject, config: JSONObject) {
+        if (alarm.optBoolean(PrayerAlarmService.TRIAL)) return
         val key = AlarmChain.keyOf(alarm)
         SnoozeRules.superseded(keys(context), key).forEach { remove(context, it) }
-        val at = System.currentTimeMillis() + PrayerAlarmService.RING_MILLIS + length(config)
+        val at = System.currentTimeMillis() + PrayerAlarmService.ringMillis(config) + length(config)
         save(context, key, alarm, config, at)
         cancelNotice(context, key)
         arm(context, key, at)
@@ -38,6 +39,7 @@ internal object PrayerAlarmSnoozes {
 
     /** Puts [alarm] off for the snooze length, and says until when. */
     fun snooze(context: Context, alarm: JSONObject, config: JSONObject) {
+        if (alarm.optBoolean(PrayerAlarmService.TRIAL)) return
         val key = AlarmChain.keyOf(alarm)
         val at = System.currentTimeMillis() + length(config)
         save(context, key, alarm, config, at)
