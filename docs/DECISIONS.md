@@ -4276,3 +4276,9 @@ The owner's requests.
 
 - Every change to a video is kept as a draft, with its picture, without making anything; the ten newest are listed
   with the recent videos. Making the video takes its draft away.
+
+## D-279: The winds are made, not recorded
+
+- Three winds (a breeze, a gusting wind, a strong wind) join the sounds of nature. No free recording could be had, so
+  `tool/build_ayah_video_sounds.py` makes them from noise: nothing to license, and they loop without a seam.
+- They are assets, so they reach a phone only with a store release.

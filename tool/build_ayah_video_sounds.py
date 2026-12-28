@@ -6,7 +6,7 @@
 It reads the recordings in `sounds` of `mre_quran_global` (the National Park Service's, in the public domain; see the
 README there) and writes `assets/ayah_video/sounds/*.m4a`: each goes round without a seam and is as loud as the others.
 A recording of a few steady seconds is made longer by laying pieces of it over each other in no order, so that nothing
-is heard to come back. Needs ffmpeg and numpy.
+is heard to come back. The three winds are no recordings: they are made here from noise. Needs ffmpeg and numpy.
 """
 
 import pathlib
@@ -81,6 +81,35 @@ def swell(seconds, rng):
     return 10 ** (5 * waves / 2 / 20)
 
 
+def wind(rng, low, high, gusts, depth, howl=0.0):
+    """Forty seconds, round, of wind made from noise: its body between `low` and `high` hertz, `gusts` of them that
+    rise by `depth` decibels and grow brighter as they do, and a `howl` in the strongest.
+
+    All of it is shaped in the frequencies of the whole loop, so its end runs into its start.
+    """
+    n = SECONDS * RATE
+    t = np.arange(n) / n
+    pitch = np.fft.rfftfreq(n, 1 / RATE)
+    pitch[0] = pitch[1]
+
+    def band(bottom, top, tilt):
+        shape = pitch**-tilt / (1 + (bottom / pitch) ** 4) / (1 + (pitch / top) ** 4)
+        sound = np.fft.irfft(shape * np.fft.rfft(rng.standard_normal(n)), n)
+        return sound / np.sqrt(np.mean(sound**2))
+
+    def rise():
+        """A slow wandering between 0 and 1 that is round over the loop."""
+        line = sum(np.sin(2 * np.pi * (k * t + rng.random())) / (1 + k / gusts) for k in range(1, 3 * gusts))
+        return (line - line.min()) / (line.max() - line.min())
+
+    gust = rise()
+    sound = band(low, high, 0.8) + (gust**2) * 0.6 * band(low * 3, high * 2.5, 0.6)
+    if howl:
+        for centre in (420, 610):
+            sound = sound + howl * rise() ** 3 * band(centre * 0.93, centre * 1.07, 0.0)
+    return sound * 10 ** (depth * (gust - 0.5) / 20)
+
+
 def write(sound, path, loudness=LOUDNESS):
     """Writes `sound` at `loudness` LUFS with its peaks held."""
     raw = (sound / np.max(np.abs(sound)) * 0.5).astype(np.float32).tobytes()
@@ -111,6 +140,9 @@ def main():
         'river': spread(read(source / 'river.mp3', 0.3, 4.8), rng),
         'crickets': rounded(read(source / 'crickets.mp3', 5, 25)),
         'birds': rounded(read(source / 'birds.mp3', 2, 42)),
+        'breeze': wind(rng, 90, 700, gusts=3, depth=8),
+        'wind': wind(rng, 120, 1100, gusts=5, depth=12, howl=0.12),
+        'gale': wind(rng, 140, 1700, gusts=7, depth=14, howl=0.45),
     }
     for name, sound in sounds.items():
         write(sound, target / f'{name}.m4a')
