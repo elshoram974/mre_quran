@@ -65,6 +65,7 @@ class PrayerTuningPage extends ConsumerWidget {
             children: [
               AppNotice(
                 l10n.prayerTuningNeedsPlace,
+                important: true,
                 action: TextButton(
                   onPressed: () =>
                       context.push(AppRoute.prayerLocationPicker.path),

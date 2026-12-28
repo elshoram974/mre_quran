@@ -1027,6 +1027,7 @@ class _AlarmFormState extends ConsumerState<_AlarmForm> {
           AppNotice(
             l10n.alarmNoPlace,
             icon: Icons.location_off_outlined,
+            important: true,
             action: const _ChooseOnMap(),
           ),
         if (_tried && widget.initial == null && !widget.canAdd) ...[

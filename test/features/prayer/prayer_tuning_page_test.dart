@@ -442,6 +442,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('اختر مكانك أولًا'), findsOneWidget);
+    expect(find.text('اختر موقعًا من الخريطة'), findsOneWidget);
     expect(find.byTooltip('تأخير دقيقة'), findsNothing);
   });
 
