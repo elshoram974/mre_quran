@@ -20,6 +20,7 @@ import '../data/video_exporter.dart';
 import '../domain/ayah_video.dart';
 import '../domain/own_clip.dart';
 import '../domain/video_shape.dart';
+import '../domain/video_text.dart';
 import '../domain/video_view.dart';
 import 'video_film.dart';
 import 'video_art.dart';
@@ -40,6 +41,8 @@ class VideoPreview extends ConsumerStatefulWidget {
     required this.making,
     required this.framing,
     required this.onView,
+    required this.onText,
+    required this.onTextTap,
     required this.full,
     required this.onFull,
   });
@@ -73,6 +76,12 @@ class VideoPreview extends ConsumerStatefulWidget {
   /// the person's own clip it is (0 for one of the app's backgrounds).
   final void Function(int clip, VideoView view) onView;
 
+  /// Keeps a written text where a finger left it, or as large.
+  final void Function(int index, VideoText text) onText;
+
+  /// Opens a written text that was tapped.
+  final ValueChanged<int> onTextTap;
+
   /// Whether it has the whole screen, and what gives or takes it.
   final bool full;
 
@@ -104,6 +113,16 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
   /// The part seen while fingers are on the video, and as they came down.
   VideoView? _moved;
   double _zoomFrom = 1;
+
+  /// The written text under the fingers, and as they took it.
+  int? _held;
+  VideoText? _heldText;
+  double _sizeFrom = 1;
+
+  /// Where the first finger came down: by the time a drag is told from a tap
+  /// it has moved well off a small text.
+  Offset _down = Offset.zero;
+  int _fingers = 0;
 
   /// The picture or film behind, as it is laid out sharp.
   final GlobalKey _seen = GlobalKey();
@@ -268,10 +287,34 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
     }
   }
 
-  void _grab(ScaleStartDetails _) => _zoomFrom = _view.zoom;
+  void _grab(ScaleStartDetails details, Size canvas) {
+    _zoomFrom = _view.zoom;
+    final art = widget.art;
+    final held = _held = art?.textAt(_down, canvas);
+    if (held == null) return;
+    _heldText = art!.written.value[held];
+    _sizeFrom = _heldText!.size;
+  }
+
+  /// Writes the held text where the fingers have it.
+  void _carry(ScaleUpdateDetails details, Size canvas, int held) {
+    final art = widget.art;
+    final text = _heldText;
+    if (art == null || text == null || held >= art.written.value.length) return;
+    final next = art.moved(
+      held,
+      text.copyWith(size: _sizeFrom * details.scale),
+      details.focalPointDelta,
+      canvas,
+    );
+    _heldText = next;
+    art.write([...art.written.value]..[held] = next);
+  }
 
   /// Moves what is behind with the fingers, and enlarges it between them.
   void _drag(ScaleUpdateDetails details, Size canvas) {
+    final held = _held;
+    if (held != null) return _carry(details, canvas, held);
     final was = _view;
     final zoom = (_zoomFrom * details.scale).clamp(1.0, VideoView.most);
     final loop = _loop;
@@ -303,6 +346,13 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
   }
 
   void _drop(ScaleEndDetails _) {
+    final held = _held;
+    if (held != null) {
+      final text = _heldText;
+      _held = _heldText = null;
+      if (text != null) widget.onText(held, text);
+      return;
+    }
     final view = _moved;
     if (view == null) return;
     widget.onView(_clip, view);
@@ -374,16 +424,35 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
                     // A finger moves what is behind and two enlarge it; with
                     // the whole screen, a tap also plays and pauses.
                     LayoutBuilder(
-                      builder: (context, canvas) => GestureDetector(
-                        key: const ValueKey('videoMove'),
-                        behavior: HitTestBehavior.opaque,
-                        excludeFromSemantics: true,
-                        onTap: widget.full && ready ? _toggle : null,
-                        onScaleStart: widget.making ? null : _grab,
-                        onScaleUpdate: widget.making
-                            ? null
-                            : (details) => _drag(details, canvas.biggest),
-                        onScaleEnd: widget.making ? null : _drop,
+                      builder: (context, canvas) => Listener(
+                        onPointerDown: (event) {
+                          if (_fingers++ == 0) _down = event.localPosition;
+                        },
+                        onPointerUp: (_) => _fingers--,
+                        onPointerCancel: (_) => _fingers--,
+                        child: GestureDetector(
+                          key: const ValueKey('videoMove'),
+                          behavior: HitTestBehavior.opaque,
+                          excludeFromSemantics: true,
+                          onTapUp: (details) {
+                            final text = widget.art?.textAt(
+                              details.localPosition,
+                              canvas.biggest,
+                            );
+                            if (text != null && !widget.making) {
+                              widget.onTextTap(text);
+                            } else if (widget.full && ready) {
+                              _toggle();
+                            }
+                          },
+                          onScaleStart: widget.making
+                              ? null
+                              : (details) => _grab(details, canvas.biggest),
+                          onScaleUpdate: widget.making
+                              ? null
+                              : (details) => _drag(details, canvas.biggest),
+                          onScaleEnd: widget.making ? null : _drop,
+                        ),
                       ),
                     ),
                     if (widget.waiting)
@@ -542,7 +611,8 @@ Widget _noStill(BuildContext context, Object _, StackTrace? _) =>
     const ColoredBox(color: AppPalette.videoShade);
 
 class _ArtPainter extends CustomPainter {
-  _ArtPainter(this.art, this.now) : super(repaint: now);
+  _ArtPainter(this.art, this.now)
+    : super(repaint: Listenable.merge([now, art.written]));
 
   final VideoArt art;
   final ValueNotifier<double> now;

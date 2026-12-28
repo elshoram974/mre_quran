@@ -3,6 +3,7 @@ import 'package:meta/meta.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../quran_text/domain/ayah_range.dart';
 import 'own_clip.dart';
+import 'video_text.dart';
 import 'video_filter.dart';
 import 'video_shape.dart';
 import 'video_sound.dart';
@@ -157,6 +158,7 @@ class AyahVideoDesign {
     this.showReciter = true,
     this.showApp = true,
     this.ownText = '',
+    this.texts = const [],
     this.ink = VideoInk.white,
     this.textScale = 1,
     this.shade = 1,
@@ -195,6 +197,10 @@ class AyahVideoDesign {
         showReciter: showReciter,
         showApp: showApp,
         ownText: ownText,
+        texts: [
+          if (json['texts'] case final List<Object?> texts)
+            for (final text in texts) ?VideoText.fromJson(text),
+        ],
         ink: VideoInk.values.asNameMap()[json['ink']] ?? VideoInk.white,
         textScale: (json['textScale'] as num?)?.toDouble() ?? 1,
         shade: (json['shade'] as num?)?.toDouble() ?? 1,
@@ -247,6 +253,9 @@ class AyahVideoDesign {
 
   /// A line of the person's own, such as their name; empty for none.
   final String ownText;
+
+  /// What the person wrote on the video itself, each where they put it.
+  final List<VideoText> texts;
 
   /// The colour of the ayahs.
   final VideoInk ink;
@@ -324,6 +333,7 @@ class AyahVideoDesign {
     bool? showReciter,
     bool? showApp,
     String? ownText,
+    List<VideoText>? texts,
     VideoInk? ink,
     double? textScale,
     double? shade,
@@ -350,6 +360,7 @@ class AyahVideoDesign {
       showReciter: showReciter ?? this.showReciter,
       showApp: showApp ?? this.showApp,
       ownText: ownText ?? this.ownText,
+      texts: texts ?? this.texts,
       ink: ink ?? this.ink,
       textScale: textScale ?? this.textScale,
       shade: shade ?? this.shade,
@@ -376,6 +387,7 @@ class AyahVideoDesign {
     'showReciter': showReciter,
     'showApp': showApp,
     'ownText': ownText,
+    'texts': [for (final text in texts) text.toJson()],
     'ink': ink.name,
     'textScale': textScale,
     'shade': shade,
@@ -404,6 +416,8 @@ class AyahVideoDesign {
       other.showReciter == showReciter &&
       other.showApp == showApp &&
       other.ownText == ownText &&
+      other.texts.length == texts.length &&
+      texts.indexed.every((text) => other.texts[text.$1] == text.$2) &&
       other.ink == ink &&
       other.textScale == textScale &&
       other.shade == shade &&
@@ -424,6 +438,7 @@ class AyahVideoDesign {
     showReciter,
     showApp,
     ownText,
+    Object.hashAll(texts),
     ink,
     textScale,
     shade,

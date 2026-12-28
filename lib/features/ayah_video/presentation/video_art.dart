@@ -1,7 +1,7 @@
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../../core/theme/app_palette.dart';
@@ -10,6 +10,7 @@ import '../domain/video_filter.dart';
 import '../domain/video_motion.dart';
 import '../domain/video_screens.dart';
 import '../domain/video_shape.dart';
+import '../domain/video_text.dart';
 import '../domain/video_timeline.dart';
 import '../domain/video_view.dart';
 import 'video_framed.dart';
@@ -34,6 +35,9 @@ typedef VideoCaption = ({
   String? app,
 });
 
+/// A written text laid out, where it stands, and whether it has a plate.
+typedef _Written = ({int index, TextPainter words, Rect rect, bool plate});
+
 /// Draws what lies over a video's background: the ayahs, coming together
 /// letter by letter as they are heard, at most three lines at a time, and the
 /// caption under them. The preview paints it frame by frame; for the film the
@@ -53,8 +57,10 @@ class VideoArt {
     this.place = 0,
     this.captionFamily,
     this.framing = _filling,
+    List<VideoText> texts = const [],
   }) {
     _caption = _layCaption(caption);
+    write(texts);
     final style = TextStyle(
       fontFamily: fontFamily,
       fontSize: _size * textScale,
@@ -147,6 +153,144 @@ class VideoArt {
 
   /// The shape of the video, and how its background stands in it.
   final VideoFraming framing;
+
+  /// What the person wrote on the video, repainted as it changes: a finger
+  /// moving it leaves the ayahs laid out as they are.
+  final ValueNotifier<List<VideoText>> written = ValueNotifier(const []);
+
+  List<_Written> _texts = const [];
+
+  /// Writes [texts] on the video in place of the last.
+  void write(List<VideoText> texts) {
+    if (listEquals(texts, written.value)) return;
+    for (final text in _texts) {
+      text.words.dispose();
+    }
+    _texts = [
+      for (final (index, text) in texts.indexed)
+        if (text.text.trim().isNotEmpty) _lay(index, text),
+    ];
+    written.value = List.unmodifiable(texts);
+  }
+
+  _Written _lay(int index, VideoText text) {
+    final room = _textRoom;
+    var fontSize = _textSize * text.size;
+    final colour = Color(text.colour);
+    // Dark letters are lifted by a light shadow.
+    final shade = colour.computeLuminance() < .2
+        ? AppPalette.videoInk
+        : AppPalette.videoShadow;
+    TextPainter lay() => TextPainter(
+      text: TextSpan(
+        text: text.text.trim(),
+        style: TextStyle(
+          fontFamily: text.font.family ?? captionFamily,
+          fontWeight: text.bold ? FontWeight.w700 : FontWeight.w400,
+          fontSize: fontSize,
+          height: 1.5,
+          color: colour,
+          shadows: switch (text.shadow) {
+            VideoTextShadow.soft => [
+              Shadow(blurRadius: 9, color: shade),
+              Shadow(blurRadius: 2, color: shade),
+            ],
+            VideoTextShadow.strong => [
+              Shadow(offset: const Offset(2, 2.5), color: shade),
+              Shadow(blurRadius: 6, color: shade),
+            ],
+            VideoTextShadow.none || VideoTextShadow.box => null,
+          },
+        ),
+      ),
+      textAlign: TextAlign.center,
+      textDirection: _directionOf(text.text),
+      maxLines: 6,
+      ellipsis: '…',
+    )..layout(maxWidth: _textWidth);
+    var words = lay();
+    // Never taller than the room: a long text asked large is written smaller.
+    while (words.height > room.height && fontSize > _textSize * .5) {
+      words.dispose();
+      fontSize *= .9;
+      words = lay();
+    }
+    // Where its middle was put, held whole inside the room.
+    double held(double at, double start, double length, double of) =>
+        of >= length
+        ? start + (length - of) / 2
+        : (start + length * at - of / 2).clamp(start, start + length - of);
+    return (
+      index: index,
+      words: words,
+      rect: Rect.fromLTWH(
+        held(text.x, room.left, room.width, words.width),
+        held(text.y, room.top, room.height, words.height),
+        words.width,
+        words.height,
+      ),
+      plate: text.shadow == VideoTextShadow.box,
+    );
+  }
+
+  /// The way a text runs, by its first letter that has one.
+  static TextDirection _directionOf(String text) {
+    final first = RegExp(r'[A-Za-z\u0591-\u08FF\uFB1D-\uFEFC]')
+        .stringMatch(text);
+    return first != null && first.codeUnitAt(0) < 128
+        ? TextDirection.ltr
+        : TextDirection.rtl;
+  }
+
+  /// Which of [written] is under [point] of a canvas of [size], the last
+  /// painted first; null for none.
+  int? textAt(Offset point, Size size) {
+    final at = point * (_width / size.width);
+    for (final text in _texts.reversed) {
+      if (text.rect.inflate(_reach).contains(at)) return text.index;
+    }
+    return null;
+  }
+
+  /// Where the text [index] stands on a canvas of [size]; null when nothing
+  /// of it is written.
+  Rect? textRect(int index, Size size) {
+    final by = size.width / _width;
+    for (final text in _texts) {
+      if (text.index != index) continue;
+      final rect = text.rect;
+      return Rect.fromLTRB(
+        rect.left * by,
+        rect.top * by,
+        rect.right * by,
+        rect.bottom * by,
+      );
+    }
+    return null;
+  }
+
+  /// [text] with its middle moved [by] on a canvas of [size], from where it
+  /// stands.
+  VideoText moved(int index, VideoText text, Offset by, Size size) {
+    final rect = textRect(index, size);
+    if (rect == null) return text;
+    final scale = size.width / _width;
+    final room = _textRoom;
+    final to = (rect.center + by) / scale;
+    return text.copyWith(
+      x: (to.dx - room.left) / room.width,
+      y: (to.dy - room.top) / room.height,
+    );
+  }
+
+  /// Where written texts are held: the room, short of its edges.
+  Rect get _textRoom =>
+      _room.outerRect.deflate(framing.border.isFrame ? 6 : 10);
+
+  static const double _textSize = 18;
+
+  /// How far off a text a finger still takes it.
+  static const double _reach = 14;
 
   /// Pixels of the video for each unit things are drawn in here.
   static const double _scale = 2;
@@ -304,6 +448,23 @@ class VideoArt {
         canvas,
         Offset((_width - line.words.width) / 2, line.top),
       );
+    }
+    for (final text in _texts) {
+      if (text.plate) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTRB(
+              text.rect.left - 10,
+              text.rect.top - 4,
+              text.rect.right + 10,
+              text.rect.bottom + 4,
+            ),
+            const Radius.circular(8),
+          ),
+          Paint()..color = AppPalette.videoShade.withValues(alpha: .55),
+        );
+      }
+      text.words.paint(canvas, text.rect.topLeft);
     }
   }
 
@@ -465,6 +626,7 @@ class VideoArt {
     place: place,
     captionFamily: captionFamily,
     framing: framing,
+    texts: written.value,
   );
 
   /// Lets go of what was laid out.
@@ -475,5 +637,9 @@ class VideoArt {
     for (final line in _caption) {
       line.words.dispose();
     }
+    for (final text in _texts) {
+      text.words.dispose();
+    }
+    written.dispose();
   }
 }

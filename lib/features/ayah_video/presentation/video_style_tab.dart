@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mre_fields/mre_fields.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_palette.dart';
@@ -35,20 +34,8 @@ class VideoStyleTab extends ConsumerStatefulWidget {
 }
 
 class _VideoStyleTabState extends ConsumerState<VideoStyleTab> {
-  late final TextEditingController _own = TextEditingController(
-    text: widget.design.ownText,
-  )..addListener(_written);
-
   void _change(AyahVideoDesign Function(AyahVideoDesign) change) =>
       ref.read(videoEditorProvider(widget.start).notifier).change(change);
-
-  void _written() => _change((d) => d.copyWith(ownText: _own.text));
-
-  @override
-  void dispose() {
-    _own.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -169,14 +156,6 @@ class _VideoStyleTabState extends ConsumerState<VideoStyleTab> {
             ],
           ),
         const SizedBox(height: AppTokens.spaceLarge),
-        MRETextField(
-          controller: _own,
-          labelText: l10n.videoOwnText,
-          hintText: l10n.videoOwnTextHint,
-          maxLength: AyahVideoDesign.ownTextLimit,
-          textInputAction: TextInputAction.done,
-        ),
-        const SizedBox(height: AppTokens.spaceSmall),
         AppGroupCard(
           children: [
             AppSwitchTile(

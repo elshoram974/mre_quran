@@ -184,6 +184,12 @@ Future<void> _start(
     yield LicenseEntryWithLineBreaks(const [
       'Amiri Quran',
     ], await rootBundle.loadString(AppAssets.amiriQuranLicense));
+    for (final MapEntry(key: font, value: path)
+        in AppAssets.videoFontLicenses.entries) {
+      yield LicenseEntryWithLineBreaks([
+        font,
+      ], await rootBundle.loadString(path));
+    }
     yield LicenseEntryWithLineBreaks(const [
       'Morning and Evening Adhkar database (Seen Arabic)',
     ], await rootBundle.loadString(AppAssets.adhkarLicense));

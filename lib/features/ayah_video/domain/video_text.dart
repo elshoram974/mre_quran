@@ -1,0 +1,157 @@
+import 'package:meta/meta.dart';
+
+/// A font a person may write with on a video.
+enum VideoFont {
+  /// The phone's own.
+  phone(null),
+
+  /// A plain modern one.
+  cairo('VideoCairo'),
+
+  /// Naskh.
+  amiri('VideoAmiri'),
+
+  /// Kufi.
+  kufi('VideoReemKufi'),
+
+  /// Ruqaa.
+  ruqaa('VideoArefRuqaa');
+
+  const VideoFont(this.family);
+
+  /// Its name in `pubspec.yaml`; null for the phone's own.
+  final String? family;
+}
+
+/// What lies behind the letters of a written text.
+enum VideoTextShadow {
+  /// Nothing.
+  none,
+
+  /// A soft shade around them.
+  soft,
+
+  /// A firm shadow cast below them.
+  strong,
+
+  /// A dark plate under the whole text.
+  box,
+}
+
+/// Words of the person's own, written anywhere on a video.
+@immutable
+class VideoText {
+  /// Creates a text.
+  const VideoText({
+    this.text = '',
+    this.x = .5,
+    this.y = .16,
+    this.size = 1,
+    this.font = VideoFont.phone,
+    this.bold = false,
+    this.shadow = VideoTextShadow.soft,
+    this.colour = 0xFFFFFFFF,
+  });
+
+  /// Reads what [toJson] wrote; null when it is not that.
+  static VideoText? fromJson(Object? json) {
+    if (json case {
+      'text': final String text,
+      'x': final num x,
+      'y': final num y,
+      'size': final num size,
+      'bold': final bool bold,
+      'colour': final int colour,
+    }) {
+      return VideoText(
+        text: text,
+        x: x.toDouble(),
+        y: y.toDouble(),
+        size: size.toDouble(),
+        bold: bold,
+        colour: colour,
+        font: VideoFont.values.asNameMap()[json['font']] ?? VideoFont.phone,
+        shadow:
+            VideoTextShadow.values.asNameMap()[json['shadow']] ??
+            VideoTextShadow.soft,
+      );
+    }
+    return null;
+  }
+
+  /// The most texts on a video, and the most letters in one.
+  static const int most = 5, limit = 120;
+
+  /// The least and most a text is enlarged.
+  static const (double, double) sizes = (.6, 3);
+
+  /// What is written.
+  final String text;
+
+  /// Where its middle is, each from 0 to 1 across and down the room for the
+  /// words.
+  final double x, y;
+
+  /// Its size, 1 as it is first written.
+  final double size;
+
+  /// Its font.
+  final VideoFont font;
+
+  /// Whether it is written heavy.
+  final bool bold;
+
+  /// What lies behind its letters.
+  final VideoTextShadow shadow;
+
+  /// Its colour.
+  final int colour;
+
+  /// The same with some of it changed.
+  VideoText copyWith({
+    String? text,
+    double? x,
+    double? y,
+    double? size,
+    VideoFont? font,
+    bool? bold,
+    VideoTextShadow? shadow,
+    int? colour,
+  }) => VideoText(
+    text: text ?? this.text,
+    x: (x ?? this.x).clamp(0, 1).toDouble(),
+    y: (y ?? this.y).clamp(0, 1).toDouble(),
+    size: (size ?? this.size).clamp(sizes.$1, sizes.$2).toDouble(),
+    font: font ?? this.font,
+    bold: bold ?? this.bold,
+    shadow: shadow ?? this.shadow,
+    colour: colour ?? this.colour,
+  );
+
+  /// What is kept with a saved video.
+  Map<String, Object?> toJson() => {
+    'text': text,
+    'x': x,
+    'y': y,
+    'size': size,
+    'font': font.name,
+    'bold': bold,
+    'shadow': shadow.name,
+    'colour': colour,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is VideoText &&
+      other.text == text &&
+      other.x == x &&
+      other.y == y &&
+      other.size == size &&
+      other.font == font &&
+      other.bold == bold &&
+      other.shadow == shadow &&
+      other.colour == colour;
+
+  @override
+  int get hashCode => Object.hash(text, x, y, size, font, bold, shadow, colour);
+}

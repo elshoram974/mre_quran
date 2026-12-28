@@ -133,6 +133,7 @@ class LicencesPage extends ConsumerWidget {
                 entries: [
                   _Entry(l10n.creditsRecitation),
                   _Entry(l10n.creditsVideo),
+                  _Entry(l10n.creditsVideoFonts, _Terms.open, 'OFL 1.1'),
                 ],
               ),
               _Section(

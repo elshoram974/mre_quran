@@ -4242,3 +4242,13 @@ The owner's requests.
   Core Image. They leave the words and a border's own colour as they are.
 - **Store release:** the Kotlin and Swift that draw and mix changed, so this cannot reach phones as a patch.
 
+## D-274: Writing on an ayah video
+
+- The person writes up to five texts anywhere on a video, besides the line under the ayahs: dragged and pinched on the
+  preview, each with its font, weight, shadow, colour and size.
+- The fonts are the phone's own and Cairo, Amiri, Reem Kufi and Aref Ruqaa (OFL 1.1, `assets/fonts/video/read.me`).
+  The ayahs keep the reading's own font.
+- A text is painted into the still the preview and both phones' exporters already lay over the video, so no native
+  code draws text. It lies under the ayahs, which stay readable where the two meet.
+- The fonts are bundled, so this reaches a phone only with a store release.
+

@@ -504,6 +504,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The recitations of Hafs and of Warsh: EveryAyah (everyayah.com), one recording for each ayah. The recitations of Shu\'bah, Qalun and Al-Duri: mp3quran.net (https://mp3quran.net), one recording for each surah, with the time at which each ayah begins, which the app adjusted to the pauses of the recitation without changing the sound.';
 
   @override
+  String get creditsVideoFonts =>
+      'Fonts for writing on videos: Cairo, Amiri, Reem Kufi and Aref Ruqaa, from Google Fonts.';
+
+  @override
   String get creditsVideo =>
       'Ayah videos: word timings from the quran-align project (CC BY 4.0, converted). Scenes and sounds of nature: National Park Service, public domain.';
 
@@ -6707,7 +6711,87 @@ class AppLocalizationsEn extends AppLocalizations {
   String get videoShade => 'Background dimming';
 
   @override
-  String get videoOwnText => 'Your own text';
+  String get videoTabWriting => 'Writing';
+
+  @override
+  String get videoAddText => 'Add text';
+
+  @override
+  String videoTextNumber(String number) {
+    return 'Text $number';
+  }
+
+  @override
+  String get videoTextLabel => 'Text on the video';
+
+  @override
+  String get videoTextHint => 'Write anything';
+
+  @override
+  String get videoWritingHint =>
+      'Drag the text on the preview to move it, and pinch to resize it.';
+
+  @override
+  String get videoFontTitle => 'Font';
+
+  @override
+  String videoFont(String font) {
+    String _temp0 = intl.Intl.selectLogic(font, {
+      'phone': 'Phone’s own',
+      'cairo': 'Cairo',
+      'amiri': 'Naskh',
+      'kufi': 'Kufi',
+      'ruqaa': 'Ruqaa',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get videoBold => 'Bold';
+
+  @override
+  String get videoShadowTitle => 'Shadow';
+
+  @override
+  String videoShadow(String shadow) {
+    String _temp0 = intl.Intl.selectLogic(shadow, {
+      'none': 'None',
+      'soft': 'Soft',
+      'strong': 'Strong',
+      'box': 'Plate',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get videoTextColour => 'Text colour';
+
+  @override
+  String videoColourName(String colour) {
+    String _temp0 = intl.Intl.selectLogic(colour, {
+      'white': 'White',
+      'gold': 'Gold',
+      'green': 'Light green',
+      'blue': 'Light blue',
+      'black': 'Black',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get videoTextScale => 'Size of the text';
+
+  @override
+  String get videoTextHeight => 'Height of the text';
+
+  @override
+  String get videoTextRemove => 'Remove this text';
+
+  @override
+  String get videoOwnText => 'A line under the ayahs';
 
   @override
   String get videoOwnTextHint => 'Your name, for example';

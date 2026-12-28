@@ -35,10 +35,11 @@ import 'video_background_tab.dart';
 import 'video_preview.dart';
 import 'video_sound_tab.dart';
 import 'video_style_tab.dart';
+import 'video_writing_tab.dart';
 import 'video_viewer_page.dart';
 import 'video_words.dart';
 
-enum _Tab { ayahs, background, sound, style }
+enum _Tab { ayahs, background, sound, style, writing }
 
 /// Puts a video of recited ayahs together: it opens ready to share, with the
 /// preview above and what can be changed under it.
@@ -55,6 +56,9 @@ class AyahVideoPage extends ConsumerStatefulWidget {
 
 class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
   _Tab _tab = _Tab.ayahs;
+
+  /// Which written text is being changed.
+  int _text = 0;
   VideoArt? _art;
   Object? _artOf;
 
@@ -91,7 +95,8 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
       design.wordsPlace,
       family,
     );
-    if (_artOf == of) return _art!;
+    // What is written over it changes without the ayahs being laid out again.
+    if (_artOf == of) return _art!..write(design.texts);
     // The preview still paints the last one until this frame ends.
     final last = _art;
     if (last != null) {
@@ -108,6 +113,7 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
       place: design.wordsPlace,
       captionFamily: family,
       framing: design.framing,
+      texts: design.texts,
     );
   }
 
@@ -253,6 +259,18 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
       onView: (clip, view) => ref
           .read(videoEditorProvider(widget.start).notifier)
           .change((d) => d.copyWith(scene: d.scene.viewed(clip, view))),
+      onText: (index, text) => ref
+          .read(videoEditorProvider(widget.start).notifier)
+          .change(
+            (d) => index < d.texts.length
+                ? d.copyWith(texts: [...d.texts]..[index] = text)
+                : d,
+          ),
+      onTextTap: (index) => setState(() {
+        _full = false;
+        _tab = _Tab.writing;
+        _text = index;
+      }),
       full: _full,
       onFull: () => setState(() => _full = !_full),
     );
@@ -266,6 +284,7 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
             _Tab.background: l10n.videoTabBackground,
             _Tab.sound: l10n.videoTabSound,
             _Tab.style: l10n.videoTabStyle,
+            _Tab.writing: l10n.videoTabWriting,
           },
           value: _tab,
           onChanged: (tab) => setState(() => _tab = tab),
@@ -285,6 +304,12 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
               ),
               _Tab.sound => VideoSoundTab(start: start, design: design),
               _Tab.style => VideoStyleTab(start: start, design: design),
+              _Tab.writing => VideoWritingTab(
+                start: start,
+                design: design,
+                selected: _text,
+                onSelected: (text) => setState(() => _text = text),
+              ),
             },
           ),
         ),

@@ -970,6 +970,12 @@ abstract class AppLocalizations {
   /// **'The recitations of Hafs and of Warsh: EveryAyah (everyayah.com), one recording for each ayah. The recitations of Shu\'bah, Qalun and Al-Duri: mp3quran.net (https://mp3quran.net), one recording for each surah, with the time at which each ayah begins, which the app adjusted to the pauses of the recitation without changing the sound.'**
   String get creditsRecitation;
 
+  /// No description provided for @creditsVideoFonts.
+  ///
+  /// In en, this message translates to:
+  /// **'Fonts for writing on videos: Cairo, Amiri, Reem Kufi and Aref Ruqaa, from Google Fonts.'**
+  String get creditsVideoFonts;
+
   /// No description provided for @creditsVideo.
   ///
   /// In en, this message translates to:
@@ -10915,10 +10921,106 @@ abstract class AppLocalizations {
   /// **'Background dimming'**
   String get videoShade;
 
+  /// No description provided for @videoTabWriting.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing'**
+  String get videoTabWriting;
+
+  /// No description provided for @videoAddText.
+  ///
+  /// In en, this message translates to:
+  /// **'Add text'**
+  String get videoAddText;
+
+  /// No description provided for @videoTextNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Text {number}'**
+  String videoTextNumber(String number);
+
+  /// No description provided for @videoTextLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Text on the video'**
+  String get videoTextLabel;
+
+  /// No description provided for @videoTextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write anything'**
+  String get videoTextHint;
+
+  /// No description provided for @videoWritingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag the text on the preview to move it, and pinch to resize it.'**
+  String get videoWritingHint;
+
+  /// No description provided for @videoFontTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Font'**
+  String get videoFontTitle;
+
+  /// No description provided for @videoFont.
+  ///
+  /// In en, this message translates to:
+  /// **'{font, select, phone{Phone’s own} cairo{Cairo} amiri{Naskh} kufi{Kufi} ruqaa{Ruqaa} other{}}'**
+  String videoFont(String font);
+
+  /// No description provided for @videoBold.
+  ///
+  /// In en, this message translates to:
+  /// **'Bold'**
+  String get videoBold;
+
+  /// No description provided for @videoShadowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shadow'**
+  String get videoShadowTitle;
+
+  /// No description provided for @videoShadow.
+  ///
+  /// In en, this message translates to:
+  /// **'{shadow, select, none{None} soft{Soft} strong{Strong} box{Plate} other{}}'**
+  String videoShadow(String shadow);
+
+  /// No description provided for @videoTextColour.
+  ///
+  /// In en, this message translates to:
+  /// **'Text colour'**
+  String get videoTextColour;
+
+  /// No description provided for @videoColourName.
+  ///
+  /// In en, this message translates to:
+  /// **'{colour, select, white{White} gold{Gold} green{Light green} blue{Light blue} black{Black} other{}}'**
+  String videoColourName(String colour);
+
+  /// No description provided for @videoTextScale.
+  ///
+  /// In en, this message translates to:
+  /// **'Size of the text'**
+  String get videoTextScale;
+
+  /// No description provided for @videoTextHeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Height of the text'**
+  String get videoTextHeight;
+
+  /// No description provided for @videoTextRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this text'**
+  String get videoTextRemove;
+
   /// No description provided for @videoOwnText.
   ///
   /// In en, this message translates to:
-  /// **'Your own text'**
+  /// **'A line under the ayahs'**
   String get videoOwnText;
 
   /// No description provided for @videoOwnTextHint.

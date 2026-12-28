@@ -9,6 +9,15 @@ abstract final class AppAssets {
   /// The licence of the Amiri Quran font.
   static const String amiriQuranLicense = 'assets/fonts/amiri_quran/OFL.txt';
 
+  /// The licences of the fonts a person writes with on an ayah video, by the
+  /// font's name.
+  static const Map<String, String> videoFontLicenses = {
+    'Cairo': 'assets/fonts/video/OFL_cairo.txt',
+    'Amiri': 'assets/fonts/video/OFL_amiri.txt',
+    'Reem Kufi': 'assets/fonts/video/OFL_reem_kufi.txt',
+    'Aref Ruqaa': 'assets/fonts/video/OFL_aref_ruqaa.txt',
+  };
+
   /// The licence of the adhkar database.
   static const String adhkarLicense = 'assets/adhkar/LICENSE.seen-arabic.txt';
 

@@ -125,6 +125,11 @@ flutter:
     - assets/ayah_video/sounds/
     # By name: the font beside it is declared under `fonts`.
     - assets/fonts/amiri_quran/OFL.txt
+    # The licences of the fonts a person writes with on an ayah video.
+    - assets/fonts/video/OFL_cairo.txt
+    - assets/fonts/video/OFL_amiri.txt
+    - assets/fonts/video/OFL_reem_kufi.txt
+    - assets/fonts/video/OFL_aref_ruqaa.txt
     - assets/adhkar/
     - assets/prayer_guide/
     - assets/arbaeen/
@@ -183,3 +188,24 @@ flutter:
     - family: KfgqpcShubah
       fonts:
         - asset: assets/fonts/kfgqpc_riwayat/uthmanic_shuba_v20.ttf
+    # To write with on an ayah video (assets/fonts/video/read.me).
+    - family: VideoCairo
+      fonts:
+        - asset: assets/fonts/video/cairo_regular.ttf
+        - asset: assets/fonts/video/cairo_bold.ttf
+          weight: 700
+    - family: VideoAmiri
+      fonts:
+        - asset: assets/fonts/video/amiri_regular.ttf
+        - asset: assets/fonts/video/amiri_bold.ttf
+          weight: 700
+    - family: VideoReemKufi
+      fonts:
+        - asset: assets/fonts/video/reem_kufi_regular.ttf
+        - asset: assets/fonts/video/reem_kufi_bold.ttf
+          weight: 700
+    - family: VideoArefRuqaa
+      fonts:
+        - asset: assets/fonts/video/aref_ruqaa_regular.ttf
+        - asset: assets/fonts/video/aref_ruqaa_bold.ttf
+          weight: 700

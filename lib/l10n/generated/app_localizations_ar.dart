@@ -498,6 +498,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'تلاوات حفص وورش: EveryAyah (everyayah.com)، تسجيل لكل آية. تلاوات شعبة وقالون والدوري: mp3quran.net (https://mp3quran.net)، تسجيل لكل سورة مع وقت بداية كل آية، وقد ضبطه التطبيق على وقفات التلاوة دون تغيير الصوت.';
 
   @override
+  String get creditsVideoFonts =>
+      'خطوط الكتابة على الفيديو: Cairo وAmiri وReem Kufi وAref Ruqaa، من Google Fonts.';
+
+  @override
   String get creditsVideo =>
       'فيديو الآيات: توقيت الكلمات من مشروع quran-align (رخصة CC BY 4.0، بعد تعديل صيغته). المشاهد وأصوات الطبيعة: خدمة المتنزهات الوطنية الأمريكية (National Park Service)، ملكية عامة.';
 
@@ -6691,7 +6695,87 @@ class AppLocalizationsAr extends AppLocalizations {
   String get videoShade => 'تعتيم الخلفية';
 
   @override
-  String get videoOwnText => 'نص من عندك';
+  String get videoTabWriting => 'الكتابة';
+
+  @override
+  String get videoAddText => 'أضف كتابة';
+
+  @override
+  String videoTextNumber(String number) {
+    return 'كتابة $number';
+  }
+
+  @override
+  String get videoTextLabel => 'الكتابة على الفيديو';
+
+  @override
+  String get videoTextHint => 'اكتب ما تريد';
+
+  @override
+  String get videoWritingHint =>
+      'اسحب الكتابة على المعاينة لتحريكها، وبإصبعين لتكبيرها.';
+
+  @override
+  String get videoFontTitle => 'الخط';
+
+  @override
+  String videoFont(String font) {
+    String _temp0 = intl.Intl.selectLogic(font, {
+      'phone': 'خط الهاتف',
+      'cairo': 'كايرو',
+      'amiri': 'نسخ',
+      'kufi': 'كوفي',
+      'ruqaa': 'رقعة',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get videoBold => 'خط عريض';
+
+  @override
+  String get videoShadowTitle => 'الظل';
+
+  @override
+  String videoShadow(String shadow) {
+    String _temp0 = intl.Intl.selectLogic(shadow, {
+      'none': 'بدون',
+      'soft': 'ناعم',
+      'strong': 'واضح',
+      'box': 'خلفية',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get videoTextColour => 'لون الكتابة';
+
+  @override
+  String videoColourName(String colour) {
+    String _temp0 = intl.Intl.selectLogic(colour, {
+      'white': 'أبيض',
+      'gold': 'ذهبي',
+      'green': 'أخضر فاتح',
+      'blue': 'أزرق فاتح',
+      'black': 'أسود',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get videoTextScale => 'حجم الكتابة';
+
+  @override
+  String get videoTextHeight => 'ارتفاع الكتابة';
+
+  @override
+  String get videoTextRemove => 'حذف هذه الكتابة';
+
+  @override
+  String get videoOwnText => 'سطر تحت الآيات';
 
   @override
   String get videoOwnTextHint => 'اسمك مثلًا';
