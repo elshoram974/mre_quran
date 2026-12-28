@@ -4329,3 +4329,12 @@ The owner's requests.
   phones may still hold its files.
 - **Left out:** Islam Sobhi (109 surahs) and Hazza Al-Balushi (91) are incomplete; Khalifa At-Tunaiji's files have a
   variable bit rate and Abdullah Al-Juhani's have a Xing header, which put a seek off (`docs/RECITERS.md`).
+
+## D-286: A prayer notice the phone held back is shown, not lost
+
+- **Asked** (2026-12-28): the «اقتربت صلاة» notices and the alarms sometimes do not appear.
+- **Found in the code:** a notice whose alarm the phone held back, or that was due while the phone was off, was dropped
+  when the app planned again or armed the chain again; of two notices at one moment only one was armed; and without
+  exact alarms the one inexact alarm could come after the prayer.
+- **Decision:** what is due, unshown and still of use is shown first (`DueNotices`); without exact alarms a second
+  alarm with a ten-minute window goes with the inexact one. `USE_EXACT_ALARM` is not asked for.

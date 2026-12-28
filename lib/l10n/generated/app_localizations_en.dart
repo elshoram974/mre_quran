@@ -1053,7 +1053,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get prayerExactNote =>
-      'Android may delay the alert by a few minutes unless exact alarms are allowed.';
+      'Android may delay the alert, sometimes by a long while, unless exact alarms are allowed.';
 
   @override
   String get prayerExactAllow => 'Allow exact timing';
@@ -1367,7 +1367,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alarmExactOff =>
-      'Without the exact-alarm permission the alarm may ring a few minutes late, and on some phones it comes only as a notification. Allow it so the alarm rings on the minute, like the phone\'s clock.';
+      'Without the exact alarms permission an alarm may ring late, possibly by a long while, and some phones only show a notification. Allow it so the alarm rings on the minute like your clock app.';
 
   @override
   String get alarmExactAllow => 'Allow exact alarms';
@@ -3482,7 +3482,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adhanExactNote =>
-      'Without exact alarms the adhan does not play: only a plain notification comes, and it may be a few minutes late.';
+      'Without exact alarms the adhan does not play; a normal notification comes instead and may be very late.';
 
   @override
   String get adhanBatteryNote =>

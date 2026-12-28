@@ -326,8 +326,10 @@ internal class AlarmChain(
                 // Taken back between the question and the call.
             }
         }
-        manager.cancel(pending(context, id, backup = true))
         manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending(context, id, backup = false))
+        // An inexact alarm alone may come long after. Awake, the phone keeps
+        // this one within ten minutes; whichever comes first is acted on.
+        manager.setWindow(AlarmManager.RTC_WAKEUP, at, WINDOW_MILLIS, pending(context, id, backup = true))
     }
 
     private fun pending(context: Context, id: Int, backup: Boolean): PendingIntent = PendingIntent.getBroadcast(
@@ -341,6 +343,9 @@ internal class AlarmChain(
     )
 
     companion object {
+        /** The shortest window the system keeps an inexact alarm to. */
+        private const val WINDOW_MILLIS = 10 * 60_000L
+
         /** The extra that tells a receiver which alarm fired. */
         const val EXTRA_ID = "id"
 

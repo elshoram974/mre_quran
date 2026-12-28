@@ -1873,7 +1873,7 @@ abstract class AppLocalizations {
   /// No description provided for @prayerExactNote.
   ///
   /// In en, this message translates to:
-  /// **'Android may delay the alert by a few minutes unless exact alarms are allowed.'**
+  /// **'Android may delay the alert, sometimes by a long while, unless exact alarms are allowed.'**
   String get prayerExactNote;
 
   /// No description provided for @prayerExactAllow.
@@ -2365,7 +2365,7 @@ abstract class AppLocalizations {
   /// No description provided for @alarmExactOff.
   ///
   /// In en, this message translates to:
-  /// **'Without the exact-alarm permission the alarm may ring a few minutes late, and on some phones it comes only as a notification. Allow it so the alarm rings on the minute, like the phone\'s clock.'**
+  /// **'Without the exact alarms permission an alarm may ring late, possibly by a long while, and some phones only show a notification. Allow it so the alarm rings on the minute like your clock app.'**
   String get alarmExactOff;
 
   /// No description provided for @alarmExactAllow.
@@ -5808,7 +5808,7 @@ abstract class AppLocalizations {
   /// No description provided for @adhanExactNote.
   ///
   /// In en, this message translates to:
-  /// **'Without exact alarms the adhan does not play: only a plain notification comes, and it may be a few minutes late.'**
+  /// **'Without exact alarms the adhan does not play; a normal notification comes instead and may be very late.'**
   String get adhanExactNote;
 
   /// No description provided for @adhanBatteryNote.

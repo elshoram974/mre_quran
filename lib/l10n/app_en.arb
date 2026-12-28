@@ -572,7 +572,7 @@
       }
     }
   },
-  "prayerExactNote": "Android may delay the alert by a few minutes unless exact alarms are allowed.",
+  "prayerExactNote": "Android may delay the alert, sometimes by a long while, unless exact alarms are allowed.",
   "prayerExactAllow": "Allow exact timing",
   "prayerAlertTitle": "Time for the {prayer} prayer",
   "@prayerAlertTitle": {
@@ -819,7 +819,7 @@
   "alarmSnoozeDismiss": "Cancel snooze",
   "alarmNotificationsOff": "Notifications are off for the app, so a ringing alarm cannot show its screen or its Stop and Snooze buttons. Allow notifications.",
   "alarmNotificationsAllow": "Allow notifications",
-  "alarmExactOff": "Without the exact-alarm permission the alarm may ring a few minutes late, and on some phones it comes only as a notification. Allow it so the alarm rings on the minute, like the phone's clock.",
+  "alarmExactOff": "Without the exact alarms permission an alarm may ring late, possibly by a long while, and some phones only show a notification. Allow it so the alarm rings on the minute like your clock app.",
   "alarmExactAllow": "Allow exact alarms",
   "alarmToneLabel": "Sound",
   "alarmToneTakbir": "Takbir (default)",
@@ -2410,7 +2410,7 @@
   "printedFallbackNotice": "The printed page could not be loaded, so its text is shown.",
   "printedBackOnline": "The internet is back, and so is the printed Mushaf.",
   "readerTextUntilOnline": "Text is shown because the printed pages need the internet. The printed Mushaf comes back when the internet does. To read it printed without the internet, download it under Offline Mushaf.",
-  "adhanExactNote": "Without exact alarms the adhan does not play: only a plain notification comes, and it may be a few minutes late.",
+  "adhanExactNote": "Without exact alarms the adhan does not play; a normal notification comes instead and may be very late.",
   "adhanBatteryNote": "Battery saving can stop the adhan or hold it back. Open the app's settings, then Battery, and choose Unrestricted (on some phones: No restrictions, or turn on Auto-start).",
   "adhanBatteryAction": "Open the app's settings",
   "adhanAutostartNote": "On Huawei, Xiaomi, OPPO, vivo and similar phones, also let the app start by itself and run in the background, or the adhan and the alerts stop after the phone restarts until you open the app.",

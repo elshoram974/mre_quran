@@ -56,6 +56,8 @@ class PrayerSoonReceiver : BroadcastReceiver() {
         // on over the iqama's voice or come back after it.
         if (alarm.optBoolean("endsAdhan")) AdhanService.stopIfPlaying()
         PrayerSoonNotice.post(context, id, alarm, config)
+        // Another of the same moment is not armed after this one.
+        PrayerSoonScheduler.sweep(context, upTo = at)
         listenToSilence(context, id, alarm, config)
     }
 

@@ -126,6 +126,9 @@ internal object Replan {
      * a day old.
      */
     fun daily(context: Context): Boolean {
+        // What is due is shown or rung before the next is armed over it.
+        PrayerSoonScheduler.sweep(context)
+        MissedAlarms.sweep(context)
         chains().forEach { it.armAll(context) }
         PrayerAlarmSnoozes.restore(context)
         if (!planned(context)) return false

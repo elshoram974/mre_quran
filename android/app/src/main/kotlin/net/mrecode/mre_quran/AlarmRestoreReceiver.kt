@@ -70,6 +70,7 @@ class AlarmRestoreReceiver : BroadcastReceiver() {
 
     private fun rearm(context: Context, clockSet: Boolean = false, atBoot: Boolean = false) {
         AdhanScheduler.chain.rearm(context)
+        PrayerSoonScheduler.sweep(context)
         PrayerSoonScheduler.chain.rearm(context)
         PrayerAlarmScheduler.chain.rearm(context)
         PrayerAlarmScheduler.rearmNotices(context)

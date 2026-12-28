@@ -139,7 +139,7 @@ void main() {
       await _pump(
         tester,
         AppNotice(
-          'قد يؤخّر أندرويد التنبيه بضع دقائق ما لم يُسمح بالمنبّهات الدقيقة.',
+          'قد يؤخّر أندرويد التنبيه، وقد يطول التأخير، ما لم يُسمح بالمنبّهات الدقيقة.',
           important: true,
           action: FilledButton(
             onPressed: () {},

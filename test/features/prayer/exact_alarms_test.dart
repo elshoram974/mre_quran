@@ -7,7 +7,7 @@ import 'package:mre_quran/features/prayer/presentation/prayer_times_page.dart';
 import '../../helpers/prayer_pages.dart';
 
 const _note =
-    'قد يؤخّر أندرويد التنبيه بضع دقائق ما لم يُسمح بالمنبّهات الدقيقة.';
+    'قد يؤخّر أندرويد التنبيه، وقد يطول التأخير، ما لم يُسمح بالمنبّهات الدقيقة.';
 
 void main() {
   testWidgets('exact alarms allowed in the system settings are seen when the '

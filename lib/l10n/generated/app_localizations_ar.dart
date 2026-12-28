@@ -1046,7 +1046,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get prayerExactNote =>
-      'قد يؤخّر أندرويد التنبيه بضع دقائق ما لم يُسمح بالمنبّهات الدقيقة.';
+      'قد يؤخّر أندرويد التنبيه، وقد يطول التأخير، ما لم يُسمح بالمنبّهات الدقيقة.';
 
   @override
   String get prayerExactAllow => 'السماح بالتوقيت الدقيق';
@@ -1356,7 +1356,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get alarmExactOff =>
-      'من دون إذن المنبهات الدقيقة قد يرن المنبه متأخرًا بضع دقائق، وفي بعض الهواتف يأتي إشعارًا فقط. اسمح به ليرن المنبه في دقيقته مثل ساعة الهاتف.';
+      'من دون إذن المنبهات الدقيقة قد يرن المنبه متأخرًا، وربما بوقت طويل، وفي بعض الهواتف يأتي إشعارًا فقط. اسمح به ليرن المنبه في دقيقته مثل ساعة الهاتف.';
 
   @override
   String get alarmExactAllow => 'السماح بالمنبهات الدقيقة';
@@ -3476,7 +3476,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get adhanExactNote =>
-      'بدون «المنبّهات الدقيقة» لا يعمل الأذان، ويصل بدلًا منه إشعار عادي قد يتأخر بضع دقائق.';
+      'بدون «المنبّهات الدقيقة» لا يعمل الأذان، ويصل بدلًا منه إشعار عادي قد يتأخر كثيرًا.';
 
   @override
   String get adhanBatteryNote =>
