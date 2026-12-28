@@ -469,3 +469,36 @@ final hasVideoStorageProvider = Provider.autoDispose<bool>(
       (ref.watch(madeVideosProvider).value?.isNotEmpty ?? false) ||
       (ref.watch(downloadedBackgroundsProvider).value?.bytes ?? 0) > 0,
 );
+
+/// The videos begun and not made, the newest first.
+final videoDraftsProvider =
+    AsyncNotifierProvider<VideoDrafts, List<VideoDraft>>(VideoDrafts.new);
+
+/// Holds [videoDraftsProvider].
+class VideoDrafts extends AsyncNotifier<List<VideoDraft>> {
+  @override
+  Future<List<VideoDraft>> build() =>
+      ref.watch(madeVideosStoreProvider).drafts();
+
+  // One write after another: a later design is never written over by an
+  // earlier one still on its way.
+  Future<void> _last = Future.value();
+
+  Future<void> _then(Future<void> Function() next) =>
+      _last = _last.then((_) => next(), onError: (_) => next());
+
+  /// Keeps [design] as the draft [id], with its [still] when there is one.
+  Future<void> keep(String id, AyahVideoDesign design, {Uint8List? still}) =>
+      _then(() async {
+        await ref
+            .read(madeVideosStoreProvider)
+            .saveDraft(id, design: design, still: still, at: DateTime.now());
+        ref.invalidateSelf();
+      });
+
+  /// Takes the draft [id] off the phone.
+  Future<void> delete(String id) => _then(() async {
+    await ref.read(madeVideosStoreProvider).delete(id);
+    ref.invalidateSelf();
+  });
+}

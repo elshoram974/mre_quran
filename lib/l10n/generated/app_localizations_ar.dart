@@ -6670,6 +6670,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get videoCorner => 'استدارة الزوايا';
 
   @override
+  String get videoDraftDeleteMessage => 'ستُحذف التعديلات التي لم تُصنع فيديو.';
+
+  @override
+  String get videoDraftDeleteTitle => 'حذف المسودة؟';
+
+  @override
+  String get videoDrafts => 'المسودات · اضغط مطولًا للحذف';
+
+  @override
   String get videoInner => 'حجم الصورة داخل الإطار';
 
   @override

@@ -9,6 +9,7 @@ import '../../recitation/application/recitation_providers.dart';
 import '../../recitation/domain/qiraa.dart';
 import '../domain/ayah_suggestion.dart';
 import '../domain/ayah_video.dart';
+import '../domain/made_video.dart';
 import '../domain/video_background.dart';
 import 'ayah_video_providers.dart';
 import 'video_matches.dart';
@@ -72,7 +73,11 @@ class VideoEditor extends AsyncNotifier<AyahVideoDesign> {
 
   @override
   Future<AyahVideoDesign> build() async {
-    if (start.madeId case final id?) {
+    if (start.madeId case final id? when isDraftId(id)) {
+      final drafts = await ref.read(madeVideosStoreProvider).drafts();
+      final draft = drafts.where((draft) => draft.id == id).firstOrNull;
+      if (draft != null) return draft.design;
+    } else if (start.madeId case final id?) {
       final made = await ref.read(madeVideosStoreProvider).all();
       final video = made.where((video) => video.id == id).firstOrNull;
       if (video != null) return video.design;

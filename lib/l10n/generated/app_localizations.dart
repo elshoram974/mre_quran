@@ -10867,6 +10867,24 @@ abstract class AppLocalizations {
   /// **'Corner rounding'**
   String get videoCorner;
 
+  /// No description provided for @videoDraftDeleteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The changes not yet made into a video will be lost.'**
+  String get videoDraftDeleteMessage;
+
+  /// No description provided for @videoDraftDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this draft?'**
+  String get videoDraftDeleteTitle;
+
+  /// No description provided for @videoDrafts.
+  ///
+  /// In en, this message translates to:
+  /// **'Drafts · hold one to delete it'**
+  String get videoDrafts;
+
   /// No description provided for @videoInner.
   ///
   /// In en, this message translates to:

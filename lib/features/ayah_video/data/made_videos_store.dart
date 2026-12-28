@@ -46,24 +46,7 @@ class MadeVideosStore {
   }) async {
     final folder = File(draft).parent;
     await File('${folder.path}/$_still').writeAsBytes(still);
-    var kept = design;
-    if (design.scene case final OwnScene own) {
-      // The same film cut twice is kept once.
-      final names = <String, String>{};
-      for (final clip in own.clips) {
-        if (names.containsKey(clip.path)) continue;
-        final file = clip.path.split(Platform.pathSeparator).last;
-        final dot = file.lastIndexOf('.');
-        final name = 'own${names.length}${dot < 0 ? '' : file.substring(dot)}';
-        names[clip.path] = name;
-        await File(clip.path).copy('${folder.path}/$name');
-      }
-      kept = design.copyWith(
-        scene: OwnScene([
-          for (final clip in own.clips) clip.at(names[clip.path]!),
-        ]),
-      );
-    }
+    final kept = await _withOwn(folder, design);
     // Last: a folder without it is not a video.
     await File('${folder.path}/$_design').writeAsString(
       jsonEncode({
@@ -78,13 +61,106 @@ class MadeVideosStore {
     return (await _read(home))!;
   }
 
+  /// [design] with the person's own pictures and films copied into [folder]
+  /// and named from there, so they outlive what they were picked from.
+  Future<AyahVideoDesign> _withOwn(
+    Directory folder,
+    AyahVideoDesign design,
+  ) async {
+    final scene = design.scene;
+    if (scene is! OwnScene) return design;
+    // The same film cut twice is kept once.
+    final names = <String, String>{};
+    for (final clip in scene.clips) {
+      if (names.containsKey(clip.path)) continue;
+      final file = clip.path.split(Platform.pathSeparator).last;
+      if (clip.path == '${folder.path}/$file') {
+        names[clip.path] = file;
+        continue;
+      }
+      final dot = file.lastIndexOf('.');
+      final name =
+          'own-${clip.path.hashCode}${dot < 0 ? '' : file.substring(dot)}';
+      names[clip.path] = name;
+      final copy = File('${folder.path}/$name');
+      if (!await copy.exists()) await File(clip.path).copy(copy.path);
+    }
+    return design.copyWith(
+      scene: OwnScene([
+        for (final clip in scene.clips) clip.at(names[clip.path]!),
+      ]),
+    );
+  }
+
+  /// How many drafts are kept; the oldest give way.
+  static const int mostDrafts = 10;
+
+  /// Keeps [design] as the draft [id], as it stood [at], with its [still]
+  /// when there is one.
+  Future<void> saveDraft(
+    String id, {
+    required AyahVideoDesign design,
+    required DateTime at,
+    Uint8List? still,
+  }) async {
+    final folder = Directory('${(await _folder()).path}/$id');
+    await folder.create(recursive: true);
+    if (still != null) {
+      await File('${folder.path}/$_still').writeAsBytes(still);
+    }
+    final kept = await _withOwn(folder, design);
+    await File('${folder.path}/$_design').writeAsString(
+      jsonEncode({
+        'draft': true,
+        'madeAt': at.toUtc().toIso8601String(),
+        'ms': 0,
+        'design': kept.toJson(),
+      }),
+      flush: true,
+    );
+    // What was taken out of it goes.
+    if (kept.scene case final OwnScene own) {
+      final used = {for (final clip in own.clips) clip.path};
+      await for (final file in folder.list()) {
+        final name = file.path.split(Platform.pathSeparator).last;
+        if (name.startsWith('own-') && !used.contains(name)) {
+          await file.delete();
+        }
+      }
+    }
+    for (final old in (await drafts()).skip(mostDrafts)) {
+      await delete(old.id);
+    }
+  }
+
+  /// The drafts, the newest first.
+  Future<List<VideoDraft>> drafts() async {
+    final folder = await _folder();
+    if (!await folder.exists()) return const [];
+    final drafts = <VideoDraft>[
+      await for (final entry in folder.list())
+        if (entry is Directory &&
+            isDraftId(entry.path.split(Platform.pathSeparator).last))
+          if (await _read(entry) case final read?)
+            (
+              id: read.id,
+              savedAt: read.madeAt,
+              design: read.design,
+              still: read.still,
+            ),
+    ];
+    return drafts..sort((a, b) => b.savedAt.compareTo(a.savedAt));
+  }
+
   /// The videos on the phone, the newest first.
   Future<List<MadeVideo>> all() async {
     final folder = await _folder();
     if (!await folder.exists()) return const [];
     final videos = <MadeVideo>[
       await for (final entry in folder.list())
-        if (entry is Directory) ?await _read(entry),
+        if (entry is Directory &&
+            !isDraftId(entry.path.split(Platform.pathSeparator).last))
+          ?await _read(entry),
     ];
     return videos..sort(
       (a, b) => a.favourite == b.favourite

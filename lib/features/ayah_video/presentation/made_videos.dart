@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
@@ -100,6 +101,86 @@ class MadeVideosStrip extends ConsumerWidget {
       ),
     ),
   );
+}
+
+/// The videos begun and not made, side by side; pressed, one is taken up
+/// again, and held, it can be thrown away.
+class VideoDraftsStrip extends ConsumerWidget {
+  /// Creates the strip of [drafts].
+  const VideoDraftsStrip({super.key, required this.drafts});
+
+  /// What it shows.
+  final List<VideoDraft> drafts;
+
+  Future<void> _delete(
+    BuildContext context,
+    WidgetRef ref,
+    VideoDraft draft,
+  ) async {
+    final l10n = context.l10n;
+    final notifier = ref.read(videoDraftsProvider.notifier);
+    final sure = await AppConfirmSheet.show(
+      context: context,
+      title: l10n.videoDraftDeleteTitle,
+      message: l10n.videoDraftDeleteMessage,
+      confirmLabel: l10n.videoDelete,
+      cancelLabel: l10n.videoStop,
+      icon: Icons.delete_outline,
+      destructive: true,
+    );
+    if (sure) await notifier.delete(draft.id);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final metadata = ref.watch(quranMetadataProvider).value;
+    return SizedBox(
+      height: AppTokens.photoStripHeight,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: drafts.length,
+        separatorBuilder: (_, _) => const SizedBox(width: AppTokens.spaceSmall),
+        itemBuilder: (context, i) {
+          final VideoDraft(:id, :design, :still) = drafts[i];
+          return Semantics(
+            button: true,
+            label: metadata == null
+                ? ''
+                : videoRangeText(context, ref, metadata, design.range),
+            child: GestureDetector(
+              key: ValueKey('draft-$id'),
+              onTap: () => context.pushReplacement(
+                ayahVideoLocation(
+                  editionId: design.editionId,
+                  range: design.range,
+                  madeId: id,
+                ),
+              ),
+              onLongPress: () => _delete(context, ref, drafts[i]),
+              child: AspectRatio(
+                aspectRatio: design.shape.aspectRatio,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(AppTokens.radiusBadge),
+                  child: Image.file(
+                    File(still),
+                    fit: BoxFit.cover,
+                    excludeFromSemantics: true,
+                    errorBuilder: (_, _, _) => const ColoredBox(
+                      color: AppPalette.videoShade,
+                      child: Icon(
+                        Icons.edit_outlined,
+                        color: AppPalette.videoInk,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
 }
 
 /// What the ayah videos take on the phone, for the storage page: each video,

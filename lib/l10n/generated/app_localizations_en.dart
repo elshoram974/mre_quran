@@ -6686,6 +6686,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get videoCorner => 'Corner rounding';
 
   @override
+  String get videoDraftDeleteMessage =>
+      'The changes not yet made into a video will be lost.';
+
+  @override
+  String get videoDraftDeleteTitle => 'Delete this draft?';
+
+  @override
+  String get videoDrafts => 'Drafts · hold one to delete it';
+
+  @override
   String get videoInner => 'Picture size inside the border';
 
   @override

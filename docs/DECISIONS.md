@@ -4271,3 +4271,8 @@ The owner's requests.
 
 - Inside a frame the corners run from square to very round; they start where they always were. The preview's own
   corners are square, as the made file's are.
+
+## D-278: Videos begun are kept as drafts
+
+- Every change to a video is kept as a draft, with its picture, without making anything; the ten newest are listed
+  with the recent videos. Making the video takes its draft away.

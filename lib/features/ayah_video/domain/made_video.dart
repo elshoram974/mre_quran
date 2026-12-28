@@ -1,5 +1,16 @@
 import 'ayah_video.dart';
 
+/// A video being put together, kept as it stands without being made.
+typedef VideoDraft = ({
+  String id,
+  DateTime savedAt,
+  AyahVideoDesign design,
+  String still,
+});
+
+/// Whether [id] is of a [VideoDraft] and not of a [MadeVideo].
+bool isDraftId(String id) => id.startsWith('draft-');
+
 /// A video that was made and is kept on the phone.
 typedef MadeVideo = ({
   /// Its name on the phone.

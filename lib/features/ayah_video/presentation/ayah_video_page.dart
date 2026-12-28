@@ -25,6 +25,7 @@ import '../application/ayah_video_providers.dart';
 import '../application/video_editor.dart';
 import '../application/video_maker.dart';
 import '../data/video_exporter.dart';
+import '../domain/made_video.dart';
 import '../domain/ayah_video.dart';
 import '../domain/video_sound.dart';
 import '../domain/video_timeline.dart';
@@ -64,6 +65,12 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
 
   @override
   void dispose() {
+    // What waits to be kept is written as the screen goes.
+    _saving?.cancel();
+    // Without a picture: nothing is read from a screen on its way out.
+    if ((_draft, _unsaved) case (final id?, (final drafts, final design))) {
+      unawaited(drafts.keep(id, design));
+    }
     _art?.dispose();
     super.dispose();
   }
@@ -143,6 +150,49 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
   /// clips is kept with their copies, so it no longer equals what made it.
   final Map<AyahVideoDesign, String> _madeFrom = {};
 
+  /// The draft this screen's changes are kept in; none until the first.
+  late String? _draft =
+      widget.start.madeId != null && isDraftId(widget.start.madeId!)
+      ? widget.start.madeId
+      : null;
+  Timer? _saving;
+  (VideoDrafts, AyahVideoDesign)? _unsaved;
+
+  /// Keeps [design] once the changes pause.
+  void _keep(AyahVideoDesign design) {
+    final drafts = ref.read(videoDraftsProvider.notifier);
+    final id = _draft ??= 'draft-${DateTime.now().microsecondsSinceEpoch}';
+    _unsaved = (drafts, design);
+    _saving?.cancel();
+    _saving = Timer(AppTokens.draftPause, () => _write(id));
+  }
+
+  Future<void> _write(String id) async {
+    final unsaved = _unsaved;
+    if (unsaved == null) return;
+    _unsaved = null;
+    final (drafts, design) = unsaved;
+    try {
+      Uint8List? still;
+      // Its picture, while there is one to take.
+      if (mounted && _art != null) {
+        final own = _art!.copy();
+        try {
+          still = await _ArtPictures(
+            own,
+            design.scene,
+            ref.read(videoExporterProvider).filmFrame,
+          ).cover();
+        } finally {
+          own.dispose();
+        }
+      }
+      await drafts.keep(id, design, still: still);
+    } on Object catch (error, stack) {
+      AppLogger.recovered(error, stack, 'A draft could not be kept');
+    }
+  }
+
   /// Whether the preview has the whole screen. It is the same preview there,
   /// and goes on playing.
   bool _full = false;
@@ -184,6 +234,15 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
               );
       if (made == null) return;
       _madeFrom[design] = made.id;
+      // Made now: it is a video, no longer a draft.
+      if (_draft case final id?) {
+        _saving?.cancel();
+        _unsaved = null;
+        _draft = null;
+        if (mounted) {
+          await ref.read(videoDraftsProvider.notifier).delete(id);
+        }
+      }
       if (!save) {
         await sharer.shareVideo(made.path);
       } else if (mounted) {
@@ -201,6 +260,11 @@ class _AyahVideoPageState extends ConsumerState<AyahVideoPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final digits = ref.watch(displayDigitsFormatterProvider);
+    // What the person changes is kept, made or not.
+    ref.listen(videoEditorProvider(widget.start), (before, now) {
+      final (was, design) = (before?.value, now.value);
+      if (was != null && design != null && was != design) _keep(design);
+    });
     final design = ref.watch(videoEditorProvider(widget.start)).value;
     if (design == null) {
       return AppPageScaffold(
