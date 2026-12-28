@@ -6,7 +6,7 @@ The Mushaf
 - Search the Quran by surah, ayah number or words, and bookmark your place (Hafs reading).
 - Tafsir of any ayah (in Arabic): Al-Muyassar comes with the app; Al-Tabari, Ibn Kathir, Al-Baghawi, Al-Qurtubi and Al-Jalalayn download when opened and then read offline.
 - Al-Wahidi's Occasions of Revelation (in Arabic).
-- Share ayahs as text, as a picture, or as a video with the recitation over moving nature.
+- Share ayahs as text, picture, sound, or video with the recitation over moving nature.
 - Download Mushaf pages to read offline.
 - Several page colours, including night mode.
 

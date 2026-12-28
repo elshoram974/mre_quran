@@ -1,8 +1,7 @@
 New:
-• Ayah videos: the recitation over moving nature, words appearing with the reciter, over a background you choose or your own photos and films.
-• Easier sharing: choose ayahs from the surah's text.
-• A star for each dhikr and dua, and a page of your favourites.
-• The sleep timer shows when it will stop.
-• Playlists go on from where you left them and show their length.
-• Downloads sorted by reciter and playlist.
-• The Qibla compass confirms closer.
+• Ayah video editing: drag your photos and films into order, set how long each stays, and add transitions.
+• Write on the video in the font and colour you like, and choose when each line shows.
+• Moving views of the greatness of creation, and wind sounds.
+• Drafts, rounded corners, and up to 120 ayahs.
+• Share the sound of ayahs, or share what you hear from the player.
+• Videos play sooner, and choosing ayahs is easier.
