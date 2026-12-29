@@ -1,0 +1,29 @@
+# Temporary: compiles the iOS app, unsigned, with no secrets and nothing
+# uploaded. Removed once the Swift has been checked.
+name: iOS compile check
+
+on:
+  push:
+    branches: [claude/affectionate-lovelace-phucqc]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.2'
+
+      - name: Build
+        run: |
+          set -e
+          tool/write_maps_config.sh
+          xcodebuild -version
+          flutter pub get
+          flutter build ios --release --no-codesign
