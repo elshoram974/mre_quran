@@ -29,6 +29,7 @@ import 'memory_last_played_repository.dart';
 import 'memory_playlists_repository.dart';
 import 'memory_recitation_prefs_repository.dart';
 import 'memory_settings_repository.dart';
+import 'fake_istiadha_store.dart';
 
 /// What [pumpListenPage] built, for a test to drive and inspect.
 class ListenPageHarness {
@@ -76,6 +77,7 @@ Future<ListenPageHarness> pumpListenPage(
   final container = ProviderContainer(
     overrides: [
       recitationEngineProvider.overrideWithValue(engine),
+      istiadhaStoreProvider.overrideWithValue(FakeIstiadhaStore()),
       // The bar's lengths are what the fake player says.
       durationTableProvider.overrideWith((ref, _) => null),
       // In place: an isolate never finishes under a test's clock.

@@ -186,7 +186,11 @@ class _Info extends ConsumerWidget {
         ?.surahs[item.surah - 1]
         .nameIn(language);
     final ayah =
-        ref.watch(recitationControllerProvider.select((s) => s.basmalaPlaying))
+        ref.watch(recitationControllerProvider.select((s) => s.istiadhaPlaying))
+        ? l10n.istiadhaName
+        : ref.watch(
+            recitationControllerProvider.select((s) => s.basmalaPlaying),
+          )
         ? l10n.basmalaName
         : l10n.listenRangeAyah(digits(item.ayah));
     final reciter = item.reciter.name(language);

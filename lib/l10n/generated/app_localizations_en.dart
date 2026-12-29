@@ -5344,6 +5344,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get basmalaName => 'Basmala';
 
   @override
+  String get istiadhaName => 'Isti\'adha';
+
+  @override
   String get recStorageSurahWhole => 'The whole surah, one recording';
 
   @override

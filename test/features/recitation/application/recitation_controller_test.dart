@@ -36,6 +36,7 @@ import '../../../helpers/memory_last_played_repository.dart';
 import '../../../helpers/memory_playlists_repository.dart';
 import '../../../helpers/memory_recitation_prefs_repository.dart';
 import '../../../helpers/per_ayah_reciters.dart';
+import '../../../helpers/fake_istiadha_store.dart';
 
 Future<void> _pump() async {
   for (var i = 0; i < 8; i++) {
@@ -49,6 +50,7 @@ void main() {
 
   final reciter = RecitersCatalogue.byId('alafasy')!;
   late FakeRecitationEngine engine;
+  late FakeIstiadhaStore separators;
   late FakeAyahAudioStore store;
   late RecitationHandler handler;
   late MemoryRecitationPrefsRepository prefs;
@@ -84,12 +86,14 @@ void main() {
       formatNumber: (n) => formatDigits(n, arabic: true),
     );
     engine = FakeRecitationEngine();
+    separators = FakeIstiadhaStore();
     store = FakeAyahAudioStore();
     handler = RecitationHandler();
     prefs = MemoryRecitationPrefsRepository(initial);
     container = ProviderContainer(
       overrides: [
         recitationEngineProvider.overrideWithValue(engine),
+        istiadhaStoreProvider.overrideWithValue(separators),
         // Lengths are what the engine reports, unless a test ships some.
         durationTableProvider.overrideWith((ref, _) => table),
         ayahAudioStoreProvider.overrideWithValue(store),
@@ -2389,6 +2393,159 @@ void main() {
     });
   });
 
+  group('the isti’adha between passages (D-295)', () {
+    Playlist passages(List<(AyahRef, AyahRef)> spans) => Playlist(
+      id: 'p1',
+      name: 'ورد',
+      updatedAt: DateTime(2026),
+      entries: [
+        for (final (i, span) in spans.indexed)
+          PlaylistEntry(id: 'e$i', from: span.$1, to: span.$2),
+      ],
+    );
+    final apart = passages(const [
+      (AyahRef(2, 255), AyahRef(2, 255)),
+      (AyahRef(3, 5), AyahRef(3, 6)),
+    ]);
+    String said() => FakeIstiadhaStore.pathOf(current().item!.reciter);
+    String? pathAt(int place) => switch (engine.playlist[place]) {
+      FileRecitationSource(:final path) => path,
+      _ => null,
+    };
+
+    test('is said before a passage that does not follow the one heard, and '
+        'is no part of its time', () async {
+      build(playlists: [apart]);
+      await controller().playPlaylist('p1');
+      await _pump();
+      expect(current().istiadhaPlaying, isFalse, reason: 'not at the start');
+      expect(pathAt(1), said());
+      expect(separators.prefetched, isNotEmpty);
+
+      engine.stepTo(1);
+      await _pump();
+      expect(current().istiadhaPlaying, isTrue);
+      expect(current().item!.ayahRef, const AyahRef(3, 5));
+      engine.length(const Duration(seconds: 5));
+      engine.tick(const Duration(seconds: 2));
+      await _pump();
+      expect(current().position, Duration.zero);
+      expect(current().duration, isNull);
+
+      engine.stepTo(2);
+      await _pump();
+      expect(current().istiadhaPlaying, isFalse);
+      engine.length(const Duration(seconds: 9));
+      expect(current().duration, const Duration(seconds: 9));
+      expect(pathAt(3), isNot(said()), reason: '3:6 follows 3:5');
+    });
+
+    test('passages that follow one another are one recitation', () async {
+      build(
+        playlists: [
+          passages(const [
+            (AyahRef(112, 3), AyahRef(112, 4)),
+            (AyahRef(113, 1), AyahRef(113, 2)),
+          ]),
+        ],
+      );
+      await controller().playPlaylist('p1');
+      await _pump();
+      for (var i = 1; i < engine.playlist.length; i++) {
+        expect(pathAt(i), isNot(said()));
+      }
+      expect(separators.prefetched, isEmpty);
+    });
+
+    test('next says the passage itself, previous the one before', () async {
+      build(playlists: [apart]);
+      await controller().playPlaylist('p1');
+      await _pump();
+      engine.stepTo(1);
+      await _pump();
+      await controller().next();
+      await _pump();
+      expect(current().istiadhaPlaying, isFalse);
+      expect(current().item!.ayahRef, const AyahRef(3, 5));
+      expect(pathAt(0), isNot(said()));
+
+      await controller().playPlaylist('p1');
+      await _pump();
+      engine.stepTo(1);
+      await _pump();
+      await controller().previous();
+      await _pump();
+      expect(current().item!.ayahRef, const AyahRef(2, 255));
+    });
+
+    test('a place asked for while it is said is in the passage', () async {
+      build(playlists: [apart]);
+      await controller().playPlaylist('p1');
+      await _pump();
+      engine.stepTo(1);
+      await _pump();
+      await controller().seekInQueue(
+        current().timeline.offsetOf(1) + const Duration(seconds: 2),
+      );
+      await _pump();
+      expect(current().istiadhaPlaying, isFalse);
+      expect(current().item!.ayahRef, const AyahRef(3, 5));
+      expect(pathAt(0), isNot(said()));
+    });
+
+    test('a repeated list says it when it starts over', () async {
+      build(playlists: [apart]);
+      await controller().playPlaylist('p1', repeat: 0);
+      await _pump();
+      engine.stepTo(1);
+      engine.stepTo(2);
+      await _pump();
+      engine.stepTo(3);
+      await _pump();
+      expect(current().item!.ayahRef, const AyahRef(3, 6));
+      expect(pathAt(4), said(), reason: 'back from 3:6 to 2:255');
+    });
+
+    test('one passage repeated says nothing', () async {
+      build(
+        playlists: [
+          passages(const [(AyahRef(2, 1), AyahRef(2, 2))]),
+        ],
+      );
+      await controller().playPlaylist('p1', repeat: 0);
+      await _pump();
+      engine.stepTo(1);
+      await _pump();
+      for (var i = 0; i < engine.playlist.length; i++) {
+        expect(pathAt(i), isNot(said()));
+      }
+    });
+
+    test('one that will not play is passed over', () async {
+      build(playlists: [apart]);
+      await controller().playPlaylist('p1');
+      await _pump();
+      engine.stepTo(1);
+      await _pump();
+      engine.fail(StateError('unreadable'), index: 1);
+      await _pump();
+      expect(current().error, isNull);
+      expect(current().istiadhaPlaying, isFalse);
+      expect(current().item!.ayahRef, const AyahRef(3, 5));
+    });
+
+    test('with no file to be had, the passage follows at once', () async {
+      build(playlists: [apart]);
+      separators.missing = true;
+      await controller().playPlaylist('p1');
+      await _pump();
+      engine.stepTo(1);
+      await _pump();
+      expect(current().istiadhaPlaying, isFalse);
+      expect(current().item!.ayahRef, const AyahRef(3, 5));
+    });
+  });
+
   group('a playlist', () {
     Playlist playlist({List<PlaylistEntry>? entries}) => Playlist(
       id: 'p1',
@@ -2528,6 +2685,18 @@ void main() {
       await controller().playPlaylist('p1', shuffle: true);
       await _pump();
       expect(current().entryId, isNot('e1'));
+    });
+
+    test('a shuffle never comes out as the list was written', () async {
+      var seed = 0;
+      while (([0, 1, 2]..shuffle(Random(seed))).join() != '012') {
+        seed++;
+      }
+      build(playlists: [playlist()], random: Random(seed));
+      await controller().playPlaylist('p1', shuffle: true);
+      await _pump();
+      expect(current().queue.items.first.entryId, 'e2');
+      expect(current().queue.items.last.entryId, 'e1');
     });
 
     test('an empty or missing playlist does nothing', () async {

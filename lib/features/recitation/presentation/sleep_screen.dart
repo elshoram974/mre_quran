@@ -85,6 +85,9 @@ class _SleepScreenState extends ConsumerState<SleepScreen> {
     final basmala = ref.watch(
       recitationControllerProvider.select((state) => state.basmalaPlaying),
     );
+    final istiadha = ref.watch(
+      recitationControllerProvider.select((state) => state.istiadhaPlaying),
+    );
     final sleep = ref.watch(
       recitationControllerProvider.select((state) => state.sleep),
     );
@@ -188,7 +191,11 @@ class _SleepScreenState extends ConsumerState<SleepScreen> {
                               ),
                               Text(
                                 [
-                                  words.place(item, basmala: basmala),
+                                  words.place(
+                                    item,
+                                    basmala: basmala,
+                                    istiadha: istiadha,
+                                  ),
                                   item.reciter.name(
                                     Localizations.localeOf(context)
                                         .languageCode,

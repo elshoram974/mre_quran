@@ -28,6 +28,7 @@ import 'fake_recitation_engine.dart';
 import 'memory_last_played_repository.dart';
 import 'memory_recitation_prefs_repository.dart';
 import 'memory_settings_repository.dart';
+import 'fake_istiadha_store.dart';
 
 /// What [pumpRecitationBar] built, for a test to drive and inspect.
 class RecitationBarHarness {
@@ -68,6 +69,7 @@ Future<RecitationBarHarness> pumpRecitationBar(
   final container = ProviderContainer(
     overrides: [
       recitationEngineProvider.overrideWithValue(engine),
+      istiadhaStoreProvider.overrideWithValue(FakeIstiadhaStore()),
       // The bar's lengths are what the fake player says.
       durationTableProvider.overrideWith((ref, _) => null),
       ayahAudioStoreProvider.overrideWithValue(store),

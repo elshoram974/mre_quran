@@ -4466,3 +4466,27 @@ The owner's requests.
 - **Auto start** (Huawei, Xiaomi, OPPO, vivo) cannot be read: its button now stays on the alarms page even with the
   battery free.
 - **Release:** the Xiaomi part is native, so it needs a store release. To be checked on a real Xiaomi phone.
+
+## D-295: Passages that do not follow one another are kept apart, and shuffle shuffles (2026-12-29)
+
+- **Asked (the owner):** the shuffle button of a playlist seemed to do nothing; and ayahs of several surahs heard one
+  after another could pass for one surah, so something must stand between them, the isti'adha, in the reciter's voice
+  where there is one.
+- **Shuffle:** the page asked to shuffle *and* to start at the first passage, so that one always led, and two passages
+  never changed. Shuffle now names no start, a shuffle that comes out as written is turned by one, and the button is
+  not offered for a single passage. The passages are shuffled, never the ayahs inside one.
+- **A break** (`isBreak`): what is heard next is not what comes next in the Mushaf. The next ayah, the next surah from
+  its first ayah, the other half of an ayah, and the same ayah again are not breaks. A change of reciter alone is not.
+- **What is said:** at each break reached by listening on (playlists, and the heard parts of a surah), the isti'adha,
+  then the basmala where the passage opens a surah, then the ayah. Not at the first passage, not when the person
+  presses next or picks a passage, not in lessons. A list that starts over says it too, unless it is one unbroken
+  passage being repeated.
+- **This goes beyond D-163** («once for one recitation»): each unrelated passage is taken as a recitation of its own,
+  at the owner's word.
+- **It is no part of the ayah:** the bar stands still while it is said, its length is not counted, and the players say
+  «الاستعاذة». A seek or «next» passes it.
+- **The files:** `docs/RECITERS.md`. They are fetched like the other clips from EveryAyah, not hosted in
+  `mre_quran_global`. One that cannot be had when its turn comes (no connection, never fetched) is replaced by a
+  second and a half of silence, so two passages are never joined.
+- **Patch:** Dart only; no new icon or bundled asset.
+

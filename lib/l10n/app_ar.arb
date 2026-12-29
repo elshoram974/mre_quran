@@ -3016,6 +3016,7 @@
   "recStorageAgoDays": "{count, plural, =1{منذ يوم} =2{منذ يومين} few{منذ {formatted} أيام} other{منذ {formatted} يومًا}}",
   "recStorageAgoMonths": "{count, plural, =1{منذ شهر} =2{منذ شهرين} few{منذ {formatted} أشهر} other{منذ {formatted} شهرًا}}",
   "basmalaName": "البسملة",
+  "istiadhaName": "الاستعاذة",
   "recStorageSurahWhole": "السورة كاملة، تسجيل واحد",
   "recStorageEmptyTitle": "لا توجد تلاوات محفوظة بعد",
   "recStorageEmptyMessage": "تُحفظ الآية تلقائيًا عند سماعها.",

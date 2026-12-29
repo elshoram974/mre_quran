@@ -140,6 +140,26 @@ void main() {
     expect(h.state.repeatQueue, RecitationState.repeatForever);
   });
 
+  testWidgets('the players say the isti’adha between passages', (tester) async {
+    final h = await pumpPlaylistsApp(
+      tester,
+      playlists: [_night],
+      location: _page,
+    );
+    await h.controller.playPlaylist('a');
+    await settlePlaylists(tester);
+    h.engine
+      ..stepTo(1)
+      ..stepTo(2);
+    await settlePlaylists(tester);
+    expect(h.state.istiadhaPlaying, isTrue);
+    await _openPlayer(tester);
+    expect(find.textContaining('الاستعاذة'), findsWidgets);
+    h.engine.stepTo(3);
+    await settlePlaylists(tester);
+    expect(find.textContaining('الاستعاذة'), findsNothing);
+  });
+
   group('the full player on a playlist', () {
     testWidgets('its bar is of the surah heard, and stays inside it', (
       tester,

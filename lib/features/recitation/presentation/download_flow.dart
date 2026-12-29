@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -179,6 +181,13 @@ Future<void> startDownload(
   }
   // Even when all of it is here, asking keeps it from being trimmed.
   await _add(container, requests);
+  // What is downloaded may be heard without a connection, from a playlist
+  // too: the isti'adha between its passages is kept with it.
+  unawaited(
+    container.read(istiadhaStoreProvider).prefetch({
+      for (final r in requests) r.reciter,
+    }),
+  );
   if (missing.isEmpty) {
     _say(messenger, l10n.dlAlready);
   } else if (announce) {

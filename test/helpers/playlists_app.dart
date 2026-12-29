@@ -34,6 +34,7 @@ import 'memory_last_played_repository.dart';
 import 'memory_playlists_repository.dart';
 import 'memory_recitation_prefs_repository.dart';
 import 'memory_settings_repository.dart';
+import 'fake_istiadha_store.dart';
 
 /// What [pumpPlaylistsApp] built.
 class PlaylistsHarness {
@@ -91,6 +92,7 @@ Future<PlaylistsHarness> pumpPlaylistsApp(
   final container = ProviderContainer(
     overrides: [
       recitationEngineProvider.overrideWithValue(engine),
+      istiadhaStoreProvider.overrideWithValue(FakeIstiadhaStore()),
       // The bar's lengths are what the fake player says, unless given.
       durationTableProvider.overrideWith(
         (ref, reciter) => durations?.call(reciter),

@@ -8767,6 +8767,12 @@ abstract class AppLocalizations {
   /// **'Basmala'**
   String get basmalaName;
 
+  /// No description provided for @istiadhaName.
+  ///
+  /// In en, this message translates to:
+  /// **'Isti\'adha'**
+  String get istiadhaName;
+
   /// No description provided for @recStorageSurahWhole.
   ///
   /// In en, this message translates to:

@@ -3789,6 +3789,7 @@
     }
   },
   "basmalaName": "Basmala",
+  "istiadhaName": "Isti'adha",
   "recStorageSurahWhole": "The whole surah, one recording",
   "recStorageEmptyTitle": "No recitation saved yet",
   "recStorageEmptyMessage": "Each ayah is saved automatically when you listen to it.",

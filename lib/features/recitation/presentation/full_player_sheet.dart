@@ -122,10 +122,13 @@ class _Header extends ConsumerWidget {
     final basmala = ref.watch(
       recitationControllerProvider.select((state) => state.basmalaPlaying),
     );
+    final istiadha = ref.watch(
+      recitationControllerProvider.select((state) => state.istiadhaPlaying),
+    );
     final detail = item == null
         ? ''
         : <String?>[
-            words.place(item, basmala: basmala),
+            words.place(item, basmala: basmala, istiadha: istiadha),
             words.juz(item),
           ].nonNulls.join(' · ');
     return Padding(

@@ -5332,6 +5332,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get basmalaName => 'البسملة';
 
   @override
+  String get istiadhaName => 'الاستعاذة';
+
+  @override
   String get recStorageSurahWhole => 'السورة كاملة، تسجيل واحد';
 
   @override

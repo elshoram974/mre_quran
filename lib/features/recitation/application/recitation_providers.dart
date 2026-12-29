@@ -12,6 +12,7 @@ import '../data/audio_host_health.dart';
 import '../data/ayah_audio_fetcher.dart';
 import '../data/ayah_audio_store.dart';
 import '../data/heard_audio.dart';
+import '../data/istiadha_store.dart';
 import '../data/fallback_ayah_audio_fetcher.dart';
 import '../data/recitation_prefs_repository.dart';
 import '../data/reciters_catalogue.dart';
@@ -58,6 +59,12 @@ final ayahAudioStoreProvider = Provider<AyahAudioStore>(
     fetcher: ref.watch(ayahAudioFetcherProvider),
     onDeleteAll: ref.watch(heardAudioProvider).clear,
   ),
+);
+
+/// The isti'adha said between passages that do not follow one another. Tests
+/// override it.
+final istiadhaStoreProvider = Provider<IstiadhaStore>(
+  (ref) => IstiadhaStore(fetcher: ref.watch(ayahAudioFetcherProvider)),
 );
 
 /// The saved recitation choices. Tests override it.

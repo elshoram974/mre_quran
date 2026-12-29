@@ -174,3 +174,22 @@ Nothing is hosted by this project; the audio is streamed and kept on the person'
 
 Copies hosted by us need the owner's permission first: `docs/PERMISSION_LETTERS_TO_SEND.md` (letter B) covers
 EveryAyah. A reciter added to the list is **unknown** until that is answered.
+
+## The isti'adha between passages (D-295)
+
+«أعوذ بالله من الشيطان الرجيم», `https://everyayah.com/data/<folder>/audhubillah.mp3`: EveryAyah's, under the owner's
+exception for recitations (D-120), licence not checked. Downloaded when a recitation or a download needs it, checked
+by SHA-256 (`IstiadhaClips`), kept apart from what the person saved.
+
+| Said for | Folder | Bytes | SHA-256 |
+|---|---|---|---|
+| Alafasy | `Alafasy_128kbps` | 109214 | `f19b3d5bf62e6e245c63bc917bb518e90e45da9de35dc7630124ab7df9b9e22c` |
+| Al-Husary (every reading) and everyone without their own | `Husary_128kbps` | 84671 | `7687775b2e0f5018ea1cb68c3edd8fb7263a36d504686c2c7f06f50de125a5c7` |
+| Al-Hudhaify (every reading) | `Hudhaify_128kbps` | 111306 | `ef15c2cc2c1f57def42fe27516932b7e6413f9676ae19e4895065d5b283e0a18` |
+| Ali Jaber | `Ali_Jaber_64kbps` | 54753 | `a30d1505819d32f28066f8a45b62029ad769fc96e21624c5bb5b19bdace7eee5` |
+| Ash-Shatri | `Abu_Bakr_Ash-Shaatree_128kbps` | 126352 | `b6cc947b66e189aaff0423ff9208c9737c6875e4e40d430d0997a725f9ec10bd` |
+
+- The folders `Ghamadi_40kbps`, `Muhammad_Ayyoub_128kbps` and `Saood_ash-Shuraym_128kbps` also have the file, but its
+  sound is byte for byte `Alafasy_128kbps`'s: not theirs, so not used.
+- Each of the five was checked by machine (Meta's MMS_FA, `tool/recitation_timing/speech.py`) to say the isti'adha.
+  **Listen to each once before a release.**

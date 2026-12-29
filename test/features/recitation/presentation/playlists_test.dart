@@ -11,6 +11,7 @@ import 'package:mre_quran/features/quran_text/domain/ayah_texts.dart';
 import 'package:mre_quran/features/quran_text/domain/quran_text.dart';
 import 'package:mre_quran/features/mushaf/domain/mushaf_edition.dart';
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
+import 'package:mre_quran/features/recitation/application/playlists_providers.dart';
 import 'package:mre_quran/features/recitation/application/recitation_controller.dart';
 import 'package:mre_quran/features/recitation/data/reciters_catalogue.dart';
 import 'package:mre_quran/features/recitation/domain/clip_map.dart';
@@ -427,6 +428,29 @@ void main() {
       await _tap(tester, find.byKey(const ValueKey('playlist-shuffle')));
       expect(h.state.queue.playlistId, 'a');
       expect(h.state.item!.entryId, isNotNull);
+    });
+
+    testWidgets('shuffle starts with another passage than the first, and is '
+        'not offered for one', (tester) async {
+      final two = testPlaylist('a', 'قائمة', [
+        (const AyahRef(2, 255), const AyahRef(2, 255)),
+        (const AyahRef(67, 1), const AyahRef(67, 2)),
+      ]);
+      final h = await pumpPlaylistsApp(
+        tester,
+        playlists: [two],
+        location: '/listen/playlists/a',
+      );
+      // Two passages shuffled can only come out the other way round.
+      await _tap(tester, find.byKey(const ValueKey('playlist-shuffle')));
+      expect(h.state.item!.entryId, 'a-e1');
+
+      await h.container
+          .read(playlistsProvider.notifier)
+          .removeEntry('a', 'a-e1');
+      await settlePlaylists(tester);
+      expect(find.byKey(const ValueKey('playlist-shuffle')), findsNothing);
+      expect(find.byKey(const ValueKey('playlist-play')), findsOneWidget);
     });
 
     testWidgets('a tap on a row plays from that entry', (tester) async {

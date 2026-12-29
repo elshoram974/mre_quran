@@ -58,7 +58,8 @@ class PlaylistDetailPage extends ConsumerStatefulWidget {
 }
 
 class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
-  void _play({bool shuffle = false, int start = 0}) => ref
+  /// From the passage [start]; without one, shuffled, any may lead.
+  void _play({bool shuffle = false, int? start = 0}) => ref
       .read(recitationControllerProvider.notifier)
       .playPlaylist(widget.playlistId, startEntry: start, shuffle: shuffle);
 
@@ -207,7 +208,7 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
                 child: _Header(
                   playlist: playlist,
                   onFromStart: () => _play(),
-                  onShuffle: () => _play(shuffle: true),
+                  onShuffle: () => _play(shuffle: true, start: null),
                   onAdd: () => _addPassage(playlist),
                   onLeaving: () {
                     setState(() => _leaving = true);
@@ -375,15 +376,17 @@ class _Header extends ConsumerWidget {
                   ),
                 ),
               ),
-              Expanded(
-                child: FilledButton.tonalIcon(
-                  key: const ValueKey('playlist-shuffle'),
-                  style: big,
-                  onPressed: onShuffle,
-                  icon: const Icon(Icons.shuffle_rounded),
-                  label: Text(l10n.playlistShuffle),
+              // One passage has no order to shuffle.
+              if (playlist.entries.length > 1)
+                Expanded(
+                  child: FilledButton.tonalIcon(
+                    key: const ValueKey('playlist-shuffle'),
+                    style: big,
+                    onPressed: onShuffle,
+                    icon: const Icon(Icons.shuffle_rounded),
+                    label: Text(l10n.playlistShuffle),
+                  ),
                 ),
-              ),
             ],
           ),
           // The big button goes on from the place, so starting over is apart.

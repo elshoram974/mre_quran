@@ -24,6 +24,7 @@ import '../data/ayah_audio_fetcher.dart';
 import '../data/ayah_clip_url.dart';
 import '../domain/clip_map.dart';
 import '../domain/last_played.dart';
+import '../domain/passage_breaks.dart';
 import '../domain/playlist.dart';
 import '../domain/queue_timeline.dart';
 import '../domain/recitation_item.dart';
@@ -93,6 +94,7 @@ class RecitationState {
     this.repeatQueue = defaultRepeatQueue,
     this.sleep,
     this.basmalaPlaying = false,
+    this.istiadhaPlaying = false,
     this.basmalaLength,
   });
 
@@ -144,6 +146,10 @@ class RecitationState {
   /// [item] (heard as part of its ayah 1, which [currentAyahProvider] still
   /// reports).
   final bool basmalaPlaying;
+
+  /// Whether the isti'adha said before a passage that does not follow the one
+  /// heard is what is playing (D-295).
+  final bool istiadhaPlaying;
 
   /// How long the basmala that opens the current item is, once the player has
   /// said; null before that and for an item without one.
@@ -242,6 +248,7 @@ class RecitationState {
     SleepTimerState? sleep,
     bool clearSleep = false,
     bool? basmalaPlaying,
+    bool? istiadhaPlaying,
     Duration? basmalaLength,
   }) => RecitationState(
     queue: queue ?? this.queue,
@@ -255,6 +262,7 @@ class RecitationState {
     repeatQueue: repeatQueue ?? this.repeatQueue,
     sleep: clearSleep ? null : (sleep ?? this.sleep),
     basmalaPlaying: basmalaPlaying ?? this.basmalaPlaying,
+    istiadhaPlaying: istiadhaPlaying ?? this.istiadhaPlaying,
     basmalaLength: basmalaLength ?? (clearDuration ? null : this.basmalaLength),
   );
 }
@@ -425,7 +433,13 @@ final currentAyahProvider = Provider<AyahRef?>((ref) {
 /// the basmala's and then the ayah's: each is repeated and stepped to on its
 /// own, as an ayah is.
 class _Slot {
-  const _Slot(this.item, this.round, {this.basmala = false, this.lap = 0});
+  const _Slot(
+    this.item,
+    this.round, {
+    this.basmala = false,
+    this.istiadha = false,
+    this.lap = 0,
+  });
   final int item;
   final int round;
 
@@ -435,10 +449,17 @@ class _Slot {
   /// Whether this place is the basmala that opens the item.
   final bool basmala;
 
+  /// Whether this place is the isti'adha said before the item, which does not
+  /// follow what was heard (D-295). No part of the item's time.
+  final bool istiadha;
+
   /// Whether going from this place to [other] goes on within one item, from
-  /// its basmala to its ayah or back, rather than starting something again.
+  /// its isti'adha or basmala to its ayah or back, rather than starting
+  /// something again.
   bool goesOnTo(_Slot other) =>
-      item == other.item && lap == other.lap && basmala != other.basmala;
+      item == other.item &&
+      lap == other.lap &&
+      (basmala != other.basmala || istiadha != other.istiadha);
 
   @override
   bool operator ==(Object other) =>
@@ -446,10 +467,11 @@ class _Slot {
       other.item == item &&
       other.round == round &&
       other.lap == lap &&
-      other.basmala == basmala;
+      other.basmala == basmala &&
+      other.istiadha == istiadha;
 
   @override
-  int get hashCode => Object.hash(item, round, basmala, lap);
+  int get hashCode => Object.hash(item, round, basmala, istiadha, lap);
 }
 
 /// Owns the queue, drives the engine and shows it in the notification.
@@ -758,6 +780,11 @@ class RecitationController extends Notifier<RecitationState>
     final order = <int>[for (var i = 0; i < playlist.entries.length; i++) i];
     if (shuffle) {
       order.shuffle(ref.read(playlistShuffleRandomProvider));
+      // A short list often comes out as it was written, and then the button
+      // seems to do nothing.
+      if (order.length > 1 && listEquals(order, _written(order.length))) {
+        order.add(order.removeAt(0));
+      }
       if (first != null && order.remove(first)) order.insert(0, first);
     }
     return RecitationQueue(
@@ -775,6 +802,10 @@ class RecitationController extends Notifier<RecitationState>
       playlistId: playlist.id,
     );
   }
+
+  static List<int> _written(int length) => <int>[
+    for (var i = 0; i < length; i++) i,
+  ];
 
   /// Whether the playlist [id] is still there: one deleted while it plays is
   /// not remembered again.
@@ -1097,7 +1128,21 @@ class RecitationController extends Notifier<RecitationState>
     if (_stale(generation)) return;
     _rebuildTimeline();
     unawaited(_probeSaved());
+    unawaited(_keepSeparators());
     await _startAt(_first(start, 0, 0), generation, seek: seek);
+  }
+
+  /// Fetches the isti'adha a queue with breaks will say, so that it is there
+  /// if the connection is lost on the way (D-295).
+  Future<void> _keepSeparators() async {
+    final metadata = _metadata;
+    final queue = state.queue;
+    if (metadata == null || queue.lesson) return;
+    final items = queue.items;
+    if (!hasBreak(items, (s) => metadata.surahs[s - 1].ayahCount)) return;
+    await ref.read(istiadhaStoreProvider).prefetch({
+      for (final item in items) item.reciter,
+    });
   }
 
   /// How [reciter] divides a queue of Hafs ayahs, once loaded (see
@@ -1202,7 +1247,8 @@ class RecitationController extends Notifier<RecitationState>
   /// the end.
   _Slot? _nextItemSlot() {
     final lap = _lap;
-    // The ayah a basmala opens comes right after it.
+    // What the isti'adha or a basmala opens comes right after it.
+    if (state.istiadhaPlaying) return _first(state.index, 0, lap);
     if (state.basmalaPlaying) return _Slot(state.index, 0, lap: lap);
     if (state.index + 1 < state.queue.length) {
       return _first(state.index + 1, 0, lap);
@@ -1229,7 +1275,8 @@ class RecitationController extends Notifier<RecitationState>
   Future<void> previous() async {
     final item = state.item;
     if (item == null) return;
-    final afterBasmala = item.hasBasmala && !state.basmalaPlaying;
+    final afterBasmala =
+        item.hasBasmala && !state.basmalaPlaying && !state.istiadhaPlaying;
     // Where the recording being heard starts within its item.
     final start = afterBasmala
         ? _basmalaLength ?? Duration.zero
@@ -1511,6 +1558,18 @@ class RecitationController extends Notifier<RecitationState>
   Future<void> _seekEngine(RecitationItem item, Duration target) async {
     final engine = _engine;
     if (engine == null) return;
+    if (_slots.isNotEmpty && _slots[_slot].istiadha) {
+      // A place in the item: the isti'adha is passed over.
+      await _startAt(
+        _first(state.index),
+        ++_generation,
+        seek: target,
+        clamp: true,
+        shown: target,
+        autoplay: !_paused,
+      );
+      return;
+    }
     if (!item.hasBasmala || _slots.isEmpty) {
       await engine.seek(target);
       return;
@@ -1764,6 +1823,7 @@ class RecitationController extends Notifier<RecitationState>
       final last =
           slot != null &&
           !slot.basmala &&
+          !slot.istiadha &&
           slot.round + 1 >= _each &&
           _sleepEndsAfter(state.queue.items[slot.item]);
       final length = state.duration;
@@ -2140,7 +2200,6 @@ class RecitationController extends Notifier<RecitationState>
     bool autoplay = true,
   }) async {
     final engine = _engine!;
-    final item = state.queue.items[slot.item];
     _loading = generation;
     _loadPlays = autoplay;
     _sleepEnded = false;
@@ -2155,19 +2214,17 @@ class RecitationController extends Notifier<RecitationState>
       state = state.copyWith(
         index: slot.item,
         basmalaPlaying: slot.basmala,
+        istiadhaPlaying: slot.istiadha,
         status: RecitationStatus.loading,
         clearError: true,
         position: shown ?? Duration.zero,
         clearDuration: true,
         timeline: _timelineAt(slot.item),
       );
+      final _Slot place;
       final RecitationSource source;
       try {
-        source = await _resolver.resolve(
-          item,
-          basmala: slot.basmala,
-          following: _following(slot),
-        );
+        (place, source) = await _load(slot);
       } on Object catch (e, s) {
         if (!_stale(generation)) {
           await _recover(slot, generation, e, s, autoplay: autoplay);
@@ -2175,7 +2232,13 @@ class RecitationController extends Notifier<RecitationState>
         return;
       }
       if (_stale(generation)) return;
-      _slots = <_Slot>[slot];
+      if (place != slot) {
+        state = state.copyWith(
+          basmalaPlaying: place.basmala,
+          istiadhaPlaying: place.istiadha,
+        );
+      }
+      _slots = <_Slot>[place];
       _slot = 0;
       // A play asked while this was loading is not taken back.
       if (autoplay) _engineWantsToPlay = true;
@@ -2230,6 +2293,8 @@ class RecitationController extends Notifier<RecitationState>
   /// The place after [slot], or null at the end. Past the end of a surah
   /// queue it takes the next surah when the person allows it.
   _Slot? _after(_Slot slot) {
+    // The isti'adha is said once, then what it opens.
+    if (slot.istiadha) return _first(slot.item, 0, slot.lap);
     // The basmala is repeated on its own, then its ayah is.
     if (slot.round + 1 < _each) {
       return _Slot(
@@ -2244,14 +2309,47 @@ class RecitationController extends Notifier<RecitationState>
     // surah, no other lap.
     if (_sleepEndsAfter(state.queue.items[slot.item])) return null;
     if (slot.item + 1 < state.queue.length) {
-      return _first(slot.item + 1, 0, slot.lap);
+      return _entering(slot.item, _first(slot.item + 1, 0, slot.lap));
     }
     // The end of the queue: play it again if asked, else go on.
     final times = state.repeatQueue;
     if (times == RecitationState.repeatForever || slot.lap + 1 < times) {
-      return _first(0, 0, slot.lap + 1);
+      return _entering(slot.item, _first(0, 0, slot.lap + 1));
     }
     return _extendQueue() ? _first(slot.item + 1, 0, slot.lap) : null;
+  }
+
+  /// [next], or the isti'adha before it when its item does not follow the item
+  /// [from] that was heard (D-295). A queue that is one unbroken passage is
+  /// only repeating it when it starts over, and nothing is said then.
+  _Slot _entering(int from, _Slot next) {
+    final metadata = _metadata;
+    final queue = state.queue;
+    if (metadata == null || queue.lesson || next.item == from) return next;
+    int ayahCount(int surah) => metadata.surahs[surah - 1].ayahCount;
+    final items = queue.items;
+    if (!isBreak(items[from], items[next.item], ayahCount)) return next;
+    if (next.item < from && !hasBreak(items, ayahCount)) return next;
+    return _Slot(next.item, 0, istiadha: true, lap: next.lap);
+  }
+
+  /// The place to load for [slot] and what it plays. An isti'adha that cannot
+  /// be written at all is left out.
+  Future<(_Slot, RecitationSource)> _load(_Slot slot) async {
+    var place = slot;
+    if (place.istiadha) {
+      final path = await ref
+          .read(istiadhaStoreProvider)
+          .fileFor(state.queue.items[place.item].reciter);
+      if (path != null) return (place, FileRecitationSource(path));
+      place = _first(place.item, 0, place.lap);
+    }
+    final source = await _resolver.resolve(
+      state.queue.items[place.item],
+      basmala: place.basmala,
+      following: _following(place),
+    );
+    return (place, source);
   }
 
   /// What is heard right after [slot] in the queue as it is, each once: nothing
@@ -2263,6 +2361,7 @@ class RecitationController extends Notifier<RecitationState>
   /// Whether nothing of the queue as it is comes after [slot].
   bool _endsQueue(_Slot slot) =>
       !slot.basmala &&
+      !slot.istiadha &&
       slot.round + 1 >= _each &&
       slot.item + 1 >= state.queue.length;
 
@@ -2331,13 +2430,9 @@ class RecitationController extends Notifier<RecitationState>
         // Going past the queue's end (a next surah, another lap) waits until
         // nothing is ahead, so a queue grows only when playback is there.
         if (slots.length - 1 > _slot && _endsQueue(slots.last)) return;
-        final next = _after(slots.last);
-        if (next == null) return;
-        final source = await _resolver.resolve(
-          state.queue.items[next.item],
-          basmala: next.basmala,
-          following: _following(next),
-        );
+        final after = _after(slots.last);
+        if (after == null) return;
+        final (next, source) = await _load(after);
         // The append and the reload of what is ahead take turns; the check
         // is made when it is this one's turn.
         await _serial(() async {
@@ -2379,8 +2474,12 @@ class RecitationController extends Notifier<RecitationState>
     final slot = _slots[index];
     if (index == _slot && state.index == slot.item) return;
     _slot = index;
-    if (state.basmalaPlaying != slot.basmala) {
-      state = state.copyWith(basmalaPlaying: slot.basmala);
+    if (state.basmalaPlaying != slot.basmala ||
+        state.istiadhaPlaying != slot.istiadha) {
+      state = state.copyWith(
+        basmalaPlaying: slot.basmala,
+        istiadhaPlaying: slot.istiadha,
+      );
     }
     if (before != null && before.goesOnTo(slot)) {
       // From the basmala to its ayah (or back): the same item goes on, from
@@ -2400,6 +2499,7 @@ class RecitationController extends Notifier<RecitationState>
     state = state.copyWith(
       index: slot.item,
       basmalaPlaying: slot.basmala,
+      istiadhaPlaying: slot.istiadha,
       position: Duration.zero,
       clearDuration: true,
       basmalaLength: _basmalaLength,
@@ -2416,7 +2516,9 @@ class RecitationController extends Notifier<RecitationState>
   /// recording: after the basmala, the basmala's length is added.
   Duration _inItem(Duration engine) {
     final item = state.item;
-    if (item == null || !item.hasBasmala || _slots.isEmpty) return engine;
+    if (item == null || _slots.isEmpty) return engine;
+    if (_slots[_slot].istiadha) return Duration.zero;
+    if (!item.hasBasmala) return engine;
     return _slots[_slot].basmala
         ? engine
         : engine + (_basmalaLength ?? Duration.zero);
@@ -2442,6 +2544,8 @@ class RecitationController extends Notifier<RecitationState>
   void _onDuration(Duration? duration) {
     final item = state.item;
     if (_disposed || item == null) return;
+    // The isti'adha's length is no part of the item's.
+    if (_slots.isNotEmpty && _slots[_slot].istiadha) return;
     Duration? length = duration;
     if (item.hasBasmala && _slots.isNotEmpty) {
       if (_slots[_slot].basmala) {
@@ -2503,6 +2607,8 @@ class RecitationController extends Notifier<RecitationState>
     const nearEnd = Duration(seconds: 1);
     const keepInside = Duration(milliseconds: 200);
     final slot = _slots[_slot];
+    // Asked for while the isti'adha is said: tried again once it is over.
+    if (slot.istiadha) return;
     if (!item.hasBasmala) {
       final length = state.duration;
       if (length == null) return;
@@ -2830,6 +2936,18 @@ class RecitationController extends Notifier<RecitationState>
         ? at
         : _slot.clamp(0, _slots.length - 1);
     final failed = _slots[index];
+    if (failed.istiadha) {
+      // A separator that will not play is passed over, not made up for.
+      if (index != _slot) return;
+      unawaited(
+        _startAt(
+          _first(failed.item, 0, failed.lap),
+          ++_generation,
+          autoplay: _engineWantsToPlay,
+        ),
+      );
+      return;
+    }
     if (index != _slot) {
       // A clip loaded for later failed: save it now, so it plays from the
       // phone when its turn comes.

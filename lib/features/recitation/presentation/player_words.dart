@@ -56,15 +56,28 @@ class PlayerWords {
     return l10n.surahTitle(name);
   }
 
-  /// «آية ٢٥٥», or «البسملة» while the [basmala] that opens a surah plays.
-  String part(RecitationItem item, {bool basmala = false}) =>
-      basmala ? l10n.basmalaName : l10n.ayahNumber(digits('${item.ayah}'));
+  /// «آية ٢٥٥», or «البسملة» while the [basmala] that opens a surah plays, or
+  /// «الاستعاذة» while the [istiadha] before a passage does.
+  String part(
+    RecitationItem item, {
+    bool basmala = false,
+    bool istiadha = false,
+  }) => istiadha
+      ? l10n.istiadhaName
+      : basmala
+      ? l10n.basmalaName
+      : l10n.ayahNumber(digits('${item.ayah}'));
 
-  /// Where in its surah [item] is, «آية ٢٥٥ من ٢٨٦», or «البسملة».
-  String place(RecitationItem item, {bool basmala = false}) {
+  /// Where in its surah [item] is, «آية ٢٥٥ من ٢٨٦», or «البسملة» or
+  /// «الاستعاذة».
+  String place(
+    RecitationItem item, {
+    bool basmala = false,
+    bool istiadha = false,
+  }) {
     final data = metadata;
-    return basmala || data == null
-        ? part(item, basmala: basmala)
+    return basmala || istiadha || data == null
+        ? part(item, basmala: basmala, istiadha: istiadha)
         : l10n.playerAyahOf(
             digits('${item.ayah}'),
             digits('${data.surahs[item.surah - 1].ayahCount}'),

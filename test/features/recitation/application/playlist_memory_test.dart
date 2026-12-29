@@ -25,6 +25,7 @@ import '../../../helpers/memory_last_played_repository.dart';
 import '../../../helpers/memory_playlist_memory_repository.dart';
 import '../../../helpers/memory_playlists_repository.dart';
 import '../../../helpers/memory_recitation_prefs_repository.dart';
+import '../../../helpers/fake_istiadha_store.dart';
 
 Future<void> _pump() async {
   for (var i = 0; i < 20; i++) {
@@ -59,6 +60,7 @@ void main() {
     container = ProviderContainer(
       overrides: [
         recitationEngineProvider.overrideWithValue(engine),
+        istiadhaStoreProvider.overrideWithValue(FakeIstiadhaStore()),
         durationTableProvider.overrideWith((ref, _) => null),
         ayahAudioStoreProvider.overrideWithValue(FakeAyahAudioStore()),
         recitationHandlerProvider.overrideWith(
@@ -102,13 +104,14 @@ void main() {
       container.read(recitationControllerProvider.notifier);
   RecitationState current() => container.read(recitationControllerProvider);
 
-  /// Plays every recording to its end, [count] times.
+  /// Plays every recording to its end until [count] ayahs were heard, the
+  /// isti'adha between passages apart.
   Future<List<(int, int)>> hear(int count) async {
     final heard = <(int, int)>[];
-    for (var i = 0; i < count; i++) {
+    while (heard.length < count) {
       final item = current().item;
       if (item == null) break;
-      heard.add((item.surah, item.ayah));
+      if (!current().istiadhaPlaying) heard.add((item.surah, item.ayah));
       if (at + 1 < engine.playlist.length) {
         engine.stepTo(++at);
       } else {

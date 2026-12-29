@@ -155,8 +155,13 @@ class _MiniBody extends ConsumerWidget {
       final basmala = ref.watch(
         recitationControllerProvider.select((state) => state.basmalaPlaying),
       );
+      final istiadha = ref.watch(
+        recitationControllerProvider.select((state) => state.istiadhaPlaying),
+      );
       first = item == null ? '' : words.surah(item);
-      place = item == null ? '' : words.place(item, basmala: basmala);
+      place = item == null
+          ? ''
+          : words.place(item, basmala: basmala, istiadha: istiadha);
       second = [
         if (place.isNotEmpty) place,
         // First, so that a narrow phone cuts the reciter's name and not it.
