@@ -170,6 +170,7 @@ class AyahVideoDesign {
     this.borderColour = VideoFrames.colour,
     this.wordsPlace = 0,
     this.filter = VideoFilter.none,
+    this.adjust = noAdjust,
     this.filmSound = 0,
   });
 
@@ -214,6 +215,14 @@ class AyahVideoDesign {
         wordsPlace: (json['wordsPlace'] as num?)?.toDouble() ?? 0,
         filter:
             VideoFilter.values.asNameMap()[json['filter']] ?? VideoFilter.none,
+        adjust: switch (json['adjust']) {
+          [final num b, final num c, final num s] => (
+            brightness: b.toDouble(),
+            contrast: c.toDouble(),
+            saturation: s.toDouble(),
+          ),
+          _ => noAdjust,
+        },
         filmSound: (json['filmSound'] as num?)?.toDouble() ?? 0,
         sounds: {
           if (json['sounds'] case final Map<String, Object?> sounds)
@@ -270,6 +279,9 @@ class AyahVideoDesign {
   /// each is, from 0 to 1, which is still under the recitation.
   final Map<VideoSound, double> sounds;
 
+  /// What the person turned of the background's colours.
+  final VideoAdjust adjust;
+
   /// How loud the person's own films are heard under the recitation, from 0,
   /// which is what it starts at, to 1.
   final double filmSound;
@@ -309,6 +321,7 @@ class AyahVideoDesign {
     colour: borderColour,
     corner: border == VideoBorder.none ? edge : corner,
     filter: filter,
+    adjust: adjust,
   );
 
   /// The smallest and the largest [textScale].
@@ -331,6 +344,7 @@ class AyahVideoDesign {
     borderColour: VideoFrames.colour,
     wordsPlace: 0,
     filter: VideoFilter.none,
+    adjust: noAdjust,
   );
 
   /// This design with some of it changed. New ayahs are taken whole.
@@ -355,6 +369,7 @@ class AyahVideoDesign {
     int? borderColour,
     double? wordsPlace,
     VideoFilter? filter,
+    VideoAdjust? adjust,
     double? filmSound,
     String? editionId,
   }) {
@@ -383,6 +398,7 @@ class AyahVideoDesign {
       borderColour: borderColour ?? this.borderColour,
       wordsPlace: wordsPlace ?? this.wordsPlace,
       filter: filter ?? this.filter,
+      adjust: adjust ?? this.adjust,
       filmSound: filmSound ?? this.filmSound,
     );
   }
@@ -410,6 +426,7 @@ class AyahVideoDesign {
     'borderColour': borderColour,
     'wordsPlace': wordsPlace,
     'filter': filter.name,
+    'adjust': [adjust.brightness, adjust.contrast, adjust.saturation],
     'filmSound': filmSound,
     'sounds': {
       for (final MapEntry(key: sound, value: level) in sounds.entries)

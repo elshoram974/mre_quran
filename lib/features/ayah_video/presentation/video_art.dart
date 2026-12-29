@@ -318,6 +318,7 @@ class VideoArt {
     corner: 0,
     colour: VideoFrames.colour,
     filter: VideoFilter.none,
+    adjust: noAdjust,
   );
 
   static const double _size = 31;

@@ -52,10 +52,10 @@ ui.ImageFilter _glass(Size size) {
 
 final Color _dim = AppPalette.videoShade.withValues(alpha: VideoFrames.dim);
 
-/// [filter] as Flutter takes it; null for none.
-ColorFilter? videoColours(VideoFilter filter) {
-  if (filter == VideoFilter.none) return null;
-  final m = filter.matrix;
+/// The colours of [framing] as Flutter takes them; null for as they are.
+ColorFilter? videoColours(VideoFraming framing) {
+  final m = videoColourMatrix(framing.filter, framing.adjust);
+  if (m == null) return null;
   return ColorFilter.matrix([
     for (var row = 0; row < 12; row += 4) ...[
       m[row],
@@ -124,7 +124,7 @@ class VideoFramed extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colours = videoColours(framing.filter);
+    final colours = videoColours(framing);
     final child = colours == null
         ? this.child
         : ColorFiltered(colorFilter: colours, child: this.child);
@@ -226,7 +226,7 @@ void paintFramed(
     placedIn(room, source, fit, view),
     Paint()
       ..filterQuality = FilterQuality.medium
-      ..colorFilter = videoColours(framing.filter),
+      ..colorFilter = videoColours(framing),
   );
   canvas
     ..save()

@@ -6474,6 +6474,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playlistAddShort => 'Add to list';
 
   @override
+  String get videoBackgroundChoose => 'Choose';
+
+  @override
+  String get videoBackgroundAdjust => 'Adjust';
+
+  @override
+  String get videoBrightness => 'Brightness';
+
+  @override
+  String get videoContrast => 'Contrast';
+
+  @override
+  String get videoSaturation => 'Saturation';
+
+  @override
   String get videoToolsTitle => 'Ayah video';
 
   @override

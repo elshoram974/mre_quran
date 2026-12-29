@@ -6457,6 +6457,21 @@ class AppLocalizationsAr extends AppLocalizations {
   String get playlistAddShort => 'أضف لقائمة';
 
   @override
+  String get videoBackgroundChoose => 'اختيار';
+
+  @override
+  String get videoBackgroundAdjust => 'تعديل';
+
+  @override
+  String get videoBrightness => 'الإضاءة';
+
+  @override
+  String get videoContrast => 'التباين';
+
+  @override
+  String get videoSaturation => 'قوة الألوان';
+
+  @override
   String get videoToolsTitle => 'فيديو الآيات';
 
   @override

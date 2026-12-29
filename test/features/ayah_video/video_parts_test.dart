@@ -65,6 +65,7 @@ void main() {
         corner: 0.0,
         colour: 0,
         filter: VideoFilter.values.first,
+        adjust: noAdjust,
       ),
       borderColour: null,
       still: 's.png',

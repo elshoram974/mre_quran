@@ -85,6 +85,7 @@ void main() {
           corner: .045,
           colour: VideoFrames.colour,
           filter: filter,
+          adjust: noAdjust,
         );
         final key = GlobalKey();
         await tester.pumpWidget(

@@ -206,9 +206,13 @@ class PlatformVideoExporter implements VideoExporter {
         'borderColour': job.borderColour,
         'inner': job.framing.cut ? 1.0 : job.framing.inner,
         // Null when the colours are left as they are.
-        'filter': job.framing.filter == VideoFilter.none
-            ? null
-            : Float64List.fromList(job.framing.filter.matrix),
+        'filter': switch (videoColourMatrix(
+          job.framing.filter,
+          job.framing.adjust,
+        )) {
+          final List<double> matrix => Float64List.fromList(matrix),
+          null => null,
+        },
         'corner': job.framing.corner,
         'blur': VideoFrames.blur,
         'dim': VideoFrames.dim,

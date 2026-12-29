@@ -27,6 +27,30 @@ void main() {
     expect(AyahVideoDesign.fromJson(json), old);
   });
 
+  test('the colours are one matrix, the filter first and then the turns', () {
+    expect(videoColourMatrix(VideoFilter.none, noAdjust), isNull);
+    expect(
+      videoColourMatrix(VideoFilter.warm, noAdjust),
+      VideoFilter.warm.matrix,
+    );
+    // All colour taken away is the same grey in each of the three.
+    final grey = videoColourMatrix(VideoFilter.none, (
+      brightness: 0,
+      contrast: 0,
+      saturation: -1,
+    ))!;
+    expect(grey.sublist(0, 4), grey.sublist(4, 8));
+    expect(grey.sublist(0, 3), VideoFilter.mono.matrix.sublist(0, 3));
+    // Lifted: what is added grows, and nothing else changes.
+    final lifted = videoColourMatrix(VideoFilter.none, (
+      brightness: .8,
+      contrast: 0,
+      saturation: 0,
+    ))!;
+    expect(lifted[3], closeTo(.2, 1e-9));
+    expect(lifted[0], closeTo(1, 1e-9));
+  });
+
   for (final (name, size, locale, dark, scale) in [
     ('compact Arabic, large text', const Size(360, 640), 'ar', false, 2.0),
     ('English, dark', const Size(390, 844), 'en', true, 1.0),
@@ -64,6 +88,7 @@ void main() {
             corner: 0,
             colour: VideoFrames.colour,
             filter: VideoFilter.none,
+            adjust: noAdjust,
           ));
           expect(tester.takeException(), isNull);
         }
@@ -83,6 +108,23 @@ void main() {
       await tester.drag(words, const Offset(60, 0));
       await app.settle(3);
       expect(app.design.wordsPlace, isNot(0));
+      // The background's own changes are with the backgrounds.
+      await press(find.text(locale == 'ar' ? 'الخلفية' : 'Background'));
+      await press(find.text(locale == 'ar' ? 'تعديل' : 'Adjust'));
+      for (final key in [
+        'videoBrightness',
+        'videoContrast',
+        'videoSaturation',
+      ]) {
+        final slider = find.byKey(ValueKey(key));
+        await tester.ensureVisible(slider);
+        await tester.pump();
+        await tester.drag(slider, Offset(locale == 'ar' ? -60 : 60, 0));
+        await app.settle(3);
+      }
+      expect(app.design.adjust.brightness, greaterThan(0));
+      expect(app.design.adjust.contrast, greaterThan(0));
+      expect(app.design.adjust.saturation, greaterThan(0));
       for (final filter in VideoFilter.values.reversed) {
         await press(find.byKey(ValueKey('videoFilter-${filter.name}')));
         expect(app.design.filter, filter);
@@ -108,6 +150,11 @@ void main() {
       expect(app.exporter.loops.length, opened);
       expect(tester.takeException(), isNull);
       expect(AyahVideoDesign.fromJson(app.design.toJson()), app.design);
+      await press(find.byKey(const ValueKey('videoBackgroundReset')));
+      expect(app.design.adjust, noAdjust);
+      expect(app.design.filter, VideoFilter.none);
+      expect(app.design.scene, start.scene);
+      await press(find.text(locale == 'ar' ? 'الشكل' : 'Style'));
       await press(find.byKey(const ValueKey('videoLookReset')));
       expect(app.design, start);
     });

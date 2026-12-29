@@ -12,9 +12,7 @@ import '../../../core/widgets/text_size_slider.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/video_editor.dart';
 import '../domain/ayah_video.dart';
-import '../domain/video_filter.dart';
 import '../domain/video_shape.dart';
-import '../domain/video_view.dart';
 import 'video_colour_picker.dart';
 import 'video_framed.dart';
 
@@ -139,47 +137,6 @@ class _VideoStyleTabState extends ConsumerState<VideoStyleTab> {
             ],
           ),
         ],
-        const SizedBox(height: AppTokens.spaceMedium),
-        AppSectionHeader(title: l10n.videoFilterTitle),
-        Wrap(
-          spacing: AppTokens.spaceSmall,
-          runSpacing: AppTokens.spaceSmall,
-          children: [
-            for (final filter in VideoFilter.values)
-              ChoiceChip(
-                key: ValueKey('videoFilter-${filter.name}'),
-                label: Text(l10n.videoFilter(filter.name)),
-                selected: design.filter == filter,
-                onSelected: (_) => _change((d) => d.copyWith(filter: filter)),
-              ),
-          ],
-        ),
-        const SizedBox(height: AppTokens.spaceMedium),
-        Text(l10n.videoMoveHint, style: Theme.of(context).textTheme.bodySmall),
-        // One of the person's own is enlarged from its own sheet.
-        if (design.scene case OfferedScene(:final view))
-          Row(
-            children: [
-              const Icon(Icons.zoom_out_rounded, size: 20),
-              Expanded(
-                child: Slider.adaptive(
-                  key: const ValueKey('videoZoom'),
-                  value: view.zoom,
-                  min: 1,
-                  max: VideoView.most,
-                  onChanged: (zoom) => _change(
-                    (d) => d.copyWith(
-                      scene: d.scene.viewed(
-                        0,
-                        VideoView(zoom: zoom, x: view.x, y: view.y),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const Icon(Icons.zoom_in_rounded, size: 20),
-            ],
-          ),
         const SizedBox(height: AppTokens.spaceLarge),
         AppGroupCard(
           children: [
@@ -235,14 +192,6 @@ class _VideoStyleTabState extends ConsumerState<VideoStyleTab> {
             ),
             const Icon(Icons.vertical_align_bottom_rounded, size: 20),
           ],
-        ),
-        TextSizeSlider(
-          title: l10n.videoShade,
-          value: design.shade,
-          min: 0,
-          max: 2,
-          formatDigits: digits,
-          onChangeEnd: (shade) => _change((d) => d.copyWith(shade: shade)),
         ),
         if (!design.looksAsSet)
           Align(

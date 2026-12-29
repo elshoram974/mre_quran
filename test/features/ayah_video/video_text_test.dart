@@ -24,6 +24,7 @@ VideoArt _art(
     corner: .045,
     colour: VideoFrames.colour,
     filter: VideoFilter.none,
+    adjust: noAdjust,
   ),
   timeline: const VideoTimeline(
     words: ['a', 'b'],

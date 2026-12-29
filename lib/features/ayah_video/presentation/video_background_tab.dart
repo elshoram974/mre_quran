@@ -12,11 +12,13 @@ import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_progress_ring.dart';
 import '../../../core/widgets/app_section_header.dart';
+import '../../../core/widgets/app_segmented_control.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/app_sheet_title.dart';
 import '../../../core/widgets/app_tile_card.dart';
 import '../../mushaf/domain/mushaf_edition.dart';
 import '../../quran_text/application/ayah_texts_provider.dart';
+import '../../quran_text/domain/ayah_texts.dart';
 import '../../quran_text/domain/ayah_range.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../recitation/data/reciters_catalogue.dart';
@@ -28,6 +30,7 @@ import '../application/video_favourites.dart';
 import '../application/video_matches.dart';
 import '../domain/ayah_video.dart';
 import '../domain/video_background.dart';
+import 'video_background_adjust.dart';
 import 'video_own_clips.dart';
 import 'video_viewer_page.dart';
 import 'video_words.dart';
@@ -40,7 +43,7 @@ const double _tileShape = 16 / 9;
 
 /// Chooses what is behind the ayahs: what suits them first, then all of them
 /// by section, or a picture or film of the person's own.
-class VideoBackgroundTab extends ConsumerWidget {
+class VideoBackgroundTab extends ConsumerStatefulWidget {
   /// Creates the tab of [start]'s [design].
   const VideoBackgroundTab({
     super.key,
@@ -55,8 +58,19 @@ class VideoBackgroundTab extends ConsumerWidget {
   final AyahVideoDesign design;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<VideoBackgroundTab> createState() => _VideoBackgroundTabState();
+}
+
+enum _Part { choose, adjust }
+
+class _VideoBackgroundTabState extends ConsumerState<VideoBackgroundTab> {
+  _Part _part = _Part.choose;
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final start = widget.start;
+    final design = widget.design;
     final editor = ref.read(videoEditorProvider(start).notifier);
     final matches =
         ref
@@ -80,90 +94,119 @@ class VideoBackgroundTab extends ConsumerWidget {
       OfferedScene(:final id) => id,
       OwnScene() => null,
     };
+    final text = ref.watch(editionTextsProvider(MushafEditions.hafs)).value;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppSegmentedControl<_Part>(
+          segments: {
+            _Part.choose: l10n.videoBackgroundChoose,
+            _Part.adjust: l10n.videoBackgroundAdjust,
+          },
+          value: _part,
+          onChanged: (part) => setState(() => _part = part),
+        ),
+        const SizedBox(height: AppTokens.spaceMedium),
+        if (_part == _Part.adjust)
+          VideoBackgroundAdjust(start: start, design: design)
+        else
+          ..._choosing(context, editor, matches, shown, all, chosen, text),
+      ],
+    );
+  }
+
+  List<Widget> _choosing(
+    BuildContext context,
+    VideoEditor editor,
+    List<VideoBackground> matches,
+    List<VideoBackground> shown,
+    List<VideoBackground> all,
+    String? chosen,
+    AyahTexts? text,
+  ) {
+    final l10n = context.l10n;
+    final start = widget.start;
+    final design = widget.design;
     void choose(String id) =>
         editor.change((d) => overScene(d, OfferedScene(id), all));
     final suits = chosen == null
         ? const <Never>[]
         : suggestionsOf(chosen).take(3).toList();
-    final text = ref.watch(editionTextsProvider(MushafEditions.hafs)).value;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: AppSectionHeader(
-                title: matches.isNotEmpty ? l10n.videoFits : l10n.videoFitsNone,
-              ),
+    return [
+      Row(
+        children: [
+          Expanded(
+            child: AppSectionHeader(
+              title: matches.isNotEmpty ? l10n.videoFits : l10n.videoFitsNone,
             ),
-            TextButton(
-              onPressed: () async {
-                final id = await showVideoBackgrounds(context, chosen: chosen);
-                if (id != null) choose(id);
-              },
-              child: Text(l10n.videoAllBackgrounds),
-            ),
-          ],
-        ),
-        SizedBox(
-          height: _tileWidth * _tileShape,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: shown.length,
-            separatorBuilder: (_, _) =>
-                const SizedBox(width: AppTokens.spaceSmall),
-            itemBuilder: (context, i) => SizedBox(
-              width: _tileWidth,
-              child: VideoBackgroundTile(
-                background: shown[i],
-                number: _numberOf(all, shown[i]),
-                chosen: shown[i].id == chosen,
-                onTap: () => choose(shown[i].id),
-              ),
+          ),
+          TextButton(
+            onPressed: () async {
+              final id = await showVideoBackgrounds(context, chosen: chosen);
+              if (id != null) choose(id);
+            },
+            child: Text(l10n.videoAllBackgrounds),
+          ),
+        ],
+      ),
+      SizedBox(
+        height: _tileWidth * _tileShape,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          itemCount: shown.length,
+          separatorBuilder: (_, _) =>
+              const SizedBox(width: AppTokens.spaceSmall),
+          itemBuilder: (context, i) => SizedBox(
+            width: _tileWidth,
+            child: VideoBackgroundTile(
+              background: shown[i],
+              number: _numberOf(all, shown[i]),
+              chosen: shown[i].id == chosen,
+              onTap: () => choose(shown[i].id),
             ),
           ),
         ),
+      ),
+      const SizedBox(height: AppTokens.spaceMedium),
+      if (design.scene case OwnScene(:final clips))
+        VideoOwnClips(start: start, clips: clips)
+      else
+        AppTileCard(
+          key: const ValueKey('videoOwn'),
+          icon: Icons.add_photo_alternate_outlined,
+          title: l10n.videoOwn,
+          onTap: () => addOwnClips(context, ref, start),
+        ),
+      if (suits.isNotEmpty && text != null) ...[
         const SizedBox(height: AppTokens.spaceMedium),
-        if (design.scene case OwnScene(:final clips))
-          VideoOwnClips(start: start, clips: clips)
-        else
+        AppSectionHeader(title: l10n.videoFitsAyahs),
+        for (final suggestion in suits) ...[
           AppTileCard(
-            key: const ValueKey('videoOwn'),
-            icon: Icons.add_photo_alternate_outlined,
-            title: l10n.videoOwn,
-            onTap: () => addOwnClips(context, ref, start),
-          ),
-        if (suits.isNotEmpty && text != null) ...[
-          const SizedBox(height: AppTokens.spaceMedium),
-          AppSectionHeader(title: l10n.videoFitsAyahs),
-          for (final suggestion in suits) ...[
-            AppTileCard(
-              title: videoRangeText(
-                context,
-                ref,
-                text.metadata,
-                AyahRange(
-                  AyahRef(suggestion.surah, suggestion.first),
-                  AyahRef(suggestion.surah, suggestion.last),
-                ),
+            title: videoRangeText(
+              context,
+              ref,
+              text.metadata,
+              AyahRange(
+                AyahRef(suggestion.surah, suggestion.first),
+                AyahRef(suggestion.surah, suggestion.last),
               ),
-              subtitle: RecitersCatalogue.byId(suggestion.reciterId)!
-                  .name(l10n.localeName),
-              footer: Text(
-                text.display(AyahRef(suggestion.surah, suggestion.first)),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textDirection: TextDirection.rtl,
-                style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(fontFamily: text.fontFamily),
-              ),
-              onTap: () => editor.suggest(suggestion),
             ),
-            const SizedBox(height: AppTokens.spaceSmall),
-          ],
+            subtitle: RecitersCatalogue.byId(suggestion.reciterId)!
+                .name(l10n.localeName),
+            footer: Text(
+              text.display(AyahRef(suggestion.surah, suggestion.first)),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textDirection: TextDirection.rtl,
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontFamily: text.fontFamily),
+            ),
+            onTap: () => editor.suggest(suggestion),
+          ),
+          const SizedBox(height: AppTokens.spaceSmall),
         ],
       ],
-    );
+    ];
   }
 }
 

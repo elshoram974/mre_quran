@@ -64,7 +64,7 @@ enum VideoBorder {
 /// is around it, inside a border how much of the room it takes ([inner]) and
 /// how round its corners are ([corner]), the
 /// ARGB number of a [VideoBorder.custom] border ([colour]), and the [filter]
-/// over its colours.
+/// over its colours, with what the person turned of them ([adjust]).
 typedef VideoFraming = ({
   VideoShape shape,
   VideoBorder border,
@@ -72,6 +72,7 @@ typedef VideoFraming = ({
   double corner,
   int colour,
   VideoFilter filter,
+  VideoAdjust adjust,
 });
 
 /// What [VideoFraming] says of the video's own corners.

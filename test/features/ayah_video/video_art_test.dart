@@ -34,6 +34,7 @@ void main() {
           corner: .045,
           colour: VideoFrames.colour,
           filter: VideoFilter.none,
+          adjust: noAdjust,
         ),
     timeline:
         timeline ??
@@ -119,6 +120,7 @@ void main() {
           corner: .045,
           colour: VideoFrames.colour,
           filter: VideoFilter.none,
+          adjust: noAdjust,
         );
         final video = art(framing: framing, place: place);
         final room = framedRoom(

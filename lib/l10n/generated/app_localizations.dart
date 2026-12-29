@@ -10531,6 +10531,36 @@ abstract class AppLocalizations {
   /// **'Add to list'**
   String get playlistAddShort;
 
+  /// No description provided for @videoBackgroundChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose'**
+  String get videoBackgroundChoose;
+
+  /// No description provided for @videoBackgroundAdjust.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust'**
+  String get videoBackgroundAdjust;
+
+  /// No description provided for @videoBrightness.
+  ///
+  /// In en, this message translates to:
+  /// **'Brightness'**
+  String get videoBrightness;
+
+  /// No description provided for @videoContrast.
+  ///
+  /// In en, this message translates to:
+  /// **'Contrast'**
+  String get videoContrast;
+
+  /// No description provided for @videoSaturation.
+  ///
+  /// In en, this message translates to:
+  /// **'Saturation'**
+  String get videoSaturation;
+
   /// No description provided for @videoToolsTitle.
   ///
   /// In en, this message translates to:
