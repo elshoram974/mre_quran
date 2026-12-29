@@ -4349,3 +4349,17 @@ The owner's requests.
   a gradual rise, the ring's length, a trial that sets nothing and never takes a real alarm's place, and a reset.
   An app installed before these asks `hasExtras` and hides them, so a patch changes nothing there. iOS keeps its
   choices. No bell or horn tone is offered.
+
+## D-288: The video: the Mushaf's own page, pictures of one's own, and the background adjusted
+
+- **Asked** (2026-12-29): the video maker among the features; a reciter's video with no background, as if the Mushaf
+  were open; the time at both ends of the slider and marks on the timeline; changing a chosen background; pictures
+  dragged and resized over the video.
+- **Mushaf page:** the first choice along the backgrounds. The page as the reader draws it, in the app's colours when
+  chosen (kept with the video, so the same video is made again), the recited ayah washed under the ink, the page
+  turning with the recitation. The film is pictures laid over plain paper: one wash for each ayah and one picture for
+  each page. Nothing of it is framed, tinted or resized, and the backgrounds' nature sounds give way.
+- **Pictures:** held like written text (moved, sized, turned, timed), above the caption so the app's name stays seen.
+- **Background:** filter, brightness, contrast, saturation, shade and zoom, under one «تعديل» part.
+- **Patching:** all of it is Dart; the phone's exporter is the one already released. Only icons the released app holds
+  are used, because a patch ships no font.
