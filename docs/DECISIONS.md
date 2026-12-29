@@ -4362,14 +4362,13 @@ The owner's requests.
 - **Mushaf page:** the first choice along the backgrounds. The page as the reader draws it, in the app's colours when
   chosen (kept with the video, so the same video is made again), the recited ayah washed under the ink, the page
   turning with the recitation. The film is pictures laid over plain paper: one wash for each ayah and one picture for
-  each page. Nothing of it is framed, tinted or resized, and the backgrounds' nature sounds give way. It also has a
-  tile of its own in the tools («فيديو المصحف»), which opens the maker on it.
+  each page. Nothing of it is framed, tinted or resized, and the backgrounds' nature sounds give way.
 - **Pictures:** held like written text (moved, sized, turned, timed), above the caption so the app's name stays seen.
 - **Background:** filter, brightness, contrast, saturation, shade and zoom, under one «تعديل» part.
 - **Which page:** the one the ayah's outline is drawn on, not the text's page map: the two differ by one page for 56
   ayahs in Hafs, and a few ayahs of other readings run over two pages (lit on each for its share of the time).
-- **Patching:** all of it is Dart and the phone's exporter is the one already released, with two assets in the branch,
-  the tool pictures of the two video tiles (`assets/tools/video.vec`, `mushaf.vec`): the patch needs
-  `allow_asset_diffs` (and, against 1.4.0+13, `allow_native_diffs`, for native changes already on `main`), and a
-  patched phone draws the same pictures in Dart until the next store release. Only icons the released app holds are
+- **Patching:** all of it is Dart and the phone's exporter is the one already released, with one asset in the branch,
+  the video maker's tool picture (`assets/tools/video.vec`): the patch needs `allow_asset_diffs` (and, against
+  1.4.0+13, `allow_native_diffs`, for native changes already on `main`), and a patched phone draws the same picture in
+  Dart until the next store release. Only icons the released app holds are
   used, because a patch ships no font.

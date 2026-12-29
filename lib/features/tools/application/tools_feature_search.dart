@@ -21,7 +21,6 @@ extension ToolsFeatureWords on ToolsFeature {
     ToolsFeature.teaching => l10n.teachingTitle,
     ToolsFeature.arbaeen => l10n.arbaeenTitle,
     ToolsFeature.video => l10n.videoToolsTitle,
-    ToolsFeature.mushafVideo => l10n.mushafVideoToolsTitle,
     ToolsFeature.listen => l10n.listenToolsTitle,
   };
 
@@ -36,7 +35,6 @@ extension ToolsFeatureWords on ToolsFeature {
     ToolsFeature.teaching => l10n.teachingKeywords,
     ToolsFeature.arbaeen => l10n.arbaeenKeywords,
     ToolsFeature.video => l10n.videoToolsKeywords,
-    ToolsFeature.mushafVideo => l10n.mushafVideoToolsKeywords,
     ToolsFeature.listen => l10n.listenToolsKeywords,
   };
 }
@@ -45,15 +43,8 @@ extension ToolsFeatureWords on ToolsFeature {
 /// Arabic and English alike, so a word typed in either language finds them
 /// whatever the app's language.
 class FeaturesToolsSearchSource implements ToolsSearchSource {
-  /// Creates the source over what [features] leave on. Without [videos] the
-  /// phone cannot make any, and neither way to is offered.
-  const FeaturesToolsSearchSource([
-    this.features = Features.all,
-    this.videos = true,
-  ]);
-
-  /// Whether the phone can make videos.
-  final bool videos;
+  /// Creates the source over what [features] leave on.
+  const FeaturesToolsSearchSource([this.features = Features.all]);
 
   /// What is on.
   final Features features;
@@ -78,9 +69,7 @@ class FeaturesToolsSearchSource implements ToolsSearchSource {
     ];
     return [
       for (final feature in ToolsFeature.values)
-        if (features.has(feature.appFeature) &&
-            (videos || feature.appFeature != AppFeature.ayahVideo) &&
-            _matches(feature, all, words))
+        if (features.has(feature.appFeature) && _matches(feature, all, words))
           ToolsSearchHit(
             title: feature.title(shown),
             target: OpenFeature(feature),

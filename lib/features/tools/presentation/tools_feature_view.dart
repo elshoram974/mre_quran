@@ -23,7 +23,6 @@ extension ToolsFeatureView on ToolsFeature {
     ToolsFeature.teaching => Icons.school_outlined,
     ToolsFeature.arbaeen => Icons.menu_book_outlined,
     ToolsFeature.video => Icons.movie_outlined,
-    ToolsFeature.mushafVideo => Icons.menu_book_rounded,
     ToolsFeature.listen => Icons.headphones_outlined,
   };
 
@@ -38,7 +37,6 @@ extension ToolsFeatureView on ToolsFeature {
     ToolsFeature.teaching => l10n.teachingTileSubtitle,
     ToolsFeature.arbaeen => l10n.arbaeenTileSubtitle,
     ToolsFeature.video => l10n.videoToolsSubtitle,
-    ToolsFeature.mushafVideo => l10n.mushafVideoToolsSubtitle,
     ToolsFeature.listen => l10n.listenToolsTileSubtitle,
   };
 
@@ -52,7 +50,7 @@ extension ToolsFeatureView on ToolsFeature {
     ToolsFeature.tasbih => AppRoute.tasbih,
     ToolsFeature.teaching => AppRoute.teaching,
     ToolsFeature.arbaeen => AppRoute.arbaeen,
-    ToolsFeature.video || ToolsFeature.mushafVideo => AppRoute.ayahVideo,
+    ToolsFeature.video => AppRoute.ayahVideo,
     ToolsFeature.listen => AppRoute.listen,
   };
 
@@ -62,9 +60,6 @@ extension ToolsFeatureView on ToolsFeature {
     ToolsFeature.listen => context.go(route.path),
     // Opens on the ayah being read, so the page alone is not enough.
     ToolsFeature.video => unawaited(openNewAyahVideo(context)),
-    ToolsFeature.mushafVideo => unawaited(
-      openNewAyahVideo(context, mushaf: true),
-    ),
     _ => unawaited(context.push<void>(route.path)),
   };
 }

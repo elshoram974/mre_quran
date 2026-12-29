@@ -1,7 +1,3 @@
-import 'package:mre_quran/features/tools/domain/tools_search.dart';
-import 'package:mre_quran/features/tools/application/tools_feature_search.dart';
-import 'package:mre_quran/features/ayah_video/application/ayah_video_providers.dart';
-import 'package:mre_quran/core/features/app_feature.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/app/router.dart';
@@ -23,7 +19,6 @@ import 'package:mre_quran/features/tools/presentation/tools_page.dart';
 import 'package:mre_quran/features/tools/presentation/tools_search_page.dart';
 
 import '../../helpers/adhkar_app.dart';
-import '../../helpers/ayah_video_app.dart';
 import '../../helpers/adhkar_fixtures.dart';
 import '../../helpers/memory_settings_repository.dart';
 
@@ -223,41 +218,6 @@ void main() {
         expect(find.text(feature.route.name), findsOneWidget, reason: title);
       });
     }
-
-    for (final supported in [true, false]) {
-      testWidgets('both ways to make a video are offered only where the phone '
-          'can: $supported', (tester) async {
-        await pumpAdhkarApp(
-          tester,
-          size: const Size(390, 2400),
-          overrides: [
-            videoExporterProvider.overrideWithValue(
-              FakeVideoExporter(supported: supported),
-            ),
-          ],
-        );
-        await tester.pumpAndSettle();
-        final found = supported ? findsOneWidget : findsNothing;
-        for (final feature in [ToolsFeature.video, ToolsFeature.mushafVideo]) {
-          expect(find.byKey(ValueKey(feature)), found, reason: feature.name);
-        }
-      });
-    }
-
-    test(
-      'the search finds the Mushaf video, where videos can be made',
-      () async {
-        Future<List<ToolsFeature>> find(bool videos) async => [
-          for (final hit in await FeaturesToolsSearchSource(
-            Features.all,
-            videos,
-          ).search('فيديو المصحف', languageCode: 'ar'))
-            (hit.target as OpenFeature).feature,
-        ];
-        expect(await find(true), [ToolsFeature.mushafVideo]);
-        expect(await find(false), isEmpty);
-      },
-    );
 
     testWidgets('the nearest mosque and the Qibla are on the first screen', (
       tester,

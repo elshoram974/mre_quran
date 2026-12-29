@@ -1,5 +1,3 @@
-import '../../ayah_video/application/ayah_video_providers.dart';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/features/app_feature.dart';
@@ -22,9 +20,8 @@ import 'tools_feature_search.dart';
 /// own search can ask it alone.
 final toolsSearchSourcesProvider = Provider<List<ToolsSearchSource>>((ref) {
   final features = ref.watch(featuresProvider);
-  final videos = ref.watch(videoSupportedProvider).value ?? false;
   return [
-    FeaturesToolsSearchSource(features, videos),
+    FeaturesToolsSearchSource(features),
     if (features.has(AppFeature.prayerGuide))
       PrayerGuideToolsSearchSource(
         () => ref.read(prayerGuideSearchIndexProvider.future),

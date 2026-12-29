@@ -4,28 +4,16 @@ import 'dart:ui' as ui;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vector_graphics/vector_graphics.dart' show PictureInfo, vg;
 
-import '../../../core/theme/quran_colors.dart';
 import '../../mushaf/application/svg_page_providers.dart';
+import '../../mushaf/domain/mushaf_edition.dart';
 import '../../mushaf/domain/svg_page.dart';
 import '../../mushaf/presentation/mushaf_paint.dart';
 import '../../quran_index/domain/quran_metadata.dart';
-import '../../settings/domain/app_settings.dart';
 import '../../quran_text/application/ayah_texts_provider.dart';
 import '../../quran_text/domain/ayah_range.dart';
 import '../application/video_maker.dart';
 import '../domain/ayah_video.dart';
 import '../domain/mushaf_video.dart';
-
-/// The Mushaf's own page as what a video shows, in [colors] and with the surah
-/// frame [frame]: kept with the video, so it is made the same again.
-MushafScene mushafSceneOf(QuranColors colors, SurahFrameStyle? frame) =>
-    MushafScene(
-      paper: colors.paper.toARGB32(),
-      ink: colors.ink.toARGB32(),
-      accent: colors.ayahNumber.toARGB32(),
-      highlight: colors.highlight.toARGB32(),
-      frame: (frame ?? SurahFrameStyle.cartouche).name,
-    );
 
 /// One printed page, read and ready to draw.
 typedef MushafSheet = ({

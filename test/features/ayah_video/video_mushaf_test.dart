@@ -21,8 +21,6 @@ import 'package:mre_quran/features/mushaf/domain/mushaf_edition.dart';
 import 'package:mre_quran/features/mushaf/domain/svg_manifest.dart';
 import 'package:mre_quran/features/quran_index/domain/quran_metadata.dart';
 import 'package:mre_quran/features/quran_text/domain/ayah_range.dart';
-import 'package:mre_quran/features/tools/domain/tools_feature.dart';
-import 'package:mre_quran/features/tools/presentation/tools_feature_view.dart';
 
 import '../../helpers/ayah_video_app.dart';
 import '../../helpers/quran_fonts.dart';
@@ -240,32 +238,6 @@ void main() {
     await _ready(app);
     expect(failed, findsNothing);
     expect(server.requests.length, asked);
-  });
-
-  testWidgets('its own tile in the tools opens on the page', (tester) async {
-    final root = Directory.systemTemp.createTempSync('mushaf_pages');
-    addTearDown(() => root.deleteSync(recursive: true));
-    final app = await pumpAyahVideo(
-      tester,
-      overrides: [_pages(root, FakePageServer())],
-      home: Builder(
-        builder: (context) => Scaffold(
-          body: TextButton(
-            onPressed: () => ToolsFeature.mushafVideo.open(context),
-            child: const Text('open'),
-          ),
-        ),
-      ),
-    );
-    await tester.tap(find.text('open'));
-    final share = find.byKey(const ValueKey('videoShare'));
-    await _wait(app, () => share.evaluate().isNotEmpty);
-    await _ready(app);
-    expect(app.design.scene, isA<MushafScene>());
-    // Gone once it is closed: the next video is over a background again.
-    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
-    await app.settle();
-    expect(app.container.read(nextVideoSceneProvider), isNull);
   });
 }
 

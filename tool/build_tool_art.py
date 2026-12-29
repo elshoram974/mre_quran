@@ -312,21 +312,6 @@ def video():
     ]
 
 
-def mushaf():
-    # A printed page with the ayah being recited lit, and a play badge.
-    return [
-        rect(10, 4, 40, 54, 7, TEAL),
-        rect(14, 8, 32, 46, 4, PAPER),
-        rect(17, 24, 26, 10, 3, GOLD),
-        stroke("M 20 16 L 40 16", "sand", 2.4),
-        stroke("M 20 29 L 40 29", "wood", 2.4),
-        stroke("M 20 40 L 40 40", "sand", 2.4),
-        stroke("M 20 47 L 32 47", "sand", 2.4),
-        circle(48, 48, 11, CORAL),
-        path("M 45 42.5 L 54 48 L 45 53.5 Z", PAPER),
-    ]
-
-
 def adhkar_sunrise():
     shapes = [circle(32, 40, 15, GOLD)]
     for angle in (180, 225, 270, 315, 360):
@@ -604,7 +589,6 @@ FOLDERS = {
         arbaeen,
         occasions,
         video,
-        mushaf,
     ],
     "adhkar": [
         adhkar_sunrise,

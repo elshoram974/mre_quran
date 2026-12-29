@@ -23,9 +23,9 @@ import '../../quran_text/domain/ayah_range.dart';
 import '../../quran_index/domain/quran_metadata.dart';
 import '../../recitation/data/reciters_catalogue.dart';
 import '../../recitation/presentation/recitation_storage_format.dart';
-import '../../mushaf/domain/mushaf_edition.dart';
 import '../../settings/application/digits_provider.dart';
 import '../../settings/application/settings_provider.dart';
+import '../../settings/domain/app_settings.dart';
 import '../application/ayah_video_providers.dart';
 import '../application/video_editor.dart';
 import '../application/video_favourites.dart';
@@ -36,7 +36,6 @@ import 'video_background_adjust.dart';
 import 'video_own_clips.dart';
 import 'video_viewer_page.dart';
 import 'video_words.dart';
-import 'video_mushaf.dart';
 
 /// How wide a background's tile is.
 const double _tileWidth = 96;
@@ -129,11 +128,21 @@ class _VideoBackgroundTabState extends ConsumerState<VideoBackgroundTab> {
     VideoEditor editor,
     List<VideoBackground> all,
   ) {
-    final scene = mushafSceneOf(
-      QuranColors.of(context),
-      ref.read(settingsProvider).value?.surahFrame,
+    final colors = QuranColors.of(context);
+    final frame = ref.read(settingsProvider).value?.surahFrame;
+    editor.change(
+      (d) => overScene(
+        d,
+        MushafScene(
+          paper: colors.paper.toARGB32(),
+          ink: colors.ink.toARGB32(),
+          accent: colors.ayahNumber.toARGB32(),
+          highlight: colors.highlight.toARGB32(),
+          frame: (frame ?? SurahFrameStyle.cartouche).name,
+        ),
+        all,
+      ),
     );
-    editor.change((d) => overScene(d, scene, all));
   }
 
   List<Widget> _choosing(

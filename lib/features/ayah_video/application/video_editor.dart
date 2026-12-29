@@ -65,20 +65,18 @@ final videoMatchesProvider = FutureProvider.autoDispose
       );
     });
 
-/// What a video about to be opened is to show behind it, as chosen before it
-/// opened (a background from the storage page, or the Mushaf's page); null for
-/// the background that suits its ayahs.
-final nextVideoSceneProvider = NotifierProvider<NextVideoScene, VideoScene?>(
-  NextVideoScene.new,
-);
+/// The background a video about to be opened is to have, chosen from the
+/// storage page; null for the one that suits its ayahs.
+final nextVideoBackgroundProvider =
+    NotifierProvider<NextVideoBackground, String?>(NextVideoBackground.new);
 
-/// Holds [nextVideoSceneProvider].
-class NextVideoScene extends Notifier<VideoScene?> {
+/// Holds [nextVideoBackgroundProvider].
+class NextVideoBackground extends Notifier<String?> {
   @override
-  VideoScene? build() => null;
+  String? build() => null;
 
   /// Sets it, or clears it with null.
-  void pick(VideoScene? scene) => state = scene;
+  void pick(String? id) => state = id;
 }
 
 /// The video being put together on the screen that opened on a [VideoStart].
@@ -117,11 +115,10 @@ class VideoEditor extends AsyncNotifier<AyahVideoDesign> {
       editionId: start.editionId,
       range: start.range,
       reciterId: start.reciterId ?? ref.read(reciterOfQiraaProvider(qiraa)).id,
-      scene:
-          ref.read(nextVideoSceneProvider) ??
-          OfferedScene(
+      scene: OfferedScene(
+        ref.read(nextVideoBackgroundProvider) ??
             openingBackground(all, matches: matches, here: here.ids).id,
-          ),
+      ),
     );
   }
 

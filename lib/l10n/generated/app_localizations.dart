@@ -10645,24 +10645,6 @@ abstract class AppLocalizations {
   /// **'video, reel, story, clip, design, share, recitation, ayah, edit'**
   String get videoToolsKeywords;
 
-  /// No description provided for @mushafVideoToolsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Mushaf video'**
-  String get mushafVideoToolsTitle;
-
-  /// No description provided for @mushafVideoToolsSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'The Mushaf\'s page with a reciter, ready to share'**
-  String get mushafVideoToolsSubtitle;
-
-  /// Words people look for the Mushaf video by, separated by commas
-  ///
-  /// In en, this message translates to:
-  /// **'mushaf, video, reciter, recitation, share, page, reel, story'**
-  String get mushafVideoToolsKeywords;
-
   /// No description provided for @toolsGroupPrayer.
   ///
   /// In en, this message translates to:

@@ -276,8 +276,8 @@ void main() {
     await app.until(() => tile.evaluate().isNotEmpty);
     // Chosen from here, it is what the next video is over.
     app.container
-        .read(nextVideoSceneProvider.notifier)
-        .pick(const OfferedScene('canyon_rain'));
+        .read(nextVideoBackgroundProvider.notifier)
+        .pick('canyon_rain');
     final other = videoEditorProvider(app.start);
     final held = app.container.listen(other, (_, _) {});
     await app.until(() => app.container.read(other).hasValue);

@@ -10,7 +10,6 @@ import '../../../core/fallback_assets/tools/teaching.dart';
 import '../../../core/fallback_assets/tools/arbaeen.dart';
 import '../../../core/fallback_assets/tools/occasions.dart';
 import '../../../core/fallback_assets/tools/video.dart';
-import '../../../core/fallback_assets/tools/mushaf.dart';
 import '../../../core/fallback_assets/fallback_art.dart';
 
 /// The picture on a Tools tile: a shipped picture, and its drawn stand-in.
@@ -49,10 +48,7 @@ enum ToolPicture {
   occasions(paintOccasions),
 
   /// A clapperboard over a screen: making a video of the ayahs.
-  video(paintVideo),
-
-  /// A Mushaf page with an ayah lit, and a play badge.
-  mushaf(paintMushaf);
+  video(paintVideo);
 
   const ToolPicture(this.draw);
 
