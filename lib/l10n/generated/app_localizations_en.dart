@@ -4136,6 +4136,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'From the adhan, a silent notification shows the time left to the iqama, to the second, and goes by itself then.';
 
   @override
+  String get prayerSoonCountdownHintIos =>
+      'A countdown to the adhan on the lock screen (and in the Dynamic Island), with the reminder. It comes if the app was opened in the two days before.';
+
+  @override
+  String get iqamaCountdownHintIos =>
+      'From the adhan, the time left to the iqama shows on the lock screen (and in the Dynamic Island). It comes if the app was opened in the two days before.';
+
+  @override
+  String get prayerActivityOff =>
+      'Live Activities are off for this app in the iPhone’s settings. Turn them on to see the countdown.';
+
+  @override
   String iqamaCountdownTitle(String prayer) {
     return 'The iqama of $prayer';
   }

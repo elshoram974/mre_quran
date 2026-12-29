@@ -29,6 +29,7 @@ import os
       forwardingTo: self as UNUserNotificationCenterDelegate)
     // Registered before launching ends, as iOS requires.
     BackgroundReplan.register()
+    PrayerCountdownActivities.observe()
     let result = super.application(application, didFinishLaunchingWithOptions: launchOptions)
     return result
   }
@@ -175,6 +176,7 @@ import os
       callback(nil)
     }
     PrayerAlarmClock.register(messenger: engineBridge.applicationRegistrar.messenger(), withScreen: true)
+    PrayerCountdownActivities.register(messenger: engineBridge.applicationRegistrar.messenger())
     PushTaps.register(messenger: engineBridge.applicationRegistrar.messenger())
     InAppAdhan.register(messenger: engineBridge.applicationRegistrar.messenger())
     // The Qibla compass (lib/features/prayer/data/compass_platform.dart).
@@ -443,6 +445,8 @@ enum BackgroundReplan {
     GeneratedPluginRegistrant.register(with: engine)
     // The prayer alarms are planned again with the rest.
     PrayerAlarmClock.register(messenger: engine.binaryMessenger, withScreen: false)
+    // The count downs' list too; they are asked for when the app is opened.
+    PrayerCountdownActivities.register(messenger: engine.binaryMessenger)
     self.engine = engine
     DispatchQueue.main.asyncAfter(deadline: .now() + limit) { [weak task] in
       if let task, self.task === task { finish(success: false) }
@@ -1020,5 +1024,195 @@ final class CountSounds {
     guard status == kAudioServicesNoError else { return nil }
     sounds[name] = sound
     return sound
+  }
+}
+
+/// What iOS keeps with each prayer count down. The widget extension, which
+/// draws it, declares the same type (`PrayerWidget.swift`): the two must match.
+@available(iOS 16.1, *)
+struct PrayerCountdownAttributes: ActivityAttributes {
+  struct ContentState: Codable, Hashable {}
+
+  let key: String
+  let start: Date
+  let turn: Date
+  let end: Date
+  let title: String
+  let line: String
+  let afterTitle: String
+  let afterLine: String
+  let rtl: Bool
+  let arabicDigits: Bool
+}
+
+/// The count downs to the adhan and the iqama as Live Activities (iOS 26 and
+/// later, which can schedule one ahead). Dart hands the whole list
+/// (`ChannelPrayerActivityPlatform`); it is kept here, and each one is asked
+/// for while the app is on screen, as iOS requires, the soonest first until
+/// iOS takes no more. One already asked for and since swiped away stays away.
+enum PrayerCountdownActivities {
+  private static let channelName = "net.mrecode.mre_quran/prayer_activity"
+  private static let listKey = "prayerCountdownList"
+  private static let askedKey = "prayerCountdownAsked"
+
+  /// The most asked for at once: two days of prayers, leaving room for the
+  /// alarms' own activities.
+  private static let limit = 10
+
+  /// The sound of the alert iOS requires of a scheduled start: silence, as
+  /// the adhan's and the iqama's notices make their own.
+  private static let silence = "prayer_countdown_silence.caf"
+
+  /// The last asking, which the next waits for.
+  private static var turn: Task<Void, Never>?
+
+  private static var isSupported: Bool {
+    // Not on a Mac running the iPhone app.
+    if ProcessInfo.processInfo.isiOSAppOnMac { return false }
+    if #available(iOS 26.0, *) { return true }
+    return false
+  }
+
+  private static var support: String {
+    guard isSupported, #available(iOS 26.0, *) else { return "unsupported" }
+    return ActivityAuthorizationInfo().areActivitiesEnabled ? "enabled" : "disabled"
+  }
+
+  /// Asks for what is due each time the app comes to the screen.
+  static func observe() {
+    _ = NotificationCenter.default.addObserver(
+      forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+    ) { _ in sync() }
+  }
+
+  static func register(messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: channelName, binaryMessenger: messenger)
+    channel.setMethodCallHandler { call, result in
+      switch call.method {
+      case "support":
+        result(support)
+      case "plan":
+        guard let plan = call.arguments as? [String: Any] else {
+          result(FlutterError(code: "arguments", message: nil, details: nil))
+          return
+        }
+        UserDefaults.standard.set(plan, forKey: listKey)
+        sync()
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  /// Ends what is over or no longer wanted and, with the app on screen, asks
+  /// for what is missing. One at a time, in the order asked.
+  private static func sync() {
+    guard isSupported, #available(iOS 26.0, *) else { return }
+    let before = turn
+    turn = Task { @MainActor in
+      await before?.value
+      await bringUpToDate()
+    }
+  }
+
+  @available(iOS 26.0, *)
+  private static func wanted(_ now: Date) -> [PrayerCountdownAttributes] {
+    guard let plan = UserDefaults.standard.dictionary(forKey: listKey),
+      let list = plan["activities"] as? [[String: Any]] else { return [] }
+    let rtl = plan["rtl"] as? Bool ?? true
+    let arabicDigits = plan["arabicDigits"] as? Bool ?? true
+    func date(_ value: Any?) -> Date? {
+      (value as? NSNumber).map { Date(timeIntervalSince1970: $0.doubleValue / 1000) }
+    }
+    return list.compactMap { item -> PrayerCountdownAttributes? in
+      guard let key = item["key"] as? String, let start = date(item["start"]),
+        let turn = date(item["turn"]), let end = date(item["end"]),
+        let title = item["title"] as? String, let line = item["line"] as? String,
+        let afterTitle = item["afterTitle"] as? String,
+        let afterLine = item["afterLine"] as? String,
+        start < turn, turn <= end, end > now else { return nil }
+      return PrayerCountdownAttributes(
+        key: key, start: start, turn: turn, end: end, title: title, line: line,
+        afterTitle: afterTitle, afterLine: afterLine, rtl: rtl, arabicDigits: arabicDigits)
+    }.sorted { $0.start < $1.start }
+  }
+
+  /// Everything a count down shows, to tell a changed one from the same.
+  @available(iOS 26.0, *)
+  private static func signature(_ item: PrayerCountdownAttributes) -> String {
+    let times = [item.start, item.turn, item.end].map { String(Int($0.timeIntervalSince1970)) }
+    let words = [item.title, item.line, item.afterTitle, item.afterLine]
+    return ([item.key] + times + words + [String(item.rtl), String(item.arabicDigits)])
+      .joined(separator: "|")
+  }
+
+  @available(iOS 26.0, *)
+  @MainActor private static func bringUpToDate() async {
+    let now = Date()
+    let list = wanted(now)
+    let signatures = Set(list.map(signature))
+    var asked = Set(UserDefaults.standard.stringArray(forKey: askedKey) ?? [])
+    var shown = Set<String>()
+    for activity in Activity<PrayerCountdownAttributes>.activities {
+      if activity.activityState == .ended || activity.activityState == .dismissed { continue }
+      let mark = signature(activity.attributes)
+      if signatures.contains(mark) && !shown.contains(mark) {
+        shown.insert(mark)
+        asked.insert(mark)
+      } else {
+        await activity.end(nil, dismissalPolicy: .immediate)
+        asked.remove(mark)
+      }
+    }
+    // Only the list's are remembered, so this never grows.
+    asked.formIntersection(signatures)
+    defer { UserDefaults.standard.set(Array(asked), forKey: askedKey) }
+    guard UIApplication.shared.applicationState != .background,
+      ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+    installSilence()
+    for item in list.prefix(limit) where !asked.contains(signature(item)) {
+      do {
+        try request(item, now: now)
+        asked.insert(signature(item))
+      } catch {
+        // iOS takes no more for now: the rest are asked for another time.
+        break
+      }
+    }
+  }
+
+  @available(iOS 26.0, *)
+  private static func request(_ item: PrayerCountdownAttributes, now: Date) throws {
+    let content = ActivityContent(
+      state: PrayerCountdownAttributes.ContentState(), staleDate: item.turn)
+    if item.start > now {
+      _ = try Activity.request(
+        attributes: item, content: content, pushType: nil, style: .standard,
+        alertConfiguration: AlertConfiguration(
+          title: LocalizedStringResource(stringLiteral: item.title),
+          body: LocalizedStringResource(stringLiteral: item.line),
+          sound: .named(silence)),
+        start: item.start)
+    } else {
+      _ = try Activity.request(attributes: item, content: content, pushType: nil)
+    }
+  }
+
+  /// Writes a moment of silence where iOS looks for an alert's sound.
+  private static func installSilence() {
+    guard let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first
+    else { return }
+    let folder = library.appendingPathComponent("Sounds", isDirectory: true)
+    let file = folder.appendingPathComponent(silence)
+    if FileManager.default.fileExists(atPath: file.path) { return }
+    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    guard let format = AVAudioFormat(standardFormatWithSampleRate: 8000, channels: 1),
+      let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 800),
+      let samples = buffer.floatChannelData?[0] else { return }
+    buffer.frameLength = 800
+    samples.initialize(repeating: 0, count: 800)
+    let out = try? AVAudioFile(forWriting: file, settings: format.settings)
+    try? out?.write(from: buffer)
   }
 }

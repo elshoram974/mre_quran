@@ -28,10 +28,12 @@ import '../../settings/application/digits_provider.dart';
 import '../../settings/application/settings_provider.dart';
 import '../data/location_source.dart';
 import '../data/prayer_repository.dart';
+import '../data/prayer_activity_platform.dart';
 import '../data/prayer_soon_platform.dart';
 import '../domain/awaited_moment.dart';
 import '../domain/eid.dart';
 import '../domain/prayer_alerts.dart';
+import '../domain/prayer_countdowns.dart';
 import '../domain/prayer_times.dart';
 import '../domain/prayer_tuning.dart';
 import '../../../core/maps/place_name_provider.dart';
@@ -62,10 +64,44 @@ class _NoopPrayerSoonPlatform implements PrayerSoonPlatform {
   Future<void> cancelAll() async {}
 }
 
-/// Whether the reminder before a prayer can count down to the adhan in its
-/// notification: only Android draws that countdown. Tests override it.
-final prayerCountdownSupportedProvider = Provider<bool>(
-  (ref) => defaultTargetPlatform == TargetPlatform.android,
+/// The iPhone's count downs (Live Activities). The app and the background
+/// re-plan provide the platform's; tests override it.
+final prayerActivityPlatformProvider = Provider<PrayerActivityPlatform>(
+  (ref) => const _NoopPrayerActivityPlatform(),
+);
+
+class _NoopPrayerActivityPlatform implements PrayerActivityPlatform {
+  const _NoopPrayerActivityPlatform();
+
+  @override
+  Future<PrayerActivitySupport> support() async =>
+      PrayerActivitySupport.unsupported;
+
+  @override
+  Future<void> plan(
+    List<PrayerActivity> activities, {
+    required bool rtl,
+    required bool arabicDigits,
+  }) async {}
+}
+
+/// What this iPhone can do with a count down; unsupported anywhere else.
+final prayerActivitySupportProvider =
+    FutureProvider.autoDispose<PrayerActivitySupport>(
+      (ref) async => defaultTargetPlatform == TargetPlatform.iOS
+          ? ref.watch(prayerActivityPlatformProvider).support()
+          : PrayerActivitySupport.unsupported,
+    );
+
+/// Whether a count down to the adhan or the iqama can be shown: Android draws
+/// it in the notification, an iPhone from iOS 26 as a Live Activity. Tests
+/// override it.
+final prayerCountdownSupportedProvider = Provider.autoDispose<bool>(
+  (ref) =>
+      defaultTargetPlatform == TargetPlatform.android ||
+      (ref.watch(prayerActivitySupportProvider).value ??
+              PrayerActivitySupport.unsupported) !=
+          PrayerActivitySupport.unsupported,
 );
 
 /// Provides the location source. Tests override it.
@@ -967,6 +1003,7 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
       if (!needed) {
         await ref.read(adhanPlatformProvider).cancelAll();
         await ref.read(prayerSoonPlatformProvider).cancelAll();
+        await _planActivities(null, null);
         return true;
       }
       final language = ref.read(settingsProvider).value?.localeCode ?? 'ar';
@@ -1217,6 +1254,8 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
         };
       }
 
+      await _planActivities(place, settings);
+
       bool counts(PrayerAlert alert) =>
           countdown && alert.kind == PrayerAlertKind.beforePrayer;
 
@@ -1294,6 +1333,64 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
       AppLogger.debug('Prayer schedule failed: ${error.runtimeType}');
       return false;
     }
+  }
+
+  /// Hands the iPhone the count downs of [settings] at [place], beside its
+  /// notices; none without them.
+  Future<void> _planActivities(
+    PrayerPlace? place,
+    PrayerSettings? settings,
+  ) async {
+    if (defaultTargetPlatform != TargetPlatform.iOS) return;
+    final language = ref.read(settingsProvider).value?.localeCode ?? 'ar';
+    final l10n = lookupAppLocalizations(Locale(language));
+    final digits = ref.read(displayDigitsFormatterProvider);
+    String clock(DateTime at) => digits(DateFormat.jm(language).format(at));
+    final activities = <PrayerActivity>[];
+    if (place != null && settings != null) {
+      await initializeDateFormatting(language);
+      for (final countdown in PrayerCountdown.compute(
+        place: place,
+        settings: settings,
+        now: ref.read(clockProvider)(),
+      )) {
+        final prayer = prayerNameOn(l10n, countdown.prayer, countdown.day);
+        final iqama = countdown.iqama;
+        final before = countdown.before != null;
+        final toIqama = iqama == null
+            ? ''
+            : l10n.iqamaCountdownBody(clock(iqama));
+        activities.add(
+          PrayerActivity(
+            key: countdown.key,
+            start: countdown.start,
+            turn: countdown.turn,
+            end: countdown.end,
+            title: before
+                ? l10n.prayerSoonTitle(prayer)
+                : l10n.iqamaCountdownTitle(prayer),
+            line: before
+                ? l10n.prayerSoonCountdownBody(clock(countdown.adhan))
+                : toIqama,
+            afterTitle: !before
+                ? l10n.iqamaTitle(prayer)
+                : iqama == null
+                ? l10n.prayerAlertTitle(prayer)
+                : l10n.iqamaCountdownTitle(prayer),
+            afterLine: before ? toIqama : '',
+          ),
+        );
+      }
+    }
+    await ref
+        .read(prayerActivityPlatformProvider)
+        .plan(
+          activities,
+          rtl: language == 'ar',
+          arabicDigits:
+              language == 'ar' &&
+              (ref.read(settingsProvider).value?.appArabicDigits ?? true),
+        );
   }
 
   /// [notice] as Android shows it itself.

@@ -18,6 +18,7 @@ import '../../permissions/presentation/permission_watch.dart';
 import '../../settings/application/digits_provider.dart';
 import '../../reminders/presentation/notifications_off_notice.dart';
 import '../application/prayer_provider.dart';
+import '../data/prayer_activity_platform.dart';
 import '../domain/prayer_alerts.dart';
 import '../domain/prayer_times.dart';
 import 'prayer_labels.dart';
@@ -117,14 +118,23 @@ class _IqamaPageState extends ConsumerState<IqamaPage> {
                                   subtitle: l10n.iqamaSoundHint,
                                   icon: Icons.volume_up_outlined,
                                 ),
-                              // Android counts down in the notification itself.
+                              // In Android's notification, or an iPhone's Live
+                              // Activity.
                               if (settings.iqamaReminder &&
                                   ref.watch(prayerCountdownSupportedProvider))
                                 AppSwitchTile(
                                   value: settings.iqamaCountdown,
                                   onChanged: notifier.setIqamaCountdown,
                                   title: l10n.iqamaCountdownSwitch,
-                                  subtitle: l10n.iqamaCountdownHint,
+                                  subtitle: switch (ref
+                                      .watch(prayerActivitySupportProvider)
+                                      .value) {
+                                    PrayerActivitySupport.enabled =>
+                                      l10n.iqamaCountdownHintIos,
+                                    PrayerActivitySupport.disabled =>
+                                      l10n.prayerActivityOff,
+                                    _ => l10n.iqamaCountdownHint,
+                                  },
                                   icon: Icons.timer_outlined,
                                 ),
                             ],

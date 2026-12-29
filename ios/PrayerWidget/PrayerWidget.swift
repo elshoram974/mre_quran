@@ -644,9 +644,121 @@ private struct PrayerAlarmTimeLeft: View {
   }
 }
 
+/// What iOS keeps with each prayer count down. The app, which asks for it,
+/// declares the same type (`AppDelegate.swift`): the two must match.
+@available(iOS 16.1, *)
+struct PrayerCountdownAttributes: ActivityAttributes {
+  struct ContentState: Codable, Hashable {}
+
+  let key: String
+  let start: Date
+  let turn: Date
+  let end: Date
+  let title: String
+  let line: String
+  let afterTitle: String
+  let afterLine: String
+  let rtl: Bool
+  let arabicDigits: Bool
+}
+
+/// The time left to the adhan or the iqama, on the lock screen and in the
+/// Dynamic Island. It goes stale when the first count ends, which is when it
+/// turns to what comes after.
+@available(iOS 26.0, *)
+struct PrayerCountdownActivity: Widget {
+  var body: some WidgetConfiguration {
+    ActivityConfiguration(for: PrayerCountdownAttributes.self) { context in
+      let item = context.attributes
+      HStack(spacing: 12) {
+        Image(systemName: "timer").font(.title2).foregroundStyle(cardGold)
+        VStack(alignment: .leading, spacing: 2) {
+          CountdownTitle(item: item, stale: context.isStale).font(.headline)
+          CountdownLine(item: item, stale: context.isStale)
+            .font(.caption).foregroundStyle(cardCream.opacity(0.75))
+        }
+        Spacer(minLength: 0)
+        CountdownTime(item: item, stale: context.isStale)
+          .font(.title.weight(.semibold)).foregroundStyle(cardGold).frame(maxWidth: 110)
+      }
+      .padding()
+      .foregroundStyle(cardCream)
+      .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+      .environment(\.layoutDirection, item.rtl ? .rightToLeft : .leftToRight)
+      .activityBackgroundTint(cardNavy)
+      .activitySystemActionForegroundColor(cardCream)
+    } dynamicIsland: { context in
+      let item = context.attributes
+      let direction: LayoutDirection = item.rtl ? .rightToLeft : .leftToRight
+      return DynamicIsland {
+        DynamicIslandExpandedRegion(.leading) {
+          Image(systemName: "timer").foregroundStyle(cardGold)
+        }
+        DynamicIslandExpandedRegion(.center) {
+          CountdownTitle(item: item, stale: context.isStale)
+            .environment(\.layoutDirection, direction)
+        }
+        DynamicIslandExpandedRegion(.trailing) {
+          CountdownTime(item: item, stale: context.isStale)
+            .foregroundStyle(cardGold).frame(maxWidth: 72)
+        }
+        DynamicIslandExpandedRegion(.bottom) {
+          CountdownLine(item: item, stale: context.isStale)
+            .font(.caption).environment(\.layoutDirection, direction)
+        }
+      } compactLeading: {
+        Image(systemName: "timer").foregroundStyle(cardGold)
+      } compactTrailing: {
+        CountdownTime(item: item, stale: context.isStale)
+          .foregroundStyle(cardGold).frame(maxWidth: 52)
+      } minimal: {
+        Image(systemName: "timer").foregroundStyle(cardGold)
+      }
+    }
+  }
+}
+
+@available(iOS 26.0, *)
+private struct CountdownTitle: View {
+  let item: PrayerCountdownAttributes
+  let stale: Bool
+  var body: some View {
+    Text(verbatim: stale ? item.afterTitle : item.title).lineLimit(1).minimumScaleFactor(0.7)
+  }
+}
+
+@available(iOS 26.0, *)
+private struct CountdownLine: View {
+  let item: PrayerCountdownAttributes
+  let stale: Bool
+  var body: some View {
+    Text(verbatim: stale ? item.afterLine : item.line).lineLimit(1).minimumScaleFactor(0.7)
+  }
+}
+
+/// The time left, counted by iOS itself; nothing once there is none to count.
+@available(iOS 26.0, *)
+private struct CountdownTime: View {
+  let item: PrayerCountdownAttributes
+  let stale: Bool
+  var body: some View {
+    if !stale || item.end > item.turn {
+      Text(timerInterval: stale ? item.turn...item.end : item.start...item.turn, countsDown: true)
+        .monospacedDigit()
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+        .multilineTextAlignment(.center)
+        .environment(\.locale, widgetLocale(rtl: item.rtl, arabicDigits: item.arabicDigits))
+    }
+  }
+}
+
 @main struct PrayerWidgetBundle: WidgetBundle {
   var body: some Widget {
     PrayerWidget(); PrayerCardWidget(); PrayerScheduleWidget(); SuggestedDhikrWidget(); TasbihWidget()
-    if #available(iOS 26.0, *) { PrayerAlarmActivity() }
+    if #available(iOS 26.0, *) {
+      PrayerAlarmActivity()
+      PrayerCountdownActivity()
+    }
   }
 }

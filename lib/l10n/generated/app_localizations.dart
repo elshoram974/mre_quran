@@ -6885,6 +6885,24 @@ abstract class AppLocalizations {
   /// **'From the adhan, a silent notification shows the time left to the iqama, to the second, and goes by itself then.'**
   String get iqamaCountdownHint;
 
+  /// No description provided for @prayerSoonCountdownHintIos.
+  ///
+  /// In en, this message translates to:
+  /// **'A countdown to the adhan on the lock screen (and in the Dynamic Island), with the reminder. It comes if the app was opened in the two days before.'**
+  String get prayerSoonCountdownHintIos;
+
+  /// No description provided for @iqamaCountdownHintIos.
+  ///
+  /// In en, this message translates to:
+  /// **'From the adhan, the time left to the iqama shows on the lock screen (and in the Dynamic Island). It comes if the app was opened in the two days before.'**
+  String get iqamaCountdownHintIos;
+
+  /// No description provided for @prayerActivityOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Live Activities are off for this app in the iPhone’s settings. Turn them on to see the countdown.'**
+  String get prayerActivityOff;
+
   /// No description provided for @iqamaCountdownTitle.
   ///
   /// In en, this message translates to:

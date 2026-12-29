@@ -4123,6 +4123,18 @@ class AppLocalizationsAr extends AppLocalizations {
       'من وقت الأذان يظهر إشعار صامت فيه الوقت الباقي على الإقامة بالثواني، ويختفي وحده عندها.';
 
   @override
+  String get prayerSoonCountdownHintIos =>
+      'يظهر على شاشة القفل (وفي الجزيرة العلوية) عدّاد للوقت الباقي حتى الأذان، مع إشعار التذكير. يظهر إن كنت فتحت التطبيق خلال اليومين السابقين.';
+
+  @override
+  String get iqamaCountdownHintIos =>
+      'من وقت الأذان يظهر على شاشة القفل (وفي الجزيرة العلوية) الوقت الباقي على الإقامة. يظهر إن كنت فتحت التطبيق خلال اليومين السابقين.';
+
+  @override
+  String get prayerActivityOff =>
+      '«الأنشطة المباشرة» متوقفة لهذا التطبيق في إعدادات الآيفون. شغّلها ليظهر العدّاد.';
+
+  @override
   String iqamaCountdownTitle(String prayer) {
     return 'إقامة صلاة $prayer';
   }

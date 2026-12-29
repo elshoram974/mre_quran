@@ -2804,6 +2804,9 @@
   "iqamaSoundHint": "Turn it off for a silent notice.",
   "iqamaCountdownSwitch": "Count down to the iqama",
   "iqamaCountdownHint": "From the adhan, a silent notification shows the time left to the iqama, to the second, and goes by itself then.",
+  "prayerSoonCountdownHintIos": "A countdown to the adhan on the lock screen (and in the Dynamic Island), with the reminder. It comes if the app was opened in the two days before.",
+  "iqamaCountdownHintIos": "From the adhan, the time left to the iqama shows on the lock screen (and in the Dynamic Island). It comes if the app was opened in the two days before.",
+  "prayerActivityOff": "Live Activities are off for this app in the iPhone’s settings. Turn them on to see the countdown.",
   "iqamaCountdownTitle": "The iqama of {prayer}",
   "@iqamaCountdownTitle": {
     "placeholders": {

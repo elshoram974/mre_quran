@@ -20,6 +20,7 @@ import 'features/occasions/application/occasions_provider.dart';
 import 'features/prayer/application/prayer_alarms_provider.dart';
 import 'features/prayer/application/prayer_provider.dart';
 import 'features/prayer/data/location_source.dart';
+import 'features/prayer/data/prayer_activity_platform.dart';
 import 'features/prayer/data/prayer_soon_platform.dart';
 import 'features/prayer/domain/prayer_alerts.dart';
 import 'features/prayer/domain/prayer_times.dart';
@@ -55,6 +56,9 @@ Future<void> backgroundReplan() async {
       reminderSchedulerProvider.overrideWithValue(scheduler),
       // Plans here whatever it holds, and notes it, so the app need not again.
       planGateProvider.overrideWithValue(SavedPlanGate.forDevice(scheduler)),
+      prayerActivityPlatformProvider.overrideWithValue(
+        const ChannelPrayerActivityPlatform(),
+      ),
       prayerSoonPlatformProvider.overrideWithValue(
         const ChannelPrayerSoonPlatform(),
       ),

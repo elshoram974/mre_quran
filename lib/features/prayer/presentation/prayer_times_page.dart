@@ -27,6 +27,7 @@ import '../../../core/widgets/empty_state.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/exact_alarms_provider.dart';
 import '../application/prayer_provider.dart';
+import '../data/prayer_activity_platform.dart';
 import '../domain/eid.dart';
 import '../domain/prayer_alerts.dart';
 import '../domain/prayer_times.dart';
@@ -572,14 +573,22 @@ class _Content extends ConsumerWidget {
                       subtitle: l10n.prayerSoonSoundHint,
                       icon: Icons.volume_up_outlined,
                     ),
-                  // Android counts down in the notification itself.
+                  // In Android's notification, or an iPhone's Live Activity.
                   if (settings.beforeReminder &&
                       ref.watch(prayerCountdownSupportedProvider))
                     AppSwitchTile(
                       value: settings.beforeCountdown,
                       onChanged: notifier.setBeforeCountdown,
                       title: l10n.prayerSoonCountdownSwitch,
-                      subtitle: l10n.prayerSoonCountdownHint,
+                      subtitle: switch (ref
+                          .watch(prayerActivitySupportProvider)
+                          .value) {
+                        PrayerActivitySupport.enabled =>
+                          l10n.prayerSoonCountdownHintIos,
+                        PrayerActivitySupport.disabled =>
+                          l10n.prayerActivityOff,
+                        _ => l10n.prayerSoonCountdownHint,
+                      },
                       icon: Icons.timer_outlined,
                     ),
                 ],

@@ -28,6 +28,7 @@ import 'core/theme/app_tokens.dart';
 import 'features/adhan/data/ios_adhan_sounds.dart';
 import 'firebase_options.dart';
 import 'features/prayer/application/prayer_provider.dart';
+import 'features/prayer/data/prayer_activity_platform.dart';
 import 'features/prayer/data/prayer_soon_platform.dart';
 import 'features/privacy/application/consent_gate.dart';
 import 'features/privacy/data/consent_repository.dart';
@@ -235,6 +236,9 @@ Future<void> _start(
           reminderSchedulerProvider.overrideWithValue(notices),
           // What has not changed since it was planned is not planned again.
           planGateProvider.overrideWithValue(SavedPlanGate.forDevice(notices)),
+          prayerActivityPlatformProvider.overrideWithValue(
+            const ChannelPrayerActivityPlatform(),
+          ),
           prayerSoonPlatformProvider.overrideWithValue(
             const ChannelPrayerSoonPlatform(),
           ),
