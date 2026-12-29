@@ -2534,6 +2534,23 @@ void main() {
       expect(current().item!.ayahRef, const AyahRef(3, 5));
     });
 
+    test('one that fails to load is left, and no ayah is deleted', () async {
+      build(playlists: [apart]);
+      // Nothing is loaded ahead, so it is loaded when its turn comes.
+      engine.appendError = StateError('not now');
+      await controller().playPlaylist('p1');
+      await _pump();
+      engine.failWhen = (source) =>
+          source is FileRecitationSource && source.path == said();
+      engine.appendError = null;
+      engine.finish();
+      await _pump();
+      expect(current().error, isNull);
+      expect(current().item!.ayahRef, const AyahRef(3, 5));
+      expect(current().istiadhaPlaying, isFalse);
+      expect(store.deleted, isEmpty);
+    });
+
     test('with no file to be had, the passage follows at once', () async {
       build(playlists: [apart]);
       separators.missing = true;

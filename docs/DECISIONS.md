@@ -4477,6 +4477,8 @@ The owner's requests.
   not offered for a single passage. The passages are shuffled, never the ayahs inside one.
 - **A break** (`isBreak`): what is heard next is not what comes next in the Mushaf. The next ayah, the next surah from
   its first ayah, the other half of an ayah, and the same ayah again are not breaks. A change of reciter alone is not.
+  A reading that counts otherwise is compared by the Hafs ayahs its own ayah says (`VoiceUnits`), so Warsh's joined
+  ayahs are no break; a test goes through the whole Mushaf for each such voice.
 - **What is said:** at each break reached by listening on (playlists, and the heard parts of a surah), the isti'adha,
   then the basmala where the passage opens a surah, then the ayah. Not at the first passage, not when the person
   presses next or picks a passage, not in lessons. A list that starts over says it too, unless it is one unbroken

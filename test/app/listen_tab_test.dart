@@ -58,6 +58,7 @@ import '../helpers/memory_reading_position_repository.dart';
 import '../helpers/memory_recitation_prefs_repository.dart';
 import '../helpers/memory_settings_repository.dart';
 import '../helpers/prayer_alarm_fixtures.dart';
+import '../helpers/fake_istiadha_store.dart';
 
 class _App {
   _App(this.container, this.lastTab, this.engine);
@@ -129,6 +130,7 @@ Future<_App> _pump(
           ]),
         ]),
       ),
+      istiadhaStoreProvider.overrideWithValue(FakeIstiadhaStore()),
       recitationEngineProvider.overrideWithValue(engine),
       ayahAudioStoreProvider.overrideWithValue(FakeAyahAudioStore()),
       recitationHandlerProvider.overrideWith(

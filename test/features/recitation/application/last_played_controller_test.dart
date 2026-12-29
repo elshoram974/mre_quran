@@ -23,6 +23,7 @@ import '../../../helpers/fake_quran_metadata_source.dart';
 import '../../../helpers/fake_recitation_engine.dart';
 import '../../../helpers/memory_last_played_repository.dart';
 import '../../../helpers/memory_recitation_prefs_repository.dart';
+import '../../../helpers/fake_istiadha_store.dart';
 
 Future<void> _pump() async {
   for (var i = 0; i < 8; i++) {
@@ -48,6 +49,7 @@ void main() {
     now = DateTime(2026);
     container = ProviderContainer(
       overrides: [
+        istiadhaStoreProvider.overrideWithValue(FakeIstiadhaStore()),
         recitationEngineProvider.overrideWithValue(engine),
         durationTableProvider.overrideWith((ref, _) => null),
         ayahAudioStoreProvider.overrideWithValue(store),

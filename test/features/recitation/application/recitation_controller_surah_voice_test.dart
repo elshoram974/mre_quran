@@ -34,6 +34,7 @@ import '../../../helpers/fake_recitation_engine.dart';
 import '../../../helpers/memory_last_played_repository.dart';
 import '../../../helpers/memory_playlists_repository.dart';
 import '../../../helpers/memory_recitation_prefs_repository.dart';
+import '../../../helpers/fake_istiadha_store.dart';
 
 Future<void> _pump() async {
   for (var i = 0; i < 8; i++) {
@@ -85,6 +86,7 @@ void main() {
     final handler = RecitationHandler();
     container = ProviderContainer(
       overrides: [
+        istiadhaStoreProvider.overrideWithValue(FakeIstiadhaStore()),
         recitationEngineProvider.overrideWithValue(realEngine ?? engine),
         durationTableProvider.overrideWith((ref, _) => table),
         ayahAudioStoreProvider.overrideWithValue(store),

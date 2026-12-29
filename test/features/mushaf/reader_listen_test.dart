@@ -54,6 +54,7 @@ import '../../helpers/memory_recitation_prefs_repository.dart';
 import '../../helpers/memory_settings_repository.dart';
 import '../../helpers/no_hints_repository.dart';
 import '../../helpers/quran_fonts.dart';
+import '../../helpers/fake_istiadha_store.dart';
 
 /// Every layer of the reader that sees a recitation, with the player faked.
 class _Rig {
@@ -129,6 +130,7 @@ Future<_Rig> _pump(
             readerPageLayout: layout,
           ),
       ),
+      istiadhaStoreProvider.overrideWithValue(FakeIstiadhaStore()),
       recitationEngineProvider.overrideWithValue(engine),
       ayahAudioStoreProvider.overrideWithValue(FakeAyahAudioStore()),
       recitationHandlerProvider.overrideWith(
@@ -719,6 +721,7 @@ void main() {
           FakeQuranMetadataSource(),
         ),
         quranTextSourceProvider.overrideWithValue(FakeQuranTextSource()),
+        istiadhaStoreProvider.overrideWithValue(FakeIstiadhaStore()),
         recitationEngineProvider.overrideWithValue(engine),
         ayahAudioStoreProvider.overrideWithValue(FakeAyahAudioStore()),
         recitationHandlerProvider.overrideWith(

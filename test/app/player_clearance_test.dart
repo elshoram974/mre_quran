@@ -65,6 +65,7 @@ import '../helpers/memory_settings_repository.dart';
 import '../helpers/mosque_fixtures.dart';
 import '../helpers/no_hints_repository.dart';
 import '../helpers/prayer_alarm_fixtures.dart';
+import '../helpers/fake_istiadha_store.dart';
 
 // Every page that carries the mini player: its last content must scroll fully
 // above the player, and a snack bar must show above it too.
@@ -214,6 +215,7 @@ Future<void> _run(
       homeWidgetsPlatformProvider.overrideWithValue(
         FakeHomeWidgets(pinnable: true),
       ),
+      istiadhaStoreProvider.overrideWithValue(FakeIstiadhaStore()),
       recitationEngineProvider.overrideWithValue(FakeRecitationEngine()),
       ayahAudioStoreProvider.overrideWithValue(FakeAyahAudioStore()),
       downloadsRepositoryProvider.overrideWithValue(

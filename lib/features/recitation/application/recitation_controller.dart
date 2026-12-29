@@ -1139,7 +1139,8 @@ class RecitationController extends Notifier<RecitationState>
     final queue = state.queue;
     if (metadata == null || queue.lesson) return;
     final items = queue.items;
-    if (!hasBreak(items, (s) => metadata.surahs[s - 1].ayahCount)) return;
+    int ayahCount(int surah) => metadata.surahs[surah - 1].ayahCount;
+    if (!hasBreak(items, ayahCount, unitsOf: _unitsOf)) return;
     await ref.read(istiadhaStoreProvider).prefetch({
       for (final item in items) item.reciter,
     });
@@ -2328,8 +2329,12 @@ class RecitationController extends Notifier<RecitationState>
     if (metadata == null || queue.lesson || next.item == from) return next;
     int ayahCount(int surah) => metadata.surahs[surah - 1].ayahCount;
     final items = queue.items;
-    if (!isBreak(items[from], items[next.item], ayahCount)) return next;
-    if (next.item < from && !hasBreak(items, ayahCount)) return next;
+    if (!isBreak(items[from], items[next.item], ayahCount, unitsOf: _unitsOf)) {
+      return next;
+    }
+    if (next.item < from && !hasBreak(items, ayahCount, unitsOf: _unitsOf)) {
+      return next;
+    }
     return _Slot(next.item, 0, istiadha: true, lap: next.lap);
   }
 
@@ -2990,6 +2995,12 @@ class RecitationController extends Notifier<RecitationState>
   }) async {
     final engine = _engine;
     if (engine == null || _stale(generation)) return;
+    if (failed.istiadha) {
+      // Never made up for as the ayah would be: the passage is heard.
+      final opening = _first(failed.item, 0, failed.lap);
+      await _startAt(opening, generation, autoplay: autoplay);
+      return;
+    }
     _loading = generation;
     try {
       final item = state.queue.items[failed.item];
@@ -3034,7 +3045,11 @@ class RecitationController extends Notifier<RecitationState>
         if (await _resolver.isSaved(state.queue.items[i])) {
           if (_stale(generation)) return;
           _loading = null;
-          await _startAt(_first(i), generation, autoplay: autoplay);
+          // What was last heard is what came before the one that failed.
+          final next = failed.item == 0
+              ? _first(i)
+              : _entering(failed.item - 1, _first(i));
+          await _startAt(next, generation, autoplay: autoplay);
           return;
         }
       }
