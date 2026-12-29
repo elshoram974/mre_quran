@@ -110,6 +110,9 @@ class FakeVideoExporter implements VideoExporter {
   /// What was saved to the phone, by name.
   final List<String> saved = [];
 
+  /// Where a save goes.
+  SavedPlace? place = SavedPlace.downloads;
+
   @override
   Future<VideoState?> videoState() async => state;
 
@@ -120,9 +123,9 @@ class FakeVideoExporter implements VideoExporter {
   Future<void> seekVideo(int ms) async => seeks.add(ms);
 
   @override
-  Future<bool> saveToPhone(String path, String name) async {
+  Future<SavedPlace?> saveToPhone(String path, String name) async {
     saved.add(name);
-    return true;
+    return place;
   }
 
   @override

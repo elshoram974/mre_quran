@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mre_quran/features/ayah_video/data/video_exporter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mre_quran/features/ayah_video/application/ayah_video_providers.dart';
 import 'package:mre_quran/features/ayah_video/application/video_favourites.dart';
@@ -61,6 +62,9 @@ void main() {
       // The same video is not made twice.
       expect(app.exporter.jobs, hasLength(1));
       expect(app.exporter.saved, hasLength(2));
+      // What was said goes before the pages below it are pressed.
+      await tester.pump(const Duration(seconds: 10));
+      await app.settle();
 
       final made = app.container.read(madeVideosProvider).value!;
       await press(find.text(locale == 'ar' ? 'الآيات' : 'Ayahs'));
@@ -77,6 +81,27 @@ void main() {
       );
       await press(find.byIcon(Icons.download_outlined));
       expect(app.exporter.saved, hasLength(3));
+      // Where it went is what is said.
+      expect(
+        find.text(
+          locale == 'ar'
+              ? 'حُفظ الفيديو في «التنزيلات»'
+              : 'The video was saved to Downloads',
+        ),
+        findsOneWidget,
+      );
+      await tester.pump(const Duration(seconds: 10));
+      await app.settle();
+      app.exporter.place = SavedPlace.phone;
+      await press(find.byIcon(Icons.download_outlined));
+      expect(
+        find.text(
+          locale == 'ar'
+              ? 'حُفظ الفيديو في هاتفك'
+              : 'The video was saved to your phone',
+        ),
+        findsOneWidget,
+      );
       await tester.pump(const Duration(seconds: 10));
       await app.settle();
       await press(find.byIcon(Icons.delete_outline));

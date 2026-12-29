@@ -10933,6 +10933,12 @@ abstract class AppLocalizations {
   /// **'The video was saved to your phone'**
   String get videoSavedToPhone;
 
+  /// No description provided for @videoSavedToDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'The video was saved to Downloads'**
+  String get videoSavedToDownloads;
+
   /// No description provided for @videoSaveFailed.
   ///
   /// In en, this message translates to:

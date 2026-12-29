@@ -1,7 +1,9 @@
 import 'dart:async';
-import 'dart:typed_data';
+import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../../../core/config/app_config.dart';
 import '../domain/video_filter.dart';
@@ -81,6 +83,33 @@ typedef VideoJob = ({
 /// to be turned [turns] quarters of a circle to stand upright.
 typedef VideoLoop = ({int texture, double width, double height, int turns});
 
+/// Where a saved video went.
+enum SavedPlace {
+  /// The phone's Downloads folder.
+  downloads,
+
+  /// Where the phone's own code keeps videos, or where the person picked.
+  phone,
+}
+
+/// The phone's Download folder, for an app installed before its own code saved
+/// there and brought here by a patch: Android 11 and later lets it put a new
+/// file there by its path, with no permission. Null on other systems.
+/// path_provider names only the app's own folders, so it is found from the
+/// outer one of those.
+Future<Directory?> publicDownloads() async {
+  if (defaultTargetPlatform != TargetPlatform.android) return null;
+  try {
+    final own = (await getExternalStorageDirectory())?.path;
+    final at = own?.indexOf('/Android/') ?? -1;
+    return at < 0 ? null : Directory('${own!.substring(0, at)}/Download');
+  } on MissingPluginException {
+    return null;
+  } on PlatformException {
+    return null;
+  }
+}
+
 /// How the making of a video ended without one.
 class VideoExportException implements Exception {
   /// Creates the exception. [cancelled] when the person stopped it.
@@ -146,9 +175,9 @@ abstract interface class VideoExporter {
   Future<void> seekVideo(int ms);
 
   /// Saves the video at [path] as [name] where the phone's other apps find
-  /// it; false when the person chose not to. Fails with a
-  /// [VideoExportException].
-  Future<bool> saveToPhone(String path, String name);
+  /// it, in Downloads where the phone allows, and says where; null when the
+  /// person chose not to. Fails with a [VideoExportException].
+  Future<SavedPlace?> saveToPhone(String path, String name);
 
   /// How long the film at [path] is, in milliseconds; null when the phone
   /// cannot play it.
@@ -161,8 +190,9 @@ abstract interface class VideoExporter {
 
 /// The phone's own video code (`AyahVideoChannel` in Kotlin and Swift).
 class PlatformVideoExporter implements VideoExporter {
-  /// Creates the exporter.
-  PlatformVideoExporter() {
+  /// Creates the exporter; [downloads] is the folder written into by a phone
+  /// whose own code cannot save there.
+  PlatformVideoExporter({this._downloads = publicDownloads}) {
     _channel.setMethodCallHandler((call) async {
       if (call.method == 'progress') {
         _onProgress?.call((call.arguments as int) / 100);
@@ -173,6 +203,8 @@ class PlatformVideoExporter implements VideoExporter {
   static const MethodChannel _channel = MethodChannel(
     'net.mrecode.mre_quran/ayah_video',
   );
+
+  final Future<Directory?> Function() _downloads;
 
   void Function(double progress)? _onProgress;
 
@@ -367,17 +399,49 @@ class PlatformVideoExporter implements VideoExporter {
       _channel.invokeMethod<void>('seekVideo', ms);
 
   @override
-  Future<bool> saveToPhone(String path, String name) async {
+  Future<SavedPlace?> saveToPhone(String path, String name) async {
+    final video = {
+      'path': path,
+      'name': name,
+      // The app's own folder there.
+      'folder': AppConfig.name,
+    };
     try {
-      return await _channel.invokeMethod<bool>('saveToPhone', {
-            'path': path,
-            'name': name,
-            // The gallery's folder.
-            'folder': AppConfig.name,
-          }) ??
-          false;
+      try {
+        final place = await _channel.invokeMethod<String>(
+          'saveToDownloads',
+          video,
+        );
+        return SavedPlace.values.asNameMap()[place];
+      } on MissingPluginException {
+        // An iPhone, or an Android install from before its code saved into
+        // Downloads.
+        if (await _download(path, name)) return SavedPlace.downloads;
+        final saved = await _channel.invokeMethod<bool>('saveToPhone', video);
+        return saved ?? false ? SavedPlace.phone : null;
+      }
     } on PlatformException catch (error) {
       throw VideoExportException('${error.message}');
+    }
+  }
+
+  /// Copies the video into Downloads; false where the phone refuses it
+  /// (Android 10 and older), with nothing left there.
+  Future<bool> _download(String path, String name) async {
+    final downloads = await _downloads();
+    if (downloads == null) return false;
+    final file = File('${downloads.path}/${AppConfig.name}/$name');
+    try {
+      await file.parent.create(recursive: true);
+      await File(path).copy(file.path);
+      return true;
+    } on FileSystemException {
+      try {
+        await file.delete();
+      } on FileSystemException {
+        // Nothing was made.
+      }
+      return false;
     }
   }
 

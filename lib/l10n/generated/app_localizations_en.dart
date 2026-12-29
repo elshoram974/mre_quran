@@ -6696,6 +6696,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get videoSavedToPhone => 'The video was saved to your phone';
 
   @override
+  String get videoSavedToDownloads => 'The video was saved to Downloads';
+
+  @override
   String get videoSaveFailed => 'The video could not be saved';
 
   @override

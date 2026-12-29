@@ -16,6 +16,7 @@ import '../../../core/widgets/app_action_strip.dart';
 import '../../../core/widgets/app_confirm_sheet.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
 import '../../../core/widgets/app_snack_bar.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../quran_index/application/quran_metadata_provider.dart';
 import '../../recitation/application/recitation_controller.dart';
 import '../../recitation/data/reciters_catalogue.dart';
@@ -32,6 +33,13 @@ import 'video_film.dart';
 import 'video_preview.dart' show VideoFullButton;
 import 'video_words.dart';
 
+/// What is said once a video is saved at [place].
+String videoSavedWords(AppLocalizations l10n, SavedPlace place) =>
+    switch (place) {
+      SavedPlace.downloads => l10n.videoSavedToDownloads,
+      SavedPlace.phone => l10n.videoSavedToPhone,
+    };
+
 /// Saves [video] where the phone's other apps find it, and says how it went.
 Future<void> saveVideoToPhone(
   BuildContext context,
@@ -43,10 +51,12 @@ Future<void> saveVideoToPhone(
   // Told apart by when it was made.
   final name = '${AppConfig.name} ${video.id}.mp4';
   try {
-    final saved = await ref
+    final place = await ref
         .read(videoExporterProvider)
         .saveToPhone(video.path, name);
-    if (saved) messenger?.showSnackBar(AppSnackBar(l10n.videoSavedToPhone));
+    if (place != null) {
+      messenger?.showSnackBar(AppSnackBar(videoSavedWords(l10n, place)));
+    }
   } on VideoExportException {
     messenger?.showSnackBar(AppSnackBar(l10n.videoSaveFailed));
   }
