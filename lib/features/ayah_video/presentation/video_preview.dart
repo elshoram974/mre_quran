@@ -633,6 +633,18 @@ class _VideoPreviewState extends ConsumerState<VideoPreview>
                         );
                       },
                     ),
+                    // The Mushaf's paper is the screen's own colour: its
+                    // edge says where the video ends.
+                    if (widget.scene is MushafScene)
+                      IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                              color: theme.colorScheme.outlineVariant,
+                            ),
+                          ),
+                        ),
+                      ),
                     // Out of the way of words moved to the top.
                     PositionedDirectional(
                       start: raised ? AppTokens.spaceSmall : null,

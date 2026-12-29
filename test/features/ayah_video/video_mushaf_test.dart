@@ -166,6 +166,44 @@ void main() {
     expect(fourth.time.endMs, job.totalMs);
   });
 
+  testWidgets('it plays on its page, the film behind given up', (tester) async {
+    final root = Directory.systemTemp.createTempSync('mushaf_pages');
+    addTearDown(() => root.deleteSync(recursive: true));
+    final app = await pumpAyahVideo(
+      tester,
+      range: const AyahRange(AyahRef(2, 14), AyahRef(2, 15)),
+      overrides: [_pages(root, FakePageServer())],
+    );
+    final editor = app.container.read(videoEditorProvider(app.start).notifier);
+    final film = app.design.scene;
+    app.exporter.textures = true;
+    editor.change((d) => d.copyWith(scene: _scene));
+    await app.settle();
+    editor.change((d) => d.copyWith(scene: film));
+    await app.until(() => app.exporter.loops.isNotEmpty);
+    final opened = app.exporter.loops.length;
+    editor.change((d) => d.copyWith(scene: _scene));
+    final share = find.byKey(const ValueKey('videoShare'));
+    await app.until(() => tester.widget<FilledButton>(share).onPressed != null);
+    expect(app.exporter.closed, contains(opened));
+    expect(app.exporter.loops, hasLength(opened));
+
+    await tester.tap(find.byKey(const ValueKey('videoPlay')));
+    await tester.pump();
+    app.sound.positionMs = 5000;
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(seconds: 1));
+    expect(app.sound.playing, isTrue);
+    expect(find.byKey(const ValueKey('videoLoading')), findsNothing);
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('videoAt'))).data,
+      '٠:٠٥',
+    );
+    expect(tester.takeException(), isNull);
+    await app.sound.pause();
+    await tester.pump();
+  });
+
   testWidgets('without the page no video is made, and it can be tried again', (
     tester,
   ) async {
