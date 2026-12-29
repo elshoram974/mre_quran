@@ -1,10 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_alerts.dart';
+import 'package:mre_quran/features/prayer_hadith/domain/prayer_hadith.dart';
+import 'package:mre_quran/features/prayer_hadith/data/prayer_hadith_source.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_countdowns.dart';
 import 'package:mre_quran/features/prayer/domain/prayer_times.dart';
 
 import '../../helpers/notice_phone.dart';
+import '../../helpers/prayer_hadith_fixtures.dart';
 import '../../helpers/prayer_soon_fixtures.dart';
 
 /// A Wednesday morning in Cairo, after Fajr's iqama and before Dhuhr.
@@ -28,6 +33,14 @@ List<PrayerCountdown> _compute(PrayerSettings settings, {DateTime? now}) =>
       now: now ?? _now,
       days: 3,
     );
+
+/// A hadith list that is read only when [done] completes.
+class _SlowHadith extends PrayerHadithSource {
+  final Completer<PrayerHadithBook> done = Completer();
+
+  @override
+  Future<PrayerHadithBook> load() => done.future;
+}
 
 void main() {
   group('the count downs', () {
@@ -121,6 +134,28 @@ void main() {
       await p.notifier.setBeforeCountdown(true);
       await p.settle();
       expect(p.activities.plans.last, isNotEmpty);
+    });
+
+    test('before anything slower, so a short visit is enough', () async {
+      final p = phone(TargetPlatform.iOS, _settings());
+      final hadith = _SlowHadith();
+      await p.start(hadith: hadith);
+      // The notices still wait for the hadith; the count downs do not.
+      expect(p.activities.plans, hasLength(1));
+      expect(p.activities.plans.single, isNotEmpty);
+      expect(p.plugin.once.keys.where(PrayerAlertPlan.owns), isEmpty);
+      hadith.done.complete(DiskPrayerHadithSource.book());
+      await p.settle();
+      expect(p.plugin.once.keys.where(PrayerAlertPlan.owns), isNotEmpty);
+      expect(p.activities.plans, hasLength(1));
+    });
+
+    test('their failure leaves the notices planned', () async {
+      final p = phone(TargetPlatform.iOS, _settings());
+      p.activities.fails = true;
+      await p.start();
+      expect(p.activities.plans, isEmpty);
+      expect(p.plugin.once.keys.where(PrayerAlertPlan.owns), isNotEmpty);
     });
 
     test('Android is not asked', () async {

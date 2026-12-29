@@ -4444,6 +4444,8 @@ The owner's requests.
 - **Only with the app on screen** may iOS be asked: Dart hands the next three days, the app keeps the list and asks
   for the soonest, up to ten and as many as iOS accepts, each time it is opened. The background re-plan only updates
   the list and ends what is over. So a count down comes only if the app was opened lately, and the hint says so.
+- **First:** a plan hands the count downs over before it reads or plans anything else, so a short visit is enough;
+  their failure never holds back the notices.
 - **Not ours to end:** with the app closed, the activity stays at 0:00 (or with «it is time») until iOS or the
   person removes it, or the app is opened.
 - **The start's alert is mandatory** on iOS; it is given a moment of silence as its sound, as the adhan's and

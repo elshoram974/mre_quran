@@ -999,6 +999,16 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
         } on Object catch (error) {
           AppLogger.debug('Settings unread for the plan: ${error.runtimeType}');
         }
+        if (!ref.mounted) return false;
+        // An iPhone's count downs first, before the slower reading and the
+        // notices: the app may be open only for a moment.
+        try {
+          await _planActivities(place, settings);
+        } on Object catch (error) {
+          // Never at the notices' cost.
+          AppLogger.debug('Count downs unplanned: ${error.runtimeType}');
+        }
+        if (!ref.mounted) return false;
         hadith = await _hadithBook(settings);
         if (!ref.mounted) return false;
       }
@@ -1258,8 +1268,6 @@ class PrayerNotifier extends AsyncNotifier<PrayerState> {
           ),
         };
       }
-
-      await _planActivities(place, settings);
 
       bool counts(PrayerAlert alert) =>
           countdown && alert.kind == PrayerAlertKind.beforePrayer;

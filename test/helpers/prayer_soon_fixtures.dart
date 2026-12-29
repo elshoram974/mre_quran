@@ -23,6 +23,9 @@ class FakePrayerActivityPlatform implements PrayerActivityPlatform {
   /// Every list handed over.
   final List<List<PrayerActivity>> plans = [];
 
+  /// Whether handing one over fails.
+  bool fails = false;
+
   @override
   Future<PrayerActivitySupport> support() async => answer;
 
@@ -31,7 +34,10 @@ class FakePrayerActivityPlatform implements PrayerActivityPlatform {
     List<PrayerActivity> activities, {
     required bool rtl,
     required bool arabicDigits,
-  }) async => plans.add(activities);
+  }) async {
+    if (fails) throw StateError('No count downs');
+    plans.add(activities);
+  }
 }
 
 /// Records the prayer notices the app hands to the platform.
