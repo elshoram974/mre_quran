@@ -3936,6 +3936,80 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reminderSave => 'حفظ التذكير';
 
   @override
+  String get reminderAtTimes => 'أوقات محددة';
+
+  @override
+  String get reminderEverySoOften => 'كل فترة';
+
+  @override
+  String get reminderEveryLabel => 'كل';
+
+  @override
+  String get reminderEvery30 => 'نصف ساعة';
+
+  @override
+  String get reminderEvery60 => 'ساعة';
+
+  @override
+  String get reminderEvery120 => 'ساعتين';
+
+  @override
+  String get reminderEvery180 => 'ثلاث ساعات';
+
+  @override
+  String get reminderFrom => 'من';
+
+  @override
+  String get reminderUntil => 'إلى';
+
+  @override
+  String reminderRepeatsCount(String count) {
+    return 'عدد المرات في اليوم: $count';
+  }
+
+  @override
+  String reminderProblemRepeats(String count) {
+    return 'كثير على الهاتف. قصّر المدة أو باعد بين المرات (الحد $count في اليوم).';
+  }
+
+  @override
+  String get reminderSoundLabel => 'صوت التذكير';
+
+  @override
+  String get reminderSoundPhone => 'صوت الهاتف';
+
+  @override
+  String get reminderSoundSpoken => 'قراءة النص';
+
+  @override
+  String get reminderSoundFile => 'ملف صوتي';
+
+  @override
+  String get reminderSpokenField => 'النص المنطوق';
+
+  @override
+  String get reminderSpokenHint => 'شكّل الكلمات إن نُطقت خطأ.';
+
+  @override
+  String get reminderListen => 'استمع';
+
+  @override
+  String get reminderPickFile => 'اختر صوتًا من الهاتف';
+
+  @override
+  String get reminderSoundNoVoice =>
+      'ليس في هاتفك صوت عربي للقراءة. اختر ملفًا صوتيًا بدلًا منه.';
+
+  @override
+  String get reminderSoundFailed => 'تعذّر تجهيز الصوت. جرّب غيره.';
+
+  @override
+  String get reminderSoundMissing => 'اختر الصوت أولًا.';
+
+  @override
+  String get reminderSoundIphoneLimit => 'يشغّل الآيفون أول ٣٠ ثانية فقط.';
+
+  @override
   String get reminderDelete => 'حذف التذكير';
 
   @override

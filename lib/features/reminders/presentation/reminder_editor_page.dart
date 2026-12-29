@@ -22,7 +22,10 @@ import '../../prayer/domain/prayer_times.dart';
 import '../../settings/application/digits_provider.dart';
 import '../application/custom_reminders_provider.dart';
 import '../domain/custom_reminder.dart';
+import '../domain/reminder_voice.dart';
 import 'reminder_labels.dart';
+import 'reminder_repeat_editor.dart';
+import 'reminder_voice_editor.dart';
 import 'reminder_timing_editor.dart';
 
 /// The form to make a reminder or change one: its words, how often it comes,
@@ -88,6 +91,10 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
   late List<int> _times;
   DailyPrayer? _prayer;
   late int _offset;
+  late int _every;
+  late int _until;
+  ReminderVoice? _voice;
+  final GlobalKey<ReminderVoiceEditorState> _sound = GlobalKey();
   late final String _id;
   static const ReminderAnchor _firstPrayer = (
     prayer: DailyPrayer.fajr,
@@ -98,6 +105,10 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
 
   /// The time a new reminder starts with: nine in the morning.
   static const int _defaultTime = 9 * 60;
+
+  /// Where coming again and again starts and ends, until the person says.
+  static const int _defaultFrom = 8 * 60;
+  static const int _defaultUntil = 22 * 60;
 
   @override
   void initState() {
@@ -112,6 +123,9 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
     _times = [...?initial?.times];
     _prayer = initial?.prayer;
     _offset = initial?.offset ?? 0;
+    _every = initial?.every ?? 0;
+    _until = _every > 0 ? initial!.until : _defaultUntil;
+    _voice = initial?.voice;
     if (initial == null) _times = [_defaultTime];
   }
 
@@ -132,6 +146,9 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
     times: _times,
     prayer: _prayer,
     offset: _offset,
+    every: _every,
+    until: _until,
+    voice: _voice,
     enabled: widget.initial?.enabled ?? true,
   ).normalized();
 
@@ -160,13 +177,23 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
   }
 
   Future<void> _save() async {
-    final draft = _draft;
-    if (draft.problem != null) {
+    if (_draft.problem != null) {
       setState(() => _tried = true);
       return;
     }
     setState(() => _saving = true);
-    final result = await ref.read(customRemindersProvider.notifier).save(draft);
+    // Its sound is made now: a reminder is saved with one that plays.
+    if (_sound.currentState case final sound?) {
+      final ready = await sound.ready();
+      if (!mounted) return;
+      if (!ready) {
+        setState(() => _saving = false);
+        return;
+      }
+    }
+    final result = await ref
+        .read(customRemindersProvider.notifier)
+        .save(_draft);
     if (!mounted) return;
     if (result == ReminderSaveResult.refused) {
       setState(() {
@@ -207,6 +234,9 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
       ),
       ReminderProblem.tooManyMoments => l10n.reminderProblemMoments(
         digits(CustomReminder.maxSlots),
+      ),
+      ReminderProblem.tooManyRepeats => l10n.reminderProblemRepeats(
+        digits(CustomReminder.maxRepeats),
       ),
     };
   }
@@ -313,7 +343,35 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
           ),
           const SizedBox(height: 8),
         ],
-        if (_prayer == null) ...[
+        if (_prayer == null && _repeat == ReminderRepeat.daily) ...[
+          AppSegmentedControl<bool>(
+            segments: {
+              false: l10n.reminderAtTimes,
+              true: l10n.reminderEverySoOften,
+            },
+            value: _every > 0,
+            onChanged: (again) => setState(() {
+              _every = again ? 60 : 0;
+              if (again) _times = [_defaultFrom];
+            }),
+          ),
+          const SizedBox(height: 16),
+        ],
+        if (_prayer == null &&
+            _every > 0 &&
+            _repeat == ReminderRepeat.daily) ...[
+          ReminderRepeatEditor(
+            every: _every,
+            from: _times.firstOrNull ?? _defaultFrom,
+            until: _until,
+            count: draft.slots.length,
+            onChanged: (every, from, until) => setState(() {
+              _every = every;
+              _times = [from];
+              _until = until;
+            }),
+          ),
+        ] else if (_prayer == null) ...[
           AppSectionHeader(
             title: l10n.reminderTimesLabel,
             subtitle: l10n.reminderTimesHint,
@@ -359,6 +417,12 @@ class _EditorFormState extends ConsumerState<_EditorForm> {
               icon: Icons.info_outline,
             ),
         ],
+        ReminderVoiceEditor(
+          key: _sound,
+          initial: widget.initial?.voice,
+          title: _title.text.trim(),
+          onChanged: (voice) => setState(() => _voice = voice),
+        ),
         const SizedBox(height: 24),
         if (next != null)
           AppNotice(

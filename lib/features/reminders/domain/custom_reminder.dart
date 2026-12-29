@@ -4,6 +4,7 @@ import '../../adhkar/domain/adhkar_reminder_plan.dart';
 import '../../adhkar/domain/reminder_setting.dart';
 import '../../prayer/domain/prayer_times.dart';
 import '../../prayer/domain/prayer_tuning.dart';
+import 'reminder_voice.dart';
 
 /// How often a reminder the person made comes.
 enum ReminderRepeat {
@@ -48,7 +49,10 @@ class ReminderSlot {
 /// and may come at several times of the day. A daily or weekly one may instead
 /// follow a prayer: [offset] minutes from its time ([prayer]), planned from the
 /// prayer times of the person's place; [times] are then the fixed times it
-/// falls back on while no place is known.
+/// falls back on while no place is known. A daily one may instead come again
+/// and again, [every] so many minutes from the first of [times] to [until].
+///
+/// It may be heard as a [voice] of its own.
 @immutable
 class CustomReminder {
   /// Creates a reminder. Prefer [normalized] for what the person typed.
@@ -63,6 +67,9 @@ class CustomReminder {
     this.prayer,
     this.offset = 0,
     this.enabled = true,
+    this.every = 0,
+    this.until = 0,
+    this.voice,
   });
 
   /// Reads a reminder saved by [toJson]. Returns null for anything unreadable
@@ -104,6 +111,9 @@ class CustomReminder {
           .firstOrNull,
       offset: json['o'] is int ? json['o']! as int : 0,
       enabled: json['on'] != false,
+      every: json['every'] is int ? json['every']! as int : 0,
+      until: json['until'] is int ? json['until']! as int : 0,
+      voice: ReminderVoice.tryFromJson(json['voice']),
     ).normalized();
     return reminder.problem == null ? reminder : null;
   }
@@ -117,6 +127,13 @@ class CustomReminder {
 
   /// The most moments one reminder may have: its times, over its days.
   static const int maxSlots = 14;
+
+  /// The most moments of one that comes [every] so often. Each is one of the
+  /// 64 an iPhone holds.
+  static const int maxRepeats = 36;
+
+  /// How often one may come again, in minutes.
+  static const List<int> intervals = [30, 60, 120, 180];
 
   /// The longest title.
   static const int maxTitle = 60;
@@ -160,6 +177,16 @@ class CustomReminder {
   /// Whether it comes.
   final bool enabled;
 
+  /// The minutes between one coming and the next, or 0 to come at [times].
+  final int every;
+
+  /// The last minute of the day it may come again at, after midnight when it
+  /// is earlier than the first.
+  final int until;
+
+  /// What it is heard as, or null for the phone's notification sound.
+  final ReminderVoice? voice;
+
   /// A copy cleaned of what a form lets through: texts trimmed and cut to
   /// their length, times sorted and without repeats, days in range.
   CustomReminder normalized() {
@@ -170,6 +197,11 @@ class CustomReminder {
           : trimmed.substring(0, length).trimRight();
     }
 
+    // Only a daily one at fixed times comes again and again, from one time.
+    final repeating =
+        every > 0 && repeat == ReminderRepeat.daily && prayer == null;
+    final sorted = {...times}.where((time) => time >= 0 && time < 1440).toList()
+      ..sort();
     return CustomReminder(
       id: id,
       title: clip(title, maxTitle),
@@ -186,9 +218,14 @@ class CustomReminder {
         -ReminderSetting.maxOffset,
         ReminderSetting.maxOffset,
       ),
-      times: ({...times}.where((time) => time >= 0 && time < 1440).toList()
-        ..sort()),
+      // The first given is where it starts from, not the earliest of them.
+      times: repeating
+          ? times.where((time) => time >= 0 && time < 1440).take(1).toList()
+          : sorted,
       enabled: enabled,
+      every: repeating ? every : 0,
+      until: repeating ? until.clamp(0, 1439) : 0,
+      voice: voice,
     );
   }
 
@@ -199,6 +236,9 @@ class CustomReminder {
     if (times.length > maxTimes) return ReminderProblem.tooManyTimes;
     if (repeat == ReminderRepeat.weekly && weekdays.isEmpty) {
       return ReminderProblem.noDay;
+    }
+    if (every > 0) {
+      return slots.length > maxRepeats ? ReminderProblem.tooManyRepeats : null;
     }
     if (slots.length > maxSlots) return ReminderProblem.tooManyMoments;
     return null;
@@ -240,10 +280,19 @@ class CustomReminder {
     ];
   }
 
+  /// The times of day of one that comes [every] so often: from the first of
+  /// [times] to [until], over midnight when that is earlier.
+  List<int> get _repeats {
+    final from = times.first;
+    final span = (until - from) % 1440;
+    return [for (var at = 0; at <= span; at += every) (from + at) % 1440];
+  }
+
   /// Every moment it comes at, which the system is given one by one.
   List<ReminderSlot> get slots => switch (repeat) {
     ReminderRepeat.daily => [
-      for (final time in times) ReminderSlot(minutes: time),
+      for (final time in every > 0 && times.isNotEmpty ? _repeats : times)
+        ReminderSlot(minutes: time),
     ],
     ReminderRepeat.weekly => [
       for (final day in (weekdays.toList()..sort()))
@@ -305,6 +354,9 @@ class CustomReminder {
     DailyPrayer? prayer,
     int? offset,
     bool? enabled,
+    int? every,
+    int? until,
+    ReminderVoice? voice,
   }) => CustomReminder(
     id: id,
     title: title ?? this.title,
@@ -316,6 +368,9 @@ class CustomReminder {
     prayer: prayer ?? this.prayer,
     offset: offset ?? this.offset,
     enabled: enabled ?? this.enabled,
+    every: every ?? this.every,
+    until: until ?? this.until,
+    voice: voice ?? this.voice,
   );
 
   /// Compact form for storage.
@@ -328,6 +383,8 @@ class CustomReminder {
     if (repeat == ReminderRepeat.monthly) 'day': dayOfMonth,
     'times': times,
     if (prayer != null) ...{'p': prayer!.name, 'o': offset},
+    if (every > 0) ...{'every': every, 'until': until},
+    if (voice != null) 'voice': voice!.toJson(),
     'on': enabled,
   };
 }
@@ -348,6 +405,9 @@ enum ReminderProblem {
 
   /// Its times over its days come to more moments than are allowed.
   tooManyMoments,
+
+  /// Coming so often for so long is more than a phone holds.
+  tooManyRepeats,
 }
 
 /// Reads the saved reminders, skipping any that cannot be read.

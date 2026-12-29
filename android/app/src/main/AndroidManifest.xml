@@ -322,6 +322,11 @@
         <!-- Google Play services: Google's maps need it; without it the app
              draws OpenStreetMap's map (MapServices.kt). -->
         <package android:name="com.google.android.gms" />
+        <!-- The phone's speech engine, which reads a reminder's words into its
+             sound (ReminderVoiceChannel.kt). -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
         <!-- The map apps a place can be opened in (geo:), Petal Maps among
              them on a phone without Google's apps. -->
         <intent>

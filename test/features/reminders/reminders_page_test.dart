@@ -404,6 +404,11 @@ void main() {
       await tester.tap(find.text('الدواء'));
       await tester.pumpAndSettle();
       final delete = find.text('حذف التذكير');
+      await tester.scrollUntilVisible(
+        delete,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.ensureVisible(delete);
       await tester.pumpAndSettle();
       await tester.tap(delete);

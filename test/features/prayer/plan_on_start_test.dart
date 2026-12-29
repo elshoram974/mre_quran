@@ -44,6 +44,7 @@ class _Phone extends FakeReminderScheduler {
     int? dayOfMonth,
     ReminderChannel channel = ReminderChannel.adhkar,
     String? settingsLabel,
+    String? voice,
   }) async => calls++;
 
   @override
@@ -59,6 +60,7 @@ class _Phone extends FakeReminderScheduler {
     String? iosSound,
     bool silent = false,
     String? settingsLabel,
+    String? voice,
   }) async => calls++;
 
   @override

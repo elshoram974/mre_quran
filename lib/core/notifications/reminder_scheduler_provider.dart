@@ -48,6 +48,7 @@ class _NoopReminderScheduler implements ReminderScheduler {
     int? dayOfMonth,
     ReminderChannel channel = ReminderChannel.adhkar,
     String? settingsLabel,
+    String? voice,
   }) async {}
 
   @override
@@ -69,6 +70,7 @@ class _NoopReminderScheduler implements ReminderScheduler {
     String? iosSound,
     bool silent = false,
     String? settingsLabel,
+    String? voice,
   }) async {}
 
   @override

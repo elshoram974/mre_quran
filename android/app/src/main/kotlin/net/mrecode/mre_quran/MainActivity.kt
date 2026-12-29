@@ -24,6 +24,7 @@ class MainActivity : AudioServiceActivity() {
     private var countSounds: CountSounds? = null
     private var ayahVideo: AyahVideoChannel? = null
     private var videoGallery: VideoGallery? = null
+    private var reminderVoice: ReminderVoiceChannel? = null
 
     /** Whether this activity was made again from a saved state. */
     private var restored = false
@@ -95,6 +96,7 @@ class MainActivity : AudioServiceActivity() {
         val gallery = VideoGallery(this).also { videoGallery = it }
         ayahVideo =
             AyahVideoChannel(applicationContext, gallery, flutterEngine.dartExecutor.binaryMessenger, flutterEngine.renderer)
+        reminderVoice = ReminderVoiceChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         StartupTrace.mark(this, "engine")
         adhan = AdhanChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         // Takes the prayer alarms' channel over from SchedulingChannels, which
@@ -115,6 +117,8 @@ class MainActivity : AudioServiceActivity() {
         ayahVideo?.release()
         ayahVideo = null
         videoGallery = null
+        reminderVoice?.dispose()
+        reminderVoice = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
@@ -169,6 +173,7 @@ class MainActivity : AudioServiceActivity() {
         val saveTo = data?.data.takeIf { resultCode == RESULT_OK }
         if (videoGallery?.picked(requestCode, saveTo) != true &&
             adhan?.onActivityResult(requestCode, resultCode, data) != true &&
+            reminderVoice?.onActivityResult(requestCode, resultCode, data) != true &&
             prayerAlarm?.onActivityResult(requestCode, resultCode, data) != true
         ) {
             @Suppress("DEPRECATION")

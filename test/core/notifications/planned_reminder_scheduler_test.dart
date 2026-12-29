@@ -33,6 +33,7 @@ class _Phone extends FakeReminderScheduler {
     String? iosSound,
     bool silent = false,
     String? settingsLabel,
+    String? voice,
   }) async {
     calls.add('once $id');
     pending[id] = at;
@@ -50,6 +51,7 @@ class _Phone extends FakeReminderScheduler {
     int? dayOfMonth,
     ReminderChannel channel = ReminderChannel.adhkar,
     String? settingsLabel,
+    String? voice,
   }) async {
     calls.add('repeat $id');
     pending[id] = DateTime(2100);

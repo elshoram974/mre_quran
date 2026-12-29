@@ -145,7 +145,7 @@ void main() {
           final expected = {
             ...window(ReminderPayload.notificationId('morning')),
             ...window(ReminderPayload.notificationId('evening')),
-            for (var i = 0; i < CustomReminder.maxSlots; i++) ...{
+            for (var i = 0; i < CustomReminder.maxRepeats; i++) ...{
               CustomRemindersNotifier.notificationId('water', i),
               CustomRemindersNotifier.notificationId('dua', i),
             },

@@ -168,6 +168,7 @@ abstract interface class ReminderScheduler {
     int? dayOfMonth,
     ReminderChannel channel = ReminderChannel.adhkar,
     String? settingsLabel,
+    String? voice,
   });
 
   /// Shows a notification once, at the local time [at]. Replaces any reminder
@@ -192,6 +193,7 @@ abstract interface class ReminderScheduler {
     String? iosSound,
     bool silent = false,
     String? settingsLabel,
+    String? voice,
   });
 
   /// Removes the reminder [id], if any.
@@ -386,6 +388,27 @@ class LocalReminderScheduler implements ReminderScheduler {
     showsUserInterface: true,
   );
 
+  /// The Android channel a notice comes in: a channel keeps the sound it was
+  /// made with, so each [voice] has its own, named for what it says. The
+  /// phone's code removes those no reminder uses any more.
+  @visibleForTesting
+  static String channelId(ReminderChannel channel, String? voice) =>
+      voice == null
+      ? channel.id
+      : '${channel.id}_voice_${ReminderPayload.notificationId(voice)}';
+
+  static String _channelName(String name, String title, String? voice) =>
+      voice == null ? name : '$name · $title';
+
+  static AndroidNotificationSound? _sound(
+    ReminderChannel channel,
+    String? voice,
+  ) {
+    if (voice != null) return UriAndroidNotificationSound(voice);
+    final sound = channel.sound;
+    return sound == null ? null : RawResourceAndroidNotificationSound(sound);
+  }
+
   /// The first time a repeating reminder comes after [now], in [now]'s time
   /// zone: at [minutes] after midnight, on the next [weekday] (1 Monday to 7
   /// Sunday) or [dayOfMonth] when one is given.
@@ -533,11 +556,11 @@ class LocalReminderScheduler implements ReminderScheduler {
     int? dayOfMonth,
     ReminderChannel channel = ReminderChannel.adhkar,
     String? settingsLabel,
+    String? voice,
   }) async {
     if (await _refusedByIos()) return;
     await _ensureZone();
     await _ensureSounds();
-    final sound = channel.sound;
     final first = firstFiring(
       tz.TZDateTime.now(tz.local),
       minutes: minutes,
@@ -551,21 +574,19 @@ class LocalReminderScheduler implements ReminderScheduler {
       scheduledDate: first,
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
-          channel.id,
-          channelName,
+          channelId(channel, voice),
+          _channelName(channelName, title, voice),
           // A banner on top of the screen, the app open or not.
           importance: Importance.high,
           priority: Priority.high,
-          sound: sound == null
-              ? null
-              : RawResourceAndroidNotificationSound(sound),
+          sound: _sound(channel, voice),
           actions: settingsLabel == null
               ? null
               : [_settingsButton(channel, settingsLabel)],
         ),
         // Shown as a banner with the app open too.
         iOS: DarwinNotificationDetails(
-          sound: channel.iosSound,
+          sound: voice ?? channel.iosSound,
           presentAlert: true,
           presentBanner: true,
           presentList: true,
@@ -628,6 +649,7 @@ class LocalReminderScheduler implements ReminderScheduler {
     String? iosSound,
     bool silent = false,
     String? settingsLabel,
+    String? voice,
   }) async {
     if (await _refusedByIos()) return;
     await _ensureSounds();
@@ -643,15 +665,13 @@ class LocalReminderScheduler implements ReminderScheduler {
       scheduledDate: momentOf(at),
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
-          channel.id,
-          channelName,
+          channelId(channel, voice),
+          _channelName(channelName, title, voice),
           // A banner on top of the screen, the app open or not.
           importance: Importance.high,
           priority: Priority.high,
           silent: silent,
-          sound: channel.sound == null
-              ? null
-              : RawResourceAndroidNotificationSound(channel.sound),
+          sound: _sound(channel, voice),
           // A long body reads whole when the notification is opened.
           styleInformation: BigTextStyleInformation(body),
           actions: [
@@ -662,7 +682,7 @@ class LocalReminderScheduler implements ReminderScheduler {
         iOS: DarwinNotificationDetails(
           // A sound named here plays whatever presentSound says, so a silent
           // notice names none.
-          sound: silent ? null : iosSound ?? channel.iosSound,
+          sound: silent ? null : voice ?? iosSound ?? channel.iosSound,
           presentAlert: true,
           presentBanner: true,
           presentList: true,

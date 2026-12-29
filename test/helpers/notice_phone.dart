@@ -173,6 +173,7 @@ class CountingPlugin extends FakeReminderScheduler {
     int? dayOfMonth,
     ReminderChannel channel = ReminderChannel.adhkar,
     String? settingsLabel,
+    String? voice,
   }) {
     if (refusing) throw StateError('Notifications are not allowed');
     calls++;
@@ -187,6 +188,7 @@ class CountingPlugin extends FakeReminderScheduler {
       dayOfMonth: dayOfMonth,
       channel: channel,
       settingsLabel: settingsLabel,
+      voice: voice,
     );
   }
 
@@ -203,6 +205,7 @@ class CountingPlugin extends FakeReminderScheduler {
     String? iosSound,
     bool silent = false,
     String? settingsLabel,
+    String? voice,
   }) {
     if (refusing) throw StateError('Notifications are not allowed');
     calls++;
@@ -218,6 +221,7 @@ class CountingPlugin extends FakeReminderScheduler {
       iosSound: iosSound,
       silent: silent,
       settingsLabel: settingsLabel,
+      voice: voice,
     );
   }
 

@@ -20,11 +20,22 @@ import '../../prayer/application/prayer_provider.dart';
 import '../../prayer/domain/prayer_tuning.dart';
 import '../../settings/application/settings_provider.dart';
 import '../data/custom_reminders_repository.dart';
+import '../data/reminder_voices.dart';
 import '../domain/custom_reminder.dart';
 
 /// Provides the store of the reminders the person made. Tests override it.
 final customRemindersRepositoryProvider = Provider<CustomRemindersRepository>(
   (ref) => LocalCustomRemindersRepository(SharedPreferencesAsync()),
+);
+
+/// The reminders' own sounds. Tests override it.
+final reminderVoicesProvider = Provider<ReminderVoices>(
+  (ref) => const PlatformReminderVoices(),
+);
+
+/// Whether this install can give a reminder a sound of its own.
+final reminderVoiceSupportedProvider = FutureProvider<bool>(
+  (ref) => ref.watch(reminderVoicesProvider).isSupported(),
 );
 
 /// The reminders the person made, in the order they were made.
@@ -173,9 +184,45 @@ class CustomRemindersNotifier extends AsyncNotifier<List<CustomReminder>> {
         await ref.read(planGateProvider).forget('custom:${removed.id}');
       }
       if (changed != null) await _sync(changed, language);
+      // Tidying up, which saving does not wait for.
+      if (changed != null || removed != null) unawaited(_sweepSounds(next));
     } on Object catch (error) {
       AppLogger.debug('Reminder update failed: ${error.runtimeType}');
       state = AsyncData(previous ?? const []);
+    }
+  }
+
+  /// Removes the sounds made and not kept: one listened to, then left.
+  Future<void> sweepSounds() async {
+    final reminders = state.value;
+    // Not read yet, nothing is known to be unused.
+    if (reminders != null) await _sweepSounds(reminders);
+  }
+
+  /// Removes the sounds no reminder plays any more.
+  Future<void> _sweepSounds(List<CustomReminder> reminders) async {
+    try {
+      await ref.read(reminderVoicesProvider).keepOnly({
+        for (final reminder in reminders) ?reminder.voice?.sound,
+      });
+    } on Object catch (error) {
+      // An install with no sounds of its own has none to remove, and what is
+      // left goes with the next change.
+      AppLogger.debug('Reminder sounds not swept: ${error.runtimeType}');
+    }
+  }
+
+  /// The sound [reminder] is heard as, or null for the phone's: also when its
+  /// own is no longer there. Unread in the background, it is taken as there.
+  Future<String?> _voiceOf(CustomReminder reminder) async {
+    final sound = reminder.voice?.sound;
+    if (sound == null) return null;
+    try {
+      return await ref.read(reminderVoicesProvider).exists(sound)
+          ? sound
+          : null;
+    } on ReminderVoiceException {
+      return sound;
     }
   }
 
@@ -184,7 +231,7 @@ class CustomRemindersNotifier extends AsyncNotifier<List<CustomReminder>> {
       ReminderPayload.notificationId('custom:$id:$index');
 
   Future<void> _cancelAll(String id) async {
-    for (var index = 0; index < CustomReminder.maxSlots; index++) {
+    for (var index = 0; index < CustomReminder.maxRepeats; index++) {
       await _scheduler.cancel(notificationId(id, index));
     }
   }
@@ -239,6 +286,7 @@ class CustomRemindersNotifier extends AsyncNotifier<List<CustomReminder>> {
       final body = reminder.note.isEmpty
           ? l10n.customReminderBody
           : reminder.note;
+      final voice = await _voiceOf(reminder);
       final prayers = ref.read(prayerProvider).value;
       final place = prayers?.place;
       final method = prayers?.method;
@@ -262,6 +310,7 @@ class CustomRemindersNotifier extends AsyncNotifier<List<CustomReminder>> {
             channelName: l10n.customReminderChannel,
             payload: ReminderPayload.remindersSettings,
             settingsLabel: l10n.notificationSettings,
+            voice: voice,
           );
         }
         return true;
@@ -280,6 +329,7 @@ class CustomRemindersNotifier extends AsyncNotifier<List<CustomReminder>> {
           channelName: l10n.customReminderChannel,
           payload: ReminderPayload.remindersSettings,
           settingsLabel: l10n.notificationSettings,
+          voice: voice,
         );
       }
       return true;

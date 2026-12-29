@@ -6549,6 +6549,144 @@ abstract class AppLocalizations {
   /// **'Save the reminder'**
   String get reminderSave;
 
+  /// No description provided for @reminderAtTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'At set times'**
+  String get reminderAtTimes;
+
+  /// No description provided for @reminderEverySoOften.
+  ///
+  /// In en, this message translates to:
+  /// **'Every so often'**
+  String get reminderEverySoOften;
+
+  /// No description provided for @reminderEveryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Every'**
+  String get reminderEveryLabel;
+
+  /// No description provided for @reminderEvery30.
+  ///
+  /// In en, this message translates to:
+  /// **'30 minutes'**
+  String get reminderEvery30;
+
+  /// No description provided for @reminderEvery60.
+  ///
+  /// In en, this message translates to:
+  /// **'1 hour'**
+  String get reminderEvery60;
+
+  /// No description provided for @reminderEvery120.
+  ///
+  /// In en, this message translates to:
+  /// **'2 hours'**
+  String get reminderEvery120;
+
+  /// No description provided for @reminderEvery180.
+  ///
+  /// In en, this message translates to:
+  /// **'3 hours'**
+  String get reminderEvery180;
+
+  /// No description provided for @reminderFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get reminderFrom;
+
+  /// No description provided for @reminderUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get reminderUntil;
+
+  /// No description provided for @reminderRepeatsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} times a day'**
+  String reminderRepeatsCount(String count);
+
+  /// No description provided for @reminderProblemRepeats.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many for a phone. Shorten the hours or space them out (at most {count} a day).'**
+  String reminderProblemRepeats(String count);
+
+  /// No description provided for @reminderSoundLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Its sound'**
+  String get reminderSoundLabel;
+
+  /// No description provided for @reminderSoundPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get reminderSoundPhone;
+
+  /// No description provided for @reminderSoundSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'Read aloud'**
+  String get reminderSoundSpoken;
+
+  /// No description provided for @reminderSoundFile.
+  ///
+  /// In en, this message translates to:
+  /// **'A file'**
+  String get reminderSoundFile;
+
+  /// No description provided for @reminderSpokenField.
+  ///
+  /// In en, this message translates to:
+  /// **'What is read aloud'**
+  String get reminderSpokenField;
+
+  /// No description provided for @reminderSpokenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add tashkeel if it reads a word wrong.'**
+  String get reminderSpokenHint;
+
+  /// No description provided for @reminderListen.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen'**
+  String get reminderListen;
+
+  /// No description provided for @reminderPickFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a sound from the phone'**
+  String get reminderPickFile;
+
+  /// No description provided for @reminderSoundNoVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone has no Arabic voice to read with. Pick a sound file instead.'**
+  String get reminderSoundNoVoice;
+
+  /// No description provided for @reminderSoundFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The sound could not be made. Try another.'**
+  String get reminderSoundFailed;
+
+  /// No description provided for @reminderSoundMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a sound first.'**
+  String get reminderSoundMissing;
+
+  /// No description provided for @reminderSoundIphoneLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'An iPhone plays the first 30 seconds only.'**
+  String get reminderSoundIphoneLimit;
+
   /// No description provided for @reminderDelete.
   ///
   /// In en, this message translates to:

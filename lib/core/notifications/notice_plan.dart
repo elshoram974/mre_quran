@@ -64,6 +64,7 @@ class NoticeEntry {
     this.iosSound,
     this.silent = false,
     this.settingsLabel,
+    this.voice,
   }) : minutes = null,
        weekday = null,
        dayOfMonth = null;
@@ -81,6 +82,7 @@ class NoticeEntry {
     this.weekday,
     this.dayOfMonth,
     this.settingsLabel,
+    this.voice,
   }) : at = null,
        exact = false,
        iosSound = null,
@@ -103,6 +105,7 @@ class NoticeEntry {
         iosSound: json['iosSound'] as String?,
         silent: json['silent'] == true,
         settingsLabel: json['settingsLabel'] as String?,
+        voice: json['voice'] as String?,
       );
     }
     return NoticeEntry.repeating(
@@ -116,6 +119,7 @@ class NoticeEntry {
       channelName: json['channelName']! as String,
       payload: json['payload']! as String,
       settingsLabel: json['settingsLabel'] as String?,
+      voice: json['voice'] as String?,
     );
   }
 
@@ -161,6 +165,10 @@ class NoticeEntry {
 
   /// The name of its settings button, if it has one.
   final String? settingsLabel;
+
+  /// The phone's name for the sound of its own it plays (see
+  /// `ReminderVoice.sound`), or null for its channel's.
+  final String? voice;
 
   /// Whether it repeats.
   bool get repeats => at == null;
@@ -209,6 +217,8 @@ class NoticeEntry {
     'iosSound': iosSound,
     'silent': silent,
     'settingsLabel': settingsLabel,
+    // Only when set, so what the phone holds already keeps its stamp.
+    'voice': ?voice,
   };
 
   /// A short stamp of everything that makes the phone's copy different: the
@@ -239,6 +249,7 @@ class NoticeEntry {
     iosSound: iosSound,
     silent: silent,
     settingsLabel: settingsLabel,
+    voice: voice,
   );
 }
 

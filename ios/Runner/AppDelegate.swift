@@ -50,6 +50,7 @@ import os
     CountSounds.shared.register(engineBridge.applicationRegistrar.messenger())
     AyahVideoChannel.shared.register(
       engineBridge.applicationRegistrar.messenger(), textures: engineBridge.applicationRegistrar.textures())
+    ReminderVoiceChannel.shared.register(engineBridge.applicationRegistrar.messenger())
     // What a request to Google's Places API carries (D-142).
     let mapsChannel = FlutterMethodChannel(
       name: "net.mrecode.mre_quran/maps",

@@ -3947,6 +3947,81 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reminderSave => 'Save the reminder';
 
   @override
+  String get reminderAtTimes => 'At set times';
+
+  @override
+  String get reminderEverySoOften => 'Every so often';
+
+  @override
+  String get reminderEveryLabel => 'Every';
+
+  @override
+  String get reminderEvery30 => '30 minutes';
+
+  @override
+  String get reminderEvery60 => '1 hour';
+
+  @override
+  String get reminderEvery120 => '2 hours';
+
+  @override
+  String get reminderEvery180 => '3 hours';
+
+  @override
+  String get reminderFrom => 'From';
+
+  @override
+  String get reminderUntil => 'To';
+
+  @override
+  String reminderRepeatsCount(String count) {
+    return '$count times a day';
+  }
+
+  @override
+  String reminderProblemRepeats(String count) {
+    return 'Too many for a phone. Shorten the hours or space them out (at most $count a day).';
+  }
+
+  @override
+  String get reminderSoundLabel => 'Its sound';
+
+  @override
+  String get reminderSoundPhone => 'Phone';
+
+  @override
+  String get reminderSoundSpoken => 'Read aloud';
+
+  @override
+  String get reminderSoundFile => 'A file';
+
+  @override
+  String get reminderSpokenField => 'What is read aloud';
+
+  @override
+  String get reminderSpokenHint => 'Add tashkeel if it reads a word wrong.';
+
+  @override
+  String get reminderListen => 'Listen';
+
+  @override
+  String get reminderPickFile => 'Pick a sound from the phone';
+
+  @override
+  String get reminderSoundNoVoice =>
+      'Your phone has no Arabic voice to read with. Pick a sound file instead.';
+
+  @override
+  String get reminderSoundFailed => 'The sound could not be made. Try another.';
+
+  @override
+  String get reminderSoundMissing => 'Pick a sound first.';
+
+  @override
+  String get reminderSoundIphoneLimit =>
+      'An iPhone plays the first 30 seconds only.';
+
+  @override
   String get reminderDelete => 'Delete the reminder';
 
   @override

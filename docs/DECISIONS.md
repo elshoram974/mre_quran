@@ -4368,3 +4368,21 @@ The owner's requests.
   1.4.0+13, `allow_native_diffs`, for native changes already on `main`), and a patched phone draws the same picture in
   Dart until the next store release. Only icons the released app holds are
   used, because a patch ships no font.
+
+## D-289: A reminder of one's own may be heard, and may come every so often
+
+- **Asked** (2026-12-29): a dhikr read out as the notification's sound, or a sound of the person's own; no
+  microphone; the words read out written apart from the words shown, so tashkeel can be added.
+- **Sounds:** made when the reminder is saved, never when it fires. Words are read by the phone's own speech
+  engine (`TextToSpeech`, `AVSpeechSynthesizer`); a file is picked from the phone. Android keeps it among the
+  notification sounds (`Notifications/Mushafi` in MediaStore), which the system reads after a restart too and
+  which asks no permission from Android 10; older Androids have no sounds of a reminder's own. iOS keeps it in
+  `Library/Sounds`, cut at 29.5 seconds.
+- **Channels:** an Android channel keeps the sound it was made with, so each sound has its own, removed with
+  the sound.
+- **Missing:** a sound no longer on the phone leaves the reminder its usual one.
+- **Every so often:** a daily one at fixed times may instead come every 30 minutes to 3 hours between two times,
+  up to 36 a day. These are repeating notifications, which the phone keeps without the app. On iPhone they share
+  the 64 waiting notifications, where the prayers come first.
+- **Patching:** native code on both platforms and a `<queries>` entry, so it needs a store release. Brought to an
+  older install by a patch, the sound choice hides itself; coming every so often works there.

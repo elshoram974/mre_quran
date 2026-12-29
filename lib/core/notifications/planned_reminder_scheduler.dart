@@ -141,6 +141,7 @@ class PlannedReminderScheduler implements ReminderScheduler {
     int? dayOfMonth,
     ReminderChannel channel = ReminderChannel.adhkar,
     String? settingsLabel,
+    String? voice,
   }) => _want(
     NoticeEntry.repeating(
       id: id,
@@ -153,6 +154,7 @@ class PlannedReminderScheduler implements ReminderScheduler {
       channelName: channelName,
       payload: payload,
       settingsLabel: settingsLabel,
+      voice: voice,
     ),
   );
 
@@ -169,6 +171,7 @@ class PlannedReminderScheduler implements ReminderScheduler {
     String? iosSound,
     bool silent = false,
     String? settingsLabel,
+    String? voice,
   }) => _want(
     NoticeEntry.once(
       id: id,
@@ -182,6 +185,7 @@ class PlannedReminderScheduler implements ReminderScheduler {
       iosSound: iosSound,
       silent: silent,
       settingsLabel: settingsLabel,
+      voice: voice,
     ),
   );
 
@@ -322,6 +326,7 @@ class PlannedReminderScheduler implements ReminderScheduler {
         payload: entry.payload,
         channel: entry.channel,
         settingsLabel: entry.settingsLabel,
+        voice: entry.voice,
       );
     } else {
       await _inner.scheduleOnce(
@@ -336,6 +341,7 @@ class PlannedReminderScheduler implements ReminderScheduler {
         iosSound: entry.iosSound,
         silent: entry.silent,
         settingsLabel: entry.settingsLabel,
+        voice: entry.voice,
       );
     }
     _held[entry.id] = entry.stamp;

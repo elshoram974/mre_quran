@@ -270,6 +270,7 @@ class FakeReminderScheduler implements ReminderScheduler {
     int? dayOfMonth,
     ReminderChannel channel = ReminderChannel.adhkar,
     String? settingsLabel,
+    String? voice,
   }) async {
     if (weekday == null) {
       weekdays.remove(id);
@@ -282,6 +283,7 @@ class FakeReminderScheduler implements ReminderScheduler {
       monthDays[id] = dayOfMonth;
     }
     channels[id] = channel;
+    _heard(id, voice);
     scheduled[id] = (
       minutes: minutes,
       title: title,
@@ -291,12 +293,23 @@ class FakeReminderScheduler implements ReminderScheduler {
     );
   }
 
+  void _heard(int id, String? voice) {
+    if (voice == null) {
+      voices.remove(id);
+    } else {
+      voices[id] = voice;
+    }
+  }
+
   bool exactAllowed = true;
   int exactRequests = 0;
   final Map<int, OnceNotice> once = {};
 
   /// The iOS sound each notification was scheduled with.
   final Map<int, String?> sounds = {};
+
+  /// The sound of its own each was scheduled with, when it had one.
+  final Map<int, String> voices = {};
 
   @override
   Future<bool> canScheduleExact() async => exactAllowed;
@@ -320,8 +333,10 @@ class FakeReminderScheduler implements ReminderScheduler {
     String? iosSound,
     bool silent = false,
     String? settingsLabel,
+    String? voice,
   }) async {
     sounds[id] = iosSound;
+    _heard(id, voice);
     once[id] = (
       at: at,
       title: title,

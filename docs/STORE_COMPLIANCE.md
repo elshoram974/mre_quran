@@ -72,6 +72,10 @@ the store sees no location foreground service.
   the token. Android backups leave out the push service's files and the app's push record, so a restored phone has
   joined nothing. iOS cannot leave them out: a restored iPhone with notifications not allowed may reach the service
   once, to leave.
+- **A reminder's sound (D-289):** words to be read out are given to the phone's own speech engine, which the
+  person chooses in the phone's settings. The app prefers a voice kept on the phone; an engine with only an online
+  Arabic voice may send the words to its maker. A picked sound file is copied on the phone and sent nowhere. No
+  microphone, no storage permission.
 - **No analytics, no ads, no accounts.**
 - **Downloads** (`background_downloader`): its `UIDTJobService` (user-initiated data transfer) and the
   `FOREGROUND_SERVICE` permission come from the downloads the person asks for: the Mushaf packs, and any
