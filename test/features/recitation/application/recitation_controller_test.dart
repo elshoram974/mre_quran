@@ -2757,6 +2757,64 @@ void main() {
       expect(current().item!.ayahRef, const AyahRef(113, 2));
     });
 
+    // Whether the engine's recording at [place] is that of the item shown,
+    // streamed or saved.
+    bool heardIsShown(int place) {
+      final item = current().item!;
+      final padded =
+          '${'${item.surah}'.padLeft(3, '0')}'
+          '${'${item.ayah}'.padLeft(3, '0')}';
+      final heard = switch (engine.playlist[place]) {
+        NetworkRecitationSource(:final uri) => uri.path,
+        FileRecitationSource(:final path) => path,
+      };
+      return heard.endsWith('/$padded.mp3') ||
+          heard.endsWith('/${item.surah}/${item.ayah}.mp3');
+    }
+
+    test('places loaded before a shuffle still name their own ayah', () async {
+      build(playlists: [playlist()], random: Random(1));
+      await controller().playPlaylist('p1', startEntry: 0);
+      await _pump();
+      // 112:3, 112:4, the basmala, 113:1, 113:2.
+      for (var place = 1; place <= 4; place++) {
+        engine.stepTo(place);
+        await _pump();
+      }
+      expect(current().item!.ayahRef, const AyahRef(113, 2));
+
+      await controller().setPlaylistShuffle('p1', shuffle: true);
+      await _pump();
+      engine.stepTo(3);
+      await _pump();
+      expect(current().item!.ayahRef, const AyahRef(113, 1));
+      expect(heardIsShown(3), isTrue);
+    });
+
+    test('the recording that starts while the list is being reordered is the '
+        'one shown', () async {
+      build(playlists: [playlist()], random: Random(1));
+      await controller().playPlaylist('p1', startEntry: 1);
+      await _pump();
+      // An append that hangs: what is ahead cannot be reloaded until it ends.
+      final gate = Completer<void>();
+      engine.appendGate = gate;
+      engine.stepTo(1);
+      await _pump();
+
+      // It ends only once the append does.
+      final turned = controller().setPlaylistShuffle('p1', shuffle: true);
+      await _pump();
+      engine.stepTo(2);
+      await _pump();
+      expect(current().item!.ayahRef, const AyahRef(113, 2));
+      expect(heardIsShown(2), isTrue);
+      gate.complete();
+      await turned;
+      await _pump();
+      expect(current().item!.ayahRef, const AyahRef(113, 2));
+    });
+
     test('shuffle is kept for the playlist, resumed too', () async {
       build(playlists: [playlist()], random: Random(1));
       await controller().setPlaylistShuffle('p1', shuffle: true);

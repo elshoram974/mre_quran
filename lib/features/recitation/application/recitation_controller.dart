@@ -863,7 +863,8 @@ class RecitationController extends Notifier<RecitationState>
     );
   }
 
-  /// Plays the playlist [playlistId] from its entry [entryId] on, in order.
+  /// Plays the playlist [playlistId] from its entry [entryId] on, in the order
+  /// it is heard in (shuffled or not).
   /// Does nothing when the playlist or the entry is not there.
   Future<void> playPlaylistEntry(String playlistId, String entryId) async {
     final playlist = await _playlistById(playlistId);
@@ -2003,18 +2004,28 @@ class RecitationController extends Notifier<RecitationState>
     }
     final items = <RecitationItem>[for (final id in order) ...passages[id]!];
     if (listEquals(items, queue.items)) return;
-    final from = state.index;
     final index = items.indexOf(current);
     state = state.copyWith(queue: queue.withItems(items), index: index);
+    // Every place the engine holds names its item by position, those ahead
+    // too: it may step into one before they are loaded again.
+    for (var i = 0; i < _slots.length; i++) {
+      final held = queue.items[_slots[i].item];
+      _slots[i] = _slots[i].movedTo(items.indexOf(held));
+    }
     _rebuildTimeline();
+    unawaited(_probeSaved());
     unawaited(_keepSeparators());
     // Still loading: it is loaded again, at its new place.
     if (_busy) {
-      await _startAt(_first(index), ++_generation, autoplay: !_paused);
+      await _startAt(
+        _first(index, 0, _lastLap),
+        ++_generation,
+        seek: _pendingSeek,
+        clamp: _pendingClamp,
+        onBar: _pendingOnBar,
+        autoplay: !_paused,
+      );
       return;
-    }
-    for (var i = 0; i <= _slot && i < _slots.length; i++) {
-      if (_slots[i].item == from) _slots[i] = _slots[i].movedTo(index);
     }
     await _rebuildAhead();
     _publishItem();
